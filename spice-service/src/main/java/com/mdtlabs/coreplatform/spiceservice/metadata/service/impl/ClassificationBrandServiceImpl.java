@@ -1,0 +1,21 @@
+package com.mdtlabs.coreplatform.spiceservice.metadata.service.impl;
+
+import org.springframework.stereotype.Service;
+
+import com.mdtlabs.coreplatform.common.model.entity.spice.ClassificationBrand;
+import com.mdtlabs.coreplatform.common.service.Impl.GenericTenantServiceImpl;
+import com.mdtlabs.coreplatform.spiceservice.metadata.service.ClassificationBrandService;
+
+/**
+ * <p>
+ * This service class contain all the business logic for classification brand module and perform
+ * all the user operation here.
+ * </p>
+ *
+ * @author VigneshKumar created on Jun 30, 2022
+ */
+@Service
+public class ClassificationBrandServiceImpl extends GenericTenantServiceImpl<ClassificationBrand> 
+	implements ClassificationBrandService {
+
+}

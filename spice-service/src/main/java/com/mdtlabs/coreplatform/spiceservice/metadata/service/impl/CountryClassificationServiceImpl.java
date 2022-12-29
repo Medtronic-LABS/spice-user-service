@@ -1,0 +1,21 @@
+package com.mdtlabs.coreplatform.spiceservice.metadata.service.impl;
+
+import org.springframework.stereotype.Service;
+
+import com.mdtlabs.coreplatform.common.model.entity.spice.CountryClassification;
+import com.mdtlabs.coreplatform.common.service.Impl.GenericTenantServiceImpl;
+import com.mdtlabs.coreplatform.spiceservice.metadata.service.CountryClassificationService;
+
+/**
+ * <p>
+ * This service class contain all the business logic for country classification module and perform
+ * all the user operation here.
+ * </p>
+ *
+ * @author VigneshKumar created on Jun 30, 2022
+ */
+@Service
+public class CountryClassificationServiceImpl extends GenericTenantServiceImpl<CountryClassification>
+	implements CountryClassificationService {
+
+}
