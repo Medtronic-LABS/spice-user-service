@@ -6,7 +6,6 @@ import java.util.Map;
 import java.util.Objects;
 
 import org.modelmapper.ModelMapper;
-import org.modelmapper.TypeToken;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
@@ -47,229 +46,216 @@ import com.mdtlabs.coreplatform.spiceservice.patienttracker.service.PatientTrack
 @RequestMapping(value = "/patient")
 //@Validated
 public class PatientController {
-	@Autowired
-	private PatientService patientService;
+    @Autowired
+    private PatientService patientService;
 
-	@Autowired
-	private PatientTrackerService patientTrackerService;
-	
-	private ModelMapper modelMapper = new ModelMapper();
+    @Autowired
+    private PatientTrackerService patientTrackerService;
 
-	/**
-	 * This method is used to add a patient.
-	 *
-	 * @param patient - entity
-	 * @return Patient Entity
-	 * @author Niraimathi S
-	 * @throws InterruptedException - exception
-	 */
-	@RequestMapping(value = "/enrollment", method = RequestMethod.POST)
-	public SuccessResponse<EnrollmentResponseDTO> createPatient(
-		@Validated(EnrollmentInfo.class) @RequestBody EnrollmentRequestDTO patient) {
-		return new SuccessResponse<>(SuccessCode.PATIENT_SAVE, patientService.createPatient(patient),
-			HttpStatus.CREATED);
-	}
+    private ModelMapper modelMapper = new ModelMapper();
 
-	/**
-	 * Gets Patient details.
-	 *
-	 * @param requestData Request data containing fields like patientTrackId,
-	 *                    tenantId to get patient details.
-	 * @return Patient Entity
-	 * @author Niraimathi S
-	 */
-	@RequestMapping(value = "/details", method = RequestMethod.POST)
-	public SuccessResponse<PatientTrackerDTO> getPatientDetails(@RequestBody PatientGetRequestDTO requestData) {
-		return new SuccessResponse<PatientTrackerDTO>(SuccessCode.GET_PATIENT,
-			patientService.getPatientDetails(requestData), HttpStatus.OK);
-	}
+    /**
+     * This method is used to add a patient.
+     *
+     * @param patient - entity
+     * @return Patient Entity
+     * @author Niraimathi S
+     * @throws InterruptedException - exception
+     */
+    @RequestMapping(value = "/enrollment", method = RequestMethod.POST)
+    public SuccessResponse<EnrollmentResponseDTO> createPatient(
+            @Validated(EnrollmentInfo.class) @RequestBody EnrollmentRequestDTO patient) {
+        return new SuccessResponse<>(SuccessCode.PATIENT_SAVE, patientService.createPatient(patient),
+                HttpStatus.CREATED);
+    }
 
-	/**
-	 * Create pregnancy details to the patient.
-	 *
-	 * @param requestData Request data containing pregnancy details
-	 * @return PatientPregnancyDetails Entity.
-	 * @author Niraimathi S
-	 */
-	@RequestMapping(value = "/pregnancy-details/create", method = RequestMethod.POST)
-	public SuccessResponse<PregnancyRequestDTO> createPregnancyDetails(
-		@RequestBody PregnancyRequestDTO requestData) {
-		PatientPregnancyDetails pregnancyDetails = patientService.createPregnancyDetails(requestData);
-		requestData.setId(pregnancyDetails.getId());
-		return new SuccessResponse<PregnancyRequestDTO>(SuccessCode.PATIENT_PREGNANCY_SAVE,
-			requestData, HttpStatus.CREATED);
-	}
+    /**
+     * Gets Patient details.
+     *
+     * @param requestData Request data containing fields like patientTrackId,
+     *                    tenantId to get patient details.
+     * @return Patient Entity
+     * @author Niraimathi S
+     */
+    @RequestMapping(value = "/details", method = RequestMethod.POST)
+    public SuccessResponse<PatientTrackerDTO> getPatientDetails(@RequestBody PatientGetRequestDTO requestData) {
+        return new SuccessResponse(SuccessCode.GET_PATIENT, patientService.getPatientDetails(requestData),
+                HttpStatus.OK);
+    }
 
-	/**
-	 * Gets Pregnancy details of a patient.
-	 *
-	 * @param requestData Request data with patientTrackId and PatientPregnancy Id
-	 * @return PatientPregnancyDetails entity.
-	 * @author Niraimathi S
-	 */
-	@RequestMapping(value = "/pregnancy-details", method = RequestMethod.GET)
-	public SuccessResponse<PregnancyRequestDTO> getPregnancyDetails(@RequestBody GetRequestDTO requestData) {
-		PatientPregnancyDetails pregnancyDetails = patientService.getPregnancyDetails(requestData);
-		PregnancyRequestDTO response = modelMapper.map(pregnancyDetails,
-            new TypeToken<PregnancyRequestDTO>() {
-                }.getType());
-		return new SuccessResponse<PregnancyRequestDTO>(SuccessCode.GET_PATIENT_PREGNANCY,
-				response, HttpStatus.OK);
-	}
+    /**
+     * Create pregnancy details to the patient.
+     *
+     * @param requestData Request data containing pregnancy details
+     * @return PatientPregnancyDetails Entity.
+     * @author Niraimathi S
+     */
+    @RequestMapping(value = "/pregnancy-details/create", method = RequestMethod.POST)
+    public SuccessResponse<PregnancyRequestDTO> createPregnancyDetails(@RequestBody PregnancyRequestDTO requestData) {
+        PatientPregnancyDetails pregnancyDetails = patientService.createPregnancyDetails(requestData);
+        requestData.setId(pregnancyDetails.getId());
+        return new SuccessResponse<PregnancyRequestDTO>(SuccessCode.PATIENT_PREGNANCY_SAVE, requestData,
+                HttpStatus.CREATED);
+    }
 
-	/**
-	 * Updates a patient's pregnancy details.
-	 *
-	 * @param requestData Request data containing updated pregnancy details.
-	 * @return Updated PatientPregnancyDetails Entity.
-	 * @author Niraimathi S
-	 */
-	@RequestMapping(value = "/pregnancy-details/update", method = RequestMethod.POST)
-	public SuccessResponse<PatientPregnancyDetails> updatePregnancyDetails(
-		@RequestBody PregnancyRequestDTO requestData) {
-		return new SuccessResponse<PatientPregnancyDetails>(SuccessCode.UPDATE_PATIENT_PREGNANCY,
-			patientService.updatePregnancyDetails(requestData), HttpStatus.OK);
-	}
+    /**
+     * Gets Pregnancy details of a patient.
+     *
+     * @param requestData Request data with patientTrackId and PatientPregnancy Id
+     * @return PatientPregnancyDetails entity.
+     * @author Niraimathi S
+     */
+    @RequestMapping(value = "/pregnancy-details", method = RequestMethod.GET)
+    public SuccessResponse<PregnancyRequestDTO> getPregnancyDetails(@RequestBody GetRequestDTO requestData) {
+        PatientPregnancyDetails pregnancyDetails = patientService.getPregnancyDetails(requestData);
+        PregnancyRequestDTO response = modelMapper.map(pregnancyDetails, PregnancyRequestDTO.class);
+        return new SuccessResponse<PregnancyRequestDTO>(SuccessCode.GET_PATIENT_PREGNANCY, response, HttpStatus.OK);
+    }
 
-	/**
-	 * This method is used to retrieve patient details with filters like firstname,
-	 * lastname, medical review date etc.,
-	 *
-	 * @param patientRequestDto - entity
-	 * @return List of patient tracker entity
-	 * @author Jeyaharini T A
-	 */
-	@PostMapping("/list")
-	public SuccessResponse<List<MyPatientListDTO>> getMyPatientsList(
-		@RequestBody PatientRequestDTO patientRequestDto) {
+    /**
+     * Updates a patient's pregnancy details.
+     *
+     * @param requestData Request data containing updated pregnancy details.
+     * @return Updated PatientPregnancyDetails Entity.
+     * @author Niraimathi S
+     */
+    @RequestMapping(value = "/pregnancy-details/update", method = RequestMethod.POST)
+    public SuccessResponse<PatientPregnancyDetails> updatePregnancyDetails(
+            @RequestBody PregnancyRequestDTO requestData) {
+        return new SuccessResponse<PatientPregnancyDetails>(SuccessCode.UPDATE_PATIENT_PREGNANCY,
+                patientService.updatePregnancyDetails(requestData), HttpStatus.OK);
+    }
 
-		Map<String, Object> responseMap = patientTrackerService.listMyPatients(patientRequestDto);
+    /**
+     * This method is used to retrieve patient details with filters like firstname,
+     * lastname, medical review date etc.,
+     *
+     * @param patientRequestDto - entity
+     * @return List of patient tracker entity
+     * @author Jeyaharini T A
+     */
+    @PostMapping("/list")
+    public SuccessResponse<List<MyPatientListDTO>> getMyPatientsList(@RequestBody PatientRequestDTO patientRequestDto) {
 
-		List<MyPatientListDTO> patientListDto = responseMap.containsKey("patientList")
-			? (List<MyPatientListDTO>) (responseMap.get("patientList")) : new ArrayList<>();
+        Map<String, Object> responseMap = patientTrackerService.listMyPatients(patientRequestDto);
 
-		Integer totalCount = (responseMap.containsKey("totalCount") 
-			&& !Objects.isNull(responseMap.get("totalCount")))
-			? Integer.parseInt(responseMap.get("totalCount").toString()) : null;
+        List<MyPatientListDTO> patientListDto = responseMap.containsKey(Constants.PATIENT_LIST)
+                ? (List<MyPatientListDTO>) (responseMap.get(Constants.PATIENT_LIST))
+                : new ArrayList<>();
 
-		if (Objects.isNull(totalCount)) {
-			return new SuccessResponse<List<MyPatientListDTO>>(SuccessCode.SEARCH_PATIENTS,
-				patientListDto, HttpStatus.OK);
-		}
-		
-		return new SuccessResponse<List<MyPatientListDTO>>(SuccessCode.GET_MY_PATIENTS_LIST,
-			patientListDto, totalCount, HttpStatus.OK);
-	}
+        Integer totalCount = (responseMap.containsKey(Constants.TOTAL_COUNT)
+                && !Objects.isNull(responseMap.get(Constants.TOTAL_COUNT)))
+                        ? Integer.parseInt(responseMap.get(Constants.TOTAL_COUNT).toString())
+                        : null;
 
-	/**
-	 * This method is used to retrieve patient details with filters like firstname,
-	 * lastname, medical review date etc.,
-	 *
-	 * @param patientRequestDto - entity
-	 * @return List of patient tracker entity
-	 * @author Jeyaharini T A
-	 */
-	@PostMapping("/search")
-	public SuccessResponse<List<SearchPatientListDTO>> searchPatients(
-		@RequestBody PatientRequestDTO patientRequestDto) {
-		Map<String, Object> responseMap = patientTrackerService.searchPatients(patientRequestDto);
+        if (Objects.isNull(totalCount)) {
+            return new SuccessResponse(SuccessCode.SEARCH_PATIENTS, patientListDto, HttpStatus.OK);
+        }
 
-		List<SearchPatientListDTO> patientListDto = responseMap.containsKey("patientList")
-			? (List<SearchPatientListDTO>) responseMap.get("patientList") : new ArrayList<>();
+        return new SuccessResponse(SuccessCode.GET_MY_PATIENTS_LIST, patientListDto, totalCount, HttpStatus.OK);
+    }
 
-		Integer totalCount = (responseMap.containsKey("totalCount") 
-			&& !Objects.isNull(responseMap.get("totalCount")))
-			? Integer.parseInt(responseMap.get("totalCount").toString()) : null;
+    /**
+     * This method is used to retrieve patient details with filters like firstname,
+     * lastname, medical review date etc.,
+     *
+     * @param patientRequestDto - entity
+     * @return List of patient tracker entity
+     * @author Jeyaharini T A
+     */
+    @PostMapping("/search")
+    public SuccessResponse<List<SearchPatientListDTO>> searchPatients(
+            @RequestBody PatientRequestDTO patientRequestDto) {
+        Map<String, Object> responseMap = patientTrackerService.searchPatients(patientRequestDto);
 
-		if (Objects.isNull(totalCount)) {
-			return new SuccessResponse<List<SearchPatientListDTO>>(SuccessCode.SEARCH_PATIENTS,
-				patientListDto, HttpStatus.OK);
-		}
-		
-		return new SuccessResponse<List<SearchPatientListDTO>>(SuccessCode.SEARCH_PATIENTS,
-			patientListDto, totalCount, HttpStatus.OK);
-	}
+        List<SearchPatientListDTO> patientListDto = responseMap.containsKey(Constants.PATIENT_LIST)
+                ? (List<SearchPatientListDTO>) responseMap.get(Constants.PATIENT_LIST)
+                : new ArrayList<>();
 
-	/**
-	 * This method is used to get list of patients in country wise.
-	 *
-	 * @param patientRequestDto - entity
-	 * @return List - list of patient request dto
-	 */
-	@PostMapping("/advance-search/country")
-	public SuccessResponse<List<MyPatientListDTO>> getCountryWisePatientsWithAdvanceSearch(
-		@RequestBody PatientRequestDTO patientRequestDto) {
-		if (!Objects.isNull(patientRequestDto.getOperatingUnitId())) {
-			patientRequestDto.setIsGlobally(Constants.BOOLEAN_TRUE);
-		}
-		Map<String, Object> responseMap = patientTrackerService.patientAdvanceSearch(
-			patientRequestDto);
-		List<SearchPatientListDTO> patientListDto = (responseMap.containsKey("totalCount") 
-			&& !Objects.isNull(responseMap.get("totalCount")))
-			? (List<SearchPatientListDTO>) responseMap.get("patientList") : new ArrayList<>();
+        Integer totalCount = (responseMap.containsKey(Constants.TOTAL_COUNT)
+                && !Objects.isNull(responseMap.get(Constants.TOTAL_COUNT)))
+                        ? Integer.parseInt(responseMap.get(Constants.TOTAL_COUNT).toString())
+                        : null;
 
-		Integer totalCount = (responseMap.containsKey("totalCount") 
-			&& !Objects.isNull(responseMap.get("totalCount")))
-			? Integer.parseInt(responseMap.get("totalCount").toString()) : null;
+        if (Objects.isNull(totalCount)) {
+            return new SuccessResponse(SuccessCode.SEARCH_PATIENTS, patientListDto, HttpStatus.OK);
+        }
 
-		if (Objects.isNull(totalCount)) {
-			return new SuccessResponse<List<MyPatientListDTO>>(SuccessCode.SEARCH_PATIENTS,
-				patientListDto, HttpStatus.OK);
-		}
-		
-		return new SuccessResponse<List<MyPatientListDTO>>(SuccessCode.SEARCH_PATIENTS,
-			patientListDto, totalCount, HttpStatus.OK);
-	}
+        return new SuccessResponse(SuccessCode.SEARCH_PATIENTS, patientListDto, totalCount, HttpStatus.OK);
+    }
 
-	/**
-	 * This method is used to get list of patient list.
-	 *
-	 * @param patientRequestDto - patient request dto
-	 * @return List - list of patients list dto
-	 */
-	@PostMapping("/advance-search/site")
-	public SuccessResponse<List<MyPatientListDTO>> getPatientsWithAdvanceSearch(
-		@RequestBody PatientRequestDTO patientRequestDto) {
-		Map<String, Object> responseMap = patientTrackerService.patientAdvanceSearch(
-			patientRequestDto);
-		List<SearchPatientListDTO> patientListDto = (responseMap.containsKey("totalCount") 
-			&& !Objects.isNull(responseMap.get("totalCount")))
-			? (List<SearchPatientListDTO>) responseMap.get("patientList") : new ArrayList<>();
+    /**
+     * This method is used to get list of patients in country wise.
+     *
+     * @param patientRequestDto - entity
+     * @return List - list of patient request dto
+     */
+    @PostMapping("/advance-search/country")
+    public SuccessResponse<List<MyPatientListDTO>> getCountryWisePatientsWithAdvanceSearch(
+            @RequestBody PatientRequestDTO patientRequestDto) {
+        if (Objects.isNull(patientRequestDto.getOperatingUnitId())) {
+            patientRequestDto.setGlobally(Constants.BOOLEAN_TRUE);
+        }
+        Map<String, Object> responseMap = patientTrackerService.patientAdvanceSearch(patientRequestDto);
+        List<SearchPatientListDTO> patientListDto = (responseMap.containsKey(Constants.PATIENT_LIST)
+                && !Objects.isNull(responseMap.get(Constants.PATIENT_LIST)))
+                        ? (List<SearchPatientListDTO>) responseMap.get(Constants.PATIENT_LIST)
+                        : new ArrayList<>();
 
-		Integer totalCount = (responseMap.containsKey("totalCount") 
-			&& !Objects.isNull(responseMap.get("totalCount")))
-			? Integer.parseInt(responseMap.get("totalCount").toString()) : null;
+        Integer totalCount = (responseMap.containsKey(Constants.TOTAL_COUNT)
+                && !Objects.isNull(responseMap.get(Constants.TOTAL_COUNT)))
+                        ? Integer.parseInt(responseMap.get(Constants.TOTAL_COUNT).toString())
+                        : null;
 
-		if (Objects.isNull(totalCount)) {
-			return new SuccessResponse<List<MyPatientListDTO>>(SuccessCode.SEARCH_PATIENTS, 
-				patientListDto, HttpStatus.OK);
-		}
-		
-		return new SuccessResponse<List<MyPatientListDTO>>(SuccessCode.SEARCH_PATIENTS,
-			patientListDto, totalCount, HttpStatus.OK);
-	}
-	
-	@PostMapping("/basic-details")
-	public SuccessResponse<PatientDetailDTO> getPatientBasicDetails(@RequestBody CommonRequestDTO request) {
-		Patient patient = patientService.getPatientBasicDetails(request);
-		PatientDetailDTO patientBasicInfo = modelMapper.map(patient,
-                new TypeToken<PatientDetailDTO>() {
-                }.getType());
-		
-		return new SuccessResponse<PatientDetailDTO>(SuccessCode.PATIENT_BASIC_DETAILS, patientBasicInfo,
-				HttpStatus.OK);		
-	}
-	
-	@PatchMapping("/update")
-	public SuccessResponse<PatientDetailDTO> updatePatient(@RequestBody PatientDetailDTO request) {
-		Patient patient = patientService.updatePatientDetails(request);
-		PatientDetailDTO updatedPatient = modelMapper.map(patient,
-                new TypeToken<PatientDetailDTO>() {
-                }.getType());
-		
-		return new SuccessResponse<PatientDetailDTO>(SuccessCode.PATIENT_UPDATE, updatedPatient,
-				HttpStatus.OK);		
-	}
-	
-	
+        if (Objects.isNull(totalCount)) {
+            return new SuccessResponse(SuccessCode.SEARCH_PATIENTS, patientListDto, HttpStatus.OK);
+        }
+
+        return new SuccessResponse(SuccessCode.SEARCH_PATIENTS, patientListDto, totalCount, HttpStatus.OK);
+    }
+
+    /**
+     * This method is used to get list of patient list.
+     *
+     * @param patientRequestDto - patient request dto
+     * @return List - list of patients list dto
+     */
+    @PostMapping("/advance-search/site")
+    public SuccessResponse<List<MyPatientListDTO>> getPatientsWithAdvanceSearch(
+            @RequestBody PatientRequestDTO patientRequestDto) {
+        Map<String, Object> responseMap = patientTrackerService.patientAdvanceSearch(patientRequestDto);
+        List<SearchPatientListDTO> patientListDto = (responseMap.containsKey(Constants.PATIENT_LIST)
+                && !Objects.isNull(responseMap.get(Constants.PATIENT_LIST)))
+                        ? (List<SearchPatientListDTO>) responseMap.get(Constants.PATIENT_LIST)
+                        : new ArrayList<>();
+
+        Integer totalCount = (responseMap.containsKey(Constants.TOTAL_COUNT)
+                && !Objects.isNull(responseMap.get(Constants.TOTAL_COUNT)))
+                        ? Integer.parseInt(responseMap.get(Constants.TOTAL_COUNT).toString())
+                        : null;
+
+        if (Objects.isNull(totalCount)) {
+            return new SuccessResponse(SuccessCode.SEARCH_PATIENTS, patientListDto, HttpStatus.OK);
+        }
+
+        return new SuccessResponse(SuccessCode.SEARCH_PATIENTS, patientListDto, totalCount, HttpStatus.OK);
+    }
+
+    @PostMapping("/basic-details")
+    public SuccessResponse<PatientDetailDTO> getPatientBasicDetails(@RequestBody CommonRequestDTO request) {
+        Patient patient = patientService.getPatientBasicDetails(request);
+        PatientDetailDTO patientBasicInfo = modelMapper.map(patient, PatientDetailDTO.class);
+
+        return new SuccessResponse<PatientDetailDTO>(SuccessCode.PATIENT_BASIC_DETAILS, patientBasicInfo,
+                HttpStatus.OK);
+    }
+
+    @PatchMapping("/update")
+    public SuccessResponse<PatientDetailDTO> updatePatient(@RequestBody PatientDetailDTO request) {
+        Patient patient = patientService.updatePatientDetails(request);
+        PatientDetailDTO updatedPatient = modelMapper.map(patient, PatientDetailDTO.class);
+
+        return new SuccessResponse<PatientDetailDTO>(SuccessCode.PATIENT_UPDATE, updatedPatient, HttpStatus.OK);
+    }
+
 }

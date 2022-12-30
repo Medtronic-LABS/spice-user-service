@@ -26,11 +26,10 @@ public interface ScreeningLogService {
      */
     public ScreeningLog addScreeningLog(ScreeningLogDTO screeningLog);
 
-
     /**
      * Creates a BpLog object based on the screening log.
      *
-     * @param screeningLog - entity
+     * @param screeningLog   - entity
      * @param patientTracker - entity
      * @return BpLog entity
      */
@@ -39,28 +38,20 @@ public interface ScreeningLogService {
     /**
      * Creates a GlucoseLog object based on the screening log.
      *
-     * @param screeningLog - entity
+     * @param screeningLog   - entity
      * @param patientTracker - entity
      * @return GlucoseLog entity
      */
-    public GlucoseLog createGlucoseLog(ScreeningLogDTO screeningLog, 
-    	PatientTracker patientTracker);
+    public GlucoseLog createGlucoseLog(ScreeningLogDTO screeningLog, PatientTracker patientTracker);
 
     /**
      * This method is used to construct patient tracker.
      *
-     * @param patientTracker - entity
+     * @param patientTracker  - entity
      * @param screeningLogDto - entity
      * @return PatientTracker - entity
      */
     public PatientTracker constructPatientTracker(PatientTracker patientTracker, ScreeningLogDTO screeningLogDto);
-
-    /**
-     * Validates the ScreeningLog request data.
-     *
-     * @param screeningLog - entity
-     */
-    public void validateScreeninigLog(ScreeningLogDTO screeningLog);
 
     /**
      * This method is used to create patient tracker.
@@ -77,7 +68,7 @@ public interface ScreeningLogService {
      * @return ScreeningLog - entity
      */
     public ScreeningLog getByIdAndIsLatest(long patientTrackId);
-    
+
     /**
      * This method is used to get screening request details.
      *
@@ -85,7 +76,5 @@ public interface ScreeningLogService {
      * @return ScreeningResponseDTO - entity
      */
     public ScreeningResponseDTO getScreeningDetails(RequestDTO screeningRequestDto);
-
-    
 
 }

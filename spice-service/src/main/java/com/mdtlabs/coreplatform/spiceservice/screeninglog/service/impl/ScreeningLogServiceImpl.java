@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.UnitConstants;
-import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
@@ -23,7 +22,8 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.MentalHealth;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 import com.mdtlabs.coreplatform.common.model.entity.spice.ScreeningLog;
-import com.mdtlabs.coreplatform.common.util.UnitConversion;
+import com.mdtlabs.coreplatform.common.util.CommonUtil;
+import com.mdtlabs.coreplatform.common.util.ConvertionUtil;
 import com.mdtlabs.coreplatform.spiceservice.ApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.bplog.service.BpLogService;
 import com.mdtlabs.coreplatform.spiceservice.customizedmodules.service.CustomizedModulesService;
@@ -42,338 +42,321 @@ import com.mdtlabs.coreplatform.spiceservice.screeninglog.service.ScreeningLogSe
 @Service
 public class ScreeningLogServiceImpl implements ScreeningLogService {
 
-	@Autowired
-	private ScreeningLogRepository screeningLogRepository;
+    @Autowired
+    private ScreeningLogRepository screeningLogRepository;
 
-	@Autowired
-	private GlucoseLogService glucoseLogService;
+    @Autowired
+    private GlucoseLogService glucoseLogService;
 
-	@Autowired
-	private BpLogService bpLogService;
+    @Autowired
+    private BpLogService bpLogService;
 
-	@Autowired
-	private CustomizedModulesService customizedModulesService;
+    @Autowired
+    private CustomizedModulesService customizedModulesService;
 
-	@Autowired
-	private PatientTrackerService patientTrackerService;
+    @Autowired
+    private PatientTrackerService patientTrackerService;
 
-	@Autowired
-	private MentalHealthService mentalHealthService;
+    @Autowired
+    private MentalHealthService mentalHealthService;
 
-	private ModelMapper modelMapper = new ModelMapper();
+    private ModelMapper modelMapper = new ModelMapper();
 
-	@Autowired
-	private ApiInterface apiInterface;
+    @Autowired
+    private ApiInterface apiInterface;
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public ScreeningLog addScreeningLog(ScreeningLogDTO screeningLogDto) {
-		if (Objects.isNull(screeningLogDto)) {
-			throw new BadRequestException(1000);
-		} else {
-			if (UnitConstants.IMPERIAL == screeningLogDto.getUnitMeasurement()) {
-				screeningLogDto.getBioMetrics().setHeight(UnitConversion
-					.convertHeight(screeningLogDto.getBioMetrics().getHeight(),
-					UnitConstants.METRIC));
-				screeningLogDto.getBioMetrics().setWeight(UnitConversion
-					.convertHeight(screeningLogDto.getBioMetrics().getWeight(),
-					UnitConstants.METRIC));
-			}
-			validateScreeninigLog(screeningLogDto);
-			ScreeningLog screeningLogData = constructScreeningLogData(screeningLogDto);
-			screeningLogData.setIsLatest(true);
+    /**
+     * {@inheritDoc}
+     */
+    public ScreeningLog addScreeningLog(ScreeningLogDTO screeningLogDto) {
+        if (Objects.isNull(screeningLogDto)) {
+            throw new BadRequestException(1000);
+        } else {
+            if (UnitConstants.IMPERIAL.equalsIgnoreCase(screeningLogDto.getUnitMeasurement())) {
+                screeningLogDto.getBioMetrics().setHeight(ConvertionUtil
+                        .convertHeight(screeningLogDto.getBioMetrics().getHeight(), UnitConstants.METRIC));
+                screeningLogDto.getBioMetrics().setWeight(ConvertionUtil
+                        .convertHeight(screeningLogDto.getBioMetrics().getWeight(), UnitConstants.METRIC));
+            }
+            Site site = validateScreeninigLog(screeningLogDto);
+            ScreeningLog screeningLogData = constructScreeningLogData(screeningLogDto);
+            screeningLogData.setIsLatest(true);
+            screeningLogDto.setSiteId(site.getId());
+            screeningLogDto.setCountryId(site.getCountryId());
 
-			PatientTracker patientTracker = createPatientTracker(screeningLogDto);
-			ScreeningLog screeningLogResponse = screeningLogRepository.save(screeningLogData);
-			patientTracker.setScreeningLogId(screeningLogResponse.getId());
+            PatientTracker patientTracker = createPatientTracker(screeningLogDto);
+            ScreeningLog screeningLogResponse = screeningLogRepository.save(screeningLogData);
+            patientTracker.setScreeningLogId(screeningLogResponse.getId());
 
-			if (!Objects.isNull(patientTracker) && Objects.isNull(patientTracker.getId())
-				&& !patientTracker.getPatientStatus().equals(Constants.ENROLLED)) {
-				patientTracker = patientTrackerService.addOrUpdatePatientTracker(patientTracker);
-			}
+            if (!Objects.isNull(patientTracker) && Objects.isNull(patientTracker.getId())
+                    && !patientTracker.getPatientStatus().equals(Constants.ENROLLED)) {
+                patientTracker = patientTrackerService.addOrUpdatePatientTracker(patientTracker);
+            }
 
-			BpLog bpLog = createBpLog(screeningLogDto, patientTracker);
-			bpLog.setScreeningId(screeningLogResponse.getId());
-			BpLog bpLogResponse = bpLogService.addBpLog(bpLog, Constants.BOOLEAN_FALSE);
+            BpLog bpLog = createBpLog(screeningLogDto, patientTracker);
+            bpLog.setScreeningId(screeningLogResponse.getId());
+            bpLogService.addBpLog(bpLog, Constants.BOOLEAN_FALSE);
 
-			if (!Objects.isNull(screeningLogDto.getGlucoseLog())) {
-				GlucoseLog glucoseLog = createGlucoseLog(screeningLogDto, patientTracker);
-				glucoseLog.setScreeningId(screeningLogResponse.getId());
-				GlucoseLog glucoseLogResponse = glucoseLogService.addGlucoseLog(glucoseLog,
-					Constants.BOOLEAN_FALSE);
-			}
+            if (!Objects.isNull(screeningLogDto.getGlucoseLog())) {
+                GlucoseLog glucoseLog = createGlucoseLog(screeningLogDto, patientTracker);
+                glucoseLog.setScreeningId(screeningLogResponse.getId());
+                glucoseLogService.addGlucoseLog(glucoseLog, Constants.BOOLEAN_FALSE);
+            }
 
-			if (!Objects.isNull(screeningLogDto.getCustomizedWorkflows())
-				&& !screeningLogDto.getCustomizedWorkflows().isEmpty()) {
-				customizedModulesService.createCustomizedModules(
-					screeningLogDto.getCustomizedWorkflows(),
-					Constants.WORKFLOW_SCREENING, patientTracker.getId());
-			}
+            if (!Objects.isNull(screeningLogDto.getCustomizedWorkflows())
+                    && !screeningLogDto.getCustomizedWorkflows().isEmpty()) {
+                customizedModulesService.createCustomizedModules(screeningLogDto.getCustomizedWorkflows(),
+                        Constants.WORKFLOW_SCREENING, patientTracker.getId());
+            }
 
-			return screeningLogResponse;
-		}
-	}
+            return screeningLogResponse;
+        }
+    }
 
-	/**
-	 * This method is used to construct screening log data.
-	 *
-	 * @param screeningLogDto - entity
-	 * @return ScreeningLog - entity
-	 */
-	private ScreeningLog constructScreeningLogData(ScreeningLogDTO screeningLogDto) {
-		ScreeningLog screeningLog = new ScreeningLog();
+    /**
+     * This method is used to construct screening log data.
+     *
+     * @param screeningLogDto - entity
+     * @return ScreeningLog - entity
+     */
+    private ScreeningLog constructScreeningLogData(ScreeningLogDTO screeningLogDto) {
+        ScreeningLog screeningLog = new ScreeningLog();
 
-		if (!Objects.isNull(screeningLogDto.getBioMetrics())) {
-			screeningLog.setGender(screeningLogDto.getBioMetrics().getGender());
-			screeningLog.setWeight(screeningLogDto.getBioMetrics().getWeight());
-			screeningLog.setPhysicallyActive(screeningLogDto.getBioMetrics().getIsphysicallyActive());
-			screeningLog.setAge(screeningLogDto.getBioMetrics().getAge());
-			screeningLog.setHeight(screeningLogDto.getBioMetrics().getHeight());
-			screeningLog.setRegularSmoker(screeningLogDto.getBioMetrics().isRegularSmoker());
-			screeningLog.setFamilyDiabetesHistory(
-				screeningLogDto.getBioMetrics().isFamilyDiabetesHistory());
-			screeningLog.setBmi(screeningLogDto.getBioMetrics().getBmi());
-			screeningLog.setBeforeGestationalDiabetes(
-				screeningLogDto.getBioMetrics().isBeforeGestationalDiabetes());
-		}
+        if (!Objects.isNull(screeningLogDto.getBioMetrics())) {
+            screeningLog.setGender(screeningLogDto.getBioMetrics().getGender());
+            screeningLog.setWeight(screeningLogDto.getBioMetrics().getWeight());
+            screeningLog.setPhysicallyActive(screeningLogDto.getBioMetrics().getIsphysicallyActive());
+            screeningLog.setAge(screeningLogDto.getBioMetrics().getAge());
+            screeningLog.setHeight(screeningLogDto.getBioMetrics().getHeight());
+            screeningLog.setRegularSmoker(screeningLogDto.getBioMetrics().isRegularSmoker());
+            screeningLog.setFamilyDiabetesHistory(screeningLogDto.getBioMetrics().isFamilyDiabetesHistory());
+            screeningLog.setBmi(screeningLogDto.getBioMetrics().getBmi());
+            screeningLog.setBeforeGestationalDiabetes(screeningLogDto.getBioMetrics().isBeforeGestationalDiabetes());
+        }
 
-		if (!Objects.isNull(screeningLogDto.getBioData())) {
-			screeningLog.setNationalId(screeningLogDto.getBioData().getNationalId());
-			screeningLog.setPhoneNumber(screeningLogDto.getBioData().getPhoneNumber());
-			screeningLog.setLastName(screeningLogDto.getBioData().getLastName());
-			screeningLog.setPhoneNumberCategory(screeningLogDto.getBioData().getPhoneNumberCategory());
-			screeningLog.setMiddleName(screeningLogDto.getBioData().getMiddleName());
-			screeningLog.setIdType(screeningLogDto.getBioData().getIdType());
-			screeningLog.setMiddleName(screeningLogDto.getBioData().getMiddleName());
-			screeningLog.setFirstName(screeningLogDto.getBioData().getFirstName());
-			screeningLog.setLandmark(screeningLogDto.getBioData().getLandmark());
-			screeningLog.setPreferredName(screeningLogDto.getBioData().getPreferredName());
-			screeningLog.setOtherIdType(screeningLogDto.getBioData().getOtherIdType());
-		}
+        if (!Objects.isNull(screeningLogDto.getBioData())) {
+            screeningLog.setNationalId(screeningLogDto.getBioData().getNationalId());
+            screeningLog.setPhoneNumber(screeningLogDto.getBioData().getPhoneNumber());
+            screeningLog.setLastName(screeningLogDto.getBioData().getLastName());
+            screeningLog.setPhoneNumberCategory(screeningLogDto.getBioData().getPhoneNumberCategory());
+            screeningLog.setMiddleName(screeningLogDto.getBioData().getMiddleName());
+            screeningLog.setIdType(screeningLogDto.getBioData().getIdType());
+            screeningLog.setMiddleName(screeningLogDto.getBioData().getMiddleName());
+            screeningLog.setFirstName(screeningLogDto.getBioData().getFirstName());
+            screeningLog.setLandmark(screeningLogDto.getBioData().getLandmark());
+            screeningLog.setPreferredName(screeningLogDto.getBioData().getPreferredName());
+            screeningLog.setOtherIdType(screeningLogDto.getBioData().getOtherIdType());
+        }
 
-		if (!Objects.isNull(screeningLogDto.getBpLog())) {
-			screeningLog.setIsBeforeHtnDiagnosis(screeningLogDto.getBpLog().getIsBeforeHtnDiagnosis());
-			screeningLog.setAvgDiastolic(screeningLogDto.getBpLog().getAvgDiastolic());
-			screeningLog.setAvgSystolic(screeningLogDto.getBpLog().getAvgSystolic());
-			screeningLog.setAvgPulse(screeningLogDto.getBpLog().getAvgPulse());
-			screeningLog.setBpArm(screeningLogDto.getBpLog().getBpArm());
-			screeningLog.setBpPosition(screeningLogDto.getBpLog().getBpPosition());
-			screeningLog.setBpLogDetails(screeningLogDto.getBpLog().getBpLogDetails());
-		}
+        if (!Objects.isNull(screeningLogDto.getBpLog())) {
+            screeningLog.setIsBeforeHtnDiagnosis(screeningLogDto.getBpLog().getIsBeforeHtnDiagnosis());
+            screeningLog.setAvgDiastolic(screeningLogDto.getBpLog().getAvgDiastolic());
+            screeningLog.setAvgSystolic(screeningLogDto.getBpLog().getAvgSystolic());
+            screeningLog.setAvgPulse(screeningLogDto.getBpLog().getAvgPulse());
+            screeningLog.setBpArm(screeningLogDto.getBpLog().getBpArm());
+            screeningLog.setBpPosition(screeningLogDto.getBpLog().getBpPosition());
+            screeningLog.setBpLogDetails(screeningLogDto.getBpLog().getBpLogDetails());
+        }
 
-		if (!Objects.isNull(screeningLogDto.getGlucoseLog())) {
-			screeningLog.setGlucoseDateTime(screeningLogDto.getGlucoseLog().getGlucoseDateTime());
-			screeningLog.setLastMealTime(screeningLogDto.getGlucoseLog().getLastMealTime());
-			screeningLog.setGlucoseType(screeningLogDto.getGlucoseLog().getGlucoseType());
-			screeningLog.setGlucoseUnit(screeningLogDto.getGlucoseLog().getGlucoseUnit());
-			screeningLog.setGlucoseValue(screeningLogDto.getGlucoseLog().getGlucoseValue());
-		}
-		screeningLog.setIsReferAssessment(screeningLogDto.getIsReferAssessment());
-		screeningLog.setType(screeningLogDto.getType());
-		screeningLog.setCvdRiskScore(screeningLogDto.getCvdRiskScore());
-		screeningLog.setCvdRiskLevel(screeningLogDto.getCvdRiskLevel());
-		screeningLog.setDateOfBirth(screeningLogDto.getDateOfBirth());
-		screeningLog.setLatitude(screeningLogDto.getLatitude());
-		screeningLog.setLongitude(screeningLogDto.getLongitude());
-		// screeningLog.setCvdRiskScoreDisplay(screeningLogDTO.getCvdRiskScoreDisplay());
-		screeningLog.setDeviceInfoId(screeningLogDto.getDeviceInfoId());
-		screeningLog.setCategory(screeningLogDto.getCategory());
-		screeningLog.setScreeningDateTime(screeningLogDto.getScreeningDateTime());
-		// screeningLog.setUpdatedFromEnrollment(screeningLogDTO.isUpdatedFromEnrollment());
-		if (!Objects.isNull(screeningLogDto.getPhq4())) {
-			screeningLog.setPhq4score(screeningLogDto.getPhq4().getPhq4Score());
-			screeningLog.setPhq4RiskLevel(screeningLogDto.getPhq4().getPhq4RiskLevel());
-			screeningLog.setPhq4MentalHealth(screeningLogDto.getPhq4().getPhq4MentalHealth());
-		}
-		return screeningLog;
-	}
+        if (!Objects.isNull(screeningLogDto.getGlucoseLog())) {
+            screeningLog.setGlucoseDateTime(screeningLogDto.getGlucoseLog().getGlucoseDateTime());
+            screeningLog.setLastMealTime(screeningLogDto.getGlucoseLog().getLastMealTime());
+            screeningLog.setGlucoseType(screeningLogDto.getGlucoseLog().getGlucoseType());
+            screeningLog.setGlucoseUnit(screeningLogDto.getGlucoseLog().getGlucoseUnit());
+            screeningLog.setGlucoseValue(screeningLogDto.getGlucoseLog().getGlucoseValue());
+        }
+        screeningLog.setIsReferAssessment(screeningLogDto.getIsReferAssessment());
+        screeningLog.setType(screeningLogDto.getType());
+        screeningLog.setCvdRiskScore(screeningLogDto.getCvdRiskScore());
+        screeningLog.setCvdRiskLevel(screeningLogDto.getCvdRiskLevel());
+        screeningLog.setDateOfBirth(screeningLogDto.getDateOfBirth());
+        screeningLog.setLatitude(screeningLogDto.getLatitude());
+        screeningLog.setLongitude(screeningLogDto.getLongitude());
+        // screeningLog.setCvdRiskScoreDisplay(screeningLogDTO.getCvdRiskScoreDisplay());
+        screeningLog.setDeviceInfoId(screeningLogDto.getDeviceInfoId());
+        screeningLog.setCategory(screeningLogDto.getCategory());
+        screeningLog.setScreeningDateTime(screeningLogDto.getScreeningDateTime());
+        // screeningLog.setUpdatedFromEnrollment(screeningLogDTO.isUpdatedFromEnrollment());
+        if (!Objects.isNull(screeningLogDto.getPhq4())) {
+            screeningLog.setPhq4score(screeningLogDto.getPhq4().getPhq4Score());
+            screeningLog.setPhq4RiskLevel(screeningLogDto.getPhq4().getPhq4RiskLevel());
+            screeningLog.setPhq4MentalHealth(screeningLogDto.getPhq4().getPhq4MentalHealth());
+        }
+        return screeningLog;
+    }
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public BpLog createBpLog(ScreeningLogDTO screeningLogDto, PatientTracker patientTracker) {
-		BpLog bpLog = screeningLogDto.getBpLog();
-		bpLog.setRegularSmoker(screeningLogDto.getBioMetrics().isRegularSmoker());
-		bpLog.setHeight(screeningLogDto.getBioMetrics().getHeight());
-		bpLog.setWeight(screeningLogDto.getBioMetrics().getWeight());
-		bpLog.setBmi(screeningLogDto.getBioMetrics().getBmi());
-		bpLog.setCvdRiskScore(screeningLogDto.getCvdRiskScore());
-		bpLog.setCvdRiskLevel(screeningLogDto.getCvdRiskLevel());
-		bpLog.setType(Constants.SCREENING);
-		bpLog.setPatientTrackId(patientTracker.getId());
-		bpLog.setLatest(Constants.BOOLEAN_TRUE);
-		return bpLog;
-	}
+    /**
+     * {@inheritDoc}
+     */
+    public BpLog createBpLog(ScreeningLogDTO screeningLogDto, PatientTracker patientTracker) {
+        BpLog bpLog = screeningLogDto.getBpLog();
+        bpLog.setRegularSmoker(screeningLogDto.getBioMetrics().isRegularSmoker());
+        bpLog.setHeight(screeningLogDto.getBioMetrics().getHeight());
+        bpLog.setWeight(screeningLogDto.getBioMetrics().getWeight());
+        bpLog.setBmi(screeningLogDto.getBioMetrics().getBmi());
+        bpLog.setCvdRiskScore(screeningLogDto.getCvdRiskScore());
+        bpLog.setCvdRiskLevel(screeningLogDto.getCvdRiskLevel());
+        bpLog.setType(Constants.SCREENING);
+        bpLog.setPatientTrackId(patientTracker.getId());
+        bpLog.setLatest(Constants.BOOLEAN_TRUE);
+        return bpLog;
+    }
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public GlucoseLog createGlucoseLog(ScreeningLogDTO screeningLogDto, 
-		PatientTracker patientTracker) {
-		GlucoseLog glucoseLog = screeningLogDto.getGlucoseLog();
-		glucoseLog.setPatientTrackId(patientTracker.getId());
-		glucoseLog.setType(Constants.SCREENING);
-		glucoseLog.setLatest(Constants.BOOLEAN_TRUE);
-		return glucoseLog;
-	}
+    /**
+     * {@inheritDoc}
+     */
+    public GlucoseLog createGlucoseLog(ScreeningLogDTO screeningLogDto, PatientTracker patientTracker) {
+        GlucoseLog glucoseLog = screeningLogDto.getGlucoseLog();
+        glucoseLog.setPatientTrackId(patientTracker.getId());
+        glucoseLog.setType(Constants.SCREENING);
+        glucoseLog.setLatest(Constants.BOOLEAN_TRUE);
+        return glucoseLog;
+    }
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public void validateScreeninigLog(ScreeningLogDTO screeningLog) {
-		System.out.println(screeningLog.getBpLog().getBpLogDetails());
-		System.out.println(screeningLog.getBpLog().getBpLogDetails().size());
-		System.out.println(Objects.isNull(screeningLog.getBpLog().getBpLogDetails())
-			|| 2 > screeningLog.getBpLog().getBpLogDetails().size());
-		if (Objects.isNull(screeningLog.getBpLog().getBpLogDetails())
-			|| 2 > screeningLog.getBpLog().getBpLogDetails().size()) {
-			throw new BadRequestException(8001);
-		}
-		String authToken = Constants.BEARER + UserContextHolder.getUserDto().getAuthorization();
-		Site site = apiInterface.getSiteById(authToken, UserSelectedTenantContextHolder.get(),
-			screeningLog.getSiteId());
-		if (Objects.isNull(site)) {
-			throw new DataNotAcceptableException(9006);
-		}
-		// TODO: device id verification
-		// TODO: Update site details to data object for using in screening creation
+    public Site validateScreeninigLog(ScreeningLogDTO screeningLog) {
 
-	}
+        if (Objects.isNull(screeningLog.getBpLog().getBpLogDetails())
+                || 2 > screeningLog.getBpLog().getBpLogDetails().size()) {
+            throw new BadRequestException(8001);
+        }
+        Site site = apiInterface.getSiteById(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
+                screeningLog.getSiteId());
+        if (Objects.isNull(site)) {
+            throw new DataNotAcceptableException(9006);
+        }
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public PatientTracker createPatientTracker(ScreeningLogDTO screeningLog) {
-		PatientTracker patientTracker = null;
+        // TODO: device id verification
 
-		String searchNationalId = screeningLog.getBioData().getNationalId();
-		PatientTracker existingPatientTracker = patientTrackerService
-			.getPatientTrackerByNationalId(searchNationalId);
+        return site;
 
-		System.out.println(existingPatientTracker);
-		if (!Objects.isNull(existingPatientTracker)) {
-			if (existingPatientTracker.getPatientStatus().equals(Constants.ENROLLED)) {
-				// TODO: screening user already exist update teneat id only
-				// existingPatientTracker.setTenantId();
-				updateBpAndGlucoseValues(existingPatientTracker, screeningLog);
-				patientTracker = existingPatientTracker;
-			} else {
-				patientTracker = constructPatientTracker(existingPatientTracker, screeningLog);
-			}
-			if (!Objects.isNull(existingPatientTracker.getScreeningLogId())) {
-				screeningLogRepository.updateLatestStatus(
-					existingPatientTracker.getScreeningLogId(), false);
-			}
-		} else {
-			patientTracker = constructPatientTracker(new PatientTracker(), screeningLog);
-		}
-		return patientTracker;
-	}
+    }
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public PatientTracker constructPatientTracker(PatientTracker patientTracker,
-		ScreeningLogDTO screeningLog) {
-		patientTracker.setNationalId(screeningLog.getBioData().getNationalId());
-		patientTracker.setFirstName(screeningLog.getBioData().getFirstName());
-		patientTracker.setLastName(screeningLog.getBioData().getLastName());
-		patientTracker.setAge(screeningLog.getBioMetrics().getAge());
-		patientTracker.setDateOfBirth(screeningLog.getDateOfBirth());
-		patientTracker.setGender(screeningLog.getBioMetrics().getGender());
-		patientTracker.setPhoneNumber(screeningLog.getBioData().getPhoneNumber());
-		patientTracker.setRegularSmoker(screeningLog.getBioMetrics().isRegularSmoker());
-		patientTracker.setPatientStatus(Constants.SCREENED);
-		// patientTracker.setSiteId(screeningLog.getSite());
-		patientTracker.setHeight(screeningLog.getBioMetrics().getHeight());
-		patientTracker.setWeight(screeningLog.getBioMetrics().getWeight());
-		patientTracker.setBmi(screeningLog.getBioMetrics().getBmi());
-		updateBpAndGlucoseValues(patientTracker, screeningLog);
+    /**
+     * {@inheritDoc}
+     */
+    public PatientTracker createPatientTracker(ScreeningLogDTO screeningLog) {
+        PatientTracker patientTracker = null;
 
-		// patientTracker.setCountryId(screeningLog.getCountryId());
-		// patientTracker.setCountryId(screeningLog.getCountryId());
-		patientTracker.setScreeningReferral(screeningLog.getIsReferAssessment());
-		// patientTracker.setTenantId(screeningLog.getTenantId());
-		if (!Objects.isNull(screeningLog.getPhq4())) {
-			MentalHealth phq4 = screeningLog.getPhq4();
-			mentalHealthService.setPhq4Score(phq4);
-			patientTracker.setPhq4FirstScore(phq4.getPhq4FirstScore());
-			patientTracker.setPhq4SecondScore(phq4.getPhq4SecondScore());
-			// patientTrackerService.setPHQ4Score(patientTracker, screeningLog.getPhq4());
-			patientTracker.setPhq4RiskLevel(screeningLog.getPhq4().getPhq4RiskLevel());
-			patientTracker.setPhq4Score(screeningLog.getPhq4().getPhq4Score());
-		}
-		return patientTracker;
-	}
+        String searchNationalId = screeningLog.getBioData().getNationalId();
+        PatientTracker existingPatientTracker = patientTrackerService.getPatientTrackerByNationalId(searchNationalId);
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public void updateBpAndGlucoseValues(PatientTracker patientTracker, 
-		ScreeningLogDTO screeningLog) {
-		patientTracker.setAvgDiastolic(screeningLog.getBpLog().getAvgDiastolic());
-		patientTracker.setAvgSystolic(screeningLog.getBpLog().getAvgSystolic());
-		patientTracker.setAvgPulse(screeningLog.getBpLog().getAvgPulse());
+        if (!Objects.isNull(existingPatientTracker)) {
+            if (existingPatientTracker.getPatientStatus().equals(Constants.ENROLLED)) {
+                // TODO: screening user already exist update teneat id only
+                // existingPatientTracker.setTenantId();
+                updateBpAndGlucoseValues(existingPatientTracker, screeningLog);
+                patientTracker = existingPatientTracker;
+            } else {
+                patientTracker = constructPatientTracker(existingPatientTracker, screeningLog);
+            }
+            if (!Objects.isNull(existingPatientTracker.getScreeningLogId())) {
+                screeningLogRepository.updateLatestStatus(existingPatientTracker.getScreeningLogId(), false);
+            }
+        } else {
+            patientTracker = constructPatientTracker(new PatientTracker(), screeningLog);
+        }
+        return patientTracker;
+    }
 
-		patientTracker.setCvdRiskScore(screeningLog.getCvdRiskScore());
-		patientTracker.setCvdRiskLevel(screeningLog.getCvdRiskLevel());
-		if (!Objects.isNull(screeningLog.getGlucoseLog())) {
-			patientTracker.setGlucoseValue(screeningLog.getGlucoseLog().getGlucoseValue());
-			patientTracker.setGlucoseUnit(screeningLog.getGlucoseLog().getGlucoseUnit());
-			patientTracker.setGlucoseType(screeningLog.getGlucoseLog().getGlucoseType());
-		}
-	}
+    /**
+     * {@inheritDoc}
+     */
+    public PatientTracker constructPatientTracker(PatientTracker patientTracker, ScreeningLogDTO screeningLog) {
+        patientTracker.setNationalId(screeningLog.getBioData().getNationalId());
+        patientTracker.setFirstName(screeningLog.getBioData().getFirstName());
+        patientTracker.setLastName(screeningLog.getBioData().getLastName());
+        patientTracker.setAge(screeningLog.getBioMetrics().getAge());
+        patientTracker.setDateOfBirth(screeningLog.getDateOfBirth());
+        patientTracker.setGender(screeningLog.getBioMetrics().getGender());
+        patientTracker.setPhoneNumber(screeningLog.getBioData().getPhoneNumber());
+        patientTracker.setRegularSmoker(screeningLog.getBioMetrics().isRegularSmoker());
+        patientTracker.setPatientStatus(Constants.SCREENED);
+        patientTracker.setSiteId(screeningLog.getSiteId());
+        patientTracker.setCountryId(screeningLog.getCountryId());
+        patientTracker.setHeight(screeningLog.getBioMetrics().getHeight());
+        patientTracker.setWeight(screeningLog.getBioMetrics().getWeight());
+        patientTracker.setBmi(screeningLog.getBioMetrics().getBmi());
+        patientTracker.setTenantId(UserSelectedTenantContextHolder.get());
+        updateBpAndGlucoseValues(patientTracker, screeningLog);
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public ScreeningLog getByPatientTrackIdAndIsLatest(long id, boolean isLatest) {
-		return screeningLogRepository.findByIdAndIsDeletedAndIsLatest(id, Constants.BOOLEAN_FALSE,
-			isLatest);
-	}
+        patientTracker.setScreeningReferral(screeningLog.getIsReferAssessment());
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public ScreeningLog getByIdAndIsLatest(long patientTrackId) {
-		return screeningLogRepository.findByIdAndIsDeletedFalseAndIsLatestTrue(patientTrackId);
-	}
+        if (!Objects.isNull(screeningLog.getPhq4())) {
+            MentalHealth phq4 = screeningLog.getPhq4();
+            mentalHealthService.setPhq4Score(phq4);
+            patientTracker.setPhq4FirstScore(phq4.getPhq4FirstScore());
+            patientTracker.setPhq4SecondScore(phq4.getPhq4SecondScore());
+            // patientTrackerService.setPHQ4Score(patientTracker,
+            // screeningLog.getPhq4());
+            patientTracker.setPhq4RiskLevel(screeningLog.getPhq4().getPhq4RiskLevel());
+            patientTracker.setPhq4Score(screeningLog.getPhq4().getPhq4Score());
+        }
+        return patientTracker;
+    }
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public ScreeningResponseDTO getScreeningDetails(RequestDTO screeningRequestDto) {
-		// ScreeningResponseDTO screeningResponse = new ScreeningResponseDTO();
-		if (Objects.isNull(screeningRequestDto.getPatientTrackId())) {
-			throw new DataNotAcceptableException(10010);
-		}
-		if (Objects.isNull(screeningRequestDto.getScreeningId())) {
-			throw new DataNotAcceptableException(9005);
-		}
-		ScreeningLog screeningLog = screeningLogRepository
-			.findByIdAndIsDeletedAndIsLatest(screeningRequestDto.getScreeningId(), false, true);
-		ScreeningResponseDTO screeningResponse = modelMapper.map(screeningLog, 
-			new TypeToken<ScreeningResponseDTO>() {
-		}.getType());
-		GlucoseLog latestGlucoseLog = glucoseLogService
-			.getGlucoseLogByPatientTrackId(screeningRequestDto.getPatientTrackId());
-		BpLog latestBpLog = bpLogService.getBpLogByPatientTrackId(screeningRequestDto
-			.getPatientTrackId());
-		if (!Objects.isNull(latestBpLog)) {
-			screeningResponse.setHeight(latestBpLog.getHeight());
-			screeningResponse.setRegularSmoker(latestBpLog.isRegularSmoker());
-			screeningResponse.setWeight(latestBpLog.getWeight());
-			screeningResponse.setBpLogDetails(latestBpLog.getBpLogDetails());
-			screeningResponse.setBpLogId(latestBpLog.getId());
-		}
-		if (!Objects.isNull(latestGlucoseLog)) {
-			screeningResponse.setGlucoseLog(modelMapper.map(latestGlucoseLog, 
-			new TypeToken<GlucoseLogDTO>() {
-			}.getType()));
-			screeningResponse.getGlucoseLog().setGlucoseId(latestGlucoseLog.getId());
-		}
+    /**
+     * {@inheritDoc}
+     */
+    public void updateBpAndGlucoseValues(PatientTracker patientTracker, ScreeningLogDTO screeningLog) {
+        patientTracker.setAvgDiastolic(screeningLog.getBpLog().getAvgDiastolic());
+        patientTracker.setAvgSystolic(screeningLog.getBpLog().getAvgSystolic());
+        patientTracker.setAvgPulse(screeningLog.getBpLog().getAvgPulse());
 
-		return screeningResponse;
-	}
+        patientTracker.setCvdRiskScore(screeningLog.getCvdRiskScore());
+        patientTracker.setCvdRiskLevel(screeningLog.getCvdRiskLevel());
+        if (!Objects.isNull(screeningLog.getGlucoseLog())) {
+            patientTracker.setGlucoseValue(screeningLog.getGlucoseLog().getGlucoseValue());
+            patientTracker.setGlucoseUnit(screeningLog.getGlucoseLog().getGlucoseUnit());
+            patientTracker.setGlucoseType(screeningLog.getGlucoseLog().getGlucoseType());
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public ScreeningLog getByPatientTrackIdAndIsLatest(long id, boolean isLatest) {
+        return screeningLogRepository.findByIdAndIsDeletedAndIsLatest(id, Constants.BOOLEAN_FALSE, isLatest);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public ScreeningLog getByIdAndIsLatest(long patientTrackId) {
+        return screeningLogRepository.findByIdAndIsDeletedFalseAndIsLatestTrue(patientTrackId);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public ScreeningResponseDTO getScreeningDetails(RequestDTO screeningRequestDto) {
+        // ScreeningResponseDTO screeningResponse = new ScreeningResponseDTO();
+        if (Objects.isNull(screeningRequestDto.getPatientTrackId())) {
+            throw new DataNotAcceptableException(10010);
+        }
+        if (Objects.isNull(screeningRequestDto.getScreeningId())) {
+            throw new DataNotAcceptableException(9005);
+        }
+        ScreeningLog screeningLog = screeningLogRepository
+                .findByIdAndIsDeletedAndIsLatest(screeningRequestDto.getScreeningId(), false, true);
+        ScreeningResponseDTO screeningResponse = modelMapper.map(screeningLog, new TypeToken<ScreeningResponseDTO>() {
+        }.getType());
+        GlucoseLog latestGlucoseLog = glucoseLogService
+                .getGlucoseLogByPatientTrackId(screeningRequestDto.getPatientTrackId());
+        BpLog latestBpLog = bpLogService.getBpLogByPatientTrackId(screeningRequestDto.getPatientTrackId());
+        if (!Objects.isNull(latestBpLog)) {
+            screeningResponse.setHeight(latestBpLog.getHeight());
+            screeningResponse.setRegularSmoker(latestBpLog.isRegularSmoker());
+            screeningResponse.setWeight(latestBpLog.getWeight());
+            screeningResponse.setBpLogDetails(latestBpLog.getBpLogDetails());
+            screeningResponse.setBpLogId(latestBpLog.getId());
+        }
+        if (!Objects.isNull(latestGlucoseLog)) {
+            screeningResponse.setGlucoseLog(modelMapper.map(latestGlucoseLog, new TypeToken<GlucoseLogDTO>() {
+            }.getType()));
+            screeningResponse.getGlucoseLog().setGlucoseId(latestGlucoseLog.getId());
+        }
+        screeningResponse
+                .setAge(ConvertionUtil.calculatePatientAge(screeningLog.getAge(), screeningLog.getCreatedAt()));
+        return screeningResponse;
+    }
 }
