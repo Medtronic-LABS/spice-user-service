@@ -1,8 +1,10 @@
 package com.mdtlabs.coreplatform.spiceadminservice.site.service;
 
 import java.util.List;
+import java.util.Map;
 
 import com.mdtlabs.coreplatform.common.model.entity.Site;
+import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 
 /**
  * <p>
@@ -22,6 +24,15 @@ public interface SiteService {
 	 * @author Jeyaharini T A
 	 */
 	public Site addSite(Site site);
+
+	/**
+	 * To get site list.
+	 *
+	 * @param requestDto - request data containing searchTerm, etc.,
+	 * @return Map - map of site entities and site count.
+	 * @author Gopinath
+	 */
+	public Map<String, Object> getSiteList(RequestDTO requestDto);
 
 	/**
 	 * To update a site.

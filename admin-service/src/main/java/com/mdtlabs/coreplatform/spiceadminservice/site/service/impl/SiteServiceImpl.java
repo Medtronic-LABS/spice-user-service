@@ -1,18 +1,30 @@
 package com.mdtlabs.coreplatform.spiceadminservice.site.service.impl;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Map;
 
+import com.google.common.reflect.TypeToken;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.Pageable;
 
+import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.exception.SpiceValidation;
+import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SiteListDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Site;
+import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.spiceadminservice.site.repository.SiteRepository;
 import com.mdtlabs.coreplatform.spiceadminservice.site.service.SiteService;
+import com.mdtlabs.coreplatform.common.util.Pagination;
+import com.mdtlabs.coreplatform.spiceadminservice.UserApiInterface;
+import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 
 /**
  * <p>
@@ -28,7 +40,10 @@ public class SiteServiceImpl implements SiteService {
 	@Autowired
 	SiteRepository siteRepository;
 
-	ModelMapper modelMapper = new ModelMapper();
+	@Autowired
+	private UserApiInterface userApiInterface;
+
+	private ModelMapper modelMapper = new ModelMapper();
 
 	/**
 	 * {@inheritDoc}
@@ -49,6 +64,45 @@ public class SiteServiceImpl implements SiteService {
 		}
 
 		return siteRepository.save(site);
+	}
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public Map<String, Object> getSiteList(RequestDTO requestDto) {
+		String searchTerm = null;
+		Pageable pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit(),
+			Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
+		if (!Objects.isNull(requestDto.getSearchTerm())) {
+			searchTerm = requestDto.getSearchTerm().replaceAll(Constants.SEARCH_TERM, "");
+		}
+		String token = Constants.BEARER + UserContextHolder.getUserDto().getAuthorization();
+		List<Site> sites = new ArrayList<>();
+		Long countryId = null;
+		Long accountId = null;
+		Long opreatingUnitId = null;
+		Organization organizationResponse = userApiInterface
+			.getOrganizationById(token, UserSelectedTenantContextHolder.get(), requestDto.getTenantId()).getBody();
+		if (!Objects.isNull(organizationResponse)) {
+			if (Constants.COUNTRY.equals(organizationResponse.getFormName())) {
+				countryId = organizationResponse.getFormDataId();organizationResponse.getFormDataId();
+			} else if (Constants.ACCOUNT.equals(organizationResponse.getFormName())) {
+				accountId = organizationResponse.getFormDataId();organizationResponse.getFormDataId();
+			} else if (Constants.OPERATING_UNIT.equals(organizationResponse.getFormName())) {
+				opreatingUnitId = organizationResponse.getFormDataId();organizationResponse.getFormDataId();
+			}
+			sites = siteRepository.getAllSite(searchTerm,
+				countryId, accountId, opreatingUnitId, pageable);
+		}
+		int count = siteRepository.getAllSiteCount(searchTerm,
+			countryId, accountId, opreatingUnitId);
+		List<SiteListDTO> siteListDTOs = new ArrayList<>();
+		if (!Objects.isNull(sites)) {
+			siteListDTOs = modelMapper.map(sites, new TypeToken<List<SiteListDTO>>() {
+			}.getType());
+		}
+		Map<String, Object> response = Map.of(Constants.COUNT, count, Constants.DATA, siteListDTOs);
+		return response;
 	}
 
 	/**
@@ -95,7 +149,7 @@ public class SiteServiceImpl implements SiteService {
 	 * {@inheritDoc}
 	 */
 	public List<Site> getSitesByOperatingUnitId(Long operatingUnitId) {
-		return siteRepository.findByOperatingUnitIdAndIsDeletedFalse(operatingUnitId);
+		return siteRepository.getByOperatingunitAndIsDeletedFalse(operatingUnitId);
 	}
 
 	/**

@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 
@@ -55,4 +56,10 @@ public interface UserApiInterface {
 	@DeleteMapping("/organization/delete-admin-user")
 	public ResponseEntity<Boolean> deleteAdminUser(@RequestHeader("Authorization") String token,
 		@RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody CommonRequestDTO requestDto);
+
+	@GetMapping(value = "/organization/{id}")
+	public ResponseEntity<Organization> getOrganizationById(@RequestHeader("Authorization") String token,
+		@RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @PathVariable("id") Long id);
+		
+		
 }

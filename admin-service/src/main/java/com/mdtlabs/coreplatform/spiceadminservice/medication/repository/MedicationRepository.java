@@ -24,7 +24,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.Medication;
 @Repository
 public interface MedicationRepository extends JpaRepository<Medication, Long> {
 
-	public static final String GET_ALL_MEDICATIONS = "select * from medicationcountrydetail "
+	public static final String GET_ALL_MEDICATIONS = "select * from medication_country_detail "
 		+ "as medication where (:countryId is null or medication.country_id=:countryId) "
 		+ "and medication.tenant_id=:tenantId and medication.is_deleted=false "
 		+ "and (:searchTerm is null or lower(medication.medication_name) LIKE "
