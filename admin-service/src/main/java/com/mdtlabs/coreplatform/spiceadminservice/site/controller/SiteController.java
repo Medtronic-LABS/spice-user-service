@@ -1,6 +1,9 @@
 package com.mdtlabs.coreplatform.spiceadminservice.site.controller;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.ArrayList;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -12,7 +15,10 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SiteListDTO;
 
+import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.entity.Site;
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
@@ -52,6 +58,25 @@ public class SiteController {
 	@PostMapping(value = "/get-sites-by-tenants")
 	public List<Site> getSitesByTenantIds(@RequestBody List<Long> tenants) {
 		return siteService.getSitesByTenantIds(tenants);
+	}
+
+	/**
+	 * Get site list based on organization id.
+	 *
+	 * @param requestDto - request data containing search term, pagination details, etc.,
+	 * @return List(Site) - List of site Entities
+	 */
+	@PostMapping(value = "/list")
+	public SuccessResponse<List<SiteListDTO>> getSiteList(@RequestBody RequestDTO requestDto) {
+		Map<String, Object> response = siteService.getSiteList(requestDto);
+		List<SiteListDTO> siteListDTO = response.containsKey(Constants.DATA)
+			? (List<SiteListDTO>) response.get(Constants.DATA)
+			: new ArrayList<>();
+		Integer totalCount = (response.containsKey(Constants.COUNT) && !Objects.isNull(response.get(Constants.COUNT)))
+			? Integer.parseInt(response.get(Constants.COUNT).toString())
+			: null;
+		return new SuccessResponse(SuccessCode.GET_SITE, siteListDTO, totalCount,
+			HttpStatus.OK);
 	}
 	
 	/**

@@ -145,13 +145,13 @@ public class StaticDataServiceImpl implements StaticDataService {
 
 		response.setClinicalWorkflow(clinicalWorkflowResponse);
 		response.setAccountId(account.getId());
-		response.setOperatingUnitId(sites.get(0).getOperatingUnitId());
+		response.setOperatingUnitId(sites.get(0).getOperatingunit().getId());
 		response.setSites(siteDtoList);
 		response.setDefaultSite(
 			sites.stream().filter(site -> site.getTenantId() == UserSelectedTenantContextHolder.get())
 			.findAny().orElse(null));
 		response.setOperatingSites(
-			apiInterface.getSitesByOperatingUnitId(token, tenantId, sites.get(0).getOperatingUnitId()));
+			apiInterface.getSitesByOperatingUnitId(token, tenantId, sites.get(0).getOperatingunit().getId()));
 
 		Long countryId = userDto.getCountry().getId();
 		setMetaData(response, countryId, token, tenantId);

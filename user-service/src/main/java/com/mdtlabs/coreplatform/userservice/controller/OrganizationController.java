@@ -112,10 +112,9 @@ public class OrganizationController {
 	 * @return Organization - organization information
 	 */
 	@GetMapping(value = "/{id}")
-	public SuccessResponse<Organization> getOrganizationById(@PathVariable(value = FieldConstants.ID) 
+	public ResponseEntity<Organization> getOrganizationById(@PathVariable(value = FieldConstants.ID) 
 		long organizationId) {
-		return new SuccessResponse<>(SuccessCode.GET_ORGANIZATION, organizationService.getOrganizationById(
-			organizationId), HttpStatus.OK);
+		return ResponseEntity.ok().body(organizationService.getOrganizationById(organizationId));
 	}
 
 	/**
@@ -124,7 +123,7 @@ public class OrganizationController {
 	 * @param name - the name of the organization
 	 * @return Organization - organization information
 	 */
-	@GetMapping(value = "/{name}")
+	@GetMapping(value = "/get-by-name/{name}")
 	public SuccessResponse<Organization> getOrganizationByName(@PathVariable(value = FieldConstants.NAME)
 		String name) {
 		return new SuccessResponse<>(SuccessCode.GET_ORGANIZATION, organizationService.getOrganizationByName(
