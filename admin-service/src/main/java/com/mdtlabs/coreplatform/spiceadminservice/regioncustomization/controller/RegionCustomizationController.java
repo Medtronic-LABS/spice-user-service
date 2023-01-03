@@ -55,7 +55,7 @@ public class RegionCustomizationController {
 	 * @return RegionCustomization entity.
 	 * @author Niraimathi S
 	 */
-	@RequestMapping(method = RequestMethod.GET, path = "/details")
+	@RequestMapping(method = RequestMethod.POST, path = "/details")
 	public SuccessResponse<RegionCustomization> getCustomization(
 		@RequestBody CustomizationRequestDTO regionCustomizationRequestDto) {
 		return new SuccessResponse<RegionCustomization>(SuccessCode.GET_REGION_CUSTOMIZATION,

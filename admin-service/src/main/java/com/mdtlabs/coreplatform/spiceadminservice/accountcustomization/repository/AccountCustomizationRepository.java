@@ -25,10 +25,10 @@ public interface AccountCustomizationRepository extends JpaRepository<AccountCus
 	public static final String GET_ACCOUNT_CUSOMIZATION_WITH_CONDITIONS = "SELECT accountcustomization"
 		+ " FROM AccountCustomization as accountcustomization  WHERE"
 		+ " (accountcustomization.countryId = :countryId) AND"
-		+ " (accountcustomization.accountId = :accountId) AND (:category IS null OR "
+		+ " (:accountId IS null OR accountcustomization.accountId = :accountId) AND (:category IS null OR "
 		+ " accountcustomization.category = :category) AND "
 		+ " (:type IS null OR upper(accountcustomization.type)"
-		+ " = upper(:type)) AND (:clinicalWorkflowId IS null OR workflow_id = :clinicalWorkflowId)"
+		+ " = upper(:type)) AND (:clinicalWorkflowId IS null OR clinical_workflow_id = :clinicalWorkflowId)"
 		+ "  AND accountcustomization.isDeleted= :isDeleted";
 
 	public static final String REMOVE_ACCOUNT_CUSTOMIZATION = "UPDATE AccountCustomization "
@@ -55,7 +55,7 @@ public interface AccountCustomizationRepository extends JpaRepository<AccountCus
 	* @author Jeyaharini T A
 	*/
 	@Query(value = GET_ACCOUNT_CUSOMIZATION_WITH_CONDITIONS)
-	public AccountCustomization getAccountCustomization(@Param("countryId") Long countryId,
+	public List<AccountCustomization> getAccountCustomization(@Param("countryId") Long countryId,
 		@Param("accountId") Long accountId, @Param("category") String category, @Param("type") String type,
 		@Param("clinicalWorkflowId") Long clinicalWorklowId, @Param("isDeleted") boolean isDeleted);
 

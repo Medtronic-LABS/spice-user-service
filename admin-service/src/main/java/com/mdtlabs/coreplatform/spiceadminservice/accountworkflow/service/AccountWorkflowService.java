@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.spiceadminservice.accountworkflow.service;
 
 import java.util.List;
+import java.util.Map;
 
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
@@ -30,7 +31,7 @@ public interface AccountWorkflowService {
 	 * @return list of AccountWorkflow entity
 	 * @author Jeyaharini T A
 	 */
-	List<AccountWorkflow> getAccountWorkflows(SearchRequestDTO searchRequestDto);
+	Map<String, Object> getAccountWorkflows(SearchRequestDTO searchRequestDto);
 
 	/**
 	 * This method is used to update the account workflow such as view screen.

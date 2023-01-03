@@ -1,6 +1,8 @@
 package com.mdtlabs.coreplatform.spiceadminservice.accountworkflow.controller;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import javax.validation.Valid;
 
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
 import com.mdtlabs.coreplatform.spiceadminservice.accountworkflow.service.AccountWorkflowService;
@@ -56,10 +59,17 @@ public class AccountWorkflowController {
 	 * @return Account workflow entity
 	 * @author Jeyaharini T A
 	 */
-	@GetMapping("/list")
+	@PostMapping("/list")
 	public SuccessResponse<AccountWorkflow> getAccountWorkflows(@RequestBody SearchRequestDTO searchRequestDto) {
-		return new SuccessResponse<AccountWorkflow>(SuccessCode.GET_ACCOUNT_WORKFLOW,
-				accountWorkflowService.getAccountWorkflows(searchRequestDto), HttpStatus.OK);
+        Map<String, Object> accoutnWorkFlowDetails = accountWorkflowService.getAccountWorkflows(searchRequestDto);
+        List<AccountWorkflow> AccountWorkflowList = accoutnWorkFlowDetails.containsKey(Constants.DATA)
+                ? (List<AccountWorkflow>) accoutnWorkFlowDetails.get(Constants.DATA)
+                : new ArrayList<>();
+        Integer totalAccountWorkflowCount = accoutnWorkFlowDetails.containsKey(Constants.COUNT)
+                ? Integer.parseInt(accoutnWorkFlowDetails.get(Constants.COUNT).toString())
+                : 0;
+        return new SuccessResponse<AccountWorkflow>(SuccessCode.GET_ACCOUNT_WORKFLOW, 
+                AccountWorkflowList,totalAccountWorkflowCount, HttpStatus.OK);
 	}
 
 	/**
@@ -70,7 +80,7 @@ public class AccountWorkflowController {
 	 * @author Jeyaharini T A
 	 */
 	@PutMapping("/update")
-	public SuccessResponse<AccountWorkflow> updateAccountWorkflow(@Valid @RequestBody
+	public SuccessResponse<AccountWorkflow> updateAccountWorkflow(@RequestBody
 		AccountWorkflow accountWorkflow) {
 		accountWorkflowService.updateAccountWorkflow(accountWorkflow);
 		return new SuccessResponse<>(SuccessCode.ACCOUNT_WORKFLOW_UPDATE, HttpStatus.OK);
