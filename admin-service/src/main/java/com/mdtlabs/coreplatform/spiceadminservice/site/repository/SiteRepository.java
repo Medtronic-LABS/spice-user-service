@@ -4,6 +4,8 @@ import java.util.List;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.Query;
@@ -43,6 +45,8 @@ public interface SiteRepository extends JpaRepository<Site, Long> {
 		+ " site.isDeleted=false AND "
 		+ "site.operatingunit.id=:operatingUnitId";
 	
+	public static String GET_BY_OU_ID = "select site from Site as site where site.operatingunit.id = :operatingUnitId"
+	    + " AND site.isDeleted=false";
 	public boolean existsByName(String name);
 
 	/**
@@ -54,6 +58,14 @@ public interface SiteRepository extends JpaRepository<Site, Long> {
 	public List<Site> findByIsDeletedFalseAndTenantIdIn(List<Long> tenants);
 
 	
+	/**
+	 * Gets list of sites based on oeprating unit Id.
+	 *
+	 * @param operatingUnitId Operating unit ID
+	 * @return List of site entities
+	 */
+	@Query(value = GET_BY_OU_ID)
+	public List<Site> findByOperatingUnitIdAndIsDeletedFalse(@Param("operatingUnitId") Long operatingUnitId);
 
 	/**
 	 * Gets a site using id and isDeleted fields.

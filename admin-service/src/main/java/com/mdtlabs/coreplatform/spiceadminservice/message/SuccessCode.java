@@ -101,8 +101,8 @@ public enum SuccessCode {
 	
 	OU_ADMIN_SAVE(29004),
 	OU_ADMIN_UPDATE(29005),
-	OU_ADMIN_DELETE(29006);
-
+	OU_ADMIN_DELETE(29006),
+	GOT_OU(29001);
 
 	private int key;
 

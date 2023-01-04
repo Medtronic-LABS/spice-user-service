@@ -789,8 +789,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 		timezone.setId(user.getTimezone().getId());
 		existingUser.setTimezone(timezone);
 		existingUser.setGender(user.getGender());
-
-		System.out.println("existing user -------" + existingUser);
 		return userRepository.save(existingUser);
 	}
 
@@ -809,25 +807,39 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 		}
 
 		existingUser.getOrganizations().removeIf(organization -> organization.getId() == tenantId);
-		System.out.println("delete user after removing oorg in user" + existingUser);
 		existingUser.setDeleted(Constants.BOOLEAN_TRUE);
 		userRepository.save(existingUser);
 		return true;
 	}
 
-	/**
-	 * {@inheritDoc}
-	 */
+    /**
+     * {@inheritDoc}
+     */
 	public UserDTO validateUser(Map<String, String> requestData) {
-		String email = requestData.get(Constants.EMAIL);
-		if (email.isBlank()) {
-			throw new DataNotAcceptableException(5003);
-		}
-		User user = userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(email);
-		System.out.println("user after validation++++++++=="+ user);
-		UserDTO userDTO = modelMapper.map(user, new TypeToken<UserDTO>() {
-		}.getType());
-		return userDTO;
-	}
+        String email = requestData.get(Constants.EMAIL);
+        Long parentOrganizationId = null;
+        if (!Objects.isNull(requestData.get(Constants.PARENT_ORGANIZATION_ID))) {
+            parentOrganizationId = Long.parseLong((requestData.get(Constants.PARENT_ORGANIZATION_ID)).toString());
+        }
+        if (email.isBlank()) {
+            throw new DataNotAcceptableException(5003);
+        }
+        User user = userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(email);
+        if (!Objects.isNull(parentOrganizationId)) {
+            List<Long> userTenantsList = user.getOrganizations().stream().map(Organization::getId).toList();     
+            organizationService.validateParentOrganization(parentOrganizationId, userTenantsList);
+        }
+        UserDTO userDTO = null;
+        if (!Objects.isNull(user)) {
+            userDTO = modelMapper.map(user, new TypeToken<UserDTO>() {}.getType());
+        }
+        return userDTO;
+    }
 
+    /**
+     * {@inheritDoc}
+     */
+    public List<User> getUserBySearchTermAndTenantId(Long tenantId, String searchTerm) {
+        return userRepository.findUserBySerchTermAndTenantId(searchTerm, tenantId);
+    }
 }

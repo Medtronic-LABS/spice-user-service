@@ -18,8 +18,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
@@ -55,16 +58,47 @@ public class OperatingUnitController {
     		? 0 : Integer.parseInt(response.get(Constants.COUNT).toString());
     	if (0 == totalCount) {
         	return new SuccessResponse<List<OperatingUnitListDTO>>(
-        	SuccessCode.GET_COUNTRY, response.get(Constants.DATA), HttpStatus.OK);
+        	SuccessCode.GOT_OU, response.get(Constants.DATA), HttpStatus.OK);
 		}
     	return new SuccessResponse<List<OperatingUnitListDTO>>(
-    		SuccessCode.GET_COUNTRY, response.get(Constants.DATA), totalCount, HttpStatus.OK);
+    		SuccessCode.GOT_OU, response.get(Constants.DATA), totalCount, HttpStatus.OK);
 	}
+	
+    /**
+     * To get all operating unit details.
+     * @param SearchRequestDTO
+     * @return List<OperatingUnitDetailsDTO> list of Entity 
+     * @author Niraimathi S
+     */
+    @PostMapping("/all")
+    public SuccessResponse<List<OperatingUnitDTO>> getAllOperatingUnits(@RequestBody SearchRequestDTO requestDto) {
+        Map<String, Object> response = operatingUnitService.getAllOperatingUnits(requestDto);
+        Integer totalCount = (Objects.isNull(response.get(Constants.COUNT))) ? 0
+                : Integer.parseInt(response.get(Constants.COUNT).toString());
+        if (0 == totalCount) {
+            return new SuccessResponse<List<OperatingUnitDTO>>(SuccessCode.GOT_OU,(List<OperatingUnitDTO>) response.get(Constants.DATA),
+                    HttpStatus.OK);
+        }
+        return new SuccessResponse<List<OperatingUnitDTO>>(SuccessCode.GOT_OU, (List<OperatingUnitDTO>)response.get(Constants.DATA), totalCount,
+                HttpStatus.OK);
+    }
+
+    /**
+     * To get operating unit details.
+     * @param commonRequestDTO
+     * @return OperatingUnitDetailsDTO 
+     * @author Nandhakumar Karthikeyan
+     */
+    @PostMapping("/details")
+    public SuccessResponse<OperatingUnitDetailsDTO> getOUDetails(@RequestBody CommonRequestDTO commonRequestDTO) {
+        return new SuccessResponse<OperatingUnitDetailsDTO>(SuccessCode.GOT_OU,
+                operatingUnitService.getOUDetails(commonRequestDTO), HttpStatus.OK);
+    }
 	
 	/**
 	 * To add operating unit admin user.
 	 *
-	 * @param user - account admin user details
+	 * @param user - operating unit admin user details
 	 * @return User - User entity
 	 * @author Niraimathi S
 	 */
@@ -99,6 +133,5 @@ public class OperatingUnitController {
 		operatingUnitService.deleteOUAdmin(requestDto);
         return new SuccessResponse<>(SuccessCode.OU_ADMIN_DELETE, HttpStatus.OK);
 	}
-	
 	
 }

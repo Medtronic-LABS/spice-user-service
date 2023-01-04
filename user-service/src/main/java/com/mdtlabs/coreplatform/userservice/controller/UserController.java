@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
@@ -26,6 +27,7 @@ import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.UserProfileDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.common.model.entity.UserToken;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
@@ -301,4 +303,16 @@ public class UserController {
         return new SuccessResponse<>(SuccessCode.GET_USER, userService.validateUser(email), HttpStatus.OK);
     }
 
+    /**
+     * used to retreive user details based on SearchTerm.
+     *
+     * @param requestObject - request dto
+     * @return List of UserDto Entity
+     * @author Nandhakumar Karthikeyan
+     */
+    @RequestMapping(value = "/list", method = RequestMethod.POST)
+    public SuccessResponse<List<UserDTO>> getUserBySearchTermAndTenantId(@RequestBody RequestDTO requestObject) {
+        return new SuccessResponse<List<UserDTO>>(SuccessCode.GET_USERS, userService.getUserBySearchTermAndTenantId(requestObject.getTenantId(), 
+                requestObject.getSearchTerm()) , 0, HttpStatus.OK);
+    }
 }

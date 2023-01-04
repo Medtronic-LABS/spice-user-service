@@ -210,5 +210,14 @@ public interface UserService {
 	 */
 	UserDTO validateUser(Map<String, String> email);
 
-
+    	
+    /**
+     * Get User Details Based on searchTerm
+     *
+     * @param tenantId - tenantId of the user
+     * @param searchTerm - searchTerm 
+     * @return List(User) - List of User entities
+     * @author Nandhakumar Karthikeyan
+     */
+    List<User> getUserBySearchTermAndTenantId(Long tenantId,  String searchTerm);
 }
