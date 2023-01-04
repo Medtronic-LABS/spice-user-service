@@ -24,23 +24,17 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientSymptom;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
+import com.mdtlabs.coreplatform.common.util.ConvertionUtil;
 import com.mdtlabs.coreplatform.common.util.Pagination;
-import com.mdtlabs.coreplatform.common.util.UnitConversion;
 import com.mdtlabs.coreplatform.spiceservice.bplog.repository.BpLogRepository;
 import com.mdtlabs.coreplatform.spiceservice.bplog.service.BpLogService;
 import com.mdtlabs.coreplatform.spiceservice.patientsymptom.service.PatientSymptomService;
 import com.mdtlabs.coreplatform.spiceservice.patienttracker.service.PatientTrackerService;
 import com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.service.PatientTreatmentPlanService;
-import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 
 /**
  * This class implements the BpLogService interface and contains actual business
  * logic to perform operations on BpLog entity.
-<<<<<<< Updated upstream
-=======
- *
- * @author Karthick Murugesan
->>>>>>> Stashed changes
  *
  * @author Karthick Murugesan
  */
@@ -67,9 +61,9 @@ public class BpLogServiceImpl implements BpLogService {
             throw new BadRequestException(1000);
         } else {
             Long userTenantId = UserSelectedTenantContextHolder.get();
-			if (Objects.isNull(bpLog.getId()) && bpLog.isLatest()) {
-			updateBpLogLatestStatus(bpLog);
-			}
+            if (Objects.isNull(bpLog.getId()) && bpLog.isLatest()) {
+                updateBpLogLatestStatus(bpLog);
+            }
             if (!Objects.isNull(bpLog.getUnitMeasurement())
                     && bpLog.getUnitMeasurement().equals(UnitConstants.IMPERIAL)) {
                 bpLog = convertBpLogUnits(bpLog, UnitConstants.METRIC);
@@ -99,13 +93,13 @@ public class BpLogServiceImpl implements BpLogService {
      */
     public BpLog convertBpLogUnits(BpLog bpLog, String unit) {
         if (!Objects.isNull(bpLog.getHeight())) {
-            bpLog.setHeight(UnitConversion.convertHeight(bpLog.getHeight(), unit));
+            bpLog.setHeight(ConvertionUtil.convertHeight(bpLog.getHeight(), unit));
         }
         if (!Objects.isNull(bpLog.getWeight())) {
-            bpLog.setWeight(UnitConversion.convertWeight(bpLog.getWeight(), unit));
+            bpLog.setWeight(ConvertionUtil.convertWeight(bpLog.getWeight(), unit));
         }
         if (!Objects.isNull(bpLog.getTemperature())) {
-            bpLog.setTemperature(UnitConversion.convertTemperature(bpLog.getTemperature(), unit));
+            bpLog.setTemperature(ConvertionUtil.convertTemperature(bpLog.getTemperature(), unit));
         }
         return bpLog;
     }
@@ -145,7 +139,8 @@ public class BpLogServiceImpl implements BpLogService {
         if (!bplogs.isEmpty() && requestData.isLatestRequired() && requestData.getSkip() == 0) {
             BpLog latestBpLog = bplogs.toList().get(0);
             bpLogsDTO.setTotal(bpLogRepository.totalBpLogCount(requestData.getPatientTrackId()));
-            bpLogsDTO.setLatestBpLog(new BpLogDTO(latestBpLog.getId(), latestBpLog.getAvgSystolic(), latestBpLog.getAvgDiastolic(), latestBpLog.getAvgPulse(), latestBpLog.getCreatedAt()));
+            bpLogsDTO.setLatestBpLog(new BpLogDTO(latestBpLog.getId(), latestBpLog.getAvgSystolic(),
+                    latestBpLog.getAvgDiastolic(), latestBpLog.getAvgPulse(), latestBpLog.getCreatedAt()));
             List<PatientSymptom> patientSymptoms = patientSymptomService
                     .getSymptomsByPatientTracker(requestData.getPatientTrackId());
             List<String> names = patientSymptoms.stream()
@@ -155,26 +150,28 @@ public class BpLogServiceImpl implements BpLogService {
             bpLogsDTO.getLatestBpLog().setSymptomList(names);
         }
         if (!Objects.isNull(requestData.getSort())) {
-            if (requestData.getSort().keySet().contains(FieldConstants.CREATED_AT)) {
+            if (requestData.getSort().keySet().contains(FieldConstants.BP_TAKEN_ON)) {
                 // Sort by patient bplog data to ascending order
                 List<BpLog> bplogList = bplogs.stream()
-                        .sorted((bplog1, bplog2) -> bplog1.getCreatedAt().compareTo(bplog2.getCreatedAt()))
+                        .sorted((bplogOne, bplogTwo) -> bplogOne.getBpTakenOn().compareTo(bplogTwo.getBpTakenOn()))
                         .collect(Collectors.toList());
-                bpLogsDTO.setBpLogList(bplogList.stream().map(
-                        bplog -> new BpLogDTO(bplog.getId(), bplog.getAvgSystolic(), bplog.getAvgDiastolic(), bplog.getAvgPulse(), bplog.getCreatedAt())
-                ).collect(Collectors.toList()));
+                bpLogsDTO.setBpLogList(bplogList
+                        .stream().map(bplog -> new BpLogDTO(bplog.getId(), bplog.getAvgSystolic(),
+                                bplog.getAvgDiastolic(), bplog.getAvgPulse(), bplog.getCreatedAt()))
+                        .collect(Collectors.toList()));
             }
         } else {
-            bpLogsDTO.setBpLogList(bplogs.toList().stream().map(
-                    bplog -> new BpLogDTO(bplog.getId(), bplog.getAvgSystolic(), bplog.getAvgDiastolic(), bplog.getAvgPulse(), bplog.getCreatedAt())
-            ).collect(Collectors.toList()));
+            bpLogsDTO.setBpLogList(bplogs
+                    .toList().stream().map(bplog -> new BpLogDTO(bplog.getId(), bplog.getAvgSystolic(),
+                            bplog.getAvgDiastolic(), bplog.getAvgPulse(), bplog.getCreatedAt()))
+                    .collect(Collectors.toList()));
         }
         // Map<String, Integer> bpThreshold = Map.of(Constants.SYSTOLIC,
         // Constants.BP_THRESHOLD_SYSTOLIC, Constants.DIASTOLIC,
         // Constants.BP_THRESHOLD_DIASTOLIC);
 
         // if(requestData.getSkip() == 0) {
-        // 	bpLogsDTO.setTotal(bpLogRepository.totalBpLogCount(requestData.getPatientTrackId()));
+        // bpLogsDTO.setTotal(bpLogRepository.totalBpLogCount(requestData.getPatientTrackId()));
         // }
         bpLogsDTO.setLimit(requestData.getLimit());
         bpLogsDTO.setSkip(requestData.getSkip());

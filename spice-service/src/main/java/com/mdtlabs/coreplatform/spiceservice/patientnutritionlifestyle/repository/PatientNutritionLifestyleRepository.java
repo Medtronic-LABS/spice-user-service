@@ -26,11 +26,11 @@ import java.util.List;
 @Transactional
 public interface PatientNutritionLifestyleRepository extends JpaRepository<PatientNutritionLifestyle, Long> {
 
-	public static final String GET_PATIENT_NUTRITION_LIFESTYLE_BY_IDS = "select patientNutritionLifestyle from PatientNutritionLifestyle as patientNutritionLifestyle where patientNutritionLifestyle.id in (:patientNutritionLifestyleIds) and patientNutritionLifestyle.patientTrackId = :patientTrackId";
+    public static final String GET_PATIENT_NUTRITION_LIFESTYLE_BY_IDS = "select patientNutritionLifestyle from PatientNutritionLifestyle as patientNutritionLifestyle where patientNutritionLifestyle.id in (:patientNutritionLifestyleIds) and patientNutritionLifestyle.patientTrackId = :patientTrackId";
 
-	public static final String UPDATE_VIEW_STATUS_BY_PATIENT_TRACK_ID_AND_PATIENT_VISIT_ID = "update PatientNutritionLifestyle as patientNutritionLifestyle set patientNutritionLifestyle.isViewed = true where patientNutritionLifestyle.patientTrackId =:patientTrackId and patientNutritionLifestyle.patientVisitId =:patientVisitId";
+    public static final String UPDATE_VIEW_STATUS_BY_PATIENT_TRACK_ID_AND_PATIENT_VISIT_ID = "update PatientNutritionLifestyle as patientNutritionLifestyle set patientNutritionLifestyle.isViewed = true where patientNutritionLifestyle.patientTrackId =:patientTrackId and patientNutritionLifestyle.patientVisitId =:patientVisitId";
 
-	public static final String NUTRITION_LIFESTYLE_COUNT = "select count(id) from PatientNutritionLifestyle as lifestyle where lifestyle.isDeleted=false and lifestyle.assessedBy is not null and lifestyle.isViewed=false and lifestyle.patientTrackId=:patientTrackId";
+    public static final String NUTRITION_LIFESTYLE_COUNT = "select count(id) from PatientNutritionLifestyle as lifestyle where lifestyle.isDeleted=false and lifestyle.assessedBy is not null and lifestyle.isViewed=false and lifestyle.patientTrackId=:patientTrackId";
 
     /**
      * Get list of Patient Nutrition Lifestyle by patientTracker.
@@ -38,52 +38,57 @@ public interface PatientNutritionLifestyleRepository extends JpaRepository<Patie
      * @param patientTrackId - patient track id
      * @return List of PatientNutritionLifestyle entity
      */
-    public List<PatientNutritionLifestyle> findByPatientTrackIdAndTenantIdOrderByUpdatedByDesc(Long patientTrackId, Long tenantId);
+    public List<PatientNutritionLifestyle> findByPatientTrackIdAndTenantIdOrderByUpdatedByDesc(Long patientTrackId,
+            Long tenantId);
 
+    /**
+     * Get list of Patient Nutrition Lifestyle by patientTracker
+     *
+     * @param patientTrackId
+     * @return List of PatientNutritionLifestyle entity
+     */
+    public List<PatientNutritionLifestyle> findByPatientTrackId(long patientTrackId);
 
-	/**
-	 * Get list of Patient Nutrition Lifestyle by patientTracker
-	 *
-	 * @param patientTrackId
-	 * @return List of PatientNutritionLifestyle entity
-	 */
-	public List<PatientNutritionLifestyle> findByPatientTrackId(long patientTrackId);
+    /**
+     * Update Patient Nutrition Lifestyles by Patient track id and Patient Visit id
+     *
+     * @param patientTrackId, patientVisitId
+     * @retucom.mdtlabs.spice.patientNutritionLifestyle.repository.PatientNutritionLifestyleRepository.nutritionLifestyleReviewedCountrn boolean
+     */
+    @Modifying
+    @Query(value = UPDATE_VIEW_STATUS_BY_PATIENT_TRACK_ID_AND_PATIENT_VISIT_ID)
+    public void updateByPatientTrackIdAndPatientVisitId(@Param("patientTrackId") long patientTrackId,
+            @Param("patientVisitId") long patientVisitId);
 
-	/**
-	 * Update Patient Nutrition Lifestyles by Patient track id and Patient Visit id
-	 *
-	 * @param patientTrackId, patientVisitId
-	 * @retucom.mdtlabs.spice.patientNutritionLifestyle.repository.PatientNutritionLifestyleRepository.nutritionLifestyleReviewedCountrn boolean
-	 */
-	@Modifying
-	@Query(value = UPDATE_VIEW_STATUS_BY_PATIENT_TRACK_ID_AND_PATIENT_VISIT_ID)
-	public void updateByPatientTrackIdAndPatientVisitId(@Param("patientTrackId") long patientTrackId,
-			@Param("patientVisitId") long patientVisitId);
+    /**
+     * <p>
+     * This method used to get Patient Nutrition Lifestyles using List of ids.
+     * </p>
+     *
+     * @param patientNutritionLifestyleIds
+     * @return List of PatientNutritionLifestyle Entity
+     */
+    @Query(value = GET_PATIENT_NUTRITION_LIFESTYLE_BY_IDS)
+    public List<PatientNutritionLifestyle> getPatientNutritionLifestyleByIds(
+            @Param("patientNutritionLifestyleIds") List<Long> patientNutritionLifestyleIds,
+            @Param("patientTrackId") Long patientTrackId);
 
-	/**
-	 * <p>
-	 * This method used to get Patient Nutrition Lifestyles using List of ids.
-	 * </p>
-	 *
-	 * @param patientNutritionLifestyleIds
-	 * @return List of PatientNutritionLifestyle Entity
-	 */
-	@Query(value = GET_PATIENT_NUTRITION_LIFESTYLE_BY_IDS)
-	public List<PatientNutritionLifestyle> getPatientNutritionLifestyleByIds(
-			@Param("patientNutritionLifestyleIds") List<Long> patientNutritionLifestyleIds,
-			@Param("patientTrackId") Long patientTrackId);
+    /**
+     * <p>
+     * This method used to get Patient Nutrition Lifestyles review count .
+     * </p>
+     *
+     * @param patientTrackId
+     * @return int count
+     */
+    @Query(value = NUTRITION_LIFESTYLE_COUNT)
+    public int nutritionLifestyleReviewedCount(@Param("patientTrackId") Long patientTrackId);
 
-	/**
-	 * <p>
-	 * This method used to get Patient Nutrition Lifestyles review count .
-	 * </p>
-	 *
-	 * @param patientTrackId
-	 * @return int count
-	 */
-	@Query(value = NUTRITION_LIFESTYLE_COUNT)
-	public int nutritionLifestyleReviewedCount(@Param("patientTrackId") Long patientTrackId);
+    public PatientNutritionLifestyle findByIdAndPatientTrackId(Long id, Long patientTrackId);
 
-	
-	public PatientNutritionLifestyle findByIdAndPatientTrackId(Long id, Long patientTrackId);
+    public List<PatientNutritionLifestyle> findByPatientTrackIdAndTenantIdAndAssessedByIsNotNullOrderByUpdatedByDesc(
+            Long patientTrackId, Long tenantId);
+
+    public List<PatientNutritionLifestyle> findByPatientTrackIdAndTenantIdAndAssessedByIsNullOrderByUpdatedByDesc(
+            Long patientTrackId, Long tenantId);
 }

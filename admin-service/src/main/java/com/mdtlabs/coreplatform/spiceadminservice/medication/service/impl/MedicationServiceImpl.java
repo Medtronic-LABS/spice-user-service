@@ -11,12 +11,11 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.domain.Sort.Direction;
 import org.springframework.stereotype.Service;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
+import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
@@ -59,8 +58,8 @@ public class MedicationServiceImpl implements MedicationService {
             throw new BadRequestException(12006);
         } else {
             validateMedication(medication);
-            Medication existingMedication = medicationRepository
-            	.getMedicationByIdAndIsDeleted(medication.getId(), false);
+            Medication existingMedication = medicationRepository.getMedicationByIdAndIsDeleted(medication.getId(),
+                    false);
 
             if (Objects.isNull(existingMedication)) {
                 throw new DataNotFoundException(12008);
@@ -84,31 +83,27 @@ public class MedicationServiceImpl implements MedicationService {
      */
     public Boolean validateMedication(Medication medication) {
 
-        if (Objects.isNull(medication.getClassificationId()) 
-            && Objects.isNull(medication.getBrandId())
-            && Objects.isNull(medication.getDosageFormId())
-            && Objects.isNull(medication.getMedicationName()) 
-            && Objects.isNull(medication.getCountryId())) {
-			throw new DataNotAcceptableException(12007);
-        } 
-        
+        if (Objects.isNull(medication.getClassificationId()) && Objects.isNull(medication.getBrandId())
+                && Objects.isNull(medication.getDosageFormId()) && Objects.isNull(medication.getMedicationName())
+                && Objects.isNull(medication.getCountryId())) {
+            throw new DataNotAcceptableException(12007);
+        }
+
         Medication medicationCountryDetail = medicationRepository.getMedicationByFields(
-            medication.getClassificationId(), medication.getBrandId(), medication.getDosageFormId(),
-            medication.getCountryId(), medication.getMedicationName());
-        if (!Objects.isNull(medicationCountryDetail) && medication.getId() 
-        	!= medicationCountryDetail.getId()) {
+                medication.getClassificationId(), medication.getBrandId(), medication.getDosageFormId(),
+                medication.getCountryId(), medication.getMedicationName());
+        if (!Objects.isNull(medicationCountryDetail) && medication.getId() != medicationCountryDetail.getId()) {
             throw new DataConflictException(12009);
         }
-        return Objects.isNull(medicationCountryDetail) || (medication.getId() 
-        	== medicationCountryDetail.getId());
+        return Objects.isNull(medicationCountryDetail) || (medication.getId() == medicationCountryDetail.getId());
     }
 
     /**
      * {@inheritDoc}
      */
     public Medication getMedicationById(RequestDTO requestDto) {
-        Medication medication = medicationRepository
-        	.findByIdAndIsDeletedFalseAndTenantId(requestDto.getId(), requestDto.getTenantId());
+        Medication medication = medicationRepository.findByIdAndIsDeletedFalseAndTenantId(requestDto.getId(),
+                requestDto.getTenantId());
         if (Objects.isNull(medication)) {
             throw new DataNotFoundException();
         }
@@ -126,24 +121,20 @@ public class MedicationServiceImpl implements MedicationService {
 
         Map<String, Object> responseMap = new HashMap<>();
 
-        String sortField = Objects.isNull(requestObject.getSortField()) 
-        	|| requestObject.getSortField().isBlank() ? FieldConstants.MODIFIED_AT : requestObject.getSortField();
-        Direction sortDirection = 0 != requestObject.getSortOrder() 
-        	&& -1 == requestObject.getSortOrder() ? Sort.Direction.DESC : Sort.Direction.ASC;
-        Pageable pageable = Pagination.setPagination(requestObject.getSkip(), requestObject.getLimit(),
-            Sort.by(sortDirection, sortField));
+        String sortField = Objects.isNull(requestObject.getSortField()) || requestObject.getSortField().isBlank()
+                ? FieldConstants.UPDATED_AT
+                : requestObject.getSortField();
+
+        Pageable pageable = Pagination.setPagination(requestObject.getSkip(), requestObject.getLimit(), sortField,
+                requestObject.isSortByAsc());
 
         Page<Medication> medications;
-        String formattedSearchTerm = requestObject.getSearchTerm();
-        if (!Objects.isNull(requestObject.getSearchTerm()) && 0 < requestObject.getSearchTerm().length()) {
-            formattedSearchTerm = requestObject.getSearchTerm().replaceAll("[^a-zA-Z0-9 ]*", "");
-        }
-        medications = medicationRepository.getAllMedications(formattedSearchTerm, requestObject.getCountryId(),
-            requestObject.getTenantId(), pageable);
-        int medicationsCount = medicationRepository.getAllMedicationsCount(formattedSearchTerm, requestObject.getCountryId(),
-            requestObject.getTenantId());
-        responseMap.put("medicationList", medications.stream().collect(Collectors.toList()));
-        responseMap.put("totalCount", medicationsCount);
+        medications = medicationRepository.getAllMedications(requestObject.getSearchTerm(),
+                requestObject.getCountryId(), requestObject.getTenantId(), pageable);
+        int medicationsCount = medicationRepository.getAllMedicationsCount(requestObject.getSearchTerm(),
+                requestObject.getCountryId(), requestObject.getTenantId());
+        responseMap.put(Constants.MEDICATION_LIST, medications.stream().collect(Collectors.toList()));
+        responseMap.put(Constants.TOTAL_COUNT, medicationsCount);
         return responseMap;
     }
 
@@ -151,12 +142,12 @@ public class MedicationServiceImpl implements MedicationService {
      * {@inheritDoc}
      */
     public Boolean deleteMedicationById(RequestDTO requestDTO) {
-    	if (Objects.isNull(requestDTO.getId()) || Objects.isNull(requestDTO.getTenantId())) {
-			throw new DataNotAcceptableException(12012);
-		}
-    	Medication medication = getMedicationById(requestDTO);
-    	medication.setDeleted(Constants.BOOLEAN_TRUE);
-    	
+        if (Objects.isNull(requestDTO.getId()) || Objects.isNull(requestDTO.getTenantId())) {
+            throw new DataNotAcceptableException(12012);
+        }
+        Medication medication = getMedicationById(requestDTO);
+        medication.setDeleted(Constants.BOOLEAN_TRUE);
+
         return (null != medicationRepository.save(medication));
     }
 
@@ -164,20 +155,20 @@ public class MedicationServiceImpl implements MedicationService {
      * {@inheritDoc}
      */
     public List<Medication> searchMedications(RequestDTO requestObject) {
-		String searchTerm = requestObject.getSearchTerm();
-		if (Objects.isNull(searchTerm) || 0 == searchTerm.length()) {
-			throw new DataNotAcceptableException(18008);
-		}
-		String formattedSearchTerm = searchTerm.replaceAll("[^a-zA-Z0-9]*", "");
-		return medicationRepository.searchMedications(formattedSearchTerm, requestObject.getCountryId());
-	}
+        String searchTerm = requestObject.getSearchTerm();
+        if (Objects.isNull(searchTerm) || 0 == searchTerm.length()) {
+            throw new DataNotAcceptableException(18008);
+        }
+        return medicationRepository.searchMedications(requestObject.getSearchTerm(),
+                UserContextHolder.getUserDto().getCountry().getId());
+    }
 
-	/**
-	 * {@inheritDoc}
-	 */
-	@Override
-	public Medication getOtherMedication(long countryId) {
-		return medicationRepository.getOtherMedication(countryId, 
-		Constants.OTHER, Constants.OTHER, Constants.OTHER, Constants.OTHER);
-	}
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Medication getOtherMedication(long countryId) {
+        return medicationRepository.getOtherMedication(countryId, Constants.OTHER, Constants.OTHER, Constants.OTHER,
+                Constants.OTHER);
+    }
 }
