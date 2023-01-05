@@ -13,7 +13,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.logout.LogoutHandler;
 
-import com.mdtlabs.coreplatform.common.CacheManagerConfig;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.model.dto.AuthUserDTO;
@@ -32,9 +31,6 @@ public class LogoutSuccess implements LogoutHandler {
 	@Autowired
 	UserTokenService userTokenService;
 
-	@Autowired
-	private CacheManagerConfig cacheManagerConfig;
-
 	@Override
 	public void logout(HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
 
@@ -48,9 +44,6 @@ public class LogoutSuccess implements LogoutHandler {
 
 			token = token.substring(Constants.BEARER.length(), token.length());
 			userTokenService.deleteUserTokenByToken(token, authUserDto.getId());
-			for (String name : cacheManagerConfig.cacheManager().getCacheNames()) {
-				cacheManagerConfig.cacheManager().getCache(name).clear(); // clear cache by name
-			}
 
 		} else {
 			System.out.println(" Session expired for the user to logout... ");

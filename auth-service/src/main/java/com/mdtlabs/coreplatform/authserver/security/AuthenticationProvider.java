@@ -4,6 +4,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import com.mdtlabs.coreplatform.common.util.DateUtil;
@@ -29,6 +30,9 @@ import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.TimezoneDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
 import com.mdtlabs.coreplatform.common.model.entity.User;
+import com.mdtlabs.coreplatform.common.model.entity.UserToken;
+import com.mdtlabs.coreplatform.common.repository.UserTokenRepository;
+import com.mdtlabs.coreplatform.common.service.UserTokenService;
 
 /**
  * <p>
@@ -48,6 +52,12 @@ public class AuthenticationProvider implements org.springframework.security.auth
 
 	@Autowired
 	private RoleRepository roleRepository;
+	
+	@Autowired
+	private UserTokenRepository userTokenRepository;
+	
+	@Autowired
+	private UserTokenService userTokenService;
 
 	@Value("${app.login-time-limit-in-hour}")
 	private int loginTimeLimitInHour;
@@ -123,6 +133,15 @@ public class AuthenticationProvider implements org.springframework.security.auth
 		if (isAuthenticated) {
 			Set<GrantedAuthority> authorityList = user.getAuthorities();
 			user.setRoles(roles);
+			Optional<List<UserToken>> userTokenList = userTokenRepository.findAllByUserId(user.getId());
+			userTokenList.get().stream().forEach(userToken -> {
+				Date expDate = DateUtil.formatDate(userToken.getLastSessionTime().toString());
+				Date presentDate = DateUtil.formatDate(new Date());
+				long expiryTimeInMinutes = DateUtil.getDateDiffInMinutes(expDate, presentDate);
+				if (expiryTimeInMinutes > Constants.AUTH_TOKEN_EXPIRY_MINUTES) {
+					userTokenService.deleteUserTokenByToken(userToken.getAuthToken(), userToken.getId());
+				}
+			});
 			return new UsernamePasswordAuthenticationToken(user, password, authorityList);
 		}
 		Logger.logError(StringUtil.constructString(ErrorConstants.INFO_USER_PASSWORD_NOT_MATCH, username));

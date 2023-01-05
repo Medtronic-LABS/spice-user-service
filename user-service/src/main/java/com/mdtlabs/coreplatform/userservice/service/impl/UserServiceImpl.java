@@ -13,6 +13,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -70,6 +71,7 @@ import com.mdtlabs.coreplatform.common.model.entity.UserToken;
 import com.mdtlabs.coreplatform.common.model.entity.OutBoundEmail;
 import com.mdtlabs.coreplatform.common.repository.GenericRepository;
 import com.mdtlabs.coreplatform.common.repository.UserTokenRepository;
+import com.mdtlabs.coreplatform.common.service.UserTokenService;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.common.util.DateUtil;
 import com.mdtlabs.coreplatform.common.util.StringUtil;
@@ -109,6 +111,9 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
 	@Autowired
 	private OrganizationService organizationService;
+	
+	@Autowired
+	private UserTokenService userTokenService;
 
 	@Value("${app.page-count}")
 	private int gridDisplayValue;
@@ -356,10 +361,23 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 		} catch (NoSuchAlgorithmException e) {
 			Logger.logError(StringUtil.concatString(ErrorConstants.ERROR_UPDATE_PASWORD, e.getMessage()));
 		}
+		removeAuthTokens(user);
 		user.setPassword(password);
 		user.setForgetPasswordToken(null);
 		user.setForgetPasswordCount(0);
 		return null != userRepository.save(user);
+	}
+	
+	/**
+	 * This method is used to remove the auth tokens.
+	 *
+	 * @param user - entity
+	 */
+	private void removeAuthTokens(User user) {
+		Optional<List<UserToken>> userTokenList = userTokenRepository.findAllByUserId(user.getId());
+		userTokenList.get().stream().forEach(userToken -> {
+			userTokenService.deleteUserTokenByToken(userToken.getAuthToken(), userToken.getId());
+		});
 	}
 
 	/**

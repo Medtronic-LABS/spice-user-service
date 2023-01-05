@@ -31,15 +31,8 @@ spring:
       serialization:
          FAIL_ON_EMPTY_BEANS: false
    redis:
-      host: localhost
+      host: 192.168.20.188 #change to your system ip
       port: 6379
-      password: null
-      jedis:
-         pool:
-            max-active: 7
-            max-idle: 7
-            min-idle: 2
-            max-wait: -1ms
 
 eureka:
    client:
