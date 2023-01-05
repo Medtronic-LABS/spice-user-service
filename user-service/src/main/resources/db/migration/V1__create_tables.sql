@@ -199,7 +199,7 @@ CREATE TABLE sub_county (
 
 CREATE TABLE clinical_workflow (
   id SERIAL PRIMARY KEY,
-  name VARCHAR UNIQUE,
+  name VARCHAR,
   workflow VARCHAR,
   module_type VARCHAR,
   view_screens TEXT[],
@@ -212,7 +212,8 @@ CREATE TABLE clinical_workflow (
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   is_active BOOLEAN DEFAULT true,
   is_deleted BOOLEAN DEFAULT false,
-  ref_id VARCHAR
+  ref_id VARCHAR,
+  CONSTRAINT  name_and_country_id UNIQUE (name, country_id)
 );
 
 CREATE TABLE account (

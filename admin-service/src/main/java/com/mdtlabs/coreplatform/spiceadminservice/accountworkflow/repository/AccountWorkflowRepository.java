@@ -19,11 +19,17 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
  */
 @Repository
 public interface AccountWorkflowRepository extends JpaRepository<AccountWorkflow, Long> {
-	public static final String GET_ACCOUT_WORKFLOWS = "SELECT accountworkflow FROM AccountWorkflow"
-		+ " AS accountworkflow WHERE accountworkflow.countryId = :countryId "
-		+ " AND accountworkflow.isDeleted=false AND accountworkflow.isActive=true "
-		+ " AND (:searchTerm IS null OR lower(accountworkflow.name) "
-		+ " LIKE CONCAT('%',lower(:searchTerm),'%') )";
+    public static final String GET_ACCOUT_WORKFLOWS = "SELECT accountworkflow FROM AccountWorkflow"
+        + " AS accountworkflow WHERE (accountworkflow.countryId = :countryId OR accountworkflow.countryId is null)"
+        + " AND accountworkflow.isDeleted=false AND accountworkflow.isActive=true "
+        + " AND (:searchTerm IS null OR lower(accountworkflow.name) "
+        + " LIKE CONCAT('%',lower(:searchTerm),'%') )";
+	
+    public static final String GET_ACCOUT_WORKFLOWS_COUNT = "SELECT count(id) FROM AccountWorkflow"
+        + " AS accountworkflow WHERE (accountworkflow.countryId = :countryId OR accountworkflow.countryId is null) "
+        + " AND accountworkflow.isDeleted=false AND accountworkflow.isActive=true "
+        + " AND (:searchTerm IS null OR lower(accountworkflow.name) "
+        + " LIKE CONCAT('%',lower(:searchTerm),'%') )";
 
 	/**
 	 * To check if there is any account workflow for the given country has the same
@@ -50,6 +56,18 @@ public interface AccountWorkflowRepository extends JpaRepository<AccountWorkflow
 		@Param("searchTerm") String searchTerm, Pageable pageable);
 
 	/**
+	 * To find the account workflows by country id and search term.
+	 *
+	 * @param countryid country id
+	 * @param searchTerm search term
+	 * @return int 
+	 * @author Nandhakumar Karthikeyan
+	 */
+	@Query(value = GET_ACCOUT_WORKFLOWS_COUNT)
+	public int getAccountWorkflowsCount(@Param("countryId") long countryId,
+		@Param("searchTerm") String searchTerm);
+
+	/**
 	 * To find the account workflow by country id.
 	 *
 	 * @param countryid - country id
@@ -58,7 +76,7 @@ public interface AccountWorkflowRepository extends JpaRepository<AccountWorkflow
 	 * @author Jeyaharini T A
 	 */
 	@Query(value = GET_ACCOUT_WORKFLOWS)
-	public List<AccountWorkflow> getAllAccountWorkflows(@Param("countryId") long countryid,
+	public List<AccountWorkflow> getAllAccountWorkflows(@Param("countryId") long countryId,
 		@Param("searchTerm") String searchTerm);
 
 	/**

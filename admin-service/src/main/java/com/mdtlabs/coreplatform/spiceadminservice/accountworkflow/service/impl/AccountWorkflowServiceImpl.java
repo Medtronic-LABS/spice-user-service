@@ -1,6 +1,8 @@
 package com.mdtlabs.coreplatform.spiceadminservice.accountworkflow.service.impl;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -9,8 +11,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
+import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
@@ -43,11 +47,10 @@ public class AccountWorkflowServiceImpl implements AccountWorkflowService {
 		if (containsNullorEmpty) {
 			throw new BadRequestException(25007);
 		}
-		// if
-		// (accountWorkflowRepository.existsByNameIgnoreCaseAndCountryId(accountWorkflow.getName(),
-		// accountWorkflow.getCountryId())) {
-		// throw new SpiceValidation(25006);
-		// }
+        if (accountWorkflowRepository.existsByNameIgnoreCaseAndCountryId(accountWorkflow.getName(),
+                accountWorkflow.getCountryId())) {
+            throw new DataConflictException(25006);
+        } 
 
 		accountWorkflow.setWorkflow(accountWorkflow.getName().toLowerCase().replaceAll(" ", "_"));
 		accountWorkflow.setModuleType(FieldConstants.CUSTOMIZED);
@@ -58,23 +61,27 @@ public class AccountWorkflowServiceImpl implements AccountWorkflowService {
 	/**
 	 * {@inheritDoc}
 	 */
-	public List<AccountWorkflow> getAccountWorkflows(SearchRequestDTO searchRequestDto) {
+	public Map<String, Object> getAccountWorkflows(SearchRequestDTO searchRequestDto) {
 
-		if (Objects.isNull(searchRequestDto.getCountryId()) || 0 == searchRequestDto.getCountryId()) {
-			throw new DataNotAcceptableException(10001);
-		}
-
-		Pageable pageable = Pagination.setPagination(searchRequestDto.getSkip(), searchRequestDto.getLimit(),
-				FieldConstants.NAME, true);
+        if (Objects.isNull(searchRequestDto.getCountryId()) || 0 == searchRequestDto.getCountryId()) {
+            throw new DataNotAcceptableException(10001);
+        }
+		
+        Map<String, Object> responseMap = new HashMap<>();
+        Pageable pageable = Pagination.setPagination(searchRequestDto.getSkip(), searchRequestDto.getLimit(),
+                Constants.IS_DEFAULT, false);
 
 		String formattedSearchTerm = null;
 
 		if (!Objects.isNull(searchRequestDto.getSearchTerm()) && 0 < searchRequestDto.getSearchTerm().length()) {
 			formattedSearchTerm = searchRequestDto.getSearchTerm().replaceAll("[^a-zA-Z0-9]*", "");
 		}
-		Page<AccountWorkflow> accountWorkflows = accountWorkflowRepository
-				.getAccountWorkflowsWithPagination(searchRequestDto.getCountryId(), formattedSearchTerm, pageable);
-		return accountWorkflows.stream().collect(Collectors.toList());
+        Page<AccountWorkflow> accountWorkflows = accountWorkflowRepository
+                .getAccountWorkflowsWithPagination(searchRequestDto.getCountryId(), formattedSearchTerm, pageable);
+        int accounWorkflowCount = accountWorkflowRepository.getAccountWorkflowsCount(searchRequestDto.getCountryId(), formattedSearchTerm);
+        responseMap.put(Constants.DATA, accountWorkflows.stream().collect(Collectors.toList()));
+        responseMap.put(Constants.COUNT, accounWorkflowCount);
+        return responseMap;
 	}
 
 	/**

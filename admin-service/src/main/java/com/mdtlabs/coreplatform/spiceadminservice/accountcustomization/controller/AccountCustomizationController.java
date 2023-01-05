@@ -56,7 +56,7 @@ public class AccountCustomizationController {
      * @return AccountCustomization entity.
      * @author Jeyaharini T A
      */
-    @GetMapping("/details")
+    @PostMapping("/details")
     public SuccessResponse<AccountCustomization> getCustomization(
         @RequestBody CustomizationRequestDTO customizationRequestDto) {
         return new SuccessResponse<AccountCustomization>(SuccessCode.GET_ACCOUNT_CUSTOMIZATION,
