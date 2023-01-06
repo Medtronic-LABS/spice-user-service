@@ -1,15 +1,13 @@
 package com.mdtlabs.coreplatform.spiceservice.bplog.controller;
 
-import java.util.Map;
-
 import javax.validation.Valid;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
@@ -42,7 +40,7 @@ public class BpLogController {
      * @return BpLog Entity.
      * @author Karthick Murugesan
      */
-    @RequestMapping(method = RequestMethod.POST)
+	@PostMapping()
     public SuccessResponse<BpLogDTO> addBpLog(@Valid @RequestBody BpLog bpLog) {
     	bpLog.setLatest(Constants.BOOLEAN_TRUE);
     	bpLog.setType(Constants.MEDICAL_REVIEW);
@@ -61,7 +59,7 @@ public class BpLogController {
 	 * @return PatientBpLogsDto Entity
 	 * @author Victor Jefferson
 	 */
-	@RequestMapping(value = "/list", method = RequestMethod.POST)
+	@PostMapping(value = "/list")
 	public SuccessResponse<PatientBpLogsDTO> getBpLogsByPatientTrackId(
 			@RequestBody RequestDTO patientBpLogsRequestDto) {
 		return new SuccessResponse<PatientBpLogsDTO>(SuccessCode.GET_BP_LOG_LIST,

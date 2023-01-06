@@ -345,7 +345,7 @@ public class AssessmentServiceImpl implements AssessmentService {
     /**
      * Constructs a BpLog from assessmentDTO
      * 
-     * @param assessmentDto AssessmentDTO
+     * @param assessmentDTO AssessmentDTO
      * @param riskLevel     string
      * @return BpLog
      */
@@ -470,11 +470,11 @@ public class AssessmentServiceImpl implements AssessmentService {
 
         if (Objects.isNull(bpLog.getAvgDiastolic()) || Objects.isNull(bpLog.getAvgSystolic())
                 || Objects.isNull(bpLog.isRegularSmoker())) {
-            throw new DataNotAcceptableException(8002);
+            throw new DataNotAcceptableException(1052);
         }
 
         if (Objects.isNull(bpLog.getPatientTrackId())) {
-            throw new DataNotFoundException(4004);
+            throw new DataNotFoundException(1252);
         }
 
         BpLog existingBpLog = bpLogRepository.findFirstByPatientTrackIdAndIsDeletedOrderByBpTakenOnDesc(

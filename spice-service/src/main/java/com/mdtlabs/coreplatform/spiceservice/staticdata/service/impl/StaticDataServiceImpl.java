@@ -366,7 +366,7 @@ public class StaticDataServiceImpl implements StaticDataService {
         MetaFormDTO response = new MetaFormDTO();
         FormMetaUi obj = formMetaRepository.findByFormNameAndIsDeletedFalse(form);
         if (null == obj) {
-            throw new DataNotFoundException(40001);
+            throw new DataNotFoundException(1007);
         }
         response.setId(obj.getId());
         response.setFormName(obj.getFormName());

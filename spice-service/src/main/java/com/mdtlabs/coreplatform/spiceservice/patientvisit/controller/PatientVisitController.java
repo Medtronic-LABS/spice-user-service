@@ -5,6 +5,7 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -30,13 +31,13 @@ public class PatientVisitController {
 	private PatientVisitService patientVisitService;
 
 	/**
-	 * This method is used to add a new patientvisit.
+	 * This method is used to add a new patientVisit.
 	 *
 	 * @param patientVisitDto - request dto
 	 * @return patientVisit Entity.
 	 * @author Karthick Murugesan
 	 */
-	@RequestMapping(method = RequestMethod.POST)
+	@PostMapping()
 	public SuccessResponse<Map<String, Long>> addPatientVisit(@RequestBody RequestDTO 
 		patientVisitDto) {
 		return new SuccessResponse<Map<String, Long>>(SuccessCode.PATIENT_VISIT_SAVE,

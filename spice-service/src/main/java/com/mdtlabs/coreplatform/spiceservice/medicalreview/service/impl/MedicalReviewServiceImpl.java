@@ -132,10 +132,10 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
     public MedicalReviewDTO addMedicalReview(MedicalReviewDTO medicalReviewDto) {
 
         if (Objects.isNull(medicalReviewDto.getPatientTrackId())) {
-            throw new BadRequestException(10010);
+            throw new BadRequestException(1256);
         }
         if (Objects.isNull(medicalReviewDto.getContinuousMedicalReview())) {
-            throw new BadRequestException(6001);
+            throw new BadRequestException(1152);
         }
 
         PatientTracker patientTracker = patientTrackerService
@@ -159,7 +159,7 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
      */
     private void createContinuousMedicalReview(MedicalReviewDTO medicalReviewDto, PatientTracker patientTracker) {
         if (!patientTracker.isInitialReview()) {
-            throw new DataNotAcceptableException(6002);
+            throw new DataNotAcceptableException(1253);
         }
         PatientMedicalReview patientMedicalReview = new PatientMedicalReview();
         patientMedicalReview.setTenantId(medicalReviewDto.getTenantId());
@@ -412,7 +412,7 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
      */
     public MedicalReviewResponseDTO getMedicalReviewHistory(RequestDTO medicalReviewListDto) {
         if (Objects.isNull(medicalReviewListDto.getPatientTrackId())) {
-            throw new DataNotAcceptableException(10010);
+            throw new DataNotAcceptableException(1256);
         }
         List<PatientVisit> patientVisitList = new ArrayList<>();
         List<Map<String, Object>> visits = new ArrayList<>();
@@ -439,7 +439,7 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
     public MedicalReviewResponseDTO getMedicalReviewSummaryHistory(RequestDTO medicalReviewListDto) {
 
         if (Objects.isNull(medicalReviewListDto.getPatientTrackId())) {
-            throw new DataNotAcceptableException(10010);
+            throw new DataNotAcceptableException(1256);
         }
 
         List<PatientVisit> patientVisitList = new ArrayList<>();
@@ -580,7 +580,7 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
      */
     public Map<String, Integer> getPrescriptionAndLabtestCount(RequestDTO request) {
         if (Objects.isNull(request.getPatientTrackId())) {
-            throw new DataNotAcceptableException(10010);
+            throw new DataNotAcceptableException(1256);
         }
         int prescriptionDaysCompletedCount = prescriptionRepository.getPrecriptionCount(new Date(),
                 request.getPatientTrackId());

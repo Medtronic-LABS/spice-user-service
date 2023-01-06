@@ -100,7 +100,7 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
     public void validateGlucoseLog(GlucoseLog glucoseLog) {
         if (Objects.isNull(glucoseLog.getGlucoseValue()) || Objects.isNull(glucoseLog.getGlucoseType())
                 || Objects.isNull(glucoseLog.getGlucoseDateTime()) || Objects.isNull(glucoseLog.getGlucoseUnit())) {
-            throw new BadRequestException(7005);
+            throw new BadRequestException(1102);
         }
     }
 
@@ -117,7 +117,7 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
     public GlucoseLog getGlucoseLogById(long glucoseLogId) {
         GlucoseLog glucoseLog = glucoseLogRepository.findById(glucoseLogId).get();
         if (Objects.isNull(glucoseLog)) {
-            throw new DataNotFoundException(7004);
+            throw new DataNotFoundException(1101);
         }
         return glucoseLog;
     }
@@ -150,7 +150,7 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
     public PatientGlucoseLogDTO getPatientGlucoseLogsWithSymptoms(RequestDTO requestData) {
         PatientGlucoseLogDTO glucoseLogsDTO = new PatientGlucoseLogDTO();
         if (Objects.isNull(requestData.getPatientTrackId())) {
-            throw new DataNotAcceptableException(10010);
+            throw new DataNotAcceptableException(1256);
         }
         Pageable pageable = Pagination.setPagination(requestData.getSkip(), requestData.getLimit());
         Page<GlucoseLog> glucoseLogs = glucoseLogRepository.getGlucoseLogs(requestData.getPatientTrackId(), pageable);

@@ -116,12 +116,12 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
             }
         }
         if (uniqueLabTestNames.size() != requestData.getLabTest().size()) {
-            throw new BadRequestException(10006);
+            throw new BadRequestException(1302);
         }
         List<LabTest> labtests = getLabTestsByIds(uniqueLabTestIds);
 
         if (uniqueLabTestIds.size() != labtests.size()) {
-            throw new DataNotFoundException(10007);
+            throw new DataNotFoundException(1301);
         }
         List<PatientLabTest> patientLabTests = patientLabTestRepository.saveAll(requestData.getLabTest());
         PatientVisit patientVisit = patientVisitService.getPatientVisit(requestData.getPatientVisitId(),
@@ -138,7 +138,7 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
      */
     public PatientLabTestResponseDTO getPatientLabTestList(GetRequestDTO requestData) {
         if (Objects.isNull(requestData.getPatientTrackId())) {
-            throw new DataNotAcceptableException(10010);
+            throw new DataNotAcceptableException(1256);
         }
         Long patientVisitId = requestData.getPatientVisitId();
         PatientLabTestResponseDTO response = new PatientLabTestResponseDTO();
@@ -210,11 +210,11 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
             patientLabTest = patientLabTestRepository.findByIdAndIsDeleted(requestData.getId(),
                     Constants.BOOLEAN_FALSE);
             if (Objects.isNull(patientLabTest)) {
-                throw new DataNotFoundException(11004);
+                throw new DataNotFoundException(1303);
             }
 
             if (!Objects.isNull(patientLabTest.getResultDate())) {
-                throw new DataNotAcceptableException(10011);
+                throw new DataNotAcceptableException(1305);
             }
             patientLabTest.setDeleted(Constants.BOOLEAN_TRUE);
             patientLabTest = patientLabTestRepository.save(patientLabTest);
@@ -240,12 +240,12 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     public void reviewPatientLabTest(GetRequestDTO requestData) {
         int noOfRowsAffected = 0;
         if (Objects.isNull(requestData.getPatientTrackId())) {
-            throw new DataNotAcceptableException(10010);
+            throw new DataNotAcceptableException(1256);
         }
         PatientLabTest patientLabTest = patientLabTestRepository.findByIdAndTenantId(requestData.getId(),
                 requestData.getTenantId());
         if (Objects.isNull(patientLabTest)) {
-            throw new DataNotFoundException(11004);
+            throw new DataNotFoundException(1303);
         }
         patientLabTest.setIsReviewed(Constants.BOOLEAN_TRUE);
         patientLabTest.setComment(!Objects.isNull(requestData.getComment()) ? requestData.getComment() : "");
@@ -263,7 +263,7 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
         Long countryId = UserContextHolder.getUserDto().getCountry().getId();
         Long labTest = getLabTestbyName(Constants.OTHER, countryId); // country id obtained from user information.
         if (Objects.isNull(labTest)) {
-            throw new DataNotFoundException(10005);
+            throw new DataNotFoundException(1305);
         }
         return labTest;
     }
@@ -310,10 +310,10 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
      */
     private void validateRequestData(PatientLabTestRequestDTO requestData) {
         if (Objects.isNull(requestData)) {
-            throw new BadRequestException(10008);
+            throw new BadRequestException(1003);
         }
         if (Objects.isNull(requestData.getLabTest()) && 1 > requestData.getLabTest().size()) {
-            throw new BadRequestException(10009);
+            throw new BadRequestException(1306);
         }
     }
 
@@ -322,7 +322,7 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
      */
     public List<PatientLabTestResult> createPatientLabTestResult(PatientLabTestResultRequestDTO requestData) {
         if (Objects.isNull(requestData.getPatientLabTestId())) {
-            throw new BadRequestException(11005);
+            throw new BadRequestException(1004);
         }
 
         if (Objects.isNull(requestData.getIsEmptyRanges()) || !requestData.getIsEmptyRanges()) {
@@ -333,7 +333,7 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
                 Constants.BOOLEAN_FALSE);
 
         if (Objects.isNull(patientLabTest)) {
-            throw new DataNotFoundException(11004);
+            throw new DataNotFoundException(1303);
         }
 
         List<Long> labTestResultIds = getLabTestResultsByLabTestId(patientLabTest.getLabTestId());
@@ -341,7 +341,7 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
                 .map(result -> Long.parseLong(result.getId())).collect(Collectors.toList()));
 
         if (!isValidIds) {
-            throw new DataNotAcceptableException(11007);
+            throw new DataNotAcceptableException(1307);
         }
         List<PatientLabTestResult> patientLabTestResults = constructPatientLabTestResults(requestData, patientLabTest);
 
@@ -401,12 +401,12 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
      */
     private void validatePatientLabTestResultRequest(PatientLabTestResultRequestDTO requestData) {
         if (requestData.getPatientLabTestResults().isEmpty()) {
-            throw new BadRequestException(10008);
+            throw new BadRequestException(1003);
         }
         for (PatientLabTestResultDTO result : requestData.getPatientLabTestResults()) {
             if (Objects.isNull(result.getDisplayName()) || Objects.isNull(result.getResultStatus())
                     || Objects.isNull(result.getIsAbnormal())) {
-                throw new BadRequestException(11006);
+                throw new BadRequestException(1309);
             }
         }
     }
@@ -449,7 +449,7 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     public PatientLabTestResultResponseDTO getPatientLabTestResults(PatientLabTestResultRequestDTO requestData) {
         PatientLabTestResultResponseDTO response = new PatientLabTestResultResponseDTO();
         if (Objects.isNull(requestData.getPatientLabTestId())) {
-            throw new BadRequestException(11008);
+            throw new BadRequestException(1308);
         }
         PatientLabTest patientLabTest = patientLabTestRepository.findByIdAndIsDeleted(requestData.getPatientLabTestId(),
                 Constants.BOOLEAN_FALSE);

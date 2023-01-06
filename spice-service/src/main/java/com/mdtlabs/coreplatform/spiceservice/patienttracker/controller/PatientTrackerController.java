@@ -3,10 +3,12 @@ package com.mdtlabs.coreplatform.spiceservice.patienttracker.controller;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.FieldConstants;
@@ -37,7 +39,7 @@ public class PatientTrackerController {
      * @return PatientTracker Entity.
      * @author Victor Jefferson
      */
-    @RequestMapping(method = RequestMethod.POST)
+    @PostMapping()
     public SuccessResponse<PatientTracker> addPatientTracker(@RequestBody PatientTracker patientTracker) {
         patientTrackerService.addOrUpdatePatientTracker(patientTracker);
         return new SuccessResponse<PatientTracker>(SuccessCode.PATIENT_TRACKER_SAVE, HttpStatus.CREATED);
@@ -51,7 +53,7 @@ public class PatientTrackerController {
      * @return PatientTracker Entity
      * @author Victor Jefferson
      */
-    @RequestMapping(value = "/{id}", method = RequestMethod.GET)
+    @GetMapping(value = "/{id}")
     public SuccessResponse<PatientTracker> getPatientTrackerById(
             @PathVariable(value = FieldConstants.ID) long patientTrackerId) {
         return new SuccessResponse<PatientTracker>(SuccessCode.GET_PATIENT_TRACKER,
@@ -65,7 +67,7 @@ public class PatientTrackerController {
      * @return ConfirmDiagnosisDTO - entity
      * @author Karthick Murugesan
      */
-    @RequestMapping(value = "/confirm-diagnosis/update", method = RequestMethod.PATCH)
+    @PatchMapping(value = "/confirm-diagnosis/update")
     public SuccessResponse<ConfirmDiagnosisDTO> updateConfirmDiagnosis(
             @RequestBody ConfirmDiagnosisDTO confirmDiagnosis) {
         return new SuccessResponse<ConfirmDiagnosisDTO>(SuccessCode.CONFIRM_DIAGNOSIS_UPDATE,

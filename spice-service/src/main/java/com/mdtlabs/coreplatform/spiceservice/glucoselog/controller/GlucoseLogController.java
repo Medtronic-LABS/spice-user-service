@@ -3,7 +3,9 @@ package com.mdtlabs.coreplatform.spiceservice.glucoselog.controller;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -39,7 +41,7 @@ public class GlucoseLogController {
      * @return GlucoseLog Entity.
      * @author Victor Jefferson
      */
-    @RequestMapping(method = RequestMethod.POST)
+    @PostMapping()
     public SuccessResponse<GlucoseLog> addGlucoseLog(@RequestBody GlucoseLog glucoseLog) {
     	glucoseLog.setLatest(Constants.BOOLEAN_TRUE);
     	glucoseLog.setType(Constants.MEDICAL_REVIEW);
@@ -55,7 +57,7 @@ public class GlucoseLogController {
      * @return GlucoseLog Entity
      * @author Victor Jefferson
      */
-    @RequestMapping(value = "/{id}", method = RequestMethod.GET)
+    @GetMapping(value = "/{id}")
     public SuccessResponse<GlucoseLog> getGlucoseLogById(@PathVariable(value = FieldConstants.ID) long glucoseLogId) {
         return new SuccessResponse<GlucoseLog>(
                 SuccessCode.GET_GLUCOSE_LOG_LIST,
@@ -71,7 +73,7 @@ public class GlucoseLogController {
      * @return PatientBpLogsDto Entity
      * @author Victor Jefferson
      */
-    @RequestMapping(value = "/list", method = RequestMethod.POST)
+    @PostMapping(value = "/list")
     public SuccessResponse<PatientGlucoseLogDTO> getBpLogsByPatientTrackId(@RequestBody RequestDTO patientBpLogsRequestDto) {
         return new SuccessResponse<PatientGlucoseLogDTO>(
                 SuccessCode.GET_GLUCOSE_LOG_LIST,

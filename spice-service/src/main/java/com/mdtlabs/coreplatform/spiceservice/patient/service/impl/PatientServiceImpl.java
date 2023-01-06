@@ -150,7 +150,7 @@ public class PatientServiceImpl implements PatientService {
 
         if (!Objects.isNull(existingPatientTracker)
                 && existingPatientTracker.getPatientStatus().equals(Constants.ENROLLED)) {
-            throw new DataConflictException(3005); // patient Already Enrolled
+            throw new DataConflictException(1202); // patient Already Enrolled
         }
 
         Patient patient = constructPatientData(data.getBioData(), data);
@@ -314,7 +314,7 @@ public class PatientServiceImpl implements PatientService {
      */
     private void validateRequestData(EnrollmentRequestDTO requestData) {
         if (!Objects.isNull(requestData.getBpLog()) && (2 > requestData.getBpLog().getBpLogDetails().size())) {
-            throw new BadRequestException(8001);
+            throw new BadRequestException(1051);
         }
     }
 
@@ -470,7 +470,7 @@ public class PatientServiceImpl implements PatientService {
 
         PatientTracker patientTracker = patientTrackerService.getPatientTrackerById(requestData.getId());
         if (Objects.isNull(patientTracker)) {
-            throw new DataNotFoundException(3004);
+            throw new DataNotFoundException(1201);
         }
 
 //        TODO: find organizationUnit using data from params and unit conversion of that data.
@@ -594,7 +594,7 @@ public class PatientServiceImpl implements PatientService {
      */
     private void isPatientTrackIdExist(Long patientTrackId) {
         if (Objects.isNull(patientTrackId)) {
-            throw new DataNotAcceptableException(10010);
+            throw new DataNotAcceptableException(1256);
         }
     }
 
@@ -610,7 +610,7 @@ public class PatientServiceImpl implements PatientService {
 		PatientPregnancyDetails existingPregnantDetails = pregnancyDetailsRepository
 				.findByIdAndIsDeleted(requestData.getPatientPregnancyId(), Constants.BOOLEAN_FALSE);
 		if (Objects.isNull(existingPregnantDetails)) {
-			throw new DataNotFoundException(12005);
+			throw new DataNotFoundException(1203);
 		}
 		pregnancyDetails = constructPregnancyData(requestData);
 		pregnancyDetails.setId(requestData.getPatientPregnancyId());
@@ -716,7 +716,7 @@ public class PatientServiceImpl implements PatientService {
      */
     public Patient getPatientBasicDetails(CommonRequestDTO request) {
         if (Objects.isNull(request.getId())) {
-            throw new DataNotAcceptableException(10010);
+            throw new DataNotAcceptableException(1256);
         }
         Patient patient = patientRepository.findByIdAndIsDeleted(request.getId(), Constants.BOOLEAN_FALSE);
         return patient;
@@ -725,12 +725,12 @@ public class PatientServiceImpl implements PatientService {
     public Patient updatePatientDetails(PatientDetailDTO patient) {
         ModelMapper mapper = new ModelMapper();
         if (Objects.isNull(patient.getId()) || Objects.isNull(patient.getPatientTrackId())) {
-            throw new DataNotAcceptableException(10010);
+            throw new DataNotAcceptableException(1256);
         }
         Patient existingPatient = patientRepository.findByIdAndIsDeletedAndTenantId(patient.getId(), false,
                 UserSelectedTenantContextHolder.get());
         if (Objects.isNull(existingPatient)) {
-            throw new DataNotFoundException(3004);
+            throw new DataNotFoundException(1201);
         }
         updatePatientTracker(patient);
         mapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
@@ -742,7 +742,7 @@ public class PatientServiceImpl implements PatientService {
         PatientTracker patientTracker = patientTrackerService.getPatientTrackerByIdAndStatus(
                 patient.getPatientTrackId(), UserSelectedTenantContextHolder.get(), Constants.ENROLLED);
         if (Objects.isNull(patientTracker)) {
-            throw new DataNotFoundException(3004);
+            throw new DataNotFoundException(1201);
         }
         patientTracker.setFirstName(
                 !Objects.isNull(patient.getFirstName()) ? patient.getFirstName() : patientTracker.getFirstName());
@@ -763,7 +763,7 @@ public class PatientServiceImpl implements PatientService {
     
     public List<LifestyleDTO> getPatientLifeStyleDetails(CommonRequestDTO request) {
         if(Objects.isNull(request.getPatientTrackId())) {
-            throw new DataNotAcceptableException(9005);
+            throw new DataNotAcceptableException(1256);
         }
         List<PatientLifestyle> patientLifestyles = patientLifeStyleRepository.findByPatientTrackId(request.getPatientTrackId());
         List<LifestyleDTO> lifestyleResponse = new ArrayList<>();

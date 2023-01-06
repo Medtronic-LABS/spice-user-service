@@ -104,12 +104,12 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         }
 
         if (Objects.isNull(prescriptionRequestDto.getSignatureFile())) {
-            throw new DataNotAcceptableException(29016);
+            throw new DataNotAcceptableException(1501);
         }
 
         if (Objects.isNull(prescriptionRequestDto.getPatientTrackId())
                 || Objects.isNull(prescriptionRequestDto.getPatientVisitId())) {
-            throw new BadRequestException(29007);
+            throw new BadRequestException(1502);
         }
 
         // String signature = uploadSignature(prescriptionRequestDto.getSignatureFile(),
@@ -129,11 +129,11 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         for (PrescriptionDTO prescriptionDto : prescriptionList) {
 
             if (!Objects.isNull(prescriptionDto.getIsDeleted()) && prescriptionDto.getIsDeleted()) {
-                throw new DataNotAcceptableException(29008);
+                throw new DataNotAcceptableException(1503);
             }
 
             if (prescriptionDto.getPrescribedDays() < 0) {
-                throw new DataNotAcceptableException(29009);
+                throw new DataNotAcceptableException(1504);
             }
 
             Prescription prescription = new Prescription();
@@ -215,7 +215,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                 .collect(Collectors.toSet());
 
         if (prescriptionIds.size() != prescriptions.size()) {
-            throw new DataNotAcceptableException(29017);
+            throw new DataNotAcceptableException(1505);
         }
 
         List<Prescription> existingPrescriptions = prescriptionRepository.getPrescriptions(prescriptionIds);
@@ -225,13 +225,13 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         List<Prescription> existingPrescriptionsToUpdate = new ArrayList<>();
 
         if (prescriptions.size() != existingPrescriptions.size()) {
-            throw new SpiceValidation(29010);
+            throw new SpiceValidation(1505);
         }
 
         for (Prescription existingPrescripiton : existingPrescriptions) {
             Prescription prescriptionToUpdate = prescriptions.stream()
                     .filter(prescription -> (prescription.getId() == existingPrescripiton.getId())).findFirst()
-                    .orElseThrow(() -> new DataNotAcceptableException(29010));
+                    .orElseThrow(() -> new DataNotAcceptableException(1506));
 
             if (existingPrescripiton.getPrescribedDays() != prescriptionToUpdate.getPrescribedDays()) {
                 prescriptionToUpdate.setPrescriptionFilledDays(Constants.ZERO);
@@ -289,7 +289,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     public List<PrescriptionDTO> getPrescriptions(RequestDTO prescriptionListRequestDto) {
 
         if (Objects.isNull(prescriptionListRequestDto.getPatientTrackId())) {
-            throw new DataNotAcceptableException(10010);
+            throw new DataNotAcceptableException(1256);
         }
         List<Prescription> prescriptions = prescriptionRepository.findByPatientTrackIdAndIsDeleted(
                 prescriptionListRequestDto.getPatientTrackId(), prescriptionListRequestDto.getIsDeleted());
@@ -325,7 +325,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         PrescriptionHistoryResponse prescriptionHistoryResponse = new PrescriptionHistoryResponse();
 
         if (Objects.isNull(prescriptionListRequestDto.getPatientTrackId())) {
-            throw new DataNotAcceptableException(10010);
+            throw new DataNotAcceptableException(1256);
         }
 
         List<Date> patientVisitDates = new ArrayList<>();
@@ -353,13 +353,13 @@ public class PrescriptionServiceImpl implements PrescriptionService {
 
     public boolean removePrescription(RequestDTO prescriptionListRequestDto) {
         if (Objects.isNull(prescriptionListRequestDto.getPatientVisitId())) {
-            throw new SpiceValidation(29013);
+            throw new SpiceValidation(1508);
         }
         if (Objects.isNull(prescriptionListRequestDto.getPatientTrackId())) {
-            throw new SpiceValidation(29011);
+            throw new SpiceValidation(1509);
         }
         Prescription prescriptionToBeDeleted = prescriptionRepository.findById(prescriptionListRequestDto.getId())
-                .orElseThrow(() -> new DataNotAcceptableException(29010));
+                .orElseThrow(() -> new DataNotAcceptableException(1506));
 
         prescriptionToBeDeleted.setDeleted(Constants.BOOLEAN_TRUE);
         prescriptionToBeDeleted.setDiscontinuedOn(new Date());
@@ -376,7 +376,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
      */
     public List<FillPrescriptionResponseDTO> getFillPrescriptions(SearchRequestDTO searchRequestDto) {
         if (Objects.isNull(searchRequestDto.getPatientTrackId())) {
-            throw new DataNotAcceptableException(10010);
+            throw new DataNotAcceptableException(1256);
         }
 
         List<Prescription> prescriptions = prescriptionRepository
@@ -396,12 +396,13 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     public List<Prescription> updateFillPrescription(FillPrescriptionRequestDTO fillPrescriptionRequestDto) {
         if (Objects.isNull(fillPrescriptionRequestDto.getPatientTrackId())
                 || Objects.isNull(fillPrescriptionRequestDto.getPatientVisitId())) {
-            throw new DataNotAcceptableException(29007);
+            throw new DataNotAcceptableException(1502);
         }
 
         if (Objects.isNull(fillPrescriptionRequestDto.getPrescriptions())
                 || fillPrescriptionRequestDto.getPrescriptions().isEmpty()) {
-            throw new DataNotAcceptableException(29018);
+            throw new DataNotAcceptableException(1512);
+
         }
 
         List<Prescription> prescriptions = fillPrescriptionRequestDto.getPrescriptions();
@@ -417,10 +418,10 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         for (Prescription prescription : prescriptions) {
             Prescription existingPrescription = existingPrescriptions.stream()
                     .filter(existing -> existing.getId() == prescription.getId()).findFirst()
-                    .orElseThrow(() -> new DataNotFoundException(29014));
+                    .orElseThrow(() -> new DataNotFoundException(1510));
 
             if (existingPrescription.getRemainingPrescriptionDays() < prescription.getPrescriptionFilledDays()) {
-                throw new DataNotAcceptableException(29015);
+                throw new DataNotAcceptableException(1511);
             }
 
             int remainingPrescriptionDays = existingPrescription.getRemainingPrescriptionDays()
@@ -477,7 +478,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
 
         if (Objects.isNull(searchRequestDto.getPatientTrackId())
                 || Objects.isNull(searchRequestDto.getLastRefillVisitId())) {
-            throw new DataNotAcceptableException(29007);
+            throw new DataNotAcceptableException(1502);
         }
 
         prescriptionHistories = prescriptionHistoryRepository.getFillPrescriptionHistory(

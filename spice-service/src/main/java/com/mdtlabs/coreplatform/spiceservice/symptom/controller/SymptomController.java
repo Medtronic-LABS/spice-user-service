@@ -5,6 +5,8 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -37,7 +39,7 @@ public class SymptomController {
 	 * @return List of Symptom entity
 	 * @author Victor Jefferson
 	 */
-	@RequestMapping(value = "/list", method = RequestMethod.GET)
+	@GetMapping(value = "/list")
 	public SuccessResponse<List<Symptom>> getAllSymptoms() {
 		List<Symptom> symptomList = symptomService.getAllSymptoms();
 		return new SuccessResponse<List<Symptom>>(SuccessCode.GET_SYMPTOMS, symptomList, HttpStatus.OK);
@@ -50,7 +52,7 @@ public class SymptomController {
 	 * @return Symptom Entity.
 	 * @author Victor Jefferson
 	 */
-	@RequestMapping(method = RequestMethod.POST)
+	@PostMapping()
 	public SuccessResponse<Symptom> addSymptom(@RequestBody Symptom symptom) {
 		return new SuccessResponse<Symptom>(SuccessCode.SYMPTOM_SAVE, symptomService.addSymptom(symptom),
 			HttpStatus.CREATED);

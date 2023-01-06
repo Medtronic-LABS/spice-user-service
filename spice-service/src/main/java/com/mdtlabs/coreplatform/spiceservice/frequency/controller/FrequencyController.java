@@ -2,10 +2,10 @@ package com.mdtlabs.coreplatform.spiceservice.frequency.controller;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.model.entity.spice.Frequency;
@@ -32,7 +32,7 @@ public class FrequencyController {
      * @return Frequency Entity
      * @author Niraimathi S
      */
-    @RequestMapping(method = RequestMethod.POST)
+    @PostMapping()
     public SuccessResponse<Frequency> addFrequency(@RequestBody Frequency frequency) {
         return new SuccessResponse<>(SuccessCode.FREQUENCY_SAVE, frequencyService.addFrequency(frequency),
                 HttpStatus.CREATED);
@@ -45,7 +45,7 @@ public class FrequencyController {
      * @return Frequency Entity.
      * @author Niraimathi S
      */
-    @RequestMapping(value = "/{id}", method = RequestMethod.GET)
+    @GetMapping(value = "/{id}")
     public SuccessResponse<Frequency> getFrequency(@PathVariable("id") long id) {
         return new SuccessResponse<>(SuccessCode.GET_FREQUENCY, frequencyService.getFrequencyById(id), HttpStatus.OK);
     }

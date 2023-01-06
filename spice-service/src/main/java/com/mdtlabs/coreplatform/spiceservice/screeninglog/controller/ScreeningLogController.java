@@ -3,9 +3,9 @@ package com.mdtlabs.coreplatform.spiceservice.screeninglog.controller;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
@@ -36,7 +36,7 @@ public class ScreeningLogController {
 	 * @return ScreeningLog Entity.
 	 * @author Karthick Murugesan
 	 */
-	@RequestMapping(method = RequestMethod.POST)
+	@PostMapping()
 	public SuccessResponse<ScreeningLog> addScreeningLog(
 		@Validated(ScreeningInfo.class) @RequestBody ScreeningLogDTO screeningLog) {
 		screeningLogService.addScreeningLog(screeningLog);
@@ -51,7 +51,7 @@ public class ScreeningLogController {
      * @return ScreeningLog Entity
      * @author Victor Jefferson
      */
-    @RequestMapping(value = "/details", method = RequestMethod.POST)
+	@PostMapping(value = "/details")
     public SuccessResponse<ScreeningLog> getScreeningLogById(
         @RequestBody RequestDTO requestDto) {
         return new SuccessResponse<ScreeningLog>(

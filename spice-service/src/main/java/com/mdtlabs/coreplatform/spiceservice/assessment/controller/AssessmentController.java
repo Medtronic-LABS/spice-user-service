@@ -58,7 +58,7 @@ public class AssessmentController {
 	@PostMapping("/bplog-create")
 	public SuccessResponse<String> createBpLogAssessment(@Valid @RequestBody BpLog bpLog) {
 		assessmentService.createAssessmentBpLog(bpLog);
-		return new SuccessResponse<String>(SuccessCode.ASSESSMENT_BPLOG_SAVE, HttpStatus.CREATED);
+		return new SuccessResponse<String>(SuccessCode.ASSESSMENT_BP_LOG_SAVE, HttpStatus.CREATED);
 
 	}
 
@@ -71,7 +71,7 @@ public class AssessmentController {
 	@PostMapping("/glucoselog-create")
 	public SuccessResponse<String> createGlucoseLogAssessment(@Valid @RequestBody GlucoseLog glucoseLog) {
 		assessmentService.createAssessmentGlucoseLog(glucoseLog);
-		return new SuccessResponse<String>(SuccessCode.ASSESSMENT_GLUCOSELOG_SAVE, HttpStatus.CREATED);
+		return new SuccessResponse<String>(SuccessCode.ASSESSMENT_GLUCOSE_LOG_SAVE, HttpStatus.CREATED);
 
 	}
 	

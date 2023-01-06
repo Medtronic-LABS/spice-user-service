@@ -58,7 +58,7 @@ public class PatientNutritionLifestyleServiceImpl implements PatientNutritionLif
      */
     public PatientNutritionLifestyle addPatientNutritionLifestyle(PatientNutritionLifestyleRequestDTO request) {
         if (Objects.isNull(request.getPatientTrackId())) {
-        	throw new DataNotAcceptableException(10010);
+        	throw new DataNotAcceptableException(1256);
         } else {
         	Long userId = UserContextHolder.getUserDto().getId();
             PatientNutritionLifestyle patientNutritionLifestyle = new PatientNutritionLifestyle();
@@ -89,7 +89,7 @@ public class PatientNutritionLifestyleServiceImpl implements PatientNutritionLif
 
     public List<NutritionLifestyleResponseDTO> getPatientNutritionLifeStyleList(RequestDTO request) {
     	if (Objects.isNull(request.getPatientTrackId())) {
-        	throw new DataNotAcceptableException(10010);
+        	throw new DataNotAcceptableException(1256);
         }
     	List<NutritionLifestyleResponseDTO> nutritionLifestyleList = new ArrayList<>();
         Set<Long> userIds = new HashSet<>();
@@ -149,26 +149,26 @@ public class PatientNutritionLifestyleServiceImpl implements PatientNutritionLif
             PatientNutritionLifestyleRequestDTO patientNutritionLifestyleRequestDTO) {
         List<PatientNutritionLifestyle> updatedPatientNutritionLifestyles = new ArrayList<>();
         if (Objects.isNull(patientNutritionLifestyleRequestDTO)) {
-            throw new SpiceValidation(12006);
+            throw new SpiceValidation(1454);
         } else {
 
             if (Objects.isNull(patientNutritionLifestyleRequestDTO.getPatientTrackId())
                     || Objects.isNull(patientNutritionLifestyleRequestDTO.getPatientVisitId())) {
-                throw new DataNotAcceptableException(29007);
+                throw new DataNotAcceptableException(1502);
             }
 
             boolean isInvalidIds = patientNutritionLifestyleRequestDTO.getLifestyles().stream()
                     .anyMatch(lifestyle -> Objects.isNull(lifestyle.getId()));
 
             if (isInvalidIds) {
-                throw new DataNotAcceptableException(28011);
+                throw new DataNotAcceptableException(1453);
             }
 
             boolean isInvalidLifestyleAssessment = patientNutritionLifestyleRequestDTO.getLifestyles().stream()
                     .anyMatch(lifestyle -> Objects.isNull(lifestyle.getLifestyleAssessment()));
 
             if (isInvalidLifestyleAssessment) {
-                throw new DataNotAcceptableException(28013);
+                throw new DataNotAcceptableException(1451);
             }
 
             List<Long> ids = patientNutritionLifestyleRequestDTO.getLifestyles().stream()
@@ -201,7 +201,7 @@ public class PatientNutritionLifestyleServiceImpl implements PatientNutritionLif
      */
     public boolean updatePatientNutritionLifestyleView(CommonRequestDTO request) {
         if (Objects.isNull(request.getPatientTrackId())) {
-            throw new DataNotAcceptableException(12006);
+            throw new DataNotAcceptableException(1256);
         }
         List<PatientNutritionLifestyle> patientNutritionLifestyleList = patientNutritionLifestyleRepository
                 .getPatientNutritionLifestyles(request.getPatientTrackId(), request.getTenantId(),
@@ -226,11 +226,11 @@ public class PatientNutritionLifestyleServiceImpl implements PatientNutritionLif
      */
     public boolean removePatientNutritionLifestyle(PatientNutritionLifestyle patientNutritionLifestyle) {
         if (Objects.isNull(patientNutritionLifestyle.getId())) {
-            throw new DataNotFoundException(12006);
+            throw new DataNotFoundException(1455);
         }
         if (Objects.isNull(patientNutritionLifestyle.getPatientTrackId())
                 || Objects.isNull(patientNutritionLifestyle.getPatientVisitId())) {
-            throw new DataNotAcceptableException(29007);
+            throw new DataNotAcceptableException(1502);
         }
         PatientNutritionLifestyle existingPatientNutritionLifestyle = patientNutritionLifestyleRepository
                 .findByIdAndPatientTrackId(patientNutritionLifestyle.getId(),

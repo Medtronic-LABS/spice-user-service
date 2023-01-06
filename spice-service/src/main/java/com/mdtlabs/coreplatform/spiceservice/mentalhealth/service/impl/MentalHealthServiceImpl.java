@@ -44,7 +44,7 @@ public class MentalHealthServiceImpl implements MentalHealthService {
 	public MentalHealth createOrUpdateMentalHealth(MentalHealth mentalHealth) {
 		MentalHealth newMentalHealth;
 		if (Objects.isNull(mentalHealth.getPatientTrackId())) {
-			throw new BadRequestException(10010);
+			throw new BadRequestException(1256);
 		}
 		PatientTracker patientTracker = patientTrackerService
 			.getPatientTrackerById(mentalHealth.getPatientTrackId());
@@ -65,7 +65,7 @@ public class MentalHealthServiceImpl implements MentalHealthService {
 			MentalHealth existingMentalHealth = mentalHealthRepository.findByIdAndIsDeleted(mentalHealth.getId(),
 					Constants.BOOLEAN_FALSE);
 			if (Objects.isNull(existingMentalHealth)) {
-				throw new DataNotFoundException(2001);
+				throw new DataNotFoundException(1152);
 			}
 			// delete data.created_at;
 			boolean latestStatus = existingMentalHealth.isLatest();
@@ -140,7 +140,7 @@ public class MentalHealthServiceImpl implements MentalHealthService {
 	 */
 	public MentalHealthDTO getMentalHealthDetails(RequestDTO requestData) {
 		if (Objects.isNull(requestData.getPatientTrackId())) {
-			throw new DataNotAcceptableException(10010);
+			throw new DataNotAcceptableException(1256);
 		}
 		MentalHealth mentalHealth = mentalHealthRepository
 			.findByPatientTrackIdAndIsDeletedAndIsLatest(requestData.getPatientTrackId(),

@@ -41,7 +41,7 @@ public class PatientSymptomServiceImpl implements PatientSymptomService {
     public List<PatientSymptom> addPatientSymptoms(List<PatientSymptom> patientSymptoms) {
       
         if (patientSymptoms.isEmpty()) {
-        	throw new DataNotAcceptableException(11009);
+        	throw new DataNotAcceptableException(1401);
         } 
         return patientSymptomRepository.saveAll(patientSymptoms);
     }

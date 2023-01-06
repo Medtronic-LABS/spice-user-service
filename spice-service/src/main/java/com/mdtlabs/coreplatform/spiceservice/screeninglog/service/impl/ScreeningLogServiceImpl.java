@@ -78,7 +78,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
                 screeningLogDto.getBioMetrics().setWeight(ConversionUtil
                         .convertHeight(screeningLogDto.getBioMetrics().getWeight(), UnitConstants.METRIC));
             }
-            Site site = validateScreeninigLog(screeningLogDto);
+            Site site = validateScreeningLog(screeningLogDto);
             ScreeningLog screeningLogData = constructScreeningLogData(screeningLogDto, site);
             screeningLogData.setIsLatest(true);
             screeningLogDto.setSiteId(site.getId());
@@ -116,7 +116,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
     /**
      * This method is used to construct patient tracker.
      *
-     * @param patientTracker  - entity
+     * @param site  - entity
      * @param screeningLogDto - entity
      * @return PatientTracker - entity
      */
@@ -221,16 +221,16 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
         return glucoseLog;
     }
 
-    public Site validateScreeninigLog(ScreeningLogDTO screeningLog) {
+    public Site validateScreeningLog(ScreeningLogDTO screeningLog) {
 
         if (Objects.isNull(screeningLog.getBpLog().getBpLogDetails())
                 || 2 > screeningLog.getBpLog().getBpLogDetails().size()) {
-            throw new BadRequestException(8001);
+            throw new BadRequestException(1051);
         }
         Site site = apiInterface.getSiteById(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
                 screeningLog.getSiteId());
         if (Objects.isNull(site)) {
-            throw new DataNotAcceptableException(9006);
+            throw new DataNotAcceptableException(1006);
         }
 
         // TODO: device id verification
@@ -340,10 +340,10 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
     public ScreeningResponseDTO getScreeningDetails(RequestDTO screeningRequestDto) {
         // ScreeningResponseDTO screeningResponse = new ScreeningResponseDTO();
         if (Objects.isNull(screeningRequestDto.getPatientTrackId())) {
-            throw new DataNotAcceptableException(10010);
+            throw new DataNotAcceptableException(1256);
         }
         if (Objects.isNull(screeningRequestDto.getScreeningId())) {
-            throw new DataNotAcceptableException(9005);
+            throw new DataNotAcceptableException(1551);
         }
         ScreeningLog screeningLog = screeningLogRepository
                 .findByIdAndIsDeletedAndIsLatest(screeningRequestDto.getScreeningId(), false, true);

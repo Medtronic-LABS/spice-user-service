@@ -5,13 +5,12 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientNutritionLifestyleRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
@@ -42,7 +41,7 @@ public class PatientNutritionLifestyleController {
 	 * @return PatientNutritionLifestyle Entity.
 	 * @author Victor Jefferson
 	 */
-	@RequestMapping(method = RequestMethod.POST)
+	@PostMapping()
 	public SuccessResponse<PatientNutritionLifestyle> addPatientNutritionLifestyle(
 			@RequestBody PatientNutritionLifestyleRequestDTO patientNutritionLifestyleRequestDTO) {
 		return new SuccessResponse<PatientNutritionLifestyle>(SuccessCode.PATIENT_NUTRITION_LIFESTYLE_SAVE,
@@ -53,11 +52,11 @@ public class PatientNutritionLifestyleController {
     /**
      * This method is used to fetch Patient Nutrition Lifestyles using patient tracker id
      *
-     * @param patientNutritionLifestyleRequestDTO
+     * @param request
      * @return PatientNutritionLifestyles Entity
      * @author Victor Jefferson
      */
-    @RequestMapping(value = "/list", method = RequestMethod.POST)
+	@PostMapping(value = "/list")
     public SuccessResponse<List<PatientNutritionLifestyle>> getPatientNutritionLifeStyleList(@RequestBody RequestDTO request) {
         return new SuccessResponse(
                 SuccessCode.PATIENT_NUTRITION_LIFESTYLE_LIST,
@@ -74,7 +73,7 @@ public class PatientNutritionLifestyleController {
 	 * @return PatientNutritionLifestyle Entity.
 	 * @author Victor Jefferson
 	 */
-	@RequestMapping(value = "/update", method = RequestMethod.PUT)
+	@PutMapping(value = "/update")
 	public SuccessResponse<List<PatientNutritionLifestyle>> updatePatientNutritionLifestyle(
 			@RequestBody PatientNutritionLifestyleRequestDTO patientNutritionLifestyleRequestDTO) {
 		patientNutritionLifestyleService
@@ -86,11 +85,11 @@ public class PatientNutritionLifestyleController {
 	 * Used to Update Patient Nutrition Lifestyle by its Patient Track id and
 	 * Patient Visit id.
 	 *
-	 * @param patientNutritionLifestyle
+	 * @param request
 	 * @return PatientNutritionLifestyle entity
 	 * @author Victor Jefferson
 	 */
-	@RequestMapping(method = RequestMethod.PUT, value = "/update-view-status")
+	@PutMapping(value = "/update-view-status")
 	public SuccessResponse<PatientNutritionLifestyle> updatePatientNutritionLifestyleView(
 			@RequestBody CommonRequestDTO request) {
 		return new SuccessResponse<PatientNutritionLifestyle>(SuccessCode.PATIENT_NUTRITION_LIFESTYLE_UPDATE_VIEW,
@@ -104,7 +103,7 @@ public class PatientNutritionLifestyleController {
 	 * @return PatientNutritionLifestyle entity
 	 * @author Victor Jefferson
 	 */
-	@RequestMapping(method = RequestMethod.POST, value = "/remove")
+	@PostMapping(value = "/remove")
 	public SuccessResponse<PatientNutritionLifestyle> deletePatientNutritionLifestyle(
 			@RequestBody PatientNutritionLifestyle patientNutritionLifestyle) {
 		return new SuccessResponse<PatientNutritionLifestyle>(SuccessCode.PATIENT_NUTRITION_LIFESTYLE_DELETE,

@@ -555,7 +555,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * This method is used to construct mail for forget password trigger.
      *
      * @param user                  - user entity
-     * @param jweToken              - jwe token
+     * @param jwtToken              - jwe token
      * @param data                  - mail content
      * @param emailDto              - email dto
      * @param emailTemplateResponse - email template response

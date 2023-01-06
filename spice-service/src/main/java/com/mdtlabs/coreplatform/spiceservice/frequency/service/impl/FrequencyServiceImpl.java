@@ -29,7 +29,7 @@ public class FrequencyServiceImpl implements FrequencyService {
 	 */
 	public Frequency addFrequency(Frequency frequency) {
 		if (Objects.isNull(frequency)) {
-			throw new BadRequestException(12006);
+			throw new BadRequestException(1651);
 		}
 		return frequencyRepository.save(frequency);
 	}

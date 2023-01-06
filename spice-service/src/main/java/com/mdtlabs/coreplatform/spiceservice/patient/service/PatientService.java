@@ -96,7 +96,7 @@ public interface PatientService {
 	/**
 	 * Gets the patient lifestyle details
 	 * 
-	 * @param patient
+	 * @param request
 	 * @return updated patient
 	 * @author Karthick Murugesan
 	 */

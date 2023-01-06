@@ -3,6 +3,9 @@ package com.mdtlabs.coreplatform.spiceservice.prescription.controller;
 import java.util.Arrays;
 import java.util.List;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
@@ -13,9 +16,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonMappingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.spice.FillPrescriptionRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.FillPrescriptionResponseDTO;
@@ -160,8 +160,13 @@ public class PrescriptionController {
             return new SuccessResponse(SuccessCode.REFILL_PRESCRIPTION_GET, prescriptionList, prescriptionList.size(),
                     HttpStatus.OK);
         }
-
+        
         return new SuccessResponse(SuccessCode.REFILL_PRESCRIPTION_GET, noDataList, 0, HttpStatus.OK);
+//        return (!prescriptionList.isEmpty())
+//                ? new SuccessResponse<List<PrescriptionHistory>>(SuccessCode.FILL_PRESCRIPTION_GET,
+//                prescriptionList, prescriptionList.size(), HttpStatus.OK)
+//                : new SuccessResponse<List<PrescriptionHistory>>(SuccessCode.REFILL_PRESCRIPTION_GET, noDataList, 0,
+//                HttpStatus.OK);
     }
 
 }

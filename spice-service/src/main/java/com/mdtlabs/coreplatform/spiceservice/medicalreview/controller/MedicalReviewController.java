@@ -5,9 +5,9 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.model.dto.spice.MedicalReviewDTO;
@@ -38,7 +38,7 @@ public class MedicalReviewController {
 	 * @return medicalReviewDTO Entity.
 	 * @author Karthick Murugesan
 	 */
-	@RequestMapping(method = RequestMethod.POST)
+	@PostMapping()
 	public SuccessResponse<MedicalReviewDTO> addMedicalReview(@RequestBody MedicalReviewDTO medicalReviewDto) {
 		medicalReviewService.addMedicalReview(medicalReviewDto);
 		return new SuccessResponse<>(SuccessCode.MEDICAL_REVIEW_SAVE, HttpStatus.CREATED);
@@ -50,7 +50,7 @@ public class MedicalReviewController {
 	 * @param request - request dto
 	 * @return MedicalReviewResponseDto - success response
 	 */
-	@RequestMapping(value = "/summary", method = RequestMethod.POST)
+	@PostMapping(value = "/summary")
 	public SuccessResponse<MedicalReviewResponseDTO> getMedicalReviewSummary(@RequestBody RequestDTO request) {
 		return new SuccessResponse<>(SuccessCode.GET_MEDICAL_REVIEW_SUMMARY,
 			medicalReviewService.getMedicalReviewSummaryHistory(request), HttpStatus.OK);
@@ -62,7 +62,7 @@ public class MedicalReviewController {
 	 * @param medicalReviewList - request dto
 	 * @return MedicalReviewResponseDTO - entity
 	 */
-	@RequestMapping(value = "/list", method = RequestMethod.POST)
+	@PostMapping(value = "/list")
 	public SuccessResponse<MedicalReviewResponseDTO> getMedicalReviewList(
 		@RequestBody RequestDTO medicalReviewList) {
 		return new SuccessResponse<>(SuccessCode.GET_MEDICAL_REVIEW_LIST,
@@ -75,7 +75,7 @@ public class MedicalReviewController {
 	 * @param request - request dto
 	 * @return SuccessResponse - response
 	 */
-	@RequestMapping(value = "/count", method = RequestMethod.POST)
+	@PostMapping(value = "/count")
 	public SuccessResponse<Map<String, Integer>> getMedicalReviewCount(@RequestBody RequestDTO request) {
 		return new SuccessResponse<>(SuccessCode.GET_MEDICAL_REVIEW_COUNT,
 			medicalReviewService.getPrescriptionAndLabtestCount(request), HttpStatus.OK);

@@ -6,16 +6,13 @@ import java.util.Map;
 import java.util.Objects;
 
 import org.modelmapper.ModelMapper;
-import org.modelmapper.TypeToken;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
@@ -65,7 +62,7 @@ public class PatientController {
          * @author Niraimathi S
          * @throws InterruptedException - exception
          */
-        @RequestMapping(value = "/enrollment", method = RequestMethod.POST)
+        @PostMapping(value = "/enrollment")
         public SuccessResponse<EnrollmentResponseDTO> createPatient(
                         @Validated(EnrollmentInfo.class) @RequestBody EnrollmentRequestDTO patient) {
                 return new SuccessResponse<>(SuccessCode.PATIENT_SAVE, patientService.createPatient(patient),
@@ -80,7 +77,7 @@ public class PatientController {
          * @return Patient Entity
          * @author Niraimathi S
          */
-        @RequestMapping(value = "/details", method = RequestMethod.POST)
+        @PostMapping(value = "/details")
         public SuccessResponse<PatientTrackerDTO> getPatientDetails(@RequestBody PatientGetRequestDTO requestData) {
                 return new SuccessResponse(SuccessCode.GET_PATIENT, patientService.getPatientDetails(requestData),
                                 HttpStatus.OK);
@@ -93,7 +90,7 @@ public class PatientController {
          * @return PatientPregnancyDetails Entity.
          * @author Niraimathi S
          */
-        @RequestMapping(value = "/pregnancy-details/create", method = RequestMethod.POST)
+        @PostMapping(value = "/pregnancy-details/create")
         public SuccessResponse<PregnancyRequestDTO> createPregnancyDetails(
                         @RequestBody PregnancyRequestDTO requestData) {
                 PatientPregnancyDetails pregnancyDetails = patientService.createPregnancyDetails(requestData);
@@ -109,7 +106,7 @@ public class PatientController {
          * @return PatientPregnancyDetails entity.
          * @author Niraimathi S
          */
-        @RequestMapping(value = "/pregnancy-details", method = RequestMethod.POST)
+        @PostMapping(value = "/pregnancy-details")
         public SuccessResponse<PregnancyRequestDTO> getPregnancyDetails(@RequestBody GetRequestDTO requestData) {
                 PatientPregnancyDetails pregnancyDetails = patientService.getPregnancyDetails(requestData);
                 PregnancyRequestDTO response = null;
@@ -126,7 +123,7 @@ public class PatientController {
          * @return Updated PatientPregnancyDetails Entity.
          * @author Niraimathi S
          */
-        @RequestMapping(value = "/pregnancy-details/update", method = RequestMethod.POST)
+        @PostMapping(value = "/pregnancy-details/update")
         public SuccessResponse<PatientPregnancyDetails> updatePregnancyDetails(
                         @RequestBody PregnancyRequestDTO requestData) {
                 return new SuccessResponse<PatientPregnancyDetails>(SuccessCode.UPDATE_PATIENT_PREGNANCY,
@@ -160,7 +157,7 @@ public class PatientController {
                         return new SuccessResponse(SuccessCode.SEARCH_PATIENTS, patientListDto, HttpStatus.OK);
                 }
 
-                return new SuccessResponse(SuccessCode.GET_MY_PATIENTS_LIST, patientListDto, totalCount, HttpStatus.OK);
+                return new SuccessResponse(SuccessCode.SEARCH_PATIENTS, patientListDto, totalCount, HttpStatus.OK);
         }
 
         /**
@@ -249,6 +246,12 @@ public class PatientController {
                 return new SuccessResponse(SuccessCode.SEARCH_PATIENTS, patientListDto, totalCount, HttpStatus.OK);
         }
 
+        /**
+         * This method is used to get Patient Basic information
+         *
+         * @param request -Dto
+         * @return PatientDetailsDto
+         */
         @PostMapping("/basic-details")
         public SuccessResponse<PatientDetailDTO> getPatientBasicDetails(@RequestBody CommonRequestDTO request) {
                 Patient patient = patientService.getPatientBasicDetails(request);
@@ -258,6 +261,12 @@ public class PatientController {
                                 HttpStatus.OK);
         }
 
+        /**
+         * This method is used to update the patient details
+         *
+         * @param request - Dto
+         * @return PatientDetailsDto
+         */
         @PutMapping("/update")
         public SuccessResponse<PatientDetailDTO> updatePatient(@RequestBody PatientDetailDTO request) {
                 Patient patient = patientService.updatePatientDetails(request);
@@ -266,6 +275,12 @@ public class PatientController {
                 return new SuccessResponse<PatientDetailDTO>(SuccessCode.PATIENT_UPDATE, updatedPatient, HttpStatus.OK);
         }
 
+        /**
+         * This method is used to get patient lifeStyle details
+         *
+         * @param request - Dto
+         * @return List - list of lifeStyleDto
+         */
         @PostMapping("/lifestyle/details")
         public SuccessResponse<List<LifestyleDTO>> getPatientLifeStyleDetails(@RequestBody CommonRequestDTO request) {
 

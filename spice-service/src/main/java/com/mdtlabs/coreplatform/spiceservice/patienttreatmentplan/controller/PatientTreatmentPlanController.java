@@ -4,9 +4,10 @@ import javax.validation.Valid;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
@@ -14,8 +15,6 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.service.PatientTreatmentPlanService;
-
-import javax.validation.*;
 
 /**
  * <p>
@@ -38,7 +37,7 @@ public class PatientTreatmentPlanController {
      * @param treatmentPlan - entity
      * @return PatientTreatmentPlan Entity.
      */
-    @RequestMapping(method = RequestMethod.POST)
+	@PostMapping()
     public SuccessResponse<PatientTreatmentPlan> addPatientTreatmentPlan(
         @RequestBody PatientTreatmentPlan treatmentPlan) {
         treatmentPlanService.addPatientTreatmentPlan(treatmentPlan);
@@ -51,7 +50,7 @@ public class PatientTreatmentPlanController {
      * @param request - request dto
      * @return PatientTreatmentPlan Entity
      */
-    @RequestMapping(value = "/details", method = RequestMethod.POST)
+	@PostMapping(value = "/details")
 	public SuccessResponse<PatientTreatmentPlan> getPatientTreatmentPlan(@RequestBody RequestDTO request) {
 		return new SuccessResponse<PatientTreatmentPlan>(SuccessCode.GET_TREATMENTPLAN,
 				treatmentPlanService.getPatientTreatmentPlanDetails(request.getPatientTrackId()), HttpStatus.OK);
@@ -64,7 +63,7 @@ public class PatientTreatmentPlanController {
 	* @return Boolean - true or false
 	* @author Karthick M
 	*/
-	@RequestMapping(value = "/update", method = RequestMethod.PUT)
+	@PutMapping(value = "/update")
 	public SuccessResponse<Boolean> updateTreatmentPlanData(@Valid @RequestBody
 		PatientTreatmentPlan patientTreatmentPlan) {
         treatmentPlanService.updateTreatmentPlanData(patientTreatmentPlan);

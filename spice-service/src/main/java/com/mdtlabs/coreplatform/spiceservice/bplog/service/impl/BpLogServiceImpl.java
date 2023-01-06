@@ -140,7 +140,7 @@ public class BpLogServiceImpl implements BpLogService {
     public PatientBpLogsDTO getPatientBpLogsWithSymptoms(RequestDTO requestData) {
         PatientBpLogsDTO bpLogsDTO = new PatientBpLogsDTO();
         if (Objects.isNull(requestData.getPatientTrackId())) {
-            throw new DataNotFoundException(4004);
+            throw new DataNotFoundException(1252);
         }
         Pageable pageable = Pagination.setPagination(requestData.getSkip(), requestData.getLimit());
         Page<BpLog> bplogs = bpLogRepository.getBpLogs(requestData.getPatientTrackId(), pageable);

@@ -62,7 +62,7 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
         } else {
             if (!Objects.isNull(patientTracker.getPhoneNumber())
                     && !CommonUtil.validatePhoneNumber(patientTracker.getPhoneNumber())) {
-                throw new SpiceValidation(00002);
+                throw new SpiceValidation(1254);
             }
             return patientTrackerRepository.save(patientTracker);
         }
@@ -81,7 +81,7 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
     public PatientTracker getPatientTrackerById(long patientTrackerId) {
         PatientTracker patientTracker = patientTrackerRepository.findByIdAndIsDeleted(patientTrackerId, false);
         if (Objects.isNull(patientTracker)) {
-            throw new DataNotFoundException(4004);
+            throw new DataNotFoundException(1252);
         } else {
             return patientTracker;
         }
@@ -142,8 +142,8 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
             }
             patientListDTO.add(patientDTO);
         }
-        responseMap.put("patientList", patientListDTO);
-        responseMap.put("totalCount", totalCount);
+        responseMap.put(Constants.PATIENT_LIST, patientListDTO);
+        responseMap.put(Constants.TOTAL_COUNT, totalCount);
         return responseMap;
 
     }
@@ -157,7 +157,7 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
 
         List<SearchPatientListDTO> patientListDTO = new ArrayList<>();
         if (Objects.isNull(patientRequestDTO.getSearchId()) || StringUtils.isEmpty(patientRequestDTO.getSearchId())) {
-            throw new DataNotAcceptableException(4005);
+            throw new DataNotAcceptableException(1005);
         }
 
         if (CommonUtil.validatePatientSearchData(Arrays.asList(patientRequestDTO.getSearchId()))) {
@@ -223,8 +223,8 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
             }
             patientListDTO.add(patientDTO);
         }
-        responseMap.put("patientList", patientListDTO);
-        responseMap.put("totalCount", totalCount);
+        responseMap.put(Constants.PATIENT_LIST, patientListDTO);
+        responseMap.put(Constants.TOTAL_COUNT, totalCount);
         return responseMap;
 
     }
@@ -232,7 +232,7 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
     /**
      * Sorting conditions for patient list
      * 
-     * @param patientSortDTO
+     * @param patientRequestDTO
      * @return Pageable
      */
     public Pageable getSortingForPatients(PatientRequestDTO patientRequestDTO) {
@@ -333,7 +333,7 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
             HashMap<String, String> datesMap = getTodayAndTomorrowDate();
 
             if (!Objects.isNull(patientFilterDTO.getScreeningReferral()) && patientFilterDTO.getScreeningReferral()) {
-                map.put("patientStatusNotScreened", "SCREENED");
+                map.put("patientStatusNotScreened", Constants.SCREENED);
             }
 
             if (!Objects.isNull(patientFilterDTO.getPatientStatus())
@@ -430,7 +430,7 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
                 patientRequestDTO.getLastName(), patientRequestDTO.getPhoneNumber()));
 
         if (isInvalidData) {
-            throw new DataNotAcceptableException(4006);
+            throw new DataNotAcceptableException(1255);
         }
 
         Pageable pageable = getSortingForPatients(patientRequestDTO);
@@ -491,8 +491,8 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
             patientListDTO.add(patientDTO);
         }
 
-        responseMap.put("patientList", patientListDTO);
-        responseMap.put("totalCount", totalCount);
+        responseMap.put(Constants.PATIENT_LIST, patientListDTO);
+        responseMap.put(Constants.TOTAL_COUNT, totalCount);
 
         return responseMap;
 
@@ -647,7 +647,7 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
             Date nextMedicalReviewDate) {
 
         PatientTracker patientTracker = patientTrackerRepository.findById(id)
-                .orElseThrow(() -> new DataNotFoundException(4004));
+                .orElseThrow(() -> new DataNotFoundException(1252));
         patientTracker.setMedicationPrescribed(isMedicationPrescribed);
         if (!Objects.isNull(lastAssessmentDate)) {
             patientTracker.setLastAssessmentDate(lastAssessmentDate);
