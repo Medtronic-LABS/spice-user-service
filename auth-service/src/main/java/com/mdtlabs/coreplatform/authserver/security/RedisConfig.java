@@ -31,16 +31,20 @@ import com.mdtlabs.coreplatform.common.Constants;
 public class RedisConfig {
 
     @Value("${spring.redis.host}")
-    private String REDIS_HOST;
+    private String redisHost;
 
     @Value("${spring.redis.port}")
-    private int REDIS_PORT;
+    private int redisPort;
+    
+    @Value("${spring.redis.password}")
+    private String redisPassword;
 
     @Bean
     public JedisConnectionFactory connectionFactory() {
         RedisStandaloneConfiguration configuration = new RedisStandaloneConfiguration();
-        configuration.setHostName(REDIS_HOST);
-        configuration.setPort(REDIS_PORT);
+        configuration.setHostName(redisHost);
+        configuration.setPort(redisPort);
+        configuration.setPassword(redisPassword);
         return new JedisConnectionFactory(configuration);
     }
 

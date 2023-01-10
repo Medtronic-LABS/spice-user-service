@@ -2,6 +2,7 @@ package com.mdtlabs.coreplatform.authserver;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration;
 import org.springframework.cache.annotation.EnableCaching;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 import org.springframework.context.annotation.ComponentScan;
@@ -24,7 +25,7 @@ import springfox.documentation.swagger2.annotations.EnableSwagger2WebMvc;
 @EnableSwagger2WebMvc
 @ComponentScan(value = Constants.PACKAGE_CORE_PLATFORM)
 @EnableJpaRepositories(value = Constants.PACKAGE_CORE_PLATFORM)
-@SpringBootApplication
+@SpringBootApplication(exclude = { RedisRepositoriesAutoConfiguration.class })
 @OpenAPIDefinition(info = @Info(title = Constants.AUTH_API, version = Constants.VERSION,
 	description = Constants.DOCUMENTATION_AUTH_API))
 @EnableCaching
