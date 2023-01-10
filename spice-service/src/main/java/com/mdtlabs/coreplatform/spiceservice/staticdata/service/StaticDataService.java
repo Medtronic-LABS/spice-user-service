@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.spiceservice.staticdata.service;
 
 import com.mdtlabs.coreplatform.common.model.dto.spice.MedicalReviewStaticDataDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.MetaFormDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.StaticDataDTO;
 
 /**
@@ -26,5 +27,7 @@ public interface StaticDataService {
 	 * @return MedicalReviewStaticDataDTO - entity
 	 */
 	MedicalReviewStaticDataDTO getMedicalReviewStaticData();
+	
+	MetaFormDTO getMetaFormData(String form);
 
 }

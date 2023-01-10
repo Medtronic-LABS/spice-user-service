@@ -3,10 +3,13 @@ package com.mdtlabs.coreplatform.spiceservice.staticdata.controller;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.model.dto.spice.MedicalReviewStaticDataDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.MetaFormDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.StaticDataDTO;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessResponse;
@@ -47,6 +50,17 @@ public class StaticDataController {
 	public SuccessResponse<MedicalReviewStaticDataDTO> getMedicalReviewStaticData() {
 		return new SuccessResponse<>(SuccessCode.GET_MEDICAL_REVIEW_STATIC_DATA,
 				staticDataService.getMedicalReviewStaticData(), HttpStatus.OK);
+	}
+	
+	/**
+	 * To get Meta form data.
+	 *
+	 * @return Meta form Static data
+	 */
+	@GetMapping("/get-meta-form")
+	public SuccessResponse<MetaFormDTO> getMetaFormData(@RequestParam String form) {
+		return new SuccessResponse<>(SuccessCode.GET_META_DATA,
+				staticDataService.getMetaFormData(form), HttpStatus.OK);
 	}
 
 }
