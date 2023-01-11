@@ -5,6 +5,7 @@ import java.util.Map;
 
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.common.model.entity.UserToken;
 
@@ -210,7 +211,6 @@ public interface UserService {
 	 */
 	UserDTO validateUser(Map<String, String> email);
 
-    	
     /**
      * Get User Details Based on searchTerm
      *
@@ -220,4 +220,22 @@ public interface UserService {
      * @author Nandhakumar Karthikeyan
      */
     List<User> getUserBySearchTermAndTenantId(Long tenantId,  String searchTerm);
+	/**
+	 * To activate or deactivate users based on tenantIds.
+	 * 
+	 * @param tenantIds - list of tenantIds
+	 * @param isActive - isActive status
+	 * @return Boolean - response of user updated status
+	 */
+	Boolean activateDeactivateUser(List<Long> tenantIds, boolean isActive);
+
+    /**
+     * To get admin users for an organization.
+     * 
+     * @param requestDTO - request object containing tenantId and search term.
+     * @return List(USerDTO) - List of admin users
+     * @author Niraimathi S
+     */
+    Map<String, Object> searchUser(SearchRequestDTO requestDTO);
+
 }

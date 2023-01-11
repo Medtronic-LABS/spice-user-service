@@ -21,6 +21,7 @@ import javax.crypto.spec.SecretKeySpec;
 import javax.transaction.Transactional;
 import javax.xml.bind.DatatypeConverter;
 
+import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -61,6 +62,7 @@ import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.EmailDTO;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.EmailTemplate;
 import com.mdtlabs.coreplatform.common.model.entity.EmailTemplateValue;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
@@ -74,6 +76,7 @@ import com.mdtlabs.coreplatform.common.repository.UserTokenRepository;
 import com.mdtlabs.coreplatform.common.service.UserTokenService;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.common.util.DateUtil;
+import com.mdtlabs.coreplatform.common.util.Pagination;
 import com.mdtlabs.coreplatform.common.util.StringUtil;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
@@ -192,16 +195,19 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 	 * {@inheritDoc}
 	 */
 	public User updateUser(User user) {
-		User exisitingUser = getUserById(user.getId());
-		if (null == exisitingUser) {
+		User existingUser = getUserById(user.getId());
+		if (null == existingUser) {
 			throw new Validation(1010);
 		}
-		if (exisitingUser.getUsername().equals(user.getUsername())) {
+		if (existingUser.getUsername().equals(user.getUsername())) {
 			if (null != user.getRoles()) {
+                modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
+                modelMapper.map(user, existingUser);
+                existingUser.setGender(user.getGender());
 				Set<Role> roles = roleService
 					.getRolesByIds(user.getRoles().stream().map(Role::getId)
 					.collect(Collectors.toList()));
-				user.setRoles(roles);
+				existingUser.setRoles(roles); 
 				if (null != user.getOrganizations()) {
 					Set<Organization> organizations = organizationService.getOrganizationsByIds(
 						user.getOrganizations().stream()
@@ -209,11 +215,11 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
 					boolean isExist = organizations.stream()
 						.anyMatch(org -> (org.getId() == user.getTenantId()));
-					user.setTenantId(isExist ? user.getTenantId() : 
+					existingUser.setTenantId(isExist ? user.getTenantId() : 
 						organizations.stream().findFirst().get().getId());
-					user.setOrganizations(organizations);
+					existingUser.setOrganizations(organizations);
 				}
-				return userRepository.save(user);
+				return userRepository.save(existingUser);
 			}
 			throw new Validation(1105);
 		}
@@ -815,7 +821,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     /**
      * {@inheritDoc}
      */
-	public UserDTO validateUser(Map<String, String> requestData) {
+    public UserDTO validateUser(Map<String, String> requestData) {
         String email = requestData.get(Constants.EMAIL);
         Long parentOrganizationId = null;
         if (!Objects.isNull(requestData.get(Constants.PARENT_ORGANIZATION_ID))) {
@@ -825,13 +831,13 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             throw new DataNotAcceptableException(5003);
         }
         User user = userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(email);
-        if (!Objects.isNull(parentOrganizationId)) {
-            List<Long> userTenantsList = user.getOrganizations().stream().map(Organization::getId).toList();     
-            organizationService.validateParentOrganization(parentOrganizationId, userTenantsList);
-        }
         UserDTO userDTO = null;
         if (!Objects.isNull(user)) {
-            userDTO = modelMapper.map(user, new TypeToken<UserDTO>() {}.getType());
+            if (!Objects.isNull(parentOrganizationId)) {
+                List<Long> userTenantsList = user.getOrganizations().stream().map(Organization::getId).toList();
+                organizationService.validateParentOrganization(parentOrganizationId, userTenantsList);
+            }
+            userDTO = modelMapper.map(user, UserDTO.class);
         }
         return userDTO;
     }
@@ -841,5 +847,77 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      */
     public List<User> getUserBySearchTermAndTenantId(Long tenantId, String searchTerm) {
         return userRepository.findUserBySerchTermAndTenantId(searchTerm, tenantId);
+    }
+
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public Boolean activateDeactivateUser(List<Long> tenantIds, boolean isActive) {
+		List<User> users = userRepository.findUsersByTenantIds(tenantIds);
+		if (!users.isEmpty()) {
+			users.stream().forEach(user -> user.setActive(isActive));
+			users = userRepository.saveAll(users);
+		}
+		return null != users;
+	}
+	
+    /**
+     * {@inheritDoc}
+     */
+    public Map<String, Object> searchUser(SearchRequestDTO requestDTO) {
+        Organization organization = organizationService.getOrganizationById(requestDTO.getTenantId());
+
+        List<User> users = new ArrayList<>();
+        List<UserDTO> usersDtos = new ArrayList<>();
+        List<Long> tenantIdList = new ArrayList<>();
+        int totalCount = 0;
+        Pageable pageable = Pagination.setPagination(requestDTO.getSkip(), requestDTO.getLimit(), Constants.UPDATED_AT,
+            Constants.BOOLEAN_FALSE);
+        String searchTerm = requestDTO.getSearchTerm();
+
+        if (!Objects.isNull(searchTerm) && 0 > searchTerm.length()) {
+            searchTerm = searchTerm.replaceAll(Constants.SEARCH_TERM, "");
+        }
+        if (!Objects.isNull(organization)) {
+            Map<String, List<Long>> childIds = organizationService.getChildOrganizations(requestDTO.getTenantId(),
+                organization.getFormName());
+            tenantIdList = childIds.values().stream().flatMap(List::stream).collect(Collectors.toList());
+            tenantIdList.add(requestDTO.getTenantId());
+            users = userRepository.searchUsersByTenantIds(tenantIdList, requestDTO.getSearchTerm(), pageable);
+
+        }
+        if (!Objects.isNull(users)) {
+            users = filterUsers(users, requestDTO.getUserType());
+            usersDtos = modelMapper.map(users, new TypeToken<List<UserDTO>>() {
+            }.getType());
+        }
+        if (0 == requestDTO.getSkip() && requestDTO.getSearchTerm().isBlank()) {
+            totalCount = userRepository.countUsersByTenantIds(tenantIdList);
+        } else if ((0 == requestDTO.getSkip() && !requestDTO.getSearchTerm().isBlank())) {
+            totalCount = userRepository.getSearchedUserCount(tenantIdList, requestDTO.getSearchTerm());
+        }
+
+        Map<String, Object> response = Map.of(Constants.COUNT, totalCount, Constants.DATA, usersDtos);
+        return response;
+    }
+    
+    /**
+     * Filter users based on organization.
+     * 
+     * @param users - user list
+     * @param userType - user type
+     * @return List(User) - List of filtered users
+     */
+    private List<User> filterUsers(List<User> users, String userType) {
+        List<User> filteredUsers = new ArrayList<>();
+		boolean isUserTypeMatch = false;
+	    for (User user : users) {
+			isUserTypeMatch = user.getOrganizations().stream().anyMatch(org -> org.getFormName().equalsIgnoreCase(userType));
+			if (isUserTypeMatch) {
+				filteredUsers.add(user);
+			}
+		}
+        return filteredUsers;
     }
 }

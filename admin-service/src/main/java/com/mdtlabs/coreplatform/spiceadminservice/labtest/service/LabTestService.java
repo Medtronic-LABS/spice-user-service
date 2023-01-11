@@ -34,7 +34,7 @@ public interface LabTestService {
      * @return List of LabTest entities.
      * @author Niraimathi S
      */
-    public List<LabTest> getAllLabTests(RequestDTO requestDto);
+    public Map<String, Object> getAllLabTests(RequestDTO requestDto);
 
     /**
      * This method is used to search labtests using labtest name.

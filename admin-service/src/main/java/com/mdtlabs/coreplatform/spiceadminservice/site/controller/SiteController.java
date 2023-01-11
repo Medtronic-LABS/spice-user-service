@@ -3,11 +3,15 @@ package com.mdtlabs.coreplatform.spiceadminservice.site.controller;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+
+import javax.validation.Valid;
+
 import java.util.ArrayList;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -15,11 +19,15 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.SiteListDTO;
 
+import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SiteDetailsDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SiteListDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.entity.Site;
+import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.spiceadminservice.site.service.SiteService;
@@ -40,8 +48,8 @@ public class SiteController {
 	SiteService siteService;
 
 	@PostMapping
-	public SuccessResponse<Site> addSite(@RequestBody Site site) {
-		return new SuccessResponse<Site>(SuccessCode.SITE_SAVE, siteService.addSite(site), HttpStatus.OK);
+	public Site addSite(@RequestBody Site site) {
+		return siteService.addSite(site);
 	}
 
 	@PutMapping
@@ -68,7 +76,7 @@ public class SiteController {
 	 */
 	@PostMapping(value = "/list")
 	public SuccessResponse<List<SiteListDTO>> getSiteList(@RequestBody RequestDTO requestDto) {
-		Map<String, Object> response = siteService.getSiteList(requestDto);
+		Map<String, Object> response = siteService.getSites(requestDto);
 		List<SiteListDTO> siteListDTO = response.containsKey(Constants.DATA)
 			? (List<SiteListDTO>) response.get(Constants.DATA)
 			: new ArrayList<>();
@@ -102,5 +110,50 @@ public class SiteController {
 		return siteService.getSiteById(siteId);
 	}
 
+	   @PostMapping(value = "/details")
+	    public SuccessResponse<SiteDetailsDTO> getSiteDetails(@RequestBody CommonRequestDTO requestDTO) {
+	        return new SuccessResponse<>(SuccessCode.GOT_OU, siteService.getSiteDetails(requestDTO),HttpStatus.OK);
+	    }
+	    
+	    
+	    /**
+	     * To add site admin user.
+	     *
+	     * @param user - account admin user details
+	     * @return User - User entity
+	     * @author Niraimathi S
+	     */
+	    @PostMapping(value = "/add-user")
+	    public SuccessResponse<User> addAccountAdmin(@RequestBody @Valid SiteUserDTO user) {
+	        siteService.addSiteAdmin(user);
+	        return new SuccessResponse<>(SuccessCode.SITE_ADMIN_SAVE, HttpStatus.CREATED);
+	    }
+
+	    
+	    /**
+	     * To update site admin user.
+	     *
+	     * @param user - updated user details
+	     * @return User - user entity
+	     * @author Niraimathi S
+	     */
+	    @PutMapping(value = "/update-user")
+	    public SuccessResponse<User> updateAccountAdmin(@RequestBody @Valid SiteUserDTO user) {
+	        siteService.updateSiteAdmin(user);
+	        return new SuccessResponse<>(SuccessCode.SITE_ADMIN_UPDATE, HttpStatus.OK);
+	    }
+	    
+	    /**
+	     * To delete site admin user.
+	     *
+	     * @param requestDto - request data containing user id and tenantId.
+	     * @return Boolean
+	     * @author Niraimathi S
+	     */
+	    @DeleteMapping(value = "/remove-user")
+	    public SuccessResponse<User> deleteAccountAdmin(@RequestBody CommonRequestDTO requestDto) {
+	        siteService.deleteSiteAdmin(requestDto);
+	        return new SuccessResponse<>(SuccessCode.SITE_ADMIN_REMOVE, HttpStatus.OK);
+	    }
 
 }

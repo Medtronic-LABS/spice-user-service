@@ -188,4 +188,14 @@ public interface OrganizationRepository
 	public List<Organization> findByParentOrganizationIdAndIsActiveTrueAndTenantIdIn(
 		Long parentOrganizationId, List<Long> tenantIds);
 
+	/**
+	 * Gets Lsit of organization based on isActive field and list of Id.
+	 * 
+	 * @param isActive - isActive
+	 * @param idList - List of organization Ids.  
+	 * @return Set(Organization) - Set of Organization Entities.
+	 * @author Niraimathi S
+	 */
+	public Set<Organization> findByIsDeletedFalseAndIsActiveAndIdIn(boolean isActive, List<Long> idList);
+
 }

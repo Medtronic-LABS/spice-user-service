@@ -9,22 +9,21 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import org.modelmapper.Condition;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
-import org.modelmapper.TypeMap;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import com.google.common.reflect.TypeToken;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.exception.SpiceValidation;
+import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTest;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResult;
@@ -84,20 +83,29 @@ public class LabTestServiceImpl implements LabTestService {
 	/**
 	 * {@inheritDoc}
 	 */
-	public List<LabTest> getAllLabTests(RequestDTO requestObject) {
-
-		Pageable pageable = Pagination.setPagination(requestObject.getSkip(), requestObject.getLimit(),
-			Sort.by("updatedAt").descending());
-		Page<LabTest> labTests;
-
-		String formattedSearchTerm = requestObject.getSearchTerm();
-		if (!Objects.isNull(requestObject.getSearchTerm()) && 0 < requestObject.getSearchTerm().length()) {
-			formattedSearchTerm = requestObject.getSearchTerm().replaceAll("[^a-zA-Z0-9]*", "");
-		}
-		labTests = labTestRepository.getAllLabTests(formattedSearchTerm, requestObject.getCountryId(),
-				requestObject.getTenantId(), pageable);
-		return labTests.stream().collect(Collectors.toList());
-
+	public Map<String, Object> getAllLabTests(RequestDTO requestObject) {
+	    List<LabTest> labTests = new ArrayList<>();
+	    List<LabTestDTO> labTestDtos = new ArrayList<>();
+	    int totalCount = 0;
+        if (requestObject.isPaginated()) {
+            Pageable pageable = Pagination.setPagination(requestObject.getSkip(), requestObject.getLimit(),
+                Sort.by("updatedAt").descending());
+            labTests = labTestRepository.getAllLabTests(requestObject.getSearchTerm(), requestObject.getCountryId(),
+                requestObject.getTenantId(), pageable);
+        } else {
+            labTests = labTestRepository.getAllLabTests(requestObject.getSearchTerm(), requestObject.getCountryId(),
+                requestObject.getTenantId());
+        }
+        if (!labTests.isEmpty()) {
+            labTestDtos = mapper.map(labTests, new TypeToken<List<LabTestDTO>>() {
+            }.getType());
+        }
+        
+        totalCount = Objects.isNull(labTestDtos) ? 
+            0 : ( requestObject.isPaginated() ?
+                labTestRepository.getAllLabTestCount(requestObject.getSearchTerm(),requestObject.getCountryId(), requestObject.getTenantId())
+                 : labTestDtos.size());
+        return Map.of(Constants.COUNT, totalCount, Constants.DATA, labTestDtos);
 	}
 
 	/**
@@ -276,7 +284,6 @@ public class LabTestServiceImpl implements LabTestService {
 	public List<LabTestResult> getLabTestResultsById(long labTestId) {
 		Set<LabTestResult> labTestResults = labTestRepository.findByIdAndIsDeleted(labTestId, false)
 			.getLabTestResults();
-		//System.out.println("--------------------------------labTestResults" + labTestResults);
 		return labTestResults.stream().filter(labTestResult -> labTestResult.isActive() == true)
 				.collect(Collectors.toList());
 	}
@@ -299,8 +306,6 @@ public class LabTestServiceImpl implements LabTestService {
 				labTests.add(labTest);
 			}
 		}
-		//        labTests = labTestRepository.findAllById(uniqueLabTestIds);
-		//        System.out.println("++++++++++++++++++++labTests in getLabTestsById" + labTests);
 		return labTests;
 	}
 

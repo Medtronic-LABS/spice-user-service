@@ -23,6 +23,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
+import com.mdtlabs.coreplatform.common.model.entity.Operatingunit;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
@@ -57,10 +58,10 @@ public class OperatingUnitController {
     	Integer totalCount = (Objects.isNull(response.get(Constants.COUNT))) 
     		? 0 : Integer.parseInt(response.get(Constants.COUNT).toString());
     	if (0 == totalCount) {
-        	return new SuccessResponse<List<OperatingUnitListDTO>>(
+        	return new SuccessResponse(
         	SuccessCode.GOT_OU, response.get(Constants.DATA), HttpStatus.OK);
 		}
-    	return new SuccessResponse<List<OperatingUnitListDTO>>(
+    	return new SuccessResponse(
     		SuccessCode.GOT_OU, response.get(Constants.DATA), totalCount, HttpStatus.OK);
 	}
 	
@@ -76,10 +77,10 @@ public class OperatingUnitController {
         Integer totalCount = (Objects.isNull(response.get(Constants.COUNT))) ? 0
                 : Integer.parseInt(response.get(Constants.COUNT).toString());
         if (0 == totalCount) {
-            return new SuccessResponse<List<OperatingUnitDTO>>(SuccessCode.GOT_OU,(List<OperatingUnitDTO>) response.get(Constants.DATA),
+            return new SuccessResponse(SuccessCode.GOT_OU,(List<OperatingUnitDTO>) response.get(Constants.DATA),
                     HttpStatus.OK);
         }
-        return new SuccessResponse<List<OperatingUnitDTO>>(SuccessCode.GOT_OU, (List<OperatingUnitDTO>)response.get(Constants.DATA), totalCount,
+        return new SuccessResponse(SuccessCode.GOT_OU, (List<OperatingUnitDTO>)response.get(Constants.DATA), totalCount,
                 HttpStatus.OK);
     }
 
@@ -133,5 +134,17 @@ public class OperatingUnitController {
 		operatingUnitService.deleteOUAdmin(requestDto);
         return new SuccessResponse<>(SuccessCode.OU_ADMIN_DELETE, HttpStatus.OK);
 	}
+	
+	/**
+	 * Creates an operating unit.
+	 * 
+	 * @param operatingUnit - operating unit details
+	 * @return Operatingunit - operating unit entity
+	 * @author Niraimathi S
+	 */
+    @PostMapping("/create")
+    public Operatingunit createOperatingUnit(@RequestBody @Valid Operatingunit operatingUnit) {
+        return operatingUnitService.createOperatingUnit(operatingUnit);
+    }
 	
 }

@@ -1,4 +1,4 @@
-package com.mdtlabs.coreplatform.spiceservice.staticdata.service.impl;
+ package com.mdtlabs.coreplatform.spiceservice.staticdata.service.impl;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -150,12 +150,12 @@ public class StaticDataServiceImpl implements StaticDataService {
 
 		response.setClinicalWorkflow(clinicalWorkflowResponse);
 		response.setAccountId(account.getId());
-		response.setOperatingUnitId(sites.get(0).getOperatingunit().getId());
+		response.setOperatingUnitId(sites.get(0).getOperatingUnit().getId());
 		response.setSites(siteDtoList);
 		response.setDefaultSite(sites.stream()
 				.filter(site -> site.getTenantId() == UserSelectedTenantContextHolder.get()).findAny().orElse(null));
 		response.setOperatingSites(
-				apiInterface.getSitesByOperatingUnitId(token, tenantId, sites.get(0).getOperatingunit().getId()));
+			apiInterface.getSitesByOperatingUnitId(token, tenantId, sites.get(0).getOperatingUnit().getId()));
 
 		Long countryId = userDto.getCountry().getId();
 		setMetaData(response, countryId, token, tenantId);

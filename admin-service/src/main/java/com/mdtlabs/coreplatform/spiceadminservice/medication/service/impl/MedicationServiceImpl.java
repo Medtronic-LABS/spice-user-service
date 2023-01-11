@@ -56,26 +56,25 @@ public class MedicationServiceImpl implements MedicationService {
     public Medication updateMedication(Medication medication) {
         if (Objects.isNull(medication)) {
             throw new BadRequestException(12006);
-        } else {
-            validateMedication(medication);
-            Medication existingMedication = medicationRepository.getMedicationByIdAndIsDeleted(medication.getId(),
-                    false);
-
-            if (Objects.isNull(existingMedication)) {
-                throw new DataNotFoundException(12008);
-            }
-            if (!(existingMedication.getMedicationName()).equals(medication.getMedicationName())) {
-                throw new DataNotAcceptableException(12009);
-            }
-            if ((existingMedication.getCountryId()) != (medication.getCountryId())) {
-                throw new DataNotAcceptableException(12010);
-            }
-            mapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
-            medication.setCreatedBy(null);
-            medication.setUpdatedBy(null);
-            mapper.map(medication, existingMedication);
-            return medicationRepository.save(existingMedication);
         }
+        validateMedication(medication);
+        Medication existingMedication = medicationRepository
+            .getMedicationByIdAndIsDeletedAndTenantId(medication.getId(), false, medication.getTenantId());
+
+        if (Objects.isNull(existingMedication)) {
+            throw new DataNotFoundException(12008);
+        }
+        if (!(existingMedication.getMedicationName()).equals(medication.getMedicationName())) {
+            throw new DataNotAcceptableException(12009);
+        }
+        if ((existingMedication.getCountryId()) != (medication.getCountryId())) {
+            throw new DataNotAcceptableException(12010);
+        }
+        mapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
+        medication.setCreatedBy(null);
+        medication.setUpdatedBy(null);
+        mapper.map(medication, existingMedication);
+        return medicationRepository.save(existingMedication);
     }
 
     /**

@@ -1,14 +1,11 @@
 package com.mdtlabs.coreplatform.spiceadminservice.operatingunit.service.impl;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
-
-import javax.validation.Valid;
 
 import org.modelmapper.ModelMapper;
 import org.modelmapper.convention.MatchingStrategies;
@@ -16,14 +13,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.google.common.reflect.TypeToken;
 import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
+import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
-import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitDetailsDTO;
@@ -36,7 +33,6 @@ import com.mdtlabs.coreplatform.common.model.entity.Operatingunit;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
 import com.mdtlabs.coreplatform.common.model.entity.User;
-import com.mdtlabs.coreplatform.common.repository.DataRepository;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.common.util.Pagination;
 import com.mdtlabs.coreplatform.spiceadminservice.UserApiInterface;
@@ -73,7 +69,7 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
         Pageable pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit());
 
         if (!Objects.isNull(searchTerm) && 0 > searchTerm.length()) {
-            searchTerm = searchTerm.replaceAll("[^a-zA-Z0-9]*", "");
+            searchTerm = searchTerm.replaceAll(Constants.SEARCH_TERM, "");
         }
         List<OperatingUnitListDTO> operatingUnitListDtos = new ArrayList<>();
         Organization organization = userApiInterface.getOrganizationById(CommonUtil.getAuthToken(),
@@ -83,12 +79,13 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
 
         if (!Objects.isNull(organization)) {
             List<Operatingunit> operatingunits = operatingUnitRepository
-                    .findOperatingUnitList(searchTerm, countryId, accountId, pageable).stream()
+                    .findOperatingUnits(searchTerm, countryId, accountId, pageable).stream()
                     .collect(Collectors.toList());
             if (!operatingunits.isEmpty()) {
                 for (Operatingunit operatingunit : operatingunits) {
                     OperatingUnitListDTO operatingUnitListDto = new OperatingUnitListDTO(operatingunit.getId(),
                             operatingunit.getName(), operatingunit.getTenantId());
+                    operatingUnitListDto.setSiteCount(siteService.getCount(null, null, operatingunit.getId(), Constants.BOOLEAN_TRUE));
                     operatingUnitListDtos.add(operatingUnitListDto);
                 }
             }
@@ -118,7 +115,7 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
     /**
      * {@inheritDoc}
      */
-    public User updateOUAdmin(@Valid User user) {
+    public User updateOUAdmin(User user) {
         ResponseEntity<User> response = userApiInterface.updateAdminUser(CommonUtil.getAuthToken(),
                 UserSelectedTenantContextHolder.get(), user);
         return response.getBody();
@@ -140,7 +137,7 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
         String searchTerm = requestDto.getSearchTerm();
         int totalCount = 0;
         Pageable pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit(), Constants.UPDATED_AT,
-                Constants.BOOLEAN_FALSE);
+            Constants.BOOLEAN_FALSE);
 
         if (!Objects.isNull(searchTerm) && 0 > searchTerm.length()) {
             searchTerm = searchTerm.replaceAll(Constants.SEARCH_TERM, "");
@@ -151,7 +148,7 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
         Long accountId = null;
 
         Organization organization = userApiInterface.getOrganizationById(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), requestDto.getTenantId()).getBody();
+            UserSelectedTenantContextHolder.get(), requestDto.getTenantId()).getBody();
         List<OperatingUnitDTO> operatingUnitDTOs = new ArrayList<>();
         if (!Objects.isNull(organization)) {
             countryId = organization.getFormName().equals(Constants.COUNTRY) ? organization.getFormDataId() : null;
@@ -163,13 +160,47 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
             operatingUnitDTOs = modelMapper.map(operatingunits, new TypeToken<List<OperatingUnitDTO>>() {
             }.getType());
         }
-        if (0 == requestDto.getSkip() && requestDto.getSearchTerm().isBlank()) {
+        if (0 == requestDto.getSkip() && !Objects.isNull(searchTerm) && requestDto.getSearchTerm().isBlank()) {
             totalCount = operatingUnitRepository.countByIsDeletedFalse();
-        } else if ((0 == requestDto.getSkip() && !requestDto.getSearchTerm().isBlank())) {
+        } else if ((0 == requestDto.getSkip() && !Objects.isNull(searchTerm)
+            && !requestDto.getSearchTerm().isBlank())) {
             totalCount = operatingUnitRepository.getOperatingUnitsCount(searchTerm, countryId, accountId);
         }
 
         return Map.of(Constants.COUNT, totalCount, Constants.DATA, operatingUnitDTOs);
+    }
+
+	/**
+	 * {@inheritDoc}
+	 */
+	public List<Long> activateOrDeactivateOUs(Long countryId, Long accountId,  boolean isActive) {
+        List<Operatingunit> operatingunits = operatingUnitRepository.findByCountryIdAndAccountIdAndIsActive(countryId,
+            accountId, !isActive);
+        List<Long> tenantIds = new ArrayList<>();
+        if (!operatingunits.isEmpty()) {
+            operatingunits.stream().forEach(ou -> {
+                ou.setActive(isActive);
+                tenantIds.add(ou.getTenantId());
+            });
+            operatingUnitRepository.saveAll(operatingunits);
+        }
+		return tenantIds;
+	}
+		
+	/**
+	 * {@inheritDoc}
+	 */
+    public void activateOrDeactivateOU(long id, boolean isActive) {
+        Operatingunit operatingunit = operatingUnitRepository.findByIdAndIsDeletedFalseAndIsActive(id, isActive);
+        if (Objects.isNull(operatingunit)) {
+            throw new DataNotFoundException(29010);
+        }
+        operatingunit.setActive(isActive);
+        operatingUnitRepository.save(operatingunit);
+        List<Long> tenantIds = new ArrayList<>();
+        tenantIds.addAll(siteService.activateDeactivateSites(null, null, operatingunit.getId(), isActive));
+        userApiInterface.activateDeactivateUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
+            tenantIds, isActive);
     }
 
     /**
@@ -187,8 +218,7 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
         }
         OperatingUnitDetailsDTO ouDTO = new OperatingUnitDetailsDTO();
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
-        ouDTO = modelMapper.map(operatingunit, new TypeToken<OperatingUnitDetailsDTO>() {
-        }.getType());
+        ouDTO = modelMapper.map(operatingunit, OperatingUnitDetailsDTO.class);
         List<User> users = userApiInterface.getUsersByTenantIds(CommonUtil.getAuthToken(),
                 UserSelectedTenantContextHolder.get(), List.of(operatingunit.getTenantId()));
         if (!Objects.isNull(users) && !users.isEmpty()) {
@@ -205,17 +235,36 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
     /**
      * {@inheritDoc}
      */
-    public void activateDeactivateOUList(List<Long> tenants, boolean isActive) {
-        List<Operatingunit> operatingunits = operatingUnitRepository
-                .findByIsDeletedFalseAndIsActiveAndTenantIdIn(!isActive, tenants);
-        if (!operatingunits.isEmpty()) {
-            operatingunits.stream().forEach(site -> site.setActive(isActive));
-            operatingUnitRepository.saveAll(operatingunits);
-        }
-    }
-
     public Integer getCount(Long countryId, Long accountId, boolean isActive) {
         return operatingUnitRepository.getCount(countryId, accountId, isActive);
     }
 
+    /**
+     * {@inheritDoc}
+     */
+    @Transactional
+    public Operatingunit createOperatingUnit(Operatingunit operatingUnit) {
+        
+        Operatingunit existingOperatingUnit = operatingUnitRepository
+            .findByNameIgnoreCaseAndIsDeletedFalse(operatingUnit.getName().strip());
+        if (!Objects.isNull(existingOperatingUnit)) {
+            throw new DataConflictException(29011);
+        }
+        operatingUnit.setName(operatingUnit.getName().strip());
+        return operatingUnitRepository.save(operatingUnit);
+    }
+    
+    /**
+     * {@inheritDoc}
+     */
+    public Map<Long, Integer> getCountByCountryIds(List<Long> countryIds) {
+        return operatingUnitRepository.getCountByCountryIds(countryIds);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public Map<Long, Integer> getCountByAccountIds(List<Long> accountIds) {
+        return operatingUnitRepository.getCountByAccountIds(accountIds);
+    }
 }

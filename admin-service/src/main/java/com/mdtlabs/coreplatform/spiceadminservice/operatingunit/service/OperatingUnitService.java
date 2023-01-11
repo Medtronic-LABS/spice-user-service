@@ -5,12 +5,11 @@ import java.util.Map;
 
 import javax.validation.Valid;
 
-import com.mdtlabs.coreplatform.common.domain.Paged;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitDetailsDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
+import com.mdtlabs.coreplatform.common.model.entity.Operatingunit;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 
 /**
@@ -81,7 +80,7 @@ public interface OperatingUnitService {
      * @param tenantIdList - list of tenantId
      * @param isActive   - isActive status
      */
-    void activateDeactivateOUList(List<Long> tenantIdList, boolean isActive);
+    List<Long> activateOrDeactivateOUs(Long countryId, Long accountId, boolean isActive);
 
     /**
      * To get count of operating units by country Id and accountId.
@@ -91,5 +90,42 @@ public interface OperatingUnitService {
      * @return Integer - count of Operating units
      */
     public Integer getCount(Long countryId, Long accountId, boolean isActive);
+
+    /**
+     * TO activate or deactive an operating unit by its Id.
+     * 
+     * @param id       - operating unit id
+     * @param isActive - isActive status
+     * @author Niraimathi S
+     */
+    void activateOrDeactivateOU(long id, boolean isActive);
+
+    /**
+     * Creates a new OperatingUnit.
+     * 
+     * @param operatingUnit  - operating unit details
+     * @return OperatingUnit - OperatingUnit entity
+     * @author Niraimathi S
+     */
+    Operatingunit createOperatingUnit(Operatingunit operatingUnit);
+
+    /**
+     * Gets count of operatingUnits based on countryId.
+     * 
+     * @param countryIds - List of country Ids
+     * @return Map(String, Object) - count of OperatingUnits
+     * @author Niraimathi S
+     */
+    public Map<Long, Integer> getCountByCountryIds(List<Long> countryIds);
+    
+    /**
+     * Gets count of operatingUnits based on accountId.
+     * 
+     * @param accountIds - List of account Ids
+     * @return Map(String, Object) - count of OperatingUnits
+     * @author Niraimathi S
+     */
+    public Map<Long, Integer> getCountByAccountIds(List<Long> accountIds);
+
 
 }

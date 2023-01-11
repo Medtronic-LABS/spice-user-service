@@ -1,7 +1,11 @@
 package com.mdtlabs.coreplatform.spiceadminservice.program.service;
 
 import java.util.List;
+import java.util.Map;
 
+import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ProgramDetailsDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ProgramRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Program;
 
@@ -19,7 +23,7 @@ public interface ProgramService {
      * @param program entity
      * @return Program entity
      */
-    Program createProgram(Program program);
+    Program createProgram(ProgramRequestDTO program);
 
     /**
      * Gets a program details based on id.
@@ -27,7 +31,7 @@ public interface ProgramService {
      * @param id - program id
      * @return Program entity
      */
-    Program getProgramById(long id);
+    Program getProgramById(Long id, Long tenantId, Boolean isDeleted);
 
     /**
      * Updates the program.
@@ -35,7 +39,7 @@ public interface ProgramService {
      * @param program entity
      * @return Program entity
      */
-    Program updateProgram(Program program);
+    Program updateProgram(ProgramRequestDTO program);
 
     /**
      * Soft delete the program.
@@ -43,15 +47,15 @@ public interface ProgramService {
      * @param id program id
      * @return boolean true or false
      */
-    boolean removeProgram(long id);
+    boolean removeProgram(CommonRequestDTO requestDTO);
 
     /**
      * Gets all the program based on request object.
      *
      * @param requestObject - request dto
-     * @return List(Program) - program list
+     * @return Map(String, Object) - program list
      */
-    List<Program> getAllPrograms(RequestDTO requestObject);
+    Map<String, Object> getAllPrograms(RequestDTO requestObject);
 
     
     /**
@@ -61,4 +65,13 @@ public interface ProgramService {
     * @return List of Program Entities
     */
 	List<Program> getProgramsBySiteIds(List<Long> siteIds);
+	
+	/**
+	 * TO get a single program details using, Id and its tenantId
+	 * 
+	 * @param requestDTO - request object
+	 * @return ProgramDetailsDTO - Program Entity
+	 */
+	public ProgramDetailsDTO getProgramDetails(CommonRequestDTO requestDTO);
+
 }

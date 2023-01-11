@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.logger.SpiceLogger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryDTO;
@@ -145,9 +146,10 @@ public class DataController {
 	 * @author karthick M
 	 */
 	@RequestMapping(method = RequestMethod.POST, value = "/country")
-	public SuccessResponse<Country> createCountry(@Valid @RequestBody CountryOrganizationDTO countryDto) {
-		dataService.createCountry(countryDto);
-		return new SuccessResponse<>(SuccessCode.COUNTRY_SAVE, HttpStatus.CREATED);
+	public Country createCountry(@Valid @RequestBody Country country) {
+//		dataService.createCountry(countryDto);
+//		return new SuccessResponse<>(SuccessCode.COUNTRY_SAVE, HttpStatus.CREATED);
+		return dataService.createCountry(country);
 	}
 
 	/**
@@ -233,10 +235,10 @@ public class DataController {
 		SpiceLogger.logInfo("Getting a SubCountry based on CountryId and countyId");
 		List<Subcounty> subCounties = dataService.getAllSubCounty(countryId, countyId);
 		if (subCounties.isEmpty()) {
-			return new SuccessResponse<List<Subcounty>>(
+			return new SuccessResponse(
 			SuccessCode.GET_SUBCOUNTIES, noDataList, 0, HttpStatus.OK);
 		}
-		return new SuccessResponse<List<Subcounty>>(
+		return new SuccessResponse(
 			SuccessCode.GET_SUBCOUNTIES, subCounties, subCounties.size(), HttpStatus.OK);
 	}
 
@@ -252,10 +254,10 @@ public class DataController {
 		Integer totalCount = (Objects.isNull(response.get(Constants.COUNT))) ? 0
 			: Integer.parseInt(response.get(Constants.COUNT).toString());
 		if (0 == totalCount) {
-			return new SuccessResponse<List<CountryListDTO>>(
+			return new SuccessResponse(
 				SuccessCode.GET_COUNTRY, response.get(Constants.DATA), HttpStatus.OK);
 		}
-		return new SuccessResponse<List<CountryListDTO>>(SuccessCode.GET_COUNTRY, response.get(Constants.DATA),
+		return new SuccessResponse(SuccessCode.GET_COUNTRY, response.get(Constants.DATA),
 				totalCount, HttpStatus.OK);
 	}
 
@@ -329,11 +331,48 @@ public class DataController {
 	 * @author Niraimathi S
 	 */
 	@RequestMapping(value = "/countries", method = RequestMethod.GET)
-	public SuccessResponse<List<Country>> getCountries(@RequestParam Boolean isActive ) {
-		SpiceLogger.logInfo("Getting All Country Details");
-		List<Country> countries = dataService.getAllCountries(isActive);
+    public SuccessResponse<List<Country>> getCountries(@RequestParam Boolean isActive) {
+        SpiceLogger.logInfo("Getting All Country Details");
+        List<Country> countries = dataService.getAllCountries(isActive);
 
-		return new SuccessResponse<List<Country>>(SuccessCode.GET_COUNTRIES, countries, 0, HttpStatus.OK);
+        return new SuccessResponse(SuccessCode.GET_COUNTRIES, countries, countries.size(), HttpStatus.OK);
+    }
+	
+	/**
+	 * To activate an region by its tenantId.
+	 * 
+	 * @param id - tenantId
+	 * @return Boolean - Activation confirmation
+	 */
+    @GetMapping("/country/activate/{id}")
+    public SuccessResponse activateRegion(@PathVariable Long id) {
+        dataService.activateOrDeactiveRegion(id, Constants.BOOLEAN_TRUE);
+        return new SuccessResponse(SuccessCode.ACTIVATE_COUNTRY, HttpStatus.OK);
+    }
+
+	/**
+	 * To deactivate an region by its tenantId.
+	 * 
+	 * @param id - tenantId
+	 * @return Boolean - Activation confirmation
+	 */
+    @GetMapping("/country/deactivate/{id}")
+    public SuccessResponse deactivateRegion(@PathVariable Long id) {
+        dataService.activateOrDeactiveRegion(id, Constants.BOOLEAN_FALSE);
+        return new SuccessResponse(SuccessCode.DEACTIVATE_COUNTRY, HttpStatus.OK);
+    }
+	
+	/**
+	 * Get all subcounties based on county Id.
+	 * 
+	 * @param countyId - countyId
+	 * @return List(SubCounty) - List of subcounty entities.
+	 * @author Niraimathi S
+	 */
+	@GetMapping(value = "/subcounty-by-county-id/{id}")
+	public List<Subcounty> getAllSubCountyByCountyId(@PathVariable(FieldConstants.ID) long countyId) {
+		return dataService.getAllSubCountyByCountyId(countyId);
+
 	}
 
 }

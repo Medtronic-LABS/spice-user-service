@@ -90,4 +90,13 @@ public interface SubCountyRepository extends JpaRepository<Subcounty, Long> {
 	 */
 	public List<Subcounty> findByCountryId(Long countryId);
 
+	/**
+	 * Finds list of subcounty by county Id.
+	 * 
+	 * @param countyId - country Id
+	 * @return List(SubCount) - List of SubCounty entity.
+	 * @author Niraimathi S
+	 */
+	public List<Subcounty> findByCountyIdAndIsDeletedFalse(Long countyId);
+
 }

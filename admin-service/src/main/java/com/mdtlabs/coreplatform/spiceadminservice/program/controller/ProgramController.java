@@ -1,19 +1,25 @@
 package com.mdtlabs.coreplatform.spiceadminservice.program.controller;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 import javax.validation.Valid;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ProgramListDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ProgramRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Program;
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessCode;
@@ -42,7 +48,7 @@ public class ProgramController {
 	 * @author karthick M
 	 */
 	@RequestMapping(method = RequestMethod.POST)
-	public SuccessResponse<Program> createProgram(@Valid @RequestBody Program program) {
+	public SuccessResponse<Program> createProgram(@Valid @RequestBody ProgramRequestDTO program) {
 		programService.createProgram(program);
 		return new SuccessResponse<>(SuccessCode.PROGRAM_SAVE, HttpStatus.CREATED);
 	}
@@ -54,10 +60,10 @@ public class ProgramController {
 	 * @return Program Entity
 	 * @author Karthick M
 	 */
-	@RequestMapping(method = RequestMethod.GET, value = "/{id}")
-	public SuccessResponse<Program> getProgramById(@PathVariable(value = "id") long programId) {
+	@RequestMapping(method = RequestMethod.POST, value = "/details")
+	public SuccessResponse<Program> getProgramById(@RequestBody CommonRequestDTO requestDTO) {
 		return new SuccessResponse<Program>(SuccessCode.GET_PROGRAM, 
-			programService.getProgramById(programId), HttpStatus.OK);
+			programService.getProgramDetails(requestDTO), HttpStatus.OK);
 	}
 
 	/**
@@ -67,10 +73,17 @@ public class ProgramController {
 	 * @return Program Entity
 	 * @author Karthick M
 	 */
-	@RequestMapping(method = RequestMethod.GET)
-	public SuccessResponse<Program> getPrograms(@RequestBody RequestDTO request) {
-		return new SuccessResponse<Program>(SuccessCode.GET_PROGRAM, 
-			programService.getAllPrograms(request), HttpStatus.OK);
+	@RequestMapping(method = RequestMethod.POST, value = "/list")
+	public SuccessResponse<List<ProgramListDTO>> getPrograms(@RequestBody RequestDTO request) {
+        Map<String, Object> response = programService.getAllPrograms(request);
+        List<ProgramListDTO> programs = response.containsKey(Constants.DATA)
+                ? (List<ProgramListDTO>) response.get(Constants.DATA)
+                : new ArrayList<>();
+        Integer totalCount = (response.containsKey(Constants.COUNT) && !Objects.isNull(response.get(Constants.COUNT)))
+                ? Integer.parseInt(response.get(Constants.COUNT).toString())
+                : null;
+        return new SuccessResponse(SuccessCode.GET_PROGRAM, programs, totalCount
+            , HttpStatus.OK);
 	}
 
 	/**
@@ -80,10 +93,10 @@ public class ProgramController {
 	 * @return Boolean - true or false
 	 * @author Karthick M
 	 */
-	@RequestMapping(value = "/{id}", method = RequestMethod.DELETE)
-	public SuccessResponse<Boolean> removeProgram(@PathVariable(value = "id") long programId) {
-		programService.removeProgram(programId);
-		return new SuccessResponse<Boolean>(SuccessCode.PROGRAM_DELETE, HttpStatus.OK);
+	@RequestMapping(value = "/remove", method = RequestMethod.DELETE)
+	public SuccessResponse removeProgram(@RequestBody CommonRequestDTO requestDTO) {
+		programService.removeProgram(requestDTO);
+		return new SuccessResponse(SuccessCode.PROGRAM_DELETE, HttpStatus.OK);
 	}
 
 	/**
@@ -94,7 +107,7 @@ public class ProgramController {
 	 * @author Karthick M
 	 */
 	@RequestMapping(method = RequestMethod.PATCH)
-	public SuccessResponse<Program> updateProgram(@RequestBody Program program) {
+	public SuccessResponse<Program> updateProgram(@RequestBody ProgramRequestDTO program) {
 		programService.updateProgram(program);
 		return new SuccessResponse<>(SuccessCode.PROGRAM_STATUS_UPDATE, HttpStatus.OK);
 	}

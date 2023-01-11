@@ -10,6 +10,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTest;
 
 
@@ -29,7 +31,7 @@ public interface LabTestRepository extends JpaRepository<LabTest, Long> {
         + "lower(labtest.name) LIKE CONCAT('%',lower(:searchTerm),'%'))";
 
     public static final String GET_LABTEST_BY_MANDATORY_FIELDS = "select labtest from LabTest as "
-    	+ "labtest where labtest.countryId=:country AND "
+    	+ "labtest where labtest.countryId=:countryId AND "
     	+ "labtest.name=:name AND labtest.isDeleted=false order by labtest.updatedAt desc";
 
 	public static final String GET_LABTEST_BY_NAME = "select labtest from LabTest as labtest"
@@ -37,7 +39,10 @@ public interface LabTestRepository extends JpaRepository<LabTest, Long> {
 		+ " AND labtest.countryId=:countryId AND labtest.isDeleted=false and "
 		+ "(:isActive is null or labtest.isActive=:isActive)"
         + " and lower(labtest.name) NOT LIKE 'other' ";
-
+	public static final String GET_ALL_LABTEST_COUNT = "select count(labtest.id) from LabTest as labtest where "
+        + "(:countryId is null or labtest.countryId=:countryId) AND labtest.isDeleted=false"
+        + " and labtest.tenantId=:tenantId and (:searchTerm is null or "
+        + "lower(labtest.name) LIKE CONCAT('%',lower(:searchTerm),'%'))";
     /**
      * This method retrives a single Labtest details using mandatory fields.
      *
@@ -47,7 +52,7 @@ public interface LabTestRepository extends JpaRepository<LabTest, Long> {
      * @author Niraimathi S
      */
     @Query(value = GET_LABTEST_BY_MANDATORY_FIELDS)
-    public LabTest getByFields(@Param("country") long countryId, @Param("name") String name);
+    public LabTest getByFields(@Param(Constants.COUNTRY_ID) long countryId, @Param(FieldConstants.NAME) String name);
 
     /**
      * Used to retrieve all the labtests in a country.
@@ -58,10 +63,35 @@ public interface LabTestRepository extends JpaRepository<LabTest, Long> {
      * @author Niraimathi S
      */
     @Query(value = GET_ALL_LABTESTS)
-    public Page<LabTest> getAllLabTests(@Param("searchTerm") String searchTerm, 
-    	@Param("countryId")Long countryId, @Param("tenantId")Long tenantId, Pageable pageable);
+    public List<LabTest> getAllLabTests(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm, 
+    	@Param(Constants.COUNTRY_ID)Long countryId, @Param(Constants.TENANT_PARAMETER_NAME)Long tenantId, Pageable pageable);
 
-
+    /**
+     * Used to retrieve all the labtests in a country.
+     *
+     * @param searchTerm - search term
+     * @param countryId - country id
+     * @param tenantId - tenant id
+     * @return List of LabTest entities.
+     * @author Niraimathi S
+     */
+    @Query(value = GET_ALL_LABTESTS)
+    public List<LabTest> getAllLabTests(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm, @Param(Constants.COUNTRY_ID) Long countryId,
+            @Param(Constants.TENANT_PARAMETER_NAME) Long tenantId);
+    
+    /**
+     * Used to retrieve all the labtests count in a country.
+     *
+     * @param searchTerm - search term
+     * @param countryId - country id
+     * @param tenantId - tenant id
+     * @return int - count of labtest entities
+     * @author Niraimathi S
+     */
+    @Query(value = GET_ALL_LABTEST_COUNT)
+    public int getAllLabTestCount(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm, @Param(Constants.COUNTRY_ID) Long countryId,
+            @Param(Constants.TENANT_PARAMETER_NAME) Long tenantId);
+    
     /**
      * This method is used to get labtest based on the given search name in a country.
      *
@@ -71,8 +101,8 @@ public interface LabTestRepository extends JpaRepository<LabTest, Long> {
      * @author Niraimathi S
      */
     @Query(value = GET_LABTEST_BY_NAME)
-    public List<LabTest> searchLabTests(@Param("searchTerm") String searchTerm, 
-    	@Param("countryId") Long countryId, @Param("isActive") Boolean isActive);
+    public List<LabTest> searchLabTests(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm, 
+    	@Param(Constants.COUNTRY_ID) Long countryId, @Param(Constants.IS_ACTIVE) Boolean isActive);
 
     /**
      * This method retrives a single Labtest details using mandatory fields.

@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
@@ -60,6 +61,14 @@ public interface UserApiInterface {
 	@GetMapping(value = "/organization/{id}")
 	public ResponseEntity<Organization> getOrganizationById(@RequestHeader("Authorization") String token,
 		@RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @PathVariable("id") Long id);
-		
-		
+
+	@PostMapping("/organization/activate-deactivate")
+	public Boolean activateDeactivateOrg(@RequestHeader("Authorization") String token,
+		@RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId,
+		@RequestBody List<Long> tenantIds, @RequestParam Boolean isActive);
+
+	@PostMapping("/user/update-active-status")
+	public ResponseEntity<Boolean> activateDeactivateUser(@RequestHeader("Authorization") String token,
+		@RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody List<Long> tenantIds, 
+		@RequestParam("isActive") boolean isActive);		
 }
