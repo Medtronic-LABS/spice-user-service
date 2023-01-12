@@ -45,23 +45,6 @@ public interface ScreeningLogService {
     public GlucoseLog createGlucoseLog(ScreeningLogDTO screeningLog, PatientTracker patientTracker);
 
     /**
-     * This method is used to construct patient tracker.
-     *
-     * @param patientTracker  - entity
-     * @param screeningLogDto - entity
-     * @return PatientTracker - entity
-     */
-    public PatientTracker constructPatientTracker(PatientTracker patientTracker, ScreeningLogDTO screeningLogDto);
-
-    /**
-     * This method is used to create patient tracker.
-     *
-     * @param screeningLog - entity
-     * @return PatientTracker - entity
-     */
-    public PatientTracker createPatientTracker(ScreeningLogDTO screeningLog);
-
-    /**
      * This method is used to get screening log by id.
      *
      * @param patientTrackId - patient track id

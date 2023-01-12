@@ -26,16 +26,20 @@ import java.util.List;
 @Transactional
 public interface PatientNutritionLifestyleRepository extends JpaRepository<PatientNutritionLifestyle, Long> {
 
-    public static final String GET_PATIENT_NUTRITION_LIFESTYLE_BY_IDS = "select patientNutritionLifestyle from PatientNutritionLifestyle as patientNutritionLifestyle where patientNutritionLifestyle.id in (:patientNutritionLifestyleIds) and patientNutritionLifestyle.patientTrackId = :patientTrackId";
+    public static final String GET_PATIENT_NUTRITION_LIFESTYLE_BY_IDS = "select patientNutritionLifestyle from PatientNutritionLifestyle as patientNutritionLifestyle where patientNutritionLifestyle.id in (:patientNutritionLifestyleIds) and patientNutritionLifestyle.patientTrackId = :patientTrackId and patientNutritionLifestyle.isDeleted=false";
 
     public static final String UPDATE_VIEW_STATUS_BY_PATIENT_TRACK_ID_AND_PATIENT_VISIT_ID = "update PatientNutritionLifestyle as patientNutritionLifestyle set patientNutritionLifestyle.isViewed = true where patientNutritionLifestyle.patientTrackId =:patientTrackId and patientNutritionLifestyle.patientVisitId =:patientVisitId";
 
     public static final String NUTRITION_LIFESTYLE_COUNT = "select count(id) from PatientNutritionLifestyle as lifestyle where lifestyle.isDeleted=false and lifestyle.assessedBy is not null and lifestyle.isViewed=false and lifestyle.patientTrackId=:patientTrackId";
 
+    public static final String GET_PATIENT_NUTRITION_LIFESTYLES = "select lifestyle from PatientNutritionLifestyle as lifestyle where lifestyle.patientTrackId=:patientTrackId AND "
+            +
+            "(:isNutritionHistoryRequired is null or lifestyle.assessedBy is not null) AND (:isNutritionist is null or lifestyle.assessedBy is null) AND (:isViewed is null or lifestyle.isViewed=:isViewed) AND lifestyle.tenantId=:tenantId AND lifestyle.isDeleted=false order by lifestyle.updatedBy desc";
+
     /**
-     * Get list of Patient Nutrition Lifestyle by patientTracker.
+     * Get list of Patient Nutrition Lifestyle by patientTracker
      *
-     * @param patientTrackId - patient track id
+     * @param patientTrackId
      * @return List of PatientNutritionLifestyle entity
      */
     public List<PatientNutritionLifestyle> findByPatientTrackIdAndTenantIdOrderByUpdatedByDesc(Long patientTrackId,
@@ -84,11 +88,27 @@ public interface PatientNutritionLifestyleRepository extends JpaRepository<Patie
     @Query(value = NUTRITION_LIFESTYLE_COUNT)
     public int nutritionLifestyleReviewedCount(@Param("patientTrackId") Long patientTrackId);
 
+    /**
+     * Gets Patient Nutrition Lifestyles by id and patientTrackId
+     * 
+     * @param id
+     * @param patientTrackId
+     * @return
+     */
     public PatientNutritionLifestyle findByIdAndPatientTrackId(Long id, Long patientTrackId);
 
-    public List<PatientNutritionLifestyle> findByPatientTrackIdAndTenantIdAndAssessedByIsNotNullOrderByUpdatedByDesc(
-            Long patientTrackId, Long tenantId);
-
-    public List<PatientNutritionLifestyle> findByPatientTrackIdAndTenantIdAndAssessedByIsNullOrderByUpdatedByDesc(
-            Long patientTrackId, Long tenantId);
+    /**
+     * Gets Patient Nutrition Lifestyles by patientTrackId and tenantId
+     * 
+     * @param patientTrackId
+     * @param tenantId
+     * @param isNutritionHistoryRequired
+     * @param isNutritionist
+     * @param isViewed
+     * @return List of PatientNutritionLifestyle Entity
+     */
+    @Query(value = GET_PATIENT_NUTRITION_LIFESTYLES)
+    public List<PatientNutritionLifestyle> getPatientNutritionLifestyles(@Param("patientTrackId") Long patientTrackId,
+            @Param("tenantId") Long tenantId, @Param("isNutritionHistoryRequired") Boolean isNutritionHistoryRequired,
+            @Param("isNutritionist") Boolean isNutritionist, @Param("isViewed") Boolean isViewed);
 }

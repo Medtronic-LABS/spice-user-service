@@ -991,4 +991,18 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         }
         return filteredUsers;
     }
+
+    /**
+     * {@inheritDoc}
+     */
+	public List<User> getUserByIds(Set<Long> ids) {
+		return userRepository.findByIdIn(ids);
+	}
+
+    /**
+     * {@inheritDoc}
+     */
+	public List<User> getUserByRoleName(String roleName) {
+		return userRepository.getUsersByRoleName(roleName);
+	}
 }

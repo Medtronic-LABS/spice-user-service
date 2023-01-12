@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.spiceadminservice.labtest.repository;
 
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -135,6 +136,21 @@ public interface LabTestRepository extends JpaRepository<LabTest, Long> {
      */
     public LabTest findByNameIgnoreCaseAndCountryId(String searchTerm, long countryId);
 
+    /**
+     * Finds the labtest by id and isDeleted and order them in  asending
+     * @param id
+     * @param booleanFalse
+     * @return
+     */
     public LabTest findByIdAndIsDeletedOrderByDisplayOrderAsc(Long id, Boolean booleanFalse);
+
+    /**
+     * Gets a labtests by ids and isDeleted
+     * 
+     * @param ids
+     * @param isDeleted
+     * @return list of labtest entites
+     */
+    public List<LabTest> findByIdInAndIsDeleted(Set<Long> ids, boolean isDeleted);
 
 }

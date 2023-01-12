@@ -23,6 +23,7 @@ import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.model.dto.SmsDTO;
+import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AssessmentDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AssessmentResponseDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.BpLogDTO;
@@ -71,7 +72,6 @@ import com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.service.Patien
  */
 @Service
 @Validated
-//@ValidateOnExecution(type = ExecutableType.ALL)
 public class AssessmentServiceImpl implements AssessmentService {
 
     @Autowired
@@ -189,7 +189,7 @@ public class AssessmentServiceImpl implements AssessmentService {
                 patientTracker.setPhq4Score(mentalHealth.getPhq4Score());
                 patientTracker.setPhq4FirstScore(mentalHealth.getPhq4FirstScore());
                 patientTracker.setPhq4SecondScore(mentalHealth.getPhq4SecondScore());
-                mentalHealth = mentalHealthService.createMentalHealth(mentalHealth);
+                mentalHealth = mentalHealthService.createMentalHealth(mentalHealth, patientTracker);
                 response.setPhq4(new MentalHealthDTO(mentalHealth.getPhq4RiskLevel(), mentalHealth.getPhq4Score()));
             }
 
@@ -251,6 +251,14 @@ public class AssessmentServiceImpl implements AssessmentService {
 
     }
 
+    /**
+     * Updates the treatment plan for patient
+     * 
+     * @param patientTracker
+     * @param assessmentDto
+     * @param patientTreatmentPlan
+     * @return patientTracker entity
+     */
     private PatientTracker updateTreatmentPlan(PatientTracker patientTracker, AssessmentDTO assessmentDto,
             PatientTreatmentPlan patientTreatmentPlan) {
         Date nextBPAssessmentDate = patientTreatmentPlanService
@@ -364,7 +372,6 @@ public class AssessmentServiceImpl implements AssessmentService {
      * @return GlucoseLog a GlucoseLog entity
      */
     public GlucoseLog constructGlucoseLog(AssessmentDTO assessmentDto) {
-        mapper.getConfiguration().setMatchingStrategy(MatchingStrategies.LOOSE);
         GlucoseLog glucoseLog = assessmentDto.getGlucoseLog();
         glucoseLog.setPatientTrackId(assessmentDto.getPatientTrackId());
         glucoseLog.setType(Constants.ASSESSMENT);
@@ -472,7 +479,11 @@ public class AssessmentServiceImpl implements AssessmentService {
 
         BpLog existingBpLog = bpLogRepository.findFirstByPatientTrackIdAndIsDeletedOrderByBpTakenOnDesc(
                 bpLog.getPatientTrackId(), Constants.BOOLEAN_FALSE);
+        
         bpLog.setType(Constants.ASSESSMENT);
+        if (!Objects.isNull(bpLog.getBpTakenOn()) && bpLog.getBpTakenOn().before(new Date())) {
+            bpLog.setOldRecord(Constants.BOOLEAN_TRUE);
+        }
         if (!Objects.isNull(existingBpLog) && !Objects.isNull(existingBpLog.getBpTakenOn())
                 && !Objects.isNull(bpLog.getBpTakenOn()) && bpLog.getBpTakenOn().before(existingBpLog.getBpTakenOn())) {
             bpLog.setLatest(Constants.BOOLEAN_FALSE);
@@ -511,21 +522,12 @@ public class AssessmentServiceImpl implements AssessmentService {
 
         RedRiskNotification notification = createRedRiskNotification(patientTracker, bpLogId, glucoseId,
                 assessmentLogId);
-        List<User> users = userApiInterface.getUsersBasedOnOrgId(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), Arrays.asList(patientTracker.getTenantId()));
+        List<UserDTO> users = userApiInterface.getUsersByRoleName(CommonUtil.getAuthToken(),
+                UserSelectedTenantContextHolder.get(), Constants.ROLE_RED_RISK_USER).getBody();
         List<SmsDTO> smsDtos = new ArrayList<>();
-        for (User user : users) {
-            Set<Role> roles = user.getRoles();
-            boolean isRedRiskUser = roles.stream().anyMatch(role -> role.getName().equals("SUPER_USER"));
-            if (isRedRiskUser) {
-                SmsDTO smsDTO = new SmsDTO();
-                smsDTO.setNotificationId(notification.getId());
-                smsDTO.setTenantId(notification.getTenantId());
-                smsDTO.setFormDataId(patientTracker.getPatientId());
-                smsDTO.setToPhoneNo(user.getCountryCode() + user.getPhoneNumber());
-                smsDTO.setUserName(user.getUsername());
-                smsDtos.add(smsDTO);
-            }
+        for (UserDTO user : users) {
+
+            smsDtos.add(new SmsDTO(user.getCountryCode() + user.getPhonenumber(), user.getUsername(), notification.getTenantId(), patientTracker.getPatientId(), notification.getId()));
         }
 
         apiInterface.saveOutBoundSms(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), smsDtos);
@@ -543,6 +545,9 @@ public class AssessmentServiceImpl implements AssessmentService {
                 glucoseLog.getPatientTrackId(), Constants.BOOLEAN_FALSE);
 
         glucoseLog.setType(Constants.ASSESSMENT);
+        if (!Objects.isNull(glucoseLog.getBgTakenOn()) && glucoseLog.getBgTakenOn().before(new Date())) {
+            glucoseLog.setOldRecord(Constants.BOOLEAN_TRUE);
+        }
         if (!Objects.isNull(existingGlucoseLog) && !Objects.isNull(glucoseLog.getBgTakenOn())
                 && !Objects.isNull(existingGlucoseLog.getBgTakenOn())
                 && glucoseLog.getBgTakenOn().after(existingGlucoseLog.getBgTakenOn())) {

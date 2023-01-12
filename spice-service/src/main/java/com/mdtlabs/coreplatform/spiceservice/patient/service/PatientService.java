@@ -11,7 +11,6 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.PatientDetailDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientGetRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTrackerDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PregnancyRequestDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Patient;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientPregnancyDetails;
 
@@ -93,4 +92,13 @@ public interface PatientService {
 	 * @author Karthick Murugesan
 	 */
 	public Patient updatePatientDetails(PatientDetailDTO patient);
+
+	/**
+	 * Gets the patient lifestyle details
+	 * 
+	 * @param patient
+	 * @return updated patient
+	 * @author Karthick Murugesan
+	 */
+	public List<LifestyleDTO> getPatientLifeStyleDetails(CommonRequestDTO request);
 }

@@ -322,6 +322,11 @@ CREATE TABLE site_program (
     program_id BIGINT, FOREIGN KEY (program_id) REFERENCES program(id)
 );
 
+CREATE TABLE deleted_site_program (
+    site_id BIGINT, FOREIGN KEY (site_id) REFERENCES site(id),
+    program_id BIGINT, FOREIGN KEY (program_id) REFERENCES program(id)
+);
+
 CREATE type unit_type as enum( 'LABTEST', 'PRESCRIPTION');
 
 CREATE TABLE unit (
@@ -401,7 +406,7 @@ CREATE TABLE patient (
   landmark VARCHAR,
   occupation VARCHAR,
   level_of_education VARCHAR,
-  insurance_status VARCHAR,
+  insurance_status boolean,
   insurance_type VARCHAR,
   other_insurance VARCHAR,
   insurance_id VARCHAR,
@@ -553,6 +558,7 @@ CREATE TABLE patient_tracker (
   is_diabetes_diagnosis BOOLEAN,
   next_bg_assesment_date TIMESTAMP WITH TIME ZONE,
   next_bp_assesment_date TIMESTAMP WITH TIME ZONE,
+  last_labtest_referred_date TIMESTAMP WITH TIME ZONE,
   last_medication_prescribed_date TIMESTAMP WITH TIME ZONE,
   screening_id BIGINT, FOREIGN KEY (screening_id) REFERENCES screening_log(id),
   patient_id BIGINT, FOREIGN KEY (patient_id) REFERENCES patient(id),
@@ -582,6 +588,7 @@ CREATE TABLE glucose_log (
   is_updated_from_enrollment BOOLEAN,
   risk_level VARCHAR,
   hba1c_unit VARCHAR,
+  is_old_record boolean default false,
   patient_track_id BIGINT, FOREIGN KEY (patient_track_id) REFERENCES patient_tracker(id),
   screening_id BIGINT, FOREIGN KEY (screening_id) REFERENCES screening_log(id),
   tenant_id BIGINT,
@@ -622,6 +629,7 @@ CREATE TABLE bp_log (
   insurance_status VARCHAR,
   other_insurance VARCHAR,
   bplog_details jsonb,
+  is_old_record boolean default false,
   patient_track_id BIGINT, FOREIGN KEY (patient_track_id) REFERENCES patient_tracker(id),
   screening_id BIGINT, FOREIGN KEY (screening_id) REFERENCES screening_log(id),
   tenant_id BIGINT,
@@ -1119,6 +1127,7 @@ CREATE TABLE mental_health (
   is_latest BOOLEAN,
   patient_track_id BIGINT, FOREIGN KEY (patient_track_id) REFERENCES patient_tracker(id),
   tenant_id BIGINT,
+  assessment_tenant_id BIGINT,
   created_by BIGINT NOT NULL,
   updated_by BIGINT NOT NULL,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,

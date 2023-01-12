@@ -66,6 +66,9 @@ public interface PatientVisitService {
 	 */
 	public PatientVisit updatePatientVisit(PatientVisit patientVisit);
 
+	public List<PatientVisit> getPatientVisitDates(Long patientTrackId);
+
+
 
 
 }

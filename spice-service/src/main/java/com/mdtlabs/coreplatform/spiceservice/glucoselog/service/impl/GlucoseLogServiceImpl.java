@@ -136,11 +136,17 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
         return glucoseLog;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     public GlucoseLog getGlucoseLogByPatientTrackIdAndIsLatest(long patientTrackId, boolean isLatest) {
         return glucoseLogRepository.findByPatientTrackIdAndIsDeletedAndIsLatest(patientTrackId, Constants.BOOLEAN_FALSE,
                 isLatest);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     public PatientGlucoseLogDTO getPatientGlucoseLogsWithSymptoms(RequestDTO requestData) {
         PatientGlucoseLogDTO glucoseLogsDTO = new PatientGlucoseLogDTO();
         if (Objects.isNull(requestData.getPatientTrackId())) {
@@ -185,8 +191,6 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
         }
         glucoseLogsDTO.setLimit(requestData.getLimit());
         glucoseLogsDTO.setSkip(requestData.getSkip());
-//		glucoseLogsDTO.setGlucoseThreshold(Map.of(Constants.FBS, Constants.FBS_MMOL_L, Constants.RBS,
-//				Constants.RBS_MMOL_L, Constants.UNIT, Constants.GLUCOSE_UNIT_MMOL_L));
         List<Map<String, Object>> thresholds = new ArrayList<>();
         thresholds.add(Map.of(Constants.FBS, Constants.FBS_MMOL_L, Constants.RBS, Constants.RBS_MMOL_L, Constants.UNIT,
                 Constants.GLUCOSE_UNIT_MMOL_L));

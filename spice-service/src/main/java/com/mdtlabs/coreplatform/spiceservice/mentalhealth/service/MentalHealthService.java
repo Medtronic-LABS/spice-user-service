@@ -3,6 +3,7 @@ package com.mdtlabs.coreplatform.spiceservice.mentalhealth.service;
 import com.mdtlabs.coreplatform.common.model.dto.spice.MentalHealthDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.MentalHealth;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 
 /**
  * This is an interface to perform any actions in mentalHealth related entities.
@@ -36,7 +37,7 @@ public interface MentalHealthService {
 	 * @param mentalHealth - entity
 	 * @return MentalHealth - entity
 	 */
-	public MentalHealth createMentalHealth(MentalHealth mentalHealth);
+	public MentalHealth createMentalHealth(MentalHealth mentalHealth, PatientTracker patientTracker);
 
 	/**
 	 * This method is used to set phq4 score.

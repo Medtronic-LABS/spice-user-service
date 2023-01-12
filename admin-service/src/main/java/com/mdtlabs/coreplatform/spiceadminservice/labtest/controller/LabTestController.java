@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.spiceadminservice.labtest.controller;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -79,6 +80,7 @@ public class LabTestController {
             HttpStatus.OK);
     }
 
+
 	/**
 	 * This method is used to search a labtest using labtest name.
 	 *
@@ -86,17 +88,13 @@ public class LabTestController {
 	 * @return List of LabTest entities.
 	 * @author Niraimathi S
 	 */
-	@RequestMapping(value = "/search", method = RequestMethod.GET)
-	public SuccessResponse<List<Map>> searchLabtests(@RequestBody RequestDTO requestDto) {
+	@RequestMapping(value = "/search", method = RequestMethod.POST)
+	public List<Map> searchLabtests(@RequestBody RequestDTO requestDto) {
 		List<Map> labTests = labTestService.searchLabTests(requestDto);
-		if (!labTests.isEmpty()) {
-			// List<Map> labTestDTOs = modelMapper.map(labTests, new TypeToken<List<Map>>()
-			// {
-			// }.getType());
-			return new SuccessResponse<List<Map>>(SuccessCode.GET_LABTESTS, 
-				labTests, labTests.size(), HttpStatus.OK);
+		if (Objects.isNull(labTests)) {
+			return new ArrayList<>();
 		}
-		return new SuccessResponse<List<Map>>(SuccessCode.GET_LABTESTS, noDataList, 0, HttpStatus.OK);
+		return labTests;
 	}
 
 	/**
@@ -147,11 +145,10 @@ public class LabTestController {
 	 * @author Niraimathi S
 	 */
 	@RequestMapping(value = "/labtest-result/{id}", method = RequestMethod.GET)
-	public SuccessResponse<List<LabTestResult>> getLabTestResultsById(
+	public List<LabTestResult> getLabTestResultsById(
 		@PathVariable(value = "id") long labTestId) {
 		List<LabTestResult> results = labTestService.getLabTestResultsById(labTestId);
-		return new SuccessResponse<List<LabTestResult>>(SuccessCode.GET_LABTEST, results, results.size(),
-				HttpStatus.OK);
+		return results;
 	}
 
 	/**
@@ -175,11 +172,9 @@ public class LabTestController {
 	 * @return LabTest Entity
 	 */
 	@RequestMapping(value = "/patient-labtest/get-by-name", method = RequestMethod.POST)
-	public ResponseEntity<LabTest> getLabTestbyName(@RequestBody SearchRequestDTO searchRequestDto) {
-		return ResponseEntity.ok().body(
-				labTestService.getLabTestbyName(searchRequestDto.getSearchTerm(), 
-				searchRequestDto.getCountryId()));
-
+	public Long getLabTestbyName(@RequestBody SearchRequestDTO searchRequestDto) {
+		return 	labTestService.getLabTestbyName(searchRequestDto.getSearchTerm(), 
+				searchRequestDto.getCountryId()).getId();
 	}
 
 	/**

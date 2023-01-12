@@ -125,7 +125,7 @@ public class AccountWorkflowServiceImpl implements AccountWorkflowService {
 	 * {@inheritDoc}
 	 */
 	public List<AccountWorkflow> getAllAccountWorkFlows() {
-		return accountWorkflowRepository.findAll();
+		return accountWorkflowRepository.findByModuleType(Constants.CLINICAL);
 	}
 
 	/**

@@ -23,10 +23,8 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PrescriptionHistory;
 @Repository
 public interface PrescriptionHistoryRepository extends JpaRepository<PrescriptionHistory, Long> {
 
-	public static final String GET_PRESCRIPTIONS = "select * from ("
-		+ "select *, rank() over (partition by precription_id order by created_at desc)"
-		+ " from prescription_history where patient_visit_id=:patientVisitId"
-		+ ") where rank = 1";
+	public static final String GET_PRESCRIPTIONS = "select * from (select *, rank() over (partition by prescription_id order by created_at desc) from prescription_history where patient_visit_id=1) as a where a.rank = 1";
+
 
 	public static final String GET_PRESCRIPTION_HISTORY = "SELECT * FROM (SELECT *, row_number() "
 		+ "OVER (PARTITION BY prescription_id,"

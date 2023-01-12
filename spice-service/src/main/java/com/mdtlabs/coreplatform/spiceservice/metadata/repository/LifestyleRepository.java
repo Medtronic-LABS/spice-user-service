@@ -23,4 +23,6 @@ public interface LifestyleRepository extends GenericRepository<Lifestyle> {
 	 */
 	List<Lifestyle> findByIsDeletedFalseAndIsActiveTrue();
 
+	List<Lifestyle> findByIdIn(List<Long> ids);
+
 }

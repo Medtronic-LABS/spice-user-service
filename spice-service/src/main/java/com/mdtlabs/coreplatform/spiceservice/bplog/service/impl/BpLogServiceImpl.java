@@ -122,12 +122,18 @@ public class BpLogServiceImpl implements BpLogService {
         return bpLog;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     public BpLog getBpLogByPatientTrackIdAndIsLatest(long patientTrackId, boolean isLatest) {
         return bpLogRepository.findBypatientTrackIdAndIsDeletedAndIsLatest(patientTrackId, Constants.BOOLEAN_FALSE,
                 isLatest);
 
     }
 
+    /**
+     * {@inheritDoc}
+     */
     public PatientBpLogsDTO getPatientBpLogsWithSymptoms(RequestDTO requestData) {
         PatientBpLogsDTO bpLogsDTO = new PatientBpLogsDTO();
         if (Objects.isNull(requestData.getPatientTrackId())) {
@@ -166,13 +172,6 @@ public class BpLogServiceImpl implements BpLogService {
                             bplog.getAvgDiastolic(), bplog.getAvgPulse(), bplog.getCreatedAt()))
                     .collect(Collectors.toList()));
         }
-        // Map<String, Integer> bpThreshold = Map.of(Constants.SYSTOLIC,
-        // Constants.BP_THRESHOLD_SYSTOLIC, Constants.DIASTOLIC,
-        // Constants.BP_THRESHOLD_DIASTOLIC);
-
-        // if(requestData.getSkip() == 0) {
-        // bpLogsDTO.setTotal(bpLogRepository.totalBpLogCount(requestData.getPatientTrackId()));
-        // }
         bpLogsDTO.setLimit(requestData.getLimit());
         bpLogsDTO.setSkip(requestData.getSkip());
         bpLogsDTO.setBpThreshold(Map.of(Constants.SYSTOLIC, Constants.BP_THRESHOLD_SYSTOLIC, Constants.DIASTOLIC,

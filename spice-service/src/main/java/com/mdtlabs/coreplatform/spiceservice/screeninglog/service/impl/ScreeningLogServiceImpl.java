@@ -79,12 +79,12 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
                         .convertHeight(screeningLogDto.getBioMetrics().getWeight(), UnitConstants.METRIC));
             }
             Site site = validateScreeninigLog(screeningLogDto);
-            ScreeningLog screeningLogData = constructScreeningLogData(screeningLogDto);
+            ScreeningLog screeningLogData = constructScreeningLogData(screeningLogDto, site);
             screeningLogData.setIsLatest(true);
             screeningLogDto.setSiteId(site.getId());
             screeningLogDto.setCountryId(site.getCountryId());
 
-            PatientTracker patientTracker = createPatientTracker(screeningLogDto);
+            PatientTracker patientTracker = createPatientTracker(screeningLogDto, site);
             ScreeningLog screeningLogResponse = screeningLogRepository.save(screeningLogData);
             patientTracker.setScreeningLogId(screeningLogResponse.getId());
 
@@ -114,12 +114,13 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
     }
 
     /**
-     * This method is used to construct screening log data.
+     * This method is used to construct patient tracker.
      *
+     * @param patientTracker  - entity
      * @param screeningLogDto - entity
-     * @return ScreeningLog - entity
+     * @return PatientTracker - entity
      */
-    private ScreeningLog constructScreeningLogData(ScreeningLogDTO screeningLogDto) {
+    private ScreeningLog constructScreeningLogData(ScreeningLogDTO screeningLogDto, Site site) {
         ScreeningLog screeningLog = new ScreeningLog();
 
         if (!Objects.isNull(screeningLogDto.getBioMetrics())) {
@@ -159,6 +160,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
         }
 
         if (!Objects.isNull(screeningLogDto.getGlucoseLog())) {
+            screeningLog.setIsBeforeDiabeticDiagnosis(screeningLogDto.getGlucoseLog().getIsBeforeDiabeticDiagnosis());
             screeningLog.setGlucoseDateTime(screeningLogDto.getGlucoseLog().getGlucoseDateTime());
             screeningLog.setLastMealTime(screeningLogDto.getGlucoseLog().getLastMealTime());
             screeningLog.setGlucoseType(screeningLogDto.getGlucoseLog().getGlucoseType());
@@ -182,6 +184,12 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
             screeningLog.setPhq4RiskLevel(screeningLogDto.getPhq4().getPhq4RiskLevel());
             screeningLog.setPhq4MentalHealth(screeningLogDto.getPhq4().getPhq4MentalHealth());
         }
+        screeningLog.setSiteId(site.getId());
+		screeningLog.setOperatingUnitId(site.getOperatingUnit().getId());
+		screeningLog.setAccountId(site.getAccountId());
+        screeningLog.setCountyId(site.getCountyId());
+        screeningLog.setSubCountyId(site.getSubCountyId());
+		screeningLog.setTenantId(site.getTenantId());
         return screeningLog;
     }
 
@@ -232,9 +240,12 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
     }
 
     /**
-     * {@inheritDoc}
+     * This method is used to create patient tracker.
+     *
+     * @param screeningLog - entity
+     * @return PatientTracker - entity
      */
-    public PatientTracker createPatientTracker(ScreeningLogDTO screeningLog) {
+    public PatientTracker createPatientTracker(ScreeningLogDTO screeningLog, Site site) {
         PatientTracker patientTracker = null;
 
         String searchNationalId = screeningLog.getBioData().getNationalId();
@@ -242,18 +253,17 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
 
         if (!Objects.isNull(existingPatientTracker)) {
             if (existingPatientTracker.getPatientStatus().equals(Constants.ENROLLED)) {
-                // TODO: screening user already exist update teneat id only
-                // existingPatientTracker.setTenantId();
+                existingPatientTracker.setTenantId(site.getTenantId());
                 updateBpAndGlucoseValues(existingPatientTracker, screeningLog);
                 patientTracker = existingPatientTracker;
             } else {
-                patientTracker = constructPatientTracker(existingPatientTracker, screeningLog);
+                patientTracker = constructPatientTracker(existingPatientTracker, screeningLog, site);
             }
             if (!Objects.isNull(existingPatientTracker.getScreeningLogId())) {
                 screeningLogRepository.updateLatestStatus(existingPatientTracker.getScreeningLogId(), false);
             }
         } else {
-            patientTracker = constructPatientTracker(new PatientTracker(), screeningLog);
+            patientTracker = constructPatientTracker(new PatientTracker(), screeningLog, site);
         }
         return patientTracker;
     }
@@ -261,7 +271,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
     /**
      * {@inheritDoc}
      */
-    public PatientTracker constructPatientTracker(PatientTracker patientTracker, ScreeningLogDTO screeningLog) {
+    public PatientTracker constructPatientTracker(PatientTracker patientTracker, ScreeningLogDTO screeningLog, Site site) {
         patientTracker.setNationalId(screeningLog.getBioData().getNationalId());
         patientTracker.setFirstName(screeningLog.getBioData().getFirstName());
         patientTracker.setLastName(screeningLog.getBioData().getLastName());
@@ -271,23 +281,22 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
         patientTracker.setPhoneNumber(screeningLog.getBioData().getPhoneNumber());
         patientTracker.setRegularSmoker(screeningLog.getBioMetrics().isRegularSmoker());
         patientTracker.setPatientStatus(Constants.SCREENED);
-        patientTracker.setSiteId(screeningLog.getSiteId());
         patientTracker.setCountryId(screeningLog.getCountryId());
         patientTracker.setHeight(screeningLog.getBioMetrics().getHeight());
         patientTracker.setWeight(screeningLog.getBioMetrics().getWeight());
         patientTracker.setBmi(screeningLog.getBioMetrics().getBmi());
-        patientTracker.setTenantId(UserSelectedTenantContextHolder.get());
+        patientTracker.setSiteId(site.getId());
+        patientTracker.setOperatingUnitId(site.getOperatingUnit().getId());
+        patientTracker.setAccountId(site.getAccountId());
+        patientTracker.setTenantId(site.getTenantId());
+        patientTracker.setIsScreening(Constants.BOOLEAN_FALSE);
         updateBpAndGlucoseValues(patientTracker, screeningLog);
-
         patientTracker.setScreeningReferral(screeningLog.getIsReferAssessment());
-
         if (!Objects.isNull(screeningLog.getPhq4())) {
             MentalHealth phq4 = screeningLog.getPhq4();
             mentalHealthService.setPhq4Score(phq4);
             patientTracker.setPhq4FirstScore(phq4.getPhq4FirstScore());
             patientTracker.setPhq4SecondScore(phq4.getPhq4SecondScore());
-            // patientTrackerService.setPHQ4Score(patientTracker,
-            // screeningLog.getPhq4());
             patientTracker.setPhq4RiskLevel(screeningLog.getPhq4().getPhq4RiskLevel());
             patientTracker.setPhq4Score(screeningLog.getPhq4().getPhq4Score());
         }

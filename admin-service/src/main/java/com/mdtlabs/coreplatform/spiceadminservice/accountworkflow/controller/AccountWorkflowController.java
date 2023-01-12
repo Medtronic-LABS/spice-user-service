@@ -104,7 +104,7 @@ public class AccountWorkflowController {
 	 *
 	 * @return List of AccountWorkflows
 	 */
-	@GetMapping("/get-all-workflows")
+	@PostMapping("/get-all-workflows")
 	public List<AccountWorkflow> getAllAccountWorkFlows() {
 		return accountWorkflowService.getAllAccountWorkFlows();
 	}

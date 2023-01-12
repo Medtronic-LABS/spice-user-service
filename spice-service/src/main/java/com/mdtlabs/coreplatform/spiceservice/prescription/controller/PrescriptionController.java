@@ -83,12 +83,8 @@ public class PrescriptionController {
     @PostMapping("/prescription/list")
     public SuccessResponse<List<PrescriptionDTO>> listPrescription(@RequestBody RequestDTO prescriptionListRequestDto) {
         List<PrescriptionDTO> prescriptionList = prescriptionService.getPrescriptions(prescriptionListRequestDto);
-//        if (!prescriptionList.isEmpty()) {
         return new SuccessResponse(SuccessCode.PRESCRIPTION_GET, prescriptionList, prescriptionList.size(),
                 HttpStatus.OK);
-//        }
-//
-//        return new SuccessResponse(SuccessCode.PRESCRIPTION_GET, noDataList, 0, HttpStatus.OK);
     }
 
     /**
@@ -102,8 +98,8 @@ public class PrescriptionController {
             @RequestBody RequestDTO prescriptionListRequestDto) {
         PrescriptionHistoryResponse prescriptionList = prescriptionService
                 .listPrescriptionHistoryData(prescriptionListRequestDto);
-        return new SuccessResponse<PrescriptionHistoryResponse>(SuccessCode.PRESCRIPTION_HISTORY_GET, prescriptionList,
-                HttpStatus.OK);
+        return new SuccessResponse(SuccessCode.PRESCRIPTION_HISTORY_GET,
+                prescriptionList, HttpStatus.OK);
     }
 
     /**

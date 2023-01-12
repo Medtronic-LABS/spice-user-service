@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 
 import com.mdtlabs.coreplatform.common.model.dto.spice.OtherMedicationDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
@@ -22,6 +23,7 @@ import com.mdtlabs.coreplatform.common.model.entity.Subcounty;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountCustomization;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTest;
+import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResult;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RegionCustomization;
 
 import io.swagger.v3.oas.annotations.parameters.RequestBody;
@@ -40,16 +42,12 @@ public interface ApiInterface {
             @RequestHeader("TenantId") long tenantId, @PathVariable long countryId);
 
     @PostMapping("/labtest/patient-labtest/get-by-name")
-    public ResponseEntity<LabTest> getLabTestByName(@RequestHeader("Authorization") String token,
-            @RequestHeader("TenantId") long tenantId, @RequestBody SearchRequestDTO searchRequestDto);
+    public Long getLabTestByName(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") long tenantId,
+            @RequestBody SearchRequestDTO searchRequestDto);
 
     @PostMapping("/labtest/patient-labtest/get-list-by-ids")
     public ResponseEntity<List<LabTest>> getLabTestsByIds(@RequestHeader("Authorization") String token,
             @RequestHeader("TenantId") long tenantId, @RequestBody Set<Long> labTestIds);
-
-    @GetMapping("/labtest/labtest-result/{id}")
-    public ResponseEntity<Map> getLabTestResultsByLabTestId(@RequestHeader("Authorization") String token,
-            @RequestHeader("TenantId") long tenantId, @PathVariable long id);
 
     @GetMapping("/data/get-country/{id}")
     public Country getCountryById(@RequestHeader("Authorization") String token,
@@ -71,7 +69,7 @@ public interface ApiInterface {
     public Account getAccountById(@RequestHeader("Authorization") String token,
             @RequestHeader("TenantId") long tenantId, @PathVariable(value = "id") long id);
 
-    @GetMapping("/clinical-workflow/get-all-workflows")
+    @PostMapping("/clinical-workflow/get-all-workflows")
     public List<AccountWorkflow> getAllAccountWorkFlows(@RequestHeader("Authorization") String token,
             @RequestHeader("TenantId") long tenantId);
 
@@ -93,5 +91,13 @@ public interface ApiInterface {
 
     @GetMapping(value = "/site/{siteId}")
     public Site getSiteById(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") long tenantId,
-            @PathVariable("siteId") Long siteId);
+		    @PathVariable("siteId") Long siteId);
+
+    @PostMapping(value = "/labtest/search")
+    public List<LabTest> getLabtest(@RequestHeader("Authorization") String token,
+            @RequestHeader("TenantId") long tenantId, @RequestBody RequestDTO request);
+
+    @GetMapping(value = "/labtest/labtest-result/{id}")
+    public List<LabTestResult> getLabtestResults(@RequestHeader("Authorization") String token,
+            @RequestHeader("TenantId") long tenantId, @PathVariable(value = "id") Long id);
 }

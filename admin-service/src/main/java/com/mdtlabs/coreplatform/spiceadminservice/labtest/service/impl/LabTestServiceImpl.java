@@ -287,14 +287,7 @@ public class LabTestServiceImpl implements LabTestService {
      * {@inheritDoc}
      */
     public List<LabTest> getLabTestsById(Set<Long> uniqueLabTestIds) {
-        List<LabTest> labTests = new ArrayList<>();
-        for (Long id : uniqueLabTestIds) {
-            LabTest labTest = labTestRepository.findByIdAndIsDeleted(id, Constants.BOOLEAN_FALSE);
-            if (!Objects.isNull(labTest)) {
-                labTests.add(labTest);
-            }
-        }
-        return labTests;
+        List<LabTest> labTests = labTestRepository.findByIdInAndIsDeleted(uniqueLabTestIds, Constants.BOOLEAN_FALSE);
+		return Objects.isNull(labTests) ? new ArrayList<>() : labTests;
     }
-
 }

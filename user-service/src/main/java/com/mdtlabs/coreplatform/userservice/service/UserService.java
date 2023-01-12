@@ -2,6 +2,7 @@ package com.mdtlabs.coreplatform.userservice.service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
@@ -269,4 +270,19 @@ public interface UserService {
      */
     Map<String, Object> searchUser(SearchRequestDTO requestDTO);
 
+	/**
+	 * Gets a list of users by ids
+	 * 
+	 * @param ids
+	 * @return list of user
+	 */
+	public List<User> getUserByIds(Set<Long> ids);
+
+	/**
+	 * Gets a list of users by rolename
+	 * 
+	 * @param ids
+	 * @return list of user
+	 */
+	public List<User> getUserByRoleName(String roleName);
 }

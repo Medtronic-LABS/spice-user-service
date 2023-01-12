@@ -105,21 +105,14 @@ public class RedRiskService {
 	public static String getPatientRiskLevel(PatientTracker patientTracker, PatientDiagnosis patientDiagnosis,
 		RedRiskDTO redRiskDto) {
 
-		System.out.println("================getPatientRiskLevel");
-		System.out.println(!Objects.isNull(redRiskDto.getDiabetesPatientType()));
-		System.out.println(!redRiskDto.getDiabetesPatientType().equals(Constants.KNOWN_DIABETES_PATIENT));
-
 		if (!Objects.isNull(redRiskDto.getDiabetesPatientType())
 			&& !redRiskDto.getDiabetesPatientType().equals(Constants.KNOWN_DIABETES_PATIENT)) {
-
-			System.out.println("=====================geting patientDiagnosis");
-			System.out.println(patientTracker.getId());
 			if (!Objects.isNull(patientDiagnosis)) {
 				patientDiagnosis = patientDiagnosisRepository
 					.findByPatientTrackIdAndIsActiveAndIsDeleted(
 					patientTracker.getId(), true, false);
 			}
-			System.out.println("+===================================patientDiagnosis: " + patientDiagnosis);
+			
 			List<PatientComorbidity> patientComorbidities = patientComorbidityRepository
 				.getBytrackerId(patientTracker.getId(), Constants.BOOLEAN_TRUE,
 				Constants.BOOLEAN_FALSE);
@@ -139,8 +132,6 @@ public class RedRiskService {
 	 * @return RedRiskNotification - entity
 	 */
 	public static RedRiskNotification createRedRiskNotification(RedRiskNotification redRiskNotification) {
-		// Create red risk notification. patient tracker ID:
-		// ${notificationData.patient_track_id}
 		return redRiskNotificationRepository.save(redRiskNotification);
 
 	}
@@ -154,19 +145,4 @@ public class RedRiskService {
 		redRiskNotificationRepository.updateRedRiskStatus(
 			Constants.MEDICAL_REVIEW_COMPLETED, patientTrackId, Constants.NEW);
 	}
-
-	/*
-	 * onst updateRedRiskNoticationStatus = async (app, params, patientTrackerId) =>
-	 * { try { log.info(`Update the red risk notification status to completed.
-	 * patient tracker ID: ${patientTrackerId}`); const redriskUpdateData = {
-	 * status: AppConstants.REDRISK_NOTIFICATION_STATUS.MEDICAL_REVIEW_COMPLETED };
-	 * const copyParams = core_util.cloneParams(params); copyParams.query = {
-	 * patient_track_id: patientTrackerId, is_deleted: false, status:
-	 * AppConstants.REDRISK_NOTIFICATION_STATUS.NEW, is_multi_update: true,
-	 * tenant_id: params.query.tenant_id }; copyParams.route.modelName =
-	 * AppConstants.MODEL.RED_RISK_NOTIFICATION; await
-	 * app.service('forms/:modelName').patch(null, redriskUpdateData, copyParams); }
-	 * catch (error) { log.error(`Error while update the red risk notfication status
-	 * - ${error}`); throw error; }
-	 */
 }

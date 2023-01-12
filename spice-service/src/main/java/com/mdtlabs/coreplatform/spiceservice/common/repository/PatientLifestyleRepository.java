@@ -1,5 +1,7 @@
 package com.mdtlabs.coreplatform.spiceservice.common.repository;
 
+import java.util.List;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -26,5 +28,7 @@ public interface PatientLifestyleRepository extends JpaRepository<PatientLifesty
 	 * @return PatientLifestyle entity
 	 */
 	PatientLifestyle findFirstByPatientTrackIdOrderByUpdatedAtDesc(Long id);
+
+	List<PatientLifestyle> findByPatientTrackId(Long patientTrackId);
 
 }

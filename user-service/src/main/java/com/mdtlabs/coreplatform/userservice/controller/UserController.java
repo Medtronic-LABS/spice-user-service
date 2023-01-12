@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import java.util.Set;
+
 import javax.validation.Valid;
 
 import org.modelmapper.Conditions;
@@ -411,4 +413,25 @@ public class UserController {
                 userService.getSuperAdminById(id), HttpStatus.OK);
     }
 
+    @PostMapping("/get-by-ids")
+	public ResponseEntity<List<UserDTO>> getUserByIds(@RequestBody Set<Long> ids) {
+		List<UserDTO> userDTOS = new ArrayList<>();
+		List<User> users = userService.getUserByIds(ids);
+		if (!Objects.isNull(users) && !users.isEmpty()) {
+			userDTOS = modelMapper.map(users, new TypeToken<List<UserDTO>>() {
+			}.getType());
+		}
+		return ResponseEntity.ok().body(userDTOS);
+	}
+
+    @PostMapping("/get-by-rolename")
+	public ResponseEntity<List<UserDTO>> getUserByRoleName(@RequestBody String roleName) {
+		List<UserDTO> userDTOS = new ArrayList<>();
+		List<User> users = userService.getUserByRoleName(roleName);
+		if (!Objects.isNull(users) && !users.isEmpty()) {
+			userDTOS = modelMapper.map(users, new TypeToken<List<UserDTO>>() {
+			}.getType());
+		}
+		return ResponseEntity.ok().body(userDTOS);
+	}
 }

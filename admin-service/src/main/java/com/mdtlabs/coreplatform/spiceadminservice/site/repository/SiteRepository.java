@@ -232,5 +232,4 @@ public interface SiteRepository extends JpaRepository<Site, Long> {
      * @author Niraimathi S
      */
     public Set<Site> findByIdInAndIsDeletedFalse(Set<Long> ids);
-	
 }

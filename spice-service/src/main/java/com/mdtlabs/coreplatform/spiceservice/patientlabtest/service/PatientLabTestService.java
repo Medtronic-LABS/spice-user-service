@@ -53,7 +53,7 @@ public interface PatientLabTestService {
      * @return No of affected rows
      * @author Niraimathi S
      */
-    int reviewPatientLabTest(GetRequestDTO requestData);
+    void reviewPatientLabTest(GetRequestDTO requestData);
 
     /**
      * Create patient labtest results.

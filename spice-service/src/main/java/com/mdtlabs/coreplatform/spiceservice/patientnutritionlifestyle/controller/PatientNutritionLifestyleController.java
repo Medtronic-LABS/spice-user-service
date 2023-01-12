@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientNutritionLifestyleRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientNutritionLifestyle;
@@ -50,15 +51,15 @@ public class PatientNutritionLifestyleController {
 	}
 
     /**
-     * This method is used to fetch Patient Nutrition Lifestyles using patient tracker id.
+     * This method is used to fetch Patient Nutrition Lifestyles using patient tracker id
      *
-     * @param patientNutritionLifestyleRequestDto - dto 
+     * @param patientNutritionLifestyleRequestDTO
      * @return PatientNutritionLifestyles Entity
      * @author Victor Jefferson
      */
     @RequestMapping(value = "/list", method = RequestMethod.POST)
     public SuccessResponse<List<PatientNutritionLifestyle>> getPatientNutritionLifeStyleList(@RequestBody RequestDTO request) {
-        return new SuccessResponse<List<PatientNutritionLifestyle>>(
+        return new SuccessResponse(
                 SuccessCode.PATIENT_NUTRITION_LIFESTYLE_LIST,
                 patientNutritionLifestyleService.getPatientNutritionLifeStyleList(request),
                 HttpStatus.OK
@@ -73,18 +74,12 @@ public class PatientNutritionLifestyleController {
 	 * @return PatientNutritionLifestyle Entity.
 	 * @author Victor Jefferson
 	 */
-	@RequestMapping(value = "/update", method = RequestMethod.POST)
+	@RequestMapping(value = "/update", method = RequestMethod.PUT)
 	public SuccessResponse<List<PatientNutritionLifestyle>> updatePatientNutritionLifestyle(
 			@RequestBody PatientNutritionLifestyleRequestDTO patientNutritionLifestyleRequestDTO) {
-
-		List<PatientNutritionLifestyle> lifeStyleList = patientNutritionLifestyleService
+		patientNutritionLifestyleService
 				.updatePatientNutritionLifestyle(patientNutritionLifestyleRequestDTO);
-		if (lifeStyleList.isEmpty()) {
-			return new SuccessResponse<List<PatientNutritionLifestyle>>(
-					SuccessCode.PATIENT_NUTRITION_LIFESTYLE_UPDATE_ERROR, lifeStyleList, HttpStatus.OK);
-		}
-		return new SuccessResponse<List<PatientNutritionLifestyle>>(SuccessCode.PATIENT_NUTRITION_LIFESTYLE_UPDATE,
-				Constants.NO_DATA_LIST, HttpStatus.OK);
+		return new SuccessResponse<>(SuccessCode.PATIENT_NUTRITION_LIFESTYLE_UPDATE, HttpStatus.OK);
 	}
 
 	/**
@@ -95,11 +90,11 @@ public class PatientNutritionLifestyleController {
 	 * @return PatientNutritionLifestyle entity
 	 * @author Victor Jefferson
 	 */
-	@RequestMapping(method = RequestMethod.POST, value = "/update-view-status/{patientTrackId}")
+	@RequestMapping(method = RequestMethod.PUT, value = "/update-view-status")
 	public SuccessResponse<PatientNutritionLifestyle> updatePatientNutritionLifestyleView(
-			@PathVariable("patientTrackId") Long patientTrackId) {
+			@RequestBody CommonRequestDTO request) {
 		return new SuccessResponse<PatientNutritionLifestyle>(SuccessCode.PATIENT_NUTRITION_LIFESTYLE_UPDATE_VIEW,
-				patientNutritionLifestyleService.updatePatientNutritionLifestyleView(patientTrackId), HttpStatus.OK);
+				patientNutritionLifestyleService.updatePatientNutritionLifestyleView(request), HttpStatus.OK);
 	}
 
 	/**

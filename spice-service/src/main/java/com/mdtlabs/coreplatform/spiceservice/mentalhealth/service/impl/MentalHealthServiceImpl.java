@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
@@ -45,6 +46,8 @@ public class MentalHealthServiceImpl implements MentalHealthService {
 		if (Objects.isNull(mentalHealth.getPatientTrackId())) {
 			throw new BadRequestException(10010);
 		}
+		PatientTracker patientTracker = patientTrackerService
+			.getPatientTrackerById(mentalHealth.getPatientTrackId());
 		setPhq4Score(mentalHealth);
 		mapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
 		if (Objects.isNull(mentalHealth.getId())) {
@@ -56,7 +59,7 @@ public class MentalHealthServiceImpl implements MentalHealthService {
 				oldMentalHealth.setLatest(Constants.BOOLEAN_TRUE);
 				newMentalHealth = mentalHealthRepository.save(oldMentalHealth);
 			} else {
-				newMentalHealth = createMentalHealth(mentalHealth);
+				newMentalHealth = createMentalHealth(mentalHealth, patientTracker);
 			}
 		} else {
 			MentalHealth existingMentalHealth = mentalHealthRepository.findByIdAndIsDeleted(mentalHealth.getId(),
@@ -71,8 +74,6 @@ public class MentalHealthServiceImpl implements MentalHealthService {
 			existingMentalHealth.setLatest(latestStatus);
 			newMentalHealth = mentalHealthRepository.save(existingMentalHealth);
 		}
-		PatientTracker patientTracker = patientTrackerService
-			.getPatientTrackerById(mentalHealth.getPatientTrackId());
 		updatePatientTracker(patientTracker, mentalHealth);
 		return newMentalHealth;
 	}
@@ -92,6 +93,10 @@ public class MentalHealthServiceImpl implements MentalHealthService {
 			patientTracker.setPhq4SecondScore(mentalHealth.getPhq4SecondScore());
 			patientTracker.setPhq4Score(mentalHealth.getPhq4Score());
 			patientTracker.setPhq4RiskLevel(mentalHealth.getPhq4RiskLevel());
+			patientTracker.setPhq9Score(null);
+			patientTracker.setPhq9RiskLevel(null);
+			patientTracker.setGad7Score(null);
+			patientTracker.setGad7RiskLevel(null);
 		}
 		if (!Objects.isNull(mentalHealth.getPhq9MentalHealth()) 
 			&& !mentalHealth.getPhq9MentalHealth().isEmpty()) {
@@ -141,10 +146,6 @@ public class MentalHealthServiceImpl implements MentalHealthService {
 			.findByPatientTrackIdAndIsDeletedAndIsLatest(requestData.getPatientTrackId(),
 			false, true);
 		MentalHealthDTO mentalHealthDto = new MentalHealthDTO();
-		// TypeMap<MentalHealth,MentalHealthDTO> typeMap =
-		// modelMapper.createTypeMap(MentalHealth.class, MentalHealthDTO.class);
-		// typeMap.addMappings(modelMapper ->
-		// modelMapper.skip(MentalHealthDTO::setGad7MentalHealth));
 		if (!Objects.isNull(mentalHealth)) {
 			mentalHealthDto.setId(mentalHealth.getId());
 			if (requestData.getType().equals(Constants.PHQ4)) {
@@ -167,9 +168,17 @@ public class MentalHealthServiceImpl implements MentalHealthService {
 		return mentalHealthDto;
 	}
 
-	public MentalHealth createMentalHealth(MentalHealth mentalHealth) {
+	/**
+	 * {@inheritDoc}
+	 */
+	public MentalHealth createMentalHealth(MentalHealth mentalHealth, PatientTracker patientTracker) {
 		mentalHealthRepository.updateLatestStatus(mentalHealth.getPatientTrackId());
 		mentalHealth.setLatest(Constants.BOOLEAN_TRUE);
+		mentalHealth.setAssessmentTenantId(UserSelectedTenantContextHolder.get());
+		patientTracker.setPhq9Score(null);
+		patientTracker.setPhq9RiskLevel(null);
+		patientTracker.setGad7Score(null);
+		patientTracker.setGad7RiskLevel(null);
 		return mentalHealthRepository.save(mentalHealth);
 	}
 

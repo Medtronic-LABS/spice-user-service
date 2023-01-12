@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.userservice.repository;
 
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -55,6 +56,9 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
             + "AND ((:searchTerm is null or lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
             + "OR (:searchTerm is null or lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
             + "OR (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%'))) ";
+	
+    public static final String GET_USERS_BY_ROLENAME = "select user from User as user join user.roles as role where role.name=:roleName and user.isActive=true";
+
 
     /**
      * This method is used to get user with respect to id.
@@ -193,4 +197,24 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
     @Query(value = SEARCH_USER_COUNT)
     public Integer getSearchedUserCount(@Param(Constants.TENANT_IDS) List<Long> tenantIds,
             @Param(Constants.SEARCH_TERM_FIELD) String searchTerm);
+
+     /**
+     * Find user by ids
+     *
+     * @param ids
+     * @return List<User> list of entity
+     */
+    public List<User> findByIdIn(Set<Long> ids);
+
+     /**
+     * Find user using searchTerm and tenantId.
+     *
+     * @param searchTerm
+     * @param tenantId
+     * @return List<User> list of entity
+     * @author Nandhakumar
+     */
+    @Query(value=GET_USERS_BY_ROLENAME)
+    public List<User> getUsersByRoleName(@Param("roleName") String roleName);
+
 }

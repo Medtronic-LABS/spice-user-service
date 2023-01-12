@@ -97,4 +97,12 @@ public interface AccountWorkflowRepository extends JpaRepository<AccountWorkflow
      * @author Niraimathi S
      */
 	public List<AccountWorkflow> findByIdInAndIsDeletedFalse(List<Long> workflowIds);
+
+	/**
+	 * Gets a clinical workflow by moduletype
+	 * 
+	 * @param moduleType
+	 * @return list of AccountWorkflow entites
+	 */
+	public List<AccountWorkflow> findByModuleType(String moduleType);
 }

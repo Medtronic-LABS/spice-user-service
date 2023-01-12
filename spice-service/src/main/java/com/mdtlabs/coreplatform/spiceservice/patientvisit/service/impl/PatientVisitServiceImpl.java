@@ -89,4 +89,12 @@ public class PatientVisitServiceImpl implements PatientVisitService {
 
 	}
 
+	/**
+	 * {@inheritDoc}
+	 */
+	public List<PatientVisit> getPatientVisitDates(Long patientTrackId) {
+		List<PatientVisit> visitDates = patientVisitRepository.getPatientVisitDates(patientTrackId);
+		return Objects.isNull(visitDates) ? new ArrayList<>() : visitDates;
+	}
+
 }

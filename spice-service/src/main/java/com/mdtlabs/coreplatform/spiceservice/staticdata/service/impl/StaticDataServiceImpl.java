@@ -7,6 +7,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
 import org.modelmapper.convention.MatchingStrategies;
@@ -67,6 +69,7 @@ import com.mdtlabs.coreplatform.spiceservice.symptom.repository.SymptomRepositor
  */
 @Service
 public class StaticDataServiceImpl implements StaticDataService {
+
     @Autowired
     private DosageFormRepository dosageFormRepository;
     @Autowired
@@ -127,12 +130,23 @@ public class StaticDataServiceImpl implements StaticDataService {
         Account account = apiInterface.getAccountById(token, tenantId, sites.get(0).getAccountId());
         List<AccountWorkflow> workflows = apiInterface.getAllAccountWorkFlows(token, tenantId);
         List<AccountWorkflow> clinicalWorkflows = account.getClinicalWorkflows();
+		List<AccountWorkflow> customizedWorkflows = account.getCustomizedWorkflows();
+		Map<String, Boolean> clinicalWorkflowResponse = new HashMap<>();
+		for (AccountWorkflow accountWorkflow : clinicalWorkflows) {
+			clinicalWorkflowResponse.put(accountWorkflow.getWorkflow(), true);
+		}
 
-        List<AccountWorkflow> customizedWorkflows = account.getCustomizedWorkflows();
-        Map<String, Boolean> clinicalWorkflowResponse = new HashMap<>();
-        for (AccountWorkflow accountWorkflow : clinicalWorkflows) {
-            clinicalWorkflowResponse.put(accountWorkflow.getWorkflow(), true);
+        List<String> unselectedWorkflowNames = new ArrayList<>();
+        for (AccountWorkflow workflow : workflows) {
+            if (!clinicalWorkflowResponse.keySet().contains(workflow.getWorkflow())) {
+                unselectedWorkflowNames.add(workflow.getWorkflow());
+            }
         }
+
+        List<AccountWorkflow> unselectedWorkflows = workflows.stream().filter(
+                workflow -> !clinicalWorkflowResponse.keySet().contains(workflow.getWorkflow()))
+                .collect(Collectors.toList());
+
         if (!Objects.isNull(customizedWorkflows) && !customizedWorkflows.isEmpty()) {
             Map<String, Boolean> customizedWorkflowResponse = new HashMap<>();
             Map<String, Boolean> customizedWorkflow = new HashMap<>();
@@ -148,7 +162,6 @@ public class StaticDataServiceImpl implements StaticDataService {
             siteDto.setRoleName(userRoles);
             siteDto.setDisplayName(roleDisplayNames);
         }
-
         List<Long> siteIds = sites.stream().map(Site::getId).collect(Collectors.toList());
         response.setPrograms(apiInterface.getPrograms(token, tenantId, siteIds));
         response.setMenus(sideMenuRepository.findByRoleNameIn(userRoles));
@@ -164,7 +177,7 @@ public class StaticDataServiceImpl implements StaticDataService {
 
         Long countryId = userDto.getCountry().getId();
         setMetaData(response, countryId, token, tenantId);
-        getAccountCustomization(countryId, response, token, tenantId);
+        getAccountCustomization(countryId, response, token, tenantId, unselectedWorkflowNames);
         return response;
     }
 
@@ -190,8 +203,8 @@ public class StaticDataServiceImpl implements StaticDataService {
         response.setCountries(List.of(apiInterface.getCountryById(token, tenantId, countryId)));
         response.setCounties(apiInterface.getAllCountyByCountryId(token, tenantId, countryId));
         response.setSubcounties(apiInterface.getAllSubCountyByCountryId(token, tenantId, countryId));
-        response.setDosageFrequency(dosageFrequencyRepository.findAll(Sort.by(Sort.Direction.ASC, "displayOrder")));
         response.setMentalHealth(getMentalHealthStaticData(countryId));
+        response.setDosageFrequency(dosageFrequencyRepository.findAll(Sort.by(Sort.Direction.ASC, "displayOrder")));
     }
 
     /**
@@ -202,7 +215,7 @@ public class StaticDataServiceImpl implements StaticDataService {
      * @return List - list of account customization entity
      */
     private List<AccountCustomization> getAccountCustomization(Long countryId, StaticDataDTO response, String token,
-            long tenantId) {
+            long tenantId, List<String> unselectedWorkflowNames) {
         List<AccountCustomization> accountCustomizations = new ArrayList<>();
         List<String> screenTypes = List.of(Constants.WORKFLOW_ENROLLMENT, Constants.WORKFLOW_SCREENING,
                 Constants.WORKFLOW_ASSESSMENT, Constants.MODULE);
@@ -234,26 +247,42 @@ public class StaticDataServiceImpl implements StaticDataService {
         List<String> regionCustomizationTypes = new ArrayList<>(screenTypes);
 
         List<String> regionConsentFormTypes = screenTypes;
-
-        Map<String, Object> requestData = Map.of(Constants.REGION_CUSTOMIZATION_TYPES, regionCustomizationTypes,
-                Constants.REGION_CONSENT_FORM_TYPES, category);
+        Map<String, Object> requestData = Map.of("regionCustomizationTypes", regionCustomizationTypes,
+                "regionConsentFormTypes", category);
         Map<String, String> enrollment = new HashMap<>();
         Map<String, String> screening = new HashMap<>();
         Map<String, String> assessment = new HashMap<>();
         if (!regionConsentFormTypes.isEmpty()) {
-            List<RegionCustomization> regionCustomizations = apiInterface.getRegionCustomizations(token, tenantId,
-                    requestData);
+
+            List<RegionCustomization> regionCustomizations = apiInterface.getRegionCustomizations(
+                    token, tenantId, requestData);
             if (!Objects.isNull(regionCustomizations) && !regionCustomizations.isEmpty()) {
                 for (RegionCustomization customization : regionCustomizations) {
-
+                    if (!unselectedWorkflowNames.isEmpty()
+                            && customization.getCategory().equals(Constants.INPUT_FORM)) {
+                        try {
+                            JSONObject json = new JSONObject(customization.getFormInput());
+                            JSONArray formLayoutArray = json.optJSONArray("formLayout");
+                            JSONArray updatedFormLayoutArray = new JSONArray();
+                            for (int i = 0; i < formLayoutArray.length(); i++) {
+                                JSONObject explrObject = formLayoutArray.getJSONObject(i);
+                                if (!(unselectedWorkflowNames.contains(explrObject.optString("id", ""))
+                                        || unselectedWorkflowNames.contains(explrObject.optString("family", "")))) {
+                                    updatedFormLayoutArray.put(explrObject);
+                                }
+                            }
+                            json.put("formLayout", updatedFormLayoutArray);
+                            customization.setFormInput(json.toString());
+                        } catch (Exception e) {
+                            System.out.println("Error: " + e.toString());
+                        }
+                    }
                     if (customization.getType().equalsIgnoreCase(Constants.SCREENING)) {
                         screening.put(customization.getCategory(), customization.getFormInput());
                     }
-
                     if (customization.getType().equalsIgnoreCase(Constants.ENROLLMENT)) {
                         enrollment.put(customization.getCategory(), customization.getFormInput());
                     }
-
                     if (customization.getType().equalsIgnoreCase(Constants.ASSESSMENT)) {
                         assessment.put(customization.getCategory(), customization.getFormInput());
                     }

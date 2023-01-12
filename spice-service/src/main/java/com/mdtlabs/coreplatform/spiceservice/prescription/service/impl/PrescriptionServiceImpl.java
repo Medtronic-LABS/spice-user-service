@@ -112,8 +112,8 @@ public class PrescriptionServiceImpl implements PrescriptionService {
             throw new BadRequestException(29007);
         }
 
-        String signature = uploadSignature(prescriptionRequestDto.getSignatureFile(),
-                prescriptionRequestDto.getPatientTrackId(), prescriptionRequestDto.getPatientVisitId());
+        // String signature = uploadSignature(prescriptionRequestDto.getSignatureFile(),
+        //         prescriptionRequestDto.getPatientTrackId(), prescriptionRequestDto.getPatientVisitId());
 
         List<PrescriptionDTO> prescriptionList = prescriptionRequestDto.getPrescriptionList();
 
@@ -141,7 +141,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                     .setFullTypeMatchingRequired(true);
             modelMapper.map(prescriptionRequestDto, prescription);
             modelMapper.map(prescriptionDto, prescription);
-            prescription.setSignature(signature);
+            // prescription.setSignature(signature);
             if (prescriptionDto.getMedicationName().equalsIgnoreCase(Constants.OTHER)) {
                 prescription.setMedicationId(otherMedication.getId());
                 prescription.setBrandName(otherMedication.getBrandName());
@@ -296,6 +296,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         List<PrescriptionDTO> prescriptionsList = new ArrayList<>();
         if (prescriptions.isEmpty()) {
             return prescriptionsList;
+
         }
 
         for (Prescription prescription : prescriptions) {

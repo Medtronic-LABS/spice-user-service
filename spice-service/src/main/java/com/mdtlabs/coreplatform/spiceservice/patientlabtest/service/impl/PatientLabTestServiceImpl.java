@@ -1,6 +1,9 @@
 package com.mdtlabs.coreplatform.spiceservice.patientlabtest.service.impl;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -17,10 +20,13 @@ import org.springframework.stereotype.Service;
 
 import com.google.common.reflect.TypeToken;
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.FieldConstants;
+import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.GetRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestRequestDTO;
@@ -28,19 +34,24 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResponseDTO
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResultDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResultRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResultResponseDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ReviewerDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.BaseEntity;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTest;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResult;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTest;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTestResult;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientVisit;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.spiceservice.ApiInterface;
+import com.mdtlabs.coreplatform.spiceservice.UserApiInterface;
+import com.mdtlabs.coreplatform.spiceservice.patienttracker.service.PatientTrackerService;
 import com.mdtlabs.coreplatform.spiceservice.patientlabtest.repository.PatientLabTestRepository;
 import com.mdtlabs.coreplatform.spiceservice.patientlabtest.repository.PatientLabTestResultRepository;
 import com.mdtlabs.coreplatform.spiceservice.patientlabtest.service.PatientLabTestService;
-import com.mdtlabs.coreplatform.spiceservice.patienttracker.service.PatientTrackerService;
+import com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.service.PatientTreatmentPlanService;
 import com.mdtlabs.coreplatform.spiceservice.patientvisit.service.PatientVisitService;
 
 /**
@@ -67,6 +78,14 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     @Autowired
     private ApiInterface apiInterface;
 
+    @Autowired
+    private UserApiInterface userApiInterface;
+
+    @Autowired
+    private PatientTreatmentPlanService patientTreatmentPlanService;
+
+    private ModelMapper mapper = new ModelMapper();
+
     /**
      * {@inheritDoc}
      */
@@ -74,26 +93,26 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
         validateRequestData(requestData);
         boolean isOtherLabTest;
         isOtherLabTest = requestData.getLabTest().stream()
-                .anyMatch(data -> data.getLabTestId().equalsIgnoreCase(Constants.OTHER));
+                .anyMatch(data -> -1 == data.getLabTestId());
 
         if (isOtherLabTest) {
-            LabTest labTest = getOtherLabTest(requestData);
+            Long otherLabTestId = getOtherLabTest(requestData);
             requestData.getLabTest().forEach(entry -> {
-                if (entry.getLabTestId().equalsIgnoreCase(Constants.OTHER)) {
-                    entry.setLabTestId(labTest.getId().toString());
+                if (-1 == entry.getLabTestId()) {
+                    entry.setLabTestId(otherLabTestId);
                 }
             });
         }
         Set<String> uniqueLabTestNames = new HashSet<>();
         Set<Long> uniqueLabTestIds = new HashSet<>();
         if (!Objects.isNull(requestData.getLabTest())) {
-            for (PatientLabTestDTO test : requestData.getLabTest()) {
+            for (PatientLabTest test : requestData.getLabTest()) {
                 test.setTenantId(requestData.getTenantId());
                 test.setPatientTrackId(requestData.getPatientTrackId());
                 test.setPatientVisitId(requestData.getPatientVisitId());
                 test.setIsReviewed(test.getIsReviewed());
                 uniqueLabTestNames.add(test.getLabTestName());
-                uniqueLabTestIds.add(Long.parseLong(test.getLabTestId()));
+                uniqueLabTestIds.add(test.getLabTestId());
             }
         }
         if (uniqueLabTestNames.size() != requestData.getLabTest().size()) {
@@ -104,15 +123,13 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
         if (uniqueLabTestIds.size() != labtests.size()) {
             throw new DataNotFoundException(10007);
         }
-
-        List<PatientLabTest> patientLabTests = constructPatientLabTestData(requestData);
-        patientLabTests = patientLabTestRepository.saveAll(patientLabTests);
+        List<PatientLabTest> patientLabTests = patientLabTestRepository.saveAll(requestData.getLabTest());
         PatientVisit patientVisit = patientVisitService.getPatientVisit(requestData.getPatientVisitId(),
                 requestData.getTenantId());
-        patientVisit.setInvestigation(true);
+        patientVisit.setInvestigation(Constants.BOOLEAN_TRUE);
         patientVisitService.updatePatientVisit(patientVisit);
-        updatePatientTrackerLabtestReferral(requestData.getPatientTrackId(), requestData.getTenantId(),
-                Constants.BOOLEAN_TRUE);
+        updatePatientTracker(requestData.getPatientTrackId(), requestData.getTenantId(),
+                Constants.BOOLEAN_TRUE, Constants.BOOLEAN_TRUE);
         return patientLabTests;
     }
 
@@ -135,7 +152,8 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
             patientVisitId = 0 != patientVisitList.size() ? patientVisitList.get(patientVisitList.size() - 1).getId()
                     : null;
             response.setPatientLabtestDates(
-                    patientVisitList.stream().map(visit -> Map.of("id", visit.getId(), "date", visit.getVisitDate()))
+                    patientVisitList.stream()
+                            .map(visit -> Map.of(FieldConstants.ID, visit.getId(), "visitDate", visit.getVisitDate()))
                             .collect(Collectors.toList()));
             System.out.println(response.getPatientLabtestDates());
         }
@@ -146,9 +164,40 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
         } else {
             labTests = patientLabTestRepository.getPatientLabTestList(requestData.getPatientTrackId(), patientVisitId,
                     Constants.BOOLEAN_FALSE);
-
         }
-        response.setPatientLabTest(labTests);
+        Set<Long> userIds = new HashSet<>();
+        labTests.stream().forEach(
+                labtest -> Collections.addAll(userIds, labtest.getResultUpdateBy(), labtest.getReferredBy()));
+        if (userIds.contains(null)) {
+            userIds.remove(null);
+        }
+        List<UserDTO> users = userApiInterface.getUsers(CommonUtil.getAuthToken(),
+                UserSelectedTenantContextHolder.get(), userIds).getBody();
+        Map<Long, UserDTO> userMap = new HashMap<>();
+        users.stream().forEach(
+                user -> userMap.put(user.getId(), user));
+        List<PatientLabTestDTO> labTestDTOs = new ArrayList<>();
+        for (PatientLabTest test : labTests) {
+            PatientLabTestDTO labTestResponse = new PatientLabTestDTO();
+            labTestResponse.setId(test.getId());
+            labTestResponse.setReferredDate(test.getCreatedAt());
+            labTestResponse.setIsAbnormal(test.getIsAbnormal());
+            labTestResponse.setIsReviewed(test.getIsReviewed());
+            labTestResponse.setResultComments(test.getComment());
+            labTestResponse.setLabTestId(test.getLabTestId());
+            labTestResponse.setLabTestName(test.getLabTestName());
+            labTestResponse.setPatientVisitId(test.getPatientVisitId());
+            labTestResponse.setResultDate(test.getResultDate());
+            UserDTO referredBy = userMap.get(test.getReferredBy());
+            labTestResponse.setReferredBy(new ReviewerDetailsDTO(referredBy.getFirstName(), referredBy.getLastName()));
+            if (!Objects.isNull(test.getResultUpdateBy())) {
+                UserDTO resultUpdatedBy = userMap.get(test.getResultUpdateBy());
+                labTestResponse.setResultUpdateBy(
+                        new ReviewerDetailsDTO(resultUpdatedBy.getFirstName(), resultUpdatedBy.getLastName()));
+            }
+            labTestDTOs.add(labTestResponse);
+        }
+        response.setPatientLabTest(labTestDTOs);
         return response;
     }
 
@@ -167,20 +216,20 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
             if (!Objects.isNull(patientLabTest.getResultDate())) {
                 throw new DataNotAcceptableException(10011);
             }
-            patientLabTest.setDeleted(true);
+            patientLabTest.setDeleted(Constants.BOOLEAN_TRUE);
             patientLabTest = patientLabTestRepository.save(patientLabTest);
             List<PatientLabTest> patientLabTests = patientLabTestRepository
                     .findAllByPatientVisitIdAndIsDeleted(patientLabTest.getPatientVisitId(), Constants.BOOLEAN_FALSE);
 
             if (0 == patientLabTests.size()) {
-                PatientVisit patientVisit = patientVisitService.getPatientVisit(requestData.getPatientVisitId(),
+                PatientVisit patientVisit = patientVisitService.getPatientVisit(patientLabTest.getPatientVisitId(),
                         requestData.getTenantId());
                 patientVisit.setInvestigation(false);
                 patientVisitService.updatePatientVisit(patientVisit);
 
             }
-            updatePatientTrackerLabtestReferral(patientLabTest.getPatientTrackId(), requestData.getTenantId(),
-                    Constants.BOOLEAN_FALSE);
+            updatePatientTracker(patientLabTest.getPatientTrackId(), requestData.getTenantId(),
+                    Constants.BOOLEAN_FALSE, Constants.BOOLEAN_TRUE);
         }
         return Constants.BOOLEAN_TRUE;
     }
@@ -188,47 +237,19 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     /**
      * {@inheritDoc}
      */
-    public int reviewPatientLabTest(GetRequestDTO requestData) {
+    public void reviewPatientLabTest(GetRequestDTO requestData) {
         int noOfRowsAffected = 0;
         if (Objects.isNull(requestData.getPatientTrackId())) {
             throw new DataNotAcceptableException(10010);
         }
-        if (!Objects.isNull(requestData.getId())) {
-            noOfRowsAffected = patientLabTestRepository.updateIsReviewed(requestData.getId(), requestData.getTenantId(),
-                    requestData.getComment());
-        }
-        if (1 != noOfRowsAffected) {
+        PatientLabTest patientLabTest = patientLabTestRepository.findByIdAndTenantId(requestData.getId(),
+                requestData.getTenantId());
+        if (Objects.isNull(patientLabTest)) {
             throw new DataNotFoundException(11004);
         }
-        return noOfRowsAffected;
-    }
-
-    /**
-     * Constructs PatientLabTest data to insert into database.
-     *
-     * @param requestData request Data
-     * @return List of PatientLabTest Entity
-     * @author Niraimathi S
-     */
-    private List<PatientLabTest> constructPatientLabTestData(PatientLabTestRequestDTO requestData) {
-        List<PatientLabTest> patientLabTests = new ArrayList<PatientLabTest>();
-        List<PatientLabTestDTO> patientLabTestDtos = new ArrayList<>(requestData.getLabTest());
-        for (PatientLabTestDTO patientLabTestDto : patientLabTestDtos) {
-            PatientLabTest patientLabTest = new PatientLabTest();
-            patientLabTest.setLabTestId(Long.parseLong(patientLabTestDto.getLabTestId()));
-            patientLabTest.setLabTestName(patientLabTestDto.getLabTestName());
-            patientLabTest.setResultDate(patientLabTestDto.getResultDate());
-            patientLabTest.setReferredBy(patientLabTestDto.getReferredBy());
-            patientLabTest.setIsReviewed(patientLabTestDto.getIsReviewed());
-            patientLabTest.setTenantId(patientLabTestDto.getTenantId());
-            patientLabTest.setPatientTrackId(patientLabTestDto.getPatientTrackId());
-            patientLabTest.setPatientVisitId(patientLabTestDto.getPatientVisitId());
-            patientLabTest.setResultUpdateBy(patientLabTestDto.getResultUpdateBy());
-            patientLabTest.setActive(Constants.BOOLEAN_TRUE);
-            patientLabTest.setDeleted(Constants.BOOLEAN_FALSE);
-            patientLabTests.add(patientLabTest);
-        }
-        return patientLabTests;
+        patientLabTest.setIsReviewed(Constants.BOOLEAN_TRUE);
+        patientLabTest.setComment(!Objects.isNull(requestData.getComment()) ? requestData.getComment() : "");
+        patientLabTestRepository.save(patientLabTest);
     }
 
     /**
@@ -238,11 +259,9 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
      * @return LabTest Entity
      * @author Niraimathi S
      */
-    private LabTest getOtherLabTest(PatientLabTestRequestDTO data) {
-        LabTest labTest = getLabTestbyName(Constants.OTHER, 1); // country id
-                                                                // obtained from
-                                                                // user
-                                                                // information.
+    private Long getOtherLabTest(PatientLabTestRequestDTO data) {
+        Long countryId = UserContextHolder.getUserDto().getCountry().getId();
+        Long labTest = getLabTestbyName(Constants.OTHER, countryId); // country id obtained from user information.
         if (Objects.isNull(labTest)) {
             throw new DataNotFoundException(10005);
         }
@@ -258,27 +277,27 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
      * @return LabTest Entity.
      * @author Niraimathi S
      */
-    private LabTest getLabTestbyName(String searchTerm, long countryId) {
+    private Long getLabTestbyName(String searchTerm, long countryId) {
         SearchRequestDTO requestEntity = new SearchRequestDTO();
         requestEntity.setCountryId(countryId);
         requestEntity.setSearchTerm(searchTerm);
-        ResponseEntity<LabTest> labTest = apiInterface.getLabTestByName(CommonUtil.getAuthToken(),
+        Long labTestId = apiInterface.getLabTestByName(
+                CommonUtil.getAuthToken(),
                 UserSelectedTenantContextHolder.get(), requestEntity);
-        return labTest.getBody();
+        return labTestId;
     }
 
     /**
      * Retrieves a list of LabTest entities based on a list of labTestIds from Admin
      * service through an API call.
      *
-     * @param labTestIds - set of lab test ids
+     * @param labTestIds
      * @return List of LabTest Entities
      * @author Niraimathi S
      */
     private List<LabTest> getLabTestsByIds(Set<Long> labTestIds) {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        ResponseEntity<List<LabTest>> list = apiInterface.getLabTestsByIds(CommonUtil.getAuthToken(),
+        ResponseEntity<List<LabTest>> list = apiInterface.getLabTestsByIds(
+                Constants.BEARER + UserContextHolder.getUserDto().getAuthorization(),
                 UserSelectedTenantContextHolder.get(), labTestIds);
         return list.getBody();
     }
@@ -329,8 +348,11 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
         patientLabTestResults = patientLabTestResultRepository.saveAll(patientLabTestResults);
 
         updatePatientLabtestValues(requestData, patientLabTest);
-        updatePatientTrackerLabtestReferral(patientLabTest.getPatientTrackId(), patientLabTest.getTenantId(),
-                Constants.BOOLEAN_FALSE);
+        boolean isLastReview = !Objects.isNull(requestData.getRoleName())
+                ? Constants.ROLE_LAB_TECHNICIAN.equals(requestData.getRoleName())
+                : false;
+        updatePatientTracker(patientLabTest.getPatientTrackId(), patientLabTest.getTenantId(),
+                Constants.BOOLEAN_FALSE, isLastReview);
         return patientLabTestResults;
     }
 
@@ -363,6 +385,9 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
             patientLabTestResult.setDisplayOrder(result.getDisplayOrder());
             patientLabTestResult.setResultStatus(result.getResultStatus());
             patientLabTestResult.setResultValue(result.getResultValue());
+            if (!Objects.isNull(result.getIsAbnormal()) && result.getIsAbnormal()) {
+                requestData.setIsAbnormal(Constants.BOOLEAN_TRUE);
+            }
             results.add(patientLabTestResult);
         }
         return results;
@@ -394,15 +419,10 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
      * @author Niraimathi S
      */
     private List<Long> getLabTestResultsByLabTestId(Long labTestId) {
-        HttpHeaders headers = new HttpHeaders();
-        ModelMapper modelMapper = new ModelMapper();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        ResponseEntity<Map> userResponse = apiInterface.getLabTestResultsByLabTestId(CommonUtil.getAuthToken(),
+        List<LabTestResult> userResponse = apiInterface.getLabtestResults(
+                Constants.BEARER + UserContextHolder.getUserDto().getAuthorization(),
                 UserSelectedTenantContextHolder.get(), labTestId);
-        List<LabTestResult> response = modelMapper.map(userResponse.getBody().get(Constants.ENTITY),
-                new TypeToken<List<LabTestResult>>() {
-                }.getType());
-        return response.stream().map(BaseEntity::getId).collect(Collectors.toList());
+        return userResponse.stream().map(BaseEntity::getId).collect(Collectors.toList());
     }
 
     /**
@@ -418,6 +438,8 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
         patientLabTest.setIsReviewed(requestData.getIsReviewed());
         patientLabTest.setComment(requestData.getComment());
         patientLabTest.setTenantId(requestData.getTenantId());
+        patientLabTest.setResultUpdateBy(UserContextHolder.getUserDto().getId());
+        patientLabTest.setIsAbnormal(requestData.getIsAbnormal());
         patientLabTestRepository.save(patientLabTest);
     }
 
@@ -454,17 +476,32 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
      * @param isLabTestReferred boolean value isLabTestReferred
      * @author Niraimathi S
      */
-    private void updatePatientTrackerLabtestReferral(long patientTrackId, Long tenantId, boolean isLabTestReferred) {
+    private void updatePatientTracker(long patientTrackId, Long tenantId, boolean isLabTestReferred,
+            boolean isLastReview) {
+        PatientTracker patientTracker = patientTrackerService.getPatientTrackerById(patientTrackId);
         if (!isLabTestReferred) {
             List<PatientLabTest> labTests = patientLabTestRepository.getPatientLabTestsWithoutResults(patientTrackId,
                     tenantId);
             if (labTests.isEmpty()) {
-                patientTrackerService.updatePatientTrackerLabtestReferral(patientTrackId, tenantId,
-                        Constants.BOOLEAN_FALSE);
+                patientTracker.setLabtestReferred(Constants.BOOLEAN_FALSE);
             }
         } else {
-            patientTrackerService.updatePatientTrackerLabtestReferral(patientTrackId, tenantId, Constants.BOOLEAN_TRUE);
+            patientTracker.setLabtestReferred(Constants.BOOLEAN_TRUE);
+            patientTracker.setLastLabtestReferredDate(new Date());
         }
+        if (isLastReview) {
+            patientTracker.setLastReviewDate(new Date());
+            PatientTreatmentPlan patientTreatmentPlan = patientTreatmentPlanService
+                    .getPatientTreatmentPlan(patientTracker.getId());
+            if (!Objects.isNull(patientTreatmentPlan)) {
+                Date nextMedicalReviewDate = patientTreatmentPlanService
+                        .getTreatmentPlanFollowupDate(patientTreatmentPlan.getMedicalReviewFrequency(),
+                                Constants.DEFAULT);
+                patientTracker.setNextMedicalReviewDate(nextMedicalReviewDate);
+            }
+        }
+        patientTracker.setTenantId(tenantId);
+        patientTrackerService.addOrUpdatePatientTracker(patientTracker);
     }
 
     /**
