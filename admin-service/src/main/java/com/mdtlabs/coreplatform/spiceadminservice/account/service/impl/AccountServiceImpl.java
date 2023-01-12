@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.google.common.reflect.TypeToken;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.convention.MatchingStrategies;
@@ -17,10 +18,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.google.common.reflect.TypeToken;
 import com.mdtlabs.coreplatform.AuthenticationFilter;
 import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
@@ -50,10 +49,11 @@ import com.mdtlabs.coreplatform.spiceadminservice.operatingunit.service.Operatin
 import com.mdtlabs.coreplatform.spiceadminservice.site.service.SiteService;
 
 /**
- * This service class maintains the CRUD operations for the account.
+ * <p>
+ *   This service class maintains the CRUD operations for the account.
+ * </p>
  *
  * @author Jeyaharini T A
- *
  */
 @Transactional
 @Service
@@ -74,46 +74,47 @@ public class AccountServiceImpl implements AccountService {
     @Autowired
     private AccountWorkflowService accountWorkflowService;
 
-    private ModelMapper modelMapper = new ModelMapper();
-
     @Autowired
     private AuthenticationFilter authenticationFilter;
+
+    private ModelMapper modelMapper = new ModelMapper();
 
     /**
      * {@inheritDoc}
      */
     @Transactional
-    public Account addAccount(AccountWorkflowDTO accountDTO) {
+    public Account createAccount(AccountWorkflowDTO accountDTO) {
         if (Objects.isNull(accountDTO)) {
-            throw new BadRequestException(12006);
+            throw new BadRequestException(2003);
         }
         if (!Objects.isNull(accountDTO.getClinicalWorkflow())) {
             if (accountDTO.getClinicalWorkflow().isEmpty()) {
-                throw new BadRequestException(26009);
+                throw new BadRequestException(2103, accountDTO.getName());
             }
         }
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
         Account account = modelMapper.map(accountDTO, Account.class);
         account.setCountry(new Country(accountDTO.getCountryId()));
-        account.setClinicalWorkflows(getaccountWorkflows(accountDTO.getClinicalWorkflow()));
+        account.setClinicalWorkflows(getAccountWorkflows(accountDTO.getClinicalWorkflow()));
         if (!Objects.isNull(accountDTO.getCustomizedWorkflow())) {
-            account.setCustomizedWorkflows(getaccountWorkflows(new ArrayList<>(accountDTO.getCustomizedWorkflow())));
+            account.setCustomizedWorkflows(getAccountWorkflows(new ArrayList<>(accountDTO.getCustomizedWorkflow())));
         }
         return accountRepository.save(account);
     }
 
     /**
-     * 
-     * Gets list of account workflows based on workflow Ids.
-     * 
-     * @param workflowIds - List of workflow Ids.
-     * @return List(AccountWorkflow) - List of AccountWorkflow entity
+     * <p>
+     *   Gets list of account workflows based on workflow Ids.
+     * </p>
+     *
+     * @param workflowIds {@link List<Long>} List of workflow Ids
+     * @return {@link List<AccountWorkflow>} List of AccountWorkflow entity
      * @author Niraimathi S
      */
-    private List<AccountWorkflow> getaccountWorkflows(List<Long> workflowIds) {
-        List<AccountWorkflow> workflows = accountWorkflowService.getAccountWorkflowsById(workflowIds);
+    private List<AccountWorkflow> getAccountWorkflows(List<Long> workflowIds) {
+        List<AccountWorkflow> workflows = accountWorkflowService.getAccountWorkflowsByIds(workflowIds);
         if (workflowIds.size() != workflows.size()) {
-            throw new DataNotFoundException(26014);
+            throw new DataNotFoundException(2104);
         }
         return workflows;
     }
@@ -121,34 +122,30 @@ public class AccountServiceImpl implements AccountService {
     /**
      * {@inheritDoc}
      */
+    @Override
     public Account updateAccount(AccountWorkflowDTO accountWorkflowDto) {
         if (Objects.isNull(accountWorkflowDto)) {
-            throw new BadRequestException(12006);
+            throw new BadRequestException(2003);
         }
-
         Account existingAccount = accountRepository.findByIdAndIsDeleted(accountWorkflowDto.getId(), false);
-
         if (Objects.isNull(existingAccount)) {
-            throw new DataNotFoundException(26008);
+            throw new DataNotFoundException(2102);
         }
-
         if (!Objects.isNull(accountWorkflowDto.getClinicalWorkflow())) {
             if (accountWorkflowDto.getClinicalWorkflow().isEmpty()) {
-                throw new BadRequestException(26009);
+                throw new BadRequestException(2103, accountWorkflowDto.getName());
             }
-            boolean containsNullOrEmpty = accountWorkflowDto.getClinicalWorkflow().stream()
+            boolean isNullOrEmpty = accountWorkflowDto.getClinicalWorkflow().stream()
                     .anyMatch(workflow -> (Objects.isNull(workflow)));
-            if (containsNullOrEmpty) {
-                throw new BadRequestException(26009);
+            if (isNullOrEmpty) {
+                throw new BadRequestException(2103, accountWorkflowDto.getName());
             }
         }
-
         modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
         modelMapper.map(accountWorkflowDto, existingAccount);
         existingAccount.setCountry(new Country(accountWorkflowDto.getCountryId()));
-        existingAccount.setClinicalWorkflows(getaccountWorkflows(accountWorkflowDto.getClinicalWorkflow()));
-        existingAccount.setCustomizedWorkflows(
-                getaccountWorkflows(new ArrayList<>(accountWorkflowDto.getCustomizedWorkflow())));
+        existingAccount.setClinicalWorkflows(getAccountWorkflows(accountWorkflowDto.getClinicalWorkflow()));
+        existingAccount.setCustomizedWorkflows(getAccountWorkflows(new ArrayList<>(accountWorkflowDto.getCustomizedWorkflow())));
         Organization organization = new Organization();
         organization.setId(accountWorkflowDto.getTenantId());
         organization.setName(accountWorkflowDto.getName());
@@ -160,11 +157,11 @@ public class AccountServiceImpl implements AccountService {
     /**
      * {@inheritDoc}
      */
+    @Override
     public Account getAccountById(long id) {
-
         Account account = accountRepository.findByIdAndIsActiveAndIsDeleted(id, true, false);
         if (Objects.isNull(account)) {
-            throw new DataNotFoundException(26008);
+            throw new DataNotFoundException(2102);
         }
         return account;
     }
@@ -172,23 +169,21 @@ public class AccountServiceImpl implements AccountService {
     /**
      * {@inheritDoc}
      */
-    public AccountDetailsDTO getAccountDetails(CommonRequestDTO requestDTO) {
-        if (Objects.isNull(requestDTO.getId()) || Objects.isNull(requestDTO.getTenantId())) {
-            throw new DataNotAcceptableException(12012);
+    @Override
+    public AccountDetailsDTO getAccountDetails(CommonRequestDTO commonRequestDTO) {
+        if (Objects.isNull(commonRequestDTO.getId()) || Objects.isNull(commonRequestDTO.getTenantId())) {
+            throw new DataNotAcceptableException(2005);
         }
-        Account account = accountRepository.findByIdAndTenantIdAndIsActiveAndIsDeleted(requestDTO.getId(),
-                requestDTO.getTenantId(), true, false);
+        Account account = accountRepository.findByIdAndTenantIdAndIsActiveAndIsDeleted(commonRequestDTO.getId(),
+                commonRequestDTO.getTenantId(), true, false);
         if (Objects.isNull(account)) {
-            throw new DataNotFoundException(26008);
+            throw new DataNotFoundException(2102);
         }
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
         AccountDetailsDTO accountDetailsDTO = modelMapper.map(account, AccountDetailsDTO.class);
-        List<User> users = userApiInterface.getUsersByTenantIds(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), List.of(account.getTenantId()));
-
-        accountDetailsDTO.setUsers(modelMapper.map(users, new TypeToken<List<UserOrganizationDTO>>() {
-        }.getType()));
-
+        List<User> users = userApiInterface.getUsersByTenantIds(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
+                List.of(account.getTenantId()));
+        accountDetailsDTO.setUsers(modelMapper.map(users, new TypeToken<List<UserOrganizationDTO>>() {}.getType()));
         CountryDTO countryDTO = modelMapper.map(account.getCountry(), CountryDTO.class);
         accountDetailsDTO.setCountry(countryDTO);
         accountDetailsDTO.setCountryCode(countryDTO.getCountryCode());
@@ -200,13 +195,12 @@ public class AccountServiceImpl implements AccountService {
     /**
      * {@inheritDoc}
      */
+    @Override
     public List<Account> getDeactivatedAccounts(SearchRequestDTO searchRequestDto) {
-
         String formattedSearchTerm = null;
         if (!Objects.isNull(searchRequestDto.getSearchTerm()) && 0 < searchRequestDto.getSearchTerm().length()) {
             formattedSearchTerm = searchRequestDto.getSearchTerm().replaceAll("[^a-zA-Z0-9]*", "");
         }
-
         if (!Objects.isNull(searchRequestDto.getIsPaginated()) && searchRequestDto.getIsPaginated()) {
             Pageable pageable = Pagination.setPagination(searchRequestDto.getSkip(), searchRequestDto.getLimit(),
                     Constants.UPDATED_AT, false);
@@ -214,10 +208,12 @@ public class AccountServiceImpl implements AccountService {
                     pageable);
             return accounts.stream().collect(Collectors.toList());
         }
-
         return accountRepository.getDeactivatedAccounts(formattedSearchTerm);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void clearApiPermissions() {
         authenticationFilter.apiPermissionMap.clear();
@@ -226,53 +222,51 @@ public class AccountServiceImpl implements AccountService {
     /**
      * {@inheritDoc}
      */
+    @Override
     public Map<String, Object> getAccountList(RequestDTO requestDto) {
         String searchTerm = requestDto.getSearchTerm();
         int totalCount = 0;
-        if (0 == requestDto.getSkip()) {
-            totalCount = accountRepository.countByIsDeletedFalse();
-        }
         Pageable pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit());
-
-        if (!Objects.isNull(searchTerm) && 0 > searchTerm.length()) {
-            searchTerm = searchTerm.replaceAll(Constants.SEARCH_TERM, "");
-        }
-
+        searchTerm = (!Objects.isNull(searchTerm)) ? searchTerm.replaceAll(Constants.SEARCH_TERM, "") : "";
         Organization organization = userApiInterface.getOrganizationById(CommonUtil.getAuthToken(),
                 UserSelectedTenantContextHolder.get(), requestDto.getTenantId());
-        List<AccountListDTO> accountListDtos = new ArrayList<>();
+        List<AccountListDTO> accountListDTOs = new ArrayList<>();
+
         if (!Objects.isNull(organization)) {
-            List<Account> accounts = accountRepository
-                    .findAccountList(searchTerm, organization.getFormDataId(), pageable).stream()
-                    .collect(Collectors.toList());
+            Page<Account> pagedAccounts = accountRepository
+                    .findAccountList(searchTerm, organization.getFormDataId(), pageable);
+            List<Account> accounts = pagedAccounts.stream().toList();
+            totalCount = (int) pagedAccounts.getTotalElements();
             if (!accounts.isEmpty()) {
+                List<Map<String,Object>> noOfSites= siteService.getSiteCounts(null,null, Constants.BOOLEAN_TRUE);
+                List<Map<String,Object>> noOfOUs= operatingUnitService.getOUCounts(null, Constants.BOOLEAN_TRUE);
                 for (Account account : accounts) {
-                    AccountListDTO accountListDto = new AccountListDTO();
-                    accountListDto.setId(account.getId());
-                    accountListDto.setName(account.getName());
-                    accountListDto.setTenantId(account.getTenantId());
-                    accountListDto
-                            .setOUCount(operatingUnitService.getCount(null, account.getId(), Constants.BOOLEAN_TRUE));
-                    accountListDto
-                            .setSiteCount(siteService.getCount(null, account.getId(), null, Constants.BOOLEAN_TRUE));
-                    accountListDtos.add(accountListDto);
+                    AccountListDTO accountListDTO = new AccountListDTO();
+                    accountListDTO.setId(account.getId());
+                    accountListDTO.setName(account.getName());
+                    accountListDTO.setTenantId(account.getTenantId());
+                    noOfOUs.forEach(OU -> {
+                        if (account.getId() == OU.get(Constants.ACCOUNT_ID)) {
+                            accountListDTO.setOUCount(((Long)OU.get(Constants.COUNT)).intValue());
+                        }
+                    });
+                    noOfSites.forEach(site -> {
+                        if (account.getId() == site.get(Constants.ACCOUNT_ID)) {
+                            accountListDTO.setSiteCount(((Long)site.get(Constants.ACCOUNT_ID)).intValue());
+                        }
+                    });
+                    accountListDTOs.add(accountListDTO);
                 }
             }
-
-            if (requestDto.getSearchTerm().isBlank()) {
-                totalCount = accountRepository.countByIsDeletedFalse();
-            } else if ((!requestDto.getSearchTerm().isBlank())) {
-                totalCount = accountRepository.getAccountsCount(searchTerm, organization.getFormDataId());
-            }
         }
-        Map<String, Object> response = Map.of(Constants.COUNT, totalCount, Constants.DATA, accountListDtos);
-        return response;
+        return Map.of(Constants.COUNT, totalCount, Constants.DATA, accountListDTOs);
     }
 
     /**
      * {@inheritDoc}
      */
-    public User addAccountAdmin(User user) {
+    @Override
+    public User createAccountAdmin(User user) {
         Role role = new Role();
         role.setName(Constants.ROLE_ACCOUNT_ADMIN);
         user.setRoles(Set.of(role));
@@ -284,6 +278,7 @@ public class AccountServiceImpl implements AccountService {
     /**
      * {@inheritDoc}
      */
+    @Override
     public User updateAccountAdmin(User user) {
         ResponseEntity<User> response = userApiInterface.updateAdminUser(CommonUtil.getAuthToken(),
                 UserSelectedTenantContextHolder.get(), user);
@@ -293,50 +288,41 @@ public class AccountServiceImpl implements AccountService {
     /**
      * {@inheritDoc}
      */
-    public Boolean deleteAccountAdmin(CommonRequestDTO requestDto) {
-        ResponseEntity<Boolean> response = userApiInterface.deleteAdminUser(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), requestDto);
+    @Override
+    public Boolean deleteAccountAdmin(CommonRequestDTO commonRequestDTO) {
+        ResponseEntity<Boolean> response = userApiInterface.deleteAdminUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), commonRequestDTO);
         return response.getBody();
     }
 
     /**
      * {@inheritDoc}
      */
-    public Map<String, Object> getAllAccounts(SearchRequestDTO requestDto) {
-        String searchTerm = requestDto.getSearchTerm();
+    @Override
+    public Map<String, Object> getAccounts(SearchRequestDTO searchRequestDTO) {
+        String searchTerm = searchRequestDTO.getSearchTerm();
         int totalCount = 0;
-        Pageable pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit(), Constants.UPDATED_AT,
-                Constants.BOOLEAN_FALSE);
-
-        if (!Objects.isNull(searchTerm) && 0 > searchTerm.length()) {
-            searchTerm = searchTerm.replaceAll(Constants.SEARCH_TERM, "");
-        }
-        List<Account> accounts = new ArrayList<>();
+        Pageable pageable = Pagination.setPagination(searchRequestDTO.getSkip(), searchRequestDTO.getLimit(),
+                Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
+        searchTerm = (!Objects.isNull(searchTerm)) ? searchTerm.replaceAll(Constants.SEARCH_TERM, "") : "";
 
         Organization organization = userApiInterface.getOrganizationById(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), requestDto.getTenantId());
+                UserSelectedTenantContextHolder.get(), searchRequestDTO.getTenantId());
         List<AccountDTO> accountDTOs = new ArrayList<>();
         if (!Objects.isNull(organization)) {
-            accounts = accountRepository.getAllAccounts(searchTerm, organization.getFormDataId(), pageable);
-            if (!Objects.isNull(accounts)) {
-                accountDTOs = modelMapper.map(accounts, new TypeToken<List<AccountDTO>>() {
-                }.getType());
+            Page<Account> accounts = accountRepository.getAccounts(searchTerm, organization.getFormDataId(), pageable);
+            totalCount = (int) accounts.getTotalElements();
+            if (!accounts.stream().toList().isEmpty()) {
+                accountDTOs = modelMapper.map(accounts.stream().toList(),
+                        new TypeToken<List<AccountDTO>>() {}.getType());
             }
         }
-
-        if (requestDto.getSearchTerm().isBlank()) {
-            totalCount = accountRepository.getCountByCountryId(organization.getFormDataId());
-        } else if ((!requestDto.getSearchTerm().isBlank())) {
-            totalCount = accountRepository.getAccountsCount(searchTerm, organization.getFormDataId());
-        }
-
-        Map<String, Object> response = Map.of(Constants.COUNT, totalCount, Constants.DATA, accountDTOs);
-        return response;
+        return Map.of(Constants.COUNT, totalCount, Constants.DATA, accountDTOs);
     }
 
     /**
      * {@inheritDoc}
      */
+    @Override
     public int getCountByCountryId(Long countryId) {
         return accountRepository.getCountByCountryId(countryId);
     }
@@ -344,8 +330,9 @@ public class AccountServiceImpl implements AccountService {
     /**
      * {@inheritDoc}
      */
-    public List<Long> activateDeactivateAccounts(List<Long> tenantList, boolean isActive) {
-        List<Account> accounts = accountRepository.findAccountByCountryIdAndIsActive(tenantList, !isActive);
+    @Override
+    public List<Long> activateOrDeactivateAccounts(List<Long> countryIds, boolean isActive) {
+        List<Account> accounts = accountRepository.findAccountByCountryIdAndIsActive(countryIds, !isActive);
         List<Long> tenantIds = new ArrayList<>();
         if (!accounts.isEmpty()) {
             accounts.stream().forEach(account -> {
@@ -360,31 +347,28 @@ public class AccountServiceImpl implements AccountService {
     /**
      * {@inheritDoc}
      */
+    @Override
     public Boolean activateOrDeactivateAccount(RequestDTO requestDTO) {
         Boolean isActive = requestDTO.getIsActive();
         Account account = accountRepository.findByTenantIdAndIsDeletedFalseAndIsActive(requestDTO.getTenantId(),
                 !isActive);
-
         if (Objects.isNull(account)) {
-            throw new DataNotFoundException(26008);
+            throw new DataNotFoundException(2102);
         }
         if (!Objects.isNull(requestDTO.getReason()) && !requestDTO.getReason().isBlank()) {
             account.setReason(requestDTO.getStatus());
             account.setStatus(requestDTO.getReason());
         }
         account.setActive(isActive);
-
         account = accountRepository.save(account);
-        List<Long> tenantIdList = new ArrayList<>();
-        tenantIdList.addAll(operatingUnitService.activateOrDeactivateOUs(null, account.getId(), isActive));
-        tenantIdList.addAll(siteService.activateDeactivateSites(null, account.getId(), null, isActive));
-        tenantIdList.add(requestDTO.getTenantId());
-        userApiInterface.activateDeactivateOrg(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-                tenantIdList, isActive);
-
-        userApiInterface.activateDeactivateUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-                tenantIdList, isActive);
-
+        List<Long> tenantIds = new ArrayList<>();
+        tenantIds.addAll(operatingUnitService.activateOrDeactivateOUs(null, account.getId(), isActive));
+        tenantIds.addAll(siteService.activateOrDeactivateSites(null, account.getId(), null, isActive));
+        tenantIds.add(requestDTO.getTenantId());
+        userApiInterface.activateOrDeactivateOrg(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
+                tenantIds, isActive);
+        userApiInterface.activateOrDeactivateUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
+                tenantIds, isActive);
         return !Objects.isNull(account);
     }
 }

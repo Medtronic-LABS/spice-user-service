@@ -189,10 +189,10 @@ public class SiteServiceImpl implements SiteService {
         return siteRepository.getCount(countryId, accountId, operatingUnitId, isActive);
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    public List<Long> activateDeactivateSites(Long countryId, Long accountId, Long operatingUnitId, boolean isActive) {
+	/**
+	 * {@inheritDoc}
+	 */
+    public List<Long> activateOrDeactivateSites(Long countryId, Long accountId, Long operatingUnitId, boolean isActive) {
         List<Site> sites = siteRepository.findSite(countryId, accountId, operatingUnitId, !isActive);
         List<Long> tenantIds = new ArrayList<>();
         if (!sites.isEmpty()) {
@@ -316,5 +316,12 @@ public class SiteServiceImpl implements SiteService {
      */
     public Site getSiteByRefId(String refId) {
         return siteRepository.findByRefId(refId);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<Map<String, Object>> getSiteCounts(Long countryId, Long operatingUnitId, boolean isActive) {
+        return siteRepository.getSiteCounts(countryId, operatingUnitId,isActive);
     }
 }

@@ -1,5 +1,7 @@
 package com.mdtlabs.coreplatform.spiceadminservice.message;
 
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -8,16 +10,13 @@ import com.mdtlabs.coreplatform.common.MessageValidator;
 import com.mdtlabs.coreplatform.common.domain.Paged;
 import com.mdtlabs.coreplatform.common.response.SuccessMessage;
 
-import java.util.List;
-
 /**
  * <p>
- * Generic success response.
+ *   Generic success response.
  * </p>
  *
- * @author Vigneshkumar created on Jun 30, 2022
- *
  * @param <T> - object
+ * @author Vigneshkumar created on Jun 30, 2022
  */
 
 public class SuccessResponse<T> extends ResponseEntity<Object> {
@@ -85,4 +84,9 @@ public class SuccessResponse<T> extends ResponseEntity<Object> {
         this(MessageValidator.getInstance().getMessage(Integer.toString(successCode.getKey()), Constants.SUCCESS, args),
                 entity, null, responseCode, totalCount);
     }
+
+	public SuccessResponse(SuccessCode successCode, HttpStatus responseCode, String ... args) {
+		this(MessageValidator.getInstance().getMessage(Integer.toString(
+				successCode.getKey()), Constants.SUCCESS, args), null, null, responseCode, null);
+	}
 }

@@ -13,137 +13,163 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 
-
 /**
- * This service interface maintains the CRUD operations for the account.
+ * <p>
+ *   This service interface maintains the CRUD operations for the account.
+ * </p>
  *
  * @author Jeyaharini T A
- *
  */
 public interface AccountService {
 
 	/**
-	 * To add a new account.
+	 * <p>
+	 *   To add a new account.
+	 * </p>
 	 *
-	 * @param account - account entity
-	 * @return Account entity
+	 * @param accountWorkflowDto {@link AccountWorkflowDTO} Account entity
+	 * @return {@link Account} Account entity
 	 * @author Jeyaharini T A
 	 */
-	public Account addAccount(AccountWorkflowDTO accountWorkflowDto);
+	public Account createAccount(AccountWorkflowDTO accountWorkflowDto);
 
 	/**
-	 * To update the existing account details by it's id.
+	 * <p>
+	 *   To update the existing account details by it's id.
+	 * </p>
 	 *
-	 * @param account - account entity
-	 * @return Account entity
+	 * @param accountWorkflowDto {@link AccountWorkflowDTO} Account entity
+	 * @return {@link Account} Account entity
 	 * @author Jeyaharini T A
 	 */
 	public Account updateAccount(AccountWorkflowDTO accountWorkflowDto);
 
 	/**
-	 * To get account by it's id.
+	 * <p>
+	 *   To get account by its id.
+	 * </p>
 	 *
-	 * @param id - account id
-	 * @return Account entity
+	 * @param id Account id
+	 * @return {@link Account} Account entity
 	 * @author Jeyaharini T A
 	 */
 	public Account getAccountById(long id);
-	
-	/**
-	 * To get Account details along with account admin users.
-	 * 
-	 * @param id - account id
-	 * @return Account entity
-	 */
-	public AccountDetailsDTO getAccountDetails(CommonRequestDTO requestDTO);
 
 	/**
-	 * To activate or deactivate account by updating isActive column.
+	 * <p>
+	 *   To get Account details along with account admin users.
+	 * </p>
 	 *
-	 * @param id - account id
-	 * @param isActive - flag
-	 * @return Boolean - true or false
+	 * @param commonRequestDTO {@link CommonRequestDTO}
+	 * @return {@link AccountDetailsDTO} Account Details Dto
+	 */
+	public AccountDetailsDTO getAccountDetails(CommonRequestDTO commonRequestDTO);
+
+	/**
+	 * <p>
+	 *   To activate or deactivate account by updating isActive column.
+	 * </p>
+	 *
+	 * @param requestDto {@link RequestDTO}
+	 * @return {@link Boolean} True or false
 	 * @author Jeyaharini T A
 	 */
 	public Boolean activateOrDeactivateAccount(RequestDTO requestDto);
 
-	/**
-	 * To get deactivated accounts.
-	 *
-	 * @param searchRequestDto - search request dto
-	 * @return list of account entities
-	 * @author Jeyaharini T A
-	 */
+    /**
+     * <p>
+     *   To get deactivated accounts.
+     * </p>
+     *
+     * @param searchRequestDto {@link SearchRequestDTO} Search request dto
+     * @return {@link List<Account>} list of account entities
+     * @author Jeyaharini T A
+     */
 	public List<Account> getDeactivatedAccounts(SearchRequestDTO searchRequestDto);
-	
-	/**
-	 * This method is used to clear the api role permission map.
-	 * 
-	 */
+
+    /**
+     * <p>
+     *   This method is used to clear the api role permission map.
+     * </p>
+     *
+     */
 	void clearApiPermissions();
 
-	/**
-	 * To get account list with child organization counts.
-	 *
-	 * @param requestDto - request data containing searchTerm, etc.,
-	 * @return Map - map of account entities and account count.
-	 * @author Niraimathi S
-	 */
+    /**
+     * <p>
+     *   To get account list with child organization counts.
+     * </p>
+     *
+     * @param requestDto {@link RequestDTO} Request data containing searchTerm, etc.,
+     * @return {@link Map<String, Object>} Map of account entities and account count
+     * @author Niraimathi S
+     */
 	public Map<String, Object> getAccountList(RequestDTO requestDto);
 
-	/**
-	 * To add account admin user.
-	 *
-	 * @param user - account admin user details
-	 * @return User - User entity
-	 * @author Niraimathi S
-	 */
-	public User addAccountAdmin(@Valid User user);
+    /**
+     * <p>
+     *   To add account admin user.
+     * </p>
+     *
+     * @param user {@link User} Account admin user details
+     * @return User {@link User} User entity
+     * @author Niraimathi S
+     */
+	public User createAccountAdmin(@Valid User user);
 
-	/**
-	 * To update account admin user.
-	 *
-	 * @param user - updated user details
-	 * @return User - user entity
-	 * @author Niraimathi S
-	 */
+    /**
+     * <p>
+     *   To update account admin user.
+     * </p>
+     *
+     * @param user {@link User} Updated user details
+     * @return {@link User} User entity
+     * @author Niraimathi S
+     */
 	public User updateAccountAdmin(@Valid User user);
 
+    /**
+     * <p>
+     *   To delete account admin user.
+     * </p>
+     *
+     * @param commonRequestDTO {@link CommonRequestDTO} Request data containing user id and tenant id
+     * @return {@link Boolean} True or false
+     * @author Niraimathi S
+     */
+	public Boolean deleteAccountAdmin(CommonRequestDTO commonRequestDTO);
+
 	/**
-	 * To delete account admin user.
+	 * <p>
+	 *   To get list of accounts details.
 	 *
-	 * @param requestDto - request data containing user id and tenantId.
-	 * @return Boolean
+	 * @param searchRequestDTO {@link SearchRequestDTO} search request data
+	 * @return {@link Map<String, Object>} Map of accounts
 	 * @author Niraimathi S
 	 */
-	public Boolean deleteAccountAdmin(CommonRequestDTO requestDto);
+	public Map<String, Object> getAccounts(SearchRequestDTO searchRequestDTO);
 
 	/**
-	 * To get list of accounts details.
+	 * <p>
+	 *   To get count of account by its country Id.
+	 * </p>
 	 *
-	 * @param requestDto - request data 
-	 * @return List(Account) - List of Account Entities
+	 * @param countryId {@link Long} list country Id
+	 * @return int Count of accounts
 	 * @author Niraimathi S
 	 */
-	public Map<String, Object> getAllAccounts(SearchRequestDTO requestDto);
+	public int getCountByCountryId(Long countryId);
 
 	/**
-	 * To get count of account by its country Id
-	 * 
-	 * @param countryId - list country Id
-	 * @return Integer - count of accounts
+	 * <p>
+	 *   To activate or deactivate list of accounts.
+	 * </p>
+	 *
+	 * @param accountIds {@link List<Long>} List of account ids
+	 * @param isActive True or false
+	 * @return  {@link List<Long>}
 	 * @author Niraimathi S
 	 */
-    public int getCountByCountryId(Long countryId);
-
-	/**
-	 * To activate or deactivate list of accounts.
-	 * 
-	 * @param accounts - account list 
-	 * @param isActive - isActive value
-	 * @author Niraimathi S
-	 */
-	public List<Long> activateDeactivateAccounts(List<Long> accountIds, boolean isActive);
-	
+	public List<Long> activateOrDeactivateAccounts(List<Long> accountIds, boolean isActive);
 }
 	

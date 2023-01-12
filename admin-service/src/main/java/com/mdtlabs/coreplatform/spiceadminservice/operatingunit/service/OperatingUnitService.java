@@ -135,4 +135,14 @@ public interface OperatingUnitService {
      * @author Nandhakumar Karthikeyan
      */
     Operatingunit updateOperatingUnit(Operatingunit operatingUnitReqDTO);
+
+    /** <p>
+     *   To list of Counts of OUs grouped by account id for the given Country id.
+     * </p>
+     *
+     * @param countryId {@link Long} country id
+     * @param isActive True or false
+     * @return {@link List<Map<String, Object>>} List of OU counts
+     */
+    public List<Map<String, Object>> getOUCounts(Long countryId, boolean isActive);
 }

@@ -397,15 +397,15 @@ public class DataServiceImpl implements DataService {
         country.setActive(isActive);
         countryRepository.save(country);
         List<Long> tenantIds = new ArrayList<>();
-        tenantIds.addAll(accountService.activateDeactivateAccounts(List.of(country.getId()), isActive));
+        tenantIds.addAll(accountService.activateOrDeactivateAccounts(List.of(country.getId()), isActive));
         tenantIds.addAll(operatingUnitService.activateOrDeactivateOUs(country.getId(), null, isActive));
-        tenantIds.addAll(siteService.activateDeactivateSites(country.getId(), null, null, isActive));
+        tenantIds.addAll(siteService.activateOrDeactivateSites(country.getId(), null, null, isActive));
 
         tenantIds.add(tenantId);
-        userApiInterface.activateDeactivateOrg(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
+        userApiInterface.activateOrDeactivateOrg(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
                 tenantIds, isActive);
 
-        userApiInterface.activateDeactivateUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
+        userApiInterface.activateOrDeactivateUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
                 tenantIds, isActive);
         return true;
     }

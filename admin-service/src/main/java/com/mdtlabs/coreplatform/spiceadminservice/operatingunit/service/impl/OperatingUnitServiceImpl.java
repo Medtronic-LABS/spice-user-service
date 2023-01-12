@@ -196,9 +196,9 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
         operatingunit.setActive(isActive);
         operatingUnitRepository.save(operatingunit);
         List<Long> tenantIds = new ArrayList<>();
-        tenantIds.addAll(siteService.activateDeactivateSites(null, null, operatingunit.getId(), isActive));
-        userApiInterface.activateDeactivateUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-                tenantIds, isActive);
+        tenantIds.addAll(siteService.activateOrDeactivateSites(null, null, operatingunit.getId(), isActive));
+        userApiInterface.activateOrDeactivateUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
+            tenantIds, isActive);
     }
 
     /**
@@ -288,4 +288,10 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
         return operatingUnitRepository.save(existingOperatingunit);
     }
 
+    /**
+     * {@inheritDoc}
+     */
+    public List<Map<String, Object>> getOUCounts(Long countryId, boolean isActive) {
+        return operatingUnitRepository.getOUCounts(countryId, isActive);
+    }
 }
