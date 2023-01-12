@@ -2,6 +2,7 @@ package com.mdtlabs.coreplatform.authserver.security;
 
 import java.util.Date;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -16,6 +17,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -64,6 +66,9 @@ public class AuthenticationProvider implements org.springframework.security.auth
 
 	@Value("${app.login-count-limit}")
 	private int loginCountLimit;
+	
+	@Autowired
+    private RedisTemplate<String, UserToken> redisTemplate;
 
 	/**
 	 * <p>
@@ -133,15 +138,19 @@ public class AuthenticationProvider implements org.springframework.security.auth
 		if (isAuthenticated) {
 			Set<GrantedAuthority> authorityList = user.getAuthorities();
 			user.setRoles(roles);
-			Optional<List<UserToken>> userTokenList = userTokenRepository.findAllByUserId(user.getId());
-			userTokenList.get().stream().forEach(userToken -> {
-				Date expDate = DateUtil.formatDate(userToken.getLastSessionTime().toString());
-				Date presentDate = DateUtil.formatDate(new Date());
-				long expiryTimeInMinutes = DateUtil.getDateDiffInMinutes(expDate, presentDate);
-				if (expiryTimeInMinutes > Constants.AUTH_TOKEN_EXPIRY_MINUTES) {
-					userTokenService.deleteUserTokenByToken(userToken.getAuthToken(), userToken.getId());
-				}
-			});
+			Set<byte[]> keys = redisTemplate.getConnectionFactory().getConnection().keys("*".getBytes());
+			Iterator<byte[]> it = keys.iterator();
+			while(it.hasNext()){
+			    byte[] data = (byte[])it.next();
+			    String key = new String(data, Constants.ZERO, data.length);
+			    UserToken userTokenFromRedis = redisTemplate.opsForList().range(key, Constants.ZERO, Constants.ONE).get(Constants.ZERO);
+			    Date expDate = DateUtil.formatDate(userTokenFromRedis.getLastSessionTime().toString());
+                Date presentDate = DateUtil.formatDate(new Date());
+                long expiryTimeInMinutes = DateUtil.getDateDiffInMinutes(expDate, presentDate);
+                if (expiryTimeInMinutes > Constants.AUTH_TOKEN_EXPIRY_MINUTES) {
+                    userTokenService.deleteUserTokenByToken(userTokenFromRedis.getAuthToken(), userTokenFromRedis.getId());
+                }
+			}
 			return new UsernamePasswordAuthenticationToken(user, password, authorityList);
 		}
 		Logger.logError(StringUtil.constructString(ErrorConstants.INFO_USER_PASSWORD_NOT_MATCH, username));

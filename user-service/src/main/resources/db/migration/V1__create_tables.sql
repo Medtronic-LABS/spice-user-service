@@ -1594,3 +1594,15 @@ CREATE TABLE country_classification (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE form_meta_ui (
+    id SERIAL PRIMARY KEY,
+    components jsonb,
+    form_name VARCHAR,
+    is_active  BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false,
+    created_by bigint NOT NULL,
+    updated_by bigint NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+

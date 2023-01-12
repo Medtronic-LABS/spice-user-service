@@ -426,6 +426,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 				jwtToken = forgotPasswordTokenCreation(user);
 				sendEmail(user, jwtToken, isFromCreation);
 				user.setForgetPasswordToken(jwtToken);
+				removeAuthTokens(user);
 				userRepository.save(user);
 				userTokenRepository.deleteByUserId(user.getId());
 				return Boolean.TRUE;
