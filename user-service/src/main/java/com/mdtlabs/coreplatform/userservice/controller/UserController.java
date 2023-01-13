@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.userservice.controller;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -28,6 +29,7 @@ import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.UserProfileDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.common.model.entity.UserToken;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
@@ -186,12 +188,13 @@ public class UserController {
      * @param request - request map
      * @return SuccessResponse
      */
-    @PostMapping(value = "/forgot-password", produces = "application/json")
-    public SuccessResponse<Boolean> forgotPassword(@RequestBody Map<String, String> request) {
+//    @PostMapping(value = "/forgot-password", produces = "application/json")
+    public Boolean forgotPassword(Map<String, String> request) {
         Boolean response = userService.forgotPassword(request.get(FieldConstants.USERNAME), false);
-        return Boolean.TRUE.equals(response)
-                ? new SuccessResponse<>(SuccessCode.DISABLED_ACCOUNT, response, HttpStatus.OK)
-                : new SuccessResponse<>(SuccessCode.SEND_EMAIL_USING_SMTP, response, HttpStatus.OK);
+        return response;
+//        return Boolean.TRUE.equals(response)
+//                ? new SuccessResponse<String>(SuccessCode.SEND_EMAIL_USING_SMTP, response, HttpStatus.OK)
+//                : new SuccessResponse<>(SuccessCode.DISABLED_ACCOUNT, response, HttpStatus.OK);
     }
 
     /**
@@ -230,14 +233,23 @@ public class UserController {
      * @return User Entity
      * @throws Exception - exception
      */
-    @PostMapping(value = "/is-forget-password-limit-exceed/{username}")
-    public SuccessResponse<Boolean> isForgetPasswordLimitExceed(
+//    @GetMapping(value = "/is-forget-password-limit-exceed/{username}")
+    @GetMapping(value = "/forgot-password/{username}", produces = "application/json")
+//    public SuccessResponse<String> isForgetPasswordLimitExceed(
+//            @PathVariable(value = FieldConstants.USERNAME) String username) {
+    public SuccessResponse<String> forgotPasswordValidation(
             @PathVariable(value = FieldConstants.USERNAME) String username) {
-        Boolean response = userService.isForgetPasswordLimitExceed(username, false);
-
+        Boolean response = userService.isForgetPasswordLimitExceed(username, Constants.BOOLEAN_FALSE);
+        if (response) {
+            return new SuccessResponse<String>(SuccessCode.FORGOT_LIMIT_EXCEEDED, response, HttpStatus.OK);
+        }
+        Map<String, String> map = new HashMap<>();
+        map.put(FieldConstants.USERNAME, username);
+        response = forgotPassword(map);
         return Boolean.TRUE.equals(response)
-                ? new SuccessResponse<>(SuccessCode.DISABLED_ACCOUNT, response, HttpStatus.OK)
-                : new SuccessResponse<>(SuccessCode.SEND_EMAIL_USING_SMTP, response, HttpStatus.OK);
+                ? new SuccessResponse<String>(SuccessCode.SEND_EMAIL_USING_SMTP, response, HttpStatus.OK)
+                : new SuccessResponse<>(SuccessCode.DISABLED_ACCOUNT, response, HttpStatus.OK);
+
     }
 
     /**
@@ -289,7 +301,7 @@ public class UserController {
      */
     @GetMapping("/validate")
     public ResponseEntity<String> validateSession() {
-        return ResponseEntity.ok().body(Constants.SESSSION_ALIVE);
+        return ResponseEntity.ok().body(Constants.SESSION_ALIVE);
     }
 
     /**
@@ -312,7 +324,56 @@ public class UserController {
      */
     @RequestMapping(value = "/list", method = RequestMethod.POST)
     public SuccessResponse<List<UserDTO>> getUserBySearchTermAndTenantId(@RequestBody RequestDTO requestObject) {
-        return new SuccessResponse<List<UserDTO>>(SuccessCode.GET_USERS, userService.getUserBySearchTermAndTenantId(requestObject.getTenantId(), 
-                requestObject.getSearchTerm()) , 0, HttpStatus.OK);
+        return new SuccessResponse<List<UserDTO>>(SuccessCode.GET_USERS,
+                userService.getUserBySearchTermAndTenantId(requestObject.getTenantId(), requestObject.getSearchTerm()),
+                0, HttpStatus.OK);
     }
+
+    /**
+     * To get all super-admin users details
+     * 
+     * @return List of UserSuperAdminDto entity.
+     */
+    @GetMapping("/super-admin")
+    public SuccessResponse<List<UserSuperAdminDto>> getSuperAdminUsers() {
+
+        return new SuccessResponse(SuccessCode.GET_SUPER_ADMIN_USER, userService.getSuperAdminUsers(), HttpStatus.OK);
+    }
+
+    /**
+     * Removes super-admin role for the provided user.
+     * 
+     * @param id
+     * @return Success Message
+     */
+    @PutMapping("/super-admin/{id}")
+    public SuccessResponse removeSuperAdminRoleForUser(@PathVariable("id") long id) {
+        userService.removeSuperAdmin(id);
+        return new SuccessResponse(SuccessCode.REMOVE_SUPER_ADMIN_USER, HttpStatus.OK);
+    }
+
+    /**
+     * Updates super admin user details by id
+     * 
+     * @param userSuperAdminDto
+     * @return Success Message
+     */
+    @PostMapping("/super-admin/update")
+    public SuccessResponse updateSuperAdminUser(@RequestBody UserSuperAdminDto userSuperAdminDto) {
+        userService.updateSuperAdmin(userSuperAdminDto);
+        return new SuccessResponse(SuccessCode.UPDATE_SUPER_ADMIN_USER, HttpStatus.OK);
+
+    }
+
+    /**
+     * To get a super-admin users details
+     * 
+     * @return UserSuperAdminDto entity.
+     */
+    @GetMapping("/super-admin/details/{id}")
+    public SuccessResponse<UserSuperAdminDto> getSuperAdminUserById(@PathVariable("id") long id) {
+        return new SuccessResponse<UserSuperAdminDto>(SuccessCode.GET_SUPER_ADMIN_USER,
+                userService.getSuperAdminById(id), HttpStatus.OK);
+    }
+
 }

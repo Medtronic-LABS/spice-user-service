@@ -273,6 +273,7 @@ public class PatientServiceImpl implements PatientService {
         String token = CommonUtil.getAuthToken();
         Country country = adminApiInterface.getCountryById(token, UserSelectedTenantContextHolder.get(),
                 enrolledPatient.getCountryId());
+
         SMSTemplate smsTemplate = notificationApiInterface.getSmsTemplateValues(token,
                 UserSelectedTenantContextHolder.get(), Constants.TEMPLATE_TYPE_ENROLL_PATIENT).getBody();
         String body = smsTemplate.getBody();
@@ -467,14 +468,14 @@ public class PatientServiceImpl implements PatientService {
      * {@inheritDoc}
      */
     public PatientTrackerDTO getPatientDetails(PatientGetRequestDTO requestData) {
-        ModelMapper modelMapper = new ModelMapper();
+
         PatientTracker patientTracker = patientTrackerService.getPatientTrackerById(requestData.getId());
         if (Objects.isNull(patientTracker)) {
             throw new DataNotFoundException(3004);
         }
 
 //        TODO: find organizationUnit using data from params and unit conversion of that data.
-        PatientTrackerDTO patientTrackerDTO = modelMapper.map(patientTracker, PatientTrackerDTO.class);
+        PatientTrackerDTO patientTrackerDTO = mapper.map(patientTracker, PatientTrackerDTO.class);
 
         patientTrackerDTO.setIsPhq9(Constants.BOOLEAN_FALSE);
         patientTrackerDTO.setIsGad7(Constants.BOOLEAN_FALSE);
@@ -565,8 +566,7 @@ public class PatientServiceImpl implements PatientService {
      * @author Niraimathi S
      */
     private PatientPregnancyDetails constructPregnancyData(PregnancyRequestDTO requestData) {
-        ModelMapper modelMapper = new ModelMapper();
-        PatientPregnancyDetails pregnancyDetails = modelMapper.map(requestData, PatientPregnancyDetails.class);
+        PatientPregnancyDetails pregnancyDetails = mapper.map(requestData, PatientPregnancyDetails.class);
         return pregnancyDetails;
     }
 

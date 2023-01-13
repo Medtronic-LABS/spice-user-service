@@ -10,7 +10,6 @@ package com.mdtlabs.coreplatform.spiceadminservice.message;
  *
  */
 public enum SuccessCode {
-
 	COUNTY_SAVE(11001),
 	COUNTY_UPDATE(11002),
 	GET_COUNTIES(11003),

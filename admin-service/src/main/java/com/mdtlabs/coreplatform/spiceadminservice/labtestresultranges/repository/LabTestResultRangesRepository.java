@@ -22,45 +22,44 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResultRange;
 @Repository
 public interface LabTestResultRangesRepository extends JpaRepository<LabTestResultRange, Long> {
 
-	public static final String REMOVE_LAB_TEST_RESULT_RANGE = "UPDATE LabTestResultRange "
-		+ "SET isDeleted = :isDeleted WHERE id = :id";
+    public static final String REMOVE_LAB_TEST_RESULT_RANGE = "UPDATE LabTestResultRange "
+            + "SET isDeleted = :isDeleted WHERE id = :id";
 
-	public static final String GET_LAB_TEST_RESULT_RANGES = "SELECT * FROM LabTestResultRange"
-		+ " WHERE Id IN (:ids) AND is_deleted = :isDeleted";
+    public static final String GET_LAB_TEST_RESULT_RANGES = " FROM LabTestResultRange"
+            + " WHERE Id IN (:ids) AND isDeleted = :isDeleted";
 
-	public LabTestResultRange findByIdAndIsDeleted(long id, boolean isDeleted);
+    public LabTestResultRange findByIdAndIsDeleted(long id, boolean isDeleted);
 
-	/**
-	 * To update the isDeleted column status for the given id.
-	 *
-	 * @param id - lab test result id
-	 * @param isDeleted - true or false
-	 * @return int -> count of updated rows
-	 */
-	@Modifying
-	@Transactional
-	@Query(value = REMOVE_LAB_TEST_RESULT_RANGE)
-	public int removeLabTestResultRange(@Param("id") long id, @Param("isDeleted") boolean isDeleted);
+    /**
+     * To update the isDeleted column status for the given id.
+     *
+     * @param id        - lab test result id
+     * @param isDeleted - true or false
+     * @return int -> count of updated rows
+     */
+    @Modifying
+    @Transactional
+    @Query(value = REMOVE_LAB_TEST_RESULT_RANGE)
+    public int removeLabTestResultRange(@Param("id") long id, @Param("isDeleted") boolean isDeleted);
 
-	/**
-	 * To get the list of lab test result ranges based on the id's.
-	 *
-	 * @param ids - list of ids
-	 * @param isDeleted - true or false
-	 * @return List of LabTestResultRange
-	 */
-	@Query(value = GET_LAB_TEST_RESULT_RANGES, nativeQuery = true)
-	public List<LabTestResultRange> findByIdsAndIsDeleted(@Param("ids") List<Long> ids,
-		@Param("isDeleted") boolean isDeleted);
+    /**
+     * To get the list of lab test result ranges based on the id's.
+     *
+     * @param ids       - list of ids
+     * @param isDeleted - true or false
+     * @return List of LabTestResultRange
+     */
+    @Query(value = GET_LAB_TEST_RESULT_RANGES)
+    public List<LabTestResultRange> findByIdsAndIsDeleted(@Param("ids") List<Long> ids,
+            @Param("isDeleted") boolean isDeleted);
 
-	/**
-	 * To get the list of lab test result range based on the lab test result id.
-	 *
-	 * @param labTestResultId - lab test result id
-	 * @param isDeleted - true or false
-	 * @return list of lab test result range
-	 */
-	public List<LabTestResultRange> findByLabTestResultIdAndIsDeleted(
-		long labTestResultId, boolean isDeleted);
+    /**
+     * To get the list of lab test result range based on the lab test result id.
+     *
+     * @param labTestResultId - lab test result id
+     * @param isDeleted       - true or false
+     * @return list of lab test result range
+     */
+    public List<LabTestResultRange> findByLabTestResultIdAndIsDeleted(long labTestResultId, boolean isDeleted);
 
 }

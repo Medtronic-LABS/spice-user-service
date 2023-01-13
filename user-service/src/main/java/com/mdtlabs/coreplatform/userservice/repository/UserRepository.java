@@ -42,6 +42,8 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
             + "OR (:searchTerm is null or lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
             + "OR (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')))";
 
+    public static final String GET_USERS_BY_ROLE_ID = "Select user from User user join user.roles as role where role.id = :roleId AND user.isDeleted=false";
+
     /**
      * This method is used to get user with respect to id.
      *
@@ -143,5 +145,8 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
     @Query(value = GET_USER_BY_SEARCHTERM_AND_TENANTID)
     public List<User> findUserBySerchTermAndTenantId(@Param("searchTerm") String searchTerm,
             @Param("tenantId") Long tenantId);
+
+    @Query(value = GET_USERS_BY_ROLE_ID)
+    public List<User> findUsersByRoleId(@Param("roleId") long roleId);
 
 }
