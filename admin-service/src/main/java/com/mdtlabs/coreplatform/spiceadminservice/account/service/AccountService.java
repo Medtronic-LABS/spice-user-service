@@ -5,6 +5,8 @@ import java.util.Map;
 
 import javax.validation.Valid;
 
+import com.mdtlabs.coreplatform.common.model.dto.spice.AccountDetailsDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.AccountWorkflowDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
@@ -27,7 +29,7 @@ public interface AccountService {
 	 * @return Account entity
 	 * @author Jeyaharini T A
 	 */
-	public Account addAccount(Account account);
+	public Account addAccount(AccountWorkflowDTO accountWorkflowDto);
 
 	/**
 	 * To update the existing account details by it's id.
@@ -36,7 +38,7 @@ public interface AccountService {
 	 * @return Account entity
 	 * @author Jeyaharini T A
 	 */
-	public Account updateAccount(Account account);
+	public Account updateAccount(AccountWorkflowDTO accountWorkflowDto);
 
 	/**
 	 * To get account by it's id.
@@ -46,16 +48,24 @@ public interface AccountService {
 	 * @author Jeyaharini T A
 	 */
 	public Account getAccountById(long id);
+	
+	/**
+	 * To get Account details along with account admin users.
+	 * 
+	 * @param id - account id
+	 * @return Account entity
+	 */
+	public AccountDetailsDTO getAccountDetails(CommonRequestDTO requestDTO);
 
 	/**
 	 * To activate or deactivate account by updating isActive column.
 	 *
 	 * @param id - account id
 	 * @param isActive - flag
-	 * @return Account entity
+	 * @return Boolean - true or false
 	 * @author Jeyaharini T A
 	 */
-	public Account activateDeactivateAccount(long id, boolean isActive);
+	public Boolean activateOrDeactivateAccount(RequestDTO requestDto);
 
 	/**
 	 * To get deactivated accounts.
@@ -115,5 +125,25 @@ public interface AccountService {
 	 * @return List(Account) - List of Account Entities
 	 * @author Niraimathi S
 	 */
-	public List<Account> getAllAccounts(SearchRequestDTO requestDto);
+	public Map<String, Object> getAllAccounts(SearchRequestDTO requestDto);
+
+	/**
+	 * To get count of account by its country Id
+	 * 
+	 * @param countryId - list country Id
+	 * @return Integer - count of accounts
+	 * @author Niraimathi S
+	 */
+    public int getCountByCountryId(Long countryId);
+
+	/**
+	 * To activate or deactivate list of accounts.
+	 * 
+	 * @param accounts - account list 
+	 * @param isActive - isActive value
+	 * @author Niraimathi S
+	 */
+	public List<Long> activateDeactivateAccounts(List<Long> accountIds, boolean isActive);
+	
 }
+	

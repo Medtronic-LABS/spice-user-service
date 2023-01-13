@@ -3,6 +3,7 @@ package com.mdtlabs.coreplatform.spiceadminservice.labtest.controller;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import javax.validation.Valid;
@@ -18,7 +19,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.google.common.reflect.TypeToken;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
@@ -66,18 +66,18 @@ public class LabTestController {
 	 * @return List of LabTest Entities.
 	 * @author Niraimathi S
 	 */
-	@RequestMapping(method = RequestMethod.GET)
-	public SuccessResponse<List<LabTestDTO>> getAllLabTests(@RequestBody RequestDTO requestObject) {
-		List<LabTest> labTests = labTestService.getAllLabTests(requestObject);
-		if (!labTests.isEmpty()) {
-			List<LabTestDTO> labTestDtos = modelMapper.map(labTests, new TypeToken<List<LabTestDTO>>() {
-			}.getType());
-			return new SuccessResponse<List<LabTestDTO>>(SuccessCode.GET_LABTESTS, 
-				labTestDtos, labTestDtos.size(), HttpStatus.OK);
-		}
-		return new SuccessResponse<List<LabTestDTO>>(SuccessCode.GET_LABTESTS,
-			noDataList, 0, HttpStatus.OK);
-	}
+    @RequestMapping(method = RequestMethod.POST, value = "/list")
+    public SuccessResponse<List<LabTestDTO>> getAllLabTests(@RequestBody RequestDTO requestObject) {
+        Map<String, Object> response = labTestService.getAllLabTests(requestObject);
+        Integer totalCount = (Objects.isNull(response.get(Constants.COUNT))) ? 0
+            : Integer.parseInt(response.get(Constants.COUNT).toString());
+        if (0 == totalCount) {
+            return new SuccessResponse(SuccessCode.GET_LABTESTS, response.get(Constants.DATA),
+                HttpStatus.OK);
+        }
+        return new SuccessResponse(SuccessCode.GET_LABTESTS, response.get(Constants.DATA), totalCount,
+            HttpStatus.OK);
+    }
 
 	/**
 	 * This method is used to search a labtest using labtest name.
@@ -132,7 +132,7 @@ public class LabTestController {
 	 * @return LabTest Entity
 	 * @author Karthick M
 	 */
-	@RequestMapping(value = "/details", method = RequestMethod.GET)
+	@RequestMapping(value = "/details", method = RequestMethod.POST)
 	public SuccessResponse<LabTest> getLabTestById(@RequestBody RequestDTO requestDto) {
 		return new SuccessResponse<>(SuccessCode.GET_LABTEST, 
 			labTestService.getLabTestById(requestDto), HttpStatus.OK);

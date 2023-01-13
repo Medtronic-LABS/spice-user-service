@@ -28,7 +28,7 @@ public interface DataService {
 	 * @return Country Entity
 	 * @author Karthick M
 	 */
-	Country createCountry(CountryOrganizationDTO countryDto);
+	Country createCountry(Country country);
 
 	/**
 	 * This method is used to update a country details like name.
@@ -186,4 +186,21 @@ public interface DataService {
 	 * @return List of country entities.
 	 */
 	List<Country> getAllCountries(Boolean isActive);
+
+	/**
+	 * Get all subcounties based on county Id.
+	 * 
+	 * @param countyId - countyId
+	 * @return List(SubCounty) - List of subcounty entities.
+	 * @author Niraimathi S
+	 */
+	List<Subcounty> getAllSubCountyByCountyId(long countyId);
+	
+	/**
+	 * To activate or deactivate an region by its tenantId.
+	 * 
+	 * @param id - tenantId
+	 * @return Boolean - Activation confirmation
+	 */
+	boolean activateOrDeactiveRegion(Long tenantId, Boolean isActive);
 }

@@ -229,6 +229,8 @@ CREATE TABLE account (
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   is_active BOOLEAN DEFAULT true,
   is_deleted BOOLEAN DEFAULT false,
+  reason VARCHAR,
+  status VARCHAR,
   ref_id VARCHAR
 );
 
@@ -296,7 +298,7 @@ CREATE TABLE site (
   city VARCHAR,
   phone_number VARCHAR,
   working_hours float,
-  postal_code INT,
+  postal_code BIGINT,
   site_type VARCHAR,
   site_level VARCHAR,
   country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id),
@@ -1606,3 +1608,7 @@ CREATE TABLE form_meta_ui (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE deleted_site_program (
+    site_id BIGINT, FOREIGN KEY (site_id) REFERENCES site(id),
+    program_id BIGINT, FOREIGN KEY (program_id) REFERENCES program(id)
+);

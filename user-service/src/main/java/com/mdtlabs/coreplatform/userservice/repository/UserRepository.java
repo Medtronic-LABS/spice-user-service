@@ -26,7 +26,6 @@ import com.mdtlabs.coreplatform.common.model.entity.User;
  */
 @Repository
 public interface UserRepository extends JpaRepository<User, Long>, PagingAndSortingRepository<User, Long> {
-
     public static final String GET_ALL_USERS = "select user from User as user where user.isActive =:status";
     public static final String GET_USER_BY_ID = "select user from User as user where"
             + " user.id =:userId and user.isActive =:status";
@@ -35,13 +34,24 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
     public static final String GET_USERS_BY_USERNAME_NOT_BY_ID = "select user from User "
             + "as user where user.isActive =:status and user.username =:username and user.id !=:userId";
     public static final String GET_USERS_BY_TENANT_IDS = "select user from User user "
-            + "join user.organizations as org where org.id in (:tenantIds) order by user.updatedAt desc";
+            + "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false";
     public static final String GET_USER_BY_SEARCHTERM_AND_TENANTID = "select user from User as user "
             + "join user.organizations as org where org.id=:tenantId AND user.isDeleted=false "
             + "AND ((:searchTerm is null or lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
             + "OR (:searchTerm is null or lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
             + "OR (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')))";
-
+    public static final String SEARCH_USERS = "select user from User user "
+            + "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false "
+            + "AND ((:searchTerm is null or lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
+            + "OR (:searchTerm is null or lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
+            + "OR (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%'))) ";
+    public static final String GET_USERS_COUNT_BY_TENANT_IDS = "select count(user.id) from User user "
+            + "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false";
+    public static final String SEARCH_USER_COUNT = "select count(user.id) from User user "
+            + "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false "
+            + "AND ((:searchTerm is null or lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
+            + "OR (:searchTerm is null or lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
+            + "OR (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%'))) ";
     /**
      * This method is used to get user with respect to id.
      *
@@ -105,7 +115,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
      * @return List(User) - list of users
      */
     @Query(value = GET_USERS_BY_TENANT_IDS)
-    public List<User> findUsersByTenantIds(@Param("tenantIds") List<Long> tenantIds);
+    public List<User> findUsersByTenantIds(@Param(Constants.TENANT_IDS) List<Long> tenantIds);
 
     /**
      * Finds user by its Id and tenantId.
@@ -141,7 +151,39 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
      * @author Nandhakumar
      */
     @Query(value = GET_USER_BY_SEARCHTERM_AND_TENANTID)
-    public List<User> findUserBySerchTermAndTenantId(@Param("searchTerm") String searchTerm,
-            @Param("tenantId") Long tenantId);
+    public List<User> findUserBySerchTermAndTenantId(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
+            @Param(Constants.TENANT_PARAMETER_NAME) Long tenantId);
+	
+    /**
+     * This method is used to find users by tenant IDs, username, firstName or
+     * lastName.
+     *
+     * @param tenantIds - tenant IDs
+     * @return List(User) - list of users
+     */
+    @Query(value = SEARCH_USERS)
+    public List<User> searchUsersByTenantIds(@Param(Constants.TENANT_IDS) List<Long> tenantIds,
+        @Param(Constants.SEARCH_TERM_FIELD) String searchTerm, Pageable pageable);
 
+    /**
+     * To find count of users by tenantIds
+     * 
+     * @param tenantIds - List of tenantIds
+     * @return Integer - count of User
+     * @author Niraimathi S
+     */
+    @Query(value = GET_USERS_COUNT_BY_TENANT_IDS)
+    public Integer countUsersByTenantIds(@Param(Constants.TENANT_IDS) List<Long> tenantIds);
+
+    /**
+     * Gets user count by their tenantId and a search term.
+     * 
+     * @param tenantIds  - list of tenantIds
+     * @param searchTerm - searchTerm
+     * @return Integer - count of User
+     * @author Niraimathi S
+     */
+    @Query(value = SEARCH_USER_COUNT)
+    public Integer getSearchedUserCount(@Param(Constants.TENANT_IDS) List<Long> tenantIds,
+        @Param(Constants.SEARCH_TERM_FIELD) String searchTerm);
 }

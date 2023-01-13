@@ -23,7 +23,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.MentalHealth;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 import com.mdtlabs.coreplatform.common.model.entity.spice.ScreeningLog;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
-import com.mdtlabs.coreplatform.common.util.ConvertionUtil;
+import com.mdtlabs.coreplatform.common.util.ConversionUtil;
 import com.mdtlabs.coreplatform.spiceservice.ApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.bplog.service.BpLogService;
 import com.mdtlabs.coreplatform.spiceservice.customizedmodules.service.CustomizedModulesService;
@@ -73,9 +73,9 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
             throw new BadRequestException(1000);
         } else {
             if (UnitConstants.IMPERIAL.equalsIgnoreCase(screeningLogDto.getUnitMeasurement())) {
-                screeningLogDto.getBioMetrics().setHeight(ConvertionUtil
+                screeningLogDto.getBioMetrics().setHeight(ConversionUtil
                         .convertHeight(screeningLogDto.getBioMetrics().getHeight(), UnitConstants.METRIC));
-                screeningLogDto.getBioMetrics().setWeight(ConvertionUtil
+                screeningLogDto.getBioMetrics().setWeight(ConversionUtil
                         .convertHeight(screeningLogDto.getBioMetrics().getWeight(), UnitConstants.METRIC));
             }
             Site site = validateScreeninigLog(screeningLogDto);
@@ -356,7 +356,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
             screeningResponse.getGlucoseLog().setGlucoseId(latestGlucoseLog.getId());
         }
         screeningResponse
-                .setAge(ConvertionUtil.calculatePatientAge(screeningLog.getAge(), screeningLog.getCreatedAt()));
+                .setAge(ConversionUtil.calculatePatientAge(screeningLog.getAge(), screeningLog.getCreatedAt()));
         return screeningResponse;
     }
 }

@@ -12,6 +12,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Medication;
 
 /**
@@ -64,8 +66,8 @@ public interface MedicationRepository extends JpaRepository<Medication, Long> {
 	 * @return List of Medication Entities
 	 */
 	@Query(value = GET_ALL_MEDICATIONS, nativeQuery = true)
-	public Page<Medication> getAllMedications(@Param("searchTerm") String searchTerm,
-		@Param("countryId") Long countryId, @Param("tenantId") Long tenantId, Pageable pageable);
+	public Page<Medication> getAllMedications(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
+		@Param(Constants.COUNTRY_ID) Long countryId, @Param(Constants.TENANT_PARAMETER_NAME) Long tenantId, Pageable pageable);
 
 	/**
 	 * This method is used to get all medications count.
@@ -75,8 +77,8 @@ public interface MedicationRepository extends JpaRepository<Medication, Long> {
 	 * @return Total count
 	 */
 	@Query(value = GET_ALL_MEDICATIONS_COUNT, nativeQuery = true)
-	public int getAllMedicationsCount(@Param("searchTerm") String searchTerm, @Param("countryId") Long countryId,
-		@Param("tenantId") Long tenantId);
+	public int getAllMedicationsCount(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm, @Param(Constants.COUNTRY_ID) Long countryId,
+		@Param(Constants.TENANT_PARAMETER_NAME) Long tenantId);
 
 	/**
 	 * This method is used to update the isdeleted status of a medication.
@@ -88,8 +90,8 @@ public interface MedicationRepository extends JpaRepository<Medication, Long> {
 	@Modifying
 	@Transactional
 	@Query(value = UPDATE_MEDICATION_STATUS_BY_ID)
-	public int updateMedicationById(@Param("status") Boolean status, @Param("medicationId") Long medicationId,
-		@Param("tenantId") Long tenantId);
+	public int updateMedicationById(@Param(FieldConstants.STATUS) Boolean status, @Param("medicationId") Long medicationId,
+		@Param(Constants.TENANT_PARAMETER_NAME) Long tenantId);
 
 	/**
 	 * This method retrives a single Medicaiton details using mandatory fields.
@@ -103,7 +105,7 @@ public interface MedicationRepository extends JpaRepository<Medication, Long> {
 	 */
 	@Query(value = GET_MEDICATION_BY_MANDATORY_FIELDS)
 	public Medication getMedicationByFields(@Param("classificationId") long classification,
-		@Param("brandId") long brand, @Param("dosageFormId") long dosageForm, @Param("countryId") long country,
+		@Param("brandId") long brand, @Param("dosageFormId") long dosageForm, @Param(Constants.COUNTRY_ID) long country,
 		@Param("medicationName") String name);
 
 	/**
@@ -114,8 +116,8 @@ public interface MedicationRepository extends JpaRepository<Medication, Long> {
 	 * @return List of medication entities
 	 */
 	@Query(value = GET_MEDICATION_BY_MEDICATION_NAME)
-	public List<Medication> searchMedications(@Param("searchTerm") String searchTerm,
-		@Param("countryId") Long countryId);
+	public List<Medication> searchMedications(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
+		@Param(Constants.COUNTRY_ID) Long countryId);
 
 	/**
 	 * Searches a medication based on a given condition and return limited number of
@@ -127,8 +129,8 @@ public interface MedicationRepository extends JpaRepository<Medication, Long> {
 	 * @return Limited number of Medication Entities.
 	 */
 	@Query(value = GET_ALL_MEDICATIONS, nativeQuery = true)
-	public Page<Medication> searchMedicationsWithLimit(@Param("searchTerm") String searchTerm,
-		@Param("countryId") Long countryId, @Param("tenantId") Long tenantId, Pageable pageable);
+	public Page<Medication> searchMedicationsWithLimit(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
+		@Param(Constants.COUNTRY_ID) Long countryId, @Param(Constants.TENANT_PARAMETER_NAME) Long tenantId, Pageable pageable);
 
 	/**
 	 * This method retrives a single Medicaiton details using medicationId.
@@ -137,7 +139,7 @@ public interface MedicationRepository extends JpaRepository<Medication, Long> {
 	 * @param isDeleted - true or false
 	 * @return Medication entity.
 	 */
-	public Medication getMedicationByIdAndIsDeleted(Long id, boolean isDeleted);
+	public Medication getMedicationByIdAndIsDeletedAndTenantId(Long id, boolean isDeleted, Long tenantId);
 
 	/**
 	 * To get other medication details.
@@ -150,7 +152,7 @@ public interface MedicationRepository extends JpaRepository<Medication, Long> {
 	 * @return Medication entity
 	 */
 	@Query(value = GET_OTHER_MEDICATION, nativeQuery = true)
-	public Medication getOtherMedication(@Param("countryId") long countryId,
+	public Medication getOtherMedication(@Param(Constants.COUNTRY_ID) long countryId,
 		@Param("medicationName") String medicationName, @Param("brandName") String brandName,
 		@Param("classificationName") String classificationName, @Param("dosageFormName") String dosageFormName);
 

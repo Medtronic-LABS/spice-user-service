@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import javax.validation.Valid;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,12 +16,17 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
+import com.mdtlabs.coreplatform.common.model.dto.spice.AccountOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SiteOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.userservice.message.SuccessCode;
@@ -198,7 +205,6 @@ public class OrganizationController {
 	 */
 	@PutMapping("/update-admin-user")
 	public ResponseEntity<User> updateAdminUsers(@RequestBody User user) {
-		System.out.println("user in organization controller " + user);
 		return ResponseEntity.ok().body(organizationService.updateAdminUsers(user));
 	}
 	
@@ -212,5 +218,69 @@ public class OrganizationController {
 	public ResponseEntity<Boolean> deleteAdminUser(@RequestBody CommonRequestDTO requestDto) {
 		return ResponseEntity.ok().body(organizationService.deleteAdminUsers(requestDto));
 	}
+	
+	/**
+	 * To activate or deactivate an organization by id.
+	 * 
+	 * @param tenantId - tenantId
+	 * @param isActive - active status
+	 * @return Map(String,List) - Collection of child organization Ids
+	 */
+	@PostMapping("/activate-deactivate")
+	public Boolean activateOrDeactivateOrganization(@RequestBody List<Long> tenantIds,
+			@RequestParam Boolean isActive) {
+		return organizationService.activateOrDeactivateOrganization(tenantIds, isActive);		
+	}
+	
+	/**
+	 * Creates an country organization.
+	 * 
+	 * @param countryOrganizationDTO - country details
+	 * @return CountryOrganizationDTO - response of adding country organization
+	 */
+    @PostMapping("/create-country")
+    public SuccessResponse<CountryOrganizationDTO> createCountry(
+        @Valid @RequestBody CountryOrganizationDTO countryOrganizationDTO) {
+        organizationService.createCountry(countryOrganizationDTO);
+        return new SuccessResponse<>(SuccessCode.ORGANIZATION_SAVE, HttpStatus.CREATED);
+    }
+
+    /**
+     * Creates an account organization.
+     * 
+     * @param AccountOrganizationDTO - account details
+     * @return AccountOrganizationDTO - response of adding account organization
+     */
+    @PostMapping("/create-account")
+    public SuccessResponse<AccountOrganizationDTO> createAccount(
+        @Valid @RequestBody AccountOrganizationDTO accountOrganizationDTO) {
+        organizationService.createAccount(accountOrganizationDTO);
+        return new SuccessResponse<>(SuccessCode.ORGANIZATION_SAVE, HttpStatus.CREATED);
+    }
+
+    /**
+     * Creates an operating unit organization.
+     * 
+     * @param OperatingUnitOrganizationDTO - operating unit details
+     * @return OperatingUnitOrganizationDTO - response of adding country organization
+     */
+    @PostMapping("/create-operating-unit")
+    public SuccessResponse<OperatingUnitOrganizationDTO> createOperatingUnit(
+        @Valid @RequestBody OperatingUnitOrganizationDTO operatingUnitOrganizationDTO) {
+        organizationService.createOU(operatingUnitOrganizationDTO);
+        return new SuccessResponse<>(SuccessCode.ORGANIZATION_SAVE, HttpStatus.CREATED);
+    }
+
+    /**
+     * Creates an Site organization.
+     * 
+     * @param SiteOrganizationDTO - site details
+     * @return SiteOrganizationDTO - response of adding site organization
+     */
+    @PostMapping("/create-site")
+    public SuccessResponse<SiteOrganizationDTO> createSite(@Valid @RequestBody SiteOrganizationDTO siteDto) {
+        organizationService.createSite(siteDto);
+        return new SuccessResponse<>(SuccessCode.ORGANIZATION_SAVE, HttpStatus.CREATED);
+    }
 
 }

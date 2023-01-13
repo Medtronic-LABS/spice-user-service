@@ -1,7 +1,6 @@
 package com.mdtlabs.coreplatform.spiceadminservice.data.repository;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -10,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
 
 /**
@@ -22,13 +22,13 @@ import com.mdtlabs.coreplatform.common.model.entity.Country;
 public interface CountryRepository extends JpaRepository<Country, Long> {
 
 	public static final String GET_ALL_COUNTRIES = "select country from Country as country "
-		+ "where country.isDeleted=false";
+		+ "where country.isDeleted=false AND country.isActive = true";
 	public static final String GET_COUNTRIES_BY_NAME = "select country from Country as "
 		+ "country where lower(country.name) LIKE CONCAT('%',lower(:searchTerm),'%')"
-		+ " AND country.isDeleted=false order by country.updatedBy";
+		+ " AND country.isDeleted=false AND country.isActive = true order by country.updatedBy";
 	public static final String GET_COUNTRIES_COUNT_BY_NAME = "select count(id) from Country "
-		+ "as country where lower(country.name)"
-		+ " LIKE CONCAT('%',lower(:searchTerm),'%') AND country.isDeleted=false";
+        + "as country where lower(country.name) LIKE CONCAT('%',lower(:searchTerm),'%') "
+        + "AND country.isDeleted=false AND country.isActive = true";
 
 	/**
 	* Finds a country based on countryCode and name.
@@ -46,7 +46,7 @@ public interface CountryRepository extends JpaRepository<Country, Long> {
 	* @param name - country name
 	* @return List(Country) - list of countries
 	*/
-	List<Country> findByCountryCodeOrName(String countryCode, String name);
+	List<Country> findByCountryCodeOrNameIgnoreCase(String countryCode, String name);
 
 	/**
 	* Finds the country based on countrycode and name.
@@ -103,7 +103,7 @@ public interface CountryRepository extends JpaRepository<Country, Long> {
 	* @author Karthick M
 	*/
 	@Query(value = GET_COUNTRIES_BY_NAME)
-	Page<Country> searchCountries(@Param("searchTerm") String searchTerm, Pageable pageable);
+	Page<Country> searchCountries(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm, Pageable pageable);
 
 	/**
 	 * Retrives the all countries count based on the search term.
@@ -112,7 +112,7 @@ public interface CountryRepository extends JpaRepository<Country, Long> {
 	 * @author Nandhakumar karthikeyan
 	 */
 	@Query(value = GET_COUNTRIES_COUNT_BY_NAME)
-	int getCountryCountByName(@Param("searchTerm") String searchTerm);
+	int getCountryCountByName(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm);
 
 	/** Finds the country based on countryId and isActive.
 	*
@@ -155,5 +155,24 @@ public interface CountryRepository extends JpaRepository<Country, Long> {
 	 * @return List of Country Entities
 	 */
 	List<Country> findByIsActive(Boolean isActive);
+
+	/**
+	 * Gets country by tenantId and isDeleted.
+	 * 
+	 * @param tenantId - tenantID
+	 * @return Country - Country entity
+	 * @author Niraimathi S
+	 */
+	Country findByTenantIdAndIsDeletedFalse(Long tenantId);
+
+	/**
+	 * To get country by tenant id and isActive status
+	 * 
+	 * @param tenantId - tenantId
+	 * @param isActive - isactive
+	 * @return Country - country entity
+	 * @author Niraimathi S
+	 */
+	Country findByTenantIdAndIsDeletedFalseAndIsActive(Long tenantId, boolean isActive);
 
 }

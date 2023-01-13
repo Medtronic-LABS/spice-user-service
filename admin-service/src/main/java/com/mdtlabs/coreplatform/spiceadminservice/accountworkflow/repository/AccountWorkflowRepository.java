@@ -87,4 +87,14 @@ public interface AccountWorkflowRepository extends JpaRepository<AccountWorkflow
 	 * @return AccountWorkflow Entity
 	 */
 	public AccountWorkflow findByIdAndIsDeleted(long id, boolean isDeleted);
+
+    /**
+     * 
+     * Gets list of account workflows based on workflow Ids.
+     * 
+     * @param workflowIds - List of workflow Ids.
+     * @return List(AccountWorkflow) - List of AccountWorkflow entity
+     * @author Niraimathi S
+     */
+	public List<AccountWorkflow> findByIdInAndIsDeletedFalse(List<Long> workflowIds);
 }
