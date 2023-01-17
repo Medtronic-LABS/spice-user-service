@@ -2,13 +2,14 @@ package com.mdtlabs.coreplatform.spiceservice.medicalreview.service.impl;
 
 import java.util.ArrayList;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.modelmapper.Conditions;
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -28,6 +29,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.MedicalReviewResponseDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientMedicalReviewDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RedRiskDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ReviewerDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Patient;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComorbidity;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComplication;
@@ -122,6 +124,8 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
     @Autowired
     private UserApiInterface userApiInterface;
 
+    ModelMapper modelMapper = new ModelMapper();
+
     /**
      * {@inheritDoc}
      */
@@ -173,7 +177,6 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
             patientMedicalReview.setPhysicalExams(physicalExaminationRepository
                     .getPhysicalExaminationByIds(medicalReviewDto.getContinuousMedicalReview().getPhysicalExams()));
         }
-        System.out.println(patientMedicalReview);
         patientMedicalReview = medicalReviewRepository.save(patientMedicalReview);
         PatientVisit patientVisit = patientVisitService.getPatientVisit(medicalReviewDto.getPatientVisitId(),
                 medicalReviewDto.getTenantId());
@@ -209,7 +212,6 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
     public void createPatientInitialEncounter(MedicalReviewDTO medicalReview, PatientTracker patientTracker) {
 
         if (Constants.ENROLLED.equals(patientTracker.getPatientStatus())) {
-            System.out.println("==========createPatientInitialEncounter");
             int comorbiditiesCount = 0;
             String diabetesDiagControlledType = "";
             String diabetesPatientType = "";
@@ -221,7 +223,6 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
                             .filter(comorbidity -> Objects.isNull(comorbidity.getOtherComorbidity())
                                     || comorbidity.getOtherComorbidity().isBlank())
                             .collect(Collectors.toList()).size();
-                    System.out.println("comorbiditiesCPunt" + comorbiditiesCount);
                 }
 
                 if (!Objects.isNull(medicalReview.getInitialMedicalReview().getDiagnosis())) {
@@ -249,8 +250,6 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
 
             riskLevel = RedRiskService.getPatientRiskLevel(patientTracker, patientDiagnosis,
                     new RedRiskDTO(comorbiditiesCount, diabetesDiagControlledType, diabetesPatientType));
-
-            System.out.println("diabetesDiagControlledType       " + diabetesDiagControlledType);
 
             if (!riskLevel.isBlank()) {
                 patientTracker.setRiskLevel(riskLevel);
@@ -441,16 +440,10 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
             medicalReviewListDto.setPatientVisitId(
                     0 != patientVisitList.size() ? patientVisitList.get(patientVisitList.size() - 1).getId() : null);
 
-            System.out.println("visitsss      " + visits.size());
-
             for (PatientVisit visit : patientVisitList) {
-                visits.add(Map.of("id", visit.getId(), "visitDate", visit.getVisitDate()));
+                visits.add(Map.of(FieldConstants.ID, visit.getId(), Constants.VISIT_DATE, visit.getVisitDate()));
             }
-            System.out.println("visitsss   in loop   " + visits.size());
 
-            // visitDates = patientVisitList.stream().map(
-            // visit -> visit.getVisitDate()).collect(Collectors.toList());
-            // System.out.println("visit dated ====" + visitDates);
         }
         List<PatientMedicalReview> patientMedicalReviews = medicalReviewRepository.getPatientMedicalReview(
                 medicalReviewListDto.getPatientTrackId(), medicalReviewListDto.getPatientVisitId());
@@ -484,8 +477,8 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
             if (patientVisitList.isEmpty()) {
                 return new MedicalReviewResponseDTO();
             } else {
-                patientVisitList.stream()
-                        .map(visit -> visits.add(Map.of("id", visit.getId(), "visitDate", visit.getId())));
+                patientVisitList.stream().forEach(visit -> visits
+                        .add(Map.of(FieldConstants.ID, visit.getId(), FieldConstants.VISIT_DATE, visit.getId())));
                 latestPatientVisit = patientVisitList.get(patientVisitList.size() - 1);
                 medicalReviewListDto.setPatientVisitId(latestPatientVisit.getId());
             }
@@ -553,17 +546,15 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
             }
             medicalReviewResponse.setReviewedAt(patientVisit.getCreatedAt());
 
-            Map<String, String> reviewerMap = new HashMap<String, String>();
-
             ResponseEntity<UserDTO> responseUser = userApiInterface.getPrescriberDetails(CommonUtil.getAuthToken(),
                     UserSelectedTenantContextHolder.get(), patientVisit.getCreatedBy());
             UserDTO userDTO = responseUser.getBody();
+            ReviewerDetailsDTO reviewerDetails = new ReviewerDetailsDTO();
             if (!Objects.isNull(userDTO)) {
-                reviewerMap.put(FieldConstants.FIRST_NAME, userDTO.getFirstName());
-                reviewerMap.put(FieldConstants.LAST_NAME, userDTO.getLastName());
-                reviewerMap.put(FieldConstants.USERNAME, userDTO.getUsername());
+                modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
+                modelMapper.map(userDTO, ReviewerDetailsDTO.class);
             }
-            medicalReviewResponse.setReviewerDetails(reviewerMap);
+            medicalReviewResponse.setReviewerDetails(reviewerDetails);
         }
         if (!medicalReviewListDto.isDetailedSummaryRequired() && patientVisit.isPrescription()) {
             medicalReviewResponse.setPrescriptions(getPrescriptionHistory(patientVisit));

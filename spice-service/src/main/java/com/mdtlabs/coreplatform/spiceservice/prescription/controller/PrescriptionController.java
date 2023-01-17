@@ -83,12 +83,12 @@ public class PrescriptionController {
     @PostMapping("/prescription/list")
     public SuccessResponse<List<PrescriptionDTO>> listPrescription(@RequestBody RequestDTO prescriptionListRequestDto) {
         List<PrescriptionDTO> prescriptionList = prescriptionService.getPrescriptions(prescriptionListRequestDto);
-        if (!prescriptionList.isEmpty()) {
-            return new SuccessResponse<List<PrescriptionDTO>>(SuccessCode.PRESCRIPTION_GET, prescriptionList,
-                    prescriptionList.size(), HttpStatus.OK);
-        }
-
-        return new SuccessResponse<List<PrescriptionDTO>>(SuccessCode.PRESCRIPTION_GET, noDataList, 0, HttpStatus.OK);
+//        if (!prescriptionList.isEmpty()) {
+        return new SuccessResponse(SuccessCode.PRESCRIPTION_GET, prescriptionList, prescriptionList.size(),
+                HttpStatus.OK);
+//        }
+//
+//        return new SuccessResponse(SuccessCode.PRESCRIPTION_GET, noDataList, 0, HttpStatus.OK);
     }
 
     /**
@@ -98,12 +98,12 @@ public class PrescriptionController {
      * @return list of prescription history
      */
     @PostMapping(path = "/prescription-history/list")
-    public SuccessResponse<List<PrescriptionHistoryResponse>> listPrescriptionHistoryData(
+    public SuccessResponse<PrescriptionHistoryResponse> listPrescriptionHistoryData(
             @RequestBody RequestDTO prescriptionListRequestDto) {
         PrescriptionHistoryResponse prescriptionList = prescriptionService
                 .listPrescriptionHistoryData(prescriptionListRequestDto);
-        return new SuccessResponse<List<PrescriptionHistoryResponse>>(SuccessCode.PRESCRIPTION_HISTORY_GET,
-                prescriptionList, HttpStatus.OK);
+        return new SuccessResponse<PrescriptionHistoryResponse>(SuccessCode.PRESCRIPTION_HISTORY_GET, prescriptionList,
+                HttpStatus.OK);
     }
 
     /**
@@ -129,12 +129,11 @@ public class PrescriptionController {
             @RequestBody SearchRequestDTO searchRequestDto) {
         List<FillPrescriptionResponseDTO> prescriptionList = prescriptionService.getFillPrescriptions(searchRequestDto);
         if (!prescriptionList.isEmpty()) {
-            return new SuccessResponse<List<FillPrescriptionResponseDTO>>(SuccessCode.FILL_PRESCRIPTION_GET,
-                    prescriptionList, prescriptionList.size(), HttpStatus.OK);
+            return new SuccessResponse(SuccessCode.FILL_PRESCRIPTION_GET, prescriptionList, prescriptionList.size(),
+                    HttpStatus.OK);
         }
 
-        return new SuccessResponse<List<FillPrescriptionResponseDTO>>(SuccessCode.FILL_PRESCRIPTION_GET, noDataList, 0,
-                HttpStatus.OK);
+        return new SuccessResponse(SuccessCode.FILL_PRESCRIPTION_GET, noDataList, 0, HttpStatus.OK);
     }
 
     /**
@@ -162,12 +161,11 @@ public class PrescriptionController {
             @RequestBody SearchRequestDTO searchRequestDto) {
         List<PrescriptionHistory> prescriptionList = prescriptionService.getRefillPrescriptionHistory(searchRequestDto);
         if (!prescriptionList.isEmpty()) {
-            return new SuccessResponse<List<PrescriptionHistory>>(SuccessCode.REFILL_PRESCRIPTION_GET, prescriptionList,
-                    prescriptionList.size(), HttpStatus.OK);
+            return new SuccessResponse(SuccessCode.REFILL_PRESCRIPTION_GET, prescriptionList, prescriptionList.size(),
+                    HttpStatus.OK);
         }
 
-        return new SuccessResponse<List<PrescriptionHistory>>(SuccessCode.REFILL_PRESCRIPTION_GET, noDataList, 0,
-                HttpStatus.OK);
+        return new SuccessResponse(SuccessCode.REFILL_PRESCRIPTION_GET, noDataList, 0, HttpStatus.OK);
     }
 
 }

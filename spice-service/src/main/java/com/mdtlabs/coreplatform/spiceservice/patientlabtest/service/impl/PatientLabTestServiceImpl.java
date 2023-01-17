@@ -416,7 +416,7 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     private void updatePatientLabtestValues(PatientLabTestResultRequestDTO requestData, PatientLabTest patientLabTest) {
         patientLabTest.setResultDate(requestData.getTestedOn());
         patientLabTest.setIsReviewed(requestData.getIsReviewed());
-        patientLabTest.setComments(requestData.getComment());
+        patientLabTest.setComment(requestData.getComment());
         patientLabTest.setTenantId(requestData.getTenantId());
         patientLabTestRepository.save(patientLabTest);
     }
@@ -439,7 +439,7 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
             if (!results.isEmpty()) {
                 response.setPatientLabTestResults(results);
                 response.setResultDate(patientLabTest.getResultDate());
-                response.setComment(patientLabTest.getComments());
+                response.setComment(patientLabTest.getComment());
             }
         }
         return response;

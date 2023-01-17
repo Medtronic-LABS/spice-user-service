@@ -40,6 +40,9 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
             + "AND ((:searchTerm is null or lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
             + "OR (:searchTerm is null or lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
             + "OR (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')))";
+
+    public static final String GET_USERS_BY_ROLE_ID = "Select user from User user join user.roles as role where role.id = :roleId AND user.isDeleted=false";
+
     public static final String SEARCH_USERS = "select user from User user "
             + "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false "
             + "AND ((:searchTerm is null or lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
@@ -52,6 +55,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
             + "AND ((:searchTerm is null or lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
             + "OR (:searchTerm is null or lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
             + "OR (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%'))) ";
+
     /**
      * This method is used to get user with respect to id.
      *
@@ -153,7 +157,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
     @Query(value = GET_USER_BY_SEARCHTERM_AND_TENANTID)
     public List<User> findUserBySerchTermAndTenantId(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
             @Param(Constants.TENANT_PARAMETER_NAME) Long tenantId);
-	
+
     /**
      * This method is used to find users by tenant IDs, username, firstName or
      * lastName.
@@ -163,7 +167,10 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
      */
     @Query(value = SEARCH_USERS)
     public List<User> searchUsersByTenantIds(@Param(Constants.TENANT_IDS) List<Long> tenantIds,
-        @Param(Constants.SEARCH_TERM_FIELD) String searchTerm, Pageable pageable);
+            @Param(Constants.SEARCH_TERM_FIELD) String searchTerm, Pageable pageable);
+
+    @Query(value = GET_USERS_BY_ROLE_ID)
+    public List<User> findUsersByRoleId(@Param("roleId") long roleId);
 
     /**
      * To find count of users by tenantIds
@@ -185,5 +192,5 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
      */
     @Query(value = SEARCH_USER_COUNT)
     public Integer getSearchedUserCount(@Param(Constants.TENANT_IDS) List<Long> tenantIds,
-        @Param(Constants.SEARCH_TERM_FIELD) String searchTerm);
+            @Param(Constants.SEARCH_TERM_FIELD) String searchTerm);
 }

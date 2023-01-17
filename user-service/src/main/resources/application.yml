@@ -13,14 +13,14 @@ spring:
       allow-circular-references: true
    datasource:
       driver-class-name: org.postgresql.Driver
-      url: jdbc:postgresql://mypostgres:5432/spice?serverTimezone=UTC
-      username : postgres
-      password : root
+      url: ${DATABASE_URL}
+      username : ${DATABASE_USERNAME}
+      password : ${DATABASE_PASSWORD}
    flyway:
       locations: classpath:db/migration
-      url: jdbc:postgresql://mypostgres:5432/spice?serverTimezone=UTC
-      user : postgres
-      password : root
+      url: ${DATABASE_URL}
+      user : ${DATABASE_USERNAME}
+      password : ${DATABASE_PASSWORD}
       baseline-on-migrate: true
       out-of-order: true
    jpa:
@@ -30,9 +30,9 @@ spring:
             dialect: org.hibernate.dialect.PostgreSQLDialect
             format_sql: true
    redis:
-      host: 192.168.20.188 #change to your system ip
-      port: 6379
-      password: password
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+      password: ${REDIS_PASSWORD}
             
 springdoc:
   packagesToScan: com.mdtlabs.coreplatform.userservice

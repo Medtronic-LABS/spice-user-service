@@ -33,7 +33,7 @@ public interface SiteRepository extends JpaRepository<Site, Long> {
 
 	public static String GET_SITE_LIST = "select site from Site as site where (:searchTerm is null "
 		+ "or lower(site.name) LIKE CONCAT('%',lower(:searchTerm),'%')) and (:countryId is null or "
-		+ "site.countryId=:countryId) and (:opreatingUnitId is null or site.operatingUnit.id=:operatingUnitId) " 
+		+ "site.countryId=:countryId) and (:operatingUnitId is null or site.operatingUnit.id=:operatingUnitId) " 
 		+ "and (:accountId is null or site.accountId=:accountId) AND site.isDeleted=false AND site.isActive=true";
 
 	public static String GET_SITE_LIST_COUNT = "select count(site.id) from Site as site where (:searchTerm is null "

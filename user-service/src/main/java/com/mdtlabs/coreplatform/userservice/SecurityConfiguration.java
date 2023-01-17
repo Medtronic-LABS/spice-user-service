@@ -43,10 +43,14 @@ public class SecurityConfiguration {
 	@Bean
 	public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 		http.authorizeRequests()
-				.antMatchers(HttpMethod.GET, "/swagger-ui.html").permitAll()
-				.antMatchers(HttpMethod.GET, "/swagger-resources/**").permitAll()
-				.antMatchers(HttpMethod.GET, "/v3/api-docs/**").permitAll()
-				.antMatchers(HttpMethod.GET, "/webjars/swagger-ui/**").permitAll().anyRequest()
+		.antMatchers(HttpMethod.GET, "/swagger-ui/**").permitAll()
+        .antMatchers(HttpMethod.GET, "/swagger-ui.html").permitAll()
+        .antMatchers(HttpMethod.GET, "/swagger-resources/**").permitAll()
+        .antMatchers(HttpMethod.GET, "/v3/api-docs/**").permitAll()
+        .antMatchers(HttpMethod.GET, "/v2/api-docs").permitAll()
+        .antMatchers(HttpMethod.GET, "/webjars/springfox-swagger-ui/**").permitAll()
+        .antMatchers(HttpMethod.GET, "/javainuse-openapi/**").permitAll()
+        .antMatchers(HttpMethod.GET, "/webjars/swagger-ui/**").permitAll().anyRequest()
 				.authenticated().and()
 				.addFilterBefore(authenticationFilter, UsernamePasswordAuthenticationFilter.class)
 				.exceptionHandling()

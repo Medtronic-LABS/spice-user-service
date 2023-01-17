@@ -13,7 +13,8 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTest;
 import java.util.List;
 
 /**
- * This repository class is responsible for communication between database and server side.
+ * This repository class is responsible for communication between database and
+ * server side.
  *
  * @author Niraimathi S
  */
@@ -21,61 +22,56 @@ import java.util.List;
 public interface PatientLabTestRepository extends JpaRepository<PatientLabTest, Long> {
 
     public static final String GET_PATIENT_LABTEST_LIST = "SELECT p from PatientLabTest as p where "
-        + "p.patientTrackId = :patientTrackId AND (:patientVisitId is null or p.patientVisitId = :patientVisitId) "
-        + "AND p.isDeleted=:isDeleted";
+            + "p.patientTrackId = :patientTrackId AND (:patientVisitId is null or p.patientVisitId = :patientVisitId) "
+            + "AND p.isDeleted=:isDeleted";
 
     public static final String GET_PATIENT_LABTEST_LIST_WITH_CONDITION = "SELECT p from PatientLabTest"
-    	+ " as p where p.patientTrackId = :patientTrackId AND (:patientVisitId is null"
-    	+ " or p.patientVisitId = :patientVisitId) "
-        + "AND p.isDeleted=:isDeleted AND p.resultUpdateBy is null";
-            
+            + " as p where p.patientTrackId = :patientTrackId AND (:patientVisitId is null"
+            + " or p.patientVisitId = :patientVisitId) " + "AND p.isDeleted=:isDeleted AND p.resultUpdateBy is null";
 
-        
-    public static final String GET_PATIENT_LAB_TEST_COUNT = "Select count(*) from PatientLabTest "
-    	+ "as labtest where labtest.isReviewed=false "
-    	+ "and labtest.isDeleted=false and labtest.resultUpdateBy is not null "
-    	+ "and labtest.patientTrackId=:patientTrackId"; 
+    public static final String GET_PATIENT_LAB_TEST_COUNT = "Select count(id) from PatientLabTest "
+            + "as labtest where labtest.isReviewed=false "
+            + "and labtest.isDeleted=false and labtest.resultUpdateBy is not null "
+            + "and labtest.patientTrackId=:patientTrackId";
 
     public static final String UPDATE_IS_REVIEWED = "UPDATE PatientLabTest as p set"
-    	+ " p.isReviewed = true, p.comments = COALESCE(:comments,p.comments) "
-    	+ "where p.id = :id AND (p.tenantId is null or p.tenantId= :tenantId)";
-
+            + " p.isReviewed = true, p.comment = COALESCE(:comments,p.comment) "
+            + "where p.id = :id AND (p.tenantId is null or p.tenantId= :tenantId)";
 
     public static final String REMOVE_PATIENT_LABTEST = "UPDATE PatientLabTest as p "
-    	+ "set p.isDeleted = true where p.id = :id";
+            + "set p.isDeleted = true where p.id = :id";
 
     public static final String GET_PATIENT_LABTEST_WITHOUT_RESULTS = "SELECT labtests from "
-    	+ "PatientLabTest as labtests where labtests.resultDate is null "
-    	+ "AND labtests.patientTrackId =:patientTrackId AND labtests.tenantId"
-        + "=:tenantId AND labtests.isDeleted = false";
+            + "PatientLabTest as labtests where labtests.resultDate is null "
+            + "AND labtests.patientTrackId =:patientTrackId AND labtests.tenantId"
+            + "=:tenantId AND labtests.isDeleted = false";
 
     /**
      * Gets patient labTest list based on patient track id and patient visit id.
      *
      * @param patientTrackId Patient Track Id
      * @param patientVisitId Patient visit id
-     * @param isDeleted - true or false
+     * @param isDeleted      - true or false
      * @return List of PatientLabTest Entities
      * @author Niraimathi S
      */
     @Query(value = GET_PATIENT_LABTEST_LIST)
     List<PatientLabTest> getPatientLabTestList(@Param("patientTrackId") Long patientTrackId,
-        @Param("patientVisitId") Long patientVisitId, @Param("isDeleted") Boolean isDeleted);
-
+            @Param("patientVisitId") Long patientVisitId, @Param("isDeleted") Boolean isDeleted);
 
     /**
-     * Gets the patient labtest list based on patientTrackId, patientVisitId and referredBy.
+     * Gets the patient labtest list based on patientTrackId, patientVisitId and
+     * referredBy.
      *
      * @param patientTrackId Patient Track Id
      * @param patientVisitId Patient visit id
-     * @param isDeleted - true or false
+     * @param isDeleted      - true or false
      * @return List of PatientLabTest Entities
      * @author Niraimathi S
      */
     @Query(value = GET_PATIENT_LABTEST_LIST_WITH_CONDITION)
     List<PatientLabTest> getPatientLabTestListWithCondition(@Param("patientTrackId") Long patientTrackId,
-       @Param("patientVisitId") Long patientVisitId, @Param("isDeleted") Boolean isDeleted);
-
+            @Param("patientVisitId") Long patientVisitId, @Param("isDeleted") Boolean isDeleted);
 
     /**
      * Gets a patientLabTest based on id and isdeleted values.
@@ -109,8 +105,7 @@ public interface PatientLabTestRepository extends JpaRepository<PatientLabTest, 
     @Transactional
     @Modifying
     @Query(UPDATE_IS_REVIEWED)
-    int updateIsReviewed(@Param("id") Long id, @Param("tenantId") Long tenantId, 
-    	@Param("comments") String comments);
+    int updateIsReviewed(@Param("id") Long id, @Param("tenantId") Long tenantId, @Param("comments") String comments);
 
     /**
      * Removes a patientLabTest from database.
@@ -134,7 +129,7 @@ public interface PatientLabTestRepository extends JpaRepository<PatientLabTest, 
      */
     @Query(GET_PATIENT_LABTEST_WITHOUT_RESULTS)
     List<PatientLabTest> getPatientLabTestsWithoutResults(@Param("patientTrackId") long patientTrackId,
-         @Param("tenantId") Long tenantId);
+            @Param("tenantId") Long tenantId);
 
     /**
      * This method is used to get lab test review count.
@@ -144,6 +139,5 @@ public interface PatientLabTestRepository extends JpaRepository<PatientLabTest, 
      */
     @Query(value = GET_PATIENT_LAB_TEST_COUNT)
     public int getLabTestNoReviewedCount(@Param("patientTrackId") Long patientTrackId);
-
 
 }

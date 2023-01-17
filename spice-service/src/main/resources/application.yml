@@ -12,9 +12,9 @@ spring:
       allow-bean-definition-overriding: true
    datasource:
       driver-class-name: org.postgresql.Driver
-      url: jdbc:postgresql://mypostgres:5432/spice
-      username : postgres
-      password : postgres
+      url: ${DATABASE_URL}
+      username : ${DATABASE_USERNAME}
+      password : ${DATABASE_PASSWORD}
    servlet:
       multipart:
          max-file-size: 15MB
@@ -31,25 +31,14 @@ spring:
       serialization:
          FAIL_ON_EMPTY_BEANS: false
    redis:
-      host: 192.168.20.188 #change to your system ip
-      port: 6379
-      password: password
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+      password: ${REDIS_PASSWORD}
 
 eureka:
    client:
       serviceUrl:
          defaultZone: http://servicediscovery:8761/eureka/
-         
-logging:
-   file: ${LOG_PATH:/usr/local/telecounselor/log/TelecounselorSpiceService.log}
-   pattern:
-      console: '%clr(%d{yyyy-MM-dd HH:mm:ss}){faint} %clr(${LOG_LEVEL_PATTERN:-%5p}) %clr(%-40.40logger{39}){cyan} %clr(:){faint}
-         %m%n${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}'
-      file: '%clr(%d{yyyy-MM-dd HH:mm:ss}){faint} %clr(${LOG_LEVEL_PATTERN:-%5p}) %clr(%-40.40logger{39}){cyan} %clr(:){faint}
-         %m%n${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}'
-   level:
-      org.springframework: WARN
-      org.hibernate: WARN
       
 springdoc:
   packagesToScan: com.mdtlabs.coreplatform.spiceservice

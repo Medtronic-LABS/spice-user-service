@@ -100,7 +100,7 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
 
         HashMap<String, String> filterMap = new HashMap<>();
 
-        if (!Objects.isNull(patientRequestDTO.getPatientFilterDTO())) {
+        if (!Objects.isNull(patientRequestDTO.getPatientFilter())) {
             filterMap = getFiltersForPatients(patientRequestDTO);
         }
 
@@ -110,9 +110,9 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
             totalCount = patientTrackerRepository.getPatientsListCount(filterMap.get("medicalReviewStartDate"),
                     filterMap.get("medicalReviewEndDate"), filterMap.get("assessmentStartDate"),
                     filterMap.get("assessmentEndDate"),
-                    (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilterDTO().getIsRedRiskPatient() : null),
-                    (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilterDTO().getCvdRiskLevel() : null),
-                    (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilterDTO().getScreeningReferral() : null),
+                    (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getIsRedRiskPatient() : null),
+                    (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getCvdRiskLevel() : null),
+                    (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getScreeningReferral() : null),
                     patientRequestDTO.getIsLabtestReferred(), patientRequestDTO.getIsMedicationPrescribed(),
                     filterMap.get("patientStatusNotScreened"), filterMap.get("patientStatusEnrolled"),
                     filterMap.get("patientStatusNotEnrolled"));
@@ -121,9 +121,9 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
         Page<PatientTracker> patientTrackerList = patientTrackerRepository.getPatientsListWithPagination(
                 filterMap.get("medicalReviewStartDate"), filterMap.get("medicalReviewEndDate"),
                 filterMap.get("assessmentStartDate"), filterMap.get("assessmentEndDate"),
-                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilterDTO().getIsRedRiskPatient() : null),
-                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilterDTO().getCvdRiskLevel() : null),
-                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilterDTO().getScreeningReferral() : null),
+                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getIsRedRiskPatient() : null),
+                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getCvdRiskLevel() : null),
+                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getScreeningReferral() : null),
                 patientRequestDTO.getIsLabtestReferred(), patientRequestDTO.getIsMedicationPrescribed(),
                 filterMap.get("patientStatusNotScreened"), filterMap.get("patientStatusEnrolled"),
                 filterMap.get("patientStatusNotEnrolled"), pageable);
@@ -178,7 +178,7 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
 
         HashMap<String, String> filterMap = new HashMap<>();
 
-        if (!Objects.isNull(patientRequestDTO.getPatientFilterDTO())) {
+        if (!Objects.isNull(patientRequestDTO.getPatientFilter())) {
             filterMap = getFiltersForPatients(patientRequestDTO);
         }
 
@@ -189,9 +189,9 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
                     patientRequestDTO.getOperatingUnitId(), filterMap.get("medicalReviewStartDate"),
                     filterMap.get("medicalReviewEndDate"), filterMap.get("assessmentStartDate"),
                     filterMap.get("assessmentEndDate"),
-                    (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilterDTO().getIsRedRiskPatient() : null),
-                    (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilterDTO().getCvdRiskLevel() : null),
-                    (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilterDTO().getScreeningReferral() : null),
+                    (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getIsRedRiskPatient() : null),
+                    (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getCvdRiskLevel() : null),
+                    (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getScreeningReferral() : null),
                     patientRequestDTO.getIsLabtestReferred(), patientRequestDTO.getIsMedicationPrescribed(),
                     filterMap.get("patientStatusNotScreened"), filterMap.get("patientStatusEnrolled"),
                     filterMap.get("patientStatusNotEnrolled"), nationalId, programId);
@@ -202,9 +202,9 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
                 patientRequestDTO.getOperatingUnitId(), filterMap.get("medicalReviewStartDate"),
                 filterMap.get("medicalReviewEndDate"), filterMap.get("assessmentStartDate"),
                 filterMap.get("assessmentEndDate"),
-                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilterDTO().getIsRedRiskPatient() : null),
-                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilterDTO().getCvdRiskLevel() : null),
-                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilterDTO().getScreeningReferral() : null),
+                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getIsRedRiskPatient() : null),
+                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getCvdRiskLevel() : null),
+                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getScreeningReferral() : null),
                 patientRequestDTO.getIsLabtestReferred(), patientRequestDTO.getIsMedicationPrescribed(),
                 filterMap.get("patientStatusNotScreened"), filterMap.get("patientStatusEnrolled"),
                 filterMap.get("patientStatusNotEnrolled"), nationalId, programId, pageable);
@@ -237,7 +237,7 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
      */
     public Pageable getSortingForPatients(PatientRequestDTO patientRequestDTO) {
 
-        PatientSortDTO patientSortDTO = patientRequestDTO.getPatientSortDTO();
+        PatientSortDTO patientSortDTO = patientRequestDTO.getPatientSort();
         Pageable pageable = null;
         List<Sort.Order> sorts = new ArrayList<>();
         if (!Objects.isNull(patientSortDTO)) {
@@ -284,9 +284,25 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
 
             if (!Objects.isNull(patientSortDTO.getIsAssessmentDueDate())) {
                 if (patientSortDTO.getIsAssessmentDueDate()) {
-                    sorts.add(new Sort.Order(Sort.Direction.ASC, FieldConstants.NEXT_BP_ASSESSMENT_DATE));
-                } else {
                     sorts.add(new Sort.Order(Sort.Direction.DESC, FieldConstants.NEXT_BP_ASSESSMENT_DATE));
+                } else {
+                    sorts.add(new Sort.Order(Sort.Direction.ASC, FieldConstants.NEXT_BP_ASSESSMENT_DATE));
+                }
+            }
+
+            if (!Objects.isNull(patientSortDTO.getIsUpdated())) {
+                if (patientSortDTO.getIsUpdated()) {
+                    sorts.add(new Sort.Order(Sort.Direction.DESC, FieldConstants.UPDATED_AT));
+                } else {
+                    sorts.add(new Sort.Order(Sort.Direction.ASC, FieldConstants.UPDATED_AT));
+                }
+            }
+
+            if (!Objects.isNull(patientSortDTO.getIsCvdRisk())) {
+                if (patientSortDTO.getIsCvdRisk()) {
+                    sorts.add(new Sort.Order(Sort.Direction.DESC, FieldConstants.CVD_RISK_SCORE));
+                } else {
+                    sorts.add(new Sort.Order(Sort.Direction.ASC, FieldConstants.CVD_RISK_SCORE));
                 }
             }
 
@@ -310,7 +326,7 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
 
         HashMap<String, String> map = new HashMap<>();
 
-        PatientFilterDTO patientFilterDTO = patientRequestDTO.getPatientFilterDTO();
+        PatientFilterDTO patientFilterDTO = patientRequestDTO.getPatientFilter();
 
         if (!Objects.isNull(patientFilterDTO)) {
 
@@ -421,7 +437,7 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
 
         HashMap<String, String> filterMap = new HashMap<>();
 
-        if (!Objects.isNull(patientRequestDTO.getPatientFilterDTO())) {
+        if (!Objects.isNull(patientRequestDTO.getPatientFilter())) {
             filterMap = getFiltersForPatients(patientRequestDTO);
         }
 
@@ -436,9 +452,9 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
                     patientRequestDTO.getLastName(), patientRequestDTO.getPhoneNumber(),
                     filterMap.get("medicalReviewStartDate"), filterMap.get("medicalReviewEndDate"),
                     filterMap.get("assessmentStartDate"), filterMap.get("assessmentEndDate"),
-                    (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilterDTO().getIsRedRiskPatient() : null),
-                    (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilterDTO().getCvdRiskLevel() : null),
-                    (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilterDTO().getScreeningReferral() : null),
+                    (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getIsRedRiskPatient() : null),
+                    (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getCvdRiskLevel() : null),
+                    (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getScreeningReferral() : null),
                     filterMap.get("patientStatusNotScreened"), filterMap.get("patientStatusEnrolled"),
                     filterMap.get("patientStatusNotEnrolled"), patientRequestDTO.getIsLabtestReferred(),
                     patientRequestDTO.getIsMedicationPrescribed(), countryId, patientRequestDTO.getOperatingUnitId(),
@@ -451,9 +467,9 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
                 patientRequestDTO.getFirstName(), patientRequestDTO.getLastName(), patientRequestDTO.getPhoneNumber(),
                 filterMap.get("medicalReviewStartDate"), filterMap.get("medicalReviewEndDate"),
                 filterMap.get("assessmentStartDate"), filterMap.get("assessmentEndDate"),
-                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilterDTO().getIsRedRiskPatient() : null),
-                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilterDTO().getCvdRiskLevel() : null),
-                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilterDTO().getScreeningReferral() : null),
+                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getIsRedRiskPatient() : null),
+                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getCvdRiskLevel() : null),
+                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getScreeningReferral() : null),
                 filterMap.get("patientStatusNotScreened"), filterMap.get("patientStatusEnrolled"),
                 filterMap.get("patientStatusNotEnrolled"), patientRequestDTO.getIsLabtestReferred(),
                 patientRequestDTO.getIsMedicationPrescribed(), countryId, patientRequestDTO.getOperatingUnitId(),

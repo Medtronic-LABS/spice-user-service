@@ -149,8 +149,8 @@ public class BpLogServiceImpl implements BpLogService {
                     .collect(Collectors.toList());
             bpLogsDTO.getLatestBpLog().setSymptomList(names);
         }
-        if (!Objects.isNull(requestData.getSort())) {
-            if (requestData.getSort().keySet().contains(FieldConstants.BP_TAKEN_ON)) {
+        if (!Objects.isNull(requestData.getSortField())) {
+            if (requestData.getSortField().equalsIgnoreCase(FieldConstants.BP_TAKEN_ON)) {
                 // Sort by patient bplog data to ascending order
                 List<BpLog> bplogList = bplogs.stream()
                         .sorted((bplogOne, bplogTwo) -> bplogOne.getBpTakenOn().compareTo(bplogTwo.getBpTakenOn()))
