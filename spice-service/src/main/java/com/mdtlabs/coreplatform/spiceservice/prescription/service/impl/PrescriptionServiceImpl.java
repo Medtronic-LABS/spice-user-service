@@ -268,8 +268,6 @@ public class PrescriptionServiceImpl implements PrescriptionService {
             prescriptionHistories.stream().forEach(presc -> presc.setId(null));
         }
 
-        System.out.println(
-                "prescriptionHistories:------------------------------------ " + prescriptionHistories.toString());
         return prescriptionHistoryRepository.saveAll(prescriptionHistories);
     }
 
@@ -297,7 +295,6 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                 prescriptionListRequestDto.getPatientTrackId(), prescriptionListRequestDto.getIsDeleted());
         List<PrescriptionDTO> prescriptionsList = new ArrayList<>();
         if (prescriptions.isEmpty()) {
-//            throw new DataNotFoundException(29012);
             return prescriptionsList;
         }
 
@@ -383,7 +380,6 @@ public class PrescriptionServiceImpl implements PrescriptionService {
 
         List<Prescription> prescriptions = prescriptionRepository
                 .getRefillPrescriptions(searchRequestDto.getPatientTrackId(), Constants.ZERO, Constants.BOOLEAN_FALSE);
-        System.out.println("prescriptions: " + prescriptions);
         modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull())
                 .setFullTypeMatchingRequired(Constants.BOOLEAN_TRUE);
         List<FillPrescriptionResponseDTO> fillPrescriptionResponseDtos = modelMapper.map(prescriptions,

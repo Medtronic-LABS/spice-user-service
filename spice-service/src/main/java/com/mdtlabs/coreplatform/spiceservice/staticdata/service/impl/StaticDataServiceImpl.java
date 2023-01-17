@@ -17,9 +17,9 @@ import org.springframework.stereotype.Service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
+import com.mdtlabs.coreplatform.common.contexts.UserTenantsContextHolder;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.exception.Validation;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
@@ -36,6 +36,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.FormMetaUi;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Frequency;
 import com.mdtlabs.coreplatform.common.model.entity.spice.ModelQuestions;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RegionCustomization;
+import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.spiceservice.ApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.NutritionLifestyleRepository;
 import com.mdtlabs.coreplatform.spiceservice.frequency.service.FrequencyService;
@@ -115,10 +116,10 @@ public class StaticDataServiceImpl implements StaticDataService {
     public StaticDataDTO getStaticData() {
         StaticDataDTO response = new StaticDataDTO();
         UserDTO userDto = UserContextHolder.getUserDto();
-        String token = Constants.BEARER + userDto.getAuthorization();
+        String token = CommonUtil.getAuthToken();
         Long tenantId = UserSelectedTenantContextHolder.get();
 
-        List<Long> tenants = List.of(1L, 2L, 3L, 4L);
+        List<Long> tenants = UserTenantsContextHolder.get();
         List<Site> sites = apiInterface.getSitesByTenantIds(token, tenantId, tenants);
         mapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
         List<SiteDTO> siteDtoList = mapper.map(sites, new TypeToken<List<SiteDTO>>() {
@@ -154,12 +155,12 @@ public class StaticDataServiceImpl implements StaticDataService {
 
         response.setClinicalWorkflow(clinicalWorkflowResponse);
         response.setAccountId(account.getId());
-        response.setOperatingUnitId(sites.get(0).getOperatingunit().getId());
+        response.setOperatingUnitId(sites.get(0).getOperatingUnit().getId());
         response.setSites(siteDtoList);
         response.setDefaultSite(sites.stream()
                 .filter(site -> site.getTenantId() == UserSelectedTenantContextHolder.get()).findAny().orElse(null));
         response.setOperatingSites(
-                apiInterface.getSitesByOperatingUnitId(token, tenantId, sites.get(0).getOperatingunit().getId()));
+                apiInterface.getSitesByOperatingUnitId(token, tenantId, sites.get(0).getOperatingUnit().getId()));
 
         Long countryId = userDto.getCountry().getId();
         setMetaData(response, countryId, token, tenantId);
@@ -234,8 +235,8 @@ public class StaticDataServiceImpl implements StaticDataService {
 
         List<String> regionConsentFormTypes = screenTypes;
 
-        Map<String, Object> requestData = Map.of("regionCustomizationTypes", regionCustomizationTypes,
-                "regionConsentFormTypes", category);
+        Map<String, Object> requestData = Map.of(Constants.REGION_CUSTOMIZATION_TYPES, regionCustomizationTypes,
+                Constants.REGION_CONSENT_FORM_TYPES, category);
         Map<String, String> enrollment = new HashMap<>();
         Map<String, String> screening = new HashMap<>();
         Map<String, String> assessment = new HashMap<>();
@@ -313,8 +314,9 @@ public class StaticDataServiceImpl implements StaticDataService {
         response.setPhysicalExamination(physicalExaminationService.findByIsDeletedFalseAndIsActiveTrue());
         response.setLifestyle(lifestyleService.findByIsDeletedFalseAndIsActiveTrue());
         List<Frequency> frequencies = frequencyService.findByIsDeletedFalseAndIsActiveTrue();
-        List<Map<String, String>> forms = Constants.FREQUENCIES.values().stream().map(frequency -> Map
-                .of(Constants.LABLE_NAME, frequency.get("LABEL"), "frequency_key", frequency.get("FREQUENCY_KEY")))
+        List<Map<String, String>> forms = Constants.FREQUENCIES.values().stream()
+                .map(frequency -> Map.of(Constants.LABLE_NAME, frequency.get(Constants.LABEL.toUpperCase()),
+                        Constants.FREQ_KEY, frequency.get(Constants.FREQ_KEY.toUpperCase())))
                 .collect(Collectors.toList());
         List<String> options = frequencies.stream().filter(frequency -> frequency.getType().equals(Constants.DEFAULT))
                 .map(Frequency::getName).collect(Collectors.toList());

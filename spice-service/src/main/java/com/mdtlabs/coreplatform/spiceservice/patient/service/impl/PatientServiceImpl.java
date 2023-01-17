@@ -64,7 +64,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.Prescription;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PrescriptionHistory;
 import com.mdtlabs.coreplatform.common.model.entity.spice.ScreeningLog;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
-import com.mdtlabs.coreplatform.common.util.ConvertionUtil;
+import com.mdtlabs.coreplatform.common.util.ConversionUtil;
 import com.mdtlabs.coreplatform.common.util.StringUtil;
 import com.mdtlabs.coreplatform.spiceservice.ApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.NotificationApiInterface;
@@ -203,7 +203,7 @@ public class PatientServiceImpl implements PatientService {
 
             if (Constants.MG_DL.equals(data.getGlucoseLog().getGlucoseUnit())) {
                 patientTracker
-                        .setGlucoseValue(ConvertionUtil.convertMgDlToMmol(data.getGlucoseLog().getGlucoseValue()));
+                        .setGlucoseValue(ConversionUtil.convertMgDlToMmol(data.getGlucoseLog().getGlucoseValue()));
             }
             riskLevel = RedRiskService.getPatientRiskLevel(patientTracker, patientDiagnosis, redRiskDto);
         }
@@ -536,7 +536,7 @@ public class PatientServiceImpl implements PatientService {
             date = patientTracker.getCreatedAt();
         }
 
-        patientTrackerDTO.setAge(ConvertionUtil.calculatePatientAge(patientTrackerDTO.getAge(), date));
+        patientTrackerDTO.setAge(ConversionUtil.calculatePatientAge(patientTrackerDTO.getAge(), date));
 
         return patientTrackerDTO;
     }
@@ -547,14 +547,14 @@ public class PatientServiceImpl implements PatientService {
     public PatientPregnancyDetails createPregnancyDetails(PregnancyRequestDTO requestData) {
         isPatientTrackIdExist(requestData.getPatientTrackId());
         requestData
-                .setTemperature(ConvertionUtil.convertTemperatureUnitForPregnancy(requestData, UnitConstants.METRIC));
+                .setTemperature(ConversionUtil.convertTemperatureUnitForPregnancy(requestData, UnitConstants.METRIC));
         PatientTracker patientTracker = patientTrackerService.getPatientTrackerById(requestData.getPatientTrackId());
         PatientPregnancyDetails pregnancyDetails = constructPregnancyData(requestData);
         pregnancyDetails.setPatientTrackId(patientTracker.getId());
         pregnancyDetails = pregnancyDetailsRepository.save(pregnancyDetails);
         updatePatientTrackForPregnancyDetails(patientTracker, requestData);
         pregnancyDetails
-                .setTemperature(ConvertionUtil.convertTemperatureUnitForPregnancy(requestData, UnitConstants.IMPERIAL));
+                .setTemperature(ConversionUtil.convertTemperatureUnitForPregnancy(requestData, UnitConstants.IMPERIAL));
         return pregnancyDetails;
     }
 
@@ -589,7 +589,7 @@ public class PatientServiceImpl implements PatientService {
 
         if (UnitConstants.IMPERIAL.equals(UserContextHolder.getUserDto().getCountry().getUnitMeasurement())) {
             pregnancyDetails.setTemperature(
-                    ConvertionUtil.convertTemperature(pregnancyDetails.getTemperature(), UnitConstants.IMPERIAL));
+                    ConversionUtil.convertTemperature(pregnancyDetails.getTemperature(), UnitConstants.IMPERIAL));
         }
         return pregnancyDetails;
     }
@@ -612,7 +612,7 @@ public class PatientServiceImpl implements PatientService {
     public PatientPregnancyDetails updatePregnancyDetails(PregnancyRequestDTO requestData) {
         isPatientTrackIdExist(requestData.getPatientTrackId());
         requestData
-                .setTemperature(ConvertionUtil.convertTemperatureUnitForPregnancy(requestData, UnitConstants.METRIC));
+                .setTemperature(ConversionUtil.convertTemperatureUnitForPregnancy(requestData, UnitConstants.METRIC));
 
         PatientPregnancyDetails existingPregnantDetails = pregnancyDetailsRepository
                 .findByIdAndIsDeleted(requestData.getPatientPregnancyId(), Constants.BOOLEAN_FALSE);
@@ -633,7 +633,7 @@ public class PatientServiceImpl implements PatientService {
         updatePatientTrackForPregnancyDetails(patientTracker, requestData);
 
         pregnancyDetails
-                .setTemperature(ConvertionUtil.convertTemperatureUnitForPregnancy(requestData, UnitConstants.IMPERIAL));
+                .setTemperature(ConversionUtil.convertTemperatureUnitForPregnancy(requestData, UnitConstants.IMPERIAL));
         return pregnancyDetails;
     }
 

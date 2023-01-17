@@ -132,7 +132,7 @@ public class LabTestController {
 	 * @return LabTest Entity
 	 * @author Karthick M
 	 */
-	@RequestMapping(value = "/details", method = RequestMethod.GET)
+	@RequestMapping(value = "/details", method = RequestMethod.POST)
 	public SuccessResponse<LabTest> getLabTestById(@RequestBody RequestDTO requestDto) {
 		return new SuccessResponse<>(SuccessCode.GET_LABTEST, 
 			labTestService.getLabTestById(requestDto), HttpStatus.OK);

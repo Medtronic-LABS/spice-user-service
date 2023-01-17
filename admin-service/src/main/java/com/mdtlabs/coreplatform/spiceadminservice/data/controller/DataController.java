@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.logger.SpiceLogger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryDTO;
@@ -145,9 +146,8 @@ public class DataController {
      * @author karthick M
      */
     @RequestMapping(method = RequestMethod.POST, value = "/country")
-    public SuccessResponse<Country> createCountry(@Valid @RequestBody CountryOrganizationDTO countryDto) {
-        dataService.createCountry(countryDto);
-        return new SuccessResponse<>(SuccessCode.COUNTRY_SAVE, HttpStatus.CREATED);
+    public Country createCountry(@Valid @RequestBody Country country) {
+        return dataService.createCountry(country);
     }
 
     /**
@@ -318,6 +318,7 @@ public class DataController {
     public SuccessResponse<User> removeRegionAdmin(@RequestBody CommonRequestDTO requestDto) {
         dataService.deleteRegionAdmin(requestDto);
         return new SuccessResponse<>(SuccessCode.REGION_ADMIN_DELETE, HttpStatus.OK);
+
     }
 
     /**

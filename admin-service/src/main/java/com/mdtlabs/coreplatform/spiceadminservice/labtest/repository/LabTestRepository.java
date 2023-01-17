@@ -1,9 +1,7 @@
 package com.mdtlabs.coreplatform.spiceadminservice.labtest.repository;
 
 import java.util.List;
-import java.util.Set;
 
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -24,10 +22,15 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.LabTest;
 @Repository
 public interface LabTestRepository extends JpaRepository<LabTest, Long> {
 
+    public static final String GET_ALL_LABTESTS_WITH_PAGINATION = "select labtest from LabTest as labtest where "
+            + "(:countryId is null or labtest.countryId=:countryId) AND labtest.isDeleted=false"
+            + " and labtest.tenantId=:tenantId and (:searchTerm is null or "
+            + "lower(labtest.name) LIKE CONCAT('%',lower(:searchTerm),'%')) ";
+
     public static final String GET_ALL_LABTESTS = "select labtest from LabTest as labtest where "
             + "(:countryId is null or labtest.countryId=:countryId) AND labtest.isDeleted=false"
             + " and labtest.tenantId=:tenantId and (:searchTerm is null or "
-            + "lower(labtest.name) LIKE CONCAT('%',lower(:searchTerm),'%'))";
+            + "lower(labtest.name) LIKE CONCAT('%',lower(:searchTerm),'%')) ORDER BY labtest.updatedAt desc ";
 
     public static final String GET_LABTEST_BY_MANDATORY_FIELDS = "select labtest from LabTest as "
             + "labtest where labtest.countryId=:countryId AND "
@@ -131,5 +134,7 @@ public interface LabTestRepository extends JpaRepository<LabTest, Long> {
      * @author Niraimathi S
      */
     public LabTest findByNameIgnoreCaseAndCountryId(String searchTerm, long countryId);
+
+    public LabTest findByIdAndIsDeletedOrderByDisplayOrderAsc(Long id, Boolean booleanFalse);
 
 }

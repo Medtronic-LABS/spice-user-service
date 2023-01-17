@@ -4,8 +4,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.mdtlabs.coreplatform.common.model.dto.spice.AccountOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SiteOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 
@@ -140,22 +144,63 @@ public interface OrganizationService {
 	Boolean deleteAdminUsers(CommonRequestDTO requestDTO);
 	
 	/**
-	 * To activate or deactivate an organization.
-	 * 
-	 * @param tenantId - organization Id
-	 * @param formName - Type of organization
-	 * @param doActivate - activation status.
-	 * @return Map<String, List<Long>> - Child organization Ids.
-	 * @author Niraimathi S
-	 */
-	Map<String, List<Long>> activateInactivateOrg(long tenantId, String formName, boolean doActivate);
-
-	/**
 	 * To validate parent organization .
 	 * 
 	 * @param parentOrganizationId - parent organization Id
 	 * @param tenantIds - List of tenant ids
 	 */
 	void validateParentOrganization(Long parentOrganizationId, List<Long> tenantIds);
+
+	/**
+	 * To activate or deactivate an organization by id.
+	 * 
+	 * @param tenantId - tenantId
+	 * @param isActive - active status
+	 * @return Map(String,List) - Collection of child organization Ids
+	 */
+	Boolean activateOrDeactivateOrganization(List<Long> tenantIds, boolean isActive);
+	
+    /**
+     * Creates an country organization.
+     * 
+     * @param CountryOrganizationDTO - country details
+     * @return CountryOrganizationDTO - response of adding country organization
+     */
+    void createCountry(CountryOrganizationDTO countryOrganizationDTO);
+
+    /**
+     * To add users to an organization.
+     * 
+     * @param organizationUsers - List of users
+     * @param roles - role of an user
+     * @param organization - organization
+     * @param isSiteUsers - true or false
+     */
+    void addOrganizationUsers(List<User> organizationUsers, List<String> roles, Organization organization,
+        Boolean isSiteUsers);
+
+    /**
+     * Creates an operating unit organization.
+     * 
+     * @param OperatingUnitOrganizationDTO - operating unit details
+     * @return OperatingUnitOrganizationDTO - response of adding operating unit organization
+     */
+    void createOU(OperatingUnitOrganizationDTO operatingUnitDTO);
+
+    /**
+     * Creates an account organization.
+     * 
+     * @param AccountOrganizationDTO - account details
+     * @return AccountOrganizationDTO - response of adding account organization
+     */
+    void createAccount(AccountOrganizationDTO accountDTO);
+
+    /**
+     * Creates an site organization.
+     * 
+     * @param SiteOrganizationDTO - site details
+     * @return SiteOrganizationDTO - response of adding site organization
+     */
+    void createSite(SiteOrganizationDTO siteDto);
 
 }

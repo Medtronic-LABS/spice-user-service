@@ -24,7 +24,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientSymptom;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
-import com.mdtlabs.coreplatform.common.util.ConvertionUtil;
+import com.mdtlabs.coreplatform.common.util.ConversionUtil;
 import com.mdtlabs.coreplatform.common.util.Pagination;
 import com.mdtlabs.coreplatform.spiceservice.bplog.repository.BpLogRepository;
 import com.mdtlabs.coreplatform.spiceservice.bplog.service.BpLogService;
@@ -93,13 +93,13 @@ public class BpLogServiceImpl implements BpLogService {
      */
     public BpLog convertBpLogUnits(BpLog bpLog, String unit) {
         if (!Objects.isNull(bpLog.getHeight())) {
-            bpLog.setHeight(ConvertionUtil.convertHeight(bpLog.getHeight(), unit));
+            bpLog.setHeight(ConversionUtil.convertHeight(bpLog.getHeight(), unit));
         }
         if (!Objects.isNull(bpLog.getWeight())) {
-            bpLog.setWeight(ConvertionUtil.convertWeight(bpLog.getWeight(), unit));
+            bpLog.setWeight(ConversionUtil.convertWeight(bpLog.getWeight(), unit));
         }
         if (!Objects.isNull(bpLog.getTemperature())) {
-            bpLog.setTemperature(ConvertionUtil.convertTemperature(bpLog.getTemperature(), unit));
+            bpLog.setTemperature(ConversionUtil.convertTemperature(bpLog.getTemperature(), unit));
         }
         return bpLog;
     }

@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ScreeningLogDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.ScreeningLog;
-import com.mdtlabs.coreplatform.common.util.ScreeningInfo;
+import com.mdtlabs.coreplatform.common.util.spice.ScreeningInfo;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.spiceservice.screeninglog.service.ScreeningLogService;

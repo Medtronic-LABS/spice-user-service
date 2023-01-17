@@ -2,7 +2,6 @@ package com.mdtlabs.coreplatform.spiceservice.medicalreview.service.impl;
 
 import java.util.ArrayList;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -178,7 +177,6 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
             patientMedicalReview.setPhysicalExams(physicalExaminationRepository
                     .getPhysicalExaminationByIds(medicalReviewDto.getContinuousMedicalReview().getPhysicalExams()));
         }
-        System.out.println(patientMedicalReview);
         patientMedicalReview = medicalReviewRepository.save(patientMedicalReview);
         PatientVisit patientVisit = patientVisitService.getPatientVisit(medicalReviewDto.getPatientVisitId(),
                 medicalReviewDto.getTenantId());
@@ -479,8 +477,8 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
             if (patientVisitList.isEmpty()) {
                 return new MedicalReviewResponseDTO();
             } else {
-                patientVisitList.stream()
-                        .forEach(visit -> visits.add(Map.of("id", visit.getId(), "visitDate", visit.getId())));
+                patientVisitList.stream().forEach(visit -> visits
+                        .add(Map.of(FieldConstants.ID, visit.getId(), FieldConstants.VISIT_DATE, visit.getId())));
                 latestPatientVisit = patientVisitList.get(patientVisitList.size() - 1);
                 medicalReviewListDto.setPatientVisitId(latestPatientVisit.getId());
             }

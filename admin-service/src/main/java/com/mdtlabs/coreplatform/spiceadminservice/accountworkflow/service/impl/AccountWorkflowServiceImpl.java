@@ -121,8 +121,17 @@ public class AccountWorkflowServiceImpl implements AccountWorkflowService {
 		return true;
 	}
 
+	/**
+	 * {@inheritDoc}
+	 */
 	public List<AccountWorkflow> getAllAccountWorkFlows() {
 		return accountWorkflowRepository.findAll();
 	}
 
+	/**
+	 * {@inheritDoc}
+	 */
+	public List<AccountWorkflow> getAccountWorkflowsById(List<Long> workflowIds) {
+		return accountWorkflowRepository.findByIdInAndIsDeletedFalse(workflowIds);
+	}
 }

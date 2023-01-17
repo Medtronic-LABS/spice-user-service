@@ -1,5 +1,7 @@
 package com.mdtlabs.coreplatform.spiceservice.metadata.service;
 
+import java.util.List;
+
 import com.mdtlabs.coreplatform.common.model.entity.spice.CountryClassification;
 import com.mdtlabs.coreplatform.common.service.GenericTenantService;
 
@@ -12,5 +14,7 @@ import com.mdtlabs.coreplatform.common.service.GenericTenantService;
  * @author VigneshKumar created on Jun 30, 2022
  */
 public interface CountryClassificationService extends GenericTenantService<CountryClassification> {
+
+    List<CountryClassification> getClassificationsByCountryId(Long countryId);
 
 }

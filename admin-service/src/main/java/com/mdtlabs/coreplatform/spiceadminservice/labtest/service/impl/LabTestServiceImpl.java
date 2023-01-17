@@ -9,7 +9,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Pageable;
@@ -18,17 +17,18 @@ import org.springframework.stereotype.Service;
 
 import com.google.common.reflect.TypeToken;
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
-import com.mdtlabs.coreplatform.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTest;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResult;
 import com.mdtlabs.coreplatform.common.util.Pagination;
 import com.mdtlabs.coreplatform.spiceadminservice.labtest.repository.LabTestRepository;
+import com.mdtlabs.coreplatform.spiceadminservice.labtest.repository.LabTestResultRepository;
 import com.mdtlabs.coreplatform.spiceadminservice.labtest.service.LabTestService;
 
 /**
@@ -44,6 +44,9 @@ public class LabTestServiceImpl implements LabTestService {
 
     @Autowired
     private LabTestRepository labTestRepository;
+
+    @Autowired
+    private LabTestResultRepository labTestResultRepository;
 
     private ModelMapper mapper = new ModelMapper();
 
@@ -87,20 +90,19 @@ public class LabTestServiceImpl implements LabTestService {
         List<LabTest> labTests = new ArrayList<>();
         List<LabTestDTO> labTestDtos = new ArrayList<>();
         int totalCount = 0;
-        System.out.println("requestObject:-------------------------------" + requestObject);
         if (requestObject.isPaginated()) {
             Pageable pageable = Pagination.setPagination(requestObject.getSkip(), requestObject.getLimit(),
-                    Sort.by("updatedAt").descending());
+                    Sort.by(Constants.UPDATED_AT).descending());
             labTests = labTestRepository.getAllLabTests(requestObject.getSearchTerm(), requestObject.getCountryId(),
                     requestObject.getTenantId(), pageable);
+        } else {
+            labTests = labTestRepository.getAllLabTests(requestObject.getSearchTerm(), requestObject.getCountryId(),
+                    requestObject.getTenantId());
         }
-        labTests = labTestRepository.getAllLabTests(requestObject.getSearchTerm(), requestObject.getCountryId(),
-                requestObject.getTenantId());
         if (!labTests.isEmpty()) {
             labTestDtos = mapper.map(labTests, new TypeToken<List<LabTestDTO>>() {
             }.getType());
         }
-
         totalCount = Objects.isNull(labTestDtos) ? 0
                 : (requestObject.isPaginated()
                         ? labTestRepository.getAllLabTestCount(requestObject.getSearchTerm(),
@@ -114,14 +116,14 @@ public class LabTestServiceImpl implements LabTestService {
      */
     public List<Map> searchLabTests(RequestDTO requestDto) {
         String searchTerm = requestDto.getSearchTerm();
-        if (Objects.isNull(searchTerm) || 0 == searchTerm.length()) {
+        if (Objects.isNull(searchTerm) || Constants.ZERO == searchTerm.length()) {
             throw new DataNotAcceptableException(18008);
         }
-        String formattedSearchTerm = searchTerm.replaceAll("[^a-zA-Z0-9 ]*", "");
-        List<LabTest> labTests = labTestRepository.searchLabTests(formattedSearchTerm, requestDto.getCountryId(),
+        List<LabTest> labTests = labTestRepository.searchLabTests(searchTerm, requestDto.getCountryId(),
                 requestDto.getIsActive());
-        return labTests.stream().map(
-                labTest -> Map.of("id", labTest.getId(), "name", labTest.getName(), "country", labTest.getCountryId()))
+        return labTests
+                .stream().map(labTest -> Map.of(FieldConstants.ID, labTest.getId(), FieldConstants.NAME,
+                        labTest.getName(), FieldConstants.COUNTRY, labTest.getCountryId()))
                 .collect(Collectors.toList());
     }
 
@@ -132,15 +134,15 @@ public class LabTestServiceImpl implements LabTestService {
         LabTest labTest = labTestRepository.findByIdAndIsDeleted(requestDto.getId(), Constants.BOOLEAN_FALSE);
         if (Objects.isNull(labTest)) {
             throw new DataNotFoundException(18001);
-        } else {
-            labTest.setDeleted(Constants.BOOLEAN_TRUE);
-            if (!labTest.getLabTestResults().isEmpty()) {
-                for (LabTestResult labTestResult : labTest.getLabTestResults()) {
-                    labTestResult.setDeleted(status);
-                }
-            }
-            return !Objects.isNull(labTestRepository.save(labTest));
         }
+        labTest.setDeleted(Constants.BOOLEAN_TRUE);
+        if (!labTest.getLabTestResults().isEmpty()) {
+            for (LabTestResult labTestResult : labTest.getLabTestResults()) {
+                labTestResult.setDeleted(status);
+            }
+        }
+        return !Objects.isNull(labTestRepository.save(labTest));
+
     }
 
     /**
@@ -148,88 +150,79 @@ public class LabTestServiceImpl implements LabTestService {
      */
     public LabTest updateLabTest(LabTest labTest) {
         LabTest existingLabTest = validateLabTestRequest(labTest);
+        List<LabTestResult> labTestResults = new ArrayList<>();
         if (!Objects.isNull(labTest.getLabTestResults()) && !labTest.getLabTestResults().isEmpty()) {
-            validateLabTestResultsAndUpdate(labTest, existingLabTest);
+            labTestResults = validateLabTestResultsAndUpdate(labTest, existingLabTest);
         }
-        // labTest.setLabTestResults(null);
-        mapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
-        mapper.createTypeMap(LabTest.class, LabTest.class).addMappings(map -> map.skip(LabTest::setLabTestResults));
-        mapper.map(labTest, existingLabTest);
+
+        if (!Objects.isNull(labTest.getDisplayOrder()) && 0 != labTest.getDisplayOrder()) {
+            existingLabTest.setDisplayOrder(labTest.getDisplayOrder());
+        }
+        existingLabTest.setResultTemplate(labTest.isResultTemplate());
+        existingLabTest.setTenantId(labTest.getTenantId());
+
+        if (labTestResults.isEmpty()) {
+            existingLabTest.setResultTemplate(Constants.BOOLEAN_FALSE);
+        }
         return labTestRepository.save(existingLabTest);
     }
 
-    private void validateLabTestResultsAndUpdate(LabTest labTest, LabTest existingLabTest) {
-        mapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
-        List<LabTestResult> newLabTestResults = new ArrayList<>();
-        List<Long> deletedLabTestResults = new ArrayList<>();
-        Map<Long, LabTestResult> updatedLabTestResults = new HashMap<>();
+    private List<LabTestResult> validateLabTestResultsAndUpdate(LabTest labTest, LabTest existingLabTest) {
 
-        Map<Long, String> oldResults = existingLabTest.getLabTestResults().stream()
-                .filter(result -> !result.isDeleted())
-                .collect(Collectors.toMap(LabTestResult::getId, LabTestResult::getName));
+        List<LabTestResult> resultsToUpdate = new ArrayList<>();
+        Set<String> resultNamesToAddAndUpdate = new HashSet<>();
+        Map<Long, String> deletedResultMap = new HashMap<>();
 
-        List<LabTestResult> existingNewLabTestResult = new ArrayList<>();
-        List<String> existingUpdatedLabTestResult = new ArrayList<>();
+        for (LabTestResult labTestResult : labTest.getLabTestResults()) {
 
-        for (LabTestResult result : labTest.getLabTestResults()) {
-            if (Objects.isNull(result.getId())) {
-                if (oldResults.values().contains(result.getName())) {
-                    existingNewLabTestResult.add(result);
+            if (Objects.isNull(labTestResult.getId())) {
+                labTestResult.setLabTestId(existingLabTest.getId());
+                labTestResult.setTenantId(existingLabTest.getTenantId());
+                resultNamesToAddAndUpdate.add(labTestResult.getName());
+            } else {
+                if (!labTestResult.isDeleted()) {
+                    labTestResult.setLabTestId(existingLabTest.getId());
+                    labTestResult.setTenantId(existingLabTest.getTenantId());
+                    resultNamesToAddAndUpdate.add(labTestResult.getName());
                 } else {
-                    newLabTestResults.add(result);
-                    // existingLabTest.getLabTestResults().add(result);
-                }
-                // newLabTestResults.add(result);
-            } else if (oldResults.keySet().contains(result.getId()) && result.isDeleted()) {
-                deletedLabTestResults.add(result.getId());
-                // existingLabTest.getLabTestResults().stream().findAny()
-
-            } else if (oldResults.keySet().contains(result.getId()) && !result.isDeleted()) {
-                if (oldResults.values().contains(result.getName())
-                        && oldResults.get(result.getId()) != result.getName()) {
-                    existingUpdatedLabTestResult.add(result.getName());
-                } else {
-                    updatedLabTestResults.put(result.getId(), result);
+                    deletedResultMap.put(labTestResult.getId(), labTestResult.getName());
                 }
             }
+            resultsToUpdate.add(labTestResult);
         }
-        // List<LabTestResult> exist =
-        List<String> names = newLabTestResults.stream().map(name -> name.getName()).collect(Collectors.toList());
-        if (updatedLabTestResults.values().stream().anyMatch(data -> names.contains(data.getName()))) {
-            throw new SpiceValidation();
-        } else if (!existingNewLabTestResult.isEmpty() || !existingNewLabTestResult.isEmpty()) {
-            throw new SpiceValidation();
-        } else {
-            labTest.getLabTestResults().addAll(newLabTestResults);
-            labTest.getLabTestResults().stream().forEach(result -> {
-                if (deletedLabTestResults.contains(result.getId())) {
-                    result.setDeleted(true);
-                }
-                if (updatedLabTestResults.keySet().contains(result.getId())) {
-                    mapper.map(updatedLabTestResults.get(result.getId()), result);
-                }
-            });
+        if (labTest.getLabTestResults().size() != (deletedResultMap.size() + resultNamesToAddAndUpdate.size())) {
+            throw new DataConflictException(18007);
         }
+
+        boolean isNameExists;
+
+        for (LabTestResult labTestResult : resultsToUpdate) {
+            isNameExists = existingLabTest.getLabTestResults().stream()
+                    .anyMatch(result -> (((Objects.isNull(result.getId())) || ((result.getId() != labTestResult.getId())
+                            && !deletedResultMap.containsKey(result.getId())))
+                            && result.getName().equalsIgnoreCase(labTestResult.getName()) && !result.isDeleted()));
+            if (isNameExists) {
+                throw new DataConflictException(18012);
+            }
+        }
+
+        return labTestResultRepository.saveAll(resultsToUpdate);
+
     }
 
     private LabTest validateLabTestRequest(LabTest labTest) {
         if (Objects.isNull(labTest.getId())) {
-            // labtest id not exist
-            throw new SpiceValidation();
+            throw new DataNotAcceptableException(18009);
         }
         LabTest existingLabTest = labTestRepository.findByIdAndIsDeleted(labTest.getId(), Constants.BOOLEAN_FALSE);
         if (Objects.isNull(existingLabTest)) {
-            // labtest doesn't exist
-            throw new SpiceValidation();
+            throw new DataNotFoundException(18001);
         }
         if (!Objects.isNull(labTest.getName()) && !existingLabTest.getName().equals(labTest.getName())) {
-            // Lab Test name should not be changed.
-            throw new SpiceValidation();
+            throw new DataNotAcceptableException(18010);
         }
-        if (!Objects.isNull(labTest.getCountryId())
-                && existingLabTest.getCountryId() != existingLabTest.getCountryId()) {
-            // %s should not be changed.
-            throw new SpiceValidation();
+        if (!Objects.isNull(labTest.getCountryId()) && labTest.getCountryId() != existingLabTest.getCountryId()) {
+            throw new DataNotAcceptableException(18011);
         }
         return existingLabTest;
     }
@@ -238,13 +231,13 @@ public class LabTestServiceImpl implements LabTestService {
      * {@inheritDoc}
      */
     public LabTest getLabTestById(RequestDTO requestDto) {
-        LabTest labTest = labTestRepository.findByIdAndIsDeleted(requestDto.getId(), false);
+        LabTest labTest = labTestRepository.findByIdAndIsDeletedOrderByDisplayOrderAsc(requestDto.getId(),
+                Constants.BOOLEAN_FALSE);
         if (Objects.isNull(labTest)) {
             throw new DataNotFoundException(18001);
-        } else {
-            labTest.setLabTestResults(labTest.getLabTestResults().stream()
-                    .filter(labTestResult -> !labTestResult.isDeleted()).collect(Collectors.toSet()));
         }
+        labTest.setLabTestResults(labTest.getLabTestResults().stream()
+                .filter(labTestResult -> !labTestResult.isDeleted()).collect(Collectors.toSet()));
         return labTest;
     }
 

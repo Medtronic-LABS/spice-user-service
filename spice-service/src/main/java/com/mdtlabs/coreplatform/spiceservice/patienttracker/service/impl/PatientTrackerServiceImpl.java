@@ -41,7 +41,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
-import com.mdtlabs.coreplatform.common.util.ConvertionUtil;
+import com.mdtlabs.coreplatform.common.util.ConversionUtil;
 import com.mdtlabs.coreplatform.common.util.Pagination;
 import com.mdtlabs.coreplatform.spiceservice.patienttracker.repository.PatientTrackerRepository;
 import com.mdtlabs.coreplatform.spiceservice.patienttracker.service.PatientTrackerService;
@@ -135,10 +135,10 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
             modelMapper.map(patientTracker, patientDTO);
             if (!Objects.isNull(patientTracker.getEnrollmentAt())) {
                 patientDTO.setAge(
-                        ConvertionUtil.calculatePatientAge(patientDTO.getAge(), patientTracker.getEnrollmentAt()));
+                        ConversionUtil.calculatePatientAge(patientDTO.getAge(), patientTracker.getEnrollmentAt()));
             } else if (!Objects.isNull(patientTracker.getCreatedAt())) {
                 patientDTO
-                        .setAge(ConvertionUtil.calculatePatientAge(patientDTO.getAge(), patientTracker.getCreatedAt()));
+                        .setAge(ConversionUtil.calculatePatientAge(patientDTO.getAge(), patientTracker.getCreatedAt()));
             }
             patientListDTO.add(patientDTO);
         }
@@ -216,10 +216,10 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
             modelMapper.map(patientTracker, patientDTO);
             if (!Objects.isNull(patientTracker.getEnrollmentAt())) {
                 patientDTO.setAge(
-                        ConvertionUtil.calculatePatientAge(patientDTO.getAge(), patientTracker.getEnrollmentAt()));
+                        ConversionUtil.calculatePatientAge(patientDTO.getAge(), patientTracker.getEnrollmentAt()));
             } else if (!Objects.isNull(patientTracker.getCreatedAt())) {
                 patientDTO
-                        .setAge(ConvertionUtil.calculatePatientAge(patientDTO.getAge(), patientTracker.getCreatedAt()));
+                        .setAge(ConversionUtil.calculatePatientAge(patientDTO.getAge(), patientTracker.getCreatedAt()));
             }
             patientListDTO.add(patientDTO);
         }
@@ -483,10 +483,10 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
             modelMapper.map(patientTracker, patientDTO);
             if (!Objects.isNull(patientTracker.getEnrollmentAt())) {
                 patientDTO.setAge(
-                        ConvertionUtil.calculatePatientAge(patientDTO.getAge(), patientTracker.getEnrollmentAt()));
+                        ConversionUtil.calculatePatientAge(patientDTO.getAge(), patientTracker.getEnrollmentAt()));
             } else if (!Objects.isNull(patientTracker.getCreatedAt())) {
                 patientDTO
-                        .setAge(ConvertionUtil.calculatePatientAge(patientDTO.getAge(), patientTracker.getCreatedAt()));
+                        .setAge(ConversionUtil.calculatePatientAge(patientDTO.getAge(), patientTracker.getCreatedAt()));
             }
             patientListDTO.add(patientDTO);
         }

@@ -1,7 +1,6 @@
 package com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.service.impl;
 
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -20,6 +19,7 @@ import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Frequency;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
+import com.mdtlabs.coreplatform.common.util.DateUtil;
 import com.mdtlabs.coreplatform.spiceservice.frequency.service.FrequencyService;
 import com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.repository.PatientTreatmentPlanRepository;
 import com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.service.PatientTreatmentPlanService;
@@ -67,21 +67,16 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
      * {@inheritDoc}
      */
     public PatientTreatmentPlan getPatientTreatmentPlanDetails(Long id) {
-        PatientTreatmentPlan treatmentPlan = patientTreatmentPlanRepository
-                .findFirstByPatientTrackIdAndTenantIdAndIsDeletedOrderByUpdatedAtDesc(id,
-                        UserSelectedTenantContextHolder.get(), Constants.BOOLEAN_FALSE);
-//		PatientTreatmentPlan treatmentPlan = patientTreatmentPlanRepository.getTreatementPlanDetails(id, tenantId);
+        return patientTreatmentPlanRepository.findFirstByPatientTrackIdAndTenantIdAndIsDeletedOrderByUpdatedAtDesc(id,
+                UserSelectedTenantContextHolder.get(), Constants.BOOLEAN_FALSE);
 
-        return treatmentPlan;
     }
 
     /**
      * {@inheritDoc}
      */
     public PatientTreatmentPlan getPatientTreatmentPlanDetails(Long id, String cvdRiskLevel, Long tenantId) {
-        PatientTreatmentPlan treatmentPlan = patientTreatmentPlanRepository.findByPatientTrackIdAndTenantId(id,
-                tenantId);
-        return treatmentPlan;
+        return patientTreatmentPlanRepository.findByPatientTrackIdAndTenantId(id, tenantId);
     }
 
     /**
@@ -163,13 +158,25 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
             for (Frequency frequency : frequencyList) {
                 frequencyMap.put(frequency.getType(), frequency);
             }
-            patientTracker.setNextMedicalReviewDate(
-                    getTreatmentPlanFollowupDate(frequencyMap.get(Constants.FREQUENCY_MEDICAL_REVIEW)));
-            patientTracker.setNextBpAssessmentDate(
-                    getTreatmentPlanFollowupDate(frequencyMap.get(Constants.FREQUENCY_BP_CHECK)));
-            if (!treatmentPlan.getBgCheckFrequency().equals(Constants.BG_PROVISIONAL_FREQUENCY_NAME)) {
-                patientTracker.setNextBgAssessmentDate(
-                        getTreatmentPlanFollowupDate(frequencyMap.get(Constants.FREQUENCY_BG_CHECK)));
+            if (!Objects.isNull(frequencyMap.get(Constants.FREQUENCY_MEDICAL_REVIEW))) {
+                patientTracker.setNextMedicalReviewDate(DateUtil.getTreatmentPlanFollowupDate(
+                        frequencyMap.get(Constants.FREQUENCY_MEDICAL_REVIEW).getPeriod(),
+                        frequencyMap.get(Constants.FREQUENCY_MEDICAL_REVIEW).getDuration()));
+            } else {
+                patientTracker.setNextMedicalReviewDate(null);
+            }
+            if (!Objects.isNull(frequencyMap.get(Constants.FREQUENCY_BP_CHECK))) {
+                patientTracker.setNextBpAssessmentDate(DateUtil.getTreatmentPlanFollowupDate(
+                        frequencyMap.get(Constants.FREQUENCY_BP_CHECK).getPeriod(),
+                        frequencyMap.get(Constants.FREQUENCY_BP_CHECK).getDuration()));
+            } else {
+                patientTracker.setNextMedicalReviewDate(null);
+            }
+            if (!treatmentPlan.getBgCheckFrequency().equals(Constants.BG_PROVISIONAL_FREQUENCY_NAME)
+                    && !Objects.isNull(frequencyMap.get(Constants.BG_PROVISIONAL_FREQUENCY_NAME))) {
+                patientTracker.setNextBgAssessmentDate(DateUtil.getTreatmentPlanFollowupDate(
+                        frequencyMap.get(Constants.BG_PROVISIONAL_FREQUENCY_NAME).getPeriod(),
+                        frequencyMap.get(Constants.BG_PROVISIONAL_FREQUENCY_NAME).getDuration()));
             }
         }
         return constructTreatmentPlanResponse(frequencyNames, frequencyList);
@@ -180,33 +187,8 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
      */
     public Date getTreatmentPlanFollowupDate(String frequencyName, String frequencyType) {
         Frequency frequency = frequencyService.getFrequencyByFrequencyNameAndType(frequencyName, frequencyType);
-        return Objects.isNull(frequency) ? null : getTreatmentPlanFollowupDate(frequency);
-    }
-
-    /**
-     * Calculates the next date for the treatment plan.
-     *
-     * @param frequency - entity
-     * @return date next treatment review date
-     * @author Niraimathi S
-     */
-    public Date getTreatmentPlanFollowupDate(Frequency frequency) {
-        Calendar calendar = Calendar.getInstance();
-        Date date = null;
-        if (!Objects.isNull(frequency)) {
-            System.out.println("$$$$$$$$$date" + date);
-            if ("day".equals(frequency.getPeriod().toLowerCase())) {
-                calendar.add(Calendar.DATE, frequency.getDuration());
-                date = calendar.getTime();
-            } else if ("week".equals(frequency.getPeriod().toLowerCase())) {
-                calendar.add(Calendar.WEEK_OF_YEAR, frequency.getDuration());
-                date = calendar.getTime();
-            } else {
-                calendar.add(Calendar.MONTH, frequency.getDuration());
-                date = calendar.getTime();
-            }
-        }
-        return date;
+        return Objects.isNull(frequency) ? null
+                : DateUtil.getTreatmentPlanFollowupDate(frequency.getPeriod(), frequency.getDuration());
     }
 
     /**

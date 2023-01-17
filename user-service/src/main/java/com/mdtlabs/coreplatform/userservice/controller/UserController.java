@@ -1,8 +1,10 @@
 package com.mdtlabs.coreplatform.userservice.controller;
 
 import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import javax.validation.Valid;
 
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
@@ -30,6 +33,7 @@ import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.UserProfileDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.common.model.entity.UserToken;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
@@ -106,7 +110,7 @@ public class UserController {
      * @param user - user to be updated
      * @return User - response of the updated user
      */
-    @PutMapping
+    @PostMapping(value = "/update")
     public SuccessResponse<UserDTO> updateUser(@RequestBody User user) {
         UserDTO userDto = modelMapper.map(userService.updateUser(user), UserDTO.class);
         return new SuccessResponse(SuccessCode.USER_UPDATE, userDto, HttpStatus.OK);
@@ -132,7 +136,6 @@ public class UserController {
      * @return User - response of the user
      */
     @GetMapping(value = "/{id}")
-
     public UserDTO getUserById(@PathVariable(value = FieldConstants.ID) long userId) {
         modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
         User user = userService.getUserById(userId);
@@ -313,6 +316,38 @@ public class UserController {
     @PostMapping("/validate-user")
     public SuccessResponse<UserDTO> validateUsers(@RequestBody Map<String, String> email) {
         return new SuccessResponse<>(SuccessCode.GET_USER, userService.validateUser(email), HttpStatus.OK);
+    }
+
+    /**
+     * To activate or deactivate users based on tenantIds.
+     * 
+     * @param tenantIds - list of tenantIds
+     * @param isActive  - isActive status
+     * @return Boolean - response of user updated status
+     */
+    @PostMapping("/update-active-status")
+    public ResponseEntity<Boolean> activateDeactivateUser(@RequestBody List<Long> tenantIds,
+            @RequestParam("isActive") boolean isActive) {
+        return ResponseEntity.ok().body(userService.activateDeactivateUser(tenantIds, isActive));
+    }
+
+    /**
+     * To get admin users for an organization.
+     * 
+     * @param requestDTO - request object containing tenantId and search term.
+     * @return List(USerDTO) - List of admin users
+     * @author Niraimathi S
+     */
+    @PostMapping("/admin-users")
+    public SuccessResponse<List<UserDTO>> searchUser(@RequestBody SearchRequestDTO requestDTO) {
+        Map<String, Object> response = userService.searchUser(requestDTO);
+
+        List<UserDTO> userList = response.containsKey(Constants.DATA) ? (List<UserDTO>) response.get(Constants.DATA)
+                : new ArrayList<>();
+        Integer totalCount = (response.containsKey(Constants.COUNT) && !Objects.isNull(response.get(Constants.COUNT)))
+                ? Integer.parseInt(response.get(Constants.COUNT).toString())
+                : null;
+        return new SuccessResponse(SuccessCode.GET_USERS, userList, totalCount, HttpStatus.OK);
     }
 
     /**

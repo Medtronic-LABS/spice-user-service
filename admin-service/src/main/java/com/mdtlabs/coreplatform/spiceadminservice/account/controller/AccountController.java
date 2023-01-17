@@ -20,6 +20,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.model.dto.spice.AccountDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.AccountDetailsDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.AccountWorkflowDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
@@ -53,9 +56,8 @@ public class AccountController {
 	 * @author Jeyaharini T A
 	 */
 	@PostMapping("/create")
-	public SuccessResponse<Account> addAccount(@Valid @RequestBody Account account) {
-		accountService.addAccount(account);
-		return new SuccessResponse<>(SuccessCode.ACCOUNT_SAVE, HttpStatus.CREATED);
+	public Account addAccount(@Valid @RequestBody AccountWorkflowDTO account) {
+		return accountService.addAccount(account);
 	}
 
 	/**
@@ -66,7 +68,7 @@ public class AccountController {
 	 * @author Jeyaharini T A
 	 */
 	@PutMapping("/update")
-	public SuccessResponse<Account> updateAccount(@Valid @RequestBody Account account) {
+	public SuccessResponse<Account> updateAccount(@Valid @RequestBody AccountWorkflowDTO account) {
 		accountService.updateAccount(account);
 		return new SuccessResponse<Account>(SuccessCode.ACCOUNT_UPDATE,
 				HttpStatus.OK);
@@ -79,10 +81,10 @@ public class AccountController {
 	 * @return Account entity
 	 * @author Jeyaharini T A
 	 */
-	@GetMapping("/{id}")
-	public SuccessResponse<Account> getAccountById(@PathVariable("id") long id) {
-		return new SuccessResponse<Account>(SuccessCode.GET_ACCOUNT, 
-			accountService.getAccountById(id), HttpStatus.OK);
+	@PostMapping("/details")
+	public SuccessResponse<AccountDetailsDTO> getAccountDetails(@RequestBody CommonRequestDTO requestDTO) {
+		return new SuccessResponse<AccountDetailsDTO>(SuccessCode.GET_ACCOUNT,
+				accountService.getAccountDetails(requestDTO), HttpStatus.OK);
 	}
 
 	/**
@@ -93,10 +95,13 @@ public class AccountController {
 	 * @author Jeyaharini T A
 	 */
 	@GetMapping("/activate/{id}")
-	public SuccessResponse<Account> activateAccountById(@PathVariable("id") long id) {
-		accountService.activateDeactivateAccount(id, true);
-		return new SuccessResponse<Account>(SuccessCode.ACCOUNT_ACTIVATE, HttpStatus.OK);
-	}
+	public SuccessResponse activateAccountById(@PathVariable("id") long id) {
+        RequestDTO requestDTO = new RequestDTO();
+        requestDTO.setIsActive(true);
+        requestDTO.setTenantId(id);
+        accountService.activateOrDeactivateAccount(requestDTO);
+        return new SuccessResponse(SuccessCode.ACCOUNT_ACTIVATE, HttpStatus.OK);
+    }
 
 	/**
 	 * To de-activate the account by its id.
@@ -105,12 +110,13 @@ public class AccountController {
 	 * @return Account entity
 	 * @author Jeyaharini T A
 	 */
-	@GetMapping("/deactivate/{id}")
-	public SuccessResponse<Account> deactivateAccountById(@PathVariable("id") long id) {
-		accountService.activateDeactivateAccount(id, false);
-		return new SuccessResponse<Account>(SuccessCode.ACCOUNT_DEACTIVATE, HttpStatus.OK);
+	@PostMapping("/deactivate/{id}")
+	public SuccessResponse deactivateAccountById(@PathVariable("id") long id, @RequestBody RequestDTO requestDTO) {
+        requestDTO.setIsActive(false);
+        requestDTO.setTenantId(id);
+        accountService.activateOrDeactivateAccount(requestDTO);
+        return new SuccessResponse(SuccessCode.ACCOUNT_DEACTIVATE, HttpStatus.OK);
 	}
-
 	/**
 	 * Gets all deactivated accounts.
 	 *
@@ -118,14 +124,14 @@ public class AccountController {
 	 * @return List of Account entities
 	 * @author Jeyaharini T A
 	 */
-	@GetMapping("/deactivate-list")
+	@PostMapping("/deactivate-list")
 	public SuccessResponse<List<Account>> getAllDeactivedAccounts(@RequestBody SearchRequestDTO searchRequestDto) {
 		List<Account> deactivatedAccountsList = accountService.getDeactivatedAccounts(searchRequestDto);
 		if (!deactivatedAccountsList.isEmpty()) {
-			return new SuccessResponse<List<Account>>(SuccessCode.GET_DEACTIVATE_ACCOUNT,
+			return new SuccessResponse(SuccessCode.GET_DEACTIVATE_ACCOUNT,
 				deactivatedAccountsList, deactivatedAccountsList.size(), HttpStatus.OK);
 		}
-		return new SuccessResponse<List<Account>>(SuccessCode.GET_DEACTIVATE_ACCOUNT, 
+		return new SuccessResponse(SuccessCode.GET_DEACTIVATE_ACCOUNT, 
 			noDataList, 0, HttpStatus.OK);
 	}
 	
@@ -162,10 +168,10 @@ public class AccountController {
     	Integer totalCount = (Objects.isNull(response.get(Constants.COUNT))) ? 0 : 
     		Integer.parseInt(response.get(Constants.COUNT).toString());
     	if (0 == totalCount) {
-        	return new SuccessResponse<List<Account>>(SuccessCode.GET_ACCOUNT, 
+        	return new SuccessResponse(SuccessCode.GET_ACCOUNT, 
         		response.get(Constants.DATA), HttpStatus.OK);
 		}
-    	return new SuccessResponse<List<Account>>(SuccessCode.GET_ACCOUNT,
+    	return new SuccessResponse(SuccessCode.GET_ACCOUNT,
     		response.get(Constants.DATA), totalCount, HttpStatus.OK);
 	}
 	
@@ -176,15 +182,17 @@ public class AccountController {
 	* @return List(Account) - List of Account Entities
 	* @author Niraimathi S
  	*/
-    @GetMapping("account-list")
-	public SuccessResponse<List<Account>> getAllAccounts(@RequestBody SearchRequestDTO requestDto) {
-		List<Account> accountList = accountService.getAllAccounts(requestDto);
-		if (!accountList.isEmpty()) {
-			return new SuccessResponse<List<Account>>(SuccessCode.GET_ACCOUNT,
-				accountList, accountList.size(), HttpStatus.OK);
+    @PostMapping("account-list")
+	public SuccessResponse<List<AccountDTO>> getAllAccounts(@RequestBody SearchRequestDTO requestDto) {
+		Map<String, Object> response = accountService.getAllAccounts(requestDto);
+		Integer totalCount = (Objects.isNull(response.get(Constants.COUNT))) ? 0
+				: Integer.parseInt(response.get(Constants.COUNT).toString());
+		if (0 == totalCount) {
+			return new SuccessResponse(SuccessCode.GET_ACCOUNT, response.get(Constants.DATA),
+					HttpStatus.OK);
 		}
-		return new SuccessResponse<List<Account>>(SuccessCode.GET_ACCOUNT, noDataList, 0, HttpStatus.OK);
-
+		return new SuccessResponse(SuccessCode.GET_ACCOUNT, response.get(Constants.DATA), totalCount,
+				HttpStatus.OK);
 	}
 	
 	/**
