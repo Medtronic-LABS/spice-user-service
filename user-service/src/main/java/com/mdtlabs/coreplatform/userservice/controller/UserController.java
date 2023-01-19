@@ -37,6 +37,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.common.model.entity.UserToken;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
@@ -282,9 +283,8 @@ public class UserController {
     public SuccessResponse<Boolean> clearApiPermissions() {
         userService.clearApiPermissions();
         String token = CommonUtil.getAuthToken();
-        long tenantId = UserSelectedTenantContextHolder.get();
-        adminApiInterface.clearApiPermissions(token, tenantId);
-        spiceApiInterface.clearApiPermissions(token, tenantId);
+        adminApiInterface.clearApiPermissions(token);
+        spiceApiInterface.clearApiPermissions(token);
         return new SuccessResponse<>(SuccessCode.API_PERMISSION_CLEARED, Constants.API_ROLES_MAP_CLEARED,
                 HttpStatus.OK);
     }
@@ -461,4 +461,20 @@ public class UserController {
 		}
 		return ResponseEntity.ok().body(userDTOS);
 	}
+    
+    /**
+     * To get the locked users when they are blocked 
+     *
+     * @return userorganizationDto entity 
+     */
+    @RequestMapping(value="/locked-users", method = RequestMethod.POST)
+    public SuccessResponse<List<UserOrganizationDTO>> getLockedUsers(@RequestBody RequestDTO requestObject) {
+        Map<String, Object> response = userService.getLockedUsers(requestObject);
+        List<UserOrganizationDTO> userList = response.containsKey(Constants.DATA) ? (List<UserOrganizationDTO>) response.get(Constants.DATA)
+            : new ArrayList<>();
+        Integer totalCount = (response.containsKey(Constants.COUNT) && !Objects.isNull(response.get(Constants.COUNT)))
+            ? Integer.parseInt(response.get(Constants.COUNT).toString())
+            : null;
+        return new SuccessResponse(SuccessCode.GET_USERS, userList, totalCount, HttpStatus.OK);
+    }
 }

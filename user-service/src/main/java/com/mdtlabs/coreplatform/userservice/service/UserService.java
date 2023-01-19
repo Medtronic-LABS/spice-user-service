@@ -7,6 +7,7 @@ import java.util.Set;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
+import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.common.model.entity.UserToken;
@@ -303,4 +304,11 @@ public interface UserService {
      */
     public Boolean unlockUser(CommonRequestDTO requestDto);
 
+    /** To get the locked users when they are blocked
+     * 
+     * @param requestObject - request object containing tenantId and search term.
+     * @return List(UserOrganizationDTO) - List of locked users
+     * @author arunkarthik 
+     */
+	Map<String, Object> getLockedUsers(RequestDTO requestObject);
 }

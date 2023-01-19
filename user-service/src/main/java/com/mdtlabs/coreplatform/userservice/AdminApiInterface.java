@@ -23,8 +23,7 @@ import com.mdtlabs.coreplatform.common.model.entity.Site;
 public interface AdminApiInterface {
 	
 	@GetMapping("/account/clear")
-	public ResponseEntity<Boolean> clearApiPermissions(@RequestHeader("Authorization") String token,
-		@RequestHeader("TenantId") long tenantId);
+	public ResponseEntity<Boolean> clearApiPermissions(@RequestHeader("Authorization") String token);
 
     @PostMapping("/data/country")
     public Country createCountry(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") long tenantId,

@@ -15,6 +15,5 @@ import org.springframework.web.bind.annotation.RequestHeader;
 public interface SpiceApiInterface {
 
 	@GetMapping("/assessment/clear")
-	public ResponseEntity<Boolean> clearApiPermissions(@RequestHeader("Authorization") String token,
-		@RequestHeader("TenantId") long tenantId);
+	public ResponseEntity<Boolean> clearApiPermissions(@RequestHeader("Authorization") String token);
 }

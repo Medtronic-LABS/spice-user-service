@@ -6,6 +6,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
@@ -64,7 +65,9 @@ import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
+import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.entity.EmailTemplate;
 import com.mdtlabs.coreplatform.common.model.entity.EmailTemplateValue;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
@@ -1051,5 +1054,44 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         user.setActive(Constants.BOOLEAN_TRUE);
         user.setBlockedDate(null);
         return !Objects.isNull(userRepository.save(user));
+    }
+    
+	/**
+     * {@inheritDoc}
+     */
+    public Map<String, Object> getLockedUsers(RequestDTO requestObject) {
+		String searchTerm = requestObject.getSearchTerm();
+		List<User> lockedUsers = new ArrayList<>();
+        List<UserDTO> lockedUsersDtos = new ArrayList<>();
+        List<Long> tenantIdList = new ArrayList<>();
+        int totalCount = 0;
+		Pageable pageable = Pagination.setPagination(requestObject.getSkip(), requestObject.getLimit(), Constants.UPDATED_AT,
+		Constants.BOOLEAN_FALSE);	
+		
+        if (!Objects.isNull(searchTerm) && 0 > searchTerm.length()) {
+            searchTerm = searchTerm.replaceAll(Constants.SEARCH_TERM, "");
+        }
+        if(requestObject.getTenantId() == null)  {
+            lockedUsers = userRepository.getBlockedUsers(searchTerm, pageable);
+            totalCount = userRepository.getBlockedUsersCount(searchTerm);
+            lockedUsersDtos = modelMapper.map(lockedUsers, new TypeToken<List<UserOrganizationDTO>>() {
+            }.getType());
+        }
+        if(requestObject.getTenantId() != null) {
+        Organization organization = organizationService.getOrganizationById(requestObject.getTenantId());     
+		if (!Objects.isNull(organization)) {
+            Map<String, List<Long>> childIds = organizationService.getChildOrganizations(requestObject.getTenantId(),
+                organization.getFormName());
+            tenantIdList = childIds.values().stream().flatMap(List::stream).collect(Collectors.toList());
+            tenantIdList.add(requestObject.getTenantId());
+            lockedUsers = userRepository.getLockedUsers(searchTerm, tenantIdList, pageable);
+            lockedUsersDtos = modelMapper.map(lockedUsers, new TypeToken<List<UserOrganizationDTO>>() {
+            }.getType());
+            totalCount = userRepository.getLockedUsersCount(searchTerm, tenantIdList);
+            }
+        }
+
+		Map<String, Object> response = Map.of(Constants.COUNT, totalCount, Constants.DATA, lockedUsersDtos);
+        return response;
     }
 }

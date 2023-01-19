@@ -13,6 +13,7 @@ import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
+import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 
 /**
@@ -59,6 +60,22 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
             + "OR (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%'))) "
             + "AND org.formName=:type";
     public static final String GET_USERS_BY_ROLENAME = "select user from User as user join user.roles as role where role.name=:roleName and user.isActive=true";
+            
+
+    public static final String GET_LOCKED_USERS = "select user from User user "
+    + "join user.organizations as org where org.id in (:tenantIds)  AND user.isBlocked = true "
+    + "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";      
+
+    public static final String GET_BLOCKED_USERS = "select user from User user where user.isBlocked = true "
+    + "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";      
+    
+    public static final String GET_LOCKED_USERS_COUNT = "select count(user.id) from User user "
+    + "join user.organizations as org where org.id in (:tenantIds)  AND user.isBlocked = true "
+    + "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";
+
+
+    public static final String GET_BLOCKED_USERS_COUNT = "select count(user.id) from User user where user.isBlocked = true "
+    + "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";   
 
     /**
      * This method is used to get user with respect to id.
@@ -234,4 +251,48 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
      * @author Niraimathi S
      */
     public User findByIdAndIsDeletedFalse(Long id);
+
+    /**
+     * Gets locked users by getting blocked users 
+     * 
+     * @param tenantIds  - list of tenantIds
+     * @param searchTerm - searchTerm
+     * @param pageable - pageable object
+     * @return list of users
+     */
+    @Query(value = GET_LOCKED_USERS)
+    public List<User> getLockedUsers(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
+            @Param(Constants.TENANT_IDS) List<Long> tenantIds, Pageable pageable);
+
+    /**
+     * Gets locked users by getting blocked users when tenantId is Null
+     * 
+     * @param tenantIds  - list of tenantIds
+     * @param searchTerm - searchTerm
+     * @param pageable - pageable object
+     * @return list of users
+     */
+    @Query(value = GET_BLOCKED_USERS)
+    public List<User> getBlockedUsers(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm, Pageable pageable);
+
+    /**
+     * Gets locked users count by getting blocked users 
+     * 
+     * @param tenantIds  - list of tenantIds
+     * @param searchTerm - searchTerm
+     * @return Integer - count of User
+     */
+    @Query(value = GET_LOCKED_USERS_COUNT)
+    public Integer getLockedUsersCount(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
+            @Param(Constants.TENANT_IDS) List<Long> tenantIds);
+
+    /**
+     * Gets locked users count by getting blocked users when tenantId is Null
+     * 
+     * @param tenantIds  - list of tenantIds
+     * @param searchTerm - searchTerm
+     * @return Integer - count of User
+     */
+    @Query(value = GET_BLOCKED_USERS_COUNT)
+    public Integer getBlockedUsersCount(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm);
 }
