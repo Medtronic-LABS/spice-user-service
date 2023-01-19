@@ -477,4 +477,16 @@ public class UserController {
             : null;
         return new SuccessResponse(SuccessCode.GET_USERS, userList, totalCount, HttpStatus.OK);
     }
+
+    /**
+     * Update site users password based on user id.
+     *
+     * @param request - request data containing search term, pagination details, etc.,
+     * @return Success Message
+     */
+    @PostMapping("/change-password")
+    public SuccessResponse<Boolean> changeSiteUserPassword(@RequestBody RequestDTO request) {
+        userService.changeSiteUserPassword(request.getUserId(), request.getNewPassword());
+        return new SuccessResponse<>(SuccessCode.CHANGE_SITE_USER_PASSWORD, HttpStatus.OK);
+    }
 }

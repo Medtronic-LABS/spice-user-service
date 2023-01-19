@@ -1094,4 +1094,24 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 		Map<String, Object> response = Map.of(Constants.COUNT, totalCount, Constants.DATA, lockedUsersDtos);
         return response;
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public void changeSiteUserPassword(Long userId, String newPassword) {
+        if (Objects.isNull(userId) || Objects.isNull(newPassword)) {
+            throw new DataNotAcceptableException(1017);
+        }
+        User user = userRepository.findByIdAndIsDeletedFalse(userId);
+        if (Objects.isNull(user)) {
+            throw new DataNotAcceptableException(1010);
+        }
+        Organization organization = user.getOrganizations().iterator().next();
+        if (!organization.getFormName().equals(Constants.SITE)) {
+            throw new DataNotAcceptableException(1019);
+        }
+        user.setPassword(newPassword);
+        userRepository.save(user);
+    }
+
 }

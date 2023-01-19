@@ -311,4 +311,15 @@ public interface UserService {
      * @author arunkarthik 
      */
 	Map<String, Object> getLockedUsers(RequestDTO requestObject);
+
+    /**
+     * To update site users password based on user id.
+     * 
+     * @param userId - User id.
+     * @param newPassword - New password to be update.
+     * @return Success message
+     * @author Gopinath R
+     */
+    void changeSiteUserPassword(Long userId, String newPassword);
+
 }
