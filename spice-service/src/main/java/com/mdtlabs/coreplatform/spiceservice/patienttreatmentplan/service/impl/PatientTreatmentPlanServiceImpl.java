@@ -257,7 +257,7 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
      * @return Date - next follow up date
      */
     public Date getNextFollowUpDate(long patientTrackId, String freqName) {
-        PatientTreatmentPlan patientTreatmentPlan = patientTreatmentPlanRepository.findByPatientTrackId(patientTrackId);
+        PatientTreatmentPlan patientTreatmentPlan = getPatientTreatmentPlan(patientTrackId);
         if (!Objects.isNull(patientTreatmentPlan)) {
             String freqType = Constants.DEFAULT;
             if (freqName.equalsIgnoreCase(Constants.FREQUENCY_MEDICAL_REVIEW)) {
