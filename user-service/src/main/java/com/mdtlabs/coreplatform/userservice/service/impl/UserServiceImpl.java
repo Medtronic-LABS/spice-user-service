@@ -62,6 +62,7 @@ import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.EmailDTO;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.EmailTemplate;
@@ -416,12 +417,12 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
             if (Boolean.TRUE.equals(user.getIsBlocked())) {
                 Logger.logError(Constants.ERROR_USER_BLOCKED);
-                throw new Validation(1101);
+                throw new Validation(1013);
             }
             boolean isForgotPasswordLimitExceed = checkForgotPasswordLimitExceed(user, isFromCreation);
             if (isForgotPasswordLimitExceed) {
                 Logger.logError(Constants.ERROR_USER_BLOCKED);
-                throw new Validation(1101);
+                throw new Validation(1013);
             }
 
             String jwtToken = null;
@@ -822,12 +823,12 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             throw new DataNotAcceptableException(5003);
         }
         User user = userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(email);
-        if (!Objects.isNull(parentOrganizationId)) {
-            List<Long> userTenantsList = user.getOrganizations().stream().map(Organization::getId).toList();
-            organizationService.validateParentOrganization(parentOrganizationId, userTenantsList);
-        }
         UserDTO userDTO = null;
         if (!Objects.isNull(user)) {
+            if (!Objects.isNull(parentOrganizationId)) {
+                List<Long> userTenantsList = user.getOrganizations().stream().map(Organization::getId).toList();
+                organizationService.validateParentOrganization(parentOrganizationId, userTenantsList);
+            }
             userDTO = modelMapper.map(user, UserDTO.class);
         }
         return userDTO;
@@ -940,8 +941,8 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
         List<User> users = new ArrayList<>();
         List<UserDTO> usersDtos = new ArrayList<>();
-        List<Long> tenantIdList = new ArrayList<>();
-        int totalCount = 0;
+        List<Long> tenantIds = new ArrayList<>();
+        Map<String, List<Long>> childIds = new HashMap<>();
         Pageable pageable = Pagination.setPagination(requestDTO.getSkip(), requestDTO.getLimit(), Constants.UPDATED_AT,
                 Constants.BOOLEAN_FALSE);
         String searchTerm = requestDTO.getSearchTerm();
@@ -950,11 +951,11 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             searchTerm = searchTerm.replaceAll(Constants.SEARCH_TERM, "");
         }
         if (!Objects.isNull(organization)) {
-            Map<String, List<Long>> childIds = organizationService.getChildOrganizations(requestDTO.getTenantId(),
-                    organization.getFormName());
-            tenantIdList = childIds.values().stream().flatMap(List::stream).collect(Collectors.toList());
-            tenantIdList.add(requestDTO.getTenantId());
-            users = userRepository.searchUsersByTenantIds(tenantIdList, requestDTO.getSearchTerm(), pageable);
+            childIds = organizationService.getChildOrganizations(requestDTO.getTenantId(),
+                organization.getFormName());
+            tenantIds = childIds.values().stream().flatMap(List::stream).collect(Collectors.toList());
+            tenantIds.add(requestDTO.getTenantId());
+            users = userRepository.searchUsersByTenantIds(tenantIds, requestDTO.getSearchTerm(), pageable);
 
         }
         if (!Objects.isNull(users)) {
@@ -962,13 +963,8 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             usersDtos = modelMapper.map(users, new TypeToken<List<UserDTO>>() {
             }.getType());
         }
-        if (0 == requestDTO.getSkip() && requestDTO.getSearchTerm().isBlank()) {
-            totalCount = userRepository.countUsersByTenantIds(tenantIdList);
-        } else if ((0 == requestDTO.getSkip() && !requestDTO.getSearchTerm().isBlank())) {
-            totalCount = userRepository.getSearchedUserCount(tenantIdList, requestDTO.getSearchTerm());
-        }
-
-        Map<String, Object> response = Map.of(Constants.COUNT, totalCount, Constants.DATA, usersDtos);
+        Map<String, Object> response = Map.of(Constants.COUNT,
+            getUserCount(requestDTO.getUserType(), tenantIds, requestDTO), Constants.DATA, usersDtos);
         return response;
     }
 
@@ -1005,4 +1001,55 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 	public List<User> getUserByRoleName(String roleName) {
 		return userRepository.getUsersByRoleName(roleName);
 	}
+    
+    /**
+     * To get count of users based on tenantIds.
+     * 
+     * @param userType - type of user to get.
+     * @param childTenants - child organizations of the given tenantId.
+     * @param requestDTO - request Data containing pagination details.
+     * @return Integer - count of users.
+     */
+    private int getUserCount(String userType, List<Long> tenantIds, SearchRequestDTO requestDTO) {
+        int totalCount = 0;
+        if (!Objects.isNull(requestDTO.getSearchTerm()) && requestDTO.getSearchTerm().isBlank()) {
+            totalCount = userRepository.countUsersByTenantIds(tenantIds, userType);
+        } else if (!Objects.isNull(requestDTO.getSearchTerm()) && !requestDTO.getSearchTerm().isBlank()) {
+            totalCount = userRepository.getSearchedUserCount(tenantIds, requestDTO.getSearchTerm(), userType);
+        }
+        return totalCount;
+    }
+    
+    /**
+     * {@inheritDoc}
+     */
+    public Map<String, Object> verifySetPassword(String token) {
+        User user = userRepository.findByForgetPasswordToken(token);
+        Boolean isPasswordSet = Constants.BOOLEAN_FALSE;
+        if (Objects.isNull(user)) {
+            isPasswordSet = Constants.BOOLEAN_TRUE;
+        }
+        return Map.of(FieldConstants.USERNAME, user.getUsername(), Constants.IS_PASSWORD_SET, isPasswordSet);
+    }
+    
+    /**
+     * {@inheritDoc}
+     */
+    public Boolean unlockUser(CommonRequestDTO requestDto) {
+        if (Objects.isNull(requestDto.getId())) {
+            throw new DataNotAcceptableException(1016);
+        }
+        User user = userRepository.findByIdAndIsDeletedFalse(requestDto.getId());
+        if (Objects.isNull(user)) {
+            throw new DataNotFoundException(1010);
+        }
+        if (!user.getIsBlocked()) {
+            throw new BadRequestException(1018);
+        }
+        user.setIsBlocked(Constants.BOOLEAN_FALSE);
+        user.setInvalidLoginAttempts(Constants.ZERO);
+        user.setActive(Constants.BOOLEAN_TRUE);
+        user.setBlockedDate(null);
+        return !Objects.isNull(userRepository.save(user));
+    }
 }

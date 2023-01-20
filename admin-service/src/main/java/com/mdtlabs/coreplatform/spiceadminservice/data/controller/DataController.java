@@ -24,7 +24,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.logger.SpiceLogger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryDTO;
@@ -333,7 +332,7 @@ public class DataController {
         SpiceLogger.logInfo("Getting All Country Details");
         List<Country> countries = dataService.getAllCountries(isActive);
 
-        return new SuccessResponse<List<Country>>(SuccessCode.GET_COUNTRIES, countries, 0, HttpStatus.OK);
+        return new SuccessResponse(SuccessCode.GET_COUNTRIES, countries, 0, HttpStatus.OK);
     }
 
 }

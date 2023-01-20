@@ -146,5 +146,18 @@ public class OperatingUnitController {
     public Operatingunit createOperatingUnit(@RequestBody @Valid Operatingunit operatingUnit) {
         return operatingUnitService.createOperatingUnit(operatingUnit);
     }
+    
+    /**
+     * To update oU details
+     * 
+     * @param Operatingunit OU deatails
+     * @return Operatingunit entity
+     * @author Nandhakumar Karthikeyan
+     */
+    @PostMapping("/update")
+    public SuccessResponse<Operatingunit> updateOperatingUnit(@RequestBody Operatingunit operatingUnitReqDTO) {
+        operatingUnitService.updateOperatingUnit(operatingUnitReqDTO);
+        return new SuccessResponse<>(SuccessCode.OU_UPDATE, HttpStatus.OK);
+    }
 	
 }

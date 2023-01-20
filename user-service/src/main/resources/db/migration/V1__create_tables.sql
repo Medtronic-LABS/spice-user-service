@@ -1287,7 +1287,7 @@ create table prescription_history(
 	end_date TIMESTAMP WITH TIME ZONE,
 	instruction_note VARCHAR,
 	remaining_prescription_days int,
-	prescription_filled_days bigint NOT NULL,
+	prescription_filled_days bigint,
 	last_refill_date TIMESTAMP WITH TIME ZONE,
 	signature VARCHAR,
 	reason VARCHAR,

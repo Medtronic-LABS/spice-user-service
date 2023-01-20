@@ -1,7 +1,7 @@
 package com.mdtlabs.coreplatform.userservice.controller;
 
-import java.util.HashMap;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -33,9 +33,10 @@ import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.UserProfileDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.common.model.entity.UserToken;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
@@ -411,6 +412,32 @@ public class UserController {
     public SuccessResponse<UserSuperAdminDto> getSuperAdminUserById(@PathVariable("id") long id) {
         return new SuccessResponse<UserSuperAdminDto>(SuccessCode.GET_SUPER_ADMIN_USER,
                 userService.getSuperAdminById(id), HttpStatus.OK);
+    }
+    
+    /**
+     * To verify if an user's password was reset or not.
+     * 
+     * @param token - forgetPassword token of an user.
+     * @return Boolean - True or false based on the result
+     * @author Niraimathi S
+     */
+    @GetMapping("/verify-set-password/{token}")
+    public SuccessResponse<Map<String, Object>> verifySetPassword(@PathVariable(Constants.TOKEN) String token) {
+        return new SuccessResponse<>(SuccessCode.GET_SUPER_ADMIN_USER, userService.verifySetPassword(token),
+            HttpStatus.OK);
+    }
+
+    /**
+     * To unlock an blocked user.
+     * 
+     * @param requestDto - request data containing user Id.
+     * @return Boolean - true or false.
+     * @author Niraimathi S
+     */
+    @PostMapping("/unlock")
+    public SuccessResponse unlockUser(@RequestBody CommonRequestDTO requestDto) {
+        userService.unlockUser(requestDto);
+        return new SuccessResponse(SuccessCode.USER_UNLOCK, HttpStatus.OK);
     }
 
     @PostMapping("/get-by-ids")

@@ -285,4 +285,22 @@ public interface UserService {
 	 * @return list of user
 	 */
 	public List<User> getUserByRoleName(String roleName);
+    /**
+     * To verify if an user's password was reset or not.
+     * 
+     * @param token - forgetPassword token of an user.
+     * @return Boolean - True or false based on the result
+     * @author Niraimathi S
+     */
+    public Map<String, Object> verifySetPassword(String token);
+    
+    /**
+     * To unlock an blocked user.
+     * 
+     * @param requestDto - request data containing user Id.
+     * @return Boolean - true or false.
+     * @author Niraimathi S
+     */
+    public Boolean unlockUser(CommonRequestDTO requestDto);
+
 }

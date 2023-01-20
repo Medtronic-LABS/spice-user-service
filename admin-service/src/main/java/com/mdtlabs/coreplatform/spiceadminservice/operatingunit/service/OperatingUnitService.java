@@ -127,5 +127,12 @@ public interface OperatingUnitService {
      */
     public Map<Long, Integer> getCountByAccountIds(List<Long> accountIds);
 
-
+    /**
+     * Creates a new OperatingUnit.
+     * 
+     * @param operatingUnit - operating unit details
+     * @return OperatingUnit - OperatingUnit entity
+     * @author Nandhakumar Karthikeyan
+     */
+    Operatingunit updateOperatingUnit(Operatingunit operatingUnitReqDTO);
 }

@@ -78,7 +78,7 @@ import com.mdtlabs.coreplatform.spiceservice.customizedmodules.service.Customize
 import com.mdtlabs.coreplatform.spiceservice.glucoselog.service.GlucoseLogService;
 import com.mdtlabs.coreplatform.spiceservice.mentalhealth.service.MentalHealthService;
 import com.mdtlabs.coreplatform.spiceservice.metadata.repository.LifestyleRepository;
-import com.mdtlabs.coreplatform.spiceservice.patient.repository.PaitentPregnancyDetailsRepository;
+import com.mdtlabs.coreplatform.spiceservice.patient.repository.PatientPregnancyDetailsRepository;
 import com.mdtlabs.coreplatform.spiceservice.patient.repository.PatientRepository;
 import com.mdtlabs.coreplatform.spiceservice.patient.service.PatientService;
 import com.mdtlabs.coreplatform.spiceservice.patienttracker.service.PatientTrackerService;
@@ -108,7 +108,7 @@ public class PatientServiceImpl implements PatientService {
     @Autowired
     private ScreeningLogService screeningLogService;
     @Autowired
-    private PaitentPregnancyDetailsRepository pregnancyDetailsRepository;
+    private PatientPregnancyDetailsRepository pregnancyDetailsRepository;
     @Autowired
     private CustomizedModulesService customizedModulesService;
     @Autowired

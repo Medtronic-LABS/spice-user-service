@@ -50,15 +50,15 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
             + "OR (:searchTerm is null or lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
             + "OR (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%'))) ";
     public static final String GET_USERS_COUNT_BY_TENANT_IDS = "select count(user.id) from User user "
-            + "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false";
+            + "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false AND "
+            + "org.formName=:type";
     public static final String SEARCH_USER_COUNT = "select count(user.id) from User user "
             + "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false "
             + "AND ((:searchTerm is null or lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
             + "OR (:searchTerm is null or lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
-            + "OR (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%'))) ";
-	
+            + "OR (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%'))) "
+            + "AND org.formName=:type";
     public static final String GET_USERS_BY_ROLENAME = "select user from User as user join user.roles as role where role.name=:roleName and user.isActive=true";
-
 
     /**
      * This method is used to get user with respect to id.
@@ -184,7 +184,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
      * @author Niraimathi S
      */
     @Query(value = GET_USERS_COUNT_BY_TENANT_IDS)
-    public Integer countUsersByTenantIds(@Param(Constants.TENANT_IDS) List<Long> tenantIds);
+    public Integer countUsersByTenantIds(@Param(Constants.TENANT_IDS) List<Long> tenantIds, @Param(Constants.TYPE) String orgType);
 
     /**
      * Gets user count by their tenantId and a search term.
@@ -196,7 +196,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
      */
     @Query(value = SEARCH_USER_COUNT)
     public Integer getSearchedUserCount(@Param(Constants.TENANT_IDS) List<Long> tenantIds,
-            @Param(Constants.SEARCH_TERM_FIELD) String searchTerm);
+            @Param(Constants.SEARCH_TERM_FIELD) String searchTerm, @Param(Constants.TYPE) String orgType);
 
      /**
      * Find user by ids
@@ -217,4 +217,21 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
     @Query(value=GET_USERS_BY_ROLENAME)
     public List<User> getUsersByRoleName(@Param("roleName") String roleName);
 
+    /**
+     * To get user based on forget password token.
+     * 
+     * @param token - forget Password token
+     * @return User - user Entity
+     * @author Niraimathi S
+     */
+    public User findByForgetPasswordToken(String token);
+
+    /**
+     * To find user based on user Id and isDeleted field.
+     * 
+     * @param id
+     * @return User - user entity
+     * @author Niraimathi S
+     */
+    public User findByIdAndIsDeletedFalse(Long id);
 }

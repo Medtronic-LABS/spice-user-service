@@ -10,7 +10,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientPregnancyDetail
  *
  * @author Niraimathi S
  */
-public interface PaitentPregnancyDetailsRepository extends JpaRepository<PatientPregnancyDetails, Long> {
+public interface PatientPregnancyDetailsRepository extends JpaRepository<PatientPregnancyDetails, Long> {
     /**
      * This method gets the entity using patientTrackId and isDeleted.
      *

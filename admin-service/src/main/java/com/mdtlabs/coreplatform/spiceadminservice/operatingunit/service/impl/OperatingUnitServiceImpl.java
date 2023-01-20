@@ -267,4 +267,27 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
     public Map<Long, Integer> getCountByAccountIds(List<Long> accountIds) {
         return operatingUnitRepository.getCountByAccountIds(accountIds);
     }
+    
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Operatingunit updateOperatingUnit(Operatingunit operatingunit) {
+        Operatingunit existingOperatingunit = operatingUnitRepository
+            .findByIdAndIsDeletedFalseAndIsActive(operatingunit.getId(), Constants.BOOLEAN_TRUE);
+
+        if (Objects.isNull(existingOperatingunit)) {
+            throw new DataNotFoundException(26008);
+        }
+        if (!Objects.isNull(operatingunit.getName())) {
+            existingOperatingunit.setName(operatingunit.getName());
+            Organization organization = new Organization();
+            organization.setName(operatingunit.getName());
+            organization.setId(operatingunit.getTenantId());
+            userApiInterface.updateOrganization(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
+                organization);
+        }
+        return operatingUnitRepository.save(existingOperatingunit);
+    }
+
 }
