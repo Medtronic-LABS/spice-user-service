@@ -1617,7 +1617,3 @@ CREATE TABLE form_meta_ui (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE deleted_site_program (
-    site_id BIGINT, FOREIGN KEY (site_id) REFERENCES site(id),
-    program_id BIGINT, FOREIGN KEY (program_id) REFERENCES program(id)
-);

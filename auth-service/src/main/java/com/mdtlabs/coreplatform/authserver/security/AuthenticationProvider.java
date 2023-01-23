@@ -143,13 +143,15 @@ public class AuthenticationProvider implements org.springframework.security.auth
 			while(it.hasNext()){
 			    byte[] data = (byte[])it.next();
 			    String key = new String(data, Constants.ZERO, data.length);
-			    UserToken userTokenFromRedis = redisTemplate.opsForList().range(key, Constants.ZERO, Constants.ONE).get(Constants.ZERO);
-			    Date expDate = DateUtil.formatDate(userTokenFromRedis.getLastSessionTime().toString());
-                Date presentDate = DateUtil.formatDate(new Date());
-                long expiryTimeInMinutes = DateUtil.getDateDiffInMinutes(expDate, presentDate);
-                if (expiryTimeInMinutes > Constants.AUTH_TOKEN_EXPIRY_MINUTES) {
-                    userTokenService.deleteUserTokenByToken(userTokenFromRedis.getAuthToken(), userTokenFromRedis.getId());
-                }
+			    if(key.contains(username)) {
+			        UserToken userTokenFromRedis = redisTemplate.opsForList().range(key, Constants.ZERO, Constants.ONE).get(Constants.ZERO);
+			        Date expDate = DateUtil.formatDate(userTokenFromRedis.getLastSessionTime().toString());
+			        Date presentDate = DateUtil.formatDate(new Date());
+			        long expiryTimeInMinutes = DateUtil.getDateDiffInMinutes(expDate, presentDate);
+			        if (expiryTimeInMinutes > Constants.AUTH_TOKEN_EXPIRY_MINUTES) {
+			            userTokenService.deleteUserTokenByToken(key, userTokenFromRedis.getAuthToken(), userTokenFromRedis.getId());
+			        }
+			    }
 			}
 			return new UsernamePasswordAuthenticationToken(user, password, authorityList);
 		}

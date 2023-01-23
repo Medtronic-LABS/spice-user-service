@@ -44,6 +44,7 @@ springdoc:
   
 app:
    url: http://localhost
+   swagger-server-url: http://localhost:8086/
    sendgrid-apikey: REMOVED
    mail-from: notifications@test.com
    mail-host: ${MAIL_HOST:smtp.sendgrid.net}

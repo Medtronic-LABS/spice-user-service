@@ -44,6 +44,7 @@ eureka:
 
 app:
    url: http://localhost
+   swagger-server-url: http://localhost:8085/
    mail-user: ${MAIL_USER:apikey}
    page-count: ${PAGE_COUNT:10}
    login-time-limit-in-hour: ${LOGIN_TIME_LIMIT_IN_HOUR:1}

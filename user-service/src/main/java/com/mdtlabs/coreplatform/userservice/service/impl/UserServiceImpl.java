@@ -178,6 +178,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
                 user.setTenantId(organizations.stream().findFirst().get().getId());
             }
             user.setOrganizations(organizations);
+            user.setUsername(user.getUsername().toLowerCase());
             User newUser = userRepository.save(user);
             if (Objects.nonNull(newUser)) {
                 forgotPassword(user.getUsername(), Boolean.TRUE);
@@ -383,7 +384,8 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     private void removeAuthTokens(User user) {
         Optional<List<UserToken>> userTokenList = userTokenRepository.findAllByUserId(user.getId());
         userTokenList.get().stream().forEach(userToken -> {
-            userTokenService.deleteUserTokenByToken(userToken.getAuthToken(), userToken.getId());
+            String redisKey = new StringBuilder().append(user.getUsername()).append(Constants.DOUBLE_COLON).append(userToken.getAuthToken()).toString();
+            userTokenService.deleteUserTokenByToken(redisKey, userToken.getAuthToken(), userToken.getId());
         });
     }
 
