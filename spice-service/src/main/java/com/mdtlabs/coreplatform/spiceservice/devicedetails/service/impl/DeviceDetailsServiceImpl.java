@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.entity.DeviceDetails;
+import com.mdtlabs.coreplatform.common.model.entity.Site;
 import com.mdtlabs.coreplatform.spiceservice.devicedetails.repository.DeviceDetailsRepositary;
 import com.mdtlabs.coreplatform.spiceservice.devicedetails.service.DeviceDetailsService;
 
@@ -49,6 +50,11 @@ public class DeviceDetailsServiceImpl implements DeviceDetailsService {
             response = deviceDetailsRepositary.save(deviceDetails);
         }
         return Map.of("id", response.getId());
+    }
+    
+    
+    public DeviceDetails getDeviceByRefId(String refId) {
+        return deviceDetailsRepositary.findByRefId(refId);
     }
 
 }

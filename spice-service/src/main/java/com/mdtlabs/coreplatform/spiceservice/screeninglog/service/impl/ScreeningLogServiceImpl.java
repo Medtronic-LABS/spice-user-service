@@ -1,25 +1,44 @@
 package com.mdtlabs.coreplatform.spiceservice.screeninglog.service.impl;
 
+import java.text.DateFormat;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.TimeZone;
 
+import org.json.simple.JSONObject;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.UnitConstants;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
+import com.mdtlabs.coreplatform.common.model.dto.spice.BioDataDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.BioMetricsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.GlucoseLogDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OldMentalHealthDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OldPhq4DTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OldScreeningLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ScreeningLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ScreeningResponseDTO;
+import com.mdtlabs.coreplatform.common.model.entity.DeviceDetails;
 import com.mdtlabs.coreplatform.common.model.entity.Site;
+import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
 import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
+import com.mdtlabs.coreplatform.common.model.entity.spice.BpLogDetails;
 import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.MentalHealth;
+import com.mdtlabs.coreplatform.common.model.entity.spice.MentalHealthDetails;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 import com.mdtlabs.coreplatform.common.model.entity.spice.ScreeningLog;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
@@ -27,11 +46,13 @@ import com.mdtlabs.coreplatform.common.util.ConversionUtil;
 import com.mdtlabs.coreplatform.spiceservice.ApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.bplog.service.BpLogService;
 import com.mdtlabs.coreplatform.spiceservice.customizedmodules.service.CustomizedModulesService;
+import com.mdtlabs.coreplatform.spiceservice.devicedetails.repository.DeviceDetailsRepositary;
 import com.mdtlabs.coreplatform.spiceservice.glucoselog.service.GlucoseLogService;
 import com.mdtlabs.coreplatform.spiceservice.mentalhealth.service.MentalHealthService;
 import com.mdtlabs.coreplatform.spiceservice.patienttracker.service.PatientTrackerService;
 import com.mdtlabs.coreplatform.spiceservice.screeninglog.repository.ScreeningLogRepository;
 import com.mdtlabs.coreplatform.spiceservice.screeninglog.service.ScreeningLogService;
+//import com.nimbusds.jose.shaded.json.JSONObject;
 
 /**
  * This class implements the ScreeningLogService interface and contains actual
@@ -64,6 +85,9 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
 
     @Autowired
     private ApiInterface apiInterface;
+    
+	@Autowired
+	private DeviceDetailsRepositary deviceDetailsRepositary;
 
     /**
      * {@inheritDoc}
@@ -368,4 +392,136 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
                 .setAge(ConversionUtil.calculatePatientAge(screeningLog.getAge(), screeningLog.getCreatedAt()));
         return screeningResponse;
     }
+
+	public ScreeningLog addOldScreeningLog(OldScreeningLogDTO screeningLogDto) {
+		if (Objects.isNull(screeningLogDto)) {
+			throw new BadRequestException(1000);
+		}
+		ScreeningLogDTO screeningLogData = constructOldScreeningLogData(screeningLogDto);
+	    return addScreeningLog(screeningLogData);
+	}
+	
+	private ScreeningLogDTO constructOldScreeningLogData(OldScreeningLogDTO screeningLogDto) {
+		ScreeningLogDTO constructedScreeningLogDto = new ScreeningLogDTO();
+		
+		// Bio-data
+		BioDataDTO bioData = new BioDataDTO();
+		JSONObject bioDataOld = screeningLogDto.getBio_data();
+		bioData.setNationalId(bioDataOld.get(Constants.NATIONAL_ID).toString());
+		bioData.setPhoneNumberCategory(bioDataOld.get(Constants.PHONE_NUMBER_CATEGORY).toString());
+		bioData.setLastName(bioDataOld.get(Constants.LAST_NAME).toString());
+		bioData.setPhoneNumber(bioDataOld.get(Constants.PHONE_NUMBER).toString());
+		if(null != bioDataOld.get(Constants.MIDDLE_NAME)) {
+			bioData.setMiddleName(bioDataOld.get(Constants.MIDDLE_NAME).toString());
+		}
+		if(null != bioDataOld.get(Constants.LANDMARK)) {
+			bioData.setLandmark(bioDataOld.get(Constants.LANDMARK).toString());
+		}
+		bioData.setFirstName(bioDataOld.get(Constants.FIRST_NAME).toString());
+
+		// Bp log
+		BpLog bpLogData = new BpLog();
+		JSONObject bpLogDataOld = new JSONObject(screeningLogDto.getBp_log());
+		bpLogData.setAvgSystolic((int) Math.round(Double.valueOf(bpLogDataOld.get(Constants.AVG_SYSTOLIC).toString())));
+		bpLogData.setAvgDiastolic((int) Math.round(Double.valueOf(bpLogDataOld.get(Constants.AVG_DIASTOLIC).toString())));
+		List<BpLogDetails> bpLogDetails = (List<BpLogDetails>) bpLogDataOld.get(Constants.BPLOG_DETAILS);
+		bpLogData.setBpLogDetails(bpLogDetails);
+
+		// Glucose log
+		GlucoseLog glucoseLogData = new GlucoseLog();
+		JSONObject glucoseLogDataOld = new JSONObject(screeningLogDto.getGlucose_log());
+		if(null != glucoseLogDataOld.get(Constants.GLUCOSE_VALUE)) {			
+			glucoseLogData.setGlucoseValue(Float.parseFloat(glucoseLogDataOld.get(Constants.GLUCOSE_VALUE).toString()));
+		}
+		glucoseLogData.setGlucoseType(glucoseLogDataOld.get(Constants.GLUCOSE_TYPE).toString());
+
+		DateFormat df = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX");
+		Date result;
+		try {
+			result = df.parse(glucoseLogDataOld.get(Constants.GLUCOSE_DATE_TIME).toString());
+			SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+			sdf.setTimeZone(TimeZone.getTimeZone("GMT"));
+			glucoseLogData.setGlucoseDateTime(result);
+
+		} catch (ParseException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+		glucoseLogData.setGlucoseUnit(glucoseLogDataOld.get(Constants.BLOOD_GLUCOSE_UNIT).toString());
+
+		// Mental health
+		if(null != screeningLogDto.getPhq4()) {
+			MentalHealth phq4Data = new MentalHealth();
+			OldPhq4DTO phq4DataOld = screeningLogDto.getPhq4();
+			phq4Data.setPhq4RiskLevel(phq4DataOld.getPhq4_risk_level());
+			phq4Data.setPhq4Score(phq4DataOld.getPhq4_score());
+			List<OldMentalHealthDTO> oldMentalHealthDetails = phq4DataOld.getPhq4_mental_health();
+			List<MentalHealthDetails> mentalHealthDetails = new ArrayList<MentalHealthDetails>();
+			for (int mentalHealthDetail = 0; mentalHealthDetail < oldMentalHealthDetails.size(); mentalHealthDetail++) {
+				MentalHealthDetails mentalHealth = new MentalHealthDetails();
+				mentalHealth.setScore(oldMentalHealthDetails.get(mentalHealthDetail).getScore());
+				mentalHealth.setDisplayOrder((Math.round(Float.valueOf(oldMentalHealthDetails.get(mentalHealthDetail).getDisplay_order()))));
+				mentalHealthDetails.add(mentalHealth);
+			}
+			phq4Data.setPhq4MentalHealth(mentalHealthDetails);
+			constructedScreeningLogDto.setPhq4(phq4Data);
+		}
+
+		// Bio metrics
+		BioMetricsDTO bioMetrics = new BioMetricsDTO();
+		JSONObject bioMetricsOld = new JSONObject(screeningLogDto.getBio_metrics());
+		bioMetrics.setAge((int) Math.round(Double.valueOf(bioMetricsOld.get(Constants.AGE).toString())));
+		
+		bioMetrics.setRegularSmoker(Boolean.parseBoolean(bioMetricsOld.get(Constants.IS_REGULAR_SMOKER).toString()));
+		bioMetrics.setGender(bioMetricsOld.get(Constants.GENDER).toString());
+		if(null != bioMetricsOld.get(Constants.HEIGHT)) {			
+			bioMetrics.setHeight(Float.parseFloat(bioMetricsOld.get(Constants.HEIGHT).toString()));
+		}
+		if (null != bioMetricsOld.get(Constants.WEIGHT)) {
+			bioMetrics.setWeight(Float.parseFloat(bioMetricsOld.get(Constants.WEIGHT).toString()));
+		}
+		bioMetrics.setBmi(Float.parseFloat(bioMetricsOld.get(Constants.BMI).toString()));
+		
+		// customized workflow
+		if (null != screeningLogDto.getCustomized_workflows()) {
+			List<Map<String, Object>> workFlow = new ArrayList<Map<String, Object>>();
+			List<Map<String, Object>> workFlowOld = screeningLogDto.getCustomized_workflows();
+			for (int i = 0; i < workFlowOld.size(); i++) {
+				Map<String, Object> workFlowDetails;
+
+				AccountWorkflow workflowData = apiInterface.getWorkflowByRefId(CommonUtil.getAuthToken(),
+						UserSelectedTenantContextHolder.get(), workFlowOld.get(i).get("_id").toString());
+				workFlowDetails = workFlowOld.get(i);
+				workFlowDetails.put("id", workflowData.getId());
+				workFlow.add(workFlowDetails);
+			}
+			constructedScreeningLogDto.setCustomizedWorkflows(workFlow);
+		}
+
+		constructedScreeningLogDto.setBioData(bioData);
+		constructedScreeningLogDto.setBpLog(bpLogData);
+		constructedScreeningLogDto.setGlucoseLog(glucoseLogData);
+		constructedScreeningLogDto.setBioMetrics(bioMetrics);
+		constructedScreeningLogDto.setCategory(screeningLogDto.getCategory());
+		constructedScreeningLogDto.setDateOfBirth(screeningLogDto.getDate_of_birth());
+		constructedScreeningLogDto.setLongitude(screeningLogDto.getLongitude());
+		constructedScreeningLogDto.setCvdRiskLevel(screeningLogDto.getCvd_risk_level());
+		constructedScreeningLogDto.setIsReferAssessment(screeningLogDto.getRefer_assessment());
+		constructedScreeningLogDto.setScreeningDateTime(screeningLogDto.getScreening_date_time());
+		constructedScreeningLogDto.setLatitude(screeningLogDto.getLatitude());
+		constructedScreeningLogDto.setUnitMeasurement(screeningLogDto.getUnit_measurement());
+		constructedScreeningLogDto.setType(screeningLogDto.getType());
+		constructedScreeningLogDto.setCvdRiskScore(screeningLogDto.getCvd_risk_score());
+		constructedScreeningLogDto.setCvdRiskScoreDisplay(screeningLogDto.getCvd_risk_score_display());
+
+		Site site = apiInterface.getSiteByRefId(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
+				screeningLogDto.getSite());
+
+		DeviceDetails deviceDetails = deviceDetailsRepositary
+				.findByRefId(screeningLogDto.getDevice_info_id().toString());
+		constructedScreeningLogDto.setSiteId(site.getId());
+		constructedScreeningLogDto.setDeviceInfoId(deviceDetails.getId());
+		return constructedScreeningLogDto;
+
+	}
 }

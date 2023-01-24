@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.spiceservice.screeninglog.service;
 
+import com.mdtlabs.coreplatform.common.model.dto.spice.OldScreeningLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ScreeningLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ScreeningResponseDTO;
@@ -59,5 +60,7 @@ public interface ScreeningLogService {
      * @return ScreeningResponseDTO - entity
      */
     public ScreeningResponseDTO getScreeningDetails(RequestDTO screeningRequestDto);
+    
+    public ScreeningLog addOldScreeningLog(OldScreeningLogDTO screeningLog);
 
 }

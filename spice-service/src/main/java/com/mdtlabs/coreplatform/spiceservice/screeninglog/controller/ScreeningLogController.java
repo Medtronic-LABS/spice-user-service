@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mdtlabs.coreplatform.common.model.dto.spice.OldScreeningLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ScreeningLogDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.ScreeningLog;
@@ -58,4 +59,18 @@ public class ScreeningLogController {
             SuccessCode.GET_SCREENING_LOG, screeningLogService.getScreeningDetails(requestDto),
             HttpStatus.OK);
     }
+    
+	/**
+	 * This method is used to add a old screening log.
+	 *
+	 * @param screeningLog - entity
+	 * @return ScreeningLog Entity.
+	 * @author Yoheshwaran
+	 */
+    @RequestMapping(value = "/old-data", method = RequestMethod.POST)
+    public SuccessResponse<ScreeningLog> addOldScreeningLog(
+    		@RequestBody OldScreeningLogDTO screeningLog) {
+    		screeningLogService.addOldScreeningLog(screeningLog);
+    		return new SuccessResponse<ScreeningLog>(SuccessCode.SCREENING_LOG_SAVE, HttpStatus.CREATED);
+    	}
 }

@@ -105,4 +105,12 @@ public interface AccountWorkflowRepository extends JpaRepository<AccountWorkflow
 	 * @return list of AccountWorkflow entites
 	 */
 	public List<AccountWorkflow> findByModuleType(String moduleType);
+	
+	/**
+	 * Gets a clinical workflow by refId
+	 * 
+	 * @param refId
+	 * @return AccountWorkflow entity
+	 */
+	public AccountWorkflow findByRefId(String refId);
 }

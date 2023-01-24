@@ -177,5 +177,13 @@ public interface SiteService {
      * @author Niraimathi S
      */
     public Map<Long, Integer> getCountByOperatingUnitIds(List<Long> operatingUnitIds);
+    
+    /**
+     * Gets site details by refId.
+     * 
+     * @param refId
+     * @return site entity
+     */
+    public Site getSiteByRefId(String refId);
 
 }

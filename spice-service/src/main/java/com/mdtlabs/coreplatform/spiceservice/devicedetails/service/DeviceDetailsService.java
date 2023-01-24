@@ -20,5 +20,7 @@ public interface DeviceDetailsService {
 	* @author Nandhakumar Karthikeyan
 	*/
 	public Map<String, Long> validateDeviceDetails(DeviceDetails deviceDetails);
+	
+	public DeviceDetails getDeviceByRefId(String refId);
 
 }

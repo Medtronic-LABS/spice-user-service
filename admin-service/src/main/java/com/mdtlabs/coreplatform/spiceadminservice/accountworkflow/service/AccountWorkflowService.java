@@ -68,6 +68,14 @@ public interface AccountWorkflowService {
      * @author Niraimathi S
      */
 	public List<AccountWorkflow> getAccountWorkflowsById(List<Long> workflowIds);
+	
+	/**
+	 * Gets a clinical workflow by refId.
+	 * 
+	 * @param refId
+	 * @return AccountWorkflow entity
+	 */
+	public AccountWorkflow getAccountWorkFlowByRefId(String refId);
 
 
 }

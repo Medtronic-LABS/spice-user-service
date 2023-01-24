@@ -29,7 +29,7 @@ import com.mdtlabs.coreplatform.common.model.entity.User;
 public interface UserRepository extends JpaRepository<User, Long>, PagingAndSortingRepository<User, Long> {
 
 	public static final String GET_USER_BY_USERNAME = "select user from User as user "
-		+ "where user.username =:username and user.isActive =:status";
+	        + "where user.username =:username and user.isActive =:status and user.isDeleted=false";
 
 	/**
 	 * This method is used to get user data by passing username.

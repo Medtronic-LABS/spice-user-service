@@ -109,6 +109,12 @@ public class SiteController {
 	public Site getSiteById(@PathVariable("siteId") Long siteId) {
 		return siteService.getSiteById(siteId);
 	}
+	
+	@GetMapping(value = "/get-by-refid/{refId}")
+	public Site getSiteByRefId(@PathVariable("refId") String refId) {
+		return siteService.getSiteByRefId(refId);
+	}
+
 
 	@PostMapping(value = "/details")
 	public SuccessResponse<SiteDetailsDTO> getSiteDetails(@RequestBody CommonRequestDTO requestDTO) {

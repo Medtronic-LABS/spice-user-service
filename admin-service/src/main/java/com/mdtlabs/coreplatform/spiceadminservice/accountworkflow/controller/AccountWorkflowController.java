@@ -108,5 +108,14 @@ public class AccountWorkflowController {
 	public List<AccountWorkflow> getAllAccountWorkFlows() {
 		return accountWorkflowService.getAllAccountWorkFlows();
 	}
-
+	
+	/**
+	 * Gets workflow by ref id..
+	 *
+	 * @return AccountWorkflow entity
+	 */
+	@GetMapping("/get-by-ref-id/{refId}")
+	public AccountWorkflow getAccountWorkFlowByRefId(@PathVariable(Constants.REF_ID) String refId) {
+		return accountWorkflowService.getAccountWorkFlowByRefId(refId);
+	}
 }

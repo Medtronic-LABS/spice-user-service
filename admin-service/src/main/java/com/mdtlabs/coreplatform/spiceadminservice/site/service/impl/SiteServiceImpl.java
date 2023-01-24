@@ -313,4 +313,11 @@ public class SiteServiceImpl implements SiteService {
     public Map<Long, Integer> getCountByOperatingUnitIds(List<Long> operatingUnitIds) {
         return siteRepository.getCountByOperatingUnitIds(operatingUnitIds);
     }
+    
+    /**
+     * {@inheritDoc}
+     */
+    public Site getSiteByRefId(String refId) {
+        return siteRepository.findByRefId(refId);
+    }
 }

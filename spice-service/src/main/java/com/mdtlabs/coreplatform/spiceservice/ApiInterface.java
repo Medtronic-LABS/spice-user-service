@@ -100,4 +100,12 @@ public interface ApiInterface {
     @GetMapping(value = "/labtest/labtest-result/{id}")
     public List<LabTestResult> getLabtestResults(@RequestHeader("Authorization") String token,
             @RequestHeader("TenantId") long tenantId, @PathVariable(value = "id") Long id);
+	
+	@GetMapping(value = "/site/get-by-refid/{refId}")
+	public Site getSiteByRefId(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") long tenantId,
+		@PathVariable("refId") String refId);
+	
+	@GetMapping(value = "/clinical-workflow/get-by-ref-id/{refId}")
+	public AccountWorkflow getWorkflowByRefId(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") long tenantId,
+		@PathVariable("refId") String refId);
 }

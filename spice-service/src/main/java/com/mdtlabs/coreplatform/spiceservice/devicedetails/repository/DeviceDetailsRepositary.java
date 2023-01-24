@@ -4,6 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.common.model.entity.DeviceDetails;
+import com.mdtlabs.coreplatform.common.model.entity.Site;
 
 /**
  * <p>
@@ -18,4 +19,5 @@ import com.mdtlabs.coreplatform.common.model.entity.DeviceDetails;
 @Repository
 public interface DeviceDetailsRepositary extends JpaRepository<DeviceDetails, Long> {	
     public DeviceDetails findByUserIdAndTenantIdAndDeviceId(Long userId, Long tenantId, String deviceId); 
+    public DeviceDetails findByRefId(String refId);
 }
