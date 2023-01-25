@@ -4,6 +4,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -560,10 +562,16 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             ResponseEntity<Map> emailTemplateResponse) {
         EmailTemplate emailTemplate = modelMapper.map(emailTemplateResponse.getBody().get(FieldConstants.ENTITY),
                 EmailTemplate.class);
+
+        StringBuilder appUrlWithTime = new StringBuilder().append(appUrl).append(jwtToken).append(Constants.EXPIRES)
+            .append(ZonedDateTime.now(ZoneId.of(FieldConstants.UTC)).plusMinutes(forgotPasswordtimeLimitInMinutes)
+                .toInstant().toEpochMilli())
+            .append(Constants.RESET_PASSWORD);
+
         for (EmailTemplateValue emailTemplateValue : emailTemplate.getEmailTemplateValues()) {
             if (Constants.APP_URL_EMAIL.equals(emailTemplateValue.getName())) {
-                emailTemplateValue.setValue(appUrl + jwtToken);
-                data.put(Constants.APP_URL_EMAIL, appUrl + jwtToken);
+                emailTemplateValue.setValue(appUrlWithTime.toString());
+                data.put(Constants.APP_URL_EMAIL, appUrlWithTime.toString());
             } else if (FieldConstants.FORGET_PASSWORD_TOKEN.equals(emailTemplateValue.getName())) {
                 emailTemplateValue.setValue(jwtToken);
                 data.put(FieldConstants.FORGET_PASSWORD_TOKEN, jwtToken);
@@ -772,7 +780,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     /**
      * {@inheritDoc}
      */
-    public User updateOrganizationUser(User user) {
+    public User updateOrganizationUser(User user, boolean isSiteUser, boolean isRedRisk) {
         if (Objects.isNull(user.getId())) {
             throw new DataNotAcceptableException(1016);
         }
@@ -780,6 +788,10 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         if (Objects.isNull(existingUser)) {
             throw new DataNotFoundException(1010);
         }
+        if (isSiteUser) {
+            redRiskUserUpdate(existingUser, user, isRedRisk);
+        }
+
         // existingUser.setCountryId(user.getCountry().getId());
         existingUser.setCountryCode(user.getCountryCode());
         existingUser.setFirstName(user.getFirstName());
@@ -1032,7 +1044,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         if (Objects.isNull(user)) {
             isPasswordSet = Constants.BOOLEAN_TRUE;
         }
-        return Map.of(FieldConstants.USERNAME, user.getUsername(), Constants.IS_PASSWORD_SET, isPasswordSet);
+        return Map.of(Constants.IS_PASSWORD_SET, isPasswordSet);
     }
     
     /**
@@ -1094,13 +1106,13 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 		Map<String, Object> response = Map.of(Constants.COUNT, totalCount, Constants.DATA, lockedUsersDtos);
         return response;
     }
-
+    
     /**
      * {@inheritDoc}
      */
     public void changeSiteUserPassword(Long userId, String newPassword) {
         if (Objects.isNull(userId) || Objects.isNull(newPassword)) {
-            throw new DataNotAcceptableException(1017);
+            throw new DataNotAcceptableException(1021);
         }
         User user = userRepository.findByIdAndIsDeletedFalse(userId);
         if (Objects.isNull(user)) {
@@ -1108,10 +1120,88 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         }
         Organization organization = user.getOrganizations().iterator().next();
         if (!organization.getFormName().equals(Constants.SITE)) {
-            throw new DataNotAcceptableException(1019);
+            throw new DataNotAcceptableException(1021);
         }
         user.setPassword(newPassword);
         userRepository.save(user);
     }
+    
+    /**
+     * {@inheritDoc}
+     */
+    public Map<String, Object> setUserPassword(String token, Map<String, String> userInfo) {
+        if (Objects.isNull(userInfo.get(FieldConstants.PASSWORD))) {
+            throw new DataNotAcceptableException(1019);
+        }
+        User user = userRepository.findByForgetPasswordToken(token);
+        if (Objects.isNull(user)) {
+            throw new DataNotFoundException(1010);
+        }
 
+        if (Objects.isNull(user.getPassword()) || user.getPassword().isBlank()) {
+            user.setPassword(userInfo.get(FieldConstants.PASSWORD));
+            user.setForgetPasswordToken(null);
+            userRepository.save(user);
+            return Map.of(Constants.IS_PASSWORD_SET, Constants.BOOLEAN_FALSE);
+        }
+        return Map.of(Constants.IS_PASSWORD_SET, Constants.BOOLEAN_TRUE);
+    }
+    
+    /**
+     * {@inheritDoc}
+     */
+    public Map<String, Object> resetUserPassword(String token, Map<String, String> userInfo) {
+        if (Objects.isNull(userInfo.get(FieldConstants.PASSWORD))) {
+            throw new DataNotAcceptableException(1019);
+        }
+        User user = userRepository.findByForgetPasswordToken(token);
+        if (Objects.isNull(user)) {
+            throw new DataNotFoundException(1010);
+        }
+
+        user.setForgetPasswordToken(null);
+        Key secretKeySpec = secretKeySpecCreation();
+        Claims body = Jwts.parser().setSigningKey(secretKeySpec).parseClaimsJws(token).getBody();
+
+        if (ZonedDateTime.ofInstant(body.getExpiration().toInstant(), ZoneId.of(FieldConstants.UTC))
+            .isBefore(ZonedDateTime.now(ZoneId.of(FieldConstants.UTC)))) {
+            Logger.logError(StringUtil.constructString(ErrorConstants.LINK_EXPIRED));
+            throw new Validation(3009);
+        }
+        if (user.getPassword().equals(userInfo.get(FieldConstants.PASSWORD))) {
+            Logger.logError(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
+            throw new Validation(1012);
+        }
+
+        user.setPassword(userInfo.get(FieldConstants.PASSWORD));
+        userRepository.save(user);
+        return Map.of(Constants.IS_PASSWORD_SET, Constants.BOOLEAN_TRUE);
+    }
+    
+    /**
+     * To update Red risk user details.
+     * 
+     * @param existingUser - existing user
+     * @param userToUpdate - user Object containing details to update
+     * @param isRedRisk - isRedRisk value
+     * @author Niraimathi S
+     */
+    private void redRiskUserUpdate(User existingUser, User userToUpdate, boolean isRedRisk) {
+        if (!userToUpdate.getOrganizations().isEmpty()) {
+            existingUser.getOrganizations().add(userToUpdate.getOrganizations().iterator().next());
+        }
+        Boolean isRedRiskUser = existingUser.getRoles().stream()
+            .anyMatch(role -> role.getName().equalsIgnoreCase(Constants.ROLE_RED_RISK_USER));
+
+        if (isRedRisk) {
+            if (!isRedRiskUser) {
+                Role role = roleService.getRoleByName(Constants.ROLE_RED_RISK_USER);
+                existingUser.getRoles().add(role);
+            }
+        } else {
+            if (isRedRiskUser) {
+                existingUser.getRoles().removeIf(role -> role.getName().equalsIgnoreCase(Constants.ROLE_RED_RISK_USER));
+            }
+        }
+    }
 }

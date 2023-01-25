@@ -27,6 +27,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteOrganizationDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.userservice.message.SuccessCode;
@@ -281,6 +282,17 @@ public class OrganizationController {
     public SuccessResponse<SiteOrganizationDTO> createSite(@Valid @RequestBody SiteOrganizationDTO siteDto) {
         organizationService.createSite(siteDto);
         return new SuccessResponse<>(SuccessCode.ORGANIZATION_SAVE, HttpStatus.CREATED);
+    }
+    
+    /**
+     * Updates an site user for an organization.
+     *
+     * @param user - user details.
+     * @return ResponseEntity(User) - User entity
+     */
+    @PutMapping("/update-site-user")
+    public ResponseEntity<User> updateSiteUsers(@RequestBody SiteUserDTO user) {
+        return ResponseEntity.ok().body(organizationService.updateSiteUser(user));
     }
 
 }

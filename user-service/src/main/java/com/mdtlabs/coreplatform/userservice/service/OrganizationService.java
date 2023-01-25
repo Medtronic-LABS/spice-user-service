@@ -10,6 +10,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteOrganizationDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 
@@ -202,5 +203,14 @@ public interface OrganizationService {
      * @return SiteOrganizationDTO - response of adding site organization
      */
     void createSite(SiteOrganizationDTO siteDto);
+    
+    /**
+     * To update an site user for an organization.
+     *
+     * @param user - site user details
+     * @return user - user entity
+     * @author Niraimathi S
+     */
+    User updateSiteUser(SiteUserDTO user);
 
 }

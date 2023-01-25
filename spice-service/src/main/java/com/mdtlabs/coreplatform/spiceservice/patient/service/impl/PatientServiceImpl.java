@@ -663,7 +663,7 @@ public class PatientServiceImpl implements PatientService {
             prescriberDto.setFirstName(userDTO.getFirstName());
             prescriberDto.setLastName(userDTO.getLastName());
             prescriberDto.setCountryCode(userDTO.getCountryCode());
-            prescriberDto.setPhoneNumber(userDTO.getPhonenumber());
+            prescriberDto.setPhoneNumber(userDTO.getPhoneNumber());
             if (!Objects.isNull(presHistory)) {
                 prescriberDto.setLastRefillDate(presHistory.getUpdatedAt());
                 prescriberDto.setLastRefillVisitId(presHistory.getPatientVisitId());

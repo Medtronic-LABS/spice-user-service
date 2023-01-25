@@ -185,7 +185,7 @@ public interface UserService {
      * @return User - User entity
      * @author Niraimathi S
      */
-    User updateOrganizationUser(User user);
+    User updateOrganizationUser(User user, boolean isSiteUser, boolean isRedRisk);
 
     /**
      * Deletes an organization User.
@@ -310,7 +310,7 @@ public interface UserService {
      * @return List(UserOrganizationDTO) - List of locked users
      * @author arunkarthik 
      */
-	Map<String, Object> getLockedUsers(RequestDTO requestObject);
+    Map<String, Object> getLockedUsers(RequestDTO requestObject);
 
     /**
      * To update site users password based on user id.
@@ -321,5 +321,24 @@ public interface UserService {
      * @author Gopinath R
      */
     void changeSiteUserPassword(Long userId, String newPassword);
-
+    
+    /**
+     * To reset password for an user using reset password link.
+     * 
+     * @param token - forget  password token
+     * @param userInfo - user information containing new password
+     * @return Map(String, Object) - Password update Status.
+     * @author Niraimathi S
+     */
+    public Map<String, Object> resetUserPassword(String token, Map<String, String> userInfo);
+	
+    /**
+     * Sets password for user with forgetPassword token.
+     * 
+     * @param token - forget password token
+     * @param userInfo - Request with new password.
+     * @return Map(String, Object) - Password update Status.
+     * @author Niraimathi S
+     */
+    public Map<String, Object> setUserPassword(String token, Map<String, String> userInfo);
 }

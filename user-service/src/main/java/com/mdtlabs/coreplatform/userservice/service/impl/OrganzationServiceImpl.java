@@ -32,6 +32,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteOrganizationDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
 import com.mdtlabs.coreplatform.common.model.entity.Culture;
@@ -278,7 +279,7 @@ public class OrganzationServiceImpl implements OrganizationService {
 			throw new DataNotFoundException(5001);
 		}
 		user.setOrganizations(Set.of(organization));
-		user = userService.updateOrganizationUser(user);
+		user = userService.updateOrganizationUser(user, Constants.BOOLEAN_FALSE, Constants.BOOLEAN_FALSE);
 		return user;
 	}
 
@@ -466,6 +467,23 @@ public class OrganzationServiceImpl implements OrganizationService {
             }
             userService.addUser(user);
         }
+    }
+    
+    /**
+     * {@inheritDoc}
+     */
+    public User updateSiteUser(SiteUserDTO userDto) {
+        Organization organization = organizationRepository.findByIdAndIsDeletedFalse(userDto.getTenantId());
+        if (Objects.isNull(organization)) {
+            throw new DataNotFoundException(5001);
+        }
+        User user = new User();
+        if (!Objects.isNull(userDto)) {
+            user = modelMapper.map(userDto, User.class);
+        }
+        user.setOrganizations(Set.of(organization));
+        user = userService.updateOrganizationUser(user, Constants.BOOLEAN_TRUE, userDto.isRedRisk());
+        return user;
     }
 
 }

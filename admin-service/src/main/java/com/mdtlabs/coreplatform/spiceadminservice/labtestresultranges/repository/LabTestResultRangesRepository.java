@@ -60,6 +60,6 @@ public interface LabTestResultRangesRepository extends JpaRepository<LabTestResu
      * @param isDeleted       - true or false
      * @return list of lab test result range
      */
-    public List<LabTestResultRange> findByLabTestResultIdAndIsDeleted(long labTestResultId, boolean isDeleted);
+    public List<LabTestResultRange> findByLabTestResultIdAndIsDeletedOrderByDisplayOrderAsc(long labTestResultId, boolean isDeleted);
 
 }

@@ -272,26 +272,8 @@ public class SiteServiceImpl implements SiteService {
      * {@inheritDoc}
      */
     public User updateSiteAdmin(SiteUserDTO userDto) {
-        User user = new User();
-        boolean isRedRiskUser = false;
-        if (!Objects.isNull(userDto)) {
-            user = modelMapper.map(userDto, User.class);
-        }
-        isRedRiskUser = user.getRoles().stream()
-            .anyMatch(role -> role.getName().equalsIgnoreCase(Constants.ROLE_RED_RISK_USER));
-        if (userDto.isRedRisk()) {
-            if (!isRedRiskUser) {
-                Role role = new Role();
-                role.setName(Constants.ROLE_RED_RISK_USER);
-                user.getRoles().add(role);
-            }
-        } else {
-            if (isRedRiskUser) {
-                user.getRoles().removeIf(role -> role.getName().equalsIgnoreCase(Constants.ROLE_RED_RISK_USER));
-            }
-        }
-        ResponseEntity<User> response = userApiInterface.updateAdminUser(CommonUtil.getAuthToken(),
-            UserSelectedTenantContextHolder.get(), user);
+        ResponseEntity<User> response = userApiInterface.updateSiteUser(CommonUtil.getAuthToken(),
+            UserSelectedTenantContextHolder.get(), userDto);
         return response.getBody();
     }
 

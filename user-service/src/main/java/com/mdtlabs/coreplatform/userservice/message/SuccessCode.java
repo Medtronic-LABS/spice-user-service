@@ -52,7 +52,9 @@ public enum SuccessCode {
     GET_SUPER_ADMIN_USER(5001),
     REMOVE_SUPER_ADMIN_USER(5002),
     UPDATE_SUPER_ADMIN_USER(5003),
-    CHANGE_SITE_USER_PASSWORD(5004);
+    CHANGE_SITE_USER_PASSWORD(5004),
+    SET_PASSWORD(5006);
+
 	private int key;
 
 	SuccessCode(int key) {

@@ -158,8 +158,7 @@ public class LabTestServiceImpl implements LabTestService {
         if (!Objects.isNull(labTest.getDisplayOrder()) && 0 != labTest.getDisplayOrder()) {
             existingLabTest.setDisplayOrder(labTest.getDisplayOrder());
         }
-        existingLabTest.setResultTemplate(labTest.isResultTemplate());
-        existingLabTest.setTenantId(labTest.getTenantId());
+        existingLabTest.setActive(labTest.isActive());
 
         if (labTestResults.isEmpty()) {
             existingLabTest.setResultTemplate(Constants.BOOLEAN_FALSE);

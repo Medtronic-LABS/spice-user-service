@@ -489,4 +489,30 @@ public class UserController {
         userService.changeSiteUserPassword(request.getUserId(), request.getNewPassword());
         return new SuccessResponse<>(SuccessCode.CHANGE_SITE_USER_PASSWORD, HttpStatus.OK);
     }
+    
+    /**
+     * To reset password for an user using reset password link.
+     * 
+     * @param token - forget  password token
+     * @param userInfo - user information containing new password
+     * @return Map(String, Object) - Password update Status.
+     * @author Niraimathi S
+     */
+    @PostMapping("/reset-password/{token}")
+    public SuccessResponse<Map<String, Boolean>> resetUserPassword(@PathVariable(Constants.TOKEN) String token, @RequestBody Map<String, String> userInfo) {
+        return new SuccessResponse<Map<String, Boolean>>(SuccessCode.SET_PASSWORD, userService.resetUserPassword(token, userInfo), HttpStatus.OK);
+    }
+
+    /**    
+     * Sets password for a new user.
+     * 
+     * @param token - forget password token
+     * @param userInfo - Request with new password.
+     * @return Map(String, Object) - Password update Status.
+     * @author Niraimathi S
+     */
+    @PostMapping("/set-password/{token}")
+    public SuccessResponse<Map<String, Boolean>> setUserPassword(@PathVariable(Constants.TOKEN) String token, @RequestBody Map<String, String> userInfo) {
+        return new SuccessResponse<Map<String, Boolean>>(SuccessCode.SET_PASSWORD, userService.setUserPassword(token, userInfo), HttpStatus.OK);
+    }
 }

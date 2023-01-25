@@ -527,7 +527,7 @@ public class AssessmentServiceImpl implements AssessmentService {
         List<SmsDTO> smsDtos = new ArrayList<>();
         for (UserDTO user : users) {
 
-            smsDtos.add(new SmsDTO(user.getCountryCode() + user.getPhonenumber(), user.getUsername(), notification.getTenantId(), patientTracker.getPatientId(), notification.getId()));
+            smsDtos.add(new SmsDTO(user.getCountryCode() + user.getPhoneNumber(), user.getUsername(), notification.getTenantId(), patientTracker.getPatientId(), notification.getId()));
         }
 
         apiInterface.saveOutBoundSms(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), smsDtos);

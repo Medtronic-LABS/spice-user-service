@@ -205,7 +205,7 @@ public class AccountController {
 	@PostMapping(value = "/add-user")
 	public SuccessResponse<User> addAccountAdmin(@RequestBody @Valid User user) {
 		accountService.addAccountAdmin(user);
-        return new SuccessResponse<>(SuccessCode.REGION_ADMIN_SAVE, HttpStatus.CREATED);
+        return new SuccessResponse<>(SuccessCode.ACCOUNT_ADMIN_SAVE, HttpStatus.CREATED);
 	}
 	
 	/**
@@ -218,7 +218,7 @@ public class AccountController {
 	@PutMapping(value = "/update-user")
 	public SuccessResponse<User> updateAccountAdmin(@RequestBody @Valid User user) {
 		accountService.updateAccountAdmin(user);
-        return new SuccessResponse<>(SuccessCode.REGION_ADMIN_UPDATE, HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.ACCOUNT_ADMIN_UPDATE, HttpStatus.OK);
 	}
 	
 	/**
@@ -231,6 +231,6 @@ public class AccountController {
 	@DeleteMapping(value = "/remove-user")
 	public SuccessResponse<User> deleteAccountAdmin(@RequestBody CommonRequestDTO requestDto) {
 		accountService.deleteAccountAdmin(requestDto);
-        return new SuccessResponse<>(SuccessCode.REGION_ADMIN_DELETE, HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.ACCOUNT_ADMIN_DELETE, HttpStatus.OK);
 	}	
 }
