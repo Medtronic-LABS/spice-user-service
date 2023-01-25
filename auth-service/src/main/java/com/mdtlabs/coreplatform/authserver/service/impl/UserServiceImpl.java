@@ -159,7 +159,7 @@ public class UserServiceImpl implements UserService {
 				generateKey();
 				newAuthToken = authTokenCreation(userDetail, userInfo);
 				newRefreshToken = refreshTokenCreation(userDetail);
-				updateUserToken(userDetail.getId(), newAuthToken, newRefreshToken);
+				updateUserToken(userDetail.getId(), userDetail.getUsername(), newAuthToken, newRefreshToken);
 			} catch (JOSEException e) {
 				Logger.logError(ErrorConstants.JOSE_EXCEPTION + e);
 			} catch (Exception e) {
@@ -259,7 +259,7 @@ public class UserServiceImpl implements UserService {
 	 * @param jwtToken        - jwt token of the logged in user
 	 * @param jwtRefreshToken - refresh token of the logged in user
 	 */
-	private void updateUserToken(long userId, String jwtToken, String jwtRefreshToken) {
+	private void updateUserToken(long userId, String username, String jwtToken, String jwtRefreshToken) {
 		UserToken userToken = new UserToken();
 		userToken.setUserId(userId);
 		userToken.setAuthToken(jwtToken.substring(Constants.BEARER.length(), jwtToken.length()));
@@ -267,7 +267,7 @@ public class UserServiceImpl implements UserService {
 		userToken.setRefreshToken(jwtRefreshToken.substring(Constants.BEARER.length(), 
 			jwtRefreshToken.length()));
 		//commonRepository.updateUserToken(userId, jwtToken, jwtRefreshToken);
-		userTokenService.saveUserToken(userToken);
+		userTokenService.saveUserToken(userToken, username);
 	}
 
 }

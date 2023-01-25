@@ -262,7 +262,8 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
 		if (!tokensToDelete.isEmpty()) {
 			userTokenService.deleteUserTokenByToken(tokensToDelete, userId);
 		}
-		userTokenService.saveUserToken(userToken);
+		AuthUserDTO user = getLoggedInUser();
+		userTokenService.saveUserToken(userToken, user.getUsername());
 	}
 
 	private List<String> getTokensToDelete(Optional<List<UserToken>> userTokens) {

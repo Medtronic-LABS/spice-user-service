@@ -15,6 +15,25 @@ spring:
       name: gateway
   cloud:
     gateway:
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin
+      globalcors:
+        corsConfigurations:
+          '[/**]':
+              allowedOrigins: "*"
+              allowedMethods: 
+                 - GET
+                 - POST
+                 - PUT
+                 - DELETE
+                 - PATCH
+              allowedHeaders: 
+                 - Cache-Control
+                 - Access-Control-Expose-Headers
+                 - client
+                 - Authorization
+                 - RefreshToken
+                 - TenantId
       discovery:
         locator:
           enabled: true
