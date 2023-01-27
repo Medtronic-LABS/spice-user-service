@@ -160,12 +160,13 @@ public class MedicationController {
      * @return OtherMedicationDTO - entity
      */
     @GetMapping("/other-medication/{countryId}")
-    public ResponseEntity<OtherMedicationDTO> getOtherMedications(@PathVariable("countryId") long countryId) {
+    public SuccessResponse<OtherMedicationDTO> getOtherMedications(@PathVariable("countryId") long countryId) {
 
         Medication medication = medicationService.getOtherMedication(countryId);
 
         OtherMedicationDTO otherMedicationDto = modelMapper.map(medication, OtherMedicationDTO.class);
-        return new ResponseEntity<OtherMedicationDTO>(otherMedicationDto, HttpStatus.OK);
+        return new SuccessResponse<OtherMedicationDTO>(SuccessCode.GET_OTHER_MEDICATION, otherMedicationDto,
+                HttpStatus.OK);
     }
 
 }

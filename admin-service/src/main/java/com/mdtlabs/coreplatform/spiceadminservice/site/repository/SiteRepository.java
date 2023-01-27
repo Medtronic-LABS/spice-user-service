@@ -80,7 +80,7 @@ public interface SiteRepository extends JpaRepository<Site, Long> {
 	 * @param tenants list of tenant IDs
 	 * @return List of site entities
 	 */
-	public List<Site> findByIsDeletedFalseAndTenantIdIn(List<Long> tenants);
+    public List<Site> findByIsDeletedFalseAndTenantIdIn(List<Long> tenants);
 
 	
 	/**

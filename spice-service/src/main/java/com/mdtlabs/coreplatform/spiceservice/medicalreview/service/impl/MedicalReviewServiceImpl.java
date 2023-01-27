@@ -448,16 +448,15 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
 
         if (medicalReviewListDto.isLatestRequired()) {
             patientVisitList = medicalReviewListDto.isMedicalReviewSummary()
-                    ? patientVisitService.getPatientVisitDates(medicalReviewListDto.getPatientTrackId(),
-                            null, Constants.BOOLEAN_TRUE, null)
+                    ? patientVisitService.getPatientVisitDates(medicalReviewListDto.getPatientTrackId(), null,
+                            Constants.BOOLEAN_TRUE, null)
                     : patientVisitService.getPatientVisitDates(medicalReviewListDto.getPatientTrackId());
             if (patientVisitList.isEmpty()) {
                 return new MedicalReviewResponseDTO();
             } else {
 
-                patientVisitList.stream()
-                        .forEach(visit -> visits
-                                .add(Map.of(Constants.ID, visit.getId(), Constants.VISIT_DATE, visit.getId())));
+                patientVisitList.stream().forEach(
+                        visit -> visits.add(Map.of(Constants.ID, visit.getId(), Constants.VISIT_DATE, visit.getId())));
                 latestPatientVisit = patientVisitList.get(patientVisitList.size() - 1);
                 medicalReviewListDto.setPatientVisitId(latestPatientVisit.getId());
             }
@@ -525,9 +524,8 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
             }
             medicalReviewResponse.setReviewedAt(patientVisit.getCreatedAt());
 
-            ResponseEntity<UserDTO> responseUser = userApiInterface.getPrescriberDetails(CommonUtil.getAuthToken(),
+            UserDTO userDTO = userApiInterface.getPrescriberDetails(CommonUtil.getAuthToken(),
                     UserSelectedTenantContextHolder.get(), patientVisit.getCreatedBy());
-            UserDTO userDTO = responseUser.getBody();
             if (!Objects.isNull(userDTO)) {
                 medicalReviewResponse.setReviewerDetails(
                         new ReviewerDetailsDTO(userDTO.getFirstName(), userDTO.getLastName(), userDTO.getUsername()));
@@ -588,8 +586,8 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
         int nutritionLifestyleReviewedCount = lifestyleRepository
                 .nutritionLifestyleReviewedCount(request.getPatientTrackId());
         return Map.of(Constants.COUNT_PRESCRIPTION_DAYS_COMPLETED, prescriptionDaysCompletedCount,
-                Constants.COUNT_NON_REVIED_TEST,
-                nonReviewedTestCount, Constants.COUNT_NUTRITION_LIFESTYLE_REVIED, nutritionLifestyleReviewedCount);
+                Constants.COUNT_NON_REVIED_TEST, nonReviewedTestCount, Constants.COUNT_NUTRITION_LIFESTYLE_REVIED,
+                nutritionLifestyleReviewedCount);
     }
 
 }

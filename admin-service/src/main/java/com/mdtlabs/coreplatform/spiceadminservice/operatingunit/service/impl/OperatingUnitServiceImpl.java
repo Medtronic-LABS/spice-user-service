@@ -73,7 +73,7 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
         }
         List<OperatingUnitListDTO> operatingUnitListDtos = new ArrayList<>();
         Organization organization = userApiInterface.getOrganizationById(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), requestDto.getTenantId()).getBody();
+                UserSelectedTenantContextHolder.get(), requestDto.getTenantId());
         Long countryId = organization.getFormName().equals(Constants.COUNTRY) ? organization.getFormDataId() : null;
         Long accountId = Objects.isNull(countryId) ? organization.getFormDataId() : null;
 
@@ -85,7 +85,8 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
                 for (Operatingunit operatingunit : operatingunits) {
                     OperatingUnitListDTO operatingUnitListDto = new OperatingUnitListDTO(operatingunit.getId(),
                             operatingunit.getName(), operatingunit.getTenantId());
-                    operatingUnitListDto.setSiteCount(siteService.getCount(null, null, operatingunit.getId(), Constants.BOOLEAN_TRUE));
+                    operatingUnitListDto.setSiteCount(
+                            siteService.getCount(null, null, operatingunit.getId(), Constants.BOOLEAN_TRUE));
                     operatingUnitListDtos.add(operatingUnitListDto);
                 }
             }
@@ -107,27 +108,25 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
         Role role = new Role();
         role.setName(Constants.ROLE_OPERATING_UNIT_ADMIN);
         user.setRoles(Set.of(role));
-        ResponseEntity<User> response = userApiInterface.addAdminUser(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), user);
-        return response.getBody();
+        return userApiInterface.addAdminUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), user)
+                .getBody();
     }
 
     /**
      * {@inheritDoc}
      */
     public User updateOUAdmin(User user) {
-        ResponseEntity<User> response = userApiInterface.updateAdminUser(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), user);
-        return response.getBody();
+        return userApiInterface.updateAdminUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), user)
+                .getBody();
     }
 
     /**
      * {@inheritDoc}
      */
     public Boolean deleteOUAdmin(CommonRequestDTO requestDTO) {
-        ResponseEntity<Boolean> response = userApiInterface.deleteAdminUser(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), requestDTO);
-        return response.getBody();
+        return userApiInterface
+                .deleteAdminUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), requestDTO)
+                .getBody();
     }
 
     /**
@@ -137,7 +136,7 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
         String searchTerm = requestDto.getSearchTerm();
         int totalCount = 0;
         Pageable pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit(), Constants.UPDATED_AT,
-            Constants.BOOLEAN_FALSE);
+                Constants.BOOLEAN_FALSE);
 
         if (!Objects.isNull(searchTerm) && 0 > searchTerm.length()) {
             searchTerm = searchTerm.replaceAll(Constants.SEARCH_TERM, "");
@@ -148,7 +147,7 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
         Long accountId = null;
 
         Organization organization = userApiInterface.getOrganizationById(CommonUtil.getAuthToken(),
-            UserSelectedTenantContextHolder.get(), requestDto.getTenantId()).getBody();
+                UserSelectedTenantContextHolder.get(), requestDto.getTenantId());
         List<OperatingUnitDTO> operatingUnitDTOs = new ArrayList<>();
         if (!Objects.isNull(organization)) {
             countryId = organization.getFormName().equals(Constants.COUNTRY) ? organization.getFormDataId() : null;
@@ -162,20 +161,19 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
         }
         if (!Objects.isNull(searchTerm) && requestDto.getSearchTerm().isBlank()) {
             totalCount = operatingUnitRepository.countByIsDeletedFalse();
-        } else if ((!Objects.isNull(searchTerm)
-            && !requestDto.getSearchTerm().isBlank())) {
+        } else if ((!Objects.isNull(searchTerm) && !requestDto.getSearchTerm().isBlank())) {
             totalCount = operatingUnitRepository.getOperatingUnitsCount(searchTerm, countryId, accountId);
         }
 
         return Map.of(Constants.COUNT, totalCount, Constants.DATA, operatingUnitDTOs);
     }
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public List<Long> activateOrDeactivateOUs(Long countryId, Long accountId,  boolean isActive) {
+    /**
+     * {@inheritDoc}
+     */
+    public List<Long> activateOrDeactivateOUs(Long countryId, Long accountId, boolean isActive) {
         List<Operatingunit> operatingunits = operatingUnitRepository.findByCountryIdAndAccountIdAndIsActive(countryId,
-            accountId, !isActive);
+                accountId, !isActive);
         List<Long> tenantIds = new ArrayList<>();
         if (!operatingunits.isEmpty()) {
             operatingunits.stream().forEach(ou -> {
@@ -184,12 +182,12 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
             });
             operatingUnitRepository.saveAll(operatingunits);
         }
-		return tenantIds;
-	}
-		
-	/**
-	 * {@inheritDoc}
-	 */
+        return tenantIds;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public void activateOrDeactivateOU(long id, boolean isActive) {
         Operatingunit operatingunit = operatingUnitRepository.findByIdAndIsDeletedFalseAndIsActive(id, isActive);
         if (Objects.isNull(operatingunit)) {
@@ -200,7 +198,7 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
         List<Long> tenantIds = new ArrayList<>();
         tenantIds.addAll(siteService.activateDeactivateSites(null, null, operatingunit.getId(), isActive));
         userApiInterface.activateDeactivateUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-            tenantIds, isActive);
+                tenantIds, isActive);
     }
 
     /**
@@ -244,16 +242,16 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
      */
     @Transactional
     public Operatingunit createOperatingUnit(Operatingunit operatingUnit) {
-        
+
         Operatingunit existingOperatingUnit = operatingUnitRepository
-            .findByNameIgnoreCaseAndIsDeletedFalse(operatingUnit.getName().strip());
+                .findByNameIgnoreCaseAndIsDeletedFalse(operatingUnit.getName().strip());
         if (!Objects.isNull(existingOperatingUnit)) {
             throw new DataConflictException(29011);
         }
         operatingUnit.setName(operatingUnit.getName().strip());
         return operatingUnitRepository.save(operatingUnit);
     }
-    
+
     /**
      * {@inheritDoc}
      */
@@ -267,14 +265,14 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
     public Map<Long, Integer> getCountByAccountIds(List<Long> accountIds) {
         return operatingUnitRepository.getCountByAccountIds(accountIds);
     }
-    
+
     /**
      * {@inheritDoc}
      */
     @Override
     public Operatingunit updateOperatingUnit(Operatingunit operatingunit) {
         Operatingunit existingOperatingunit = operatingUnitRepository
-            .findByIdAndIsDeletedFalseAndIsActive(operatingunit.getId(), Constants.BOOLEAN_TRUE);
+                .findByIdAndIsDeletedFalseAndIsActive(operatingunit.getId(), Constants.BOOLEAN_TRUE);
 
         if (Objects.isNull(existingOperatingunit)) {
             throw new DataNotFoundException(26008);
@@ -285,7 +283,7 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
             organization.setName(operatingunit.getName());
             organization.setId(operatingunit.getTenantId());
             userApiInterface.updateOrganization(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-                organization);
+                    organization);
         }
         return operatingUnitRepository.save(existingOperatingunit);
     }

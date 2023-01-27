@@ -85,21 +85,20 @@ public class DataServiceImpl implements DataService {
     /**
      * {@inheritDoc}
      */
-	@Transactional
+    @Transactional
     public Country createCountry(Country country) {
         if (Objects.isNull(country)) {
             throw new BadRequestException(12006);
         }
-        List<Country> existingCountryByCodeOrName = countryRepository.findByCountryCodeOrNameIgnoreCase(country.getCountryCode(),
-            country.getName().strip());
+        List<Country> existingCountryByCodeOrName = countryRepository
+                .findByCountryCodeOrNameIgnoreCase(country.getCountryCode(), country.getName().strip());
         if (!existingCountryByCodeOrName.isEmpty()) {
             throw new DataConflictException(19001);
         }
         country.setName(country.getName().strip());
         return countryRepository.save(country);
     }
-    
-    
+
     /**
      * {@inheritDoc}
      */
@@ -203,9 +202,9 @@ public class DataServiceImpl implements DataService {
         countryOrganizationDto = modelMapper.map(country, CountryOrganizationDTO.class);
         List<User> users = userApiInterface.getUsersByTenantIds(CommonUtil.getAuthToken(),
                 UserSelectedTenantContextHolder.get(), List.of(country.getTenantId()));
-        if(!Objects.isNull(users)) {
-        	countryOrganizationDto.setUsers(modelMapper.map(users, new TypeToken<List<UserOrganizationDTO>>() {
-        	}.getType()));
+        if (!Objects.isNull(users)) {
+            countryOrganizationDto.setUsers(modelMapper.map(users, new TypeToken<List<UserOrganizationDTO>>() {
+            }.getType()));
         }
         return countryOrganizationDto;
     }
@@ -292,12 +291,12 @@ public class DataServiceImpl implements DataService {
             totalCount = countryRepository.countByIsDeletedFalse();
         }
         Pageable pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit(), Constants.CREATED_AT,
-            Constants.BOOLEAN_FALSE);
+                Constants.BOOLEAN_FALSE);
         if (!Objects.isNull(searchTerm) && 0 > searchTerm.length()) {
             searchTerm = searchTerm.replaceAll("[^a-zA-Z0-9]*", "");
         }
         List<Country> countries = countryRepository.searchCountries(searchTerm, pageable).stream()
-            .collect(Collectors.toList());
+                .collect(Collectors.toList());
         List<CountryListDTO> countryListDtos = new ArrayList<>();
         if (0 == requestDto.getSkip()) {
             totalCount = countryRepository.getCountryCountByName(searchTerm);
@@ -379,44 +378,43 @@ public class DataServiceImpl implements DataService {
         countries = countryRepository.findByIsActive(isActive);
         return countries;
     }
-    
-	/**
-	 * {@inheritDoc}
-	 */
-	public Country getCountryByTenantId(Long tenantId) {
-		return countryRepository.findByTenantIdAndIsDeletedFalse(tenantId);
-	}
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public boolean activateOrDeactiveRegion(Long tenantId, Boolean isActive) {
-		Country country = countryRepository.findByTenantIdAndIsDeletedFalseAndIsActive(tenantId, !isActive);
-		if (Objects.isNull(country)) {
-			throw new DataNotFoundException(19010);
-		}
-		country.setActive(isActive);
-		countryRepository.save(country);
-		List<Long> tenantIds = new ArrayList<>();
-		tenantIds.addAll(accountService.activateDeactivateAccounts(List.of(country.getId()), isActive));
-		tenantIds.addAll(operatingUnitService.activateOrDeactivateOUs(country.getId(), null, isActive));
-		tenantIds.addAll(siteService.activateDeactivateSites(country.getId(), null, null, isActive));
-
-		tenantIds.add(tenantId);
-		userApiInterface.activateDeactivateOrg(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-			tenantIds, isActive);
-
-		userApiInterface.activateDeactivateUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-			tenantIds, isActive);
-		return true;
-	}
-	
     /**
      * {@inheritDoc}
      */
-	public List<Subcounty> getAllSubCountyByCountyId(long countyId) {
-		return subCountyRepository.findByCountyIdAndIsDeletedFalse(countyId);
-	}
+    public Country getCountryByTenantId(Long tenantId) {
+        return countryRepository.findByTenantIdAndIsDeletedFalse(tenantId);
+    }
 
+    /**
+     * {@inheritDoc}
+     */
+    public boolean activateOrDeactiveRegion(Long tenantId, Boolean isActive) {
+        Country country = countryRepository.findByTenantIdAndIsDeletedFalseAndIsActive(tenantId, !isActive);
+        if (Objects.isNull(country)) {
+            throw new DataNotFoundException(19010);
+        }
+        country.setActive(isActive);
+        countryRepository.save(country);
+        List<Long> tenantIds = new ArrayList<>();
+        tenantIds.addAll(accountService.activateDeactivateAccounts(List.of(country.getId()), isActive));
+        tenantIds.addAll(operatingUnitService.activateOrDeactivateOUs(country.getId(), null, isActive));
+        tenantIds.addAll(siteService.activateDeactivateSites(country.getId(), null, null, isActive));
+
+        tenantIds.add(tenantId);
+        userApiInterface.activateDeactivateOrg(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
+                tenantIds, isActive);
+
+        userApiInterface.activateDeactivateUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
+                tenantIds, isActive);
+        return true;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<Subcounty> getAllSubCountyByCountyId(long countyId) {
+        return subCountyRepository.findByCountyIdAndIsDeletedFalse(countyId);
+    }
 
 }

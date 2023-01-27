@@ -21,12 +21,12 @@ import java.util.List;
 @FeignClient(name = "notification-service")
 public interface NotificationApiInterface {
 
-	@PostMapping("/sms/save-outboundsms")
-	public ResponseEntity<Boolean> saveOutBoundSms(@RequestHeader("Authorization") String token,
-		@RequestHeader("TenantId") Long tenantId, @RequestBody List<SmsDTO> smsData);
+    @PostMapping("/sms/save-outboundsms")
+    public String saveOutBoundSms(@RequestHeader("Authorization") String token,
+            @RequestHeader("TenantId") Long tenantId, @RequestBody List<SmsDTO> smsData);
 
-	@GetMapping("/sms/get-sms-template-values/{templateType}")
-	public ResponseEntity<SMSTemplate> getSmsTemplateValues(@RequestHeader("Authorization") String token,
-		@RequestHeader("TenantId") Long tenantId, @PathVariable String templateType);
+    @GetMapping("/sms/get-sms-template-values/{templateType}")
+    public ResponseEntity<SMSTemplate> getSmsTemplateValues(@RequestHeader("Authorization") String token,
+            @RequestHeader("TenantId") Long tenantId, @PathVariable String templateType);
 
 }

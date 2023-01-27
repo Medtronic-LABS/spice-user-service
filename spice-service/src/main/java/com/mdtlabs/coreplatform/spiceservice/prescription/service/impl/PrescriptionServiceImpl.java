@@ -21,7 +21,6 @@ import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.multipart.MultipartFile;
@@ -113,7 +112,8 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         }
 
         // String signature = uploadSignature(prescriptionRequestDto.getSignatureFile(),
-        //         prescriptionRequestDto.getPatientTrackId(), prescriptionRequestDto.getPatientVisitId());
+        // prescriptionRequestDto.getPatientTrackId(),
+        // prescriptionRequestDto.getPatientVisitId());
 
         List<PrescriptionDTO> prescriptionList = prescriptionRequestDto.getPrescriptionList();
 
@@ -186,9 +186,8 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     public OtherMedicationDTO getOtherMedication() {
 
         long countryId = UserContextHolder.getUserDto().getCountry().getId();
-        ResponseEntity<OtherMedicationDTO> obj = apiInterface.getOtherMedication(CommonUtil.getAuthToken(),
+        OtherMedicationDTO medicationDto = apiInterface.getOtherMedication(CommonUtil.getAuthToken(),
                 UserSelectedTenantContextHolder.get(), countryId);
-        OtherMedicationDTO medicationDto = obj.getBody();
         return medicationDto;
     }
 

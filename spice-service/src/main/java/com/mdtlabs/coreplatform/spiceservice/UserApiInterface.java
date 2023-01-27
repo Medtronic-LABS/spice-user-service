@@ -22,26 +22,20 @@ import com.mdtlabs.coreplatform.common.model.entity.User;
  */
 @FeignClient(name = "user-service")
 public interface UserApiInterface {
-    @GetMapping("")
-    public UserDTO getLoggedInUser();
 
     @GetMapping("/organization/get-user-tenants/{id}")
     public List<Long> getUserTenants(@PathVariable long id);
 
     @GetMapping("/user/{id}")
-    public ResponseEntity<UserDTO> getPrescriberDetails(@RequestHeader("Authorization") String authToken,
+    public UserDTO getPrescriberDetails(@RequestHeader("Authorization") String authToken,
             @RequestHeader("TenantId") Long tenantId, @PathVariable long id);
 
-    @PostMapping("/user/get-by-tenants")
-    public List<User> getUsersBasedOnOrgId(@RequestHeader("Authorization") String authToken,
-            @RequestHeader("TenantId") Long tenantId, @RequestBody List<Long> orgIds);
- 
     @PostMapping("/user/get-by-ids")
     public ResponseEntity<List<UserDTO>> getUsers(@RequestHeader("Authorization") String authToken,
-          @RequestHeader("TenantId") Long tenantId, @RequestBody Set<Long> ids);
+            @RequestHeader("TenantId") Long tenantId, @RequestBody Set<Long> ids);
 
     @PostMapping("/user/get-by-rolename")
     public ResponseEntity<List<UserDTO>> getUsersByRoleName(@RequestHeader("Authorization") String authToken,
-          @RequestHeader("TenantId") Long tenantId, @RequestBody String roleName);
-	
+            @RequestHeader("TenantId") Long tenantId, @RequestBody String roleName);
+
 }

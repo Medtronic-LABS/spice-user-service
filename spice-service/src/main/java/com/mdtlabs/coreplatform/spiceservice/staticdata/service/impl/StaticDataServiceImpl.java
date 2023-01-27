@@ -130,11 +130,11 @@ public class StaticDataServiceImpl implements StaticDataService {
         Account account = apiInterface.getAccountById(token, tenantId, sites.get(0).getAccountId());
         List<AccountWorkflow> workflows = apiInterface.getAllAccountWorkFlows(token, tenantId);
         List<AccountWorkflow> clinicalWorkflows = account.getClinicalWorkflows();
-		List<AccountWorkflow> customizedWorkflows = account.getCustomizedWorkflows();
-		Map<String, Boolean> clinicalWorkflowResponse = new HashMap<>();
-		for (AccountWorkflow accountWorkflow : clinicalWorkflows) {
-			clinicalWorkflowResponse.put(accountWorkflow.getWorkflow(), true);
-		}
+        List<AccountWorkflow> customizedWorkflows = account.getCustomizedWorkflows();
+        Map<String, Boolean> clinicalWorkflowResponse = new HashMap<>();
+        for (AccountWorkflow accountWorkflow : clinicalWorkflows) {
+            clinicalWorkflowResponse.put(accountWorkflow.getWorkflow(), true);
+        }
 
         List<String> unselectedWorkflowNames = new ArrayList<>();
         for (AccountWorkflow workflow : workflows) {
@@ -143,8 +143,8 @@ public class StaticDataServiceImpl implements StaticDataService {
             }
         }
 
-        List<AccountWorkflow> unselectedWorkflows = workflows.stream().filter(
-                workflow -> !clinicalWorkflowResponse.keySet().contains(workflow.getWorkflow()))
+        List<AccountWorkflow> unselectedWorkflows = workflows.stream()
+                .filter(workflow -> !clinicalWorkflowResponse.keySet().contains(workflow.getWorkflow()))
                 .collect(Collectors.toList());
 
         if (!Objects.isNull(customizedWorkflows) && !customizedWorkflows.isEmpty()) {
@@ -260,8 +260,8 @@ public class StaticDataServiceImpl implements StaticDataService {
         Map<String, String> assessment = new HashMap<>();
         if (!regionConsentFormTypes.isEmpty()) {
 
-            List<RegionCustomization> regionCustomizations = apiInterface.getRegionCustomizations(
-                    token, tenantId, requestData);
+            List<RegionCustomization> regionCustomizations = apiInterface.getRegionCustomizations(token, tenantId,
+                    requestData);
             if (!Objects.isNull(regionCustomizations) && !regionCustomizations.isEmpty()) {
                 for (RegionCustomization customization : regionCustomizations) {
                     if (!unselectedWorkflowNames.isEmpty()

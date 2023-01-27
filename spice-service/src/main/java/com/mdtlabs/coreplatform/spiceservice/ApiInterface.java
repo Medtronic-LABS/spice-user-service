@@ -38,12 +38,12 @@ import io.swagger.v3.oas.annotations.parameters.RequestBody;
 public interface ApiInterface {
 
     @GetMapping("/medication/other-medication/{countryId}")
-    public ResponseEntity<OtherMedicationDTO> getOtherMedication(@RequestHeader("Authorization") String token,
+    public OtherMedicationDTO getOtherMedication(@RequestHeader("Authorization") String token,
             @RequestHeader("TenantId") long tenantId, @PathVariable long countryId);
 
     @PostMapping("/labtest/patient-labtest/get-by-name")
-    public Long getLabTestByName(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") long tenantId,
-            @RequestBody SearchRequestDTO searchRequestDto);
+    public LabTest getLabTestByName(@RequestHeader("Authorization") String token,
+            @RequestHeader("TenantId") long tenantId, @RequestBody SearchRequestDTO searchRequestDto);
 
     @PostMapping("/labtest/patient-labtest/get-list-by-ids")
     public ResponseEntity<List<LabTest>> getLabTestsByIds(@RequestHeader("Authorization") String token,
@@ -91,7 +91,7 @@ public interface ApiInterface {
 
     @GetMapping(value = "/site/{siteId}")
     public Site getSiteById(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") long tenantId,
-		    @PathVariable("siteId") Long siteId);
+            @PathVariable("siteId") Long siteId);
 
     @PostMapping(value = "/labtest/search")
     public List<LabTest> getLabtest(@RequestHeader("Authorization") String token,

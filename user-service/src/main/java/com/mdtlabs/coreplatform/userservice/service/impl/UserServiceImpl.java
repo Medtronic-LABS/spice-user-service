@@ -4,11 +4,9 @@ import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
@@ -38,6 +36,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -57,27 +56,23 @@ import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.exception.Validation;
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwtBuilder;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.EmailDTO;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
+import com.mdtlabs.coreplatform.common.model.dto.spice.PaginateDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.common.model.entity.EmailTemplate;
 import com.mdtlabs.coreplatform.common.model.entity.EmailTemplateValue;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
+import com.mdtlabs.coreplatform.common.model.entity.OutBoundEmail;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
 import com.mdtlabs.coreplatform.common.model.entity.Timezone;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.common.model.entity.UserToken;
-import com.mdtlabs.coreplatform.common.model.entity.OutBoundEmail;
 import com.mdtlabs.coreplatform.common.repository.GenericRepository;
 import com.mdtlabs.coreplatform.common.repository.TimezoneRepository;
 import com.mdtlabs.coreplatform.common.repository.UserTokenRepository;
@@ -90,6 +85,11 @@ import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
+
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtBuilder;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.SignatureAlgorithm;
 
 /**
  * <p>
@@ -309,7 +309,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         } else if (Objects.isNull(parentOrganizationId) && !existingUsersIds.isEmpty()) {
             throw new DataConflictException(1103);
         }
-
         if (!Objects.isNull(newUserEmails) && !newUserEmails.isEmpty()) {
             validatedUsers = userRepository.findByUsernameIn(newUserEmails);
             if (!Objects.isNull(validatedUsers) && !validatedUsers.isEmpty()) {
@@ -386,7 +385,8 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     private void removeAuthTokens(User user) {
         Optional<List<UserToken>> userTokenList = userTokenRepository.findAllByUserId(user.getId());
         userTokenList.get().stream().forEach(userToken -> {
-            String redisKey = new StringBuilder().append(user.getUsername()).append(Constants.DOUBLE_COLON).append(userToken.getAuthToken()).toString();
+            String redisKey = new StringBuilder().append(user.getUsername()).append(Constants.DOUBLE_COLON)
+                    .append(userToken.getAuthToken()).toString();
             userTokenService.deleteUserTokenByToken(redisKey, userToken.getAuthToken(), userToken.getId());
         });
     }
@@ -418,33 +418,38 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      */
     public Boolean forgotPassword(String emailId, boolean isFromCreation) {
         User user = userRepository.getUserByUsername(emailId, true);
+
         if (null != user) {
-            String forgotPasswordToken = user.getForgetPasswordToken();
-            int existingForgotPasswordCount = user.getForgetPasswordCount();
 
-            if (Boolean.TRUE.equals(user.getIsBlocked())) {
-                Logger.logError(Constants.ERROR_USER_BLOCKED);
-                throw new Validation(1013);
-            }
-            boolean isForgotPasswordLimitExceed = checkForgotPasswordLimitExceed(user, isFromCreation);
-            if (isForgotPasswordLimitExceed) {
-                Logger.logError(Constants.ERROR_USER_BLOCKED);
-                throw new Validation(1013);
+            boolean forgotPasswordLimitExceed = checkForgotPasswordLimitExceed(user, isFromCreation);
+            if (user.getIsBlocked()) {
+                Logger.logError(StringUtil.constructString(ErrorConstants.ERROR_ACCOUNT_DISABLED));
+                throw new BadCredentialsException(ErrorConstants.ERROR_ACCOUNT_DISABLED);
             }
 
-            String jwtToken = null;
-            try {
-                jwtToken = forgotPasswordTokenCreation(user);
-                sendEmail(user, jwtToken, isFromCreation);
-                user.setForgetPasswordToken(jwtToken);
-                userRepository.save(user);
-                userTokenRepository.deleteByUserId(user.getId());
-                return Boolean.TRUE;
-            } catch (Exception exception) {
-                Logger.logError(String.valueOf(exception));
+            if (!forgotPasswordLimitExceed) {
+
+//                boolean isForgotPasswordLimitExceed = checkForgotPasswordLimitExceed(user, isFromCreation);
+//                if (isForgotPasswordLimitExceed) {
+//                    Logger.logError(Constants.ERROR_USER_BLOCKED);
+//                    throw new Validation(1101);
+//                }
+
+                String jwtToken = null;
+                try {
+                    jwtToken = forgotPasswordTokenCreation(user);
+                    sendEmail(user, jwtToken, isFromCreation);
+                    user.setForgetPasswordToken(jwtToken);
+                    userRepository.save(user);
+                    userTokenRepository.deleteByUserId(user.getId());
+                    return Boolean.TRUE;
+                } catch (Exception exception) {
+                    Logger.logError(String.valueOf(exception));
+                }
             }
+            return Boolean.FALSE;
         }
-        return Boolean.FALSE;
+        return Boolean.TRUE;
     }
 
     /**
@@ -566,9 +571,9 @@ public class UserServiceImpl implements UserService, UserDetailsService {
                 EmailTemplate.class);
 
         StringBuilder appUrlWithTime = new StringBuilder().append(appUrl).append(jwtToken).append(Constants.EXPIRES)
-            .append(ZonedDateTime.now(ZoneId.of(FieldConstants.UTC)).plusMinutes(forgotPasswordtimeLimitInMinutes)
-                .toInstant().toEpochMilli())
-            .append(Constants.RESET_PASSWORD);
+                .append(ZonedDateTime.now(ZoneId.of(FieldConstants.UTC)).plusMinutes(forgotPasswordtimeLimitInMinutes)
+                        .toInstant().toEpochMilli())
+                .append(Constants.RESET_PASSWORD);
 
         for (EmailTemplateValue emailTemplateValue : emailTemplate.getEmailTemplateValues()) {
             if (Constants.APP_URL_EMAIL.equals(emailTemplateValue.getName())) {
@@ -725,10 +730,13 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             user.setForgetPasswordCount(Constants.ONE);
             user.setIsBlocked(Boolean.FALSE);
         } else {
+            if (forgotPasswordCount == Constants.ZERO) {
+                user.setForgetPasswordTime(currentDate);
+            }
             if (forgotPasswordCount < forgotPasswordCountLimit && forgotPasswordCount >= 0 && !isFromCreation) {
                 user.setForgetPasswordCount(++forgotPasswordCount);
             }
-            if (forgotPasswordCount >= forgotPasswordCountLimit) {
+            if (forgotPasswordCount == forgotPasswordCountLimit) {
                 user.setIsBlocked(Boolean.TRUE);
                 user.setForgetPasswordCount(Constants.ZERO);
                 user.setBlockedDate(currentDate);
@@ -861,15 +869,39 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     /**
      * {@inheritDoc}
      */
-    public List<UserSuperAdminDto> getSuperAdminUsers() {
+    public Map<String, Object> getSuperAdminUsers(PaginateDTO searchRequest) {
+
+        Map<String, Object> responseMap = new HashMap<>();
+
+        Pageable pageable = null;
+        String searchTerm = null;
+
         Role role = roleService.getRoleByName(Constants.ROLE_SUPER_ADMIN);
         if (Objects.isNull(role)) {
             throw new DataNotFoundException(2005);
         }
-        List<User> users = userRepository.findUsersByRoleId(role.getId());
-        List<UserSuperAdminDto> usersList = modelMapper.map(users, new TypeToken<List<UserDTO>>() {
+
+        if (!Objects.isNull(searchRequest)) {
+            pageable = Pagination.setPagination(searchRequest.getSkip(), searchRequest.getLimit(), Constants.UPDATED_AT,
+                    Constants.BOOLEAN_FALSE);
+            searchTerm = searchRequest.getSearchTerm();
+
+            if (Constants.ZERO == searchRequest.getSkip()) {
+                responseMap.put(Constants.TOTAL_COUNT,
+                        userRepository.searchSuperAdminUsersCount(role.getId(), searchTerm));
+            }
+        }
+        List<User> users = new ArrayList<>();
+        if (Objects.isNull(pageable)) {
+            users = userRepository.searchSuperAdminUsers(role.getId(), searchTerm);
+        } else {
+            users = userRepository.searchSuperAdminUsersWithPagination(role.getId(), searchTerm, pageable);
+        }
+        modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
+        List<UserSuperAdminDto> usersList = modelMapper.map(users, new TypeToken<List<UserSuperAdminDto>>() {
         }.getType());
-        return usersList;
+        responseMap.put(Constants.USER_DATA, usersList);
+        return responseMap;
     }
 
     /**
@@ -907,13 +939,13 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             user.setGender(userDto.getGender());
         }
         if (!Objects.isNull(userDto.getFirstName())) {
-            user.setGender(userDto.getFirstName());
+            user.setFirstName(userDto.getFirstName());
         }
         if (!Objects.isNull(userDto.getLastName())) {
-            user.setGender(userDto.getLastName());
+            user.setLastName(userDto.getLastName());
         }
         if (!Objects.isNull(userDto.getPhoneNumber())) {
-            user.setGender(userDto.getPhoneNumber());
+            user.setPhoneNumber(userDto.getPhoneNumber());
         }
         if (!Objects.isNull(userDto.getCountryCode())) {
             user.setCountryCode(userDto.getCountryCode());
@@ -968,11 +1000,12 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             searchTerm = searchTerm.replaceAll(Constants.SEARCH_TERM, "");
         }
         if (!Objects.isNull(organization)) {
-            childIds = organizationService.getChildOrganizations(requestDTO.getTenantId(),
-                    organization.getFormName());
+            childIds = organizationService.getChildOrganizations(requestDTO.getTenantId(), organization.getFormName());
+
             tenantIds = childIds.values().stream().flatMap(List::stream).collect(Collectors.toList());
             tenantIds.add(requestDTO.getTenantId());
-            users = userRepository.searchUsersByTenantIds(tenantIds, requestDTO.getSearchTerm(), requestDTO.getUserType(), pageable);
+            users = userRepository.searchUsersByTenantIds(tenantIds, requestDTO.getSearchTerm(),
+                    requestDTO.getUserType(), pageable);
 
         }
         if (!Objects.isNull(users)) {
@@ -981,7 +1014,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             }.getType());
         }
         Map<String, Object> response = Map.of(Constants.COUNT,
-            getUserCount(requestDTO.getUserType(), tenantIds, requestDTO), Constants.DATA, usersDtos);
+                getUserCount(requestDTO.getUserType(), tenantIds, requestDTO), Constants.DATA, usersDtos);
         return response;
     }
 
@@ -1008,23 +1041,23 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     /**
      * {@inheritDoc}
      */
-	public List<User> getUserByIds(Set<Long> ids) {
-		return userRepository.findByIdIn(ids);
-	}
+    public List<User> getUserByIds(Set<Long> ids) {
+        return userRepository.findByIdIn(ids);
+    }
 
     /**
      * {@inheritDoc}
      */
-	public List<User> getUserByRoleName(String roleName) {
-		return userRepository.getUsersByRoleName(roleName);
-	}
-    
+    public List<User> getUserByRoleName(String roleName) {
+        return userRepository.getUsersByRoleName(roleName);
+    }
+
     /**
      * To get count of users based on tenantIds.
      * 
-     * @param userType - type of user to get.
+     * @param userType     - type of user to get.
      * @param childTenants - child organizations of the given tenantId.
-     * @param requestDTO - request Data containing pagination details.
+     * @param requestDTO   - request Data containing pagination details.
      * @return Integer - count of users.
      */
     private int getUserCount(String userType, List<Long> tenantIds, SearchRequestDTO requestDTO) {
@@ -1036,7 +1069,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         }
         return totalCount;
     }
-    
+
     /**
      * {@inheritDoc}
      */
@@ -1048,7 +1081,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         }
         return Map.of(Constants.IS_PASSWORD_SET, isPasswordSet);
     }
-    
+
     /**
      * {@inheritDoc}
      */
@@ -1069,46 +1102,43 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         user.setBlockedDate(null);
         return !Objects.isNull(userRepository.save(user));
     }
-    
-	/**
-     * {@inheritDoc}
-     */
+
     public Map<String, Object> getLockedUsers(RequestDTO requestObject) {
-		String searchTerm = requestObject.getSearchTerm();
-		List<User> lockedUsers = new ArrayList<>();
+        String searchTerm = requestObject.getSearchTerm();
+        List<User> lockedUsers = new ArrayList<>();
         List<UserDTO> lockedUsersDtos = new ArrayList<>();
         List<Long> tenantIdList = new ArrayList<>();
         int totalCount = 0;
-		Pageable pageable = Pagination.setPagination(requestObject.getSkip(), requestObject.getLimit(), Constants.UPDATED_AT,
-		Constants.BOOLEAN_FALSE);	
-		
+        Pageable pageable = Pagination.setPagination(requestObject.getSkip(), requestObject.getLimit(),
+                Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
+
         if (!Objects.isNull(searchTerm) && 0 > searchTerm.length()) {
             searchTerm = searchTerm.replaceAll(Constants.SEARCH_TERM, "");
         }
-        if(requestObject.getTenantId() == null)  {
+        if (requestObject.getTenantId() == null) {
             lockedUsers = userRepository.getBlockedUsers(searchTerm, pageable);
             totalCount = userRepository.getBlockedUsersCount(searchTerm);
             lockedUsersDtos = modelMapper.map(lockedUsers, new TypeToken<List<UserOrganizationDTO>>() {
             }.getType());
         }
-        if(requestObject.getTenantId() != null) {
-        Organization organization = organizationService.getOrganizationById(requestObject.getTenantId());     
-		if (!Objects.isNull(organization)) {
-            Map<String, List<Long>> childIds = organizationService.getChildOrganizations(requestObject.getTenantId(),
-                organization.getFormName());
-            tenantIdList = childIds.values().stream().flatMap(List::stream).collect(Collectors.toList());
-            tenantIdList.add(requestObject.getTenantId());
-            lockedUsers = userRepository.getLockedUsers(searchTerm, tenantIdList, pageable);
-            lockedUsersDtos = modelMapper.map(lockedUsers, new TypeToken<List<UserOrganizationDTO>>() {
-            }.getType());
-            totalCount = userRepository.getLockedUsersCount(searchTerm, tenantIdList);
+        if (requestObject.getTenantId() != null) {
+            Organization organization = organizationService.getOrganizationById(requestObject.getTenantId());
+            if (!Objects.isNull(organization)) {
+                Map<String, List<Long>> childIds = organizationService
+                        .getChildOrganizations(requestObject.getTenantId(), organization.getFormName());
+                tenantIdList = childIds.values().stream().flatMap(List::stream).collect(Collectors.toList());
+                tenantIdList.add(requestObject.getTenantId());
+                lockedUsers = userRepository.getLockedUsers(searchTerm, tenantIdList, pageable);
+                lockedUsersDtos = modelMapper.map(lockedUsers, new TypeToken<List<UserOrganizationDTO>>() {
+                }.getType());
+                totalCount = userRepository.getLockedUsersCount(searchTerm, tenantIdList);
             }
         }
 
-		Map<String, Object> response = Map.of(Constants.COUNT, totalCount, Constants.DATA, lockedUsersDtos);
+        Map<String, Object> response = Map.of(Constants.COUNT, totalCount, Constants.DATA, lockedUsersDtos);
         return response;
     }
-    
+
     /**
      * {@inheritDoc}
      */
@@ -1127,7 +1157,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         user.setPassword(newPassword);
         userRepository.save(user);
     }
-    
+
     /**
      * {@inheritDoc}
      */
@@ -1148,7 +1178,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         }
         return Map.of(Constants.IS_PASSWORD_SET, Constants.BOOLEAN_TRUE);
     }
-    
+
     /**
      * {@inheritDoc}
      */
@@ -1166,7 +1196,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         Claims body = Jwts.parser().setSigningKey(secretKeySpec).parseClaimsJws(token).getBody();
 
         if (ZonedDateTime.ofInstant(body.getExpiration().toInstant(), ZoneId.of(FieldConstants.UTC))
-            .isBefore(ZonedDateTime.now(ZoneId.of(FieldConstants.UTC)))) {
+                .isBefore(ZonedDateTime.now(ZoneId.of(FieldConstants.UTC)))) {
             Logger.logError(StringUtil.constructString(ErrorConstants.LINK_EXPIRED));
             throw new Validation(3009);
         }
@@ -1179,13 +1209,13 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         userRepository.save(user);
         return Map.of(Constants.IS_PASSWORD_SET, Constants.BOOLEAN_TRUE);
     }
-    
+
     /**
      * To update Red risk user details.
      * 
      * @param existingUser - existing user
      * @param userToUpdate - user Object containing details to update
-     * @param isRedRisk - isRedRisk value
+     * @param isRedRisk    - isRedRisk value
      * @author Niraimathi S
      */
     private void redRiskUserUpdate(User existingUser, User userToUpdate, boolean isRedRisk) {
@@ -1193,7 +1223,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             existingUser.getOrganizations().add(userToUpdate.getOrganizations().iterator().next());
         }
         Boolean isRedRiskUser = existingUser.getRoles().stream()
-            .anyMatch(role -> role.getName().equalsIgnoreCase(Constants.ROLE_RED_RISK_USER));
+                .anyMatch(role -> role.getName().equalsIgnoreCase(Constants.ROLE_RED_RISK_USER));
 
         if (isRedRisk) {
             if (!isRedRiskUser) {
@@ -1204,6 +1234,16 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             if (isRedRiskUser) {
                 existingUser.getRoles().removeIf(role -> role.getName().equalsIgnoreCase(Constants.ROLE_RED_RISK_USER));
             }
+        }
+    }
+
+    @Override
+    public void createSuperAdmin(List<User> usersList) {
+        if (Objects.isNull(validateUsers(null, usersList))) {
+            Role role = roleService.getRoleByName(Constants.ROLE_SUPER_ADMIN);
+            usersList.stream().forEach(user -> user.getRoles().add(role));
+            userRepository.saveAll(usersList);
+
         }
     }
 }

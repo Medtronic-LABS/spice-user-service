@@ -205,7 +205,7 @@ CREATE TABLE clinical_workflow (
   view_screens TEXT[],
   country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id),
   tenant_id BIGINT,
-  is_default BOOLEAN,
+  is_default BOOLEAN DEFAULT false,
   created_by BIGINT NOT NULL,
   updated_by BIGINT NOT NULL,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,

@@ -116,10 +116,11 @@ public class DataController {
     public List<County> getAllCountyByCountryId(@PathVariable(value = "id") long id) {
         SpiceLogger.logInfo("Getting all County based on Country");
         List<County> counties = dataService.getAllCountyByCountryId(id);
-        // if (counties.isEmpty()) {
-        // return new SuccessResponse<List<County>>(SuccessCode.GET_COUNTIES,
-        // noDataList, 0, HttpStatus.OK);
-        //// }
+
+//        if (!counties.isEmpty()) {
+//            return new SuccessResponse<List<County>>(SuccessCode.GET_COUNTIES, noDataList, 0, HttpStatus.OK);
+//        }
+
         return counties;
     }
 
@@ -145,8 +146,9 @@ public class DataController {
      * @author karthick M
      */
     @RequestMapping(method = RequestMethod.POST, value = "/country")
-    public Country createCountry(@Valid @RequestBody Country country) {
-        return dataService.createCountry(country);
+    public SuccessResponse<Country> createCountry(@Valid @RequestBody Country country) {
+        return new SuccessResponse<>(SuccessCode.COUNTRY_SAVE, dataService.createCountry(country), HttpStatus.OK);
+//        return dataService.createCountry(country);
     }
 
     /**
@@ -276,8 +278,10 @@ public class DataController {
      * @return Country entity
      */
     @GetMapping(value = "/get-country/{id}")
-    public Country getCountry(@PathVariable(value = "id") long countryId) {
-        return dataService.findCountryById(countryId);
+    public SuccessResponse<Country> getCountry(@PathVariable(value = "id") long countryId) {
+        return new SuccessResponse<Country>(SuccessCode.GET_COUNTRY, dataService.findCountryById(countryId),
+                HttpStatus.OK);
+//        return dataService.findCountryById(countryId);
     }
 
     /**

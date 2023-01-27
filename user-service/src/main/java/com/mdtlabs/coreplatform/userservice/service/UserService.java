@@ -6,6 +6,7 @@ import java.util.Set;
 
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.PaginateDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
@@ -229,7 +230,7 @@ public interface UserService {
      * 
      * @return List of UserSuperAdminDto Entity
      */
-    public List<UserSuperAdminDto> getSuperAdminUsers();
+    public Map<String, Object> getSuperAdminUsers(PaginateDTO searchRequest);
 
     /**
      * Removes super admin role for a user
@@ -271,21 +272,22 @@ public interface UserService {
      */
     Map<String, Object> searchUser(SearchRequestDTO requestDTO);
 
-	/**
-	 * Gets a list of users by ids
-	 * 
-	 * @param ids
-	 * @return list of user
-	 */
-	public List<User> getUserByIds(Set<Long> ids);
+    /**
+     * Gets a list of users by ids
+     * 
+     * @param ids
+     * @return list of user
+     */
+    public List<User> getUserByIds(Set<Long> ids);
 
-	/**
-	 * Gets a list of users by rolename
-	 * 
-	 * @param ids
-	 * @return list of user
-	 */
-	public List<User> getUserByRoleName(String roleName);
+    /**
+     * Gets a list of users by rolename
+     * 
+     * @param ids
+     * @return list of user
+     */
+    public List<User> getUserByRoleName(String roleName);
+
     /**
      * To verify if an user's password was reset or not.
      * 
@@ -294,7 +296,7 @@ public interface UserService {
      * @author Niraimathi S
      */
     public Map<String, Object> verifySetPassword(String token);
-    
+
     /**
      * To unlock an blocked user.
      * 
@@ -304,41 +306,50 @@ public interface UserService {
      */
     public Boolean unlockUser(CommonRequestDTO requestDto);
 
-    /** To get the locked users when they are blocked
+    /**
+     * To get the locked users when they are blocked
      * 
      * @param requestObject - request object containing tenantId and search term.
      * @return List(UserOrganizationDTO) - List of locked users
-     * @author arunkarthik 
+     * @author arunkarthik
      */
     Map<String, Object> getLockedUsers(RequestDTO requestObject);
 
     /**
      * To update site users password based on user id.
      * 
-     * @param userId - User id.
+     * @param userId      - User id.
      * @param newPassword - New password to be update.
      * @return Success message
      * @author Gopinath R
      */
     void changeSiteUserPassword(Long userId, String newPassword);
-    
+
     /**
      * To reset password for an user using reset password link.
      * 
-     * @param token - forget  password token
+     * @param token    - forget password token
      * @param userInfo - user information containing new password
      * @return Map(String, Object) - Password update Status.
      * @author Niraimathi S
      */
     public Map<String, Object> resetUserPassword(String token, Map<String, String> userInfo);
-	
+
     /**
      * Sets password for user with forgetPassword token.
      * 
-     * @param token - forget password token
+     * @param token    - forget password token
      * @param userInfo - Request with new password.
      * @return Map(String, Object) - Password update Status.
      * @author Niraimathi S
      */
     public Map<String, Object> setUserPassword(String token, Map<String, String> userInfo);
+
+    /**
+     * To create a super admin user
+     * 
+     * @param usersList
+     */
+    void createSuperAdmin(List<User> usersList);
+
 }

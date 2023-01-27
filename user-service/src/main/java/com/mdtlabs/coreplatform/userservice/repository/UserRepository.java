@@ -13,7 +13,6 @@ import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
-import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 
 /**
@@ -60,22 +59,33 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
             + "OR (:searchTerm is null or lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
             + "OR (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%'))) "
             + "AND org.formName=:type";
+
     public static final String GET_USERS_BY_ROLENAME = "select user from User as user join user.roles as role where role.name=:roleName and user.isActive=true";
-            
 
     public static final String GET_LOCKED_USERS = "select user from User user "
-    + "join user.organizations as org where org.id in (:tenantIds)  AND user.isBlocked = true "
-    + "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";      
+            + "join user.organizations as org where org.id in (:tenantIds)  AND user.isBlocked = true "
+            + "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";
 
     public static final String GET_BLOCKED_USERS = "select user from User user where user.isBlocked = true "
-    + "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";      
-    
+            + "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";
+
     public static final String GET_LOCKED_USERS_COUNT = "select count(user.id) from User user "
-    + "join user.organizations as org where org.id in (:tenantIds)  AND user.isBlocked = true "
-    + "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";
+            + "join user.organizations as org where org.id in (:tenantIds)  AND user.isBlocked = true "
+            + "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";
 
     public static final String GET_BLOCKED_USERS_COUNT = "select count(user.id) from User user where user.isBlocked = true "
-    + "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";   
+            + "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";
+    public static final String SEARCH_SUPER_ADMIN_USERS = "select user from User as user join user.roles as role"
+            + " WHERE role.id=:roleId AND user.isActive=true"
+            + " AND ((:searchTerm is null) or (lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%') "
+            + " OR (lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
+            + " OR (lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')))) ";
+
+    public static final String SEARCH_SUPER_ADMIN_USERS_COUNT = "select count(user.id) from User as user join user.roles as role"
+            + " WHERE role.id=:roleId AND user.isActive=true"
+            + " AND ((:searchTerm is null) OR ((lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
+            + " OR (lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
+            + " OR (lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')))) ";
 
     /**
      * This method is used to get user with respect to id.
@@ -85,6 +95,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
      * @return User - user entity
      */
     @Query(value = GET_USER_BY_ID)
+
     public User getUserById(@Param(Constants.USER_ID_PARAM) long userId, @Param(FieldConstants.STATUS) Boolean status);
 
     /**
@@ -201,7 +212,8 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
      * @author Niraimathi S
      */
     @Query(value = GET_USERS_COUNT_BY_TENANT_IDS)
-    public Integer countUsersByTenantIds(@Param(Constants.TENANT_IDS) List<Long> tenantIds, @Param(Constants.TYPE) String orgType);
+    public Integer countUsersByTenantIds(@Param(Constants.TENANT_IDS) List<Long> tenantIds,
+            @Param(Constants.TYPE) String orgType);
 
     /**
      * Gets user count by their tenantId and a search term.
@@ -215,7 +227,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
     public Integer getSearchedUserCount(@Param(Constants.TENANT_IDS) List<Long> tenantIds,
             @Param(Constants.SEARCH_TERM_FIELD) String searchTerm, @Param(Constants.TYPE) String orgType);
 
-     /**
+    /**
      * Find user by ids
      *
      * @param ids
@@ -223,7 +235,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
      */
     public List<User> findByIdIn(Set<Long> ids);
 
-     /**
+    /**
      * Find user using searchTerm and tenantId.
      *
      * @param searchTerm
@@ -231,7 +243,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
      * @return List<User> list of entity
      * @author Nandhakumar
      */
-    @Query(value=GET_USERS_BY_ROLENAME)
+    @Query(value = GET_USERS_BY_ROLENAME)
     public List<User> getUsersByRoleName(@Param("roleName") String roleName);
 
     /**
@@ -253,11 +265,11 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
     public User findByIdAndIsDeletedFalse(Long id);
 
     /**
-     * Gets locked users by getting blocked users 
+     * Gets locked users by getting blocked users
      * 
      * @param tenantIds  - list of tenantIds
      * @param searchTerm - searchTerm
-     * @param pageable - pageable object
+     * @param pageable   - pageable object
      * @return list of users
      */
     @Query(value = GET_LOCKED_USERS)
@@ -269,14 +281,14 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
      * 
      * @param tenantIds  - list of tenantIds
      * @param searchTerm - searchTerm
-     * @param pageable - pageable object
+     * @param pageable   - pageable object
      * @return list of users
      */
     @Query(value = GET_BLOCKED_USERS)
     public List<User> getBlockedUsers(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm, Pageable pageable);
 
     /**
-     * Gets locked users count by getting blocked users 
+     * Gets locked users count by getting blocked users
      * 
      * @param tenantIds  - list of tenantIds
      * @param searchTerm - searchTerm
@@ -295,4 +307,23 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
      */
     @Query(value = GET_BLOCKED_USERS_COUNT)
     public Integer getBlockedUsersCount(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm);
+
+    /**
+     * Search super admin users with search term.
+     * 
+     * @param id
+     * @param searchTerm
+     * @return List<User> list of entity
+     */
+
+    @Query(value = SEARCH_SUPER_ADMIN_USERS)
+    public List<User> searchSuperAdminUsers(@Param("roleId") Long roleId, @Param("searchTerm") String searchTerm);
+
+    @Query(value = SEARCH_SUPER_ADMIN_USERS_COUNT)
+    public int searchSuperAdminUsersCount(@Param("roleId") Long roleId, @Param("searchTerm") String searchTerm);
+
+    @Query(value = SEARCH_SUPER_ADMIN_USERS)
+    public List<User> searchSuperAdminUsersWithPagination(@Param("roleId") Long roleId,
+            @Param("searchTerm") String searchTerm, Pageable pageable);
+
 }

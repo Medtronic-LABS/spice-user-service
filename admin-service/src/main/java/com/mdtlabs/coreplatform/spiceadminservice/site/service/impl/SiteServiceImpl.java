@@ -17,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.google.common.reflect.TypeToken;
 import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
@@ -101,7 +100,7 @@ public class SiteServiceImpl implements SiteService {
         Long accountId = null;
         Long opreatingUnitId = null;
         Organization organizationResponse = userApiInterface.getOrganizationById(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), requestDto.getTenantId()).getBody();
+                UserSelectedTenantContextHolder.get(), requestDto.getTenantId());
         if (!Objects.isNull(organizationResponse)) {
             if (Constants.COUNTRY.equals(organizationResponse.getFormName())) {
                 countryId = organizationResponse.getFormDataId();
@@ -145,7 +144,7 @@ public class SiteServiceImpl implements SiteService {
         organization.setId(site.getTenantId());
         organization.setName(site.getName());
         userApiInterface.updateOrganization(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-            organization);
+                organization);
         return siteRepository.save(existingSite);
     }
 
@@ -182,17 +181,17 @@ public class SiteServiceImpl implements SiteService {
     public Site getSiteById(Long siteId) {
         return siteRepository.findByIdAndIsDeletedFalse(siteId);
     }
-    
-	/**
-	 * {@inheritDoc}
-	 */
-	public Integer getCount(Long countryId, Long accountId, Long operatingUnitId, boolean isActive) {
-		return siteRepository.getCount(countryId, accountId, operatingUnitId,isActive);
-	}
-	
-	/**
-	 * {@inheritDoc}
-	 */
+
+    /**
+     * {@inheritDoc}
+     */
+    public Integer getCount(Long countryId, Long accountId, Long operatingUnitId, boolean isActive) {
+        return siteRepository.getCount(countryId, accountId, operatingUnitId, isActive);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public List<Long> activateDeactivateSites(Long countryId, Long accountId, Long operatingUnitId, boolean isActive) {
         List<Site> sites = siteRepository.findSite(countryId, accountId, operatingUnitId, !isActive);
         List<Long> tenantIds = new ArrayList<>();
@@ -243,9 +242,9 @@ public class SiteServiceImpl implements SiteService {
         siteDetailsDTO.setSubCounty(modelMapper.map(subCounty, ParentOrganizationDTO.class));
         siteDetailsDTO.setCulture(modelMapper.map(site.getCulture(), ParentOrganizationDTO.class));
         siteDetailsDTO.setCity(Map.of(Constants.LABEL, site.getCity(), Constants.VALUE,
-            Map.of(Constants.LATITUDE, site.getLatitude(), Constants.LONGITUDE, site.getLongitude())));
+                Map.of(Constants.LATITUDE, site.getLatitude(), Constants.LONGITUDE, site.getLongitude())));
         siteDetailsDTO
-            .setSiteLevel((Map.of(Constants.LABEL, site.getSiteLevel(), Constants.VALUE, site.getSiteLevel())));
+                .setSiteLevel((Map.of(Constants.LABEL, site.getSiteLevel(), Constants.VALUE, site.getSiteLevel())));
         return siteDetailsDTO;
     }
 
@@ -262,9 +261,8 @@ public class SiteServiceImpl implements SiteService {
             role.setName(Constants.ROLE_RED_RISK_USER);
             user.getRoles().add(role);
         }
-        ResponseEntity<User> response = userApiInterface.addAdminUser(CommonUtil.getAuthToken(),
-            UserSelectedTenantContextHolder.get(), user);
-        return response.getBody();
+        return userApiInterface.addAdminUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), user)
+                .getBody();
     }
 
     /**
@@ -272,7 +270,7 @@ public class SiteServiceImpl implements SiteService {
      */
     public User updateSiteAdmin(SiteUserDTO userDto) {
         ResponseEntity<User> response = userApiInterface.updateSiteUser(CommonUtil.getAuthToken(),
-            UserSelectedTenantContextHolder.get(), userDto);
+                UserSelectedTenantContextHolder.get(), userDto);
         return response.getBody();
     }
 
@@ -281,10 +279,9 @@ public class SiteServiceImpl implements SiteService {
      */
     public Boolean deleteSiteAdmin(CommonRequestDTO requestDto) {
         ResponseEntity<Boolean> response = userApiInterface.deleteAdminUser(CommonUtil.getAuthToken(),
-            UserSelectedTenantContextHolder.get(), requestDto);
+                UserSelectedTenantContextHolder.get(), requestDto);
         return response.getBody();
     }
-
 
     /**
      * {@inheritDoc}
@@ -292,28 +289,28 @@ public class SiteServiceImpl implements SiteService {
     public Set<Site> getSiteByIds(Set<Long> ids) {
         return siteRepository.findByIdInAndIsDeletedFalse(ids);
     }
-    
+
     /**
      * {@inheritDoc}
      */
     public Map<Long, Integer> getCountByCountryIds(List<Long> countryIds) {
         return siteRepository.getCountByCountryIds(countryIds);
     }
-    
+
     /**
      * {@inheritDoc}
      */
     public Map<Long, Integer> getCountByAccountIds(List<Long> accountIds) {
         return siteRepository.getCountByAccountIds(accountIds);
     }
-    
+
     /**
      * {@inheritDoc}
      */
     public Map<Long, Integer> getCountByOperatingUnitIds(List<Long> operatingUnitIds) {
         return siteRepository.getCountByOperatingUnitIds(operatingUnitIds);
     }
-    
+
     /**
      * {@inheritDoc}
      */

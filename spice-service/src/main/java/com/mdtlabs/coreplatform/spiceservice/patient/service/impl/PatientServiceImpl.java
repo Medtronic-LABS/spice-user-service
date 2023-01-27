@@ -50,6 +50,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.PrescriberDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RedRiskDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
+import com.mdtlabs.coreplatform.common.model.entity.County;
 import com.mdtlabs.coreplatform.common.model.entity.SMSTemplate;
 import com.mdtlabs.coreplatform.common.model.entity.SMSTemplateValues;
 import com.mdtlabs.coreplatform.common.model.entity.Site;
@@ -187,21 +188,21 @@ public class PatientServiceImpl implements PatientService {
             patientTracker.setPhq4Score(mentalHealth.getPhq4Score());
             patientTracker.setPhq4FirstScore(mentalHealth.getPhq4FirstScore());
             patientTracker.setPhq4SecondScore(mentalHealth.getPhq4SecondScore());
-			mentalHealth = mentalHealthService.createMentalHealth(mentalHealth, patientTracker);
+            mentalHealth = mentalHealthService.createMentalHealth(mentalHealth, patientTracker);
             response.setPhq4(new MentalHealthDTO(mentalHealth.getPhq4RiskLevel(), mentalHealth.getPhq4Score()));
         }
         PatientDiagnosis patientDiagnosis = new PatientDiagnosis();
         if (!Objects.isNull(data.getPatientStatus())) {
-			List<String> diagnosisList = getConfirmDiagnosisValues(patientTracker, data.getPatientStatus());
-			patientTracker.setIsConfirmDiagnosis(Constants.BOOLEAN_FALSE);
-			if (!diagnosisList.isEmpty()) {
-				patientTracker.setIsConfirmDiagnosis(Constants.BOOLEAN_TRUE);
-			}
+            List<String> diagnosisList = getConfirmDiagnosisValues(patientTracker, data.getPatientStatus());
+            patientTracker.setIsConfirmDiagnosis(Constants.BOOLEAN_FALSE);
+            if (!diagnosisList.isEmpty()) {
+                patientTracker.setIsConfirmDiagnosis(Constants.BOOLEAN_TRUE);
+            }
             patientTracker.setIsHtnDiagnosis(data.getPatientStatus().getIsHtnDiagnosis());
-			patientTracker.setIsDiabetesDiagnosis(data.getPatientStatus().getIsDiabetesDiagnosis());
-			patientDiagnosis.setIsHtnDiagnosis(data.getPatientStatus().getIsHtnDiagnosis());
-			patientDiagnosis.setIsDiabetesDiagnosis(data.getPatientStatus().getIsDiabetesDiagnosis());
-		}
+            patientTracker.setIsDiabetesDiagnosis(data.getPatientStatus().getIsDiabetesDiagnosis());
+            patientDiagnosis.setIsHtnDiagnosis(data.getPatientStatus().getIsHtnDiagnosis());
+            patientDiagnosis.setIsDiabetesDiagnosis(data.getPatientStatus().getIsDiabetesDiagnosis());
+        }
 
         if (!Objects.isNull(patientTracker) && patientTracker.isInitialReview()) {
             RedRiskDTO redRiskDto = new RedRiskDTO();
@@ -280,7 +281,6 @@ public class PatientServiceImpl implements PatientService {
         String token = CommonUtil.getAuthToken();
         Country country = adminApiInterface.getCountryById(token, UserSelectedTenantContextHolder.get(),
                 enrolledPatient.getCountryId());
-
         SMSTemplate smsTemplate = notificationApiInterface.getSmsTemplateValues(token,
                 UserSelectedTenantContextHolder.get(), Constants.TEMPLATE_TYPE_ENROLL_PATIENT).getBody();
         String body = smsTemplate.getBody();
@@ -304,6 +304,7 @@ public class PatientServiceImpl implements PatientService {
         smsDto.setTenantId(enrolledPatient.getTenantId());
         smsDto.setBody(body);
         notificationApiInterface.saveOutBoundSms(token, UserSelectedTenantContextHolder.get(), Arrays.asList(smsDto));
+
     }
 
     /**
@@ -477,13 +478,15 @@ public class PatientServiceImpl implements PatientService {
 
         PatientTrackerDTO patientTrackerDTO = mapper.map(patientTracker, PatientTrackerDTO.class);
         String organizationUnit = UserContextHolder.getUserDto().getCountry().getUnitMeasurement();
-		if (UnitConstants.IMPERIAL.equals(organizationUnit)) {
-			patientTrackerDTO.setHeight(!Objects.isNull(patientTrackerDTO.getHeight()) ? ConversionUtil.convertHeight(patientTrackerDTO.getHeight(), organizationUnit) 
-	                : patientTrackerDTO.getHeight());
-			patientTrackerDTO.setWeight(!Objects.isNull(patientTrackerDTO.getWeight()) ? ConversionUtil.convertWeight(patientTrackerDTO.getWeight(), organizationUnit)
-	                : patientTrackerDTO.getWeight());
-			
-		}
+        if (UnitConstants.IMPERIAL.equals(organizationUnit)) {
+            patientTrackerDTO.setHeight(!Objects.isNull(patientTrackerDTO.getHeight())
+                    ? ConversionUtil.convertHeight(patientTrackerDTO.getHeight(), organizationUnit)
+                    : patientTrackerDTO.getHeight());
+            patientTrackerDTO.setWeight(!Objects.isNull(patientTrackerDTO.getWeight())
+                    ? ConversionUtil.convertWeight(patientTrackerDTO.getWeight(), organizationUnit)
+                    : patientTrackerDTO.getWeight());
+
+        }
         patientTrackerDTO.setIsPhq9(Constants.BOOLEAN_FALSE);
         patientTrackerDTO.setIsGad7(Constants.BOOLEAN_FALSE);
 
@@ -519,7 +522,8 @@ public class PatientServiceImpl implements PatientService {
         }
 
         if (requestData.isLifeStyleRequired() && patientTracker.isInitialReview()) {
-            patientTrackerDTO.setPatientLifestyles(getPatientLifeStyleDetails(new CommonRequestDTO(patientTracker.getId())));
+            patientTrackerDTO
+                    .setPatientLifestyles(getPatientLifeStyleDetails(new CommonRequestDTO(patientTracker.getId())));
         }
 
         Date date = null;
@@ -538,18 +542,19 @@ public class PatientServiceImpl implements PatientService {
      * {@inheritDoc}
      */
     public PatientPregnancyDetails createPregnancyDetails(PregnancyRequestDTO requestData) {
-		isPatientTrackIdExist(requestData.getPatientTrackId());
-		if (requestData.getUnitMeasurement().equals(UnitConstants.IMPERIAL)) {
-			requestData.setTemperature(ConversionUtil.convertTemperature(requestData.getTemperature(), UnitConstants.METRIC));
-		}
-		PatientTracker patientTracker = patientTrackerService.getPatientTrackerById(requestData.getPatientTrackId());
-		PatientPregnancyDetails pregnancyDetails = constructPregnancyData(requestData);
-		pregnancyDetails.setPatientTrackId(patientTracker.getId());
-		pregnancyDetails = pregnancyDetailsRepository.save(pregnancyDetails);
-		updatePatientTrackForPregnancyDetails(patientTracker, requestData);
-		pregnancyDetails.setTemperature(requestData.getTemperature());
-		return pregnancyDetails;
-	}
+        isPatientTrackIdExist(requestData.getPatientTrackId());
+        if (requestData.getUnitMeasurement().equals(UnitConstants.IMPERIAL)) {
+            requestData.setTemperature(
+                    ConversionUtil.convertTemperature(requestData.getTemperature(), UnitConstants.METRIC));
+        }
+        PatientTracker patientTracker = patientTrackerService.getPatientTrackerById(requestData.getPatientTrackId());
+        PatientPregnancyDetails pregnancyDetails = constructPregnancyData(requestData);
+        pregnancyDetails.setPatientTrackId(patientTracker.getId());
+        pregnancyDetails = pregnancyDetailsRepository.save(pregnancyDetails);
+        updatePatientTrackForPregnancyDetails(patientTracker, requestData);
+        pregnancyDetails.setTemperature(requestData.getTemperature());
+        return pregnancyDetails;
+    }
 
     /**
      * Constructs PatientPregnancyDetails Object.
@@ -567,24 +572,24 @@ public class PatientServiceImpl implements PatientService {
      * {@inheritDoc}
      */
     public PatientPregnancyDetails getPregnancyDetails(GetRequestDTO requestData) {
-		isPatientTrackIdExist(requestData.getPatientTrackId());
-		PatientPregnancyDetails pregnancyDetails = null;
-		if (Objects.isNull(requestData.getPatientPregnancyId())) {
-			pregnancyDetails = pregnancyDetailsRepository
-					.findByPatientTrackIdAndIsDeleted(requestData.getPatientTrackId(), Constants.BOOLEAN_FALSE);
-		} else {
-			pregnancyDetails = pregnancyDetailsRepository.findByIdAndIsDeleted(requestData.getPatientPregnancyId(),
-					Constants.BOOLEAN_FALSE);
-		}
-		if (!Objects.isNull(pregnancyDetails)) {		
-			String organizationUnit = UserContextHolder.getUserDto().getCountry().getUnitMeasurement();
-			if (UnitConstants.IMPERIAL.equals(organizationUnit)) {
-				pregnancyDetails.setTemperature(
-						ConversionUtil.convertTemperature(pregnancyDetails.getTemperature(), UnitConstants.IMPERIAL));
-			}
-		}
-		return pregnancyDetails;
-	}
+        isPatientTrackIdExist(requestData.getPatientTrackId());
+        PatientPregnancyDetails pregnancyDetails = null;
+        if (Objects.isNull(requestData.getPatientPregnancyId())) {
+            pregnancyDetails = pregnancyDetailsRepository
+                    .findByPatientTrackIdAndIsDeleted(requestData.getPatientTrackId(), Constants.BOOLEAN_FALSE);
+        } else {
+            pregnancyDetails = pregnancyDetailsRepository.findByIdAndIsDeleted(requestData.getPatientPregnancyId(),
+                    Constants.BOOLEAN_FALSE);
+        }
+        if (!Objects.isNull(pregnancyDetails)) {
+            String organizationUnit = UserContextHolder.getUserDto().getCountry().getUnitMeasurement();
+            if (UnitConstants.IMPERIAL.equals(organizationUnit)) {
+                pregnancyDetails.setTemperature(
+                        ConversionUtil.convertTemperature(pregnancyDetails.getTemperature(), UnitConstants.IMPERIAL));
+            }
+        }
+        return pregnancyDetails;
+    }
 
     /**
      * Checks if PatientTrack id exists and throws exception if not.
@@ -602,31 +607,31 @@ public class PatientServiceImpl implements PatientService {
      * {@inheritDoc}
      */
     public PatientPregnancyDetails updatePregnancyDetails(PregnancyRequestDTO requestData) {
-		PatientPregnancyDetails pregnancyDetails = null;
-		isPatientTrackIdExist(requestData.getPatientTrackId());
-		if (requestData.getUnitMeasurement().equals(UnitConstants.IMPERIAL)) {
-			requestData.setTemperature(ConversionUtil.convertTemperature(requestData.getTemperature(), UnitConstants.METRIC));
-		}
-		PatientPregnancyDetails existingPregnantDetails = pregnancyDetailsRepository
-				.findByIdAndIsDeleted(requestData.getPatientPregnancyId(), Constants.BOOLEAN_FALSE);
-		if (Objects.isNull(existingPregnantDetails)) {
-			throw new DataNotFoundException(1203);
-		}
-		pregnancyDetails = constructPregnancyData(requestData);
-		pregnancyDetails.setId(requestData.getPatientPregnancyId());
-		boolean isDiagnosis = pregnancyDetails.getDiagnosis().stream()
-				.anyMatch(data -> data.equalsIgnoreCase(Constants.NONE));
-		if (isDiagnosis) {
-			pregnancyDetails.setIsOnTreatment(existingPregnantDetails.getIsOnTreatment());
-			pregnancyDetails.setDiagnosisTime(existingPregnantDetails.getDiagnosisTime());
-		}
-		pregnancyDetails = pregnancyDetailsRepository.save(pregnancyDetails);
-		PatientTracker patientTracker = patientTrackerService.getPatientTrackerById(requestData.getPatientTrackId());
-		updatePatientTrackForPregnancyDetails(patientTracker, requestData);
-
-		pregnancyDetails.setTemperature(requestData.getTemperature());
-		return pregnancyDetails;
-	}
+        PatientPregnancyDetails pregnancyDetails = null;
+        isPatientTrackIdExist(requestData.getPatientTrackId());
+        if (requestData.getUnitMeasurement().equals(UnitConstants.IMPERIAL)) {
+            requestData.setTemperature(
+                    ConversionUtil.convertTemperature(requestData.getTemperature(), UnitConstants.METRIC));
+        }
+        PatientPregnancyDetails existingPregnantDetails = pregnancyDetailsRepository
+                .findByIdAndIsDeleted(requestData.getPatientPregnancyId(), Constants.BOOLEAN_FALSE);
+        if (Objects.isNull(existingPregnantDetails)) {
+            throw new DataNotFoundException(1203);
+        }
+        pregnancyDetails = constructPregnancyData(requestData);
+        pregnancyDetails.setId(requestData.getPatientPregnancyId());
+        boolean isDiagnosis = pregnancyDetails.getDiagnosis().stream()
+                .anyMatch(data -> data.equalsIgnoreCase(Constants.NONE));
+        if (isDiagnosis) {
+            pregnancyDetails.setIsOnTreatment(existingPregnantDetails.getIsOnTreatment());
+            pregnancyDetails.setDiagnosisTime(existingPregnantDetails.getDiagnosisTime());
+        }
+        pregnancyDetails = pregnancyDetailsRepository.save(pregnancyDetails);
+        PatientTracker patientTracker = patientTrackerService.getPatientTrackerById(requestData.getPatientTrackId());
+        updatePatientTrackForPregnancyDetails(patientTracker, requestData);
+        pregnancyDetails.setTemperature(requestData.getTemperature());
+        return pregnancyDetails;
+    }
 
     /**
      * Updates the pregnancy details in patientTracker for pregnant patients.
@@ -656,7 +661,7 @@ public class PatientServiceImpl implements PatientService {
                 .findFirstByPatientTrackIdAndTenantIdOrderByUpdatedByDesc(patientTrackId, tenantId);
         if (!Objects.isNull(prescription)) {
             UserDTO userDTO = userApiInterface.getPrescriberDetails(CommonUtil.getAuthToken(),
-                    UserSelectedTenantContextHolder.get(), prescription.getUpdatedBy()).getBody();
+                    UserSelectedTenantContextHolder.get(), prescription.getUpdatedBy());
             PrescriptionHistory presHistory = prescriptionHistoryRepository
                     .findFirstByPatientTrackIdAndPrescriptionFilledDaysGreaterThanOrderByUpdatedAtDesc(patientTrackId,
                             Constants.ZERO);
@@ -691,21 +696,21 @@ public class PatientServiceImpl implements PatientService {
             diagnosisList.add(diagnosisDTO.getDiabetesDiagnosis());
         } else {
             if (!Objects.isNull(patientTracker.getConfirmDiagnosis())) {
-				String previousDiabetesDiagnosis = patientTracker.getConfirmDiagnosis().stream()
-						.filter(diagnosis -> Constants.DIABETES_CONFIRM_DIAGNOSIS.contains(diagnosis)).findFirst()
-						.orElse(Constants.EMPTY);
-				diagnosisList.add(previousDiabetesDiagnosis);
-			}
+                String previousDiabetesDiagnosis = patientTracker.getConfirmDiagnosis().stream()
+                        .filter(diagnosis -> Constants.DIABETES_CONFIRM_DIAGNOSIS.contains(diagnosis)).findFirst()
+                        .orElse(Constants.EMPTY);
+                diagnosisList.add(previousDiabetesDiagnosis);
+            }
         }
         if (!Objects.isNull(diagnosisDTO.getHtnDiagnosis())) {
             diagnosisList.add(diagnosisDTO.getHtnDiagnosis());
         } else {
             if (!Objects.isNull(patientTracker.getConfirmDiagnosis())) {
-				String previousHTNDiagnosis = patientTracker.getConfirmDiagnosis().stream()
-						.filter(diagnosis -> Constants.HTM_CONFIRM_DIAGNOSIS.contains(diagnosis)).findFirst()
-						.orElse(Constants.EMPTY);
-				diagnosisList.add(previousHTNDiagnosis);
-			}
+                String previousHTNDiagnosis = patientTracker.getConfirmDiagnosis().stream()
+                        .filter(diagnosis -> Constants.HTM_CONFIRM_DIAGNOSIS.contains(diagnosis)).findFirst()
+                        .orElse(Constants.EMPTY);
+                diagnosisList.add(previousHTNDiagnosis);
+            }
         }
         diagnosisList.addAll(previousOtherDiagnosis);
         return diagnosisList;
@@ -760,27 +765,27 @@ public class PatientServiceImpl implements PatientService {
         patientTrackerService.addOrUpdatePatientTracker(patientTracker);
     }
 
-    
     public List<LifestyleDTO> getPatientLifeStyleDetails(CommonRequestDTO request) {
-        if(Objects.isNull(request.getPatientTrackId())) {
+        if (Objects.isNull(request.getPatientTrackId())) {
             throw new DataNotAcceptableException(1256);
         }
-        List<PatientLifestyle> patientLifestyles = patientLifeStyleRepository.findByPatientTrackId(request.getPatientTrackId());
+        List<PatientLifestyle> patientLifestyles = patientLifeStyleRepository
+                .findByPatientTrackId(request.getPatientTrackId());
         List<LifestyleDTO> lifestyleResponse = new ArrayList<>();
         if (!Objects.isNull(patientLifestyles)) {
-            List<Long> lifestyleIds = patientLifestyles.stream().map(
-                lifestyle -> lifestyle.getLifestyleId()
-            ).collect(Collectors.toList());
+            List<Long> lifestyleIds = patientLifestyles.stream().map(lifestyle -> lifestyle.getLifestyleId())
+                    .collect(Collectors.toList());
             List<Lifestyle> lifestyles = lifeStyleRepository.findByIdIn(lifestyleIds);
             Map<Long, Lifestyle> lifestylesMap = new HashMap<>();
             for (Lifestyle lifestyle : lifestyles) {
                 lifestylesMap.put(lifestyle.getId(), lifestyle);
             }
             for (PatientLifestyle patientLifestyle : patientLifestyles) {
-                lifestyleResponse.add(new LifestyleDTO(
-                    patientLifestyle.getComments(), lifestylesMap.get(patientLifestyle.getLifestyleId()).getName(), lifestylesMap.get(patientLifestyle.getLifestyleId()).getType(), patientLifestyle.getAnswer()));
+                lifestyleResponse.add(new LifestyleDTO(patientLifestyle.getComments(),
+                        lifestylesMap.get(patientLifestyle.getLifestyleId()).getName(),
+                        lifestylesMap.get(patientLifestyle.getLifestyleId()).getType(), patientLifestyle.getAnswer()));
             }
-        } 
+        }
         return lifestyleResponse;
     }
 

@@ -159,14 +159,14 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
                 frequencyMap.put(frequency.getType(), frequency);
             }
             if (!Objects.isNull(frequencyMap.get(Constants.FREQUENCY_MEDICAL_REVIEW))) {
-                patientTracker.setNextMedicalReviewDate(DateUtil.getTreatmentPlanFollowUpDate(
+                patientTracker.setNextMedicalReviewDate(DateUtil.getTreatmentPlanFollowupDate(
                         frequencyMap.get(Constants.FREQUENCY_MEDICAL_REVIEW).getPeriod(),
                         frequencyMap.get(Constants.FREQUENCY_MEDICAL_REVIEW).getDuration()));
             } else {
                 patientTracker.setNextMedicalReviewDate(null);
             }
             if (!Objects.isNull(frequencyMap.get(Constants.FREQUENCY_BP_CHECK))) {
-                patientTracker.setNextBpAssessmentDate(DateUtil.getTreatmentPlanFollowUpDate(
+                patientTracker.setNextBpAssessmentDate(DateUtil.getTreatmentPlanFollowupDate(
                         frequencyMap.get(Constants.FREQUENCY_BP_CHECK).getPeriod(),
                         frequencyMap.get(Constants.FREQUENCY_BP_CHECK).getDuration()));
             } else {
@@ -174,7 +174,7 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
             }
             if (!treatmentPlan.getBgCheckFrequency().equals(Constants.BG_PROVISIONAL_FREQUENCY_NAME)
                     && !Objects.isNull(frequencyMap.get(Constants.BG_PROVISIONAL_FREQUENCY_NAME))) {
-                patientTracker.setNextBgAssessmentDate(DateUtil.getTreatmentPlanFollowUpDate(
+                patientTracker.setNextBgAssessmentDate(DateUtil.getTreatmentPlanFollowupDate(
                         frequencyMap.get(Constants.BG_PROVISIONAL_FREQUENCY_NAME).getPeriod(),
                         frequencyMap.get(Constants.BG_PROVISIONAL_FREQUENCY_NAME).getDuration()));
             }
@@ -188,7 +188,7 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
     public Date getTreatmentPlanFollowupDate(String frequencyName, String frequencyType) {
         Frequency frequency = frequencyService.getFrequencyByFrequencyNameAndType(frequencyName, frequencyType);
         return Objects.isNull(frequency) ? null
-                : DateUtil.getTreatmentPlanFollowUpDate(frequency.getPeriod(), frequency.getDuration());
+                : DateUtil.getTreatmentPlanFollowupDate(frequency.getPeriod(), frequency.getDuration());
     }
 
     /**

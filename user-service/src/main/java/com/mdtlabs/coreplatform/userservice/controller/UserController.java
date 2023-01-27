@@ -1,11 +1,9 @@
 package com.mdtlabs.coreplatform.userservice.controller;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-
 import java.util.Set;
 
 import javax.validation.Valid;
@@ -17,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,17 +29,18 @@ import org.springframework.web.bind.annotation.RestController;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
-import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.UserProfileDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.PaginateDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.common.model.entity.UserToken;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
+import com.mdtlabs.coreplatform.common.util.spice.UserInfo;
 import com.mdtlabs.coreplatform.userservice.AdminApiInterface;
 import com.mdtlabs.coreplatform.userservice.SpiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.message.SuccessCode;
@@ -144,7 +144,6 @@ public class UserController {
         modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
         User user = userService.getUserById(userId);
         UserDTO userDto = modelMapper.map(user, UserDTO.class);
-//		return new SuccessResponse(SuccessCode.GET_USER, userDto, HttpStatus.OK);
         return userDto;
     }
 
@@ -190,21 +189,6 @@ public class UserController {
     }
 
     /**
-     * This method is used to send reset password link to the given username.
-     *
-     * @param request - request map
-     * @return SuccessResponse
-     */
-//    @PostMapping(value = "/forgot-password", produces = "application/json")
-    public Boolean forgotPassword(Map<String, String> request) {
-        Boolean response = userService.forgotPassword(request.get(FieldConstants.USERNAME), false);
-        return response;
-//        return Boolean.TRUE.equals(response)
-//                ? new SuccessResponse<String>(SuccessCode.SEND_EMAIL_USING_SMTP, response, HttpStatus.OK)
-//                : new SuccessResponse<>(SuccessCode.DISABLED_ACCOUNT, response, HttpStatus.OK);
-    }
-
-    /**
      * This method is used to update user token.
      *
      * @param id       - id of the user
@@ -240,22 +224,17 @@ public class UserController {
      * @return User Entity
      * @throws Exception - exception
      */
-//    @GetMapping(value = "/is-forget-password-limit-exceed/{username}")
     @GetMapping(value = "/forgot-password/{username}", produces = "application/json")
-//    public SuccessResponse<String> isForgetPasswordLimitExceed(
-//            @PathVariable(value = FieldConstants.USERNAME) String username) {
     public SuccessResponse<String> forgotPasswordValidation(
             @PathVariable(value = FieldConstants.USERNAME) String username) {
-        Boolean response = userService.isForgetPasswordLimitExceed(username, Constants.BOOLEAN_FALSE);
-        if (response) {
-            return new SuccessResponse<String>(SuccessCode.FORGOT_LIMIT_EXCEEDED, response, HttpStatus.OK);
-        }
-        Map<String, String> map = new HashMap<>();
-        map.put(FieldConstants.USERNAME, username);
-        response = forgotPassword(map);
+//        Boolean response = userService.isForgetPasswordLimitExceed(username, Constants.BOOLEAN_FALSE);
+//        if (response) {
+//            return new SuccessResponse<String>(SuccessCode.FORGOT_LIMIT_EXCEEDED, response, HttpStatus.OK);
+//        }
+        Boolean response = userService.forgotPassword(username, Constants.BOOLEAN_FALSE);
         return Boolean.TRUE.equals(response)
                 ? new SuccessResponse<String>(SuccessCode.SEND_EMAIL_USING_SMTP, response, HttpStatus.OK)
-                : new SuccessResponse<>(SuccessCode.DISABLED_ACCOUNT, response, HttpStatus.OK);
+                : new SuccessResponse<>(SuccessCode.FORGOT_LIMIT_EXCEEDED, response, HttpStatus.OK);
 
     }
 
@@ -329,9 +308,10 @@ public class UserController {
      * @return Boolean - response of user updated status
      */
     @PostMapping("/update-active-status")
-    public ResponseEntity<Boolean> activateDeactivateUser(@RequestBody List<Long> tenantIds,
+    public SuccessResponse<Boolean> activateDeactivateUser(@RequestBody List<Long> tenantIds,
             @RequestParam("isActive") boolean isActive) {
-        return ResponseEntity.ok().body(userService.activateDeactivateUser(tenantIds, isActive));
+        return new SuccessResponse(SuccessCode.UPDATE_USER_STATUS,
+                userService.activateDeactivateUser(tenantIds, isActive), HttpStatus.OK);
     }
 
     /**
@@ -372,10 +352,19 @@ public class UserController {
      * 
      * @return List of UserSuperAdminDto entity.
      */
-    @GetMapping("/super-admin")
-    public SuccessResponse<List<UserSuperAdminDto>> getSuperAdminUsers() {
+    @PostMapping("/super-admin/list")
+    public SuccessResponse<List<UserSuperAdminDto>> getSuperAdminUsers(@RequestBody PaginateDTO searchRequest) {
+        Map<String, Object> responseMap = userService.getSuperAdminUsers(searchRequest);
 
-        return new SuccessResponse(SuccessCode.GET_SUPER_ADMIN_USER, userService.getSuperAdminUsers(), HttpStatus.OK);
+        List<UserSuperAdminDto> usersData = (List<UserSuperAdminDto>) responseMap.get(Constants.USER_DATA);
+
+        Integer totalCount = !Objects.isNull(responseMap.get(Constants.TOTAL_COUNT))
+                ? Integer.parseInt(responseMap.get(Constants.TOTAL_COUNT).toString())
+                : null;
+        if (Objects.isNull(totalCount)) {
+            return new SuccessResponse(SuccessCode.GET_SUPER_ADMIN_USER, usersData, HttpStatus.OK);
+        }
+        return new SuccessResponse(SuccessCode.GET_SUPER_ADMIN_USER, usersData, totalCount, HttpStatus.OK);
     }
 
     /**
@@ -413,7 +402,7 @@ public class UserController {
         return new SuccessResponse<UserSuperAdminDto>(SuccessCode.GET_SUPER_ADMIN_USER,
                 userService.getSuperAdminById(id), HttpStatus.OK);
     }
-    
+
     /**
      * To verify if an user's password was reset or not.
      * 
@@ -424,7 +413,7 @@ public class UserController {
     @GetMapping("/verify-set-password/{token}")
     public SuccessResponse<Map<String, Object>> verifySetPassword(@PathVariable(Constants.TOKEN) String token) {
         return new SuccessResponse<>(SuccessCode.GET_SUPER_ADMIN_USER, userService.verifySetPassword(token),
-            HttpStatus.OK);
+                HttpStatus.OK);
     }
 
     /**
@@ -441,47 +430,49 @@ public class UserController {
     }
 
     @PostMapping("/get-by-ids")
-	public ResponseEntity<List<UserDTO>> getUserByIds(@RequestBody Set<Long> ids) {
-		List<UserDTO> userDTOS = new ArrayList<>();
-		List<User> users = userService.getUserByIds(ids);
-		if (!Objects.isNull(users) && !users.isEmpty()) {
-			userDTOS = modelMapper.map(users, new TypeToken<List<UserDTO>>() {
-			}.getType());
-		}
-		return ResponseEntity.ok().body(userDTOS);
-	}
+    public ResponseEntity<List<UserDTO>> getUserByIds(@RequestBody Set<Long> ids) {
+        List<UserDTO> userDTOS = new ArrayList<>();
+        List<User> users = userService.getUserByIds(ids);
+        if (!Objects.isNull(users) && !users.isEmpty()) {
+            userDTOS = modelMapper.map(users, new TypeToken<List<UserDTO>>() {
+            }.getType());
+        }
+        return ResponseEntity.ok().body(userDTOS);
+    }
 
     @PostMapping("/get-by-rolename")
-	public ResponseEntity<List<UserDTO>> getUserByRoleName(@RequestBody String roleName) {
-		List<UserDTO> userDTOS = new ArrayList<>();
-		List<User> users = userService.getUserByRoleName(roleName);
-		if (!Objects.isNull(users) && !users.isEmpty()) {
-			userDTOS = modelMapper.map(users, new TypeToken<List<UserDTO>>() {
-			}.getType());
-		}
-		return ResponseEntity.ok().body(userDTOS);
-	}
-    
+    public ResponseEntity<List<UserDTO>> getUserByRoleName(@RequestBody String roleName) {
+        List<UserDTO> userDTOS = new ArrayList<>();
+        List<User> users = userService.getUserByRoleName(roleName);
+        if (!Objects.isNull(users) && !users.isEmpty()) {
+            userDTOS = modelMapper.map(users, new TypeToken<List<UserDTO>>() {
+            }.getType());
+        }
+        return ResponseEntity.ok().body(userDTOS);
+    }
+
     /**
-     * To get the locked users when they are blocked 
+     * To get the locked users when they are blocked
      *
-     * @return userorganizationDto entity 
+     * @return userorganizationDto entity
      */
-    @RequestMapping(value="/locked-users", method = RequestMethod.POST)
+    @RequestMapping(value = "/locked-users", method = RequestMethod.POST)
     public SuccessResponse<List<UserOrganizationDTO>> getLockedUsers(@RequestBody RequestDTO requestObject) {
         Map<String, Object> response = userService.getLockedUsers(requestObject);
-        List<UserOrganizationDTO> userList = response.containsKey(Constants.DATA) ? (List<UserOrganizationDTO>) response.get(Constants.DATA)
-            : new ArrayList<>();
+        List<UserOrganizationDTO> userList = response.containsKey(Constants.DATA)
+                ? (List<UserOrganizationDTO>) response.get(Constants.DATA)
+                : new ArrayList<>();
         Integer totalCount = (response.containsKey(Constants.COUNT) && !Objects.isNull(response.get(Constants.COUNT)))
-            ? Integer.parseInt(response.get(Constants.COUNT).toString())
-            : null;
+                ? Integer.parseInt(response.get(Constants.COUNT).toString())
+                : null;
         return new SuccessResponse(SuccessCode.GET_USERS, userList, totalCount, HttpStatus.OK);
     }
 
     /**
      * Update site users password based on user id.
      *
-     * @param request - request data containing search term, pagination details, etc.,
+     * @param request - request data containing search term, pagination details,
+     *                etc.,
      * @return Success Message
      */
     @PostMapping("/change-password")
@@ -489,30 +480,46 @@ public class UserController {
         userService.changeSiteUserPassword(request.getUserId(), request.getNewPassword());
         return new SuccessResponse<>(SuccessCode.CHANGE_SITE_USER_PASSWORD, HttpStatus.OK);
     }
-    
+
     /**
      * To reset password for an user using reset password link.
      * 
-     * @param token - forget  password token
+     * @param token    - forget password token
      * @param userInfo - user information containing new password
      * @return Map(String, Object) - Password update Status.
      * @author Niraimathi S
      */
     @PostMapping("/reset-password/{token}")
-    public SuccessResponse<Map<String, Boolean>> resetUserPassword(@PathVariable(Constants.TOKEN) String token, @RequestBody Map<String, String> userInfo) {
-        return new SuccessResponse<Map<String, Boolean>>(SuccessCode.SET_PASSWORD, userService.resetUserPassword(token, userInfo), HttpStatus.OK);
+    public SuccessResponse<Map<String, Boolean>> resetUserPassword(@PathVariable(Constants.TOKEN) String token,
+            @RequestBody Map<String, String> userInfo) {
+        return new SuccessResponse<Map<String, Boolean>>(SuccessCode.SET_PASSWORD,
+                userService.resetUserPassword(token, userInfo), HttpStatus.OK);
     }
 
-    /**    
+    /**
      * Sets password for a new user.
      * 
-     * @param token - forget password token
+     * @param token    - forget password token
      * @param userInfo - Request with new password.
      * @return Map(String, Object) - Password update Status.
      * @author Niraimathi S
      */
     @PostMapping("/set-password/{token}")
-    public SuccessResponse<Map<String, Boolean>> setUserPassword(@PathVariable(Constants.TOKEN) String token, @RequestBody Map<String, String> userInfo) {
-        return new SuccessResponse<Map<String, Boolean>>(SuccessCode.SET_PASSWORD, userService.setUserPassword(token, userInfo), HttpStatus.OK);
+    public SuccessResponse<Map<String, Boolean>> setUserPassword(@PathVariable(Constants.TOKEN) String token,
+            @RequestBody Map<String, String> userInfo) {
+        return new SuccessResponse<Map<String, Boolean>>(SuccessCode.SET_PASSWORD,
+                userService.setUserPassword(token, userInfo), HttpStatus.OK);
+    }
+
+    /**
+     * Create super admin user details
+     * 
+     * @param userSuperAdminDto
+     * @return Success Message
+     */
+    @PostMapping("/super-admin")
+    public SuccessResponse createSuperAdminUser(@Validated(UserInfo.class) @RequestBody List<User> usersList) {
+        userService.createSuperAdmin(usersList);
+        return new SuccessResponse(SuccessCode.CREATE_SUPER_ADMIN_USER, HttpStatus.OK);
     }
 }
