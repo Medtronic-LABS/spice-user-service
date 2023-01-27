@@ -11,106 +11,113 @@ import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
 
-
 /**
- * This class maintains the connection between Entity and database.
+ * <p>
+ *   This class maintains the connection between Entity and database.
+ * </p>
  *
  * @author Jeyaharini T A
  */
 @Repository
 public interface AccountWorkflowRepository extends JpaRepository<AccountWorkflow, Long> {
-    public static final String GET_ACCOUT_WORKFLOWS = "SELECT accountworkflow FROM AccountWorkflow"
-        + " AS accountworkflow WHERE (accountworkflow.countryId = :countryId OR accountworkflow.countryId is null)"
-        + " AND accountworkflow.isDeleted=false AND accountworkflow.isActive=true "
-        + " AND (:searchTerm IS null OR lower(accountworkflow.name) "
-        + " LIKE CONCAT('%',lower(:searchTerm),'%') )";
-	
-    public static final String GET_ACCOUT_WORKFLOWS_COUNT = "SELECT count(id) FROM AccountWorkflow"
-        + " AS accountworkflow WHERE (accountworkflow.countryId = :countryId OR accountworkflow.countryId is null) "
-        + " AND accountworkflow.isDeleted=false AND accountworkflow.isActive=true "
-        + " AND (:searchTerm IS null OR lower(accountworkflow.name) "
-        + " LIKE CONCAT('%',lower(:searchTerm),'%') )";
-
-	/**
-	 * To check if there is any account workflow for the given country has the same
-	 * name.
-	 *
-	 * @param name - name
-	 * @param countryId - country id
-	 * @return boolean - true or false
-	 * @author Jeyaharini T A
-	 */
-	public boolean existsByNameIgnoreCaseAndCountryId(String name, long countryId);
-
-	/**
-	 * To find the account workflows by country id and search term.
-	 *
-	 * @param countryid country id
-	 * @param searchTerm search term
-	 * @param pageable Pagination details
-	 * @return AccountWorkflow Entity
-	 * @author Jeyaharini T A
-	 */
-	@Query(value = GET_ACCOUT_WORKFLOWS)
-	public Page<AccountWorkflow> getAccountWorkflowsWithPagination(@Param("countryId") long countryid,
-		@Param("searchTerm") String searchTerm, Pageable pageable);
-
-	/**
-	 * To find the account workflows by country id and search term.
-	 *
-	 * @param countryid country id
-	 * @param searchTerm search term
-	 * @return int 
-	 * @author Nandhakumar Karthikeyan
-	 */
-	@Query(value = GET_ACCOUT_WORKFLOWS_COUNT)
-	public int getAccountWorkflowsCount(@Param("countryId") long countryId,
-		@Param("searchTerm") String searchTerm);
-
-	/**
-	 * To find the account workflow by country id.
-	 *
-	 * @param countryid - country id
-	 * @param searchTerm - search term
-	 * @return AccountWorkflow Entity
-	 * @author Jeyaharini T A
-	 */
-	@Query(value = GET_ACCOUT_WORKFLOWS)
-	public List<AccountWorkflow> getAllAccountWorkflows(@Param("countryId") long countryId,
-		@Param("searchTerm") String searchTerm);
-
-	/**
-	 * To check the if the given account workflow exists or not.
-	 *
-	 * @param id - workflow id
-	 * @param isDeleted - boolean
-	 * @return AccountWorkflow Entity
-	 */
-	public AccountWorkflow findByIdAndIsDeleted(long id, boolean isDeleted);
+    public static final String GET_ACCOUNT_WORKFLOWS = "SELECT accountWorkflow FROM AccountWorkflow"
+            + " AS accountWorkflow WHERE (accountWorkflow.countryId = :countryId OR accountWorkflow.countryId IS NULL)"
+            + " AND accountWorkflow.isDeleted=false AND accountWorkflow.isActive=true "
+            + " AND (:searchTerm IS NULL OR lower(accountWorkflow.name) "
+            + " LIKE CONCAT('%',lower(:searchTerm),'%') )";
 
     /**
-     * 
-     * Gets list of account workflows based on workflow Ids.
-     * 
-     * @param workflowIds - List of workflow Ids.
-     * @return List(AccountWorkflow) - List of AccountWorkflow entity
+     * <p>
+     *   To check if there is any account workflow for the given country has the same
+     *   name.
+     * </p>
+     *
+     * @param name      {@link String} Name
+     * @param countryId Country id
+     * @return boolean True or false
+     * @author Jeyaharini T A
+     */
+    public boolean existsByNameIgnoreCaseAndCountryId(String name, long countryId);
+
+    /**
+     * <p>
+     *   To find the account workflows by country id and search term.
+     * </p>
+     *
+     * @param countryId  Country id
+     * @param searchTerm {@link String} Search term
+     * @param pageable   {@link Pageable} Pagination details
+     * @return {@link Page<AccountWorkflow>} AccountWorkflow Entity
+     * @author Jeyaharini T A
+     */
+    @Query(value = GET_ACCOUNT_WORKFLOWS)
+    public Page<AccountWorkflow> getAccountWorkflowsWithPagination(@Param("countryId") long countryId,
+                                                                   @Param("searchTerm") String searchTerm,
+                                                                   Pageable pageable);
+
+    /**
+     * <p>
+     *   To find the account workflow by country id.
+     * </p>
+     *
+     * @param countryId  Country id
+     * @param searchTerm Search term
+     * @return {@link List<AccountWorkflow>} AccountWorkflow Entity
+     * @author Jeyaharini T A
+     */
+    @Query(value = GET_ACCOUNT_WORKFLOWS)
+    public List<AccountWorkflow> getAccountWorkflows(@Param("countryId") long countryId,
+                                                     @Param("searchTerm") String searchTerm);
+
+    /**
+     * <p>
+     *   To check the if the given account workflow exists or not.
+     * </p>
+     *
+     * @param id Workflow id
+     * @param isDeleted True or false
+     * @return {@link AccountWorkflow} AccountWorkflow Entity
+     */
+    public AccountWorkflow findByIdAndIsDeleted(long id, boolean isDeleted);
+
+    /**
+     * <p>
+     *   Gets list of account workflows based on workflow Ids.
+     * </p>
+     *
+     * @param workflowIds {@link List<Long>} List of workflow Ids
+     * @return {@link List<AccountWorkflow>} List of AccountWorkflow entity
      * @author Niraimathi S
      */
-	public List<AccountWorkflow> findByIdInAndIsDeletedFalse(List<Long> workflowIds);
+    public List<AccountWorkflow> findByIdInAndIsDeletedFalse(List<Long> workflowIds);
 
-	/**
-	 * Gets a clinical workflow by moduletype
-	 * 
-	 * @param moduleType
-	 * @return list of AccountWorkflow entites
-	 */
-	public List<AccountWorkflow> findByModuleType(String moduleType);
-	
-	/**
-	 * Gets a clinical workflow by refId
-	 * 
-	 * @param refId
-	 * @return AccountWorkflow entity
-	 */
-	public AccountWorkflow findByRefId(String refId);
+    /**
+     * <p>
+     *   Gets a clinical workflow by refId
+     * </p>
+     *
+     * @param refId {@link String}
+     * @return {@link AccountWorkflow}  AccountWorkflow entity
+     */
+    public AccountWorkflow findByRefId(String refId);
+
+    /**
+     * <p>
+     *   Gets a clinical workflow by module type.
+     * </p>
+     *
+     * @param moduleType {@link String} Module type
+     * @return {@link List<AccountWorkflow>} List of AccountWorkflow entities
+     */
+    public List<AccountWorkflow> findByModuleType(String moduleType);
+
+    /**
+     * <p>
+     *   To check the if the given account workflow exists or not.
+     * </p>
+     *
+     * @param id Workflow id
+     * @return {@link AccountWorkflow} AccountWorkflow Entity
+     */
+    public AccountWorkflow findByIdAndIsDeletedFalse(long id);
 }

@@ -24,121 +24,119 @@ import com.mdtlabs.coreplatform.spiceadminservice.accountworkflow.repository.Acc
 import com.mdtlabs.coreplatform.spiceadminservice.accountworkflow.service.AccountWorkflowService;
 
 /**
- * This is the service class which contains the business logic for manipulating
- * AccountWorkFlow entity.
+ * <p>
+ *   This is the service class which contains the business logic for manipulating
+ *   AccountWorkFlow entity.
+ * </p>
  *
  * @author Jeyaharini T A
+ *
  */
 @Service
 public class AccountWorkflowServiceImpl implements AccountWorkflowService {
 
-	@Autowired
-	AccountWorkflowRepository accountWorkflowRepository;
+    @Autowired
+    AccountWorkflowRepository accountWorkflowRepository;
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public AccountWorkflow addAccountWorkflow(AccountWorkflow accountWorkflow) {
-		if (Objects.isNull(accountWorkflow)) {
-			throw new BadRequestException(12006);
-		}
-		boolean containsNullorEmpty = accountWorkflow.getViewScreens().stream()
-				.anyMatch(screen -> (Objects.isNull(screen) || screen.isBlank()));
-		if (containsNullorEmpty) {
-			throw new BadRequestException(25007);
-		}
+    /**
+     * {@inheritDoc}
+     */
+    public AccountWorkflow createAccountWorkflow(AccountWorkflow accountWorkflow) {
+        if (Objects.isNull(accountWorkflow)) {
+            throw new BadRequestException(2003);
+        }
+        boolean isNullOrEmpty = accountWorkflow.getViewScreens().stream()
+                .anyMatch(screen -> (Objects.isNull(screen) || screen.isBlank()));
+        if (isNullOrEmpty) {
+            throw new BadRequestException(2202, accountWorkflow.getName());
+        }
         if (accountWorkflowRepository.existsByNameIgnoreCaseAndCountryId(accountWorkflow.getName(),
                 accountWorkflow.getCountryId())) {
-            throw new DataConflictException(25006);
-        } 
-
-		accountWorkflow.setWorkflow(accountWorkflow.getName().toLowerCase().replaceAll(" ", "_"));
-		accountWorkflow.setModuleType(FieldConstants.CUSTOMIZED);
-
-		return accountWorkflowRepository.save(accountWorkflow);
-	}
-
-	/**
-	 * {@inheritDoc}
-	 */
-	public Map<String, Object> getAccountWorkflows(SearchRequestDTO searchRequestDto) {
-
-        if (Objects.isNull(searchRequestDto.getCountryId()) || 0 == searchRequestDto.getCountryId()) {
-            throw new DataNotAcceptableException(10001);
+            throw new DataConflictException(2201, accountWorkflow.getName());
         }
-		
-        Map<String, Object> responseMap = new HashMap<>();
+        accountWorkflow.setWorkflow(accountWorkflow.getName().toLowerCase().replaceAll(" ", "_"));
+        accountWorkflow.setModuleType(FieldConstants.CUSTOMIZED);
+        return accountWorkflowRepository.save(accountWorkflow);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public Map<String, Object> getAccountWorkflows(SearchRequestDTO searchRequestDto) {
+        if (Objects.isNull(searchRequestDto.getCountryId()) || 0 == searchRequestDto.getCountryId()) {
+            throw new DataNotAcceptableException(2001);
+        }
+        Map<String, Object> responses = new HashMap<>();
         Pageable pageable = Pagination.setPagination(searchRequestDto.getSkip(), searchRequestDto.getLimit(),
                 "isDefault", false);
-
-		String formattedSearchTerm = null;
-
-		if (!Objects.isNull(searchRequestDto.getSearchTerm()) && 0 < searchRequestDto.getSearchTerm().length()) {
-			formattedSearchTerm = searchRequestDto.getSearchTerm().replaceAll("[^a-zA-Z0-9]*", "");
-		}
+        String formattedSearchTerm = null;
+        if (!Objects.isNull(searchRequestDto.getSearchTerm()) && 0 < searchRequestDto.getSearchTerm().length()) {
+            formattedSearchTerm = searchRequestDto.getSearchTerm().replaceAll("[^a-zA-Z0-9]*", "");
+        }
         Page<AccountWorkflow> accountWorkflows = accountWorkflowRepository
                 .getAccountWorkflowsWithPagination(searchRequestDto.getCountryId(), formattedSearchTerm, pageable);
-        int accounWorkflowCount = accountWorkflowRepository.getAccountWorkflowsCount(searchRequestDto.getCountryId(), formattedSearchTerm);
-        responseMap.put(Constants.DATA, accountWorkflows.stream().collect(Collectors.toList()));
-        responseMap.put(Constants.COUNT, accounWorkflowCount);
-        return responseMap;
-	}
+        int accountWorkflowCount = (int) accountWorkflows.getTotalElements();
+        responses.put(Constants.DATA, accountWorkflows.stream().collect(Collectors.toList()));
+        responses.put(Constants.COUNT, accountWorkflowCount);
+        return responses;
+    }
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public AccountWorkflow updateAccountWorkflow(AccountWorkflow accountWorkflow) {
+    /**
+     * {@inheritDoc}
+     */
+    public AccountWorkflow updateAccountWorkflow(AccountWorkflow accountWorkflow) {
+        if (Objects.isNull(accountWorkflow)) {
+            throw new BadRequestException(2003);
+        }
+        boolean isNullOrEmpty = accountWorkflow.getViewScreens().stream()
+                .anyMatch(screen -> (Objects.isNull(screen) || screen.isBlank()));
+        if (isNullOrEmpty) {
+            throw new BadRequestException(2202, accountWorkflow.getName());
+        }
+        AccountWorkflow existingAccountWorkflow = accountWorkflowRepository
+                .findByIdAndIsDeletedFalse(accountWorkflow.getId());
+        if (Objects.isNull(existingAccountWorkflow)) {
+            throw new DataNotFoundException(2203);
+        }
+        existingAccountWorkflow.setViewScreens(accountWorkflow.getViewScreens());
+        accountWorkflow = accountWorkflowRepository.save(existingAccountWorkflow);
+        return accountWorkflow;
+    }
 
-		if (Objects.isNull(accountWorkflow)) {
-			throw new BadRequestException(12006);
-		}
+    /**
+     * {@inheritDoc}
+     */
+    public boolean removeAccountWorkflowById(long id) {
+        if (0 == id) {
+            throw new DataNotAcceptableException(2003);
+        }
+        AccountWorkflow existingAccountWorkflow = accountWorkflowRepository.findByIdAndIsDeletedFalse(id);
+        if (Objects.isNull(existingAccountWorkflow)) {
+            throw new DataNotFoundException(2203);
+        }
+        existingAccountWorkflow.setDeleted(true);
+        accountWorkflowRepository.save(existingAccountWorkflow);
+        return true;
+    }
 
-		boolean containsNullorEmpty = accountWorkflow.getViewScreens().stream()
-				.anyMatch(screen -> (Objects.isNull(screen) || screen.isBlank()));
-		if (containsNullorEmpty) {
-			throw new BadRequestException(25007);
-		}
+    /**
+     * {@inheritDoc}
+     */
+    public List<AccountWorkflow> getAllAccountWorkFlows() {
+        return accountWorkflowRepository.findByModuleType(Constants.CLINICAL);
+    }
 
-		AccountWorkflow existingAccountWorkflow = accountWorkflowRepository.findById(accountWorkflow.getId())
-				.orElseThrow(() -> new DataNotFoundException(25008));
-		existingAccountWorkflow.setViewScreens(accountWorkflow.getViewScreens());
-		accountWorkflow = accountWorkflowRepository.save(existingAccountWorkflow);
-		return accountWorkflow;
-	}
+    /**
+     * {@inheritDoc}
+     */
+    public List<AccountWorkflow> getAccountWorkflowsByIds(List<Long> workflowIds) {
+        return accountWorkflowRepository.findByIdInAndIsDeletedFalse(workflowIds);
+    }
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public boolean removeAccountWorkflow(long id) {
-
-		if (Objects.isNull(id)) {
-			throw new DataNotAcceptableException(12006);
-		}
-		AccountWorkflow existingAccountWorkflow = accountWorkflowRepository.findById(id)
-				.orElseThrow(() -> new DataNotFoundException(25008));
-		existingAccountWorkflow.setDeleted(true);
-		accountWorkflowRepository.save(existingAccountWorkflow);
-		return true;
-	}
-
-	/**
-	 * {@inheritDoc}
-	 */
-	public List<AccountWorkflow> getAllAccountWorkFlows() {
-		return accountWorkflowRepository.findByModuleType(Constants.CLINICAL);
-	}
-
-	/**
-	 * {@inheritDoc}
-	 */
-	public List<AccountWorkflow> getAccountWorkflowsByIds(List<Long> workflowIds) {
-		return accountWorkflowRepository.findByIdInAndIsDeletedFalse(workflowIds);
-	}
-	
-	/**
-	 * {@inheritDoc}
-	 */
-	public AccountWorkflow getAccountWorkFlowByRefId(String refId) {
-		return accountWorkflowRepository.findByRefId(refId);
-	}
+    /**
+     * {@inheritDoc}
+     */
+    public AccountWorkflow getAccountWorkFlowByRefId(String refId) {
+        return accountWorkflowRepository.findByRefId(refId);
+    }
 }
