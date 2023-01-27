@@ -2,8 +2,8 @@ package com.mdtlabs.coreplatform.spiceadminservice.message;
 
 /**
  * <p>
- * Success code to fetch message from property. Property
- * file(application.property) present in resource folder.
+ *   Success code to fetch message from property. Property
+ *   file(application.property) present in resource folder.
  * </p>
  *
  * @author Vigneshkumar created on Jun 30, 2022
@@ -20,6 +20,12 @@ public enum SuccessCode {
 	ACCOUNT_ADMIN_SAVE(2007),
 	ACCOUNT_ADMIN_UPDATE(2008),
 	ACCOUNT_ADMIN_DELETE(2009),
+
+	ACCOUNT_CUSTOMIZATION_SAVE(2051),
+	ACCOUNT_CUSTOMIZATION_UPDATE(2052),
+	GET_ACCOUNT_CUSTOMIZATION(2053),
+	ACCOUNT_CUSTOMIZATION_DELETE(2054),
+
 
 	COUNTY_SAVE(11001),
 	COUNTY_UPDATE(11002),
@@ -75,11 +81,6 @@ public enum SuccessCode {
 	GET_PROGRAMS(14004),
 	PROGRAM_STATUS_UPDATE(14005),
 
-	ACCOUNT_CUSTOMIZATION_SAVE(24001),
-	ACCOUNT_CUSTOMIZATION_UPDATE(24002),
-	GET_ACCOUNT_CUSTOMIZATION(24003),
-	ACCOUNT_CUSTOMIZATION_DELETE(24004),
-
 	ACCOUNT_WORKFLOW_SAVE(25001),
 	ACCOUNT_WORKFLOW_UPDATE(25002),
 	GET_ACCOUNT_WORKFLOW(25003),
@@ -99,7 +100,7 @@ public enum SuccessCode {
 	LAB_TEST_RESULT_RANGE_UPDATE(28002),
 	LAB_TEST_RESULT_RANGE_DELETE(28003),
 	GET_LAB_TEST_RESULT_RANGE(28004),
-	
+
 	REGION_ADMIN_SAVE(19011),
 	REGION_ADMIN_UPDATE(19012),
 	REGION_ADMIN_DELETE(19013),

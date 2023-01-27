@@ -7,7 +7,9 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountCustomization;
 
 /**
- * This interface maintains the CRUD operations for account customization.
+ * <p>
+ *   This interface maintains the CRUD operations for account customization.
+ * </p>
  *
  * @author Jeyaharini T A
  *
@@ -15,49 +17,58 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.AccountCustomization;
 public interface AccountCustomizationService {
 
 	/**
-	 * To add a new account customization data.
+	 * <p>
+	 *   To add a new account customization data.
+	 * </p>
 	 *
-	 * @param accountCustomization - entity
-	 * @return AccountCustomization - entity
+	 * @param accountCustomization {@link AccountCustomization} AccountCustomization Entity
+	 * @return {@link AccountCustomization} AccountCustomization Entity
 	 * @author Jeyaharini T A
 	 */
-	public AccountCustomization addAccountCustomization(AccountCustomization accountCustomization);
+	public AccountCustomization createAccountCustomization(AccountCustomization accountCustomization);
 
 	/**
-	 * To get account customization data like screening, enrollment forms and
-	 * consent data based on conditions such as account id, country id etc.
+	 * <p>
+	 *   To get account customization data like screening, enrollment forms and
+	 *   consent data based on conditions such as account id, country id etc.
+	 * </p>
 	 *
-	 * @param customizationRequestDto - entity
-	 * @return AccountCustomization - entity
+	 * @param customizationRequestDto {@link CustomizationRequestDTO} Customization request dto
+	 * @return {@link AccountCustomization} AccountCustomization entity
 	 * @author Jeyaharini T A
 	 */
 	public AccountCustomization getCustomization(CustomizationRequestDTO customizationRequestDto);
 
 	/**
-	 * Update account customization data like screening, enrollment forms and
-	 * consent data based on account id and region customization id.
+	 * <p>
+	 *   Update account customization data like screening, enrollment forms and
+	 *   consent data based on account id and region customization id.
+	 * </p>
 	 *
-	 * @param accountCustomization - entity
-	 * @return accountCustomization - entity
+	 * @param accountCustomization {@link AccountCustomization} Account customization entity
+	 * @return {@link AccountCustomization} AccountCustomization entity
 	 * @author Jeyaharini T A
 	 */
 	public AccountCustomization updateCustomization(AccountCustomization accountCustomization);
 
 	/**
-	 * To remove the account customization by updating is_deleted field based on id.
+	 * <p>
+	 *   To remove the account customization by updating is_deleted field based on id.
+	 * </p>
 	 *
-	 * @param requestMap - map
-	 * @return boolean - true or false
+	 * @param requestData {@link Map<String, Object>} Requested data map
+	 * @return boolean  True or False
 	 * @author Jeyaharini T A
 	 */
-	public boolean removeCustomization(Map<String, Object> requestMap);
+	public boolean removeCustomization(Map<String, Object> requestData);
 
 	/**
-	 * To get account customization list.
+	 * <p>
+	 *   To get account customization list.
+	 * </p>
 	 *
-	 * @param requestData request data
-	 * @return List(AccountCustomization) List of AccountCustomization 
+	 * @param requestData  {@link Map<String, Object>} Request data
+	 * @return {@link List<AccountCustomization>} List of AccountCustomization
 	 */
 	public List<AccountCustomization> getAccountCustomizations(Map<String, Object> requestData);
-
 }

@@ -3,16 +3,15 @@ package com.mdtlabs.coreplatform.spiceadminservice.accountcustomization.controll
 import java.util.List;
 import java.util.Map;
 
+import javax.validation.Valid;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import javax.validation.Valid;
 
 import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountCustomization;
@@ -22,78 +21,96 @@ import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
 
 
 /**
- * This controller class maintains CRUD operation for account customization
- * data.
+ * <p>
+ *   This controller class maintains CRUD operation for account customization
+ *   data.
+ * </p>
  *
  * @author Jeyaharini T A
  */
 @RestController
 @RequestMapping(value = "/account-customization")
 public class AccountCustomizationController {
-	
+
     @Autowired
     AccountCustomizationService accountCustomizationService;
 
     /**
-     * This method is used to add a account customization form data.
+     * <p>
+     *   This method is used to add a account customization form data.
+     * </p>
      *
-     * @param accountCustomization - account customization entity
-     * @return AccountCustomization - account customization entity
+     * @param accountCustomization {@link AccountCustomization} Account customization entity
+     * @return {@link SuccessResponse<AccountCustomization>} Account customization entity
      * @author Jeyaharini T A
      */
     @PostMapping("/create")
-    public SuccessResponse<AccountCustomization> addCustomization(
-        @Valid @RequestBody AccountCustomization accountCustomization) {
-        accountCustomizationService.addAccountCustomization(accountCustomization);
+        public SuccessResponse<AccountCustomization> addCustomization(@Valid @RequestBody AccountCustomization
+                                                                                  accountCustomization) {
+        accountCustomizationService.createAccountCustomization(accountCustomization);
         return new SuccessResponse<>(SuccessCode.ACCOUNT_CUSTOMIZATION_SAVE, HttpStatus.CREATED);
     }
 
     /**
-     * Get the account customization data details such as screening, enrollment and
-     * consent forms based on account id and country id.
+     * <p>
+     *   Get the account customization data details such as screening, enrollment and
+     *   consent forms based on account id and country id.
+     * </p>
      *
-     * @param customizationRequestDto - customization request dto
-     * @return AccountCustomization entity.
+     * @param customizationRequestDto {@link CustomizationRequestDTO} Customization request dto
+     * @return {@link SuccessResponse<AccountCustomization>} AccountCustomization entity
      * @author Jeyaharini T A
      */
     @PostMapping("/details")
-    public SuccessResponse<AccountCustomization> getCustomization(
-        @RequestBody CustomizationRequestDTO customizationRequestDto) {
+    public SuccessResponse<AccountCustomization> getCustomization(@RequestBody CustomizationRequestDTO
+                                                                              customizationRequestDto) {
         return new SuccessResponse<AccountCustomization>(SuccessCode.GET_ACCOUNT_CUSTOMIZATION,
                 accountCustomizationService.getCustomization(customizationRequestDto), HttpStatus.OK);
     }
 
     /**
-     * Update account customization data like screening, enrollment forms and
-     * consent data based on id.
+     * <p>
+     *   Update account customization data like screening, enrollment forms and
+     *   consent data based on id.
+     * </p>
      *
-     * @param accountCustomization entity
-     * @return AccountCustomization entity.
+     * @param accountCustomization {@link AccountCustomization} AccountCustomization entity
+     * @return {@link SuccessResponse<AccountCustomization>} AccountCustomization entity
      * @author Jeyaharini T A
      */
     @PutMapping("/update")
-    public SuccessResponse<AccountCustomization> updateCustomization(
-        @Valid @RequestBody AccountCustomization accountCustomization) {
+    public SuccessResponse<AccountCustomization> updateCustomization(@Valid @RequestBody AccountCustomization
+                                                                                 accountCustomization) {
         accountCustomizationService.updateCustomization(accountCustomization);
         return new SuccessResponse<>(SuccessCode.ACCOUNT_CUSTOMIZATION_UPDATE, HttpStatus.OK);
     }
 
     /**
-     * To remove account customization by updating is_deleted column.
+     * <p>
+     *   To remove account customization by updating is_deleted column.
+     * </p>
      *
-     * @param requestMap - request map
-     * @return boolean - true or false
+     * @param requestData {@link Map<String, Object>} Requested data
+     * @return {@link SuccessResponse<Boolean>} Boolean True or false
      * @author Jeyaharini T A
      */
     @PutMapping("/remove")
-    public SuccessResponse<Boolean> removeCustomization(@RequestBody Map<String, Object> requestMap) {
-        accountCustomizationService.removeCustomization(requestMap);
+    public SuccessResponse<Boolean> removeCustomization(@RequestBody Map<String, Object> requestData) {
+        accountCustomizationService.removeCustomization(requestData);
         return new SuccessResponse<>(SuccessCode.ACCOUNT_CUSTOMIZATION_DELETE, HttpStatus.OK);
     }
-    
-	@PostMapping("/static-data/get-list")
-	public List<AccountCustomization> getAccountCustomizations(@RequestBody Map<String, Object> requestData) {
-		return accountCustomizationService.getAccountCustomizations(requestData);
-				
-	}
+
+    /**
+     * <p>
+     *   Get the list account customization data details such as screening, enrollment and
+     *   consent forms based on category id, type and country id.
+     * </p>
+     *
+     * @param requestData  {@link Map<String, Object>} Requested data
+     * @return {@link List<AccountCustomization>} List of AccountCustomization entity
+     */
+    @PostMapping("/static-data/get-list")
+    public List<AccountCustomization> getAccountCustomizations(@RequestBody Map<String, Object> requestData) {
+        return accountCustomizationService.getAccountCustomizations(requestData);
+    }
 }
