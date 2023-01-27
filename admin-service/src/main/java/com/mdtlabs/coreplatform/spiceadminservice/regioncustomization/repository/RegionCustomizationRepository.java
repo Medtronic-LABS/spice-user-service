@@ -10,8 +10,10 @@ import org.springframework.stereotype.Repository;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RegionCustomization;
 
 /**
- * This Repository class contains the needed customized functions for region
- * customization.
+ * <p>
+ *   This Repository class contains the needed customized functions for region
+ *   customization.
+ * </p>
  *
  * @author Jeyaharini T A
  *
@@ -19,64 +21,85 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.RegionCustomization;
 @Repository
 public interface RegionCustomizationRepository extends JpaRepository<RegionCustomization, Long> {
 
-	public static final String GET_COUNTRY_CUSOMIZATION_WITH_CONDITIONS = "SELECT regioncustomization "
-		+ "FROM RegionCustomization as regioncustomization "
-		+ " WHERE (regioncustomization.countryId = :countryId) AND "
-		+ "(:category IS null OR regioncustomization.category = :category)"
-		+ " AND (:type IS null OR upper(regioncustomization.type) = upper(:type)) "
-		+ "AND regioncustomization.isDeleted= :isDeleted";
+    public static final String GET_COUNTRY_CUSTOMIZATION_WITH_CONDITIONS = "SELECT regionCustomization "
+            + " FROM RegionCustomization AS regionCustomization "
+            + " WHERE (regionCustomization.countryId = :countryId) "
+            + " AND (:category IS NULL OR regionCustomization.category = :category) "
+            + " AND (:type IS NULL OR upper(regionCustomization.type) = upper(:type)) "
+            + " AND regionCustomization.isDeleted= :isDeleted ";
 
-	/**
-	 * Gets a Region customization by Id.
-	 *
-	 * @param id - region customization id
-	 * @return RegionCustomization entity.
-	 * @author Niraimathi S
-	 */
-	public RegionCustomization findByIdAndIsDeleted(Long id, Boolean isDeleted);
+    /**
+     * <p>
+     *   Gets a Region customization by Id.
+     * </p>
+     *
+     * @param id {@link Long} Region customization id
+     * @param isDeleted {@link Boolean} True or false
+     * @return {@link RegionCustomization} RegionCustomization entity
+     * @author Niraimathi S
+     */
+    public RegionCustomization findByIdAndIsDeleted(Long id, Boolean isDeleted);
 
-	/**
-	 * To get a Region customization details with conditions.
-	 *
-	 * @param countryId - country id
-	 * @param category entity
-	 * @param type - type
-	 * @return RegionCustomization entity
-	 * @author Jeyaharini T A
-	 */
-	@Query(value = GET_COUNTRY_CUSOMIZATION_WITH_CONDITIONS)
-	public RegionCustomization findByCountryIdAndCategoryAndType(@Param("countryId") Long countryId,
-		@Param("category") String category, @Param("type") String type,
-		@Param("isDeleted") boolean isDeleted);
+    /**
+     * <p>
+     *   To get a Region customization details with conditions.
+     * </p>
+     *
+     * @param countryId {@link Long} Country id
+     * @param category {@link String} Category
+     * @param type {@link String} Type
+     * @param isDeleted True or false
+     * @return {@link RegionCustomization} RegionCustomization entity
+     * @author Jeyaharini T A
+     */
+    @Query(value = GET_COUNTRY_CUSTOMIZATION_WITH_CONDITIONS)
+    public RegionCustomization findByCountryIdAndCategoryAndType(@Param("countryId") Long countryId,
+                                                                 @Param("category") String category,
+                                                                 @Param("type") String type,
+                                                                 @Param("isDeleted") boolean isDeleted);
 
-	/**
-	 * Gets list of regionCustomization by category and list of types.
-	 * 
-	 * @param category - customization category
-	 * @param regionCustomizationTypes - List of region customization types.
-	 * @return List of RegionCustomization entity
-	 * @author Niraimathi S
-	 */
-	public List<RegionCustomization> findByCategoryAndTypeIn(String category,
-		List<String> regionCustomizationTypes);
+    /**
+     * <p>
+     *   Gets list of regionCustomization by category and list of types.
+     * </p>
+     *
+     * @param category {@link String} Customization category
+     * @param regionCustomizationTypes {@link List<String>} List of region customization types
+     * @return {@link List<RegionCustomization>} List of RegionCustomization entity
+     * @author Niraimathi S
+     */
+    public List<RegionCustomization> findByCategoryAndTypeIn(String category, List<String> regionCustomizationTypes);
 
-	/**
-	 * Gets list of regionCustomization by list of categories and list of types.
-	 * 
-	 * @param category - list of customization category
-	 * @param regionCustomizationTypes - List of region customization types.
-	 * @return List of RegionCustomization entity
-	 * @author Niraimathi S
-	 */
-	public List<RegionCustomization> findByCategoryInAndTypeIn(List<String> regionConsentFormTypes,
-		List<String> regionCustomizationTypes);
+    /**
+     * <p>
+     *   Gets list of regionCustomization by list of categories and list of types.
+     * </p>
+     *
+     * @param regionConsentFormTypes {@link List<String>} List of customization categories
+     * @param regionCustomizationTypes {@link List<String>} List of region customization types
+     * @return {@link List<RegionCustomization>} List of RegionCustomization entity
+     * @author Niraimathi S
+     */
+    public List<RegionCustomization> findByCategoryInAndTypeIn(List<String> regionConsentFormTypes,
+                                                               List<String> regionCustomizationTypes);
 
-	/**
-	 * Gets list of RegionCustomization by isDefault.
-	 * 
-	 * @return List of RegionCustomization entity
-	 * @author Niraimathi S
-	 */
-	public List<RegionCustomization> findByIsDefaultTrue();
+    /**
+     * <p>
+     *   Gets list of RegionCustomization by isDefault.
+     * </p>
+     *
+     * @return {@link List<RegionCustomization>} List of RegionCustomization entity
+     * @author Niraimathi S
+     */
+    public List<RegionCustomization> findByIsDefaultTrue();
 
+    /**
+     * <p>
+     *   Gets a Region customization by Id.
+     * </p>
+     *
+     * @param id {@link Long} Region customization id
+     * @return {@link RegionCustomization} RegionCustomization entity
+     */
+    public RegionCustomization findByIdAndIsDeletedFalse(Long id);
 }

@@ -23,100 +23,96 @@ import com.mdtlabs.coreplatform.spiceadminservice.regioncustomization.service.Re
 
 
 /**
- * This service class maintains the CRUD operations for region customization.
+ * <p>
+ *   This service class maintains the CRUD operations for region customization.
+ * </p>
  *
  * @author Jeyaharini T A
  *
  */
 @Service
 public class RegionCustomizationServiceImpl implements RegionCustomizationService {
-	@Autowired
-	RegionCustomizationRepository repository;
+    @Autowired
+    RegionCustomizationRepository regionCustomizationRepository;
 
-	ModelMapper modelMapper = new ModelMapper();
+    ModelMapper modelMapper = new ModelMapper();
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public RegionCustomization addCustomization(RegionCustomization regionCustomization) {
-		if (Objects.isNull(regionCustomization)) {
-			throw new BadRequestException(12006);
-		}
-		return repository.save(regionCustomization);
-	}
+    /**
+     * {@inheritDoc}
+     */
+    public RegionCustomization createCustomization(RegionCustomization regionCustomization) {
+        if (Objects.isNull(regionCustomization)) {
+            throw new BadRequestException(2251);
+        }
+        return regionCustomizationRepository.save(regionCustomization);
+    }
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public RegionCustomization getCustomization(CustomizationRequestDTO regionCustomizationRequestDto) {
-		RegionCustomization regionCustomization;
-		if (Objects.isNull(regionCustomizationRequestDto)) {
-			throw new DataNotAcceptableException(12006);
-		}
+    /**
+     * {@inheritDoc}
+     */
+    public RegionCustomization getCustomization(CustomizationRequestDTO customizationRequestDto) {
+        RegionCustomization regionCustomization;
+        if (Objects.isNull(customizationRequestDto)) {
+            throw new DataNotAcceptableException(2251);
+        }
+        if (Objects.isNull(customizationRequestDto.getCountryId())) {
+            throw new DataNotAcceptableException(2001);
+        }
+        regionCustomization = regionCustomizationRepository.findByCountryIdAndCategoryAndType(
+                customizationRequestDto.getCountryId(), customizationRequestDto.getCategory(),
+                customizationRequestDto.getType(), Constants.BOOLEAN_FALSE);
+        if (Objects.isNull(regionCustomization)) {
+            throw new DataNotFoundException(2251);
+        }
+        return regionCustomization;
+    }
 
-		if (Objects.isNull(regionCustomizationRequestDto.getCountryId())) {
-			throw new DataNotAcceptableException(10001);
-		}
+    /**
+     * {@inheritDoc}
+     */
+    public RegionCustomization updateCustomization(RegionCustomization regionCustomization) {
+        if (Objects.isNull(regionCustomization)) {
+            throw new BadRequestException(2251);
+        }
+        RegionCustomization existingRegionCustomization = regionCustomizationRepository
+                .findByIdAndIsDeletedFalse(regionCustomization.getId());
+        if (Objects.isNull(existingRegionCustomization)) {
+            throw new DataNotFoundException(2151);
+        }
+        modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
+        modelMapper.map(regionCustomization, existingRegionCustomization);
+        return regionCustomizationRepository.save(existingRegionCustomization);
+    }
 
-		regionCustomization = repository.findByCountryIdAndCategoryAndType(
-			regionCustomizationRequestDto.getCountryId(), regionCustomizationRequestDto.getCategory(),
-			regionCustomizationRequestDto.getType(), Constants.BOOLEAN_FALSE);
+    /**
+     * {@inheritDoc}
+     */
+    public List<RegionCustomization> getRegionCustomizations(Map<String, Object> requestData) {
+        List<String> regionCustomizationTypes = (List<String>) requestData.get("regionCustomizationTypes");
+        List<String> regionConsentFormTypes = (List<String>) requestData.get("regionConsentFormTypes");
+        return regionCustomizationRepository.findByCategoryInAndTypeIn(regionConsentFormTypes,
+                regionCustomizationTypes);
+    }
 
-		if (Objects.isNull(regionCustomization)) {
-			throw new DataNotFoundException(22006);
-		}
-		return regionCustomization;
-	}
-
-	/**
-	 * {@inheritDoc}
-	 */
-	public RegionCustomization updateCustomization(RegionCustomization regionCustomization) {
-		if (Objects.isNull(regionCustomization)) {
-			throw new BadRequestException(12006);
-		}
-
-		RegionCustomization existingRegionCustomization = repository.findById(regionCustomization.getId())
-			.orElseThrow(() -> new DataNotFoundException(22006));
-
-		modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
-		modelMapper.map(regionCustomization, existingRegionCustomization);
-		return repository.save(existingRegionCustomization);
-
-	}
-	
-	/**
-	 * {@inheritDoc}
-	 */
-	public List<RegionCustomization> getRegionCustomizations(Map<String, Object> requestData) {
-		List<String> regionCustomizationTypes = (List<String>) requestData.get("regionCustomizationTypes");
-		List<String> regionConsentFormTypes = (List<String>) requestData.get("regionConsentFormTypes");
-		return repository.findByCategoryInAndTypeIn(regionConsentFormTypes, regionCustomizationTypes);
-	}
-	
-	/**
-	 * {@inheritDoc}
-	 */
-	public void createRegionCustomizedJSON(Organization organization) {
-		List<RegionCustomization> defaultCustomizations = new ArrayList<>();
-		List<RegionCustomization> regionCustomizationList = new ArrayList<>();
-		defaultCustomizations = repository.findByIsDefaultTrue();
-		if (!Objects.isNull(defaultCustomizations) && !defaultCustomizations.isEmpty()) {
-			regionCustomizationList = defaultCustomizations.stream().map(data -> {
-				RegionCustomization regionCustomization = new RegionCustomization();
-				regionCustomization.setCountryId(organization.getFormDataId());
-				regionCustomization.setType(data.getType());
-				regionCustomization.setCategory(data.getCategory());
-				regionCustomization.setFormInput(data.getFormInput());
-				regionCustomization.setTenantId(organization.getTenantId());
-				return regionCustomization;
-			}).collect(Collectors.toList());
-		}		
-		if (!Objects.isNull(regionCustomizationList) && !regionCustomizationList.isEmpty()) {
-			repository.saveAll(regionCustomizationList);
-		}
-		
-	}
-
-
+    /**
+     * {@inheritDoc}
+     */
+    public void createRegionCustomizedJSON(Organization organization) {
+        List<RegionCustomization> regionCustomizations = new ArrayList<>();
+        List<RegionCustomization> defaultCustomizations = regionCustomizationRepository.findByIsDefaultTrue();
+        if (!Objects.isNull(defaultCustomizations) && !defaultCustomizations.isEmpty()) {
+            regionCustomizations = defaultCustomizations.stream().map(data -> {
+                RegionCustomization regionCustomization = new RegionCustomization();
+                regionCustomization.setCountryId(organization.getFormDataId());
+                regionCustomization.setType(data.getType());
+                regionCustomization.setCategory(data.getCategory());
+                regionCustomization.setFormInput(data.getFormInput());
+                regionCustomization.setTenantId(organization.getTenantId());
+                return regionCustomization;
+            }).collect(Collectors.toList());
+        }
+        if (!Objects.isNull(regionCustomizations) && !regionCustomizations.isEmpty()) {
+            regionCustomizationRepository.saveAll(regionCustomizations);
+        }
+    }
 }

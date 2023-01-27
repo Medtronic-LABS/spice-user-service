@@ -7,11 +7,10 @@ import javax.validation.Valid;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
@@ -21,73 +20,79 @@ import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.spiceadminservice.regioncustomization.service.RegionCustomizationService;
 
 /**
- * This controller class maintains CRUD operation for region customization data.
+ * <p>
+ *   This controller class maintains CRUD operation for region customization data.
+ * </p>
  *
  * @author Niraimathi S
  */
 @RestController
 @RequestMapping(value = "/region-customization")
-@Validated
 public class RegionCustomizationController {
 
-	@Autowired
-	RegionCustomizationService regionCustomizationService;
+    @Autowired
+    RegionCustomizationService regionCustomizationService;
 
-	/**
-	 * This method is used to add a country customization form data.
-	 *
-	 * @param regionCustomization - entity
-	 * @return RegionCustomization - entity
-	 * @author Niraimathi S
-	 */
-	@RequestMapping(method = RequestMethod.POST, path = "/create")
-	public SuccessResponse<RegionCustomization> addCustomization(@Valid 
-		@RequestBody RegionCustomization regionCustomization) {
-		regionCustomizationService.addCustomization(regionCustomization);
-		return new SuccessResponse<RegionCustomization>(SuccessCode.REGION_CUSTOMIZATION_SAVE, HttpStatus.OK);
-	}
+    /**
+     * <p>
+     *   This method is used to add a country customization form data.
+     * </p>
+     *
+     * @param regionCustomization {@link RegionCustomization} Region customization entity
+     * @return {@link SuccessResponse<RegionCustomization>} RegionCustomization entity
+     * @author Niraimathi S
+     */
+    @PostMapping("/create")
+    public SuccessResponse<RegionCustomization> addCustomization(@Valid @RequestBody RegionCustomization
+                                                                         regionCustomization) {
+        regionCustomizationService.createCustomization(regionCustomization);
+        return new SuccessResponse<RegionCustomization>(SuccessCode.REGION_CUSTOMIZATION_SAVE, HttpStatus.OK);
+    }
 
-	/**
-	 * Get the region customization data details such as screening, enrollment and
-	 * consent forms based on region organization id.
-	 *
-	 * @param regionCustomizationRequestDto - request customization request dto
-	 * @return RegionCustomization entity.
-	 * @author Niraimathi S
-	 */
-	@RequestMapping(method = RequestMethod.POST, path = "/details")
-	public SuccessResponse<RegionCustomization> getCustomization(
-		@RequestBody CustomizationRequestDTO regionCustomizationRequestDto) {
-		return new SuccessResponse<RegionCustomization>(SuccessCode.GET_REGION_CUSTOMIZATION,
-			regionCustomizationService.getCustomization(regionCustomizationRequestDto), HttpStatus.OK);
-	}
+    /**
+     * <p>
+     *   Get the region customization data details such as screening, enrollment and
+     *   consent forms based on region organization id.
+     * </p>
+     *
+     * @param customizationRequestDto {@link CustomizationRequestDTO} Customization request dto
+     * @return {@link SuccessResponse<RegionCustomization>} RegionCustomization entity
+     * @author Niraimathi S
+     */
+    @PostMapping("/details")
+    public SuccessResponse<RegionCustomization> getCustomization(@RequestBody CustomizationRequestDTO
+                                                                         customizationRequestDto) {
+        return new SuccessResponse<RegionCustomization>(SuccessCode.GET_REGION_CUSTOMIZATION,
+                regionCustomizationService.getCustomization(customizationRequestDto), HttpStatus.OK);
+    }
 
-	/**
-	 * Update region customization data like screening, enrollment forms and consent
-	 * data based on region.
-	 *
-	 * @param regionCustomization entity
-	 * @return RegionCustomization entity.
-	 * @author Niraimathi S
-	 */
-	@RequestMapping(method = RequestMethod.PUT, path = "/update")
-	public SuccessResponse<RegionCustomization> updateCustomization(
-		@Valid @RequestBody RegionCustomization regionCustomization) {
-		regionCustomizationService.updateCustomization(regionCustomization);
-		return new SuccessResponse<RegionCustomization>(
-			SuccessCode.REGION_CUSTOMIZATION_UPDATE, HttpStatus.OK);
-	}
-	
-	/**
-	 * Gets list of customizatons.
-	 *
-	 * @param requestData request data map
-	 * @return List of RegionCustomization
-	 */
-	@PostMapping("/static-data/get-list")
-	public List<RegionCustomization> getRegionCustomizations(@RequestBody Map<String, Object> requestData) {
-		return regionCustomizationService.getRegionCustomizations(requestData);
-	}
+    /**
+     * <p>
+     *   Update region customization data like screening, enrollment forms and consent
+     *   data based on region.
+     * </p>
+     *
+     * @param regionCustomization {@link RegionCustomization}  Region customization entity
+     * @return {@link SuccessResponse<RegionCustomization>} Region customization entity
+     * @author Niraimathi S
+     */
+    @PutMapping("/update")
+    public SuccessResponse<RegionCustomization> updateCustomization(@Valid @RequestBody RegionCustomization
+                                                                            regionCustomization) {
+        regionCustomizationService.updateCustomization(regionCustomization);
+        return new SuccessResponse<RegionCustomization>(SuccessCode.REGION_CUSTOMIZATION_UPDATE, HttpStatus.OK);
+    }
 
-
+    /**
+     * <p>
+     *   Gets list of customizations.
+     * </p>
+     *
+     * @param requestData {@link Map<String, Object>} Request data map
+     * @return {@link List<RegionCustomization>} List of RegionCustomizations
+     */
+    @PostMapping("/static-data/get-list")
+    public List<RegionCustomization> getRegionCustomizations(@RequestBody Map<String, Object> requestData) {
+        return regionCustomizationService.getRegionCustomizations(requestData);
+    }
 }
