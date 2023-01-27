@@ -32,7 +32,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
     public static final String GET_USER_BY_ID = "select user from User as user where"
             + " user.id =:userId and user.isActive =:status";
     public static final String GET_USER_BY_USERNAME = "select user from User as user "
-            + "where user.username =:username and user.isActive =:status";
+            + "where user.username =:username and user.isActive =:status and user.isDeleted=false";
     public static final String GET_USERS_BY_USERNAME_NOT_BY_ID = "select user from User "
             + "as user where user.isActive =:status and user.username =:username and user.id !=:userId";
     public static final String GET_USERS_BY_TENANT_IDS = "select user from User user "
@@ -46,15 +46,16 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
     public static final String GET_USERS_BY_ROLE_ID = "Select user from User user join user.roles as role where role.id = :roleId AND user.isDeleted=false";
 
     public static final String SEARCH_USERS = "select user from User user "
-            + "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false "
+            + "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false and user.isActive=true "
             + "AND ((:searchTerm is null or lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
             + "OR (:searchTerm is null or lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
-            + "OR (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%'))) ";
+            + "OR (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%'))) "
+            + "AND org.formName=:type";
     public static final String GET_USERS_COUNT_BY_TENANT_IDS = "select count(user.id) from User user "
             + "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false AND "
             + "org.formName=:type";
     public static final String SEARCH_USER_COUNT = "select count(user.id) from User user "
-            + "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false "
+            + "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false and user.isActive=true "
             + "AND ((:searchTerm is null or lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
             + "OR (:searchTerm is null or lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
             + "OR (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%'))) "
@@ -72,7 +73,6 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
     public static final String GET_LOCKED_USERS_COUNT = "select count(user.id) from User user "
     + "join user.organizations as org where org.id in (:tenantIds)  AND user.isBlocked = true "
     + "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";
-
 
     public static final String GET_BLOCKED_USERS_COUNT = "select count(user.id) from User user where user.isBlocked = true "
     + "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";   
@@ -188,7 +188,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
      */
     @Query(value = SEARCH_USERS)
     public List<User> searchUsersByTenantIds(@Param(Constants.TENANT_IDS) List<Long> tenantIds,
-            @Param(Constants.SEARCH_TERM_FIELD) String searchTerm, Pageable pageable);
+            @Param(Constants.SEARCH_TERM_FIELD) String searchTerm, @Param(Constants.TYPE) String userType, Pageable pageable);
 
     @Query(value = GET_USERS_BY_ROLE_ID)
     public List<User> findUsersByRoleId(@Param("roleId") long roleId);

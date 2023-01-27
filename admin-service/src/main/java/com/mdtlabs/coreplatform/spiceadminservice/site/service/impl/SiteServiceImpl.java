@@ -220,7 +220,6 @@ public class SiteServiceImpl implements SiteService {
         }
 
         SiteDetailsDTO siteDetails = modelMapper.map(site, SiteDetailsDTO.class);
-
         return constructSiteDetailsResponse(siteDetails, site);
     }
 

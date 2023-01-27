@@ -229,9 +229,9 @@ public class OrganzationServiceImpl implements OrganizationService {
 			childOrgIdsToDelete.addAll(childOrgIds);
 		}
 		if (formName.equalsIgnoreCase("country") || formName.equalsIgnoreCase("account")
-			|| formName.equalsIgnoreCase("operating unit")) {
+			|| formName.equalsIgnoreCase("operatingunit")) {
 
-			if (formName.equalsIgnoreCase("operating unit")) {
+			if (formName.equalsIgnoreCase("operatingunit")) {
 				childOrgs = organizationRepository.findByParentOrganizationId(tenantId);
 			} else {
 				childOrgs = organizationRepository.findByParentOrganizationIdIn(childOrgIds);

@@ -969,10 +969,10 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         }
         if (!Objects.isNull(organization)) {
             childIds = organizationService.getChildOrganizations(requestDTO.getTenantId(),
-                organization.getFormName());
+                    organization.getFormName());
             tenantIds = childIds.values().stream().flatMap(List::stream).collect(Collectors.toList());
             tenantIds.add(requestDTO.getTenantId());
-            users = userRepository.searchUsersByTenantIds(tenantIds, requestDTO.getSearchTerm(), pageable);
+            users = userRepository.searchUsersByTenantIds(tenantIds, requestDTO.getSearchTerm(), requestDTO.getUserType(), pageable);
 
         }
         if (!Objects.isNull(users)) {

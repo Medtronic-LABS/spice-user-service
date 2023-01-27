@@ -586,7 +586,6 @@ CREATE TABLE glucose_log (
   is_latest BOOLEAN,
   type VARCHAR,
   is_updated_from_enrollment BOOLEAN,
-  risk_level VARCHAR,
   hba1c_unit VARCHAR,
   is_old_record boolean default false,
   patient_track_id BIGINT, FOREIGN KEY (patient_track_id) REFERENCES patient_tracker(id),
@@ -1261,7 +1260,7 @@ create table prescription(
 	reason VARCHAR,
 	is_active  BOOLEAN DEFAULT true,
 	is_deleted BOOLEAN DEFAULT false,
-    created_by bigint NOT NULL,
+  created_by bigint NOT NULL,
 	updated_by bigint,
 	created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
 	updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
@@ -1293,7 +1292,7 @@ create table prescription_history(
 	reason VARCHAR,
 	is_active  BOOLEAN DEFAULT true,
 	is_deleted BOOLEAN DEFAULT false,
-    created_by bigint NOT NULL,
+  created_by bigint NOT NULL,
 	updated_by bigint,
 	created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
 	updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP

@@ -1,5 +1,7 @@
 package com.mdtlabs.coreplatform.spiceservice.patienttracker.repository;
 
+import java.util.List;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -34,113 +36,123 @@ public interface PatientTrackerRepository extends JpaRepository<PatientTracker, 
     public static final String UPDATE_RED_RISK_STATUS = "UPDATE PatientTracker as "
             + "pTracker set pTracker.isRedRiskPatient=:status where pTracker.id=:patientTrackerId";
 
-    public static final String GET_MY_PATIENTS_LIST = "SELECT * FROM patient_tracker"
-            + "  WHERE (CAST(:nextMedicalReviewStartDate AS Date) IS null OR next_medical_review_date >= CAST(:nextMedicalReviewStartDate AS Date))"
-            + "  AND (CAST(:nextMedicalReviewEndDate AS Date) IS null OR next_medical_review_date <= CAST(:nextMedicalReviewEndDate AS Date))"
-            + "  AND (CAST(:lastAssessmentStartDate AS Date) IS null OR next_bp_assesment_date >= CAST(:lastAssessmentStartDate AS Date))"
-            + "  AND (CAST(:lastAssessmentEndDate AS Date) IS null OR next_bp_assesment_date <= CAST(:lastAssessmentEndDate AS Date))"
-            + "  AND (:isRedRiskPatient IS null OR is_red_risk_patient = :isRedRiskPatient)"
-            + "  AND (:cvdRiskLevel IS null OR cvd_risk_level = :cvdRiskLevel)"
-            + "  AND ((:screeningReferral IS null OR screening_referral = :screeningReferral)"
-            + "  AND (:isLabTestReferred IS null OR is_labtest_referred = :isLabTestReferred)"
-            + "  AND (:isMedicationPrescribed IS null OR is_medication_prescribed = :isMedicationPrescribed)"
-            + "  OR (:patientStatusNotScreened IS null OR patient_status != :patientStatusNotScreened) )"
-            + "  AND (:patientStatusEnrolled IS null OR patient_status = :patientStatusEnrolled)"
-            + "  AND (:patientStatusNotEnrolled IS null OR patient_status != :patientStatusNotEnrolled)";
+        public static final String GET_MY_PATIENTS_LIST = "FROM PatientTracker as pTracker"
+        + "  WHERE (:nextMedicalReviewStartDate IS null OR pTracker.nextMedicalReviewDate >= CAST(:nextMedicalReviewStartDate AS date))"
+        + "  AND (:nextMedicalReviewEndDate IS null OR pTracker.nextMedicalReviewDate <= CAST(:nextMedicalReviewEndDate AS date))"
+        + "  AND (:lastAssessmentStartDate IS null OR pTracker.nextBpAssessmentDate >= CAST(:lastAssessmentStartDate AS date))"
+        + "  AND (:lastAssessmentEndDate IS null OR pTracker.nextBpAssessmentDate <= CAST(:lastAssessmentEndDate AS date))"
+        + "  AND (:isRedRiskPatient IS null OR pTracker.isRedRiskPatient = :isRedRiskPatient)"
+        + "  AND (:cvdRiskLevel IS null OR pTracker.cvdRiskLevel in (:cvdRiskLevel))"
+        + "  AND ((:screeningReferral IS null OR pTracker.screeningReferral = :screeningReferral)"
+        + "  AND (:isLabTestReferred IS null OR pTracker.isLabtestReferred = :isLabTestReferred)"
+        + "  AND (:isMedicationPrescribed IS null OR pTracker.isMedicationPrescribed = :isMedicationPrescribed)"
+        + "  OR (:patientStatusNotScreened IS null OR pTracker.patientStatus != :patientStatusNotScreened) )"
+        + "  AND (:patientStatusEnrolled IS null OR pTracker.patientStatus = :patientStatusEnrolled)"
+        + "  AND (:patientStatusNotEnrolled IS null OR pTracker.patientStatus != :patientStatusNotEnrolled)";
 
-    public static final String GET_MY_PATIENTS_LIST_COUNT = "SELECT count(id) FROM patient_tracker"
-            + "  WHERE (CAST(:nextMedicalReviewStartDate AS Date) IS null OR next_medical_review_date >= CAST(:nextMedicalReviewStartDate AS Date))"
-            + "  AND (CAST(:nextMedicalReviewEndDate AS Date) IS null OR next_medical_review_date <= CAST(:nextMedicalReviewEndDate AS Date))"
-            + "  AND (CAST(:lastAssessmentStartDate AS Date) IS null OR next_bp_assesment_date >= CAST(:lastAssessmentStartDate AS Date))"
-            + "  AND (CAST(:lastAssessmentEndDate AS Date) IS null OR next_bp_assesment_date <= CAST(:lastAssessmentEndDate AS Date))"
-            + "  AND (:isRedRiskPatient IS null OR is_red_risk_patient = :isRedRiskPatient)"
-            + "  AND (:cvdRiskLevel IS null OR cvd_risk_level = :cvdRiskLevel)"
-            + "  AND ((:screeningReferral IS null OR screening_referral = :screeningReferral)"
-            + "  AND (:isLabTestReferred IS null OR is_labtest_referred = :isLabTestReferred)"
-            + "  AND (:isMedicationPrescribed IS null OR is_medication_prescribed = :isMedicationPrescribed)"
-            + "  OR (:patientStatusNotScreened IS null OR patient_status != :patientStatusNotScreened) )"
-            + "  AND (:patientStatusEnrolled IS null OR patient_status = :patientStatusEnrolled)"
-            + "  AND (:patientStatusNotEnrolled IS null OR patient_status != :patientStatusNotEnrolled)";
+        public static final String GET_MY_PATIENTS_LIST_COUNT = "select count(pTracker.id) FROM PatientTracker as pTracker"
+        + "  WHERE (:nextMedicalReviewStartDate IS null OR pTracker.nextMedicalReviewDate >= CAST(:nextMedicalReviewStartDate AS date))"
+        + "  AND (:nextMedicalReviewEndDate IS null OR pTracker.nextMedicalReviewDate <= CAST(:nextMedicalReviewEndDate AS date))"
+        + "  AND (:lastAssessmentStartDate IS null OR pTracker.nextBpAssessmentDate >= CAST(:lastAssessmentStartDate AS date))"
+        + "  AND (:lastAssessmentEndDate IS null OR pTracker.nextBpAssessmentDate <= CAST(:lastAssessmentEndDate AS date))"
+        + "  AND (:isRedRiskPatient IS null OR pTracker.isRedRiskPatient = :isRedRiskPatient)"
+        + "  AND (:cvdRiskLevel IS null OR pTracker.cvdRiskLevel in (:cvdRiskLevel))"
+        + "  AND ((:screeningReferral IS null OR pTracker.screeningReferral = :screeningReferral)"
+        + "  AND (:isLabTestReferred IS null OR pTracker.isLabtestReferred = :isLabTestReferred)" 
+        + "  AND (:isMedicationPrescribed IS null OR pTracker.isMedicationPrescribed = :isMedicationPrescribed)"
+        + "  OR (:patientStatusNotScreened IS null OR pTracker.patientStatus != :patientStatusNotScreened) )"
+        + "  AND (:patientStatusEnrolled IS null OR pTracker.patientStatus = :patientStatusEnrolled)"
+        + "  AND (:patientStatusNotEnrolled IS null OR pTracker.patientStatus != :patientStatusNotEnrolled)";
 
-    public static final String SEARCH_PATIENTS = "SELECT * FROM patient_tracker"
-            + " WHERE (:tenantId IS null OR tenant_id = :tenantId) "
-            + " AND (:operatingUnitId IS null OR operating_unit_id = :operatingUnitId)"
-            + " AND (CAST(:nextMedicalReviewStartDate AS Date) IS null OR next_medical_review_date >= CAST(:nextMedicalReviewStartDate AS Date))"
-            + " AND (CAST(:nextMedicalReviewEndDate AS Date) IS null OR next_medical_review_date <= CAST(:nextMedicalReviewEndDate AS Date))"
-            + " AND (CAST(:lastAssessmentStartDate AS Date) IS null OR next_bp_assesment_date >= CAST(:lastAssessmentStartDate AS Date))"
-            + " AND (CAST(:lastAssessmentEndDate AS Date) IS null OR next_bp_assesment_date <= CAST(:lastAssessmentEndDate AS Date))"
-            + " AND (:isRedRiskPatient IS null OR is_red_risk_patient = :isRedRiskPatient)"
-            + " AND (:cvdRiskLevel IS null OR cvd_risk_level = :cvdRiskLevel)"
-            + " AND ((:screeningReferral IS null OR screening_referral = :screeningReferral)"
-            + " AND (:isLabTestReferred IS null OR is_labtest_referred = :isLabTestReferred)"
-            + " AND (:isMedicationPrescribed IS null OR is_medication_prescribed = :isMedicationPrescribed)"
-            + " OR (:patientStatusNotScreened IS null OR patient_status != :patientStatusNotScreened) )"
-            + " AND (:patientStatusEnrolled IS null OR patient_status = :patientStatusEnrolled)"
-            + " AND (:patientStatusNotEnrolled IS null OR patient_status != :patientStatusNotEnrolled)  AND is_deleted = false"
-            + " AND ( CASE WHEN (:programId IS null) THEN (lower(national_id) = lower(:nationalId))"
-            + " ELSE (program_id = CAST(:programId AS BIGINT) OR national_id = :nationalId) END)";
+        public static final String SEARCH_PATIENTS = "FROM PatientTracker as pTracker"
+        + " WHERE (:tenantId IS null OR pTracker.tenantId = :tenantId) "
+        + " AND (:operatingUnitId IS null OR pTracker.operatingUnitId = :operatingUnitId)"
+        + " AND (:nextMedicalReviewStartDate IS null OR pTracker.nextMedicalReviewDate >= CAST(:nextMedicalReviewStartDate AS date))"
+        + " AND (:nextMedicalReviewEndDate IS null OR pTracker.nextMedicalReviewDate <= CAST(:nextMedicalReviewEndDate AS date))"
+        + " AND (:lastAssessmentStartDate IS null OR pTracker.nextBpAssessmentDate >= CAST(:lastAssessmentStartDate AS date))"
+        + " AND (:lastAssessmentEndDate IS null OR pTracker.nextBpAssessmentDate <= CAST(:lastAssessmentEndDate AS date))"
+        + " AND (:isRedRiskPatient IS null OR pTracker.isRedRiskPatient = :isRedRiskPatient)"
+        + " AND (:cvdRiskLevel IS null OR pTracker.cvdRiskLevel in :cvdRiskLevel)"
+        + " AND ((:screeningReferral IS null OR pTracker.screeningReferral = :screeningReferral)"
+        + " AND (:isLabTestReferred IS null OR pTracker.isLabtestReferred = :isLabTestReferred)"
+        + " AND (:isMedicationPrescribed IS null OR pTracker.isMedicationPrescribed = :isMedicationPrescribed)"
+        + " OR (:patientStatusNotScreened IS null OR pTracker.patientStatus != :patientStatusNotScreened) )"
+        + " AND (:patientStatusEnrolled IS null OR pTracker.patientStatus = :patientStatusEnrolled)"
+        + " AND (:patientStatusNotEnrolled IS null OR pTracker.patientStatus != :patientStatusNotEnrolled)  AND pTracker.isDeleted = false"
+        + " AND (:programId IS null OR lower(pTracker.nationalId) = lower(:nationalId))"
+        + " AND (:programId IS NOT null AND (pTracker.programId = :programId OR pTracker.nationalId = :nationalId))";
 
-    public static final String SEARCH_PATIENTS_COUNT = "SELECT count(id) FROM patient_tracker"
-            + " WHERE (:tenantId IS null OR tenant_id = :tenantId) "
-            + " AND (:operatingUnitId IS null OR operating_unit_id = :operatingUnitId)"
-            + " AND (CAST(:nextMedicalReviewStartDate AS Date) IS null OR next_medical_review_date >= CAST(:nextMedicalReviewStartDate AS Date))"
-            + " AND (CAST(:nextMedicalReviewEndDate AS Date) IS null OR next_medical_review_date <= CAST(:nextMedicalReviewEndDate AS Date))"
-            + " AND (CAST(:lastAssessmentStartDate AS Date) IS null OR next_bp_assesment_date >= CAST(:lastAssessmentStartDate AS Date))"
-            + " AND (CAST(:lastAssessmentEndDate AS Date) IS null OR next_bp_assesment_date <= CAST(:lastAssessmentEndDate AS Date))"
-            + " AND (:isRedRiskPatient IS null OR is_red_risk_patient = :isRedRiskPatient)"
-            + " AND (:cvdRiskLevel IS null OR cvd_risk_level = :cvdRiskLevel)"
-            + " AND ((:screeningReferral IS null OR screening_referral = :screeningReferral)"
-            + " AND (:isLabTestReferred IS null OR is_labtest_referred = :isLabTestReferred)"
-            + " AND (:isMedicationPrescribed IS null OR is_medication_prescribed = :isMedicationPrescribed)"
-            + " OR (:patientStatusNotScreened IS null OR patient_status != :patientStatusNotScreened) )"
-            + " AND (:patientStatusEnrolled IS null OR patient_status = :patientStatusEnrolled)"
-            + " AND (:patientStatusNotEnrolled IS null OR patient_status != :patientStatusNotEnrolled)  AND is_deleted = false"
-            + " AND ( CASE WHEN (:programId IS null) THEN (lower(national_id) = lower(:nationalId))"
-            + " ELSE (program_id = CAST(:programId AS BIGINT) OR national_id = :nationalId) END)";
+        // + " AND (CASE WHEN (:programId IS null) THEN (lower(pTracker.nationalId) = lower(:nationalId))"
+        // + " ELSE (pTracker.programId = :programId OR pTracker.nationalId = :nationalId) END)";
 
-    public static final String ADVANCE_SEARCH_PATIENTS = "SELECT * FROM patient_tracker"
-            + " WHERE (:firstName IS null OR lower(first_name) LIKE CONCAT(lower(:firstName), '%'))"
-            + " AND (:lastName IS null OR lower(last_name) LIKE CONCAT(lower(:lastName), '%'))"
-            + " AND (:phoneNumber IS null OR phone_number = :phoneNumber)"
-            + " AND (CAST(:nextMedicalReviewStartDate AS Date) IS null "
-            + "OR next_medical_review_date >= CAST(:nextMedicalReviewStartDate AS Date))"
-            + " AND (CAST(:nextMedicalReviewEndDate AS Date) IS null "
-            + "OR next_medical_review_date <= CAST(:nextMedicalReviewEndDate AS Date))"
-            + " AND (CAST(:lastAssessmentStartDate AS Date) IS null"
-            + " OR next_bp_assesment_date >= CAST(:lastAssessmentStartDate AS Date))"
-            + " AND (CAST(:lastAssessmentEndDate AS Date) IS null "
-            + "OR next_bp_assesment_date <= CAST(:lastAssessmentEndDate AS Date))"
-            + " AND (:isRedRiskPatient IS null OR is_red_risk_patient = :isRedRiskPatient)"
-            + " AND (:cvdRiskLevel IS null OR cvd_risk_level = :cvdRiskLevel)"
-            + " AND ((:screeningReferral IS null OR screening_referral = :screeningReferral)"
-            + " OR (:patientStatusNotScreened IS null OR patient_status != :patientStatusNotScreened) )"
-            + " AND (:patientStatusEnrolled IS null OR patient_status = :patientStatusEnrolled)"
-            + " AND (:patientStatusNotEnrolled IS null OR patient_status != :patientStatusNotEnrolled)"
-            + " AND (:isLabtestReferred IS null OR is_labtest_referred = :isLabtestReferred)"
-            + " AND (:isMedicationPrescribed IS null OR is_medication_prescribed = :isMedicationPrescribed)"
-            + " AND (:countryId IS null OR country_id = :countryId)"
-            + " AND (:operatingUnitId IS null OR operating_unit_id = :operatingUnitId)"
-            + " AND is_deleted = :isDeleted ";
+    public static final String SEARCH_PATIENTS_COUNT = "SELECT count(pTracker.id) FROM PatientTracker as pTracker"
+    + " WHERE (:tenantId IS null OR pTracker.tenantId = :tenantId) "
+    + " AND (:operatingUnitId IS null OR pTracker.operatingUnitId = :operatingUnitId)"
+    + " AND (:nextMedicalReviewStartDate IS null OR pTracker.nextMedicalReviewDate >= CAST(:nextMedicalReviewStartDate AS date))"
+    + " AND (:nextMedicalReviewEndDate IS null OR pTracker.nextMedicalReviewDate <= CAST(:nextMedicalReviewEndDate AS date))"
+    + " AND (:lastAssessmentStartDate IS null OR pTracker.nextBpAssessmentDate >= CAST(:lastAssessmentStartDate AS date))"
+    + " AND (:lastAssessmentEndDate IS null OR pTracker.nextBpAssessmentDate <= CAST(:lastAssessmentEndDate AS date))"
+    + " AND (:isRedRiskPatient IS null OR pTracker.isRedRiskPatient = :isRedRiskPatient)"
+    + " AND (:cvdRiskLevel IS null OR pTracker.cvdRiskLevel in :cvdRiskLevel)"
+    + " AND ((:screeningReferral IS null OR pTracker.screeningReferral = :screeningReferral)"
+    + " AND (:isLabTestReferred IS null OR pTracker.isLabtestReferred = :isLabTestReferred)"
+    + " AND (:isMedicationPrescribed IS null OR pTracker.isMedicationPrescribed = :isMedicationPrescribed)"
+    + " OR (:patientStatusNotScreened IS null OR pTracker.patientStatus != :patientStatusNotScreened) )"
+    + " AND (:patientStatusEnrolled IS null OR pTracker.patientStatus = :patientStatusEnrolled)"
+    + " AND (:patientStatusNotEnrolled IS null OR pTracker.patientStatus != :patientStatusNotEnrolled)  AND pTracker.isDeleted = false"
+    + " AND (:programId IS null OR lower(pTracker.nationalId) = lower(:nationalId))"
++ " AND (:programId IS NOT null and (pTracker.programId = :programId OR pTracker.nationalId = :nationalId))";
 
-    public static final String ADVANCE_SEARCH_PATIENTS_COUNT = "SELECT count(id) FROM patient_tracker"
-            + " WHERE (:firstName IS null OR lower(first_name) LIKE CONCAT(lower(:firstName), '%'))"
-            + " AND (:lastName IS null OR lower(last_name) LIKE CONCAT(lower(:lastName), '%'))"
-            + " AND (:phoneNumber IS null OR phone_number = :phoneNumber)"
-            + " AND (CAST(:nextMedicalReviewStartDate AS Date) IS null OR next_medical_review_date >= CAST(:nextMedicalReviewStartDate AS Date))"
-            + " AND (CAST(:nextMedicalReviewEndDate AS Date) IS null OR next_medical_review_date <= CAST(:nextMedicalReviewEndDate AS Date))"
-            + " AND (CAST(:lastAssessmentStartDate AS Date) IS null OR next_bp_assesment_date >= CAST(:lastAssessmentStartDate AS Date))"
-            + " AND (CAST(:lastAssessmentEndDate AS Date) IS null OR next_bp_assesment_date <= CAST(:lastAssessmentEndDate AS Date))"
-            + " AND (:isRedRiskPatient IS null OR is_red_risk_patient = :isRedRiskPatient)"
-            + " AND (:cvdRiskLevel IS null OR cvd_risk_level = :cvdRiskLevel)"
-            + " AND ((:screeningReferral IS null OR screening_referral = :screeningReferral)"
-            + " OR (:patientStatusNotScreened IS null OR patient_status != :patientStatusNotScreened) )"
-            + " AND (:patientStatusEnrolled IS null OR patient_status = :patientStatusEnrolled)"
-            + " AND (:patientStatusNotEnrolled IS null OR patient_status != :patientStatusNotEnrolled)"
-            + " AND (:isLabtestReferred IS null OR is_labtest_referred = :isLabtestReferred)"
-            + " AND (:isMedicationPrescribed IS null OR is_medication_prescribed = :isMedicationPrescribed)"
-            + " AND (:countryId IS null OR country_id = :countryId)"
-            + " AND (:operatingUnitId IS null OR operating_unit_id = :operatingUnitId)"
-            + " AND is_deleted = :isDeleted ";
+//     + " AND (CASE WHEN (:programId IS null) THEN (lower(pTracker.nationalId) = lower(:nationalId))"
+//     + " ELSE (pTracker.programId = :programId OR pTracker.nationalId = :nationalId) END)";
+
+    public static final String ADVANCE_SEARCH_PATIENTS = "FROM PatientTracker as pTracker"
+            + " WHERE (:firstName IS null OR lower(pTracker.firstName) LIKE CONCAT(lower(:firstName), '%'))"
+            + " AND (:lastName IS null OR lower(pTracker.lastName) LIKE CONCAT(lower(:lastName), '%'))"
+            + " AND (:phoneNumber IS null OR pTracker.phoneNumber = :phoneNumber)"
+            + " AND (:nextMedicalReviewStartDate IS null "
+            + "OR pTracker.nextMedicalReviewDate >= CAST(:nextMedicalReviewStartDate AS date))"
+            + " AND (:nextMedicalReviewEndDate IS null "
+            + "OR pTracker.nextMedicalReviewDate <= CAST(:nextMedicalReviewEndDate AS date))"
+            + " AND (:lastAssessmentStartDate IS null"
+            + " OR pTracker.nextBpAssessmentDate >= CAST(:lastAssessmentStartDate AS date))"
+            + " AND (:lastAssessmentEndDate IS null "
+            + "OR pTracker.nextBpAssessmentDate <= CAST(:lastAssessmentEndDate AS date))"
+            + " AND (:isRedRiskPatient IS null OR pTracker.isRedRiskPatient = :isRedRiskPatient)"
+            + " AND (:cvdRiskLevel IS null OR pTracker.cvdRiskLevel in :cvdRiskLevel)"
+            + " AND ((:screeningReferral IS null OR pTracker.screeningReferral = :screeningReferral)"
+            + " OR (:patientStatusNotScreened IS null OR pTracker.patientStatus != :patientStatusNotScreened) )"
+            + " AND (:patientStatusEnrolled IS null OR pTracker.patientStatus = :patientStatusEnrolled)"
+            + " AND (:patientStatusNotEnrolled IS null OR pTracker.patientStatus != :patientStatusNotEnrolled)"
+            + " AND (:isLabtestReferred IS null OR pTracker.isLabtestReferred = :isLabtestReferred)"
+            + " AND (:isMedicationPrescribed IS null OR pTracker.isMedicationPrescribed = :isMedicationPrescribed)"
+            + " AND (:countryId IS null OR pTracker.countryId = :countryId)"
+            + " AND (:operatingUnitId IS null OR pTracker.operatingUnitId = :operatingUnitId)"
+            + " AND pTracker.isDeleted = :isDeleted ";
+
+    public static final String ADVANCE_SEARCH_PATIENTS_COUNT = "SELECT count(pTracker.id) FROM PatientTracker as pTracker"
+    + " WHERE (:firstName IS null OR lower(pTracker.firstName) LIKE CONCAT(lower(:firstName), '%'))"
+    + " AND (:lastName IS null OR lower(pTracker.lastName) LIKE CONCAT(lower(:lastName), '%'))"
+    + " AND (:phoneNumber IS null OR pTracker.phoneNumber = :phoneNumber)"
+    + " AND (:nextMedicalReviewStartDate IS null "
+    + "OR pTracker.nextMedicalReviewDate >= CAST(:nextMedicalReviewStartDate AS date))"
+    + " AND (:nextMedicalReviewEndDate IS null "
+    + "OR pTracker.nextMedicalReviewDate <= CAST(:nextMedicalReviewEndDate AS date))"
+    + " AND (:lastAssessmentStartDate IS null"
+    + " OR pTracker.nextBpAssessmentDate >= CAST(:lastAssessmentStartDate AS date))"
+    + " AND (:lastAssessmentEndDate IS null "
+    + "OR pTracker.nextBpAssessmentDate <= CAST(:lastAssessmentEndDate AS date))"
+    + " AND (:isRedRiskPatient IS null OR pTracker.isRedRiskPatient = :isRedRiskPatient)"
+    + " AND (:cvdRiskLevel IS null OR pTracker.cvdRiskLevel in :cvdRiskLevel)"
+    + " AND ((:screeningReferral IS null OR pTracker.screeningReferral = :screeningReferral)"
+    + " OR (:patientStatusNotScreened IS null OR pTracker.patientStatus != :patientStatusNotScreened) )"
+    + " AND (:patientStatusEnrolled IS null OR pTracker.patientStatus = :patientStatusEnrolled)"
+    + " AND (:patientStatusNotEnrolled IS null OR pTracker.patientStatus != :patientStatusNotEnrolled)"
+    + " AND (:isLabtestReferred IS null OR pTracker.isLabtestReferred = :isLabtestReferred)"
+    + " AND (:isMedicationPrescribed IS null OR pTracker.isMedicationPrescribed = :isMedicationPrescribed)"
+    + " AND (:countryId IS null OR pTracker.countryId = :countryId)"
+    + " AND (:operatingUnitId IS null OR pTracker.operatingUnitId = :operatingUnitId)"
+    + " AND pTracker.isDeleted = :isDeleted ";
 
     public static final String UPDATE_LATEST_REFERRAL = "UPDATE PatientTracker as tracker set "
             + "tracker.isLabtestReferred = :isLabTestReferred, "
@@ -151,12 +163,12 @@ public interface PatientTrackerRepository extends JpaRepository<PatientTracker, 
 
     public PatientTracker findByNationalId(String nationalId);
 
-    @Query(value = GET_MY_PATIENTS_LIST_COUNT, nativeQuery = true)
+    @Query(value = GET_MY_PATIENTS_LIST_COUNT)
     public int getPatientsListCount(@Param("nextMedicalReviewStartDate") String medicalReviewStartDate,
             @Param("nextMedicalReviewEndDate") String medicalReviewEndDate,
             @Param("lastAssessmentStartDate") String assessmentStartDate,
             @Param("lastAssessmentEndDate") String assessmentEndDate,
-            @Param("isRedRiskPatient") Boolean isRedRiskPatient, @Param("cvdRiskLevel") String cvdRiskLevel,
+            @Param("isRedRiskPatient") Boolean isRedRiskPatient, @Param("cvdRiskLevel") List<String> cvdRiskLevel,
             @Param("screeningReferral") Boolean screeningReferral,
             @Param("isLabTestReferred") Boolean isLabTestReferred,
             @Param("isMedicationPrescribed") Boolean isMedicationPrescribed,
@@ -164,13 +176,13 @@ public interface PatientTrackerRepository extends JpaRepository<PatientTracker, 
             @Param("patientStatusEnrolled") String patientStatusEnrolled,
             @Param("patientStatusNotEnrolled") String patientStatusNotEnrolled);
 
-    @Query(value = GET_MY_PATIENTS_LIST, nativeQuery = true)
+    @Query(value = GET_MY_PATIENTS_LIST)
     public Page<PatientTracker> getPatientsListWithPagination(
             @Param("nextMedicalReviewStartDate") String medicalReviewStartDate,
             @Param("nextMedicalReviewEndDate") String medicalReviewEndDate,
             @Param("lastAssessmentStartDate") String assessmentStartDate,
             @Param("lastAssessmentEndDate") String assessmentEndDate,
-            @Param("isRedRiskPatient") Boolean isRedRiskPatient, @Param("cvdRiskLevel") String cvdRiskLevel,
+            @Param("isRedRiskPatient") Boolean isRedRiskPatient, @Param("cvdRiskLevel") List<String> cvdRiskLevel,
             @Param("screeningReferral") Boolean screeningReferral,
             @Param("isLabTestReferred") Boolean isLabTestReferred,
             @Param("isMedicationPrescribed") Boolean isMedicationPrescribed,
@@ -180,14 +192,14 @@ public interface PatientTrackerRepository extends JpaRepository<PatientTracker, 
 
     public PatientTracker findByIdAndIsDeleted(long id, boolean isDeleted);
 
-    @Query(value = SEARCH_PATIENTS, nativeQuery = true)
+    @Query(value = SEARCH_PATIENTS)
     public Page<PatientTracker> searchPatientsWithPagination(@Param("tenantId") Long tenantId,
             @Param("operatingUnitId") Long operatingUnitId,
             @Param("nextMedicalReviewStartDate") String medicalReviewStartDate,
             @Param("nextMedicalReviewEndDate") String medicalReviewEndDate,
             @Param("lastAssessmentStartDate") String assessmentStartDate,
             @Param("lastAssessmentEndDate") String assessmentEndDate,
-            @Param("isRedRiskPatient") Boolean isRedRiskPatient, @Param("cvdRiskLevel") String cvdRiskLevel,
+            @Param("isRedRiskPatient") Boolean isRedRiskPatient, @Param("cvdRiskLevel") List<String> cvdRiskLevel,
             @Param("screeningReferral") Boolean screeningReferral,
             @Param("isLabTestReferred") Boolean isLabTestReferred,
             @Param("isMedicationPrescribed") Boolean isMedicationPrescribed,
@@ -196,13 +208,13 @@ public interface PatientTrackerRepository extends JpaRepository<PatientTracker, 
             @Param("patientStatusNotEnrolled") String patientStatusNotEnrolled, @Param("nationalId") String nationalId,
             @Param("programId") String programId, Pageable pageable);
 
-    @Query(value = SEARCH_PATIENTS_COUNT, nativeQuery = true)
+    @Query(value = SEARCH_PATIENTS_COUNT)
     public int getSearchPatientsCount(@Param("tenantId") Long tenantId, @Param("operatingUnitId") Long operatingUnitId,
             @Param("nextMedicalReviewStartDate") String medicalReviewStartDate,
             @Param("nextMedicalReviewEndDate") String medicalReviewEndDate,
             @Param("lastAssessmentStartDate") String assessmentStartDate,
             @Param("lastAssessmentEndDate") String assessmentEndDate,
-            @Param("isRedRiskPatient") Boolean isRedRiskPatient, @Param("cvdRiskLevel") String cvdRiskLevel,
+            @Param("isRedRiskPatient") Boolean isRedRiskPatient, @Param("cvdRiskLevel") List<String> cvdRiskLevel,
             @Param("screeningReferral") Boolean screeningReferral,
             @Param("isLabTestReferred") Boolean isLabTestReferred,
             @Param("isMedicationPrescribed") Boolean isMedicationPrescribed,
@@ -211,14 +223,14 @@ public interface PatientTrackerRepository extends JpaRepository<PatientTracker, 
             @Param("patientStatusNotEnrolled") String patientStatusNotEnrolled, @Param("nationalId") String nationalId,
             @Param("programId") String programId);
 
-    @Query(value = ADVANCE_SEARCH_PATIENTS, nativeQuery = true)
+    @Query(value = ADVANCE_SEARCH_PATIENTS)
     public Page<PatientTracker> getPatientsWithAdvanceSearch(@Param("firstName") String firstName,
             @Param("lastName") String lastName, @Param("phoneNumber") String phoneNumber,
             @Param("nextMedicalReviewStartDate") String medicalReviewStartDate,
             @Param("nextMedicalReviewEndDate") String medicalReviewEndDate,
             @Param("lastAssessmentStartDate") String assessmentStartDate,
             @Param("lastAssessmentEndDate") String assessmentEndDate,
-            @Param("isRedRiskPatient") Boolean isRedRiskPatient, @Param("cvdRiskLevel") String cvdRiskLevel,
+            @Param("isRedRiskPatient") Boolean isRedRiskPatient, @Param("cvdRiskLevel") List<String> cvdRiskLevel,
             @Param("screeningReferral") Boolean screeningReferral,
             @Param("patientStatusNotScreened") String patientStatusNotScreened,
             @Param("patientStatusEnrolled") String patientStatusEnrolled,
@@ -227,14 +239,14 @@ public interface PatientTrackerRepository extends JpaRepository<PatientTracker, 
             @Param("isMedicationPrescribed") Boolean isMedicationPrescribed, @Param("countryId") Long countryId,
             @Param("operatingUnitId") Long operatingUnitId, @Param("isDeleted") boolean isDeleted, Pageable pageable);
 
-    @Query(value = ADVANCE_SEARCH_PATIENTS_COUNT, nativeQuery = true)
+    @Query(value = ADVANCE_SEARCH_PATIENTS_COUNT)
     public int getPatientsWithAdvanceSearchCount(@Param("firstName") String firstName,
             @Param("lastName") String lastName, @Param("phoneNumber") String phoneNumber,
             @Param("nextMedicalReviewStartDate") String medicalReviewStartDate,
             @Param("nextMedicalReviewEndDate") String medicalReviewEndDate,
             @Param("lastAssessmentStartDate") String assessmentStartDate,
             @Param("lastAssessmentEndDate") String assessmentEndDate,
-            @Param("isRedRiskPatient") Boolean isRedRiskPatient, @Param("cvdRiskLevel") String cvdRiskLevel,
+            @Param("isRedRiskPatient") Boolean isRedRiskPatient, @Param("cvdRiskLevel") List<String> cvdRiskLevel,
             @Param("screeningReferral") Boolean screeningReferral,
             @Param("patientStatusNotScreened") String patientStatusNotScreened,
             @Param("patientStatusEnrolled") String patientStatusEnrolled,
@@ -245,53 +257,6 @@ public interface PatientTrackerRepository extends JpaRepository<PatientTracker, 
 
     public static final String GET_PATIENT_TRACKER = "from PatientTracker as tracker where tracker.id=:id and tracker.patientStatus=:status and tracker.tenantId=:tenantId and tracker.isDeleted=false";
 
-    /**
-     * Updates fields like height, weight, etc., for BPLog
-     *
-     * @param height           patient height
-     * @param weight           patient weight
-     * @param bmi              patient BMI
-     * @param avgSystolic      Average systolic value
-     * @param avgDiastolic     Average diastolic value
-     * @param avgPulse         Average pulse
-     * @param cvdRiskLevel     cvd risklevel of a patient
-     * @param cvdRiskScore     cvd risk score
-     * @param patientTrackerId patientTrackId
-     * @return updated no. of rows
-     */
-//     @Transactional
-//     @Modifying
-//     @Query(value = UPDATE_PATIENTTRAKER_FOR_BP_LOG)
-//     public int updatePatientTrackerForBpLog(
-//             @Param("height") float height,
-//             @Param("weight") float weight,
-//             @Param("bmi") float bmi,
-//             @Param("avgSystolic") int avgSystolic,
-//             @Param("avgDiastolic") int avgDiastolic,
-//             @Param("avgPulse") int avgPulse,
-//             @Param("cvdRiskLevel") String cvdRiskLevel,
-//             @Param("cvdRiskScore") Integer cvdRiskScore,
-//             @Param("nextBpAssessmentDate") Date nextBpAssessmentDate,
-//             @Param("patientTrackerId") long patientTrackerId);
-
-    /**
-     * Updates patientTracker fields for glucose log.
-     *
-     * @param glucoseValue     patient glucose value
-     * @param glucoseUnit      patient glucose unit
-     * @param glucoseType      glucose type
-     * @param patientTrackerId patient track Id.
-     * @return No. of updated rows
-     */
-//     @Transactional
-//     @Modifying
-//     @Query(value = UPDATE_PATIENTTRAKER_FOR_GLUCOSE_LOG)
-//     public int updatePatientTrackerForGlucoseLog(
-//             @Param("glucoseValue") int glucoseValue,
-//             @Param("glucoseUnit") String glucoseUnit,
-//             @Param("glucoseType") String glucoseType,
-//             @Param("nextBgAssessmentDate") Date nextBgAssessmentDate,
-//             @Param("patientTrackerId") long patientTrackerId);
 
     /**
      * This method finds a patientTracker entity by national Id.

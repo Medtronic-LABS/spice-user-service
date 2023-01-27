@@ -110,24 +110,24 @@ public class SiteController {
 		return siteService.getSiteById(siteId);
 	}
 
-	   @PostMapping(value = "/details")
-	    public SuccessResponse<SiteDetailsDTO> getSiteDetails(@RequestBody CommonRequestDTO requestDTO) {
-	        return new SuccessResponse<>(SuccessCode.GOT_OU, siteService.getSiteDetails(requestDTO),HttpStatus.OK);
-	    }
-	    
-	    
-	    /**
-	     * To add site admin user.
-	     *
-	     * @param user - account admin user details
-	     * @return User - User entity
-	     * @author Niraimathi S
-	     */
-	    @PostMapping(value = "/add-user")
-	    public SuccessResponse<User> addAccountAdmin(@RequestBody @Valid SiteUserDTO user) {
-	        siteService.addSiteAdmin(user);
-	        return new SuccessResponse<>(SuccessCode.SITE_ADMIN_SAVE, HttpStatus.CREATED);
-	    }
+	@PostMapping(value = "/details")
+	public SuccessResponse<SiteDetailsDTO> getSiteDetails(@RequestBody CommonRequestDTO requestDTO) {
+		return new SuccessResponse<>(SuccessCode.GOT_OU, siteService.getSiteDetails(requestDTO),HttpStatus.OK);
+	}
+	
+	
+	/**
+	 * To add site admin user.
+	 *
+	 * @param user - account admin user details
+	 * @return User - User entity
+	 * @author Niraimathi S
+	 */
+	@PostMapping(value = "/add-user")
+	public SuccessResponse<User> addAccountAdmin(@RequestBody @Valid SiteUserDTO user) {
+		siteService.addSiteAdmin(user);
+		return new SuccessResponse<>(SuccessCode.SITE_ADMIN_SAVE, HttpStatus.CREATED);
+	}
 
 	    
 	    /**

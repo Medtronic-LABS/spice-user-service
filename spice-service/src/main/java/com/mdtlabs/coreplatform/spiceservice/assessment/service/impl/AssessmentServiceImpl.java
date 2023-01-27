@@ -563,8 +563,6 @@ public class AssessmentServiceImpl implements AssessmentService {
                 assessmentDTO.setGlucoseLog(glucoseLog);
                 riskLevel = calculateRiskLevel(assessmentDTO, patientTracker);
             }
-            glucoseLog.setRiskLevel(RedRiskService.convertRiskLevelToBpRiskLevel(riskLevel));
-//          glucoseLog.setRedRiskPatient(Constants.BOOLEAN_TRUE);
             glucoseLog = glucoseLogService.addGlucoseLog(glucoseLog, Constants.BOOLEAN_TRUE);
             if (riskLevel.equals(Constants.HIGH)) {
                 addRedRiskNotification(patientTracker, null, glucoseLog.getId(), null);

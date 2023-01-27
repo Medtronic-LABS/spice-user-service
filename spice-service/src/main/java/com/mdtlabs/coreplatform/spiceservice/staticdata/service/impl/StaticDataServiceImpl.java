@@ -179,7 +179,7 @@ public class StaticDataServiceImpl implements StaticDataService {
 		}
 		response.setDefaultSite(defaultSite);
         response.setOperatingSites(
-                apiInterface.getSitesByOperatingUnitId(token, tenantId, sites.get(0).getOperatingUnit().getId()));
+            apiInterface.getSitesByOperatingUnitId(token, tenantId, sites.get(0).getOperatingUnit().getId()));
 
         Long countryId = userDto.getCountry().getId();
         setMetaData(response, countryId, token, tenantId);

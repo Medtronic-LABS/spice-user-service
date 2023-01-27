@@ -91,9 +91,9 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
             }
         }
 
-        if (0 == requestDto.getSkip() && requestDto.getSearchTerm().isBlank()) {
+        if (requestDto.getSearchTerm().isBlank()) {
             totalCount = operatingUnitRepository.getCount(null, organization.getFormDataId(), Constants.BOOLEAN_TRUE);
-        } else if ((0 == requestDto.getSkip() && !requestDto.getSearchTerm().isBlank())) {
+        } else if (!requestDto.getSearchTerm().isBlank()) {
             totalCount = operatingUnitRepository.getOperatingUnitsCount(searchTerm, countryId, accountId);
         }
         Map<String, Object> response = Map.of(Constants.COUNT, totalCount, Constants.DATA, operatingUnitListDtos);
@@ -160,9 +160,9 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
             operatingUnitDTOs = modelMapper.map(operatingunits, new TypeToken<List<OperatingUnitDTO>>() {
             }.getType());
         }
-        if (0 == requestDto.getSkip() && !Objects.isNull(searchTerm) && requestDto.getSearchTerm().isBlank()) {
+        if (!Objects.isNull(searchTerm) && requestDto.getSearchTerm().isBlank()) {
             totalCount = operatingUnitRepository.countByIsDeletedFalse();
-        } else if ((0 == requestDto.getSkip() && !Objects.isNull(searchTerm)
+        } else if ((!Objects.isNull(searchTerm)
             && !requestDto.getSearchTerm().isBlank())) {
             totalCount = operatingUnitRepository.getOperatingUnitsCount(searchTerm, countryId, accountId);
         }

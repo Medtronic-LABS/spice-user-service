@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.spiceadminservice.account.controller;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -94,7 +95,7 @@ public class AccountController {
 	 * @return Account entity
 	 * @author Jeyaharini T A
 	 */
-	@GetMapping("/activate/{id}")
+	@PutMapping("/activate/{id}")
 	public SuccessResponse activateAccountById(@PathVariable("id") long id) {
         RequestDTO requestDTO = new RequestDTO();
         requestDTO.setIsActive(true);
@@ -132,7 +133,7 @@ public class AccountController {
 				deactivatedAccountsList, deactivatedAccountsList.size(), HttpStatus.OK);
 		}
 		return new SuccessResponse(SuccessCode.GET_DEACTIVATE_ACCOUNT, 
-			noDataList, 0, HttpStatus.OK);
+			new ArrayList<>(), 0, HttpStatus.OK);
 	}
 	
 	/**
@@ -169,10 +170,10 @@ public class AccountController {
     		Integer.parseInt(response.get(Constants.COUNT).toString());
     	if (0 == totalCount) {
         	return new SuccessResponse(SuccessCode.GET_ACCOUNT, 
-        		response.get(Constants.DATA), HttpStatus.OK);
+        		(List<Account>)response.get(Constants.DATA), HttpStatus.OK);
 		}
     	return new SuccessResponse(SuccessCode.GET_ACCOUNT,
-    		response.get(Constants.DATA), totalCount, HttpStatus.OK);
+		  (List<Account>)response.get(Constants.DATA), totalCount, HttpStatus.OK);
 	}
 	
 	/**

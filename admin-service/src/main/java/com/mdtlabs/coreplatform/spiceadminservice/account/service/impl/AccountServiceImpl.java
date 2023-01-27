@@ -258,9 +258,9 @@ public class AccountServiceImpl implements AccountService {
                 }
             }
 
-            if (0 == requestDto.getSkip() && requestDto.getSearchTerm().isBlank()) {
+            if (requestDto.getSearchTerm().isBlank()) {
                 totalCount = accountRepository.countByIsDeletedFalse();
-            } else if ((0 == requestDto.getSkip() && !requestDto.getSearchTerm().isBlank())) {
+            } else if ((!requestDto.getSearchTerm().isBlank())) {
                 totalCount = accountRepository.getAccountsCount(searchTerm, organization.getFormDataId());
             }
         }
@@ -322,9 +322,9 @@ public class AccountServiceImpl implements AccountService {
             }
         }
 
-        if (0 == requestDto.getSkip() && requestDto.getSearchTerm().isBlank()) {
+        if (requestDto.getSearchTerm().isBlank()) {
             totalCount = accountRepository.getCountByCountryId(organization.getFormDataId());
-        } else if ((0 == requestDto.getSkip() && !requestDto.getSearchTerm().isBlank())) {
+        } else if ((!requestDto.getSearchTerm().isBlank())) {
             totalCount = accountRepository.getAccountsCount(searchTerm, organization.getFormDataId());
         }
 

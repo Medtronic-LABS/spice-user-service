@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.spiceadminservice.labtestresultranges.controller;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -101,12 +102,12 @@ public class LabTestResultRangesController {
             List<LabTestResultRangeDTO> labTestResultRanges = modelMapper.map(retrievedLabTestResultRanges,
                 new TypeToken<List<LabTestResultRangeDTO>>() {
                 }.getType());
-
             return new SuccessResponse(SuccessCode.GET_LAB_TEST_RESULT_RANGE, labTestResultRanges,
                 labTestResultRanges.size(), HttpStatus.OK);
         }
         return new SuccessResponse(SuccessCode.GET_LAB_TEST_RESULT_RANGE, retrievedLabTestResultRanges, 0,
             HttpStatus.OK);
     }
+
 
 }
