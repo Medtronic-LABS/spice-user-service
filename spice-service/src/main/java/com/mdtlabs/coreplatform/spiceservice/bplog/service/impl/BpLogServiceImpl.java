@@ -118,8 +118,11 @@ public class BpLogServiceImpl implements BpLogService {
         Calendar cal = Calendar.getInstance();
         cal.add(Calendar.DATE, -1);
         Date yesterday = cal.getTime();
-        BpLog bpLog = bpLogRepository.findByPatientTrackIdAndIsCreatedToday(patientTrackId, yesterday);
-        return bpLog;
+        List<BpLog> bpLogs = bpLogRepository.findByPatientTrackIdAndIsCreatedToday(patientTrackId, yesterday);
+        if(Objects.isNull(bpLogs) || bpLogs.isEmpty()) {
+        	return null;
+        }
+        return bpLogs.get(0);
     }
 
     /**

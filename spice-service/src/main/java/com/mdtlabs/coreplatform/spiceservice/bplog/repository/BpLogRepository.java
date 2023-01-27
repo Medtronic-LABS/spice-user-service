@@ -28,7 +28,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
 public interface BpLogRepository extends JpaRepository<BpLog, Long> {
 
 	static final String GET_BP_LOG_BY_PATIENT_TRACK_ID = "select bplog from BpLog as bplog where "
-		+ "bplog.patientTrackId = :patientTrackId and isLatest=true and " + "bplog.createdAt > :yesterday";
+		+ "bplog.patientTrackId = :patientTrackId and isLatest=true and " + "bplog.createdAt > :yesterday order by bplog.updatedAt";
 
 	public static final String UPDATE_BP_LOG_LATEST_STATUS = "update BpLog as bplog set bplog.isLatest=:isLatest"
 		+ " where bplog.patientTrackId=:patientTrackId";
@@ -58,7 +58,7 @@ public interface BpLogRepository extends JpaRepository<BpLog, Long> {
 	 * @return BpLog entity
 	 */
 	@Query(value = GET_BP_LOG_BY_PATIENT_TRACK_ID)
-	BpLog findByPatientTrackIdAndIsCreatedToday(@Param("patientTrackId") long patientTrackId,
+	List<BpLog> findByPatientTrackIdAndIsCreatedToday(@Param("patientTrackId") long patientTrackId,
 		@Param("yesterday") Date date);
 
 	/**

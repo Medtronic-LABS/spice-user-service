@@ -129,11 +129,11 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
         Calendar cal = Calendar.getInstance();
         cal.add(Calendar.DATE, -1);
         Date yesterday = cal.getTime();
-        GlucoseLog glucoseLog = glucoseLogRepository.findByPatientTrackIdAndIsCreatedToday(patientTrackId, yesterday);
-        if (null == glucoseLog) {
+        List<GlucoseLog> glucoseLogs = glucoseLogRepository.findByPatientTrackIdAndIsCreatedToday(patientTrackId, yesterday);
+        if (null == glucoseLogs) {
             return null;
         }
-        return glucoseLog;
+        return glucoseLogs.get(0);
     }
 
     /**

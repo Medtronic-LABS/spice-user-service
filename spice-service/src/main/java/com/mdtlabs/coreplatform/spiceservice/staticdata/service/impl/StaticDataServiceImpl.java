@@ -170,8 +170,14 @@ public class StaticDataServiceImpl implements StaticDataService {
         response.setAccountId(account.getId());
         response.setOperatingUnitId(sites.get(0).getOperatingUnit().getId());
         response.setSites(siteDtoList);
-        response.setDefaultSite(sites.stream()
-                .filter(site -> site.getTenantId() == UserSelectedTenantContextHolder.get()).findAny().orElse(null));
+        Site defaultSite = null;
+		for (Site site  : sites) {
+			if(tenantId.equals(site.getTenantId())) {
+				defaultSite = site;
+				break;
+			}
+		}
+		response.setDefaultSite(defaultSite);
         response.setOperatingSites(
                 apiInterface.getSitesByOperatingUnitId(token, tenantId, sites.get(0).getOperatingUnit().getId()));
 

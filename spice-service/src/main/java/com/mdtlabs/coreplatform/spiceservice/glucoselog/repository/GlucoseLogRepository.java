@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.spiceservice.glucoselog.repository;
 
 import java.util.Date;
+import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -29,7 +30,7 @@ public interface GlucoseLogRepository extends JpaRepository<GlucoseLog, Long> {
     public static final String GET_GLUCOSE_LOG_BY_PATIENT_TRACK_ID =
         "select glucoselog from GlucoseLog as glucoselog where " 
         + "glucoselog.patientTrackId = :patientTrackId and isLatest=true and " 
-        + "glucoselog.createdAt > :yesterday";
+        + "glucoselog.createdAt > :yesterday order by glucoselog.updatedAt desc";
 
     public static final String UPDATE_GLUCOSE_LOG_STATUS = 
     	"update GlucoseLog as glucoselog set glucoselog.isLatest=:isLatest where glucoselog.id=:id";
@@ -49,7 +50,7 @@ public interface GlucoseLogRepository extends JpaRepository<GlucoseLog, Long> {
      * @author Victor Jefferson
      */
     @Query(value = GET_GLUCOSE_LOG_BY_PATIENT_TRACK_ID)
-    public GlucoseLog findByPatientTrackIdAndIsCreatedToday(@Param("patientTrackId") long patientTrackId,
+    public List<GlucoseLog> findByPatientTrackIdAndIsCreatedToday(@Param("patientTrackId") long patientTrackId,
     	@Param("yesterday") Date date);
 
     /**
