@@ -38,7 +38,7 @@ import io.swagger.v3.oas.annotations.parameters.RequestBody;
 public interface ApiInterface {
 
     @GetMapping("/medication/other-medication/{countryId}")
-    public OtherMedicationDTO getOtherMedication(@RequestHeader("Authorization") String token,
+    public ResponseEntity<OtherMedicationDTO> getOtherMedication(@RequestHeader("Authorization") String token,
             @RequestHeader("TenantId") long tenantId, @PathVariable long countryId);
 
     @PostMapping("/labtest/patient-labtest/get-by-name")
@@ -90,8 +90,8 @@ public interface ApiInterface {
             @RequestHeader("TenantId") long tenantId, @RequestBody List<Long> siteIds);
 
     @GetMapping(value = "/site/{siteId}")
-    public Site getSiteById(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") long tenantId,
-            @PathVariable("siteId") Long siteId);
+    public ResponseEntity<Site> getSiteById(@RequestHeader("Authorization") String token,
+            @RequestHeader("TenantId") long tenantId, @PathVariable("siteId") Long siteId);
 
     @PostMapping(value = "/labtest/search")
     public List<LabTest> getLabtest(@RequestHeader("Authorization") String token,
@@ -100,12 +100,12 @@ public interface ApiInterface {
     @GetMapping(value = "/labtest/labtest-result/{id}")
     public List<LabTestResult> getLabtestResults(@RequestHeader("Authorization") String token,
             @RequestHeader("TenantId") long tenantId, @PathVariable(value = "id") Long id);
-	
-	@GetMapping(value = "/site/get-by-refid/{refId}")
-	public Site getSiteByRefId(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") long tenantId,
-		@PathVariable("refId") String refId);
-	
-	@GetMapping(value = "/clinical-workflow/get-by-ref-id/{refId}")
-	public AccountWorkflow getWorkflowByRefId(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") long tenantId,
-		@PathVariable("refId") String refId);
+
+    @GetMapping(value = "/site/get-by-refid/{refId}")
+    public Site getSiteByRefId(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") long tenantId,
+            @PathVariable("refId") String refId);
+
+    @GetMapping(value = "/clinical-workflow/get-by-ref-id/{refId}")
+    public AccountWorkflow getWorkflowByRefId(@RequestHeader("Authorization") String token,
+            @RequestHeader("TenantId") long tenantId, @PathVariable("refId") String refId);
 }

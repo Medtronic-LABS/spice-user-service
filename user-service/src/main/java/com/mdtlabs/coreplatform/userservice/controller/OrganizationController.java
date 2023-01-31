@@ -121,10 +121,9 @@ public class OrganizationController {
      * @return Organization - organization information
      */
     @GetMapping(value = "/{id}")
-    public SuccessResponse<Organization> getOrganizationById(
+    public ResponseEntity<Organization> getOrganizationById(
             @PathVariable(value = FieldConstants.ID) long organizationId) {
-        return new SuccessResponse<>(SuccessCode.GET_ORGANIZATION,
-                organizationService.getOrganizationById(organizationId), HttpStatus.OK);
+        return ResponseEntity.ok().body(organizationService.getOrganizationById(organizationId));
     }
 
     /**

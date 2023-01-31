@@ -50,7 +50,7 @@ import com.mdtlabs.coreplatform.spiceadminservice.site.service.SiteService;
 
 /**
  * <p>
- *   This service class maintains the CRUD operations for the account.
+ * This service class maintains the CRUD operations for the account.
  * </p>
  *
  * @author Jeyaharini T A
@@ -104,7 +104,7 @@ public class AccountServiceImpl implements AccountService {
 
     /**
      * <p>
-     *   Gets list of account workflows based on workflow Ids.
+     * Gets list of account workflows based on workflow Ids.
      * </p>
      *
      * @param workflowIds {@link List<Long>} List of workflow Ids
@@ -145,7 +145,8 @@ public class AccountServiceImpl implements AccountService {
         modelMapper.map(accountWorkflowDto, existingAccount);
         existingAccount.setCountry(new Country(accountWorkflowDto.getCountryId()));
         existingAccount.setClinicalWorkflows(getAccountWorkflows(accountWorkflowDto.getClinicalWorkflow()));
-        existingAccount.setCustomizedWorkflows(getAccountWorkflows(new ArrayList<>(accountWorkflowDto.getCustomizedWorkflow())));
+        existingAccount.setCustomizedWorkflows(
+                getAccountWorkflows(new ArrayList<>(accountWorkflowDto.getCustomizedWorkflow())));
         Organization organization = new Organization();
         organization.setId(accountWorkflowDto.getTenantId());
         organization.setName(accountWorkflowDto.getName());
@@ -181,9 +182,10 @@ public class AccountServiceImpl implements AccountService {
         }
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
         AccountDetailsDTO accountDetailsDTO = modelMapper.map(account, AccountDetailsDTO.class);
-        List<User> users = userApiInterface.getUsersByTenantIds(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-                List.of(account.getTenantId()));
-        accountDetailsDTO.setUsers(modelMapper.map(users, new TypeToken<List<UserOrganizationDTO>>() {}.getType()));
+        List<User> users = userApiInterface.getUsersByTenantIds(CommonUtil.getAuthToken(),
+                UserSelectedTenantContextHolder.get(), List.of(account.getTenantId()));
+        accountDetailsDTO.setUsers(modelMapper.map(users, new TypeToken<List<UserOrganizationDTO>>() {
+        }.getType()));
         CountryDTO countryDTO = modelMapper.map(account.getCountry(), CountryDTO.class);
         accountDetailsDTO.setCountry(countryDTO);
         accountDetailsDTO.setCountryCode(countryDTO.getCountryCode());
@@ -229,17 +231,17 @@ public class AccountServiceImpl implements AccountService {
         Pageable pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit());
         searchTerm = (!Objects.isNull(searchTerm)) ? searchTerm.replaceAll(Constants.SEARCH_TERM, "") : "";
         Organization organization = userApiInterface.getOrganizationById(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), requestDto.getTenantId());
+                UserSelectedTenantContextHolder.get(), requestDto.getTenantId()).getBody();
         List<AccountListDTO> accountListDTOs = new ArrayList<>();
 
         if (!Objects.isNull(organization)) {
-            Page<Account> pagedAccounts = accountRepository
-                    .findAccountList(searchTerm, organization.getFormDataId(), pageable);
+            Page<Account> pagedAccounts = accountRepository.findAccountList(searchTerm, organization.getFormDataId(),
+                    pageable);
             List<Account> accounts = pagedAccounts.stream().toList();
             totalCount = (int) pagedAccounts.getTotalElements();
             if (!accounts.isEmpty()) {
-                List<Map<String,Object>> noOfSites= siteService.getSiteCounts(null,null, Constants.BOOLEAN_TRUE);
-                List<Map<String,Object>> noOfOUs= operatingUnitService.getOUCounts(null, Constants.BOOLEAN_TRUE);
+                List<Map<String, Object>> noOfSites = siteService.getSiteCounts(null, null, Constants.BOOLEAN_TRUE);
+                List<Map<String, Object>> noOfOUs = operatingUnitService.getOUCounts(null, Constants.BOOLEAN_TRUE);
                 for (Account account : accounts) {
                     AccountListDTO accountListDTO = new AccountListDTO();
                     accountListDTO.setId(account.getId());
@@ -247,12 +249,12 @@ public class AccountServiceImpl implements AccountService {
                     accountListDTO.setTenantId(account.getTenantId());
                     noOfOUs.forEach(OU -> {
                         if (account.getId() == OU.get(Constants.ACCOUNT_ID)) {
-                            accountListDTO.setOUCount(((Long)OU.get(Constants.COUNT)).intValue());
+                            accountListDTO.setOUCount(((Long) OU.get(Constants.COUNT)).intValue());
                         }
                     });
                     noOfSites.forEach(site -> {
                         if (account.getId() == site.get(Constants.ACCOUNT_ID)) {
-                            accountListDTO.setSiteCount(((Long)site.get(Constants.ACCOUNT_ID)).intValue());
+                            accountListDTO.setSiteCount(((Long) site.get(Constants.ACCOUNT_ID)).intValue());
                         }
                     });
                     accountListDTOs.add(accountListDTO);
@@ -282,7 +284,7 @@ public class AccountServiceImpl implements AccountService {
     public User updateAccountAdmin(User user) {
         ResponseEntity<User> response = userApiInterface.updateAdminUser(CommonUtil.getAuthToken(),
                 UserSelectedTenantContextHolder.get(), user);
-            return response.getBody();
+        return response.getBody();
     }
 
     /**
@@ -290,7 +292,8 @@ public class AccountServiceImpl implements AccountService {
      */
     @Override
     public Boolean deleteAccountAdmin(CommonRequestDTO commonRequestDTO) {
-        ResponseEntity<Boolean> response = userApiInterface.deleteAdminUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), commonRequestDTO);
+        ResponseEntity<Boolean> response = userApiInterface.deleteAdminUser(CommonUtil.getAuthToken(),
+                UserSelectedTenantContextHolder.get(), commonRequestDTO);
         return response.getBody();
     }
 
@@ -306,14 +309,14 @@ public class AccountServiceImpl implements AccountService {
         searchTerm = (!Objects.isNull(searchTerm)) ? searchTerm.replaceAll(Constants.SEARCH_TERM, "") : "";
 
         Organization organization = userApiInterface.getOrganizationById(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), searchRequestDTO.getTenantId());
+                UserSelectedTenantContextHolder.get(), searchRequestDTO.getTenantId()).getBody();
         List<AccountDTO> accountDTOs = new ArrayList<>();
         if (!Objects.isNull(organization)) {
             Page<Account> accounts = accountRepository.getAccounts(searchTerm, organization.getFormDataId(), pageable);
             totalCount = (int) accounts.getTotalElements();
             if (!accounts.stream().toList().isEmpty()) {
-                accountDTOs = modelMapper.map(accounts.stream().toList(),
-                        new TypeToken<List<AccountDTO>>() {}.getType());
+                accountDTOs = modelMapper.map(accounts.stream().toList(), new TypeToken<List<AccountDTO>>() {
+                }.getType());
             }
         }
         return Map.of(Constants.COUNT, totalCount, Constants.DATA, accountDTOs);

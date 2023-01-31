@@ -16,7 +16,6 @@ import org.modelmapper.TypeToken;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.UnitConstants;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
@@ -85,9 +84,9 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
 
     @Autowired
     private ApiInterface apiInterface;
-    
-	@Autowired
-	private DeviceDetailsRepositary deviceDetailsRepositary;
+
+    @Autowired
+    private DeviceDetailsRepositary deviceDetailsRepositary;
 
     /**
      * {@inheritDoc}
@@ -140,7 +139,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
     /**
      * This method is used to construct patient tracker.
      *
-     * @param site  - entity
+     * @param site            - entity
      * @param screeningLogDto - entity
      * @return PatientTracker - entity
      */
@@ -209,11 +208,11 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
             screeningLog.setPhq4MentalHealth(screeningLogDto.getPhq4().getPhq4MentalHealth());
         }
         screeningLog.setSiteId(site.getId());
-		screeningLog.setOperatingUnitId(site.getOperatingUnit().getId());
-		screeningLog.setAccountId(site.getAccountId());
+        screeningLog.setOperatingUnitId(site.getOperatingUnit().getId());
+        screeningLog.setAccountId(site.getAccountId());
         screeningLog.setCountyId(site.getCountyId());
         screeningLog.setSubCountyId(site.getSubCountyId());
-		screeningLog.setTenantId(site.getTenantId());
+        screeningLog.setTenantId(site.getTenantId());
         return screeningLog;
     }
 
@@ -251,8 +250,9 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
                 || 2 > screeningLog.getBpLog().getBpLogDetails().size()) {
             throw new BadRequestException(1051);
         }
-        Site site = apiInterface.getSiteById(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-                screeningLog.getSiteId());
+        Site site = apiInterface
+                .getSiteById(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), screeningLog.getSiteId())
+                .getBody();
         if (Objects.isNull(site)) {
             throw new DataNotAcceptableException(1006);
         }
@@ -295,7 +295,8 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
     /**
      * {@inheritDoc}
      */
-    public PatientTracker constructPatientTracker(PatientTracker patientTracker, ScreeningLogDTO screeningLog, Site site) {
+    public PatientTracker constructPatientTracker(PatientTracker patientTracker, ScreeningLogDTO screeningLog,
+            Site site) {
         patientTracker.setNationalId(screeningLog.getBioData().getNationalId());
         patientTracker.setFirstName(screeningLog.getBioData().getFirstName());
         patientTracker.setLastName(screeningLog.getBioData().getLastName());
@@ -393,135 +394,137 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
         return screeningResponse;
     }
 
-	public ScreeningLog addOldScreeningLog(OldScreeningLogDTO screeningLogDto) {
-		if (Objects.isNull(screeningLogDto)) {
-			throw new BadRequestException(1000);
-		}
-		ScreeningLogDTO screeningLogData = constructOldScreeningLogData(screeningLogDto);
-	    return addScreeningLog(screeningLogData);
-	}
-	
-	private ScreeningLogDTO constructOldScreeningLogData(OldScreeningLogDTO screeningLogDto) {
-		ScreeningLogDTO constructedScreeningLogDto = new ScreeningLogDTO();
-		
-		// Bio-data
-		BioDataDTO bioData = new BioDataDTO();
-		JSONObject bioDataOld = screeningLogDto.getBio_data();
-		bioData.setNationalId(bioDataOld.get(Constants.NATIONAL_ID).toString());
-		bioData.setPhoneNumberCategory(bioDataOld.get(Constants.PHONE_NUMBER_CATEGORY).toString());
-		bioData.setLastName(bioDataOld.get(Constants.LAST_NAME).toString());
-		bioData.setPhoneNumber(bioDataOld.get(Constants.PHONE_NUMBER).toString());
-		if(null != bioDataOld.get(Constants.MIDDLE_NAME)) {
-			bioData.setMiddleName(bioDataOld.get(Constants.MIDDLE_NAME).toString());
-		}
-		if(null != bioDataOld.get(Constants.LANDMARK)) {
-			bioData.setLandmark(bioDataOld.get(Constants.LANDMARK).toString());
-		}
-		bioData.setFirstName(bioDataOld.get(Constants.FIRST_NAME).toString());
+    public ScreeningLog addOldScreeningLog(OldScreeningLogDTO screeningLogDto) {
+        if (Objects.isNull(screeningLogDto)) {
+            throw new BadRequestException(1000);
+        }
+        ScreeningLogDTO screeningLogData = constructOldScreeningLogData(screeningLogDto);
+        return addScreeningLog(screeningLogData);
+    }
 
-		// Bp log
-		BpLog bpLogData = new BpLog();
-		JSONObject bpLogDataOld = new JSONObject(screeningLogDto.getBp_log());
-		bpLogData.setAvgSystolic((int) Math.round(Double.valueOf(bpLogDataOld.get(Constants.AVG_SYSTOLIC).toString())));
-		bpLogData.setAvgDiastolic((int) Math.round(Double.valueOf(bpLogDataOld.get(Constants.AVG_DIASTOLIC).toString())));
-		List<BpLogDetails> bpLogDetails = (List<BpLogDetails>) bpLogDataOld.get(Constants.BPLOG_DETAILS);
-		bpLogData.setBpLogDetails(bpLogDetails);
+    private ScreeningLogDTO constructOldScreeningLogData(OldScreeningLogDTO screeningLogDto) {
+        ScreeningLogDTO constructedScreeningLogDto = new ScreeningLogDTO();
 
-		// Glucose log
-		GlucoseLog glucoseLogData = new GlucoseLog();
-		JSONObject glucoseLogDataOld = new JSONObject(screeningLogDto.getGlucose_log());
-		if(null != glucoseLogDataOld.get(Constants.GLUCOSE_VALUE)) {			
-			glucoseLogData.setGlucoseValue(Float.parseFloat(glucoseLogDataOld.get(Constants.GLUCOSE_VALUE).toString()));
-		}
-		glucoseLogData.setGlucoseType(glucoseLogDataOld.get(Constants.GLUCOSE_TYPE).toString());
+        // Bio-data
+        BioDataDTO bioData = new BioDataDTO();
+        JSONObject bioDataOld = screeningLogDto.getBio_data();
+        bioData.setNationalId(bioDataOld.get(Constants.NATIONAL_ID).toString());
+        bioData.setPhoneNumberCategory(bioDataOld.get(Constants.PHONE_NUMBER_CATEGORY).toString());
+        bioData.setLastName(bioDataOld.get(Constants.LAST_NAME).toString());
+        bioData.setPhoneNumber(bioDataOld.get(Constants.PHONE_NUMBER).toString());
+        if (null != bioDataOld.get(Constants.MIDDLE_NAME)) {
+            bioData.setMiddleName(bioDataOld.get(Constants.MIDDLE_NAME).toString());
+        }
+        if (null != bioDataOld.get(Constants.LANDMARK)) {
+            bioData.setLandmark(bioDataOld.get(Constants.LANDMARK).toString());
+        }
+        bioData.setFirstName(bioDataOld.get(Constants.FIRST_NAME).toString());
 
-		DateFormat df = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX");
-		Date result;
-		try {
-			result = df.parse(glucoseLogDataOld.get(Constants.GLUCOSE_DATE_TIME).toString());
-			SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-			sdf.setTimeZone(TimeZone.getTimeZone("GMT"));
-			glucoseLogData.setGlucoseDateTime(result);
+        // Bp log
+        BpLog bpLogData = new BpLog();
+        JSONObject bpLogDataOld = new JSONObject(screeningLogDto.getBp_log());
+        bpLogData.setAvgSystolic((int) Math.round(Double.valueOf(bpLogDataOld.get(Constants.AVG_SYSTOLIC).toString())));
+        bpLogData.setAvgDiastolic(
+                (int) Math.round(Double.valueOf(bpLogDataOld.get(Constants.AVG_DIASTOLIC).toString())));
+        List<BpLogDetails> bpLogDetails = (List<BpLogDetails>) bpLogDataOld.get(Constants.BPLOG_DETAILS);
+        bpLogData.setBpLogDetails(bpLogDetails);
 
-		} catch (ParseException e) {
-			// TODO Auto-generated catch block
-			e.printStackTrace();
-		}
-		glucoseLogData.setGlucoseUnit(glucoseLogDataOld.get(Constants.BLOOD_GLUCOSE_UNIT).toString());
+        // Glucose log
+        GlucoseLog glucoseLogData = new GlucoseLog();
+        JSONObject glucoseLogDataOld = new JSONObject(screeningLogDto.getGlucose_log());
+        if (null != glucoseLogDataOld.get(Constants.GLUCOSE_VALUE)) {
+            glucoseLogData.setGlucoseValue(Float.parseFloat(glucoseLogDataOld.get(Constants.GLUCOSE_VALUE).toString()));
+        }
+        glucoseLogData.setGlucoseType(glucoseLogDataOld.get(Constants.GLUCOSE_TYPE).toString());
 
-		// Mental health
-		if(null != screeningLogDto.getPhq4()) {
-			MentalHealth phq4Data = new MentalHealth();
-			OldPhq4DTO phq4DataOld = screeningLogDto.getPhq4();
-			phq4Data.setPhq4RiskLevel(phq4DataOld.getPhq4_risk_level());
-			phq4Data.setPhq4Score(phq4DataOld.getPhq4_score());
-			List<OldMentalHealthDTO> oldMentalHealthDetails = phq4DataOld.getPhq4_mental_health();
-			List<MentalHealthDetails> mentalHealthDetails = new ArrayList<MentalHealthDetails>();
-			for (int mentalHealthDetail = 0; mentalHealthDetail < oldMentalHealthDetails.size(); mentalHealthDetail++) {
-				MentalHealthDetails mentalHealth = new MentalHealthDetails();
-				mentalHealth.setScore(oldMentalHealthDetails.get(mentalHealthDetail).getScore());
-				mentalHealth.setDisplayOrder((Math.round(Float.valueOf(oldMentalHealthDetails.get(mentalHealthDetail).getDisplay_order()))));
-				mentalHealthDetails.add(mentalHealth);
-			}
-			phq4Data.setPhq4MentalHealth(mentalHealthDetails);
-			constructedScreeningLogDto.setPhq4(phq4Data);
-		}
+        DateFormat df = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX");
+        Date result;
+        try {
+            result = df.parse(glucoseLogDataOld.get(Constants.GLUCOSE_DATE_TIME).toString());
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+            sdf.setTimeZone(TimeZone.getTimeZone("GMT"));
+            glucoseLogData.setGlucoseDateTime(result);
 
-		// Bio metrics
-		BioMetricsDTO bioMetrics = new BioMetricsDTO();
-		JSONObject bioMetricsOld = new JSONObject(screeningLogDto.getBio_metrics());
-		bioMetrics.setAge((int) Math.round(Double.valueOf(bioMetricsOld.get(Constants.AGE).toString())));
-		
-		bioMetrics.setRegularSmoker(Boolean.parseBoolean(bioMetricsOld.get(Constants.IS_REGULAR_SMOKER).toString()));
-		bioMetrics.setGender(bioMetricsOld.get(Constants.GENDER).toString());
-		if(null != bioMetricsOld.get(Constants.HEIGHT)) {			
-			bioMetrics.setHeight(Float.parseFloat(bioMetricsOld.get(Constants.HEIGHT).toString()));
-		}
-		if (null != bioMetricsOld.get(Constants.WEIGHT)) {
-			bioMetrics.setWeight(Float.parseFloat(bioMetricsOld.get(Constants.WEIGHT).toString()));
-		}
-		bioMetrics.setBmi(Float.parseFloat(bioMetricsOld.get(Constants.BMI).toString()));
-		
-		// customized workflow
-		if (null != screeningLogDto.getCustomized_workflows()) {
-			List<Map<String, Object>> workFlow = new ArrayList<Map<String, Object>>();
-			List<Map<String, Object>> workFlowOld = screeningLogDto.getCustomized_workflows();
-			for (int i = 0; i < workFlowOld.size(); i++) {
-				Map<String, Object> workFlowDetails;
+        } catch (ParseException e) {
+            // TODO Auto-generated catch block
+            e.printStackTrace();
+        }
+        glucoseLogData.setGlucoseUnit(glucoseLogDataOld.get(Constants.BLOOD_GLUCOSE_UNIT).toString());
 
-				AccountWorkflow workflowData = apiInterface.getWorkflowByRefId(CommonUtil.getAuthToken(),
-						UserSelectedTenantContextHolder.get(), workFlowOld.get(i).get("_id").toString());
-				workFlowDetails = workFlowOld.get(i);
-				workFlowDetails.put("id", workflowData.getId());
-				workFlow.add(workFlowDetails);
-			}
-			constructedScreeningLogDto.setCustomizedWorkflows(workFlow);
-		}
+        // Mental health
+        if (null != screeningLogDto.getPhq4()) {
+            MentalHealth phq4Data = new MentalHealth();
+            OldPhq4DTO phq4DataOld = screeningLogDto.getPhq4();
+            phq4Data.setPhq4RiskLevel(phq4DataOld.getPhq4_risk_level());
+            phq4Data.setPhq4Score(phq4DataOld.getPhq4_score());
+            List<OldMentalHealthDTO> oldMentalHealthDetails = phq4DataOld.getPhq4_mental_health();
+            List<MentalHealthDetails> mentalHealthDetails = new ArrayList<MentalHealthDetails>();
+            for (int mentalHealthDetail = 0; mentalHealthDetail < oldMentalHealthDetails.size(); mentalHealthDetail++) {
+                MentalHealthDetails mentalHealth = new MentalHealthDetails();
+                mentalHealth.setScore(oldMentalHealthDetails.get(mentalHealthDetail).getScore());
+                mentalHealth.setDisplayOrder(
+                        (Math.round(Float.valueOf(oldMentalHealthDetails.get(mentalHealthDetail).getDisplay_order()))));
+                mentalHealthDetails.add(mentalHealth);
+            }
+            phq4Data.setPhq4MentalHealth(mentalHealthDetails);
+            constructedScreeningLogDto.setPhq4(phq4Data);
+        }
 
-		constructedScreeningLogDto.setBioData(bioData);
-		constructedScreeningLogDto.setBpLog(bpLogData);
-		constructedScreeningLogDto.setGlucoseLog(glucoseLogData);
-		constructedScreeningLogDto.setBioMetrics(bioMetrics);
-		constructedScreeningLogDto.setCategory(screeningLogDto.getCategory());
-		constructedScreeningLogDto.setDateOfBirth(screeningLogDto.getDate_of_birth());
-		constructedScreeningLogDto.setLongitude(screeningLogDto.getLongitude());
-		constructedScreeningLogDto.setCvdRiskLevel(screeningLogDto.getCvd_risk_level());
-		constructedScreeningLogDto.setIsReferAssessment(screeningLogDto.getRefer_assessment());
-		constructedScreeningLogDto.setScreeningDateTime(screeningLogDto.getScreening_date_time());
-		constructedScreeningLogDto.setLatitude(screeningLogDto.getLatitude());
-		constructedScreeningLogDto.setUnitMeasurement(screeningLogDto.getUnit_measurement());
-		constructedScreeningLogDto.setType(screeningLogDto.getType());
-		constructedScreeningLogDto.setCvdRiskScore(screeningLogDto.getCvd_risk_score());
-		constructedScreeningLogDto.setCvdRiskScoreDisplay(screeningLogDto.getCvd_risk_score_display());
+        // Bio metrics
+        BioMetricsDTO bioMetrics = new BioMetricsDTO();
+        JSONObject bioMetricsOld = new JSONObject(screeningLogDto.getBio_metrics());
+        bioMetrics.setAge((int) Math.round(Double.valueOf(bioMetricsOld.get(Constants.AGE).toString())));
 
-		Site site = apiInterface.getSiteByRefId(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-				screeningLogDto.getSite());
+        bioMetrics.setRegularSmoker(Boolean.parseBoolean(bioMetricsOld.get(Constants.IS_REGULAR_SMOKER).toString()));
+        bioMetrics.setGender(bioMetricsOld.get(Constants.GENDER).toString());
+        if (null != bioMetricsOld.get(Constants.HEIGHT)) {
+            bioMetrics.setHeight(Float.parseFloat(bioMetricsOld.get(Constants.HEIGHT).toString()));
+        }
+        if (null != bioMetricsOld.get(Constants.WEIGHT)) {
+            bioMetrics.setWeight(Float.parseFloat(bioMetricsOld.get(Constants.WEIGHT).toString()));
+        }
+        bioMetrics.setBmi(Float.parseFloat(bioMetricsOld.get(Constants.BMI).toString()));
 
-		DeviceDetails deviceDetails = deviceDetailsRepositary
-				.findByRefId(screeningLogDto.getDevice_info_id().toString());
-		constructedScreeningLogDto.setSiteId(site.getId());
-		constructedScreeningLogDto.setDeviceInfoId(deviceDetails.getId());
-		return constructedScreeningLogDto;
+        // customized workflow
+        if (null != screeningLogDto.getCustomized_workflows()) {
+            List<Map<String, Object>> workFlow = new ArrayList<Map<String, Object>>();
+            List<Map<String, Object>> workFlowOld = screeningLogDto.getCustomized_workflows();
+            for (int i = 0; i < workFlowOld.size(); i++) {
+                Map<String, Object> workFlowDetails;
 
-	}
+                AccountWorkflow workflowData = apiInterface.getWorkflowByRefId(CommonUtil.getAuthToken(),
+                        UserSelectedTenantContextHolder.get(), workFlowOld.get(i).get("_id").toString());
+                workFlowDetails = workFlowOld.get(i);
+                workFlowDetails.put("id", workflowData.getId());
+                workFlow.add(workFlowDetails);
+            }
+            constructedScreeningLogDto.setCustomizedWorkflows(workFlow);
+        }
+
+        constructedScreeningLogDto.setBioData(bioData);
+        constructedScreeningLogDto.setBpLog(bpLogData);
+        constructedScreeningLogDto.setGlucoseLog(glucoseLogData);
+        constructedScreeningLogDto.setBioMetrics(bioMetrics);
+        constructedScreeningLogDto.setCategory(screeningLogDto.getCategory());
+        constructedScreeningLogDto.setDateOfBirth(screeningLogDto.getDate_of_birth());
+        constructedScreeningLogDto.setLongitude(screeningLogDto.getLongitude());
+        constructedScreeningLogDto.setCvdRiskLevel(screeningLogDto.getCvd_risk_level());
+        constructedScreeningLogDto.setIsReferAssessment(screeningLogDto.getRefer_assessment());
+        constructedScreeningLogDto.setScreeningDateTime(screeningLogDto.getScreening_date_time());
+        constructedScreeningLogDto.setLatitude(screeningLogDto.getLatitude());
+        constructedScreeningLogDto.setUnitMeasurement(screeningLogDto.getUnit_measurement());
+        constructedScreeningLogDto.setType(screeningLogDto.getType());
+        constructedScreeningLogDto.setCvdRiskScore(screeningLogDto.getCvd_risk_score());
+        constructedScreeningLogDto.setCvdRiskScoreDisplay(screeningLogDto.getCvd_risk_score_display());
+
+        Site site = apiInterface.getSiteByRefId(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
+                screeningLogDto.getSite());
+
+        DeviceDetails deviceDetails = deviceDetailsRepositary
+                .findByRefId(screeningLogDto.getDevice_info_id().toString());
+        constructedScreeningLogDto.setSiteId(site.getId());
+        constructedScreeningLogDto.setDeviceInfoId(deviceDetails.getId());
+        return constructedScreeningLogDto;
+
+    }
 }

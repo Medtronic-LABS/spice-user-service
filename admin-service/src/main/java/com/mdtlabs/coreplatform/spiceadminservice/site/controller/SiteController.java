@@ -10,6 +10,7 @@ import java.util.ArrayList;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -116,8 +117,8 @@ public class SiteController {
      * @return Site entity
      */
     @GetMapping(value = "/{siteId}")
-    public SuccessResponse<Site> getSiteById(@PathVariable("siteId") Long siteId) {
-        return new SuccessResponse<Site>(SuccessCode.GET_SITE, siteService.getSiteById(siteId), HttpStatus.OK);
+    public ResponseEntity<Site> getSiteById(@PathVariable("siteId") Long siteId) {
+        return ResponseEntity.ok().body(siteService.getSiteById(siteId));
     }
 
     /**

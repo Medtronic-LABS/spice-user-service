@@ -141,7 +141,7 @@ public class AssessmentServiceImpl implements AssessmentService {
             }
 
             Site site = adminApiInterface.getSiteById(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-                    patientTracker.getSiteId());
+                    patientTracker.getSiteId()).getBody();
 
             String riskLevel = "";
             String riskMessage = "";
@@ -479,7 +479,7 @@ public class AssessmentServiceImpl implements AssessmentService {
 
         BpLog existingBpLog = bpLogRepository.findFirstByPatientTrackIdAndIsDeletedOrderByBpTakenOnDesc(
                 bpLog.getPatientTrackId(), Constants.BOOLEAN_FALSE);
-        
+
         bpLog.setType(Constants.ASSESSMENT);
         if (!Objects.isNull(bpLog.getBpTakenOn()) && bpLog.getBpTakenOn().before(new Date())) {
             bpLog.setOldRecord(Constants.BOOLEAN_TRUE);
@@ -527,7 +527,8 @@ public class AssessmentServiceImpl implements AssessmentService {
         List<SmsDTO> smsDtos = new ArrayList<>();
         for (UserDTO user : users) {
 
-            smsDtos.add(new SmsDTO(user.getCountryCode() + user.getPhoneNumber(), user.getUsername(), notification.getTenantId(), patientTracker.getPatientId(), notification.getId()));
+            smsDtos.add(new SmsDTO(user.getCountryCode() + user.getPhoneNumber(), user.getUsername(),
+                    notification.getTenantId(), patientTracker.getPatientId(), notification.getId()));
         }
 
         apiInterface.saveOutBoundSms(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), smsDtos);

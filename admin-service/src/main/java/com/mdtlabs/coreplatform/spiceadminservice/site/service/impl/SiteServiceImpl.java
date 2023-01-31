@@ -100,7 +100,7 @@ public class SiteServiceImpl implements SiteService {
         Long accountId = null;
         Long opreatingUnitId = null;
         Organization organizationResponse = userApiInterface.getOrganizationById(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), requestDto.getTenantId());
+                UserSelectedTenantContextHolder.get(), requestDto.getTenantId()).getBody();
         if (!Objects.isNull(organizationResponse)) {
             if (Constants.COUNTRY.equals(organizationResponse.getFormName())) {
                 countryId = organizationResponse.getFormDataId();
@@ -189,10 +189,11 @@ public class SiteServiceImpl implements SiteService {
         return siteRepository.getCount(countryId, accountId, operatingUnitId, isActive);
     }
 
-	/**
-	 * {@inheritDoc}
-	 */
-    public List<Long> activateOrDeactivateSites(Long countryId, Long accountId, Long operatingUnitId, boolean isActive) {
+    /**
+     * {@inheritDoc}
+     */
+    public List<Long> activateOrDeactivateSites(Long countryId, Long accountId, Long operatingUnitId,
+            boolean isActive) {
         List<Site> sites = siteRepository.findSite(countryId, accountId, operatingUnitId, !isActive);
         List<Long> tenantIds = new ArrayList<>();
         if (!sites.isEmpty()) {
@@ -322,6 +323,6 @@ public class SiteServiceImpl implements SiteService {
      * {@inheritDoc}
      */
     public List<Map<String, Object>> getSiteCounts(Long countryId, Long operatingUnitId, boolean isActive) {
-        return siteRepository.getSiteCounts(countryId, operatingUnitId,isActive);
+        return siteRepository.getSiteCounts(countryId, operatingUnitId, isActive);
     }
 }

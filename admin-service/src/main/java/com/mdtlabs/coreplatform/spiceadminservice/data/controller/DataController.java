@@ -146,9 +146,9 @@ public class DataController {
      * @author karthick M
      */
     @RequestMapping(method = RequestMethod.POST, value = "/country")
-    public SuccessResponse<Country> createCountry(@Valid @RequestBody Country country) {
-        return new SuccessResponse<>(SuccessCode.COUNTRY_SAVE, dataService.createCountry(country), HttpStatus.OK);
-//        return dataService.createCountry(country);
+    public Country createCountry(@Valid @RequestBody Country country) {
+//        return new SuccessResponse<>(SuccessCode.COUNTRY_SAVE, dataService.createCountry(country), HttpStatus.OK);
+        return dataService.createCountry(country);
     }
 
     /**
@@ -278,10 +278,10 @@ public class DataController {
      * @return Country entity
      */
     @GetMapping(value = "/get-country/{id}")
-    public SuccessResponse<Country> getCountry(@PathVariable(value = "id") long countryId) {
-        return new SuccessResponse<Country>(SuccessCode.GET_COUNTRY, dataService.findCountryById(countryId),
-                HttpStatus.OK);
-//        return dataService.findCountryById(countryId);
+    public Country getCountry(@PathVariable(value = "id") long countryId) {
+//        return new SuccessResponse<Country>(SuccessCode.GET_COUNTRY, dataService.findCountryById(countryId),
+//                HttpStatus.OK);
+        return dataService.findCountryById(countryId);
     }
 
     /**

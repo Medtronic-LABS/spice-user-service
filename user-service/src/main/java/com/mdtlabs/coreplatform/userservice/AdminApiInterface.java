@@ -26,8 +26,8 @@ public interface AdminApiInterface {
     public ResponseEntity<Boolean> clearApiPermissions(@RequestHeader("Authorization") String token);
 
     @PostMapping("/data/country")
-    public Country createCountry(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") long tenantId,
-            @RequestBody Country country);
+    public ResponseEntity<Country> createCountry(@RequestHeader("Authorization") String token,
+            @RequestHeader("TenantId") long tenantId, @RequestBody Country country);
 
     @PostMapping("/account/create")
     public Account createAccount(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") long tenantId,

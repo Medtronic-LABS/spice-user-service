@@ -73,7 +73,7 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
         }
         List<OperatingUnitListDTO> operatingUnitListDtos = new ArrayList<>();
         Organization organization = userApiInterface.getOrganizationById(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), requestDto.getTenantId());
+                UserSelectedTenantContextHolder.get(), requestDto.getTenantId()).getBody();
         Long countryId = organization.getFormName().equals(Constants.COUNTRY) ? organization.getFormDataId() : null;
         Long accountId = Objects.isNull(countryId) ? organization.getFormDataId() : null;
 
@@ -147,7 +147,7 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
         Long accountId = null;
 
         Organization organization = userApiInterface.getOrganizationById(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), requestDto.getTenantId());
+                UserSelectedTenantContextHolder.get(), requestDto.getTenantId()).getBody();
         List<OperatingUnitDTO> operatingUnitDTOs = new ArrayList<>();
         if (!Objects.isNull(organization)) {
             countryId = organization.getFormName().equals(Constants.COUNTRY) ? organization.getFormDataId() : null;
@@ -198,7 +198,7 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
         List<Long> tenantIds = new ArrayList<>();
         tenantIds.addAll(siteService.activateOrDeactivateSites(null, null, operatingunit.getId(), isActive));
         userApiInterface.activateOrDeactivateUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-            tenantIds, isActive);
+                tenantIds, isActive);
     }
 
     /**

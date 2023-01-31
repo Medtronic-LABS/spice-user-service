@@ -251,8 +251,9 @@ public class PatientServiceImpl implements PatientService {
         enrollment.setProgramId(patient.getProgramId());
         enrollment.setVirutualId(virtualId);
 
-        Site site = adminApiInterface.getSiteById(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-                patient.getSiteId());
+        Site site = adminApiInterface
+                .getSiteById(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), patient.getSiteId())
+                .getBody();
         enrollment.setSiteName(site.getName());
         response.setEnrollment(enrollment);
         response.setBpLog(new BpLogDTO(bpLog.getAvgSystolic(), bpLog.getAvgDiastolic(), bpLog.getBmi(),

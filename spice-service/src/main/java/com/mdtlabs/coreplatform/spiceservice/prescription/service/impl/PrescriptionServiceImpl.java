@@ -186,8 +186,9 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     public OtherMedicationDTO getOtherMedication() {
 
         long countryId = UserContextHolder.getUserDto().getCountry().getId();
-        OtherMedicationDTO medicationDto = apiInterface.getOtherMedication(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), countryId);
+        OtherMedicationDTO medicationDto = apiInterface
+                .getOtherMedication(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), countryId)
+                .getBody();
         return medicationDto;
     }
 

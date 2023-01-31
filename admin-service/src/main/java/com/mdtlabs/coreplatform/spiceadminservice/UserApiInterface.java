@@ -22,7 +22,7 @@ import com.mdtlabs.coreplatform.common.model.entity.User;
 
 /**
  * <p>
- *   This interface is used to access User service APIs.
+ * This interface is used to access User service APIs.
  * </p>
  *
  * @author Niraimathi S
@@ -32,53 +32,44 @@ public interface UserApiInterface {
 
     @PostMapping("/organization/get-child-organizations/{tenantId}")
     public Map<String, List<Long>> getChildOrganizations(@RequestHeader("Authorization") String token,
-                                                         @RequestHeader(Constants.HEADER_TENANT_ID) Long headerTenantId,
-                                                         @PathVariable("tenantId") Long tenantId,
-                                                         @RequestBody String formName);
+            @RequestHeader(Constants.HEADER_TENANT_ID) Long headerTenantId, @PathVariable("tenantId") Long tenantId,
+            @RequestBody String formName);
 
     @PostMapping("/user/get-by-tenants")
     public List<User> getUsersByTenantIds(@RequestHeader("Authorization") String token,
-                                          @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId,
-                                          @RequestBody List<Long> tenantIds);
+            @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody List<Long> tenantIds);
 
     @PostMapping("/organization/add-admin-user")
     public ResponseEntity<User> addAdminUser(@RequestHeader("Authorization") String token,
-                                             @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId,
-                                             @RequestBody User user);
+            @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId, @RequestBody User user);
 
     @PutMapping("/organization")
     public Organization updateOrganization(@RequestHeader("Authorization") String token,
-                                           @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId,
-                                           @RequestBody Organization organization);
+            @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody Organization organization);
 
     @PutMapping("/organization/update-admin-user")
     public ResponseEntity<User> updateAdminUser(@RequestHeader("Authorization") String token,
-                                                @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId,
-                                                @RequestBody User user);
+            @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody User user);
 
     @DeleteMapping("/organization/delete-admin-user")
     public ResponseEntity<Boolean> deleteAdminUser(@RequestHeader("Authorization") String token,
-                                                   @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId,
-                                                   @RequestBody CommonRequestDTO requestDto);
+            @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody CommonRequestDTO requestDto);
 
     @GetMapping(value = "/organization/{id}")
-    public Organization getOrganizationById(@RequestHeader("Authorization") String token,
-                                            @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId,
-                                            @PathVariable("id") Long id);
+    public ResponseEntity<Organization> getOrganizationById(@RequestHeader("Authorization") String token,
+            @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @PathVariable("id") Long id);
 
     @PostMapping("/organization/activate-deactivate")
     public Boolean activateOrDeactivateOrg(@RequestHeader("Authorization") String token,
-                                           @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId,
-                                           @RequestBody List<Long> tenantIds, @RequestParam Boolean isActive);
+            @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody List<Long> tenantIds,
+            @RequestParam Boolean isActive);
 
     @PostMapping("/user/update-active-status")
     public ResponseEntity<Boolean> activateOrDeactivateUser(@RequestHeader("Authorization") String token,
-                                                            @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId,
-                                                            @RequestBody List<Long> tenantIds,
-                                                            @RequestParam("isActive") boolean isActive);
+            @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody List<Long> tenantIds,
+            @RequestParam("isActive") boolean isActive);
 
     @PutMapping("/organization/update-site-user")
     public ResponseEntity<User> updateSiteUser(@RequestHeader("Authorization") String token,
-                                               @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId,
-                                               @RequestBody SiteUserDTO user);
+            @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody SiteUserDTO user);
 }

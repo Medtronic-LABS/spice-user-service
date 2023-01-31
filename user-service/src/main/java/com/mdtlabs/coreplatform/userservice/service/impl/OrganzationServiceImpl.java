@@ -71,232 +71,228 @@ public class OrganzationServiceImpl implements OrganizationService {
     @Autowired
     private AdminApiInterface adminApiInterface;
 
-	ModelMapper modelMapper = new ModelMapper();
+    ModelMapper modelMapper = new ModelMapper();
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public Organization addOrganization(Organization organization) {
-		return organizationRepository.save(organization);
-	}
+    /**
+     * {@inheritDoc}
+     */
+    public Organization addOrganization(Organization organization) {
+        return organizationRepository.save(organization);
+    }
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public List<Organization> getAllOrganizations() {
-		return organizationRepository.getAllOrganizations(Boolean.TRUE);
-	}
+    /**
+     * {@inheritDoc}
+     */
+    public List<Organization> getAllOrganizations() {
+        return organizationRepository.getAllOrganizations(Boolean.TRUE);
+    }
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public Organization updateOrganization(Organization organization) {
-		Organization existingOrganization = organizationRepository.findByIdAndIsDeletedFalse(
-			organization.getId());
-		if (Objects.isNull(existingOrganization)) {
-			throw new DataNotFoundException(23008);
-		}
-		modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
-		modelMapper.map(organization, existingOrganization);
-		return organizationRepository.save(existingOrganization);
-	}
+    /**
+     * {@inheritDoc}
+     */
+    public Organization updateOrganization(Organization organization) {
+        Organization existingOrganization = organizationRepository.findByIdAndIsDeletedFalse(organization.getId());
+        if (Objects.isNull(existingOrganization)) {
+            throw new DataNotFoundException(23008);
+        }
+        modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
+        modelMapper.map(organization, existingOrganization);
+        return organizationRepository.save(existingOrganization);
+    }
 
-	/**
-	 * {@inheritDoc}
-	 */
-	@Modifying
-	@Transactional
-	public int deleteOrganizationById(long organizationId) {
-		return organizationRepository.updateOrganizationStatusById(Boolean.FALSE, organizationId);
-	}
+    /**
+     * {@inheritDoc}
+     */
+    @Modifying
+    @Transactional
+    public int deleteOrganizationById(long organizationId) {
+        return organizationRepository.updateOrganizationStatusById(Boolean.FALSE, organizationId);
+    }
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public Organization getOrganizationById(long organizationId) {
-		return organizationRepository.getOrganizationById(organizationId);
-	}
+    /**
+     * {@inheritDoc}
+     */
+    public Organization getOrganizationById(long organizationId) {
+        return organizationRepository.getOrganizationById(organizationId);
+    }
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public Organization getOrganizationByName(String name) {
-		return organizationRepository.getOrganizationByName(name);
-	}
+    /**
+     * {@inheritDoc}
+     */
+    public Organization getOrganizationByName(String name) {
+        return organizationRepository.getOrganizationByName(name);
+    }
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public List<Long> getUserTenants(long userId) {
-		//return organizationRepository.getUserTenants(userId);
-		return null;
-	}
+    /**
+     * {@inheritDoc}
+     */
+    public List<Long> getUserTenants(long userId) {
+        // return organizationRepository.getUserTenants(userId);
+        return null;
+    }
 
-	/**
-	 * {@inheritDoc}
-	 */
-	@org.springframework.transaction.annotation.Transactional
-	public Organization createOrganization(OrganizationDTO organizationDto) {
-		if (Objects.isNull(organizationDto)) {
-			throw new BadRequestException(10000);
-		}
-		Organization existingOrganization = organizationRepository
-			.findByNameIgnoreCaseAndIsDeletedFalse(organizationDto.getOrganization().getName());
+    /**
+     * {@inheritDoc}
+     */
+    @org.springframework.transaction.annotation.Transactional
+    public Organization createOrganization(OrganizationDTO organizationDto) {
+        if (Objects.isNull(organizationDto)) {
+            throw new BadRequestException(10000);
+        }
+        Organization existingOrganization = organizationRepository
+                .findByNameIgnoreCaseAndIsDeletedFalse(organizationDto.getOrganization().getName());
 
-		if (!Objects.isNull(existingOrganization)) {
-			throw new DataConflictException(23007);
-		}
-		Organization organization = organizationDto.getOrganization();
-		organization = organizationRepository.save(organization);
-		List<User> validatedUsers = new ArrayList<>();
-		List<User> users = new ArrayList<>();
-		validatedUsers = userService.validateUsers(organization.getParentOrganizationId(), 
-			organizationDto.getUsers());
+        if (!Objects.isNull(existingOrganization)) {
+            throw new DataConflictException(23007);
+        }
+        Organization organization = organizationDto.getOrganization();
+        organization = organizationRepository.save(organization);
+        List<User> validatedUsers = new ArrayList<>();
+        List<User> users = new ArrayList<>();
+        validatedUsers = userService.validateUsers(organization.getParentOrganizationId(), organizationDto.getUsers());
 
-		if (!Objects.isNull(validatedUsers) && !validatedUsers.isEmpty()) {
+        if (!Objects.isNull(validatedUsers) && !validatedUsers.isEmpty()) {
 //			List<Long> userTenantsList = validatedUsers.stream().map(user -> user.getTenantId())
 //				.collect(Collectors.toList());
 //			validateParentOrganization(organization.getParentOrganizationId(), userTenantsList);
-			users.addAll(validatedUsers);
-		}
+            users.addAll(validatedUsers);
+        }
 
-		for (User user : organizationDto.getUsers()) {
-			if (Objects.isNull(user.getId()) || 0 == user.getId()) {
-				users.add(user);
-			}
-		}
-		
-		String roleName = organizationDto.getRoles().get(0);
-		Role role = null;
-		if (!roleName.isEmpty()) {
-			role = roleService.getRoleByName(roleName);
-		}
-		for (User user : users) {
-			Set<Organization> userOrganizations = new HashSet<>();
-			if (Objects.isNull(user.getOrganizations()) || user.getOrganizations().isEmpty()) {
-				userOrganizations = Set.of(organization);
-			} else {
-				userOrganizations = user.getOrganizations();
-				userOrganizations.add(organization);
-			}
-			user.setOrganizations(userOrganizations);
-			user.setRoles(Set.of(role));
-			userService.addUser(user);
-		}
-		return organization;
-	}
+        for (User user : organizationDto.getUsers()) {
+            if (Objects.isNull(user.getId()) || 0 == user.getId()) {
+                users.add(user);
+            }
+        }
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public void validateParentOrganization(Long parentOrganizationId, List<Long> tenantIds) {
-		List<Organization> organizations = new ArrayList<>();
-		if (!Objects.isNull(parentOrganizationId) && !tenantIds.isEmpty()) {
-			organizations = organizationRepository
-					.findByParentOrganizationIdAndIsActiveTrueAndTenantIdIn(
-					parentOrganizationId, tenantIds);
-		}
-		if (organizations.size() != tenantIds.size()) {
-			throw new DataNotAcceptableException(5002);
-		}
+        String roleName = organizationDto.getRoles().get(0);
+        Role role = null;
+        if (!roleName.isEmpty()) {
+            role = roleService.getRoleByName(roleName);
+        }
+        for (User user : users) {
+            Set<Organization> userOrganizations = new HashSet<>();
+            if (Objects.isNull(user.getOrganizations()) || user.getOrganizations().isEmpty()) {
+                userOrganizations = Set.of(organization);
+            } else {
+                userOrganizations = user.getOrganizations();
+                userOrganizations.add(organization);
+            }
+            user.setOrganizations(userOrganizations);
+            user.setRoles(Set.of(role));
+            userService.addUser(user);
+        }
+        return organization;
+    }
 
-	}
+    /**
+     * {@inheritDoc}
+     */
+    public void validateParentOrganization(Long parentOrganizationId, List<Long> tenantIds) {
+        List<Organization> organizations = new ArrayList<>();
+        if (!Objects.isNull(parentOrganizationId) && !tenantIds.isEmpty()) {
+            organizations = organizationRepository
+                    .findByParentOrganizationIdAndIsActiveTrueAndTenantIdIn(parentOrganizationId, tenantIds);
+        }
+        if (organizations.size() != tenantIds.size()) {
+            throw new DataNotAcceptableException(5002);
+        }
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public Map<String, List<Long>> getChildOrganizations(long tenantId, String formName) {
-		Map<String, List<Long>> childIds = new HashMap<>();
-		List<Organization> childOrgs = new ArrayList<>();
-		List<Long> childOrgIds = new ArrayList<>();
-		List<Long> childOrgIdsToDelete = new ArrayList<>();
+    }
 
-		if (formName.equalsIgnoreCase("country")) {
-			childOrgs = organizationRepository.findByParentOrganizationId(tenantId);
-			childOrgIds = childOrgs.stream().map(account -> account.getId()).collect(Collectors.toList());
-			childIds.put("accountIds", childOrgIds);
-			childOrgIdsToDelete.addAll(childOrgIds);
-		}
-		if (formName.equalsIgnoreCase("country") || formName.equalsIgnoreCase("account")) {
-			if (formName.equalsIgnoreCase("account")) {
-				childOrgs = organizationRepository.findByParentOrganizationId(tenantId);
-			} else {
-				childOrgs = organizationRepository.findByParentOrganizationIdIn(childOrgIds);
-			}
-			childOrgIds = childOrgs.stream().map(operatingUnit -> operatingUnit.getId())
-				.collect(Collectors.toList());
-			childIds.put("operatingUnitIds", childOrgIds);
-			childOrgIdsToDelete.addAll(childOrgIds);
-		}
-		if (formName.equalsIgnoreCase("country") || formName.equalsIgnoreCase("account")
-			|| formName.equalsIgnoreCase("operatingunit")) {
+    /**
+     * {@inheritDoc}
+     */
+    public Map<String, List<Long>> getChildOrganizations(long tenantId, String formName) {
+        Map<String, List<Long>> childIds = new HashMap<>();
+        List<Organization> childOrgs = new ArrayList<>();
+        List<Long> childOrgIds = new ArrayList<>();
+        List<Long> childOrgIdsToDelete = new ArrayList<>();
 
-			if (formName.equalsIgnoreCase("operatingunit")) {
-				childOrgs = organizationRepository.findByParentOrganizationId(tenantId);
-			} else {
-				childOrgs = organizationRepository.findByParentOrganizationIdIn(childOrgIds);
-			}
+        if (formName.equalsIgnoreCase("country")) {
+            childOrgs = organizationRepository.findByParentOrganizationId(tenantId);
+            childOrgIds = childOrgs.stream().map(account -> account.getId()).collect(Collectors.toList());
+            childIds.put("accountIds", childOrgIds);
+            childOrgIdsToDelete.addAll(childOrgIds);
+        }
+        if (formName.equalsIgnoreCase("country") || formName.equalsIgnoreCase("account")) {
+            if (formName.equalsIgnoreCase("account")) {
+                childOrgs = organizationRepository.findByParentOrganizationId(tenantId);
+            } else {
+                childOrgs = organizationRepository.findByParentOrganizationIdIn(childOrgIds);
+            }
+            childOrgIds = childOrgs.stream().map(operatingUnit -> operatingUnit.getId()).collect(Collectors.toList());
+            childIds.put("operatingUnitIds", childOrgIds);
+            childOrgIdsToDelete.addAll(childOrgIds);
+        }
+        if (formName.equalsIgnoreCase("country") || formName.equalsIgnoreCase("account")
+                || formName.equalsIgnoreCase("operatingunit")) {
 
-			childOrgIds = childOrgs.stream().map(site -> site.getId()).collect(Collectors.toList());
-			childIds.put("siteIds", childOrgIds);
-			childOrgIdsToDelete.addAll(childOrgIds);
-		}
-		return childIds;
-	}
+            if (formName.equalsIgnoreCase("operatingunit")) {
+                childOrgs = organizationRepository.findByParentOrganizationId(tenantId);
+            } else {
+                childOrgs = organizationRepository.findByParentOrganizationIdIn(childOrgIds);
+            }
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public Set<Organization> getOrganizationsByIds(List<Long> organizationIds) {
-		return organizationRepository.findByIsDeletedFalseAndIsActiveTrueAndIdIn(organizationIds);
-	}
+            childOrgIds = childOrgs.stream().map(site -> site.getId()).collect(Collectors.toList());
+            childIds.put("siteIds", childOrgIds);
+            childOrgIdsToDelete.addAll(childOrgIds);
+        }
+        return childIds;
+    }
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public User addAdminUsers(User user) {
-		Organization organization = organizationRepository.findByIdAndIsDeletedFalse(user.getTenantId());
-		if (Objects.isNull(organization)) {
-			throw new DataNotFoundException(5001);
-		}
-		user.setOrganizations(Set.of(organization));
-		String roleName = user.getRoles().stream().map(Role::getName).collect(Collectors.toList()).get(0);
-		Role role = null;
-		if (!roleName.isEmpty()) {
-			role = roleService.getRoleByName(roleName);
-		}
-		user.setRoles(Set.of(role));
-		user = userService.addUser(user);
-		return user;
-	}
+    /**
+     * {@inheritDoc}
+     */
+    public Set<Organization> getOrganizationsByIds(List<Long> organizationIds) {
+        return organizationRepository.findByIsDeletedFalseAndIsActiveTrueAndIdIn(organizationIds);
+    }
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public User updateAdminUsers(User user) {
-		Organization organization = organizationRepository.findByIdAndIsDeletedFalse(user.getTenantId());
-		if (Objects.isNull(organization)) {
-			throw new DataNotFoundException(5001);
-		}
-		user.setOrganizations(Set.of(organization));
-		user = userService.updateOrganizationUser(user, Constants.BOOLEAN_FALSE, Constants.BOOLEAN_FALSE);
-		return user;
-	}
+    /**
+     * {@inheritDoc}
+     */
+    public User addAdminUsers(User user) {
+        Organization organization = organizationRepository.findByIdAndIsDeletedFalse(user.getTenantId());
+        if (Objects.isNull(organization)) {
+            throw new DataNotFoundException(5001);
+        }
+        user.setOrganizations(Set.of(organization));
+        String roleName = user.getRoles().stream().map(Role::getName).collect(Collectors.toList()).get(0);
+        Role role = null;
+        if (!roleName.isEmpty()) {
+            role = roleService.getRoleByName(roleName);
+        }
+        user.setRoles(Set.of(role));
+        user = userService.addUser(user);
+        return user;
+    }
 
-	/**
-	 * {@inheritDoc}
-	 */
-	public Boolean deleteAdminUsers(CommonRequestDTO requestDto) {
-		return userService.deleteOrganizationUser(requestDto);
-	}
-	
-	/**
-	 * {@inheritDoc}
-	 */
+    /**
+     * {@inheritDoc}
+     */
+    public User updateAdminUsers(User user) {
+        Organization organization = organizationRepository.findByIdAndIsDeletedFalse(user.getTenantId());
+        if (Objects.isNull(organization)) {
+            throw new DataNotFoundException(5001);
+        }
+        user.setOrganizations(Set.of(organization));
+        user = userService.updateOrganizationUser(user, Constants.BOOLEAN_FALSE, Constants.BOOLEAN_FALSE);
+        return user;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public Boolean deleteAdminUsers(CommonRequestDTO requestDto) {
+        return userService.deleteOrganizationUser(requestDto);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public Boolean activateOrDeactivateOrganization(List<Long> formdataIdList, boolean doActivate) {
         if (!Objects.isNull(formdataIdList)) {
             Set<Organization> organizations = organizationRepository.findByIsDeletedFalseAndIsActiveAndIdIn(!doActivate,
-                formdataIdList);
+                    formdataIdList);
             List<Organization> savedOrganizations = new ArrayList<>();
             if (!Objects.isNull(organizations)) {
                 organizations.stream().forEach(organization -> organization.setActive(doActivate));
@@ -306,8 +302,8 @@ public class OrganzationServiceImpl implements OrganizationService {
         }
         return Boolean.FALSE;
     }
-	
-	/**
+
+    /**
      * {@inheritDoc}
      */
     public void createCountry(CountryOrganizationDTO countryDTO) {
@@ -318,8 +314,8 @@ public class OrganzationServiceImpl implements OrganizationService {
         organization = addOrganization(organization);
         Country country = modelMapper.map(countryDTO, Country.class);
         country.setTenantId(organization.getId());
-        countryResponse = adminApiInterface.createCountry(CommonUtil.getAuthToken(),
-            UserSelectedTenantContextHolder.get(), country);
+        countryResponse = adminApiInterface
+                .createCountry(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), country).getBody();
         if (!Objects.isNull(countryResponse)) {
             organization.setFormDataId(countryResponse.getId());
             List<User> users = modelMapper.map(countryDTO.getUsers(), new TypeToken<List<User>>() {
@@ -332,7 +328,7 @@ public class OrganzationServiceImpl implements OrganizationService {
             addOrganization(organization);
         }
     }
-    
+
     /**
      * {@inheritDoc}
      */
@@ -340,7 +336,7 @@ public class OrganzationServiceImpl implements OrganizationService {
         Account accountResponse = null;
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
         Organization organization = new Organization(Constants.ACCOUNT, accountDTO.getName(),
-            accountDTO.getParentOrganizationId(), null);
+                accountDTO.getParentOrganizationId(), null);
         validateOrganization(organization);
         organization = addOrganization(organization);
         AccountWorkflowDTO account = modelMapper.map(accountDTO, AccountWorkflowDTO.class);
@@ -348,7 +344,7 @@ public class OrganzationServiceImpl implements OrganizationService {
         account.setClinicalWorkflow(accountDTO.getClinicalWorkflow());
         account.setCustomizedWorkflow(accountDTO.getCustomizedWorkflow());
         accountResponse = adminApiInterface.createAccount(CommonUtil.getAuthToken(),
-            UserSelectedTenantContextHolder.get(), account);
+                UserSelectedTenantContextHolder.get(), account);
 
         if (!Objects.isNull(accountResponse)) {
             organization.setFormDataId(accountResponse.getId());
@@ -358,7 +354,7 @@ public class OrganzationServiceImpl implements OrganizationService {
             addOrganization(organization);
         }
     }
-    
+
     /**
      * {@inheritDoc}
      */
@@ -366,24 +362,24 @@ public class OrganzationServiceImpl implements OrganizationService {
         Operatingunit operatingunitResponse = null;
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
         Organization organization = new Organization(Constants.OPERATING_UNIT, operatingUnitDTO.getName(),
-            operatingUnitDTO.getParentOrganizationId(), operatingUnitDTO.getParentOrganizationId());
+                operatingUnitDTO.getParentOrganizationId(), operatingUnitDTO.getParentOrganizationId());
         validateOrganization(organization);
         organization = addOrganization(organization);
         Operatingunit operatingunit = modelMapper.map(operatingUnitDTO, Operatingunit.class);
         operatingunit.setTenantId(organization.getId());
         operatingunitResponse = adminApiInterface.createOperatingUnit(CommonUtil.getAuthToken(),
-            UserSelectedTenantContextHolder.get(), operatingunit);
+                UserSelectedTenantContextHolder.get(), operatingunit);
 
         if (!Objects.isNull(operatingunitResponse)) {
             organization.setFormDataId(operatingunitResponse.getId());
             List<User> users = modelMapper.map(operatingUnitDTO.getUsers(), new TypeToken<List<User>>() {
             }.getType());
             addOrganizationUsers(users, List.of(Constants.ROLE_OPERATING_UNIT_ADMIN), organization,
-                Constants.BOOLEAN_FALSE);
+                    Constants.BOOLEAN_FALSE);
             addOrganization(organization);
         }
     }
-    
+
     /**
      * {@inheritDoc}
      */
@@ -391,18 +387,18 @@ public class OrganzationServiceImpl implements OrganizationService {
         Site siteResponse = null;
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
         Organization organization = new Organization(Constants.SITE, siteDto.getName(),
-            siteDto.getParentOrganizationId(), siteDto.getParentOrganizationId());
+                siteDto.getParentOrganizationId(), siteDto.getParentOrganizationId());
         validateOrganization(organization);
         organization = addOrganization(organization);
         Site site = modelMapper.map(siteDto, Site.class);
         site.setCulture(new Culture(siteDto.getCultureId()));
         site.setTenantId(organization.getId());
         siteResponse = adminApiInterface.createSite(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-            site);
+                site);
         if (!Objects.isNull(siteResponse)) {
             organization.setFormDataId(siteResponse.getId());
             addOrganizationUsers(siteDto.getUsers(), List.of(Constants.ROLE_OPERATING_UNIT_ADMIN), organization,
-                Constants.BOOLEAN_TRUE);
+                    Constants.BOOLEAN_TRUE);
             addOrganization(organization);
         }
     }
@@ -415,20 +411,19 @@ public class OrganzationServiceImpl implements OrganizationService {
             throw new BadRequestException(10000);
         }
         Organization existingOrganization = organizationRepository
-            .findByNameIgnoreCaseAndIsDeletedFalse(organization.getName());
+                .findByNameIgnoreCaseAndIsDeletedFalse(organization.getName());
 
         if (!Objects.isNull(existingOrganization)) {
             throw new DataConflictException(4014);
         }
     }
 
-    
     /**
      * {@inheritDoc}
      */
     @org.springframework.transaction.annotation.Transactional
-    public void addOrganizationUsers(List<User> organizationUsers, List<String> roles, 
-            Organization organization, Boolean isSiteUser) {
+    public void addOrganizationUsers(List<User> organizationUsers, List<String> roles, Organization organization,
+            Boolean isSiteUser) {
         List<User> validatedUsers = new ArrayList<>();
         List<User> users = new ArrayList<>();
         Set<Role> siteUserRoles = new HashSet<>();
@@ -462,13 +457,13 @@ public class OrganzationServiceImpl implements OrganizationService {
                 user.setRoles(Set.of(role));
             } else {
                 siteUserRoles = roleService
-                    .getRolesByName(user.getRoles().stream().map(Role::getName).collect(Collectors.toList()));
+                        .getRolesByName(user.getRoles().stream().map(Role::getName).collect(Collectors.toList()));
                 user.setRoles(siteUserRoles);
             }
             userService.addUser(user);
         }
     }
-    
+
     /**
      * {@inheritDoc}
      */
