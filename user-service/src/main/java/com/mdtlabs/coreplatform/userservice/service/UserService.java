@@ -11,7 +11,6 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.User;
-import com.mdtlabs.coreplatform.common.model.entity.UserToken;
 
 /**
  * <p>
@@ -91,15 +90,6 @@ public interface UserService {
      * @return boolean - status of password reset or update as true or false
      */
     Boolean forgotPassword(String email, boolean isFromCreation);
-
-    /**
-     * This method is used to update user token.
-     *
-     * @param id       - user id
-     * @param userInfo - token information in map
-     * @return int - response of token update
-     */
-    UserToken createUserToken(long id, Map<String, String> userInfo);
 
     /**
      * <p>

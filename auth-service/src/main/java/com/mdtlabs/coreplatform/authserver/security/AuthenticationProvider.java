@@ -17,7 +17,6 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -32,9 +31,6 @@ import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.TimezoneDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
 import com.mdtlabs.coreplatform.common.model.entity.User;
-import com.mdtlabs.coreplatform.common.model.entity.UserToken;
-import com.mdtlabs.coreplatform.common.repository.UserTokenRepository;
-import com.mdtlabs.coreplatform.common.service.UserTokenService;
 
 /**
  * <p>
@@ -55,21 +51,12 @@ public class AuthenticationProvider implements org.springframework.security.auth
     @Autowired
     private RoleRepository roleRepository;
     
-    @Autowired
-    private UserTokenRepository userTokenRepository;
-    
-    @Autowired
-    private UserTokenService userTokenService;
-
     @Value("${app.login-time-limit-in-hour}")
     private int loginTimeLimitInHour;
 
 	@Value("${app.login-count-limit}")
 	private int loginCountLimit;
 	
-	@Autowired
-    private RedisTemplate<String, UserToken> redisTemplate;
-
 	/**
 	 * <p>
 	 * Set current password in to spring {@code PasswordEncoder} to check is
@@ -138,21 +125,6 @@ public class AuthenticationProvider implements org.springframework.security.auth
 		if (isAuthenticated) {
 			Set<GrantedAuthority> authorityList = user.getAuthorities();
 			user.setRoles(roles);
-			Set<byte[]> keys = redisTemplate.getConnectionFactory().getConnection().keys("*".getBytes());
-			Iterator<byte[]> it = keys.iterator();
-			while(it.hasNext()){
-			    byte[] data = (byte[])it.next();
-			    String key = new String(data, Constants.ZERO, data.length);
-			    if(key.contains(username)) {
-			        UserToken userTokenFromRedis = redisTemplate.opsForList().range(key, Constants.ZERO, Constants.ONE).get(Constants.ZERO);
-			        Date expDate = DateUtil.formatDate(userTokenFromRedis.getLastSessionTime().toString());
-			        Date presentDate = DateUtil.formatDate(new Date());
-			        long expiryTimeInMinutes = DateUtil.getDateDiffInMinutes(expDate, presentDate);
-			        if (expiryTimeInMinutes > Constants.AUTH_TOKEN_EXPIRY_MINUTES) {
-			            userTokenService.deleteUserTokenByToken(key, userTokenFromRedis.getAuthToken(), userTokenFromRedis.getId());
-			        }
-			    }
-			}
 			return new UsernamePasswordAuthenticationToken(user, password, authorityList);
 		}
 		Logger.logError(StringUtil.constructString(ErrorConstants.INFO_USER_PASSWORD_NOT_MATCH, username));

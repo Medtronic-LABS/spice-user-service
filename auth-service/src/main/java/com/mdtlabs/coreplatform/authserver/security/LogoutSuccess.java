@@ -43,7 +43,9 @@ public class LogoutSuccess implements LogoutHandler {
 			}
 
 			token = token.substring(Constants.BEARER.length(), token.length());
-			String redisKey = new StringBuilder().append(authUserDto.getUsername()).append(Constants.DOUBLE_COLON).append(token).toString();
+            String redisKey = new StringBuilder().append(Constants.SPICE).append(Constants.COLON)
+                    .append(Constants.LOGIN).append(Constants.COLON).append(authUserDto.getUsername())
+                    .append(Constants.COLON).append(token).toString();
 			userTokenService.deleteUserTokenByToken(redisKey, token, authUserDto.getId());
 
 		} else {
