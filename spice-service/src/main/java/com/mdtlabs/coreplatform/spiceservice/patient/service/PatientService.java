@@ -113,4 +113,14 @@ public interface PatientService extends GenericService<Patient> {
      * @return Map - patient map
      */
     public Map<String, Object> patientAdvanceSearch(PatientRequestDTO patientRequestDto);
+	
+	/**
+     * <p>
+	 * Removes the patient details
+     * </p>
+	 * 
+	 * @param patient
+	 * @return updated patient
+	 */
+	public Patient removePatientDetails(PatientRequestDTO patient);
 }

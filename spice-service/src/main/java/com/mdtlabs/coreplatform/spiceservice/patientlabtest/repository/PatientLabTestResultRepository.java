@@ -1,7 +1,12 @@
 package com.mdtlabs.coreplatform.spiceservice.patientlabtest.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTest;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTestResult;
 
 import java.util.List;
@@ -27,4 +32,25 @@ public interface PatientLabTestResultRepository extends JpaRepository<PatientLab
      */
     List<PatientLabTestResult> findAllByPatientLabTestIdAndIsDeletedAndTenantId(Long patientLabTestId,
         Boolean isDeleted, Long tenantId);
+    
+    
+    /**
+     * <p>
+     * Get list of PatientLabTestResult by patientTracker.
+     * </p>
+     *
+     * @param patientTrackId - patient track id
+     * @return PatientLabTestResult entity
+     */
+    public List<PatientLabTestResult> findByPatientTrackIdAndIsDeleted(long patientTrackId, boolean isDeleted);
+
+    /**
+     * <p>
+     * Get list of PatientLabTestResult by patientTracker.
+     * </p>
+     *
+     * @param patientTrackId - patient track id
+     * @return PatientLabTestResult entity
+     */
+    public List<PatientLabTestResult> findBypatientTrackId(long patientTrackId);
 }

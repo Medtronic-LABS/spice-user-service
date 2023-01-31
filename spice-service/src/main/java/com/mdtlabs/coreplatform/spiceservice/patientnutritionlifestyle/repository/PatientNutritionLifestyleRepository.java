@@ -31,8 +31,9 @@ public interface PatientNutritionLifestyleRepository extends JpaRepository<Patie
     public static final String GET_NUTRITION_LIFESTYLE_COUNT = "select count(id) from PatientNutritionLifestyle as lifestyle where lifestyle.isDeleted=false and lifestyle.assessedBy is not null and lifestyle.isViewed=false and lifestyle.patientTrackId=:patientTrackId";
 
     public static final String GET_PATIENT_NUTRITION_LIFESTYLES = "select lifestyle from PatientNutritionLifestyle as lifestyle where lifestyle.patientTrackId=:patientTrackId AND "
-            + "(:isNutritionHistoryRequired is null or lifestyle.assessedBy is not null) AND (:isNutritionist is null or lifestyle.assessedBy is null) AND (:isViewed is null or lifestyle.isViewed=:isViewed) AND lifestyle.tenantId=:tenantId AND lifestyle.isDeleted=false order by lifestyle.updatedBy desc";
-
+            +
+            "(:isNutritionHistoryRequired is null or lifestyle.assessedBy is not null) AND (:isNutritionist is null or lifestyle.assessedBy is null) AND (:isViewed is null or lifestyle.isViewed=:isViewed) AND lifestyle.tenantId=:tenantId AND lifestyle.isDeleted=false order by lifestyle.updatedBy desc";
+    
     /**
      * <p>
      * This method used to get Patient Nutrition Lifestyles using List of ids.
@@ -83,4 +84,15 @@ public interface PatientNutritionLifestyleRepository extends JpaRepository<Patie
     public List<PatientNutritionLifestyle> getPatientNutritionLifestyles(@Param("patientTrackId") Long patientTrackId,
             @Param("tenantId") Long tenantId, @Param("isNutritionHistoryRequired") Boolean isNutritionHistoryRequired,
             @Param("isNutritionist") Boolean isNutritionist, @Param("isViewed") Boolean isViewed);
+    
+
+    /**
+     * <p>
+     * Get list of PatientNutritionLifestyle by patientTracker.
+     * </p>
+     *
+     * @param patientTrackId - patient track id
+     * @return PatientNutritionLifestyle entity
+     */
+    public List<PatientNutritionLifestyle> findBypatientTrackId(long patientTrackId);
 }

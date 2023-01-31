@@ -19,22 +19,43 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComorbidity;
  */
 @Repository
 public interface PatientComorbidityRepository extends JpaRepository<PatientComorbidity, Long> {
+	
+	public static final String GET_BY_TRACKER_ID = "select comorbidity from PatientComorbidity as "
+		+ "comorbidity where comorbidity.patientTrackId = :patientTrackId AND "
+		+ "comorbidity.isActive = :isActive AND comorbidity.isDeleted = :isDeleted AND "
+		+ "(comorbidity.otherComorbidity is null)";
+	
+	/**
+	 * <p>
+	 * Retrieves List of PatientComorbidity entities based on the patient tracker id.
+	 * </p>
+	 * 
+	 * @param patientTrackId - patient track id
+	 * @param isActive - true or false
+	 * @param isDeleted - true or false
+	 * @return List of PatientComorbidity entities
+	 */
+	@Query(value = GET_BY_TRACKER_ID)
+	public  List<PatientComorbidity> getBytrackerId(@Param("patientTrackId") Long patientTrackId,
+		@Param("isActive") Boolean isActive, @Param("isDeleted") Boolean isDeleted);	
+	
+	/**
+	 * <p>
+	 * Retrieves List of PatientComorbidity entities based on the patient tracker id.
+	 * </p>
+	 * 
+	 * @param patientTrackId - patient track id
+	 * @param isDeleted - true or false
+	 * @return List of PatientComorbidity entities
+	 */
+    public List<PatientComorbidity> findByPatientTrackIdAndIsDeleted(Long patientTrackId,
+        	Boolean isDeleted);
 
-    public static final String GET_BY_TRACKER_ID = "select comorbidity from PatientComorbidity as "
-            + "comorbidity where comorbidity.patientTrackId = :patientTrackId AND "
-            + "comorbidity.isActive = :isActive AND comorbidity.isDeleted = :isDeleted AND "
-            + "(comorbidity.otherComorbidity is null)";
-
-    /**
-     * Retrieves List of PatientComorbidity entities based on the patient tracker
-     * id.
+   /**
+     * Get list of PatientComorbidity by patientTracker.
      *
      * @param patientTrackId - patient track id
-     * @param isActive       - true or false
-     * @param isDeleted      - true or false
-     * @return List of PatientComorbidity entities
+     * @return PatientComorbidity entity
      */
-    @Query(value = GET_BY_TRACKER_ID)
-    public List<PatientComorbidity> getBytrackerId(@Param("patientTrackId") Long patientTrackId,
-            @Param("isActive") Boolean isActive, @Param("isDeleted") Boolean isDeleted);
+    public List<PatientComorbidity> findBypatientTrackId(long patientTrackId);
 }

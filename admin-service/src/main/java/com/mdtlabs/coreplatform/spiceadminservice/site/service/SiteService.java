@@ -206,6 +206,16 @@ public interface SiteService {
      * @return site entity
      */
     public Site getSiteByRefId(String refId);
+    
+    /**
+     * <p>
+     * Gets site details by CountrtId.
+     * </p>
+     *
+     * @param CountrtId - CountrtId of a site.
+     * @return site entity
+     */    
+    public List<Site> getSiteByCountry(CommonRequestDTO requestDTO);
 
     /**
      * <p>

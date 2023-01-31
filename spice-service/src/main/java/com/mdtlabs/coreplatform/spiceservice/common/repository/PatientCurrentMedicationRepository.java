@@ -1,5 +1,7 @@
 package com.mdtlabs.coreplatform.spiceservice.common.repository;
 
+import java.util.List;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -19,4 +21,24 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientCurrentMedicati
 @Repository
 public interface PatientCurrentMedicationRepository extends JpaRepository<PatientCurrentMedication, Long> {
 
+    /**
+     * <p>
+     * Get list of PatientCurrentMedication by patientTracker and isDeleted.
+     * </p>
+     * 
+     * @param patientTrackId - patient track id
+     * @return PatientCurrentMedication entity
+     */
+    public List<PatientCurrentMedication> findByPatientTrackIdAndIsDeleted(Long patientTrackId,
+                Boolean isDeleted);
+        
+    /**
+     * <p>
+     * Get list of PatientCurrentMedication by patientTracker.
+     * </p>
+     *
+     * @param patientTrackId - patient track id
+     * @return PatientCurrentMedication entity
+     */
+    public List<PatientCurrentMedication> findBypatientTrackId(long patientTrackId);
 }

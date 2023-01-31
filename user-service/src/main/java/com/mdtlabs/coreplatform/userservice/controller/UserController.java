@@ -509,4 +509,15 @@ public class UserController {
         userService.createSuperAdmin(usersList);
         return new SuccessResponse(SuccessCode.CREATE_SUPER_ADMIN_USER, HttpStatus.OK);
     }
+    
+    /**
+     * Get user list based on role
+     * 
+     * @param CommonRequestDTO requestDTO
+     * @return user list
+     */
+	@PostMapping(value = "/role-user-list")
+	public List<User> getUserListByRole(@RequestBody CommonRequestDTO requestDTO) {
+		return userService.getUserListByRole(requestDTO);
+	}
 }

@@ -6,6 +6,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTest;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PrescriptionHistory;
 
 import java.util.List;
 
@@ -34,7 +35,7 @@ public interface PatientLabTestRepository extends JpaRepository<PatientLabTest, 
     public static final String GET_PATIENT_LABTEST_WITHOUT_RESULTS = "SELECT labtests from PatientLabTest as labtests "
             + "where labtests.resultDate is null AND labtests.patientTrackId =:patientTrackId AND labtests.tenantId"
             + "=:tenantId AND labtests.isDeleted = false";
-
+    
     /**
      * <p>
      * Gets patient lab test list based on patient track id and patient visit id.
@@ -122,5 +123,25 @@ public interface PatientLabTestRepository extends JpaRepository<PatientLabTest, 
      * @return PatientLabTest entity.
      */
     public PatientLabTest findByIdAndTenantId(Long id, Long tenantId);
+    
+    /**
+     * <p>
+     * Get list of PatientLabTest by patientTracker and isDeleted.
+     * </p>
+     *
+     * @param patientTrackId - patient track id
+     * @param isDeleted - true or false
+     * @return PatientLabTest entity
+     */
+    public List<PatientLabTest> findByPatientTrackIdAndIsDeleted(long patientTrackId, boolean isDeleted);
 
+    /**
+     * <p>
+     * Get list of PatientLabTest by patientTracker.
+     * </p>
+     *
+     * @param patientTrackId - patient track id
+     * @return PatientLabTest entity
+     */
+    public List<PatientLabTest> findBypatientTrackId(long patientTrackId);
 }

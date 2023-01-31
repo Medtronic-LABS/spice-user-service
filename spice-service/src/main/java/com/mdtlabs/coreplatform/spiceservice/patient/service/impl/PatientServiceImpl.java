@@ -52,16 +52,28 @@ import com.mdtlabs.coreplatform.common.model.entity.SMSTemplate;
 import com.mdtlabs.coreplatform.common.model.entity.SMSTemplateValues;
 import com.mdtlabs.coreplatform.common.model.entity.Site;
 import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
+import com.mdtlabs.coreplatform.common.model.entity.spice.CustomizedModule;
 import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Lifestyle;
 import com.mdtlabs.coreplatform.common.model.entity.spice.MentalHealth;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Patient;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComorbidity;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComplication;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientCurrentMedication;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientDiagnosis;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTest;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTestResult;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLifestyle;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientMedicalCompliance;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientNutritionLifestyle;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientPregnancyDetails;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientSymptom;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientVisit;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Prescription;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PrescriptionHistory;
+import com.mdtlabs.coreplatform.common.model.entity.spice.RedRiskNotification;
 import com.mdtlabs.coreplatform.common.model.entity.spice.ScreeningLog;
 import com.mdtlabs.coreplatform.common.service.Impl.GenericServiceImpl;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
@@ -71,20 +83,36 @@ import com.mdtlabs.coreplatform.common.util.spice.SpiceUtil;
 import com.mdtlabs.coreplatform.spiceservice.AdminApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.NotificationApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.UserApiInterface;
+import com.mdtlabs.coreplatform.spiceservice.bplog.repository.BpLogRepository;
 import com.mdtlabs.coreplatform.spiceservice.bplog.service.BpLogService;
 import com.mdtlabs.coreplatform.spiceservice.common.RedRiskService;
 import com.mdtlabs.coreplatform.spiceservice.common.mapper.PatientMapper;
+import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientComorbidityRepository;
+import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientComplicationRepository;
+import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientCurrentMedicationRepository;
+import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientDiagnosisRepository;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientLifestyleRepository;
+import com.mdtlabs.coreplatform.spiceservice.common.repository.RedRiskNotificationRepository;
+import com.mdtlabs.coreplatform.spiceservice.customizedmodules.repository.CustomizedModuleRepository;
 import com.mdtlabs.coreplatform.spiceservice.customizedmodules.service.CustomizedModulesService;
+import com.mdtlabs.coreplatform.spiceservice.glucoselog.repository.GlucoseLogRepository;
 import com.mdtlabs.coreplatform.spiceservice.glucoselog.service.GlucoseLogService;
+import com.mdtlabs.coreplatform.spiceservice.mentalhealth.repository.MentalHealthRepository;
 import com.mdtlabs.coreplatform.spiceservice.mentalhealth.service.MentalHealthService;
 import com.mdtlabs.coreplatform.spiceservice.metadata.repository.LifestyleRepository;
 import com.mdtlabs.coreplatform.spiceservice.metadata.service.LifestyleService;
 import com.mdtlabs.coreplatform.spiceservice.patient.repository.PatientPregnancyDetailsRepository;
 import com.mdtlabs.coreplatform.spiceservice.patient.repository.PatientRepository;
 import com.mdtlabs.coreplatform.spiceservice.patient.service.PatientService;
+import com.mdtlabs.coreplatform.spiceservice.patientlabtest.repository.PatientLabTestRepository;
+import com.mdtlabs.coreplatform.spiceservice.patientlabtest.repository.PatientLabTestResultRepository;
+import com.mdtlabs.coreplatform.spiceservice.patientmedicalcompliance.repository.PatientMedicalComplianceRepository;
+import com.mdtlabs.coreplatform.spiceservice.patientnutritionlifestyle.repository.PatientNutritionLifestyleRepository;
+import com.mdtlabs.coreplatform.spiceservice.patientsymptom.repository.PatientSymptomRepository;
 import com.mdtlabs.coreplatform.spiceservice.patienttracker.service.PatientTrackerService;
+import com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.repository.PatientTreatmentPlanRepository;
 import com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.service.PatientTreatmentPlanService;
+import com.mdtlabs.coreplatform.spiceservice.patientvisit.repository.PatientVisitRepository;
 import com.mdtlabs.coreplatform.spiceservice.prescription.repository.PrescriptionHistoryRepository;
 import com.mdtlabs.coreplatform.spiceservice.prescription.repository.PrescriptionRepository;
 import com.mdtlabs.coreplatform.spiceservice.screeninglog.service.ScreeningLogService;
@@ -103,18 +131,33 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
     
     @Autowired
     private BpLogService bpLogService;
+
+    @Autowired
+	private BpLogRepository bpLogRepository;
     
     @Autowired
     private CustomizedModulesService customizedModulesService;
+
+    @Autowired
+	private CustomizedModuleRepository customizedModuleRepository;
+
+    @Autowired
+    private DataSource dataSource;
     
     @Autowired
     private GlucoseLogService glucoseLogService;
+
+    @Autowired
+	private GlucoseLogRepository glucoseLogRepository;
     
     @Autowired
-    private LifestyleRepository lifeStyleRepository;
+    private LifestyleService lifeStyleService;
     
     @Autowired
     private MentalHealthService mentalHealthService;
+
+    @Autowired
+	private MentalHealthRepository mentalHealthRepository;
     
     @Autowired
     private NotificationApiInterface notificationApiInterface;
@@ -142,9 +185,45 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
     
     @Autowired
     private PrescriptionRepository prescriptionRepository;
+
+    @Autowired
+	private PatientLabTestRepository patientLabTestRepository;
+
+	@Autowired
+	private PatientLabTestResultRepository patientLabTestResultRepository;
+
+	@Autowired
+	private PatientNutritionLifestyleRepository patientNutritionLifestyleRepository;
+
+	@Autowired
+	private PatientVisitRepository patientVisitRepository;
+    
+	@Autowired
+	private PatientComorbidityRepository patientComorbidityRepository;
+
+	@Autowired
+	private PatientComplicationRepository patientComplicationRepository;
+
+	@Autowired
+	private PatientCurrentMedicationRepository patientCurrentMedicationRepository;
+
+	@Autowired
+	private PatientDiagnosisRepository patientDiagnosisRepository;
+
+	@Autowired
+	private PatientMedicalComplianceRepository patientMedicalComplianceRepository;
+
+	@Autowired
+	private PatientSymptomRepository patientSymptomRepository;
+
+	@Autowired
+	private PatientTreatmentPlanRepository patientTreatmentPlanRepository;
     
     @Autowired
-    private LifestyleService lifeStyleService;
+    private RedRiskService redRiskService;
+
+    @Autowired
+	private RedRiskNotificationRepository redRiskNotificationRepository;
     
     @Autowired
     private ScreeningLogService screeningLogService;
@@ -154,11 +233,6 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 
     private ModelMapper mapper = new ModelMapper();
     
-    @Autowired
-    private RedRiskService redRiskService;
-
-    @Autowired
-    private DataSource dataSource;
 
     @Value("${app.send-enrollment-notification}")
     private boolean sendEnrollmentNotification;
@@ -787,4 +861,231 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
     public Map<String, Object> patientAdvanceSearch(PatientRequestDTO patientRequestDto) {
         return patientTrackerService.patientAdvanceSearch(patientRequestDto);
     }
+
+    /**
+     * {@inheritDoc}
+     */
+	public Patient removePatientDetails(PatientRequestDTO patient) {
+		ModelMapper mapper = new ModelMapper();
+		if (Objects.isNull(patient.getId()) || Objects.isNull(patient.getPatientTrackId())) {
+			throw new DataNotAcceptableException(10010);
+		}
+		Patient existingPatient = patientRepository.findByIdAndIsDeletedAndTenantId(patient.getId(), false,
+				UserSelectedTenantContextHolder.get());
+		if (Objects.isNull(existingPatient)) {
+			throw new DataNotFoundException(3004);
+		}
+		existingPatient.setDeleted(true);
+		existingPatient.setActive(false);
+		removePatientTracker(patient);
+		mapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
+		mapper.map(patient, existingPatient);
+		return patientRepository.save(existingPatient);
+	}
+
+    /**
+     * This method is used to remove PatientTracker details of a patient.
+     *
+     * @param patient - details to remove
+     */
+	private void removePatientTracker(PatientRequestDTO patient) {
+		PatientTracker patientTracker = patientTrackerService.getPatientTrackerByIdAndStatus(
+				patient.getPatientTrackId(), UserSelectedTenantContextHolder.get(), Constants.ENROLLED);
+		if (Objects.isNull(patientTracker)) {
+			throw new DataNotFoundException(1201);
+		}
+		patientTracker.setActive(false);
+		patientTracker.setDeleted(true);
+		if (null != patient.getDeleteReason()) {
+			patientTracker.setDeleteReason(patient.getDeleteReason());
+		}
+		if (null != patient.getDeleteOtherReason()) {
+			patientTracker.setDeleteOtherReason(patient.getDeleteOtherReason());
+		}
+		patientTrackerService.addOrUpdatePatientTracker(patientTracker);
+		removePatientDependentTables(patientTracker.getId());
+	}
+
+    /**
+     * This method is used to remove Patient related details of a patient.
+     *
+     * @param trackerId - tracker id of a patient
+     */
+	private void removePatientDependentTables(Long trackerId) {
+		
+		// Bplog
+		List<BpLog> existingBpLogsToUpdate = new ArrayList<>();
+		List<BpLog> existingBpLogs = bpLogRepository.findBypatientTrackId(trackerId);
+		for (BpLog bpLog : existingBpLogs) {
+			bpLog.setActive(false);
+			bpLog.setDeleted(true);
+			existingBpLogsToUpdate.add(bpLog);
+		}	
+		bpLogRepository.saveAll(existingBpLogsToUpdate); 
+		
+		List<GlucoseLog> existingglucoseLogToUpdate = new ArrayList<>();
+		List<GlucoseLog> existingglucoseLog = glucoseLogRepository.findBypatientTrackId(trackerId);
+		for (GlucoseLog glucoseLog : existingglucoseLog) {
+			glucoseLog.setActive(false);
+			glucoseLog.setDeleted(true);
+			existingglucoseLogToUpdate.add(glucoseLog);
+		}
+		glucoseLogRepository.saveAll(existingglucoseLogToUpdate);
+		
+		List<RedRiskNotification> existingRedRiskNotificationToUpdate = new ArrayList<>();
+		List<RedRiskNotification> existingRedRiskNotification = redRiskNotificationRepository.findByPatientTrackId(trackerId);
+		for (RedRiskNotification redRiskNotification : existingRedRiskNotification) {
+			redRiskNotification.setActive(false);
+			redRiskNotification.setDeleted(true);
+			existingRedRiskNotificationToUpdate.add(redRiskNotification);
+		}
+		redRiskNotificationRepository.saveAll(existingRedRiskNotificationToUpdate);
+		
+		List<CustomizedModule> existingCustomizedModuleToUpdate = new ArrayList<>();
+		List<CustomizedModule> existingCustomizedModule = customizedModuleRepository.findBypatientTrackId(trackerId);
+		for (CustomizedModule customizedModule : existingCustomizedModule) {
+			customizedModule.setActive(false);
+			customizedModule.setDeleted(true);
+			existingCustomizedModuleToUpdate.add(customizedModule);
+		}
+		customizedModuleRepository.saveAll(existingCustomizedModuleToUpdate);
+		
+		List<Prescription> existingPrescriptionToUpdate = new ArrayList<>();
+		List<Prescription> existingPrescription = prescriptionRepository.findByPatientTrackIdAndIsDeleted(trackerId, false);
+		for (Prescription prescription : existingPrescription) {
+			prescription.setActive(false);
+			prescription.setDeleted(true);
+			existingPrescriptionToUpdate.add(prescription);
+		}
+		prescriptionRepository.saveAll(existingPrescriptionToUpdate);
+		
+		List<PrescriptionHistory> existingPrescriptionHistoryToUpdate = new ArrayList<>();
+		List<PrescriptionHistory> existingPrescriptionHistory = prescriptionHistoryRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
+		for (PrescriptionHistory prescriptionHistory : existingPrescriptionHistory) {
+			prescriptionHistory.setActive(false);
+			prescriptionHistory.setDeleted(true);
+			existingPrescriptionHistoryToUpdate.add(prescriptionHistory);
+		}
+		prescriptionHistoryRepository.saveAll(existingPrescriptionHistoryToUpdate);
+		
+		List<PatientLabTest> existingPatientLabTestToUpdate = new ArrayList<>();
+		List<PatientLabTest> existingPatientLabTest = patientLabTestRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
+		for (PatientLabTest patientLabTest : existingPatientLabTest) {
+			patientLabTest.setActive(false);
+			patientLabTest.setDeleted(true);
+			existingPatientLabTestToUpdate.add(patientLabTest);
+		}
+		patientLabTestRepository.saveAll(existingPatientLabTestToUpdate);
+		
+		List<PatientLabTestResult> existingPatientLabTestResultToUpdate = new ArrayList<>();
+		List<PatientLabTestResult> existingPatientLabTestResult = patientLabTestResultRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
+		for (PatientLabTestResult patientLabTestResult : existingPatientLabTestResult) {
+			patientLabTestResult.setActive(false);
+			patientLabTestResult.setDeleted(true);
+			existingPatientLabTestResultToUpdate.add(patientLabTestResult);
+		}
+		patientLabTestResultRepository.saveAll(existingPatientLabTestResultToUpdate);
+		
+		List<PatientLifestyle> existingPatientLifeStyleToUpdate = new ArrayList<>();
+		List<PatientLifestyle> existingPatientLifeStyle = patientLifeStyleRepository.findByPatientTrackId(trackerId);
+		for (PatientLifestyle patientLifeStyle : existingPatientLifeStyle) {
+			patientLifeStyle.setActive(false);
+			patientLifeStyle.setDeleted(true);
+			existingPatientLifeStyleToUpdate.add(patientLifeStyle);
+		}
+		patientLifeStyleRepository.saveAll(existingPatientLifeStyleToUpdate);
+		
+		List<PatientNutritionLifestyle> existingPatientNutritionLifestyleToUpdate = new ArrayList<>();
+		List<PatientNutritionLifestyle> existingPatientNutritionLifestyle = patientNutritionLifestyleRepository.findByPatientTrackId(trackerId);
+		for (PatientNutritionLifestyle patientNutritionLifestyle : existingPatientNutritionLifestyle) {
+			patientNutritionLifestyle.setActive(false);
+			patientNutritionLifestyle.setDeleted(true);
+			existingPatientNutritionLifestyleToUpdate.add(patientNutritionLifestyle);
+		}
+		patientNutritionLifestyleRepository.saveAll(existingPatientNutritionLifestyleToUpdate);
+		
+		List<MentalHealth> existingMentalHealthToUpdate = new ArrayList<>();
+		List<MentalHealth> existingMentalHealth = mentalHealthRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
+		for (MentalHealth mentalHealth : existingMentalHealth) {
+			mentalHealth.setActive(false);
+			mentalHealth.setDeleted(true);
+			existingMentalHealthToUpdate.add(mentalHealth);
+		}
+		mentalHealthRepository.saveAll(existingMentalHealthToUpdate);
+		
+		List<PatientVisit> existingPatientVisitToUpdate = new ArrayList<>();
+		List<PatientVisit> existingPatientVisit = patientVisitRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
+		for (PatientVisit patientVisit : existingPatientVisit) {
+			patientVisit.setActive(false);
+			patientVisit.setDeleted(true);
+			existingPatientVisitToUpdate.add(patientVisit);
+		}
+		patientVisitRepository.saveAll(existingPatientVisitToUpdate);
+		
+		List<PatientComorbidity> existingpatientComorbidityToUpdate = new ArrayList<>();
+		List<PatientComorbidity> existingpatientComorbidity= patientComorbidityRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
+		for (PatientComorbidity patientComorbidity : existingpatientComorbidity) {
+			patientComorbidity.setActive(false);
+			patientComorbidity.setDeleted(true);
+			existingpatientComorbidityToUpdate.add(patientComorbidity);
+		}
+		patientComorbidityRepository.saveAll(existingpatientComorbidityToUpdate);
+		
+		List<PatientComplication> existingPatientComplicationToUpdate = new ArrayList<>();
+		List<PatientComplication> existingPatientComplication = patientComplicationRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
+		for (PatientComplication patientComplication : existingPatientComplication) {
+			patientComplication.setActive(false);
+			patientComplication.setDeleted(true);
+			existingPatientComplicationToUpdate.add(patientComplication);
+		}
+		patientComplicationRepository.saveAll(existingPatientComplicationToUpdate);
+		
+		List<PatientCurrentMedication> existingPatientCurrentMedicationToUpdate = new ArrayList<>();
+		List<PatientCurrentMedication> existingPatientCurrentMedication = patientCurrentMedicationRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
+		for (PatientCurrentMedication patientCurrentMedication : existingPatientCurrentMedication) {
+			patientCurrentMedication.setActive(false);
+			patientCurrentMedication.setDeleted(true);
+			existingPatientCurrentMedicationToUpdate.add(patientCurrentMedication);
+		}
+		patientCurrentMedicationRepository.saveAll(existingPatientCurrentMedicationToUpdate);
+		
+		List<PatientDiagnosis> existingPatientDiagnosisToUpdate = new ArrayList<>();
+		List<PatientDiagnosis> existingPatientDiagnosis = patientDiagnosisRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
+		for (PatientDiagnosis patientDiagnosis : existingPatientDiagnosis) {
+			patientDiagnosis.setActive(false);
+			patientDiagnosis.setDeleted(true);
+			existingPatientDiagnosisToUpdate.add(patientDiagnosis);
+		}
+		patientDiagnosisRepository.saveAll(existingPatientDiagnosisToUpdate);
+		
+		List<PatientMedicalCompliance> existingPatientMedicalComplianceToUpdate = new ArrayList<>();
+		List<PatientMedicalCompliance> existingPatientMedicalCompliance= patientMedicalComplianceRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
+		for (PatientMedicalCompliance patientMedicalCompliance : existingPatientMedicalCompliance) {
+			patientMedicalCompliance.setActive(false);
+			patientMedicalCompliance.setDeleted(true);
+			existingPatientMedicalComplianceToUpdate.add(patientMedicalCompliance);
+		}
+		patientMedicalComplianceRepository.saveAll(existingPatientMedicalComplianceToUpdate);
+		
+		PatientPregnancyDetails existingPregnancyDetails = pregnancyDetailsRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
+		existingPregnancyDetails.setActive(false);
+		existingPregnancyDetails.setDeleted(true);
+		pregnancyDetailsRepository.save(existingPregnancyDetails);
+		
+		List<PatientSymptom> existingPatientSymptomToUpdate = new ArrayList<>();
+		List<PatientSymptom> existingPatientSymptom = patientSymptomRepository.findByPatientTrackerIdAndIsDeleted(trackerId, true);
+		for (PatientSymptom PatientSymptom : existingPatientSymptom) {
+			PatientSymptom.setActive(false);
+			PatientSymptom.setDeleted(true);
+			existingPatientSymptomToUpdate.add(PatientSymptom);
+		}
+		patientSymptomRepository.saveAll(existingPatientSymptomToUpdate);
+		
+		PatientTreatmentPlan existingPatientTreatmentPlan = patientTreatmentPlanRepository.findByPatientTrackId(trackerId);
+		existingPatientTreatmentPlan.setActive(false);
+		existingPatientTreatmentPlan.setDeleted(true);
+		patientTreatmentPlanRepository.save(existingPatientTreatmentPlan);
+		
+	}
+
 }

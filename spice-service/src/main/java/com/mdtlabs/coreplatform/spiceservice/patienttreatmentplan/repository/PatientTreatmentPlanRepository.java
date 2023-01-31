@@ -3,7 +3,12 @@ package com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.repository;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
 
@@ -20,6 +25,10 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
 @Repository
 public interface PatientTreatmentPlanRepository extends JpaRepository<PatientTreatmentPlan, Long> {
 
+	public static final String GET_PATIENT_TREATEMENT_PLAN = "Select * from patienttreatmentplan"
+		+ " where patient_track_id=:patientTrackId and " 
+		+ "is_deleted=false and tenant_id=:tenantId order by modified_at DESC limit 1";
+	
 	/**
 	 * <p>
 	 * This method is used to get patient treatment by patient track id.
@@ -66,4 +75,15 @@ public interface PatientTreatmentPlanRepository extends JpaRepository<PatientTre
 	 */
 	public PatientTreatmentPlan findFirstByPatientTrackIdAndTenantIdAndIsDeletedOrderByUpdatedAtDesc(Long id, Long tenantId,
 			Boolean booleanFalse);
+	
+    /**
+	 * <p>
+     * Get list of PatientTreatmentPlan by patientTracker.
+	 * </p>
+     *
+     * @param patientTrackId - patient track id
+     * @return PatientTreatmentPlan entity
+     */
+    public List<PatientTreatmentPlan> findBypatientTrackId(long patientTrackId);
+
 }

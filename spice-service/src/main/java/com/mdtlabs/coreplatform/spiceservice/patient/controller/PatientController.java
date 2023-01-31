@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
@@ -28,6 +29,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.PatientRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTrackerDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PregnancyDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchPatientListDTO;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Patient;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientPregnancyDetails;
 import com.mdtlabs.coreplatform.common.util.spice.EnrollmentInfo;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessCode;
@@ -46,6 +48,8 @@ public class PatientController {
     
     @Autowired
     private PatientService patientService;
+
+    private ModelMapper mapper = new ModelMapper();
 
     /**
      * This method is used to add a patient.
@@ -245,4 +249,20 @@ public class PatientController {
         return new SuccessResponse(SuccessCode.PATIENT_LIFESTYLE_DETAILS,
             patientService.getPatientLifeStyleDetails(request), HttpStatus.OK);
     }
+       
+    /**
+     * <p>
+     * This method is used to remove patient.
+     * </p>
+     *
+     * @param request - Dto
+     * @return PatientDetailsDto
+     */
+    @PostMapping("/remove")
+    public SuccessResponse<PatientDetailDTO> removePatient(@RequestBody PatientRequestDTO request) {
+        Patient patient = patientService.removePatientDetails(request);
+        PatientDetailDTO removedPatient = mapper.map(patient, PatientDetailDTO.class);
+        return new SuccessResponse<PatientDetailDTO>(SuccessCode.PATIENT_REMOVE, removedPatient, HttpStatus.OK);
+    }
+
 }

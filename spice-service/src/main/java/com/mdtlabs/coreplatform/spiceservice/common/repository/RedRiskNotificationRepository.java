@@ -1,5 +1,7 @@
 package com.mdtlabs.coreplatform.spiceservice.common.repository;
 
+import java.util.List;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -8,7 +10,6 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.mdtlabs.coreplatform.common.model.entity.spice.RedRiskNotification;
-
 
 /**
  * This is the repository which acts as link between server side and database. 
@@ -21,23 +22,14 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.RedRiskNotification;
  */
 @Repository
 public interface RedRiskNotificationRepository extends JpaRepository<RedRiskNotification, Long> {
-
-
-    public static final String UPDATE_REDRISK_STATUS = "update RedRiskNotification as redrisk"
-    	+ " set redrisk.status = :updatedStatus where redrisk.isDeleted=false " 
-    	+ "and redrisk.patientTrackId=:patientTrackId and redrisk.status=:status";
     
-    /**
-     * Update the red risk status of a patient.
-     *
-     * @param updatedStatus - status to be updated
-     * @param patientTrackId - patient track id
-     * @return int - integer value
-     */
-    @Transactional
-	@Modifying
-    @Query(value = UPDATE_REDRISK_STATUS)
-    public int updateRedRiskStatus(@Param("updatedStatus") String updatedStatus, 
-    	@Param("patientTrackId") long patientTrackId, @Param("status") String status);
-    
+  /**
+   * <p>
+   * Get list of RedRiskNotification by patientTracker.
+   * </p>
+   *
+   * @param patientTrackId - patient track id
+   * @return RedRiskNotification entity
+   */  
+    public List<RedRiskNotification> findByPatientTrackId(long patientTrackId);   
 }

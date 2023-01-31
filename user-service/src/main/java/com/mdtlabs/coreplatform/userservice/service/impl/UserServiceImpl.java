@@ -1156,4 +1156,18 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
         return user;
     }
+
+    /**
+     * {@inheritDoc}
+     */    
+    public List<User> getUserListByRole(CommonRequestDTO requestDto) {
+    	Set<Role> siteUserRoles = roleService
+                .getRolesByName(requestDto.getRoleNames());
+    	List<Long> roleIds = new ArrayList<Long>();
+    	for(Role role: siteUserRoles) {
+    		roleIds.add(role.getId());
+    	}
+    	List<User> users = userRepository.findUsersByRoleIdS(roleIds, requestDto.getTenantId());
+		return users;
+    }
 }

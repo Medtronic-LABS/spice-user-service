@@ -3,7 +3,11 @@ package com.mdtlabs.coreplatform.spiceservice.common.repository;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLifestyle;
 
@@ -19,13 +23,24 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLifestyle;
  */
 @Repository
 public interface PatientLifestyleRepository extends JpaRepository<PatientLifestyle, Long> {
-
+	
+	/**
+     * <p>
+	 * Gets the PatientLifestyle entity by patient track id.
+     * </p>
+	 *
+	 * @param id - patient track id
+	 * @return PatientLifestyle entity
+	 */
+	public PatientLifestyle findFirstByPatientTrackIdOrderByUpdatedAtDesc(Long id);
+	
     /**
-     * Gets the PatientLifestyle entity by patient track id.
+     * <p>
+     * Get list of PatientLifestyle by patientTracker.
+     * </p>
      *
      * @param patientTrackId - patient track id
      * @return PatientLifestyle entity
      */
-    List<PatientLifestyle> findByPatientTrackId(Long patientTrackId);
-
+    public List<PatientLifestyle> findBypatientTrackId(long patientTrackId);
 }

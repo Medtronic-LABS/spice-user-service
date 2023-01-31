@@ -5,9 +5,11 @@ import java.util.List;
 import java.util.Set;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Prescription;
@@ -34,7 +36,7 @@ public interface PrescriptionRepository extends JpaRepository<Prescription, Long
 	public static final String PRESCRIPTION_COUNT = "Select count(id) from Prescription"
 		+ " as prescription where prescription.isDeleted=false and prescription.endDate"
 		+ " <= :endDate and prescription.patientTrackId = :patientTrackId ";
-
+	
 	/**
 	 * <p>
 	 * To get the prescriptions by its id's.
@@ -133,5 +135,14 @@ public interface PrescriptionRepository extends JpaRepository<Prescription, Long
 	 */
 	public Prescription findFirstByPatientTrackIdAndTenantIdOrderByUpdatedByDesc(
 		long patientTrackId, Long tenantId);
-
+	
+    /**
+	 * <p>
+     * Get list of Prescription by patientTracker.
+	 * </p>
+     *
+     * @param patientTrackId - patient track id
+     * @return Prescription entity
+     */
+    public List<Prescription> findBypatientTrackId(long patientTrackId);
 }

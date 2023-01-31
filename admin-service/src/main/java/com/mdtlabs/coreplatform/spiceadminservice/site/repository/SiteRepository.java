@@ -68,8 +68,12 @@ public interface SiteRepository extends JpaRepository<Site, Long> {
         + "site.accountId in (:accountIds) AND site.isDeleted=false AND site.isActive=true group by site.accountId";
 
     public static String COUNT_BY_OU_IDS = "select site.operatingUnit.id, count(site.id) from Site as site where "
-        + "site.operatingUnit.id in (:operatingUnitIds) AND site.isDeleted=false AND site.isActive=true group by "
-        + "site.operatingUnit.id";
+        + "site.operatingUnit.id in (:operatingUnitIds) AND site.isDeleted=false AND site.isActive=true group by site.operatingUnit.id";
+    
+	public static String GET_SITES_BY_COUNTRY_TENANT = "select site from Site "
+		+ "as site where lower(site.name)"
+		+ " LIKE CONCAT('%',lower(:searchTerm),'%') AND site.isDeleted=false AND "
+		+ "site.tenantId!=:tenantId AND (:countryId is null or site.countryId=:countryId)";
 
     public static String COUNT_BY_ACCOUNT_ID = "SELECT site.accountId as accountId, COUNT(site.id) AS count FROM "
         + "Site as site WHERE (:countryId is null or site.countryId=:countryId) AND site.accountId=:accountId AND "
@@ -278,4 +282,17 @@ public interface SiteRepository extends JpaRepository<Site, Long> {
      */
     @Query(value = COUNT_BY_COUNTRY_ID)
     public List<Map<String, Object>> getSiteCountByCountryIds(List<Long> countryIds, Boolean booleanTrue);
+
+    /**
+     * <p>
+     *   Finds a site based on its isActive status and ID.
+     * </p>
+     *
+     * @param searchTerm - search value
+     * @param tenantId 
+     * @param countryId 
+     * @return Site - site entity
+     */
+    @Query(value = GET_SITES_BY_COUNTRY_TENANT)
+    List<Site> getSiteByCountryAndTenant(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm, Long tenantId, @Param(Constants.COUNTRY_ID) Long CountryId);
 }

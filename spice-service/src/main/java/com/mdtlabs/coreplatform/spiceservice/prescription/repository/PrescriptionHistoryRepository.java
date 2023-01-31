@@ -3,11 +3,14 @@ package com.mdtlabs.coreplatform.spiceservice.prescription.repository;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Prescription;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PrescriptionHistory;
 
 /**
@@ -89,4 +92,23 @@ public interface PrescriptionHistoryRepository extends JpaRepository<Prescriptio
     public PrescriptionHistory findFirstByPatientTrackIdAndPrescriptionFilledDaysGreaterThanOrderByUpdatedAtDesc(
             long patientTrackId, int prescriptionFilledDays);
 
+    /**
+     * <p>
+     * Get list of PrescriptionHistory by patientTracker.
+     * </p>
+     *
+     * @param patientTrackId - patient track id
+     * @return PrescriptionHistory entity
+     */
+    public List<PrescriptionHistory> findByPatientTrackIdAndIsDeleted(long patientTrackId, boolean isDeleted);
+
+    /**
+     * <p>
+     * Get list of PrescriptionHistory by patientTracker.
+     * </p>
+     *
+     * @param patientTrackId - patient track id
+     * @return PrescriptionHistory entity
+     */
+    public List<PrescriptionHistory> findBypatientTrackId(long patientTrackId);
 }

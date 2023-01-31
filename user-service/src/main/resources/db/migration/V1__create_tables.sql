@@ -557,7 +557,9 @@ CREATE TABLE patient_tracker (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   is_active BOOLEAN DEFAULT true,
-  is_deleted BOOLEAN DEFAULT false
+  is_deleted BOOLEAN DEFAULT false,
+  delete_reason VARCHAR,
+  delete_other_reason VARCHAR
 );
 
 CREATE TABLE glucose_log (
@@ -1597,4 +1599,25 @@ CREATE TABLE form_meta_ui (
     updated_by bigint NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE patient_transfer (
+  id SERIAL PRIMARY KEY,
+  transfer_to BIGINT, FOREIGN KEY (transfer_to) REFERENCES "user"(id),
+  transfer_by BIGINT, FOREIGN KEY (transfer_by) REFERENCES "user"(id),
+  transfer_site BIGINT, FOREIGN KEY (transfer_site) REFERENCES site(id),
+  old_site BIGINT, FOREIGN KEY (old_site) REFERENCES site(id),
+  patient_track_id BIGINT, FOREIGN KEY (patient_track_id) REFERENCES patient_tracker(id),
+  transfer_reason VARCHAR,
+  transfer_status VARCHAR,
+  reject_reason VARCHAR,
+  old_program_id BIGINT,
+  tenant_id BIGINT,
+  is_show BOOLEAN DEFAULT true,
+  created_by BIGINT NOT NULL,
+  updated_by BIGINT NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  is_active BOOLEAN DEFAULT true,
+  is_deleted BOOLEAN DEFAULT false
 );

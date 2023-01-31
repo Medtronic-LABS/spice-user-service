@@ -334,7 +334,6 @@ public interface UserService {
      * @author Niraimathi S
      */
     public Map<String, Object> setUserPassword(String token, Map<String, String> userInfo);
-
     /**
      * To create a super admin user
      * 
@@ -344,4 +343,12 @@ public interface UserService {
 
     public void addUsers(List<User> users, List<String> newUsernames);
 
+    
+    /**
+     * To get the users based on role
+     * 
+     * @param requestObject - request object containing tenantId and search term.
+     * @return List(UserOrganizationDTO) - List of users
+     */
+    public List<User> getUserListByRole(CommonRequestDTO requestDTO);
 }

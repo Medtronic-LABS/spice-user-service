@@ -1,8 +1,15 @@
 package com.mdtlabs.coreplatform.spiceservice.common.repository;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
+import java.util.List;
 
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComorbidity;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComplication;
 
 /**
@@ -19,4 +26,24 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComplication;
 @Repository
 public interface PatientComplicationRepository extends JpaRepository<PatientComplication, Long> {
 
+    /**
+     * <p>
+     * Get list of PatientComplication by patientTracker and isDeleted.
+     * </p>
+     * 
+     * @param patientTrackId - patient track id
+     * @return PatientComplication entity
+     */
+    public List<PatientComplication> findByPatientTrackIdAndIsDeleted(Long patientTrackId,
+            Boolean isDeleted);
+        
+    /**
+     * <p>
+     * Get list of PatientComplication by patientTracker.
+     * </p>
+     * 
+     * @param patientTrackId - patient track id
+     * @return PatientComplication entity
+     */
+    public List<PatientComplication> findBypatientTrackId(long patientTrackId);
 }

@@ -194,4 +194,16 @@ public class SiteController {
         return siteService.getSitesByTenantIds(tenants);
     }
 
+    /**
+     * <p>
+     * Gets Sites based on country Id.
+     * </p>
+     *
+     * @param requestDto - request data containing countryId.
+     * @return List of Site Entities
+     */	    
+    @PostMapping("/country/site-list")
+	public List<Site> getSiteByCountry(@RequestBody CommonRequestDTO requestDto) {
+		return siteService.getSiteByCountry(requestDto);
+	}
 }

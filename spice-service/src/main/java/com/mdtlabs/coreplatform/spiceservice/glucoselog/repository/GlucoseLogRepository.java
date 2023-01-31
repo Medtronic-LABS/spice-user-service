@@ -42,7 +42,9 @@ public interface GlucoseLogRepository extends JpaRepository<GlucoseLog, Long> {
     		"is_deleted=false";
 
     /**
+     * <p>
      * This method fetches a single Glucose log by patient track id.
+     * </p>
      *
      * @param patientTrackId - patient track id
      * @return GlucoseLog Entity
@@ -53,7 +55,9 @@ public interface GlucoseLogRepository extends JpaRepository<GlucoseLog, Long> {
     	@Param("yesterday") Date date);
 
     /**
+     * <p>
      * Finds the patient tracker by id.
+     * </p>
      *
      * @param patientTrackId - patient track id
      * @param isDeleted - true or false
@@ -65,7 +69,9 @@ public interface GlucoseLogRepository extends JpaRepository<GlucoseLog, Long> {
 
 
     /**
+     * <p>
      * Updates the GlucoseLog latest status.
+     * </p>
      *
      * @param id - glucose log id
      * @return List - GlucoseLog lists
@@ -74,7 +80,9 @@ public interface GlucoseLogRepository extends JpaRepository<GlucoseLog, Long> {
     public List<GlucoseLog> getGlucoseLogLatestStatus(@Param("patientTrackId") long patientTrackId);
 
     /**
+     * <p>
      * Gets glucose logs by id.
+     * </p>
      *
      * @param id - glucose log id
      * @param pageable - object
@@ -84,7 +92,9 @@ public interface GlucoseLogRepository extends JpaRepository<GlucoseLog, Long> {
     public Page<GlucoseLog> getGlucoseLogs(@Param("patientTrackId") Long patientTrackId, Pageable pageable);
 
 	/**	
+     * <p>
 	 * Gets glucose log by patient track id.
+     * </p>
 	 *
 	 * @param patientTrackId - patient track id
 	 * @param booleanFalse - false
@@ -94,10 +104,23 @@ public interface GlucoseLogRepository extends JpaRepository<GlucoseLog, Long> {
 		Boolean booleanFalse);
 	
 	/**
+     * <p>
 	 * Gets glucoselog count based on glucoselogId
+     * </p>
 	 *
      * @param id PatientTrackId
 	 */
 	@Query(value = GET_GLUCOSE_LOG_COUNT, nativeQuery = true)
 	public Integer totalGlucoseLogCount(@Param("patientTrackId") Long id);
+		
+
+  	/**
+     * <p>
+	 * Get list of GlucoseLog by patientTracker.
+     * </p>
+	 *
+	 * @param patientTrackId - patient track id
+	 * @return GlucoseLog entity
+	 */
+	public List<GlucoseLog> findBypatientTrackId(long patientTrackId);
 }

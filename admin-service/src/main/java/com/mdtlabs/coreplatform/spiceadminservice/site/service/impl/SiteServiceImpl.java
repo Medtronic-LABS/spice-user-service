@@ -310,7 +310,7 @@ public class SiteServiceImpl implements SiteService {
     public Site getSiteByRefId(String refId) {
         return siteRepository.findByRefId(refId);
     }
-
+    
     /**
      * {@inheritDoc}
      */
@@ -331,4 +331,12 @@ public class SiteServiceImpl implements SiteService {
     public List<Map<String, Object>> getSiteCountByCountryIds(List<Long> list, Boolean booleanTrue) {
         return siteRepository.getSiteCountByCountryIds(list, booleanTrue);
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<Site> getSiteByCountry(CommonRequestDTO requestDTO){
+    	return siteRepository.getSiteByCountryAndTenant(requestDTO.getSearchTerm(), requestDTO.getTenantId(), requestDTO.getCountryId());
+    }
+    
 }
