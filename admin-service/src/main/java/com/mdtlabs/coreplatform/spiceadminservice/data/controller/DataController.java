@@ -279,8 +279,6 @@ public class DataController {
      */
     @GetMapping(value = "/get-country/{id}")
     public Country getCountry(@PathVariable(value = "id") long countryId) {
-//        return new SuccessResponse<Country>(SuccessCode.GET_COUNTRY, dataService.findCountryById(countryId),
-//                HttpStatus.OK);
         return dataService.findCountryById(countryId);
     }
 

@@ -272,8 +272,9 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
         SearchRequestDTO requestEntity = new SearchRequestDTO();
         requestEntity.setCountryId(countryId);
         requestEntity.setSearchTerm(searchTerm);
-        LabTest labTest = apiInterface.getLabTestByName(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), requestEntity);
+        LabTest labTest = apiInterface
+                .getLabTestByName(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), requestEntity)
+                .getBody();
         return labTest.getId();
     }
 

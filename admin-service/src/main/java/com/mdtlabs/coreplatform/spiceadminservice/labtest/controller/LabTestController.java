@@ -167,8 +167,9 @@ public class LabTestController {
      * @return LabTest Entity
      */
     @RequestMapping(value = "/patient-labtest/get-by-name", method = RequestMethod.POST)
-    public LabTest getLabTestbyName(@RequestBody SearchRequestDTO searchRequestDto) {
-        return labTestService.getLabTestbyName(searchRequestDto.getSearchTerm(), searchRequestDto.getCountryId());
+    public ResponseEntity<LabTest> getLabTestbyName(@RequestBody SearchRequestDTO searchRequestDto) {
+        return ResponseEntity.ok().body(
+                labTestService.getLabTestbyName(searchRequestDto.getSearchTerm(), searchRequestDto.getCountryId()));
     }
 
     /**

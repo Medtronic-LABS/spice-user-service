@@ -42,7 +42,7 @@ public interface ApiInterface {
             @RequestHeader("TenantId") long tenantId, @PathVariable long countryId);
 
     @PostMapping("/labtest/patient-labtest/get-by-name")
-    public LabTest getLabTestByName(@RequestHeader("Authorization") String token,
+    public ResponseEntity<LabTest> getLabTestByName(@RequestHeader("Authorization") String token,
             @RequestHeader("TenantId") long tenantId, @RequestBody SearchRequestDTO searchRequestDto);
 
     @PostMapping("/labtest/patient-labtest/get-list-by-ids")
