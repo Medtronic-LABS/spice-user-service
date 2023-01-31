@@ -38,7 +38,6 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.common.model.entity.User;
-import com.mdtlabs.coreplatform.common.model.entity.UserToken;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.common.util.spice.UserInfo;
 import com.mdtlabs.coreplatform.userservice.AdminApiInterface;
@@ -186,20 +185,6 @@ public class UserController {
             @RequestBody Map<String, String> userInfo) {
         return new SuccessResponse<>(SuccessCode.PASSWORD_UPDATED,
                 userService.updatePassword(token, userInfo.get(FieldConstants.PASSWORD)), HttpStatus.OK);
-    }
-
-    /**
-     * This method is used to update user token.
-     *
-     * @param id       - id of the user
-     * @param userInfo - user information as map
-     * @return User - response of the user token update
-     */
-    @PostMapping(value = "/user-token/{id}")
-    public SuccessResponse<UserToken> createUserToken(@PathVariable(FieldConstants.ID) long id,
-            @RequestBody Map<String, String> userInfo) {
-        UserToken userToken = modelMapper.map(userService.createUserToken(id, userInfo), UserToken.class);
-        return new SuccessResponse(SuccessCode.GET_USER, userToken, HttpStatus.OK);
     }
 
     /**

@@ -125,20 +125,6 @@ CREATE TABLE "user" (
 --   is_deleted BOOLEAN DEFAULT false
 -- );
 
-CREATE TABLE user_token (
-  id SERIAL PRIMARY KEY,
-  auth_token VARCHAR,
-  refresh_token VARCHAR,
-  user_id BIGINT, FOREIGN KEY (user_id) REFERENCES "user"(id),
-  last_session_time TIMESTAMP with TIME zone default CURRENT_TIMESTAMP,
-  created_by BIGINT NOT NULL,
-  updated_by BIGINT NOT NULL,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
-  is_active BOOLEAN DEFAULT true,
-  is_deleted BOOLEAN DEFAULT false
-);
-
 CREATE TABLE role (
   id SERIAL PRIMARY KEY,
   name VARCHAR,

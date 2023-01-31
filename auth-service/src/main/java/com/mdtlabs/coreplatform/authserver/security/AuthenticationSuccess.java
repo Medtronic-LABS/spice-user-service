@@ -33,7 +33,6 @@ import org.springframework.util.FileCopyUtils;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectWriter;
-import com.mdtlabs.coreplatform.authservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.ErrorConstants;
 import com.mdtlabs.coreplatform.common.logger.Logger;
@@ -41,7 +40,6 @@ import com.mdtlabs.coreplatform.common.model.dto.AuthUserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
-import com.mdtlabs.coreplatform.common.model.entity.UserToken;
 import com.mdtlabs.coreplatform.common.repository.GenericRepository;
 import com.mdtlabs.coreplatform.common.service.UserTokenService;
 import com.mdtlabs.coreplatform.common.util.DateUtil;
@@ -249,39 +247,8 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
 	 * @param jwtRefreshToken - refresh token of the logged in user
 	 */
 	private void createUserToken(long userId, String jwtToken, String jwtRefreshToken) {
-		UserToken userToken = new UserToken();
-		userToken.setUserId(userId);
-		userToken.setAuthToken(jwtToken.substring(Constants.BEARER.length(), jwtToken.length()));
-		userToken.setRefreshToken(jwtRefreshToken.substring(Constants.BEARER.length(),
-			jwtRefreshToken.length()));
-		userToken.setActive(true);
-		genericRepository.save(userToken);
-		Optional<List<UserToken>> userTokens = userTokenService.getUserTokenByUserID(userId);
-		List<String> tokensToDelete = getTokensToDelete(userTokens);
-		//System.out.println("list of tokens" + tokensToDelete);
-		if (!tokensToDelete.isEmpty()) {
-			userTokenService.deleteUserTokenByToken(tokensToDelete, userId);
-		}
 		AuthUserDTO user = getLoggedInUser();
-		userTokenService.saveUserToken(userToken, user.getUsername());
-	}
-
-	private List<String> getTokensToDelete(Optional<List<UserToken>> userTokens) {
-		List<String> tokenList = new ArrayList<>();
-		userTokens.ifPresent(userToken -> userToken.forEach(userTokenRecord -> {
-			String authToken = userTokenRecord.getAuthToken();
-			Date createdTime = userTokenRecord.getCreatedAt();
-
-			Date createdDate = DateUtil.formatDate(createdTime.toString());
-			Date currentDate = DateUtil.formatDate(new Date());
-			assert currentDate != null;
-			assert createdDate != null;
-			long expiryTimeInMinutes = DateUtil.getDiffInMinutes(currentDate, createdDate);
-			if (expiryTimeInMinutes > Constants.AUTH_TOKEN_EXPIRY_MINUTES) {
-				tokenList.add(authToken);
-			}
-		}));
-		return tokenList;
+		userTokenService.saveUserToken(jwtToken.substring(Constants.BEARER.length(), jwtToken.length()), user.getUsername());
 	}
 
 	/**

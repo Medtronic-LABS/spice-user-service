@@ -72,11 +72,7 @@ import com.mdtlabs.coreplatform.common.model.entity.OutBoundEmail;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
 import com.mdtlabs.coreplatform.common.model.entity.Timezone;
 import com.mdtlabs.coreplatform.common.model.entity.User;
-import com.mdtlabs.coreplatform.common.model.entity.UserToken;
-import com.mdtlabs.coreplatform.common.repository.GenericRepository;
 import com.mdtlabs.coreplatform.common.repository.TimezoneRepository;
-import com.mdtlabs.coreplatform.common.repository.UserTokenRepository;
-import com.mdtlabs.coreplatform.common.service.UserTokenService;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.common.util.DateUtil;
 import com.mdtlabs.coreplatform.common.util.Pagination;
@@ -109,12 +105,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     private UserRepository userRepository;
 
     @Autowired
-    private UserTokenRepository userTokenRepository;
-
-    @Autowired
-    private GenericRepository<UserToken> genericRepository;
-
-    @Autowired
     private TimezoneRepository timezoneRepository;
 
     @Autowired
@@ -122,9 +112,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
     @Autowired
     private OrganizationService organizationService;
-
-    @Autowired
-    private UserTokenService userTokenService;
 
     @Autowired
     private RoleService roleService;
@@ -370,25 +357,10 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         } catch (NoSuchAlgorithmException e) {
             Logger.logError(StringUtil.concatString(ErrorConstants.ERROR_UPDATE_PASWORD, e.getMessage()));
         }
-        removeAuthTokens(user);
         user.setPassword(password);
         user.setForgetPasswordToken(null);
         user.setForgetPasswordCount(0);
         return null != userRepository.save(user);
-    }
-
-    /**
-     * This method is used to remove the auth tokens.
-     *
-     * @param user - entity
-     */
-    private void removeAuthTokens(User user) {
-        Optional<List<UserToken>> userTokenList = userTokenRepository.findAllByUserId(user.getId());
-        userTokenList.get().stream().forEach(userToken -> {
-            String redisKey = new StringBuilder().append(user.getUsername()).append(Constants.DOUBLE_COLON)
-                    .append(userToken.getAuthToken()).toString();
-            userTokenService.deleteUserTokenByToken(redisKey, userToken.getAuthToken(), userToken.getId());
-        });
     }
 
     /**
@@ -441,7 +413,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
                     sendEmail(user, jwtToken, isFromCreation);
                     user.setForgetPasswordToken(jwtToken);
                     userRepository.save(user);
-                    userTokenRepository.deleteByUserId(user.getId());
                     return Boolean.TRUE;
                 } catch (Exception exception) {
                     Logger.logError(String.valueOf(exception));
@@ -471,17 +442,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
                 .setExpiration(Date.from(ZonedDateTime.now().plusHours(Constants.TWENTY_FOUR).toInstant()))
                 .setIssuedAt(Date.from(ZonedDateTime.now().toInstant())).setIssuer(Constants.ISSUER).compact();
         return jwtToken;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public UserToken createUserToken(long id, Map<String, String> userInfo) {
-        UserToken userToken = new UserToken();
-        userToken.setUserId(id);
-        userToken.setAuthToken(userInfo.get(Constants.JWE_TOKEN));
-        userToken.setRefreshToken(userInfo.get(Constants.JWE_REFRESH_TOKEN));
-        return genericRepository.save(userToken);
     }
 
     /**
