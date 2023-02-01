@@ -6,7 +6,6 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -24,9 +23,11 @@ import com.mdtlabs.coreplatform.common.FieldConstants;
  * In this class is the entry point for user authentication and authorization.
  * </p>
  *
- * @author Vigneshkumar Created on 30 Jun 2022
+@since 30 Jun 2022
+@author Vigneshkumar 
  *
  */
+
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -75,15 +76,9 @@ public class SecurityConfig {
 		config.addAllowedMethod(HttpMethod.DELETE);
 		config.addAllowedMethod(HttpMethod.PATCH);
 		config.addAllowedMethod(HttpMethod.OPTIONS);
-		//config.addExposedHeader(Constants.REFRESH_TOKEN);
 		source.registerCorsConfiguration(Constants.ASTERISK_SYMBOL 
 			+ Constants.FORWARD_SLASH + Constants.ASTERISK_SYMBOL, config);
 		return source;
-	}
-
-	@Bean
-	public WebSecurityCustomizer webSecurityCustomizer() {
-		return web -> web.ignoring().antMatchers("/images/**", "/js/**", "/webjars/**");
 	}
 
 	/**
@@ -95,13 +90,16 @@ public class SecurityConfig {
 	 */
 	@Bean
 	public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-		http.cors().and().authorizeRequests().antMatchers(HttpMethod.GET, "/swagger-ui.html").permitAll().anyRequest()
+		http.cors().and().authorizeRequests().anyRequest()
 				.authenticated().and().formLogin().loginProcessingUrl("/session")
 				.usernameParameter(FieldConstants.USERNAME).passwordParameter(FieldConstants.PASSWORD)
 				.successHandler(authenticationSuccess()).failureHandler(authenticationFailure()).and()
-				.exceptionHandling().authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)).and()
-				.logout().logoutUrl("/logout").deleteCookies("JSESSIONID").invalidateHttpSession(Boolean.TRUE)
-				.logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler()).addLogoutHandler(logoutSuccess())
+				.exceptionHandling()
+				.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)).and()
+				.logout().logoutUrl("/logout").deleteCookies("JSESSIONID")
+				.invalidateHttpSession(Boolean.TRUE)
+				.logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler())
+				.addLogoutHandler(logoutSuccess())
 				.and().csrf().disable();
 		return http.build();
 	}

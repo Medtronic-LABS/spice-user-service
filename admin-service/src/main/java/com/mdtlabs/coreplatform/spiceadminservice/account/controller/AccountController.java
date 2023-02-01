@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.AccountDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountWorkflowDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
@@ -240,5 +241,18 @@ public class AccountController {
     public SuccessResponse<User> deleteAccountAdmin(@RequestBody CommonRequestDTO commonRequestDTO) {
         accountService.deleteAccountAdmin(commonRequestDTO);
         return new SuccessResponse<>(SuccessCode.ACCOUNT_ADMIN_DELETE, HttpStatus.OK);
+    }
+    
+    /**
+     * To get the account by its id.
+     *
+     * @param id Accoutn id to get account details.
+     * @return Account entity
+     * @author Jeyaharini T A
+     */
+    @PostMapping("/details")
+    public SuccessResponse<AccountDetailsDTO> getAccountDetails(@RequestBody CommonRequestDTO requestDTO) {
+        return new SuccessResponse<AccountDetailsDTO>(SuccessCode.GET_ACCOUNT,
+                accountService.getAccountDetails(requestDTO), HttpStatus.OK);
     }
 }

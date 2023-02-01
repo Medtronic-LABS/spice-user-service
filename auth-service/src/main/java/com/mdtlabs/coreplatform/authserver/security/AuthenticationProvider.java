@@ -8,14 +8,12 @@ import java.util.Set;
 
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.mdtlabs.coreplatform.authservice.repository.RoleRepository;
 import com.mdtlabs.coreplatform.authservice.repository.UserRepository;
@@ -35,12 +33,11 @@ import com.mdtlabs.coreplatform.common.util.StringUtil;
  * precondition like isActiveRole, isEnabled..etc.
  * </p>
  *
- * @author Vigneshkumar created on 30 Jun 2022
- *
+@since 30 Jun 2022
+@author Vigneshkumar
  */
-public class AuthenticationProvider implements org.springframework.security.authentication.AuthenticationProvider {
 
-    private PasswordEncoder passwordEncoder;
+public class AuthenticationProvider implements org.springframework.security.authentication.AuthenticationProvider {
 
     @Autowired
     private UserRepository userRepository;
@@ -53,20 +50,6 @@ public class AuthenticationProvider implements org.springframework.security.auth
 
     @Value("${app.login-count-limit}")
     private int loginCountLimit;
-
-    /**
-     * <p>
-     * Set current password in to spring {@code PasswordEncoder} to check is
-     * matches.
-     * </p>
-     *
-     * @param passwordEncoder - Set encrypted password.
-     */
-    @Autowired
-    @Qualifier(Constants.PASSWORD_ENCODER)
-    public void setPasswordEncoder(PasswordEncoder passwordEncoder) {
-        this.passwordEncoder = passwordEncoder;
-    }
 
     /**
      * <p>
@@ -139,38 +122,38 @@ public class AuthenticationProvider implements org.springframework.security.auth
             throw new BadCredentialsException(ErrorConstants.ERROR_USERNAME_PASSWORD_BLANK);
         }
         User user;
-        try {
-            user = userRepository.getUserByUsername(username, Constants.BOOLEAN_TRUE);
-            if (null == user) {
-                Logger.logError(StringUtil.constructString(ErrorConstants.INFO_USER_NOT_EXIST, username));
-                throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_USER);
-            }
+        user = userRepository.getUserByUsername(username, Constants.BOOLEAN_TRUE);
+        if (null == user) {
+            Logger.logError(StringUtil.constructString(ErrorConstants.INFO_USER_NOT_EXIST, username));
+            throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_USER);
+        }
 
-            boolean isLoginWithinTimeLimit = isLoginWithinTimeLimit(user);
-            if (isLoginWithinTimeLimit) {
-                Logger.logError(StringUtil.constructString(ErrorConstants.ERROR_ACCOUNT_DISABLED));
-                throw new BadCredentialsException(ErrorConstants.ERROR_ACCOUNT_DISABLED);
-            } else {
-                if (user.getPassword().equals(password)) {
-                    setUserValues(user, Constants.ZERO, Boolean.FALSE, null);
-                    userRepository.save(user);
-                } else if (user.getIsBlocked() && (!user.getPassword().equals(password))) {
-                    setUserValues(user, Constants.ONE, Boolean.FALSE, null);
-                    userRepository.save(user);
-                } else if (updateAccBlockStatus(user)) {
-                    Logger.logError(StringUtil.constructString(ErrorConstants.ERROR_INVALID_ATTEMPTS));
-                    throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_ATTEMPTS);
-                }
+        boolean isLoginWithinTimeLimit = isLoginWithinTimeLimit(user);
+        if (isLoginWithinTimeLimit) {
+            Logger.logError(StringUtil.constructString(ErrorConstants.ERROR_ACCOUNT_DISABLED));
+            throw new BadCredentialsException(ErrorConstants.ERROR_ACCOUNT_DISABLED);
+        } else {
+            if (user.getPassword().equals(password)) {
+                setUserValues(user, Constants.ZERO, Boolean.FALSE, null);
+                userRepository.save(user);
+            } else if (user.getIsBlocked() && (!user.getPassword().equals(password))) {
+                setUserValues(user, Constants.ONE, Boolean.FALSE, null);
+                userRepository.save(user);
+            } else if (updateAccBlockStatus(user)) {
+                Logger.logError(StringUtil.constructString(ErrorConstants.ERROR_INVALID_ATTEMPTS));
+                throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_ATTEMPTS);
             }
-        } catch (Exception e) {
-            Logger.logError("Exception ", e.getMessage());
-            throw new BadCredentialsException(e.getMessage());
-
         }
         Logger.logInfo(StringUtil.constructString(Constants.INFO_USER_EXIST, String.valueOf(user.isEnabled())));
         return user;
     }
 
+    /**
+     * This method checks the user's login time limit.
+     *
+     * @param user - user entity
+     * @return true or false will be returned based on login limit exceed
+     */
     public boolean isLoginWithinTimeLimit(User user) {
         boolean isLoginWithinTimeLimit = false;
         if (user.getIsBlocked()) {
@@ -186,30 +169,21 @@ public class AuthenticationProvider implements org.springframework.security.auth
         return isLoginWithinTimeLimit;
     }
 
-    /**
-     * This method is used to set user entity values.
+    /*
+     * This method returns the block status of the user.
      *
-     * @param user                 - user entity
-     * @param invalidLoginAttempts - invalid login attempts
-     * @param isBlocked            - user blocked or not
-     * @param isActive             - user active or not
+     * @param user - user entity
+     * @return true or false will be returned based on the user account is blocked or not.
      */
-    private void setUserValues(User user, int invalidLoginAttempts, boolean isBlocked, Date blockedDate) {
-        user.setInvalidLoginAttempts(invalidLoginAttempts);
-        user.setIsBlocked(isBlocked);
-        user.setBlockedDate(blockedDate);
-        Logger.logInfo("blocked date " + user.getBlockedDate());
-    }
-
     private boolean updateAccBlockStatus(User user) {
         int invalidLoginAttempts = user.getInvalidLoginAttempts();
-        boolean isBlocked = false;
+        boolean isBlocked = Boolean.FALSE;
         if (invalidLoginAttempts >= loginCountLimit) {
             Logger.logError(StringUtil.constructString(ErrorConstants.ERROR_INVALID_ATTEMPTS));
             throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_ATTEMPTS);
         }
         if (invalidLoginAttempts >= Constants.ZERO) {
-            invalidLoginAttempts = ++invalidLoginAttempts;
+            invalidLoginAttempts++;
             if (invalidLoginAttempts == loginCountLimit) {
                 setUserValues(user, invalidLoginAttempts, Boolean.TRUE, DateUtil.formatDate(new Date()));
                 isBlocked = Boolean.TRUE;
@@ -225,7 +199,7 @@ public class AuthenticationProvider implements org.springframework.security.auth
 
     /**
      * <p>
-     * Convert the role collection in to map. Map key as role name and value as
+     * Convert the role collection into map. Map key as role name and value as
      * object.
      * </p>
      *
@@ -313,10 +287,24 @@ public class AuthenticationProvider implements org.springframework.security.auth
      * @param isBlocked            - user blocked or not
      * @param isActive             - user active or not
      */
+    private void setUserValues(User user, int invalidLoginAttempts, boolean isBlocked, Date blockedDate) {
+        user.setInvalidLoginAttempts(invalidLoginAttempts);
+        user.setIsBlocked(isBlocked);
+        user.setBlockedDate(blockedDate);
+        Logger.logInfo("blocked date " + user.getBlockedDate());
+    }
+    
+    /**
+     * This method is used to set user entity values.
+     *
+     * @param user                 - user entity
+     * @param invalidLoginAttempts - invalid login attempts
+     * @param isBlocked            - user blocked or not
+     * @param isActive             - user active or not
+     */
     private void setUserValues(User user, int invalidLoginAttempts, boolean isBlocked, boolean isActive) {
         user.setInvalidLoginAttempts(invalidLoginAttempts);
         user.setIsBlocked(isBlocked);
         user.setActive(isActive);
     }
-
 }

@@ -10,11 +10,11 @@ import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import javax.annotation.PostConstruct;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
@@ -22,6 +22,7 @@ import org.apache.commons.lang.StringUtils;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Scope;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
@@ -40,9 +41,7 @@ import com.mdtlabs.coreplatform.common.model.dto.AuthUserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
-import com.mdtlabs.coreplatform.common.repository.GenericRepository;
 import com.mdtlabs.coreplatform.common.service.UserTokenService;
-import com.mdtlabs.coreplatform.common.util.DateUtil;
 import com.nimbusds.jose.EncryptionMethod;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWEAlgorithm;
@@ -55,27 +54,27 @@ import com.nimbusds.jwt.JWTClaimsSet;
  * <p>
  * <tt>AuthenticationSuccess</tt> Sent to successful authentication.
  * </p>
- *
- * @author Vigneshkumar Created on 16 Oct 2020
+
+@since 16 Oct 2020
+@author Vigneshkumar
  *
  */
+
 public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler {
 
 	private RSAPublicKey publicRsaKey;
-
+	
 	@Value("${app.public-key}")
 	private String publicKey;
-
+	
 	@Autowired
 	private UserTokenService userTokenService;
 
-	@Autowired
-	private GenericRepository genericRepository;
-
 	/**
-	 * This method is configured as init.
+	 * This method is generates and configures the public key.
 	 * 
 	 */
+	@PostConstruct
 	public void init() {
 		try {
 			Resource resource = new ClassPathResource(publicKey);
@@ -86,9 +85,12 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
 		} catch (Exception e) {
 			Logger.logError(ErrorConstants.EXCEPTION_TOKEN_UTILS, e);
 		}
-
 	}
-
+	
+	/**
+	 * Response creation in case the authentication is success.
+	 *
+	 */
 	@Override
 	public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
 		Authentication authentication) {
@@ -103,35 +105,9 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
 					String client = request.getHeader(Constants.HEADER_CLIENT);
 					if (StringUtils.isNotBlank(client)) {
 						if (Constants.CLIENT_SPICE_MOBILE.equalsIgnoreCase(client)) {
-							boolean isExist = false;
-							for (RoleDTO roleDto : user.getRoles()) {
-								if (null != Constants.SPICE_MOBILE_ROLES.get(roleDto.getName())) {
-									isExist = true;
-									Role role = new Role(roleDto.getId(), roleDto.getName());
-									Set<Role> roles = new HashSet<>();
-									roles.add(role);
-									user.setRoles(roles);
-									break;
-								}
-							}
-							if (!isExist) {
-								throw new BadCredentialsException(ErrorConstants.ERROR_USER_DOESNT_ROLE);
-							}
+							user = assignUserRole(Constants.SPICE_MOBILE_ROLES, user);
 						} else if (Constants.CLIENT_SPICE_WEB.equalsIgnoreCase(client)) {
-							boolean isExist = false;
-							for (RoleDTO roleDto : user.getRoles()) {
-								if (null != Constants.SPICE_WEB_ROLES.get(roleDto.getName())) {
-									isExist = true;
-									Role role = new Role(roleDto.getId(), roleDto.getName());
-									Set<Role> roles = new HashSet<>();
-									roles.add(role);
-									user.setRoles(roles);
-									break;
-								}
-							}
-							if (!isExist) {
-								throw new BadCredentialsException(ErrorConstants.ERROR_USER_DOESNT_ROLE);
-							}
+							user = assignUserRole(Constants.SPICE_WEB_ROLES, user);
 						}
 					}
 					user.setCurrentDate(new Date().getTime());
@@ -152,35 +128,53 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
 	}
 
 	/**
+	 * To get the role of logged in user.
+	 *
+	 * @return AuthUserDTO - user information
+	 */
+	private AuthUserDTO assignUserRole(Map<String, String> roleMap, AuthUserDTO user) {
+		boolean isExist = false;
+		for (RoleDTO roleDto : user.getRoles()) {
+			if (null != roleMap.get(roleDto.getName())) {
+				isExist = true;
+				Role role = new Role(roleDto.getId(), roleDto.getName());
+				Set<Role> roles = new HashSet<>();
+				roles.add(role);
+				user.setRoles(roles);
+				break;
+			}
+		}
+		if (!isExist) {
+			throw new BadCredentialsException(ErrorConstants.ERROR_USER_DOESNT_ROLE);
+		}
+		return user;
+	}
+	
+	/**
 	 * This method is used to construct response header of the user.
+	 * To get the role of logged in user.
 	 *
 	 * @param response - http servlet reponse is passed
 	 * @param user     - user information is passed through DTO
 	 * @param maxRole  - role of the corresponding user being passed
+	 * @return AuthUserDTO - user information
 	 */
 	private void responseHeaderUser(HttpServletResponse response, AuthUserDTO user) {
-		init();
+		//init();
 		List<String> roles = user.getRoles().stream().map(RoleDTO::getName).collect(Collectors.toList());
-		boolean isSuperUser = false;
-		if (roles.contains(Constants.ROLE_SUPER_USER)) {
-			isSuperUser = true;
-		}
-		user.setIsSuperUser(isSuperUser);
+		user.setIsSuperUser(roles.contains(Constants.ROLE_SUPER_USER));
 		Map<String, Object> userInfo = new ObjectMapper().convertValue(user, Map.class);
 		String authToken = null;
-		String refreshToken = null;
 		try {
 			authToken = authTokenCreation(user, userInfo);
-			refreshToken = refreshTokenCreation(user);
 		} catch (JOSEException execption) {
 			Logger.logError(ErrorConstants.ERROR_JWE_TOKEN, execption);
 		}
-		createUserToken(user.getId(), authToken, refreshToken);
+		createUserToken(user.getId(), authToken);
 		response.setHeader(Constants.AUTHORIZATION, authToken);
-		response.setHeader(Constants.REFRESH_TOKEN, refreshToken);
 		response.setHeader(Constants.HEADER_TENANT_ID, String.valueOf(user.getTenantId()));
 	}
-
+	
 	/**
 	 * This method is used to create authorization token.
 	 *
@@ -189,6 +183,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
 	 * @return - String - jwt encrypted authorization token
 	 * @throws JOSEException - jose exception
 	 */
+	
 	private String authTokenCreation(AuthUserDTO user, Map<String, Object> userInfo) throws JOSEException {
 		List<Long> tenantIds = new ArrayList<>();
 		if (!user.getOrganizations().isEmpty()) {
@@ -213,43 +208,19 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
 		jwt.encrypt(encrypter);
 		return Constants.BEARER.concat(jwt.serialize());
 	}
-
-	/**
-	 * This method is used to create refresh token.
-	 *
-	 * @param user - user information is passed through DTO
-	 * @return - String - jwt encrypted refresh token
-	 * @throws JOSEException - jose exception
-	 */
-	private String refreshTokenCreation(AuthUserDTO user) throws JOSEException {
-		JWTClaimsSet.Builder claimsSet = new JWTClaimsSet.Builder();
-		claimsSet.issuer(Constants.TOKEN_ISSUER);
-		claimsSet.subject(Constants.REFRESH_TOKEN_SUBJECT);
-		claimsSet.claim(Constants.USER_ID_PARAM, user.getId());
-		claimsSet.claim(Constants.APPLICATION_TYPE, Constants.WEB);
-		claimsSet.expirationTime(
-			Date.from(ZonedDateTime.now().plusMinutes(Constants.REFRESH_TOKEN_EXPIRY_HOURS)
-			.toInstant()));
-		claimsSet.notBeforeTime(new Date());
-		claimsSet.jwtID(UUID.randomUUID().toString());
-		JWEHeader header = new JWEHeader(JWEAlgorithm.RSA_OAEP_256, EncryptionMethod.A128GCM);
-		EncryptedJWT jwt = new EncryptedJWT(header, claimsSet.build());
-		RSAEncrypter encrypter = new RSAEncrypter(this.publicRsaKey);
-		jwt.encrypt(encrypter);
-		return Constants.BEARER.concat(jwt.serialize());
-	}
-
+	
 	/**
 	 * To update user token.
 	 *
 	 * @param userId          - id of the user
 	 * @param jwtToken        - jwt token of the logged in user
-	 * @param jwtRefreshToken - refresh token of the logged in user
 	 */
-	private void createUserToken(long userId, String jwtToken, String jwtRefreshToken) {
+	private void createUserToken(long userId, String jwtToken) {
 		AuthUserDTO user = getLoggedInUser();
-		userTokenService.saveUserToken(jwtToken.substring(Constants.BEARER.length(), jwtToken.length()), user.getUsername());
+		userTokenService.saveUserToken(jwtToken.substring(Constants.BEARER.length(), 
+			jwtToken.length()), user.getUsername());
 	}
+
 
 	/**
 	 * To get logged in user details.
