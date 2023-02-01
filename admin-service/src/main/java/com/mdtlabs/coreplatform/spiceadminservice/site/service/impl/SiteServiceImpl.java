@@ -242,10 +242,10 @@ public class SiteServiceImpl implements SiteService {
         Subcounty subCounty = dataRepository.getSubCountyById(site.getSubCountyId());
         siteDetailsDTO.setSubCounty(modelMapper.map(subCounty, ParentOrganizationDTO.class));
         siteDetailsDTO.setCulture(modelMapper.map(site.getCulture(), ParentOrganizationDTO.class));
-        siteDetailsDTO.setCity(Map.of(Constants.LABEL, site.getCity(), Constants.VALUE,
-                Map.of(Constants.LATITUDE, site.getLatitude(), Constants.LONGITUDE, site.getLongitude())));
+        siteDetailsDTO.setCity(Map.of(Constants.LABEL, Objects.isNull(site.getCity()) ? Constants.EMPTY : site.getCity(), Constants.VALUE,
+            Map.of(Constants.LATITUDE, site.getLatitude(), Constants.LONGITUDE, site.getLongitude())));
         siteDetailsDTO
-                .setSiteLevel((Map.of(Constants.LABEL, site.getSiteLevel(), Constants.VALUE, site.getSiteLevel())));
+            .setSiteLevel((Map.of(Constants.LABEL, site.getSiteLevel(), Constants.VALUE, site.getSiteLevel())));
         return siteDetailsDTO;
     }
 

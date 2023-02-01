@@ -58,7 +58,7 @@ public class StaticDataController {
 	 * @return Meta form Static data
 	 */
 	@GetMapping("/get-meta-form")
-	public SuccessResponse<MetaFormDTO> getMetaFormData(@RequestParam String form) {
+	public SuccessResponse<MetaFormDTO> getMetaFormData(@RequestParam("form") String form) {
 		return new SuccessResponse<>(SuccessCode.GET_META_DATA,
 				staticDataService.getMetaFormData(form), HttpStatus.OK);
 	}

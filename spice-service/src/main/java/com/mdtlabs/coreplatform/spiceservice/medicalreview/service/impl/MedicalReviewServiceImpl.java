@@ -27,6 +27,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.InitialMedicalReviewDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.MedicalReviewDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.MedicalReviewResponseDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientMedicalReviewDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.PrescriptionResponseDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RedRiskDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ReviewerDetailsDTO;
@@ -507,7 +508,9 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
                 List<Prescription> prescriptions = prescriptionRepository
                         .findByPatientTrackIdAndPatientVisitIdAndIsDeleted(medicalReviewListDto.getPatientTrackId(),
                                 patientVisit.getId(), false);
-                medicalReviewResponse.setPrescriptions(prescriptions);
+                medicalReviewResponse.setPrescriptions(
+                    prescriptions.stream().map(prescription -> modelMapper.map(prescription, PrescriptionResponseDTO.class)).collect(Collectors.toList())
+                );
                 medicalReviewResponse.setIsSigned(!prescriptions.isEmpty());
             }
             PatientTracker patientTracker = patientTrackerService
@@ -532,7 +535,9 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
             }
         }
         if (!medicalReviewListDto.isDetailedSummaryRequired() && patientVisit.isPrescription()) {
-            medicalReviewResponse.setPrescriptions(getPrescriptionHistory(patientVisit));
+            medicalReviewResponse.setPrescriptions(
+                getPrescriptionHistory(patientVisit).stream().map(prescription -> modelMapper.map(prescription, PrescriptionResponseDTO.class)).collect(Collectors.toList())
+            );
         }
 
         return medicalReviewResponse;

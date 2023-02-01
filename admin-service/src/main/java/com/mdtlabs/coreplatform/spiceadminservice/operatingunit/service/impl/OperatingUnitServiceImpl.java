@@ -92,9 +92,9 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
             }
         }
 
-        if (requestDto.getSearchTerm().isBlank()) {
+        if (Objects.isNull(searchTerm) || requestDto.getSearchTerm().isBlank()) {
             totalCount = operatingUnitRepository.getCount(null, organization.getFormDataId(), Constants.BOOLEAN_TRUE);
-        } else if (!requestDto.getSearchTerm().isBlank()) {
+        } else if (!Objects.isNull(searchTerm) && !requestDto.getSearchTerm().isBlank()) {
             totalCount = operatingUnitRepository.getOperatingUnitsCount(searchTerm, countryId, accountId);
         }
         Map<String, Object> response = Map.of(Constants.COUNT, totalCount, Constants.DATA, operatingUnitListDtos);
@@ -159,9 +159,10 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
             operatingUnitDTOs = modelMapper.map(operatingunits, new TypeToken<List<OperatingUnitDTO>>() {
             }.getType());
         }
-        if (!Objects.isNull(searchTerm) && requestDto.getSearchTerm().isBlank()) {
-            totalCount = operatingUnitRepository.countByIsDeletedFalse();
-        } else if ((!Objects.isNull(searchTerm) && !requestDto.getSearchTerm().isBlank())) {
+        if (Objects.isNull(searchTerm) || requestDto.getSearchTerm().isBlank()) {
+            totalCount = operatingUnitRepository.getCount(countryId, organization.getFormDataId(), Constants.BOOLEAN_TRUE);
+        } else if ((!Objects.isNull(searchTerm)
+            && !requestDto.getSearchTerm().isBlank())) {
             totalCount = operatingUnitRepository.getOperatingUnitsCount(searchTerm, countryId, accountId);
         }
 
@@ -206,7 +207,7 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
      */
     public OperatingUnitDetailsDTO getOUDetails(CommonRequestDTO requestDTO) {
         if (Objects.isNull(requestDTO.getId()) || Objects.isNull(requestDTO.getTenantId())) {
-            throw new DataNotAcceptableException(12012);
+            throw new DataNotAcceptableException(20004);
         }
 
         Operatingunit operatingunit = operatingUnitRepository.findByIdAndIsActiveAndIsDeletedAndTenantId(

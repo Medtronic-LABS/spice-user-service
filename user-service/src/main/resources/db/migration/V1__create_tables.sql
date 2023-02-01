@@ -313,12 +313,11 @@ CREATE TABLE deleted_site_program (
     program_id BIGINT, FOREIGN KEY (program_id) REFERENCES program(id)
 );
 
-CREATE type unit_type as enum( 'LABTEST', 'PRESCRIPTION');
 
 CREATE TABLE unit (
   id SERIAL PRIMARY KEY,
   name VARCHAR,
-  type unit_type,
+  type VARCHAR,
   description VARCHAR,
   display_order INT,
   created_by BIGINT NOT NULL,
@@ -914,11 +913,9 @@ CREATE TABLE patient_medical_review_complaints (
   complaint_id BIGINT, FOREIGN KEY (complaint_id) REFERENCES complaints(id)
 );
 
-CREATE type red_risk_status as enum ('MEDICAL_REVIEW_COMPLETED', 'NEW');
-
 CREATE TABLE red_risk_notification (
   id SERIAL PRIMARY KEY,
-  status red_risk_status,
+  status VARCHAR,
   patient_track_id BIGINT, FOREIGN KEY (patient_track_id) REFERENCES patient_tracker(id),
   patient_assessment_id BIGINT, FOREIGN KEY (patient_assessment_id) REFERENCES patient_assessment(id),
   bp_log_id BIGINT, FOREIGN KEY (bp_log_id) REFERENCES bp_log(id),

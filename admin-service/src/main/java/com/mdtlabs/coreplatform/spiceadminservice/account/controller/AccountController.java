@@ -192,9 +192,9 @@ public class AccountController {
         int totalCount = (Objects.isNull(responses.get(Constants.COUNT))) ? 0
                 : Integer.parseInt(responses.get(Constants.COUNT).toString());
         if (0 == totalCount) {
-            return new SuccessResponse(SuccessCode.GET_ACCOUNT, responses.get(Constants.DATA), HttpStatus.OK);
+            return new SuccessResponse(SuccessCode.GET_ACCOUNT, (List<AccountDTO>)responses.get(Constants.DATA), HttpStatus.OK);
         }
-        return new SuccessResponse(SuccessCode.GET_ACCOUNT, responses.get(Constants.DATA), totalCount, HttpStatus.OK);
+        return new SuccessResponse(SuccessCode.GET_ACCOUNT, (List<AccountDTO>)responses.get(Constants.DATA), totalCount, HttpStatus.OK);
     }
 
     /**

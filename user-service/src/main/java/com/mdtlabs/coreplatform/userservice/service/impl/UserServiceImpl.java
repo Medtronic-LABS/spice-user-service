@@ -1197,13 +1197,19 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         }
     }
 
-    @Override
+    /**
+     * {@inheritDoc}
+     */
     public void createSuperAdmin(List<User> usersList) {
         if (Objects.isNull(validateUsers(null, usersList))) {
             Role role = roleService.getRoleByName(Constants.ROLE_SUPER_ADMIN);
             usersList.stream().forEach(user -> user.getRoles().add(role));
-            userRepository.saveAll(usersList);
-
+            List<User> userResponse = userRepository.saveAll(usersList);
+            if (!Objects.isNull(userResponse)) {
+                for (User user : userResponse) {
+                    forgotPassword(user.getUsername(), Boolean.TRUE);
+                }
+            }
         }
     }
 }

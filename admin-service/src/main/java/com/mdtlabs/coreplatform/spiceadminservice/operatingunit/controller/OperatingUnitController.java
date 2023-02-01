@@ -39,27 +39,30 @@ import com.mdtlabs.coreplatform.spiceadminservice.operatingunit.service.Operatin
 @RequestMapping(value = "/operating-unit")
 @Validated
 public class OperatingUnitController {
-
-    @Autowired
-    OperatingUnitService operatingUnitService;
-
-    /**
-     * To get Operating unit list with its child organization counts.
-     *
-     * @param requestDto - request data containing search term, skip, limit, etc.,
-     * @return List(OperatingUnitListDTO) - List of operating units.
-     * @author Niraimathi S
-     */
-    @PostMapping("/list")
-    public SuccessResponse<List<OperatingUnitListDTO>> getOperatingUnitList(@RequestBody RequestDTO requestDto) {
-        Map<String, Object> response = operatingUnitService.getOperatingUnitList(requestDto);
-        Integer totalCount = (Objects.isNull(response.get(Constants.COUNT))) ? 0
-                : Integer.parseInt(response.get(Constants.COUNT).toString());
-        if (0 == totalCount) {
-            return new SuccessResponse(SuccessCode.GOT_OU, response.get(Constants.DATA), HttpStatus.OK);
-        }
-        return new SuccessResponse(SuccessCode.GOT_OU, response.get(Constants.DATA), totalCount, HttpStatus.OK);
-    }
+	
+	@Autowired
+	OperatingUnitService operatingUnitService;
+	
+	/**
+	 * To get Operating unit list with its child organization counts.
+	 *
+	 * @param requestDto - request data containing search term, skip, limit, etc.,
+	 * @return List(OperatingUnitListDTO) - List of operating units.
+	 * @author Niraimathi S 
+	 */
+	@PostMapping("/list")
+	public SuccessResponse<List<OperatingUnitListDTO>> getOperatingUnitList(
+		@RequestBody RequestDTO requestDto) {
+    	Map<String, Object> response = operatingUnitService.getOperatingUnitList(requestDto);
+    	Integer totalCount = (Objects.isNull(response.get(Constants.COUNT))) 
+    		? 0 : Integer.parseInt(response.get(Constants.COUNT).toString());
+    	if (0 == totalCount) {
+        	return new SuccessResponse(
+        	SuccessCode.GOT_OU, (List<OperatingUnitListDTO>)response.get(Constants.DATA), HttpStatus.OK);
+		}
+    	return new SuccessResponse(
+    		SuccessCode.GOT_OU, (List<OperatingUnitListDTO>)response.get(Constants.DATA), totalCount, HttpStatus.OK);
+	}
 
     /**
      * To get all operating unit details.
