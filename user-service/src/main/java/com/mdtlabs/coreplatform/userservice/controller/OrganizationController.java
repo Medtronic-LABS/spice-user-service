@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
+import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
@@ -121,9 +122,9 @@ public class OrganizationController {
      * @return Organization - organization information
      */
     @GetMapping(value = "/{id}")
-    public ResponseEntity<Organization> getOrganizationById(
-            @PathVariable(value = FieldConstants.ID) long organizationId) {
-        return ResponseEntity.ok().body(organizationService.getOrganizationById(organizationId));
+     public ResponseEntity<Organization> getOrganizationById(
+             @PathVariable(value = FieldConstants.ID) long organizationId) {
+         return ResponseEntity.ok().body(organizationService.getOrganizationById(organizationId));
     }
 
     /**

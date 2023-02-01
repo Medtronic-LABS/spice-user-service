@@ -65,7 +65,7 @@ public interface UserApiInterface {
             @RequestParam Boolean isActive);
 
     @PostMapping("/user/update-active-status")
-    public ResponseEntity<Boolean> activateOrDeactivateUser(@RequestHeader("Authorization") String token,
+    public void activateOrDeactivateUser(@RequestHeader("Authorization") String token,
             @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody List<Long> tenantIds,
             @RequestParam("isActive") boolean isActive);
 

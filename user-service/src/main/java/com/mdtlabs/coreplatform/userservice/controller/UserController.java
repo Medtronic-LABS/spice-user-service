@@ -293,10 +293,9 @@ public class UserController {
      * @return Boolean - response of user updated status
      */
     @PostMapping("/update-active-status")
-    public SuccessResponse<Boolean> activateDeactivateUser(@RequestBody List<Long> tenantIds,
+    public ResponseEntity<Boolean> activateDeactivateUser(@RequestBody List<Long> tenantIds,
             @RequestParam("isActive") boolean isActive) {
-        return new SuccessResponse(SuccessCode.UPDATE_USER_STATUS,
-                userService.activateDeactivateUser(tenantIds, isActive), HttpStatus.OK);
+        return ResponseEntity.ok().body(userService.activateDeactivateUser(tenantIds, isActive));
     }
 
     /**

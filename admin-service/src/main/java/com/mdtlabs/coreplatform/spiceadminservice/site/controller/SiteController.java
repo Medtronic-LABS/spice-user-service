@@ -147,15 +147,15 @@ public class SiteController {
         return new SuccessResponse<>(SuccessCode.SITE_ADMIN_REMOVE, HttpStatus.OK);
     }
 
-    /**
+	/**
 	 * Gets Sites based on tenant its tenant Ids.
 	 *
 	 * @param tenants list if tenant IDs
 	 * @return List of Site Entities
 	 */
-	@PostMapping(value = "/get-sites-by-tenants")
-	public List<Site> getSitesByTenantIds(@RequestBody List<Long> tenants) {
-		return siteService.getSitesByTenantIds(tenants);
-	}
+    @PostMapping(value = "/get-sites-by-tenants")
+    public List<Site> getSitesByTenantIds(@RequestBody List<Long> tenants) {
+        return siteService.getSitesByTenantIds(tenants);
+    }
 
 }
