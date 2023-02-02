@@ -195,4 +195,5 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
 
         return glucoseLogsDTO;
     }
+
 }

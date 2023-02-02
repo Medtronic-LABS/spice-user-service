@@ -122,7 +122,7 @@ public class BpLogServiceImpl implements BpLogService {
         if(Objects.isNull(bpLogs) || bpLogs.isEmpty()) {
         	return null;
         }
-        return (Objects.isNull(bpLogs) || bpLogs.isEmpty())? null: bpLogs.get(Constants.ZERO);
+        return (Objects.isNull(bpLogs) || bpLogs.isEmpty()) ? null : bpLogs.get(Constants.ZERO);
     }
 
     /**

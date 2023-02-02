@@ -96,7 +96,6 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
     
     @Autowired
     private ScreeningMapper screeningMapper;
-//    private ScreeningMapper screeningMapper = new ScreeningMapper();
 
     /**
      * {@inheritDoc}
@@ -431,7 +430,6 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
 
         ScreeningLogDTO constructedScreeningLogDto = new ScreeningLogDTO();
         constructScreeningLogDto(screeningLogDto, constructedScreeningLogDto, bioData, setBpLogData(screeningLogDto), glucoseLogData);
-
         Site site = apiInterface.getSiteByRefId(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
                 screeningLogDto.getSite());
 
