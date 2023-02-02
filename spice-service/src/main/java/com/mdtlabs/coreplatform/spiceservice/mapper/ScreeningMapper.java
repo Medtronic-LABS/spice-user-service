@@ -1,0 +1,130 @@
+package com.mdtlabs.coreplatform.spiceservice.mapper;
+
+import java.util.Objects;
+
+import org.modelmapper.ModelMapper;
+import org.springframework.stereotype.Component;
+
+import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OldScreeningLogDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ScreeningLogDTO;
+import com.mdtlabs.coreplatform.common.model.entity.Site;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
+import com.mdtlabs.coreplatform.common.model.entity.spice.ScreeningLog;
+
+/**
+ * <p>
+ * This class is for mapping the screening related information based on
+ * the required condition check and set to entity.
+ * </p>
+ *
+ * @author Karthick Murugesan created on Jun 30, 2022
+ */
+@Component
+public class ScreeningMapper {
+    
+    private ModelMapper modelMapper = new ModelMapper();
+    
+    /**
+     * Maps screening log values with respect to screening log dto.
+     *
+     * @param screeningLogDto - screening log dto
+     * @param screeningLog - entity
+     * @param site - entity
+     * @return ScreeningLog - entity
+     */
+    public ScreeningLog mapScreeningLog(ScreeningLogDTO screeningLogDto, ScreeningLog screeningLog, Site site) {
+        screeningLog.setIsReferAssessment(screeningLogDto.getIsReferAssessment());
+        screeningLog.setType(screeningLogDto.getType());
+        screeningLog.setCvdRiskScore(screeningLogDto.getCvdRiskScore());
+        screeningLog.setCvdRiskLevel(screeningLogDto.getCvdRiskLevel());
+        screeningLog.setDateOfBirth(screeningLogDto.getDateOfBirth());
+        screeningLog.setLatitude(screeningLogDto.getLatitude());
+        screeningLog.setLongitude(screeningLogDto.getLongitude());
+        screeningLog.setDeviceInfoId(screeningLogDto.getDeviceInfoId());
+        screeningLog.setCategory(screeningLogDto.getCategory());
+        screeningLog.setScreeningDateTime(screeningLogDto.getScreeningDateTime());
+        if (!Objects.isNull(screeningLogDto.getPhq4())) {
+            screeningLog.setPhq4score(screeningLogDto.getPhq4().getPhq4Score());
+            screeningLog.setPhq4RiskLevel(screeningLogDto.getPhq4().getPhq4RiskLevel());
+            screeningLog.setPhq4MentalHealth(screeningLogDto.getPhq4().getPhq4MentalHealth());
+        }
+        screeningLog.setSiteId(site.getId());
+        screeningLog.setOperatingUnitId(site.getOperatingUnit().getId());
+        screeningLog.setAccountId(site.getAccountId());
+        screeningLog.setCountyId(site.getCountyId());
+        screeningLog.setSubCountyId(site.getSubCountyId());
+        screeningLog.setTenantId(site.getTenantId());
+        return screeningLog;
+    }
+    
+    /**
+     * Maps the screening log value with respect to screening log dto
+     *
+     * @param screeningLogDto - screening log dto
+     * @param screeningLog- entity
+     * @return ScreeningLog - entity
+     */
+    public ScreeningLog screeningLogMapper(ScreeningLogDTO screeningLogDto, ScreeningLog screeningLog){
+        screeningLog.setNationalId(screeningLogDto.getBioData().getNationalId());
+        screeningLog.setPhoneNumber(screeningLogDto.getBioData().getPhoneNumber());
+        screeningLog.setLastName(screeningLogDto.getBioData().getLastName());
+        screeningLog.setPhoneNumberCategory(screeningLogDto.getBioData().getPhoneNumberCategory());
+        screeningLog.setMiddleName(screeningLogDto.getBioData().getMiddleName());
+        screeningLog.setMiddleName(screeningLogDto.getBioData().getMiddleName());
+        screeningLog.setFirstName(screeningLogDto.getBioData().getFirstName());
+        screeningLog.setLandmark(screeningLogDto.getBioData().getLandmark());
+        screeningLog.setPreferredName(screeningLogDto.getBioData().getPreferredName());
+        screeningLog.setIdType(screeningLogDto.getBioData().getIdType());
+        screeningLog.setOtherIdType(screeningLogDto.getBioData().getOtherIdType());
+        return screeningLog;
+    }
+    
+    /**
+     * Maps patient tracker with screening log and site values.
+     *
+     * @param patientTracker - entity
+     * @param screeningLog - screening log dto
+     * @param site - entity
+     * @return PatientTracker - entity
+     */
+    public PatientTracker mapPatientTracker(PatientTracker patientTracker, ScreeningLogDTO screeningLog,
+            Site site){
+        patientTracker.setNationalId(screeningLog.getBioData().getNationalId());
+        patientTracker.setFirstName(screeningLog.getBioData().getFirstName());
+        patientTracker.setLastName(screeningLog.getBioData().getLastName());
+        patientTracker.setDateOfBirth(screeningLog.getDateOfBirth());
+        patientTracker.setPhoneNumber(screeningLog.getBioData().getPhoneNumber());
+        modelMapper.map(screeningLog.getBioMetrics(), PatientTracker.class);
+        patientTracker.setPatientStatus(Constants.SCREENED);
+        patientTracker.setCountryId(screeningLog.getCountryId());
+        patientTracker.setSiteId(site.getId());
+        patientTracker.setOperatingUnitId(site.getOperatingUnit().getId());
+        patientTracker.setAccountId(site.getAccountId());
+        patientTracker.setTenantId(site.getTenantId());
+        patientTracker.setIsScreening(Constants.BOOLEAN_FALSE);
+        return patientTracker;
+    }
+    
+    /**
+     * Constructs screening log dto with old screening log dto.
+     *
+     * @param screeningLogDto - old screening log dto
+     * @param constructedScreeningLogDto - screening log dto
+     */
+    public void constructScreeningLogDto(OldScreeningLogDTO screeningLogDto,
+            ScreeningLogDTO constructedScreeningLogDto){
+        constructedScreeningLogDto.setCategory(screeningLogDto.getCategory());
+        constructedScreeningLogDto.setDateOfBirth(screeningLogDto.getDate_of_birth());
+        constructedScreeningLogDto.setLongitude(screeningLogDto.getLongitude());
+        constructedScreeningLogDto.setCvdRiskLevel(screeningLogDto.getCvd_risk_level());
+        constructedScreeningLogDto.setIsReferAssessment(screeningLogDto.getRefer_assessment());
+        constructedScreeningLogDto.setScreeningDateTime(screeningLogDto.getScreening_date_time());
+        constructedScreeningLogDto.setLatitude(screeningLogDto.getLatitude());
+        constructedScreeningLogDto.setUnitMeasurement(screeningLogDto.getUnit_measurement());
+        constructedScreeningLogDto.setType(screeningLogDto.getType());
+        constructedScreeningLogDto.setCvdRiskScore(screeningLogDto.getCvd_risk_score());
+        constructedScreeningLogDto.setCvdRiskScoreDisplay(screeningLogDto.getCvd_risk_score_display());
+    }
+    
+}

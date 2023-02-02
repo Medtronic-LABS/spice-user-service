@@ -18,12 +18,12 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.ScreeningLog;
  * @author VigneshKumar created on Jun 30, 2022
  */
 public interface ScreeningLogService {
+    
     /**
      * This method adds a new screening log.
      *
      * @param screeningLog - entity
      * @return ScreeningLog Entity
-     * @author Victor Jefferson
      */
     public ScreeningLog addScreeningLog(ScreeningLogDTO screeningLog);
 
@@ -60,7 +60,13 @@ public interface ScreeningLogService {
      * @return ScreeningResponseDTO - entity
      */
     public ScreeningResponseDTO getScreeningDetails(RequestDTO screeningRequestDto);
-    
+
+    /**
+     * This method is used to add old screening log.
+     *
+     * @param screeningLog - old screening log dto
+     * @return ScreeningLog - entity
+     */
     public ScreeningLog addOldScreeningLog(OldScreeningLogDTO screeningLog);
 
 }

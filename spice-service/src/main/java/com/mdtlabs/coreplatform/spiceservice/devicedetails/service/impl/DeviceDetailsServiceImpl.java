@@ -13,7 +13,7 @@ import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.entity.DeviceDetails;
 import com.mdtlabs.coreplatform.common.model.entity.Site;
-import com.mdtlabs.coreplatform.spiceservice.devicedetails.repository.DeviceDetailsRepositary;
+import com.mdtlabs.coreplatform.spiceservice.devicedetails.repository.DeviceDetailsRepository;
 import com.mdtlabs.coreplatform.spiceservice.devicedetails.service.DeviceDetailsService;
 
 /**
@@ -26,7 +26,7 @@ import com.mdtlabs.coreplatform.spiceservice.devicedetails.service.DeviceDetails
 public class DeviceDetailsServiceImpl implements DeviceDetailsService {
     
     @Autowired
-    private DeviceDetailsRepositary deviceDetailsRepositary;
+    private DeviceDetailsRepository deviceDetailsRepository;
 
     
     /**
@@ -37,24 +37,30 @@ public class DeviceDetailsServiceImpl implements DeviceDetailsService {
         ModelMapper mapper = new ModelMapper();
         mapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
         UserDTO userDto = UserContextHolder.getUserDto();
-        DeviceDetails existingDeviceDetails = deviceDetailsRepositary
+        DeviceDetails existingDeviceDetails = deviceDetailsRepository
         	.findByUserIdAndTenantIdAndDeviceId(userDto.getId(), deviceDetails.getTenantId(),
         	deviceDetails.getDeviceId());
         if (!Objects.isNull(existingDeviceDetails)) {
             mapper.map(deviceDetails, existingDeviceDetails);
             existingDeviceDetails.setLastLoggedIn(new Date());
-            response = deviceDetailsRepositary.save(existingDeviceDetails);
+            response = deviceDetailsRepository.save(existingDeviceDetails);
         } else {
             deviceDetails.setUserId(userDto.getId());
             deviceDetails.setLastLoggedIn(new Date());
-            response = deviceDetailsRepositary.save(deviceDetails);
+            response = deviceDetailsRepository.save(deviceDetails);
         }
         return Map.of("id", response.getId());
     }
     
     
     public DeviceDetails getDeviceByRefId(String refId) {
-        return deviceDetailsRepositary.findByRefId(refId);
+        return deviceDetailsRepository.findByRefId(refId);
+    }
+
+
+    @Override
+    public DeviceDetails findByRefId(String deviceInfoId) {
+        return deviceDetailsRepository.findByRefId(deviceInfoId);
     }
 
 }

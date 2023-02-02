@@ -17,7 +17,24 @@ import com.mdtlabs.coreplatform.common.model.entity.Site;
  * @author VigneshKumar created on Jun 20, 2022
  */
 @Repository
-public interface DeviceDetailsRepositary extends JpaRepository<DeviceDetails, Long> {	
+public interface DeviceDetailsRepository extends JpaRepository<DeviceDetails, Long> {	
+    
+    
+    /**
+     * Gets device details by user id, tenant id and device id.
+     *
+     * @param userId - user id
+     * @param tenantId - tenant id
+     * @param deviceId - device id
+     * @return DeviceDetails - entity
+     */
     public DeviceDetails findByUserIdAndTenantIdAndDeviceId(Long userId, Long tenantId, String deviceId); 
+    
+    /**
+     * Gets device details by ref id.
+     *
+     * @param refId - ref id
+     * @return DeviceDetails - entity
+     */
     public DeviceDetails findByRefId(String refId);
 }

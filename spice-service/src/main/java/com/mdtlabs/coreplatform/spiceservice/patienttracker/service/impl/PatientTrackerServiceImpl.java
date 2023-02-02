@@ -59,20 +59,19 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
     public PatientTracker addOrUpdatePatientTracker(PatientTracker patientTracker) {
         if (Objects.isNull(patientTracker)) {
             throw new BadRequestException(1000);
-        } else {
-            if (!Objects.isNull(patientTracker.getPhoneNumber())
-                    && !CommonUtil.validatePhoneNumber(patientTracker.getPhoneNumber())) {
-                throw new SpiceValidation(1254);
-            }
-            return patientTrackerRepository.save(patientTracker);
         }
+        if (!Objects.isNull(patientTracker.getPhoneNumber())
+                && !CommonUtil.validatePhoneNumber(patientTracker.getPhoneNumber())) {
+            throw new SpiceValidation(1254);
+        }
+        return patientTrackerRepository.save(patientTracker);
     }
 
     /**
      * {@inheritDoc}
      */
     public PatientTracker getPatientTrackerByNationalId(String nationalId) {
-        return patientTrackerRepository.findByNationalId(nationalId);
+        return patientTrackerRepository.findByNationalIdIgnoreCase(nationalId);
     }
 
     /**
@@ -111,7 +110,9 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
                     filterMap.get("medicalReviewEndDate"), filterMap.get("assessmentStartDate"),
                     filterMap.get("assessmentEndDate"),
                     (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getIsRedRiskPatient() : null),
-                    (!filterMap.isEmpty() && !Objects.isNull(patientRequestDTO.getPatientFilter().getCvdRiskLevel()) ? Constants.CVD_RISK.get(patientRequestDTO.getPatientFilter().getCvdRiskLevel()) : null),
+                    (!filterMap.isEmpty() && !Objects.isNull(patientRequestDTO.getPatientFilter().getCvdRiskLevel())
+                            ? Constants.CVD_RISK.get(patientRequestDTO.getPatientFilter().getCvdRiskLevel())
+                            : null),
                     (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getScreeningReferral() : null),
                     patientRequestDTO.getIsLabtestReferred(), patientRequestDTO.getIsMedicationPrescribed(),
                     filterMap.get("patientStatusNotScreened"), filterMap.get("patientStatusEnrolled"),
@@ -122,7 +123,9 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
                 filterMap.get("medicalReviewStartDate"), filterMap.get("medicalReviewEndDate"),
                 filterMap.get("assessmentStartDate"), filterMap.get("assessmentEndDate"),
                 (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getIsRedRiskPatient() : null),
-                (!filterMap.isEmpty() && !Objects.isNull(patientRequestDTO.getPatientFilter().getCvdRiskLevel()) ? Constants.CVD_RISK.get(patientRequestDTO.getPatientFilter().getCvdRiskLevel()) : null),
+                (!filterMap.isEmpty() && !Objects.isNull(patientRequestDTO.getPatientFilter().getCvdRiskLevel())
+                        ? Constants.CVD_RISK.get(patientRequestDTO.getPatientFilter().getCvdRiskLevel())
+                        : null),
                 (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getScreeningReferral() : null),
                 patientRequestDTO.getIsLabtestReferred(), patientRequestDTO.getIsMedicationPrescribed(),
                 filterMap.get("patientStatusNotScreened"), filterMap.get("patientStatusEnrolled"),
@@ -190,7 +193,9 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
                     filterMap.get("medicalReviewEndDate"), filterMap.get("assessmentStartDate"),
                     filterMap.get("assessmentEndDate"),
                     (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getIsRedRiskPatient() : null),
-                    (!filterMap.isEmpty() && !Objects.isNull(patientRequestDTO.getPatientFilter().getCvdRiskLevel()) ? Constants.CVD_RISK.get(patientRequestDTO.getPatientFilter().getCvdRiskLevel()) : null),
+                    (!filterMap.isEmpty() && !Objects.isNull(patientRequestDTO.getPatientFilter().getCvdRiskLevel())
+                            ? Constants.CVD_RISK.get(patientRequestDTO.getPatientFilter().getCvdRiskLevel())
+                            : null),
                     (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getScreeningReferral() : null),
                     patientRequestDTO.getIsLabtestReferred(), patientRequestDTO.getIsMedicationPrescribed(),
                     filterMap.get("patientStatusNotScreened"), filterMap.get("patientStatusEnrolled"),
@@ -203,7 +208,9 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
                 filterMap.get("medicalReviewEndDate"), filterMap.get("assessmentStartDate"),
                 filterMap.get("assessmentEndDate"),
                 (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getIsRedRiskPatient() : null),
-                (!filterMap.isEmpty() && !Objects.isNull(patientRequestDTO.getPatientFilter().getCvdRiskLevel()) ? Constants.CVD_RISK.get(patientRequestDTO.getPatientFilter().getCvdRiskLevel()) : null),
+                (!filterMap.isEmpty() && !Objects.isNull(patientRequestDTO.getPatientFilter().getCvdRiskLevel())
+                        ? Constants.CVD_RISK.get(patientRequestDTO.getPatientFilter().getCvdRiskLevel())
+                        : null),
                 (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getScreeningReferral() : null),
                 patientRequestDTO.getIsLabtestReferred(), patientRequestDTO.getIsMedicationPrescribed(),
                 filterMap.get("patientStatusNotScreened"), filterMap.get("patientStatusEnrolled"),
@@ -453,7 +460,9 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
                     filterMap.get("medicalReviewStartDate"), filterMap.get("medicalReviewEndDate"),
                     filterMap.get("assessmentStartDate"), filterMap.get("assessmentEndDate"),
                     (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getIsRedRiskPatient() : null),
-                    (!filterMap.isEmpty() && !Objects.isNull(patientRequestDTO.getPatientFilter().getCvdRiskLevel()) ? Constants.CVD_RISK.get(patientRequestDTO.getPatientFilter().getCvdRiskLevel()): null),
+                    (!filterMap.isEmpty() && !Objects.isNull(patientRequestDTO.getPatientFilter().getCvdRiskLevel())
+                            ? Constants.CVD_RISK.get(patientRequestDTO.getPatientFilter().getCvdRiskLevel())
+                            : null),
                     (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getScreeningReferral() : null),
                     filterMap.get("patientStatusNotScreened"), filterMap.get("patientStatusEnrolled"),
                     filterMap.get("patientStatusNotEnrolled"), patientRequestDTO.getIsLabtestReferred(),
@@ -468,7 +477,9 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
                 filterMap.get("medicalReviewStartDate"), filterMap.get("medicalReviewEndDate"),
                 filterMap.get("assessmentStartDate"), filterMap.get("assessmentEndDate"),
                 (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getIsRedRiskPatient() : null),
-                (!filterMap.isEmpty() && !Objects.isNull(patientRequestDTO.getPatientFilter().getCvdRiskLevel()) ? Constants.CVD_RISK.get(patientRequestDTO.getPatientFilter().getCvdRiskLevel()): null),
+                (!filterMap.isEmpty() && !Objects.isNull(patientRequestDTO.getPatientFilter().getCvdRiskLevel())
+                        ? Constants.CVD_RISK.get(patientRequestDTO.getPatientFilter().getCvdRiskLevel())
+                        : null),
                 (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getScreeningReferral() : null),
                 filterMap.get("patientStatusNotScreened"), filterMap.get("patientStatusEnrolled"),
                 filterMap.get("patientStatusNotEnrolled"), patientRequestDTO.getIsLabtestReferred(),
@@ -602,13 +613,9 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
         if (!Objects.isNull(nextBgAssessmentDate)) {
             patientTracker.setNextBgAssessmentDate(nextBgAssessmentDate);
         }
-        // Need to add risk level and is red risk patient
 
         patientTrackerRepository.save(patientTracker);
 
-        // patientTrackerRepository.updatePatientTrackerForGlucoseLog(glucoseLog.getGlucoseValue(),
-        // glucoseLog.getGlucoseUnit(), glucoseLog.getGlucoseType(),
-        // nextBgAssessmentDate,patientTrackerId);
     }
 
     /**

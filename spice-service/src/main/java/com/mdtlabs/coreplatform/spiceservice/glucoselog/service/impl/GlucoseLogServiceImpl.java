@@ -83,9 +83,6 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
                 if (!Objects.isNull(patientTreatmentPlan)) {
                     nextBGAssessmentDate = patientTreatmentPlanService.getTreatmentPlanFollowupDate(
                             patientTreatmentPlan.getBgCheckFrequency(), Constants.DEFAULT);
-                    // Note: There is no next bg assessment date for frequency
-                    // name - pysician
-                    // approval pending status
                 }
                 patientTrackerService.updatePatientTrackerForGlucoseLog(glucoseLog.getPatientTrackId(), glucoseLog,
                         nextBGAssessmentDate);
@@ -127,13 +124,10 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
      */
     public GlucoseLog getGlucoseLogByPatientTrackId(long patientTrackId) {
         Calendar cal = Calendar.getInstance();
-        cal.add(Calendar.DATE, -1);
+        cal.add(Calendar.DATE, Constants.MINUS_ONE);
         Date yesterday = cal.getTime();
         List<GlucoseLog> glucoseLogs = glucoseLogRepository.findByPatientTrackIdAndIsCreatedToday(patientTrackId, yesterday);
-        if (null == glucoseLogs) {
-            return null;
-        }
-        return glucoseLogs.get(0);
+        return (null == glucoseLogs || glucoseLogs.isEmpty()) ? null : glucoseLogs.get(Constants.ZERO);
     }
 
     /**

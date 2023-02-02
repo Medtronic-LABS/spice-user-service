@@ -116,13 +116,13 @@ public class BpLogServiceImpl implements BpLogService {
      */
     public BpLog getBpLogByPatientTrackId(long patientTrackId) {
         Calendar cal = Calendar.getInstance();
-        cal.add(Calendar.DATE, -1);
+        cal.add(Calendar.DATE, Constants.MINUS_ONE);
         Date yesterday = cal.getTime();
         List<BpLog> bpLogs = bpLogRepository.findByPatientTrackIdAndIsCreatedToday(patientTrackId, yesterday);
         if(Objects.isNull(bpLogs) || bpLogs.isEmpty()) {
         	return null;
         }
-        return bpLogs.get(0);
+        return (Objects.isNull(bpLogs) || bpLogs.isEmpty())? null: bpLogs.get(Constants.ZERO);
     }
 
     /**

@@ -1,12 +1,13 @@
 package com.mdtlabs.coreplatform.spiceservice.screeninglog.controller;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.model.dto.spice.OldScreeningLogDTO;
@@ -19,14 +20,19 @@ import com.mdtlabs.coreplatform.spiceservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.spiceservice.screeninglog.service.ScreeningLogService;
 
 /**
- * This class is a controller class to perform operation on PatientVisit entity.
+ * <p>
+ * Screening log Controller used to perform the screening log information like
+ * read and write.
+ * </p>
  *
- * @author Karthick Murugesan
+ * @author Karthick Murugesan created on Jun 20, 2022
  */
 @RestController
 @RequestMapping(value = "/screeninglog")
 @Validated
 public class ScreeningLogController {
+
+    private Logger logger = LogManager.getLogger(ScreeningLogController.class);
 
     @Autowired
     private ScreeningLogService screeningLogService;
@@ -36,37 +42,38 @@ public class ScreeningLogController {
      *
      * @param screeningLog - entity
      * @return ScreeningLog Entity.
-     * @author Karthick Murugesan
      */
-    @PostMapping()
+    @PostMapping
     public SuccessResponse<ScreeningLog> addScreeningLog(
             @Validated(ScreeningInfo.class) @RequestBody ScreeningLogDTO screeningLog) {
+        logger.info("In ScreeningLogController, adding screening information");
         screeningLogService.addScreeningLog(screeningLog);
         return new SuccessResponse<ScreeningLog>(SuccessCode.SCREENING_LOG_SAVE, HttpStatus.CREATED);
     }
 
     /**
-     * This method is used to retrieve single screening log using glucoseLogId.
+     * This method is used to retrieve single screening log using screeingId and
+     * patientTrackId.
      *
      * @param requestDto - request dto
      * @return ScreeningLog Entity
-     * @author Victor Jefferson
      */
     @PostMapping(value = "/details")
     public SuccessResponse<ScreeningLog> getScreeningLogById(@RequestBody RequestDTO requestDto) {
+        logger.info("In ScreeningLogController, fetching screening information");
         return new SuccessResponse<ScreeningLog>(SuccessCode.GET_SCREENING_LOG,
                 screeningLogService.getScreeningDetails(requestDto), HttpStatus.OK);
     }
 
     /**
-     * This method is used to add a old screening log.
+     * This method is used to add a old screening log information.
      *
-     * @param screeningLog - entity
+     * @param OldScreeningLog - entity
      * @return ScreeningLog Entity.
-     * @author Yoheshwaran
      */
-    @RequestMapping(value = "/old-data", method = RequestMethod.POST)
+    @PostMapping(value = "/old-data")
     public SuccessResponse<ScreeningLog> addOldScreeningLog(@RequestBody OldScreeningLogDTO screeningLog) {
+        logger.info("In ScreeningLogController, adding old screening information");
         screeningLogService.addOldScreeningLog(screeningLog);
         return new SuccessResponse<ScreeningLog>(SuccessCode.SCREENING_LOG_SAVE, HttpStatus.CREATED);
     }
