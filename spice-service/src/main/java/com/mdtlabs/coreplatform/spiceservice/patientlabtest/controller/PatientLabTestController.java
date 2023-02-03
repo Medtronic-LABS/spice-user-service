@@ -22,7 +22,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResult;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTest;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTestResult;
-import com.mdtlabs.coreplatform.spiceservice.ApiInterface;
+import com.mdtlabs.coreplatform.spiceservice.AdminApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.spiceservice.patientlabtest.service.PatientLabTestService;
@@ -47,7 +47,7 @@ public class PatientLabTestController {
     private PatientLabTestService patientLabTestService;
 
     @Autowired 
-    private ApiInterface apiInterface;
+    private AdminApiInterface apiInterface;
     /**
      * This method is to save a list of PatientLabTest Entities.
      *

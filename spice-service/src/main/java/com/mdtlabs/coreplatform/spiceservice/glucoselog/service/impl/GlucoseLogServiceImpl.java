@@ -196,4 +196,11 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
         return glucoseLogsDTO;
     }
 
+    @Override
+    public GlucoseLog findFirstByPatientTrackIdAndIsDeletedOrderByBgTakenOnDesc(Long patientTrackId,
+            Boolean booleanFalse) {
+        return glucoseLogRepository.findFirstByPatientTrackIdAndIsDeletedOrderByBgTakenOnDesc(patientTrackId,
+                booleanFalse);
+    }
+
 }

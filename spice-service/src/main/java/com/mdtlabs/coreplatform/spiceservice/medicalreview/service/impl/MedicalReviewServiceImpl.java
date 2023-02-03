@@ -53,6 +53,7 @@ import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientComplicati
 import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientCurrentMedicationRepository;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientDiagnosisRepository;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientLifestyleRepository;
+import com.mdtlabs.coreplatform.spiceservice.common.repository.RedRiskNotificationRepository;
 import com.mdtlabs.coreplatform.spiceservice.medicalreview.repository.MedicalReviewRepository;
 import com.mdtlabs.coreplatform.spiceservice.medicalreview.service.MedicalReviewService;
 import com.mdtlabs.coreplatform.spiceservice.metadata.service.ComplaintsService;
@@ -126,6 +127,12 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
     private UserApiInterface userApiInterface;
 
     private ModelMapper modelMapper = new ModelMapper();
+    
+    @Autowired
+    private RedRiskService redRiskService;
+    
+    @Autowired
+    private RedRiskNotificationRepository redRiskNotificationRepository;
 
     /**
      * {@inheritDoc}
@@ -228,7 +235,7 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
                     }
                 }
             }
-            String riskLevel = RedRiskService.getPatientRiskLevel(patientTracker, patientDiagnosis,
+            String riskLevel = redRiskService.getPatientRiskLevel(patientTracker, patientDiagnosis,
                     new RedRiskDTO(comorbiditiesCount, diabetesDiagControlledType, diabetesPatientType));
 
             if (!StringUtils.isBlank(riskLevel)) {
@@ -571,7 +578,8 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
             patientTracker.setPatientStatus(Constants.OBSERVATION);
             patientTracker.setIsObservation(Constants.BOOLEAN_TRUE);
         } else if (patientTracker.isRedRiskPatient()) {
-            RedRiskService.updateRedRiskNoticationStatus(patientTracker.getId());
+            redRiskNotificationRepository.updateRedRiskStatus(
+                    Constants.MEDICAL_REVIEW_COMPLETED, patientTracker.getId(), Constants.NEW);
             patientTracker.setRedRiskPatient(Constants.BOOLEAN_FALSE);
         }
 

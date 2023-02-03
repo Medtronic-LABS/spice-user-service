@@ -39,7 +39,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.Frequency;
 import com.mdtlabs.coreplatform.common.model.entity.spice.ModelQuestions;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RegionCustomization;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
-import com.mdtlabs.coreplatform.spiceservice.ApiInterface;
+import com.mdtlabs.coreplatform.spiceservice.AdminApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.NutritionLifestyleRepository;
 import com.mdtlabs.coreplatform.spiceservice.frequency.service.FrequencyService;
 import com.mdtlabs.coreplatform.spiceservice.metadata.repository.DiagnosisRepository;
@@ -89,7 +89,7 @@ public class StaticDataServiceImpl implements StaticDataService {
     @Autowired
     private SideMenuRepository sideMenuRepository;
     @Autowired
-    private ApiInterface apiInterface;
+    private AdminApiInterface apiInterface;
     @Autowired
     private ComorbidityService comorbidityService;
     @Autowired

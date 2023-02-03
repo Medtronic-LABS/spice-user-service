@@ -32,6 +32,9 @@ public class RedRiskService {
 	private static PatientComorbidityRepository patientComorbidityRepository;
 
 	private static RedRiskNotificationRepository redRiskNotificationRepository;
+	
+	@Autowired
+	private RiskAlgorithm riskAlgorithm;
 
 	@Autowired
 	private RedRiskService(PatientDiagnosisRepository patientDiagnosisRepository,
@@ -43,57 +46,6 @@ public class RedRiskService {
 	}
 
 	/**
-	 * This method is used to convert risk level to bp risk level.
-	 *
-	 * @param riskLevel - risk level
-	 * @return string - bp risk level
-	 */
-	public static String convertRiskLevelToBpRiskLevel(String riskLevel) {
-		// Convert risk level to bp risk level: ${riskLevel}
-		if (riskLevel == Constants.HIGHER_MODERATE || riskLevel == Constants.GLUCOSE_MODERATE
-			|| riskLevel == Constants.BOTH_MODERATE || riskLevel == Constants.BOTH_HIGHER_MODERATE) {
-
-			return Constants.MODERATE;
-		}
-
-		return riskLevel;
-	}
-
-	/**
-	 * This method is used to calculate risk message.
-	 *
-	 * @param riskLevel - risk level
-	 * @return String - risk level
-	 */
-	public static String calculateRiskMessage(String riskLevel) {
-		// Calculates patient risk message. risk level: ${riskLevel}
-		String riskMessage = "";
-		switch (riskLevel) {
-			case Constants.GLUCOSE_MODERATE:
-				riskMessage = Constants.DBM_GLUCOSE_MODERATE;
-				break;
-			case Constants.BOTH_MODERATE:
-				riskMessage = Constants.DBM_BOTH_MODERATE;
-				break;
-			case Constants.BOTH_HIGHER_MODERATE:
-				riskMessage = Constants.DBM_BOTH_MODERATE;
-				break;
-			case Constants.HIGHER_MODERATE:
-				riskMessage = Constants.DBM_HIGHER_MODERATE;
-				break;
-			case Constants.HIGH:
-				riskMessage = Constants.DBM_HIGH;
-				break;
-			case Constants.LOW:
-				riskMessage = Constants.DBM_LOW;
-				break;
-			default:
-				riskMessage = Constants.DBM_MODERATE;
-		}
-		return riskMessage;
-	}
-
-	/**
 	 * Get patient risk level only if patient enrolled and completed the initial
 	 * medical review.
 	 *
@@ -102,7 +54,7 @@ public class RedRiskService {
 	 * @return redRisk - dto
 	 * @author Niraimathi S
 	 */
-	public static String getPatientRiskLevel(PatientTracker patientTracker, PatientDiagnosis patientDiagnosis,
+	public String getPatientRiskLevel(PatientTracker patientTracker, PatientDiagnosis patientDiagnosis,
 		RedRiskDTO redRiskDto) {
 
 		if (!Objects.isNull(redRiskDto.getDiabetesPatientType())
@@ -122,27 +74,6 @@ public class RedRiskService {
 			redRiskDto.setComorbiditiesCount(patientComorbidities.size());
 
 		}
-		return RiskAlgorithm.getRiskLevelForNewPatient(patientTracker, redRiskDto);
-	}
-
-	/**
-	 * This method is used to create red risk notification.
-	 *
-	 * @param redRiskNotification - entity
-	 * @return RedRiskNotification - entity
-	 */
-	public static RedRiskNotification createRedRiskNotification(RedRiskNotification redRiskNotification) {
-		return redRiskNotificationRepository.save(redRiskNotification);
-
-	}
-
-	/**
-	 * This method is used to update red risk notification status.
-	 *
-	 * @param patientTrackId - patient track id
-	 */
-	public static void updateRedRiskNoticationStatus(Long patientTrackId) {
-		redRiskNotificationRepository.updateRedRiskStatus(
-			Constants.MEDICAL_REVIEW_COMPLETED, patientTrackId, Constants.NEW);
+		return riskAlgorithm.getRiskLevelForNewPatient(patientTracker, redRiskDto);
 	}
 }

@@ -12,9 +12,24 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResultReque
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTest;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTestResult;
 
+/**
+ * <p>
+ * This class is for mapping the patient lab test related information based on
+ * the required condition check and set to entity.
+ * </p>
+ *
+ * @author Karthick Murugesan created on Jun 30, 2022
+ */
 @Component
 public class PatientLabTestMapper {
     
+    /**
+     * Sets patient lab test dto by patient lab test.
+     *
+     * @param test - entity
+     * @param labTestResponse - patient lab test dto
+     * @return PatientLabTestDTO - patient lab test dto
+     */
     public PatientLabTestDTO setPatientLabTestDto(PatientLabTest test, PatientLabTestDTO labTestResponse){
         labTestResponse.setId(test.getId());
         labTestResponse.setReferredDate(test.getCreatedAt());
@@ -28,6 +43,15 @@ public class PatientLabTestMapper {
         return labTestResponse;
     }
     
+    /**
+     * Sets patient lab test results by patient lab test result dto.
+     *
+     * @param requestData - patient lab test result request dto
+     * @param patientLabTest - entity
+     * @param result - patient lab test result dto
+     * @param patientLabTestResult - entity
+     * @return PatientLabTestResult - entity
+     */
     public PatientLabTestResult setPatientLabTestResult(PatientLabTestResultRequestDTO requestData,
             PatientLabTest patientLabTest, PatientLabTestResultDTO result, PatientLabTestResult patientLabTestResult) {
         patientLabTestResult = new PatientLabTestResult();
@@ -49,6 +73,13 @@ public class PatientLabTestMapper {
         return patientLabTestResult;
     }
     
+    /**
+     * Sets patient lab test values by patient lab test result request dto.
+     *
+     * @param requestData - patient lab test resutl request dto
+     * @param patientLabTest - entity
+     * @return PatientLabTest - entity
+     */
     public PatientLabTest setPatientLabTest(PatientLabTestResultRequestDTO requestData, PatientLabTest patientLabTest){
         patientLabTest.setResultDate(requestData.getTestedOn());
         patientLabTest.setIsReviewed(requestData.getIsReviewed());

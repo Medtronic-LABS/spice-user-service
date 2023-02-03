@@ -54,4 +54,14 @@ public interface GlucoseLogService {
 	 */
 	public PatientGlucoseLogDTO getPatientGlucoseLogsWithSymptoms(RequestDTO requestData);
 
+    /**
+     * Gets the glucose log with patient track id and is deleted.
+     *
+     * @param patientTrackId - patient track id
+     * @param booleanFalse - is deleted
+     * @return GlucoseLog - entity
+     */
+    public GlucoseLog findFirstByPatientTrackIdAndIsDeletedOrderByBgTakenOnDesc(Long patientTrackId,
+            Boolean booleanFalse);
+
 }

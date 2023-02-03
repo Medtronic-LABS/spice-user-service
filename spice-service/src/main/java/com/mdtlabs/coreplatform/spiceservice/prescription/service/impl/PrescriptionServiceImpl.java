@@ -48,7 +48,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.Prescription;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PrescriptionHistory;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.common.util.DateUtil;
-import com.mdtlabs.coreplatform.spiceservice.ApiInterface;
+import com.mdtlabs.coreplatform.spiceservice.AdminApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.patienttracker.service.PatientTrackerService;
 import com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.service.PatientTreatmentPlanService;
 import com.mdtlabs.coreplatform.spiceservice.patientvisit.service.PatientVisitService;
@@ -78,7 +78,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     private PatientVisitService patientVisitService;
 
     @Autowired
-    private ApiInterface apiInterface;
+    private AdminApiInterface apiInterface;
 
     @Autowired
     private AmazonS3 s3Client;

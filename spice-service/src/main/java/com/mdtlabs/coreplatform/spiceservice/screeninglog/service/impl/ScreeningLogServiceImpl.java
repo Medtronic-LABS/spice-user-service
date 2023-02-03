@@ -44,7 +44,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 import com.mdtlabs.coreplatform.common.model.entity.spice.ScreeningLog;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.common.util.ConversionUtil;
-import com.mdtlabs.coreplatform.spiceservice.ApiInterface;
+import com.mdtlabs.coreplatform.spiceservice.AdminApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.bplog.service.BpLogService;
 import com.mdtlabs.coreplatform.spiceservice.customizedmodules.service.CustomizedModulesService;
 import com.mdtlabs.coreplatform.spiceservice.devicedetails.service.DeviceDetailsService;
@@ -67,7 +67,7 @@ import com.mdtlabs.coreplatform.spiceservice.screeninglog.service.ScreeningLogSe
 public class ScreeningLogServiceImpl implements ScreeningLogService {
 
     @Autowired
-    private ApiInterface apiInterface;
+    private AdminApiInterface apiInterface;
 
     @Autowired
     private BpLogService bpLogService;

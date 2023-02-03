@@ -68,7 +68,7 @@ import com.mdtlabs.coreplatform.common.service.Impl.GenericServiceImpl;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.common.util.ConversionUtil;
 import com.mdtlabs.coreplatform.common.util.StringUtil;
-import com.mdtlabs.coreplatform.spiceservice.ApiInterface;
+import com.mdtlabs.coreplatform.spiceservice.AdminApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.NotificationApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.UserApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.bplog.service.BpLogService;
@@ -126,9 +126,12 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
     @Autowired
     private UserApiInterface userApiInterface;
     @Autowired
-    private ApiInterface adminApiInterface;
+    private AdminApiInterface adminApiInterface;
 
     private ModelMapper mapper = new ModelMapper();
+    
+    @Autowired
+    private RedRiskService redRiskService;
 
     @Autowired
     DataSource dataSource;
@@ -210,7 +213,7 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
                 patientTracker
                         .setGlucoseValue(ConversionUtil.convertMgDlToMmol(data.getGlucoseLog().getGlucoseValue()));
             }
-            riskLevel = RedRiskService.getPatientRiskLevel(patientTracker, patientDiagnosis, redRiskDto);
+            riskLevel = redRiskService.getPatientRiskLevel(patientTracker, patientDiagnosis, redRiskDto);
         }
 
         if (!Objects.isNull(riskLevel)) {

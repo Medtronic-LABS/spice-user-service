@@ -35,7 +35,7 @@ import io.swagger.v3.oas.annotations.parameters.RequestBody;
  *
  */
 @FeignClient(name = "admin-service")
-public interface ApiInterface {
+public interface AdminApiInterface {
 
     @GetMapping("/medication/other-medication/{countryId}")
     public ResponseEntity<OtherMedicationDTO> getOtherMedication(@RequestHeader("Authorization") String token,

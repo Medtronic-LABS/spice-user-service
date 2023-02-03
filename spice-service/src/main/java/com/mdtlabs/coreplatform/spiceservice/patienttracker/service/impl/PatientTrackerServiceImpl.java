@@ -78,12 +78,12 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
      * {@inheritDoc}
      */
     public PatientTracker getPatientTrackerById(long patientTrackerId) {
-        PatientTracker patientTracker = patientTrackerRepository.findByIdAndIsDeleted(patientTrackerId, false);
+        PatientTracker patientTracker = patientTrackerRepository.findByIdAndIsDeleted(patientTrackerId,
+                Constants.BOOLEAN_FALSE);
         if (Objects.isNull(patientTracker)) {
             throw new DataNotFoundException(1252);
-        } else {
-            return patientTracker;
         }
+        return patientTracker;
     }
 
     /**

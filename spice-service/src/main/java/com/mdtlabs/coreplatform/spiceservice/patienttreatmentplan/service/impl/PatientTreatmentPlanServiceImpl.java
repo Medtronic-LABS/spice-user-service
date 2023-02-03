@@ -59,8 +59,8 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
     public PatientTreatmentPlan getPatientTreatmentPlan(Long patientTrackId) {
 
         List<PatientTreatmentPlan> treatmentPlan = patientTreatmentPlanRepository
-                .findByPatientTrackIdAndIsDeletedOrderByUpdatedAtDesc(patientTrackId, false);
-        return treatmentPlan.isEmpty() ? null : treatmentPlan.get(0);
+                .findByPatientTrackIdAndIsDeletedOrderByUpdatedAtDesc(patientTrackId, Constants.BOOLEAN_FALSE);
+        return treatmentPlan.isEmpty() ? null : treatmentPlan.get(Constants.ZERO);
     }
 
     /**

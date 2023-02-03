@@ -181,4 +181,9 @@ public class BpLogServiceImpl implements BpLogService {
                 Constants.BP_THRESHOLD_DIASTOLIC));
         return bpLogsDTO;
     }
+
+    @Override
+    public BpLog findFirstByPatientTrackIdAndIsDeletedOrderByBpTakenOnDesc(Long patientTrackId, Boolean booleanFalse) {
+        return bpLogRepository.findFirstByPatientTrackIdAndIsDeletedOrderByBpTakenOnDesc(patientTrackId, booleanFalse);
+    }
 }

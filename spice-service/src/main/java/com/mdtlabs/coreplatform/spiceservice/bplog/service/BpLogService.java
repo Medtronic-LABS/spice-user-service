@@ -61,4 +61,13 @@ public interface BpLogService {
 	 */
 	public BpLog convertBpLogUnits(BpLog bpLog, String unit);
 
+    /**
+     * Gets BpLog with patient track id and is deleted.
+     *
+     * @param patientTrackId - id
+     * @param booleanFalse - is deleted boolean
+     * @return BpLog - entity
+     */
+    public BpLog findFirstByPatientTrackIdAndIsDeletedOrderByBpTakenOnDesc(Long patientTrackId, Boolean booleanFalse);
+
 }

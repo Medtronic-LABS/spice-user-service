@@ -6,15 +6,17 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
 
 /**
+ * <p>
  * This is an interface to perform any actions in assessment related entities.
+ * </p>
  *
- * @author Karthick Murugesan
+ * @author Karthick Murugesan created on Jun 30, 2022
  *
  */
 public interface AssessmentService {
 
 	/**
-	 * Creats a new assessment based on AssessmentDTO.
+	 * Creates a new assessment based on AssessmentDTO.
 	 *
 	 * @param assessmentDto Object with patient assessment data.
 	 * @return assessmentDTO - entity
