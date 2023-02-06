@@ -2,14 +2,17 @@ package com.mdtlabs.coreplatform.spiceservice.frequency.service;
 
 import java.util.List;
 
+import org.springframework.stereotype.Service;
+
 import com.mdtlabs.coreplatform.common.model.entity.spice.Frequency;
 
 /**
  * This is an interface to perform any actions in frequency entities.
  *
+ * @since Jun 20, 2022
  * @author Niraimathi
- *
  */
+@Service
 public interface FrequencyService {
 
 	/**
@@ -21,7 +24,7 @@ public interface FrequencyService {
 	public Frequency addFrequency(Frequency frequency);
 
 	/**
-	 * Retrieves single frequency using frequency Id.
+	 * Retrieves frequency using frequency Id.
 	 *
 	 * @param id - frequency id
 	 * @return Frequency Entity.
@@ -34,7 +37,6 @@ public interface FrequencyService {
 	 * @param riskLevel - level of risk
 	 * @return Frequency Entity
 	 */
-	// public Frequency getFrequencyByRiskLevel(String riskLevel);
 	public List<Frequency> getFrequencyListByRiskLevel(String riskLevel);
 
 	/**

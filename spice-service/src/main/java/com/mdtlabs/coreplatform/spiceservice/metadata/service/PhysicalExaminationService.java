@@ -15,19 +15,14 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PhysicalExamination;
  */
 public interface PhysicalExaminationService {
 
-    /**
-     * To get active physical examinations.
-     *
-     * @return list of PhysicalExamination
-     */
-    List<PhysicalExamination> findByIsDeletedFalseAndIsActiveTrue();
-
-    /**
-     * To get physical examinations by its id's.
-     *
-     * @param physicalExams Ids
-     * @return Set of PhysicialExamination
-     */
-    Set<PhysicalExamination> getPhysicalExaminationByIds(Set<Long> physicalExams);
+	List<PhysicalExamination> findByIsDeletedFalseAndIsActiveTrue();
+	
+	/**
+	 * This service retrieves Physical Examination by Id.
+	 *
+	 * @param ids - set of Physical Examination ids
+	 * @return Physical Examination Set
+	 */
+	public Set<PhysicalExamination> getPhysicalExaminationByIds(Set<Long> ids);
 
 }

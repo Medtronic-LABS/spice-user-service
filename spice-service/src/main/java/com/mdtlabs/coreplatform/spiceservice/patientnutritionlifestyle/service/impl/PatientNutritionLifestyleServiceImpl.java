@@ -21,7 +21,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ReviewerDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientNutritionLifestyle;
 import com.mdtlabs.coreplatform.spiceservice.UserApiInterface;
-import com.mdtlabs.coreplatform.spiceservice.common.repository.NutritionLifestyleRepository;
+import com.mdtlabs.coreplatform.spiceservice.metadata.service.NutritionLifestyleService;
 import com.mdtlabs.coreplatform.spiceservice.patientnutritionlifestyle.repository.PatientNutritionLifestyleRepository;
 import com.mdtlabs.coreplatform.spiceservice.patientnutritionlifestyle.service.PatientNutritionLifestyleService;
 
@@ -50,7 +50,7 @@ public class PatientNutritionLifestyleServiceImpl implements PatientNutritionLif
     private PatientNutritionLifestyleRepository patientNutritionLifestyleRepository;
 
     @Autowired
-    private NutritionLifestyleRepository nutritionLifestyleRepository;
+    private NutritionLifestyleService nutritionLifestyleService;
 
     @Autowired
     private UserApiInterface userApiInterface;
@@ -68,9 +68,8 @@ public class PatientNutritionLifestyleServiceImpl implements PatientNutritionLif
             patientNutritionLifestyle.setPatientTrackId(request.getPatientTrackId());
             patientNutritionLifestyle.setPatientVisitId(request.getPatientVisitId());
             patientNutritionLifestyle.setTenantId(request.getTenantId());
-            if (!Objects.isNull(request.getLifestyle())) {
-                patientNutritionLifestyle
-                        .setLifestyles(nutritionLifestyleRepository.getNutritionLifestyleByIds(request.getLifestyle()));
+            if (!Objects.isNull(request.getLifestyle())) {               
+            	patientNutritionLifestyle.setLifestyles(nutritionLifestyleService.getNutritionLifestyleByIds(request.getLifestyle()));
             }
             patientNutritionLifestyle.setClinicianNote(request.getClinicianNote());
             patientNutritionLifestyle.setReferredBy(userId);

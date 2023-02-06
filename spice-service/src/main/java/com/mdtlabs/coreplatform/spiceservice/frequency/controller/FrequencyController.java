@@ -14,9 +14,10 @@ import com.mdtlabs.coreplatform.spiceservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessResponse;
 
 /**
- * This class implements the handles the RESt API calls for the frequency entity
+ * This class implements the handles the REST API calls for the frequency entity
  * and is responsible for responding with corresponding response.
  *
+ * @since Jun 20, 2022
  * @author Niraimathi
  */
 @RestController
@@ -30,7 +31,6 @@ public class FrequencyController {
      *
      * @param frequency - entity
      * @return Frequency Entity
-     * @author Niraimathi S
      */
     @PostMapping()
     public SuccessResponse<Frequency> addFrequency(@RequestBody Frequency frequency) {
@@ -43,7 +43,6 @@ public class FrequencyController {
      *
      * @param id frequency Id
      * @return Frequency Entity.
-     * @author Niraimathi S
      */
     @GetMapping(value = "/{id}")
     public SuccessResponse<Frequency> getFrequency(@PathVariable("id") long id) {

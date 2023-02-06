@@ -37,7 +37,6 @@ import com.mdtlabs.coreplatform.common.util.StringUtil;
  * @since 30 Jun 2022
  * @author Vigneshkumar
  */
-
 public class AuthenticationProvider implements org.springframework.security.authentication.AuthenticationProvider {
 
     @Autowired

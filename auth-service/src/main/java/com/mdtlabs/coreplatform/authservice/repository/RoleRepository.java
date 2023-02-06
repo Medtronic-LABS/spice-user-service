@@ -19,9 +19,9 @@ import com.mdtlabs.coreplatform.common.model.entity.Role;
  * In query annotation (nativeQuery = true) the below query perform like SQL.
  * Otherwise its perform like HQL default value for nativeQuery FALSE
  * </p>
-
-@since Aug 26, 2022
-@author VigneshKumar
+ *
+ * @since Aug 26, 2022
+ * @author VigneshKumar
  */
 @Repository
 public interface RoleRepository extends JpaRepository<Role, Long>, PagingAndSortingRepository<Role, Long> {

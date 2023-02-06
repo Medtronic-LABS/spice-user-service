@@ -18,10 +18,10 @@ import com.mdtlabs.coreplatform.spiceservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessResponse;
 
 /**
- * This class is a controller class to perform operation on DeviceDetails entity.
+ * This controller class performs the REST operations on DeviceDetails entity.
  *
+ * @since Jun 30, 2022
  * @author Nandhakumar Karthikeyan
- * 
  */
 @RestController
 @RequestMapping(value = "/devicedetails")
@@ -36,15 +36,20 @@ public class DeviceDetailsController {
      *
      * @param deviceDetails - device details entity
      * @return deviseDetails Entity.
-     * @author Nandhakumar Karthikeyan
      */
     @PostMapping()
     public SuccessResponse<Map<String, Long>> validateDeviceDetails(@RequestBody DeviceDetails deviceDetails) {
-        return new SuccessResponse<Map<String, Long>>(SuccessCode.DEVICE_DETAILS_SAVE,
+        return new SuccessResponse<>(SuccessCode.DEVICE_DETAILS_SAVE,
             deviceDetailsService.validateDeviceDetails(deviceDetails), HttpStatus.CREATED);
     }
 
-	@GetMapping(value = "/get-by-refid/{refId}")
+    /**
+     * This method is used to retrieve the device details by referenceId.
+     *
+     * @param refId - referenceId
+     * @return deviseDetails  Entity.
+     */
+    @GetMapping(value = "/get-by-refid/{refId}")
 	public DeviceDetails getDeviceByRefId(@PathVariable("refId") String refId) {
 		return deviceDetailsService.getDeviceByRefId(refId);
 	}

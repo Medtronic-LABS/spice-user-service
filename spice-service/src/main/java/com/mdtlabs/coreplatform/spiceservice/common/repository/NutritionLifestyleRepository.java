@@ -1,6 +1,5 @@
 package com.mdtlabs.coreplatform.spiceservice.common.repository;
 
-import java.util.List;
 import java.util.Set;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -12,20 +11,21 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.NutritionLifestyle;
 
 /**
  * <p>
- * This is the repository class for communicate link between server side and
- * database. This class used to perform all the complaints module action in
- * database. In query annotation (nativeQuery = true) the below query perform
- * like SQL. Otherwise its perform like HQL default value for nativeQuery FALSE
- * </p>
+ * This is the repository which acts as link between server side and database. 
+ * This class is used to perform all the complaints module action in database.
+ * In query annotation (nativeQuery = true), the below query perform like SQL. 
+ * Otherwise it performs like HQL.
+ *  </p>
  *
+ * @since Jun 30, 2022
  * @author Karthick Murugesan
  */
 @Repository
 public interface NutritionLifestyleRepository extends JpaRepository<NutritionLifestyle, Long> {
 
     public static final String GET_NUTRITION_LIFESTYLE_BY_IDS = "select nutritionLifestyle from NutritionLifestyle"
-            + " as nutritionLifestyle where nutritionLifestyle.id in (:nutritionLifestyleIds)";
-    public static final String GET_ALL_VALUES = " select lifestyles from NutritionLifestyle lifestyles";
+        + " as nutritionLifestyle where nutritionLifestyle.id in (:nutritionLifestyleIds)";
+    
 
     /**
      * <p>
@@ -37,13 +37,6 @@ public interface NutritionLifestyleRepository extends JpaRepository<NutritionLif
      */
     @Query(value = GET_NUTRITION_LIFESTYLE_BY_IDS)
     public Set<NutritionLifestyle> getNutritionLifestyleByIds(
-            @Param("nutritionLifestyleIds") Set<Long> nutritionLifestyleIds);
+        @Param("nutritionLifestyleIds") Set<Long> nutritionLifestyleIds);
 
-    /**
-     * This method is used to get all nutrition life style.
-     *
-     * @return List of NutritionLifestyle entity
-     */
-    @Query(value = GET_ALL_VALUES)
-    public List<NutritionLifestyle> getAllNutritionLifestyles();
 }

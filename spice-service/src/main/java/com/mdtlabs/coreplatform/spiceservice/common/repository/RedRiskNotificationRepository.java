@@ -9,10 +9,13 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.RedRiskNotification;
 
 
 /**
- * This is the repository class for communicate link between server side and
- * database. This class used to perform all the RedRiskNotification module action in database.
+ * This is the repository which acts as link between server side and database. 
+ * This class is used to perform all the complaints module action in database.
+ * In query annotation (nativeQuery = true), the below query perform like SQL. 
+ * Otherwise it performs like HQL.
  *
- * @author Karthick Murugesan
+ *@since Jun 30, 2022
+ *@author Karthick Murugesan
  */
 @Repository
 public interface RedRiskNotificationRepository extends JpaRepository<RedRiskNotification, Long> {

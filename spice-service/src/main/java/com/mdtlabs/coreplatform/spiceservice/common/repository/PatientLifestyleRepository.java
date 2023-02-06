@@ -9,10 +9,10 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLifestyle;
 
 /**
  * <p>
- * This is the repository class for communicate link between server side and
- * database. This class used to perform all the PatientLifestyle module action
- * in database. In query annotation (nativeQuery = true) the below query perform
- * like SQL. Otherwise its perform like HQL default value for nativeQuery FALSE
+ * This is the repository which acts as link between server side and database. 
+ * This class is used to perform all the complaints module action in database.
+ * In query annotation (nativeQuery = true), the below query perform like SQL. 
+ * Otherwise it performs like HQL.
  * </p>
  *
  * @author Karthick Murugesan created on Feb 06, 2023
@@ -23,11 +23,9 @@ public interface PatientLifestyleRepository extends JpaRepository<PatientLifesty
     /**
      * Gets the PatientLifestyle entity by patient track id.
      *
-     * @param id - patient track id
+     * @param patientTrackId - patient track id
      * @return PatientLifestyle entity
      */
-    PatientLifestyle findFirstByPatientTrackIdOrderByUpdatedAtDesc(Long id);
-
     List<PatientLifestyle> findByPatientTrackId(Long patientTrackId);
 
 }

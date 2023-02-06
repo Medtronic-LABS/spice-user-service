@@ -23,11 +23,9 @@ import com.mdtlabs.coreplatform.common.FieldConstants;
  * In this class is the entry point for user authentication and authorization.
  * </p>
  *
-@since 30 Jun 2022
-@author Vigneshkumar 
- *
+ * @since 30 Jun 2022
+ * @author Vigneshkumar 
  */
-
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {

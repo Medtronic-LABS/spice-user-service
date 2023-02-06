@@ -15,20 +15,20 @@ import com.mdtlabs.coreplatform.common.service.GenericService;
  * @author VigneshKumar created on Jun 30, 2022
  */
 public interface ComplaintsService extends GenericService<Complaints> {
-
-    /**
-     * To get active complains.
-     *
-     * @return List of Complaints
-     */
-    List<Complaints> findByIsDeletedFalseAndIsActiveTrue();
-
-    /**
-     * To get complains by its id's.
-     *
-     * @param complaints
-     * @return Set of Complaints
-     */
-    Set<Complaints> getComplaintsByIds(Set<Long> complaints);
+	
+	/**
+	 * This service findBy IsDeletedFalse And IsActiveTrue.
+	 *
+	 * @return Complaints List
+	 */
+	List<Complaints> findByIsDeletedFalseAndIsActiveTrue();
+	
+	/**
+	 * This service retrieves complaints by Id.
+	 *
+	 * @param ids - set of complaint ids
+	 * @return Complaints Set
+	 */
+	public Set<Complaints> getComplaintsByIds(Set<Long> ids);
 
 }

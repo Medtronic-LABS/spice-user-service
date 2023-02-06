@@ -10,11 +10,12 @@ import org.springframework.stereotype.Repository;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComorbidity;
 
 /**
- * This class is a repository class to establish communication between database
- * and server side.
- *
+ *This is the repository which acts as link between server side and database. 
+ * This class is used to perform all the complaints module action in database.
+ * In query annotation (nativeQuery = true), the below query perform like SQL. 
+ * Otherwise it performs like HQL.
+ * 
  * @author Niraimathi S created on Feb 06, 2023
- *
  */
 @Repository
 public interface PatientComorbidityRepository extends JpaRepository<PatientComorbidity, Long> {

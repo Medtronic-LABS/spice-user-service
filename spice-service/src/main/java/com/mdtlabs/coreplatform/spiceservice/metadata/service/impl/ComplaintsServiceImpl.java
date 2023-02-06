@@ -1,12 +1,15 @@
 package com.mdtlabs.coreplatform.spiceservice.metadata.service.impl;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Service;
 
+import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Complaints;
 import com.mdtlabs.coreplatform.common.service.Impl.GenericServiceImpl;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.ComplaintsRepository;
@@ -22,15 +25,28 @@ import com.mdtlabs.coreplatform.spiceservice.metadata.service.ComplaintsService;
  */
 @Service
 public class ComplaintsServiceImpl extends GenericServiceImpl<Complaints> implements ComplaintsService {
-    @Autowired
-    ComplaintsRepository complaintsRepository;
+	
+	@Autowired
+	private ComplaintsRepository complaintsRepository;
 
+    /**
+	 * {@inheritDoc}
+	 */
     public List<Complaints> findByIsDeletedFalseAndIsActiveTrue() {
-        return complaintsRepository.findByIsDeletedFalseAndIsActiveTrue();
-    }
-
-    public Set<Complaints> getComplaintsByIds(Set<Long> complaintIds) {
-        return complaintsRepository.getComplaintsByIds(complaintIds);
-    }
-
+    	if (Constants.COMPLAINTS.isEmpty()) {
+			Constants.COMPLAINTS = complaintsRepository.findByIsDeletedFalseAndIsActiveTrue();
+		}
+		return Constants.COMPLAINTS;
+	}
+	
+    /**
+	 * {@inheritDoc}
+	 */
+	public Set<Complaints> getComplaintsByIds(Set<Long> ids) {
+		if (Constants.COMPLAINTS.isEmpty()) {
+			Constants.COMPLAINTS = findByIsDeletedFalseAndIsActiveTrue();
+		}
+		return Constants.COMPLAINTS.stream().filter(complaint -> ids.contains(complaint.getId()))
+				.collect(Collectors.toSet());
+	}
 }

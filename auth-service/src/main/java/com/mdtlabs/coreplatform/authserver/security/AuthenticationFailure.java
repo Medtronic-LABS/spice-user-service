@@ -19,11 +19,10 @@ import com.mdtlabs.coreplatform.common.Constants;
  * <tt>AuthenticationFailure</tt> Extended SimpleUrlAuthenticationFailureHandler
  * to Send failure response.
  * </p>
-
-@since 30 Jun 2022
-@author Vigneshkumar
+ *
+ * @since 30 Jun 2022
+ * @author Vigneshkumar
  */
-
 public class AuthenticationFailure extends SimpleUrlAuthenticationFailureHandler {
 
 	/**

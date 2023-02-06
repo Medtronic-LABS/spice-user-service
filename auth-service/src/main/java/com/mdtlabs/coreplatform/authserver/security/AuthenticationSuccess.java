@@ -53,7 +53,7 @@ import com.nimbusds.jwt.JWTClaimsSet;
  * <p>
  * <tt>AuthenticationSuccess</tt> Sent to successful authentication.
  * </p>
- * 
+ *
  * @since 16 Oct 2020
  * @author Vigneshkumar
  *

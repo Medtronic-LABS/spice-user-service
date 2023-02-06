@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
-
 import org.apache.commons.lang.StringUtils;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -67,10 +66,18 @@ import com.mdtlabs.coreplatform.spiceservice.patientvisit.service.PatientVisitSe
 import com.mdtlabs.coreplatform.spiceservice.prescription.service.PrescriptionService;
 
 /**
+<<<<<<< HEAD
  * This class implements the medical review service interface and contains
  * actual business logic to perform operations on medical review entity.
  *
  * @author Karthick Murugesan created on Feb 06,2023
+=======
+ * This class implements the MedicalReviewService interface and contains actual
+ * business logic to perform operations on medical review entity.
+ *
+ * @since  Jun 30, 2022
+ * @author Karthick Murugesan
+>>>>>>> Fix : Code Refactoring in spice-service common repository package
  */
 @Service
 public class MedicalReviewServiceImpl implements MedicalReviewService {

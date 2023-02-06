@@ -22,12 +22,11 @@ import com.mdtlabs.coreplatform.common.service.UserTokenService;
  * <p>
  * <tt>LogoutSuccess</tt> to handle successful logout.
  * </p>
-
-@since 16 Oct 2020
-@author Vigneshkumar
+ *
+ * @since 16 Oct 2020
+ * @author Vigneshkumar
  *
  */
-
 public class LogoutSuccess implements LogoutHandler {
 
     @Autowired

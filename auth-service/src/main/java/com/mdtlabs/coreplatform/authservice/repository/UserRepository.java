@@ -16,11 +16,10 @@ import com.mdtlabs.coreplatform.common.model.entity.User;
  * In query annotation (nativeQuery = true) the below query perform like SQL.
  * Otherwise its perform like HQL default value for nativeQuery FALSE
  * </p>
-
-@since Aug 26, 2022
-@author VigneshKumar created on Aug 26, 2022
+ *
+ * @since Aug 26, 2022
+ * @author VigneshKumar created on Aug 26, 2022
  */
-
 @Repository
 public interface UserRepository extends JpaRepository<User, Long>, PagingAndSortingRepository<User, Long> {
 

@@ -15,8 +15,8 @@ import com.mdtlabs.coreplatform.spiceservice.frequency.service.FrequencyService;
  * This class implements the Frequency interface and contains actual business
  * logic to perform operations on frequency entities.
  *
+ * @since Jun 20, 2022
  * @author Niraimathi
- *
  */
 @Service
 public class FrequencyServiceImpl implements FrequencyService {
@@ -25,7 +25,10 @@ public class FrequencyServiceImpl implements FrequencyService {
 	FrequencyRepository frequencyRepository;
 
 	/**
-	 * {@inheritDoc}
+	 * Adds a new frequency.
+	 *
+	 * @param frequency entity
+	 * @return Frequency Entity.
 	 */
 	public Frequency addFrequency(Frequency frequency) {
 		if (Objects.isNull(frequency)) {
@@ -35,29 +38,40 @@ public class FrequencyServiceImpl implements FrequencyService {
 	}
 
 	/**
-	 * {@inheritDoc}
+	 * Retrieves frequency using frequency Id.
+	 *
+	 * @param id - frequency id
+	 * @return Frequency Entity.
 	 */
 	public Frequency getFrequencyById(long id) {
 		return frequencyRepository.findByIdAndIsDeleted(id, false);
 	}
 
 	/**
-	 * {@inheritDoc}
+	 * Retrieves frequency using frequency name and type.
+	 *
+	 * @param name - name
+	 * @param type - type
+	 * @return Frequency Entity.
 	 */
 	public Frequency getFrequencyByFrequencyNameAndType(String name, String type) {
-		Frequency frequency = frequencyRepository.findByNameIgnoreCaseAndTypeIgnoreCase(name, type);
-		return frequency;
+		return frequencyRepository.findByNameIgnoreCaseAndTypeIgnoreCase(name, type);
 	}
 
 	/**
-	 * {@inheritDoc}
+	 * Retrieves list of frequency using risk level.
+	 *
+	 * @param riskLevel - risk level
+	 * @return Frequency- Entity.
 	 */
 	public List<Frequency> getFrequencyListByRiskLevel(String riskLevel) {
 		return frequencyRepository.findAllByRiskLevel(riskLevel);
 	}
 
 	/**
-	 * {@inheritDoc}
+	 * Finds by is deleted False and is active true.
+	 *
+	 * @return List of Frequency - List of Entity.
 	 */
 	public List<Frequency> findByIsDeletedFalseAndIsActiveTrue() {
 		return frequencyRepository.findByIsDeletedFalseAndIsActiveTrue();

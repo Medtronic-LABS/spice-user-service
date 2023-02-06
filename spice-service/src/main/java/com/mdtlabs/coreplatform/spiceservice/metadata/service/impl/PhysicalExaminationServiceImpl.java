@@ -2,11 +2,12 @@ package com.mdtlabs.coreplatform.spiceservice.metadata.service.impl;
 
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Service;
 
+import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PhysicalExamination;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.PhysicalExaminationRepository;
 import com.mdtlabs.coreplatform.spiceservice.metadata.service.PhysicalExaminationService;
@@ -22,15 +23,30 @@ import com.mdtlabs.coreplatform.spiceservice.metadata.service.PhysicalExaminatio
 @Service
 public class PhysicalExaminationServiceImpl implements PhysicalExaminationService {
 
-    @Autowired
-    PhysicalExaminationRepository physicalExaminationRepository;
+	@Autowired
+	private PhysicalExaminationRepository physicalExaminationRepository;
 
-    public List<PhysicalExamination> findByIsDeletedFalseAndIsActiveTrue() {
-        return physicalExaminationRepository.findByIsDeletedFalseAndIsActiveTrue();
-    }
-
-    public Set<PhysicalExamination> getPhysicalExaminationByIds(Set<Long> physicalExaminationIds) {
-        return physicalExaminationRepository.getPhysicalExaminationByIds(physicalExaminationIds);
-    }
+	/**
+     * {@inheritDoc}
+     */
+	public List<PhysicalExamination> findByIsDeletedFalseAndIsActiveTrue() {
+		if (Constants.PHYSICALEXAMINATIONS.isEmpty()) {
+			Constants.PHYSICALEXAMINATIONS = physicalExaminationRepository
+				.findByIsDeletedFalseAndIsActiveTrue();
+		}
+		return Constants.PHYSICALEXAMINATIONS;
+	}
+	
+	/**
+     * {@inheritDoc}
+     */
+public Set<PhysicalExamination> getPhysicalExaminationByIds(Set<Long> ids) {
+    	
+		if (Constants.PHYSICALEXAMINATIONS.isEmpty()) {
+			Constants.PHYSICALEXAMINATIONS = findByIsDeletedFalseAndIsActiveTrue();
+		}
+		
+	    return Constants.PHYSICALEXAMINATIONS.stream().filter(pe -> ids.contains(pe.getId())).collect(Collectors.toSet());
+	}
 
 }

@@ -17,11 +17,10 @@ import springfox.documentation.swagger2.annotations.EnableSwagger2WebMvc;
  * <p>
  * This service takes care of security Authentications.
  * </p>
-
-@since Jun 30, 2022
-@author Vigneshkumar
+ *
+ * @since Jun 30, 2022
+ * @author Vigneshkumar
  */
-
 @EnableDiscoveryClient
 @EnableSwagger2WebMvc
 @ComponentScan(value = Constants.PACKAGE_CORE_PLATFORM)
