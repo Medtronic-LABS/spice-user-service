@@ -37,7 +37,7 @@ public class DeviceDetailsController {
      * @param deviceDetails - device details entity
      * @return deviseDetails Entity.
      */
-    @PostMapping()
+    @PostMapping
     public SuccessResponse<Map<String, Long>> validateDeviceDetails(@RequestBody DeviceDetails deviceDetails) {
         return new SuccessResponse<>(SuccessCode.DEVICE_DETAILS_SAVE,
             deviceDetailsService.validateDeviceDetails(deviceDetails), HttpStatus.CREATED);

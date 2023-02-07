@@ -35,7 +35,7 @@ public class CustomizedModulesServiceImpl implements CustomizedModulesService {
             customizedModule.setClinicalworkflowId((Long.parseLong(module.get(Constants.ID).toString())));
             return customizedModule;
         }).filter(obj -> Constants.BOOLEAN_TRUE).toList();
-        Logger.logInfo("Saving customized modules");
+        Logger.logInfo("Saving the customized modules");
         customizedModuleRepository.saveAll(updatedModules);
     }
 }

@@ -1,5 +1,16 @@
 package com.mdtlabs.coreplatform.spiceservice.patientnutritionlifestyle.service.impl;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Service;
@@ -7,11 +18,8 @@ import org.springframework.stereotype.Service;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
-import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
-import com.mdtlabs.coreplatform.common.FieldConstants;
-
 import com.mdtlabs.coreplatform.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
@@ -24,17 +32,6 @@ import com.mdtlabs.coreplatform.spiceservice.UserApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.metadata.service.NutritionLifestyleService;
 import com.mdtlabs.coreplatform.spiceservice.patientnutritionlifestyle.repository.PatientNutritionLifestyleRepository;
 import com.mdtlabs.coreplatform.spiceservice.patientnutritionlifestyle.service.PatientNutritionLifestyleService;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * This class implements the PatientNutritionLifestyleService interface and
@@ -68,7 +65,7 @@ public class PatientNutritionLifestyleServiceImpl implements PatientNutritionLif
             patientNutritionLifestyle.setPatientTrackId(request.getPatientTrackId());
             patientNutritionLifestyle.setPatientVisitId(request.getPatientVisitId());
             patientNutritionLifestyle.setTenantId(request.getTenantId());
-            if (!Objects.isNull(request.getLifestyle())) {               
+            if (!Objects.isNull(request.getLifestyle())) {
             	patientNutritionLifestyle.setLifestyles(nutritionLifestyleService.getNutritionLifestyleByIds(request.getLifestyle()));
             }
             patientNutritionLifestyle.setClinicianNote(request.getClinicianNote());

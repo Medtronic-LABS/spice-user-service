@@ -16,20 +16,20 @@ import com.mdtlabs.coreplatform.common.model.entity.DeviceDetails;
 public interface DeviceDetailsService {
 
     /**
-     * If Exists update Else create New devicedetail.
-     *
-     * @param deviceDetails - entity
-     * @return deviceDetails Entity
-     * @author Nandhakumar Karthikeyan
-     */
+
+	 * This service validates the device details.
+	 *
+	 * @param deviceDetails  - entity
+	 * @return deviceDetails - map of entities
+	 */
     public Map<String, Long> validateDeviceDetails(DeviceDetails deviceDetails);
 
     /**
-     * Gets the device details information by ref id.
-     *
-     * @param refId - ref id
-     * @return DeviceDetails - entity
-     */
+	 * This service retrieves the device details by Id.
+	 *
+	 * @param refId          - referenceId
+	 * @return deviceDetails - entity
+	 */
     public DeviceDetails getDeviceByRefId(String refId);
 
     /**

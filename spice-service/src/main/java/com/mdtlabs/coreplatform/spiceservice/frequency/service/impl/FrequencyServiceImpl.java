@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.spiceservice.frequency.service.impl;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -22,59 +23,61 @@ import com.mdtlabs.coreplatform.spiceservice.frequency.service.FrequencyService;
 public class FrequencyServiceImpl implements FrequencyService {
 
 	@Autowired
-	FrequencyRepository frequencyRepository;
+	private FrequencyRepository frequencyRepository;
+	
+	private List<Frequency> frequencies = new ArrayList<>();
 
 	/**
-	 * Adds a new frequency.
-	 *
-	 * @param frequency entity
-	 * @return Frequency Entity.
-	 */
+     * {@inheritDoc}
+     */
 	public Frequency addFrequency(Frequency frequency) {
 		if (Objects.isNull(frequency)) {
 			throw new BadRequestException(1651);
 		}
+		frequencies.clear();
 		return frequencyRepository.save(frequency);
 	}
 
 	/**
-	 * Retrieves frequency using frequency Id.
-	 *
-	 * @param id - frequency id
-	 * @return Frequency Entity.
-	 */
+     * {@inheritDoc}
+     */
 	public Frequency getFrequencyById(long id) {
-		return frequencyRepository.findByIdAndIsDeleted(id, false);
+		if (frequencies.isEmpty()) {
+			frequencies = findByIsDeletedFalseAndIsActiveTrue();
+		}
+		return frequencies.stream().filter(frequency -> frequency.getId().equals(id)).findFirst().get();
 	}
 
 	/**
-	 * Retrieves frequency using frequency name and type.
-	 *
-	 * @param name - name
-	 * @param type - type
-	 * @return Frequency Entity.
-	 */
+     * {@inheritDoc}
+     */
 	public Frequency getFrequencyByFrequencyNameAndType(String name, String type) {
-		return frequencyRepository.findByNameIgnoreCaseAndTypeIgnoreCase(name, type);
+		if (frequencies.isEmpty()) {
+			frequencies = findByIsDeletedFalseAndIsActiveTrue();
+		}
+		return frequencies.stream().filter(frequency -> 
+			frequency.getName().equals(name) && frequency.getType().equals(type)).findFirst().get();
 	}
 
 	/**
-	 * Retrieves list of frequency using risk level.
-	 *
-	 * @param riskLevel - risk level
-	 * @return Frequency- Entity.
-	 */
+     * {@inheritDoc}
+     */
 	public List<Frequency> getFrequencyListByRiskLevel(String riskLevel) {
-		return frequencyRepository.findAllByRiskLevel(riskLevel);
+		if (frequencies.isEmpty()) {
+			frequencies =  findByIsDeletedFalseAndIsActiveTrue();
+		}
+		return frequencies.stream().filter(frequency -> 
+			frequency.getRiskLevel().equals(riskLevel)).toList();
 	}
 
 	/**
-	 * Finds by is deleted False and is active true.
-	 *
-	 * @return List of Frequency - List of Entity.
-	 */
+     * {@inheritDoc}
+     */
 	public List<Frequency> findByIsDeletedFalseAndIsActiveTrue() {
-		return frequencyRepository.findByIsDeletedFalseAndIsActiveTrue();
+		if (frequencies.isEmpty()) {
+			frequencies =  frequencyRepository.findByIsDeletedFalseAndIsActiveTrue();
+		}
+		return frequencies;
 	}
 
 }

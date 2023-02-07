@@ -1,10 +1,8 @@
 package com.mdtlabs.coreplatform.spiceservice.common.repository;
 
-import java.util.Set;
+import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.common.model.entity.spice.NutritionLifestyle;
@@ -22,21 +20,11 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.NutritionLifestyle;
  */
 @Repository
 public interface NutritionLifestyleRepository extends JpaRepository<NutritionLifestyle, Long> {
-
-    public static final String GET_NUTRITION_LIFESTYLE_BY_IDS = "select nutritionLifestyle from NutritionLifestyle"
-        + " as nutritionLifestyle where nutritionLifestyle.id in (:nutritionLifestyleIds)";
     
-
     /**
-     * <p>
-     * This method used to get the Nutrition Lifestyle using set of ids.
-     * </p>
-     *
-     * @param nutritionLifestyleIds - set of nutrition life style entity
-     * @return Set of NutritionLifestyle Entity
-     */
-    @Query(value = GET_NUTRITION_LIFESTYLE_BY_IDS)
-    public Set<NutritionLifestyle> getNutritionLifestyleByIds(
-        @Param("nutritionLifestyleIds") Set<Long> nutritionLifestyleIds);
-
+	 * This method used to get the list of lifestyle.
+	 *
+	 * @return List of Complaints
+	 */
+	List<NutritionLifestyle> findByIsDeletedFalseAndIsActiveTrue();
 }

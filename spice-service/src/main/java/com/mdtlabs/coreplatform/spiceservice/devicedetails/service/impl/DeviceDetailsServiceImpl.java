@@ -12,7 +12,6 @@ import org.springframework.stereotype.Service;
 import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.entity.DeviceDetails;
-import com.mdtlabs.coreplatform.common.model.entity.Site;
 import com.mdtlabs.coreplatform.spiceservice.devicedetails.repository.DeviceDetailsRepository;
 import com.mdtlabs.coreplatform.spiceservice.devicedetails.service.DeviceDetailsService;
 
@@ -27,11 +26,10 @@ public class DeviceDetailsServiceImpl implements DeviceDetailsService {
     
     @Autowired
     private DeviceDetailsRepository deviceDetailsRepository;
-
     
     /**
-	 * {@inheritDoc}
-	 */
+     * {@inheritDoc}
+     */
     public Map<String, Long> validateDeviceDetails(DeviceDetails deviceDetails) {
         DeviceDetails response;
         ModelMapper mapper = new ModelMapper();
@@ -52,12 +50,16 @@ public class DeviceDetailsServiceImpl implements DeviceDetailsService {
         return Map.of("id", response.getId());
     }
     
-    
+    /**
+     * {@inheritDoc}
+     */
     public DeviceDetails getDeviceByRefId(String refId) {
         return deviceDetailsRepository.findByRefId(refId);
     }
 
-
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public DeviceDetails findByRefId(String deviceInfoId) {
         return deviceDetailsRepository.findByRefId(deviceInfoId);

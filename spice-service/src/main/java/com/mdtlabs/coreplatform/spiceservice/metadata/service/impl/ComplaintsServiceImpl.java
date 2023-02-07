@@ -1,8 +1,6 @@
 package com.mdtlabs.coreplatform.spiceservice.metadata.service.impl;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -25,21 +23,21 @@ import com.mdtlabs.coreplatform.spiceservice.metadata.service.ComplaintsService;
  */
 @Service
 public class ComplaintsServiceImpl extends GenericServiceImpl<Complaints> implements ComplaintsService {
-	
+
 	@Autowired
 	private ComplaintsRepository complaintsRepository;
 
-    /**
+	/**
 	 * {@inheritDoc}
 	 */
-    public List<Complaints> findByIsDeletedFalseAndIsActiveTrue() {
-    	if (Constants.COMPLAINTS.isEmpty()) {
+	public List<Complaints> findByIsDeletedFalseAndIsActiveTrue() {
+		if (Constants.COMPLAINTS.isEmpty()) {
 			Constants.COMPLAINTS = complaintsRepository.findByIsDeletedFalseAndIsActiveTrue();
 		}
 		return Constants.COMPLAINTS;
 	}
-	
-    /**
+
+	/**
 	 * {@inheritDoc}
 	 */
 	public Set<Complaints> getComplaintsByIds(Set<Long> ids) {

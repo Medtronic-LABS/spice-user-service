@@ -40,13 +40,10 @@ public class PhysicalExaminationServiceImpl implements PhysicalExaminationServic
 	/**
      * {@inheritDoc}
      */
-public Set<PhysicalExamination> getPhysicalExaminationByIds(Set<Long> ids) {
-    	
+	public Set<PhysicalExamination> getPhysicalExaminationByIds(Set<Long> ids) {
 		if (Constants.PHYSICALEXAMINATIONS.isEmpty()) {
 			Constants.PHYSICALEXAMINATIONS = findByIsDeletedFalseAndIsActiveTrue();
 		}
-		
 	    return Constants.PHYSICALEXAMINATIONS.stream().filter(pe -> ids.contains(pe.getId())).collect(Collectors.toSet());
 	}
-
 }

@@ -66,24 +66,13 @@ import com.mdtlabs.coreplatform.spiceservice.patientvisit.service.PatientVisitSe
 import com.mdtlabs.coreplatform.spiceservice.prescription.service.PrescriptionService;
 
 /**
-<<<<<<< HEAD
  * This class implements the medical review service interface and contains
  * actual business logic to perform operations on medical review entity.
  *
  * @author Karthick Murugesan created on Feb 06,2023
-=======
- * This class implements the MedicalReviewService interface and contains actual
- * business logic to perform operations on medical review entity.
- *
- * @since  Jun 30, 2022
- * @author Karthick Murugesan
->>>>>>> Fix : Code Refactoring in spice-service common repository package
  */
 @Service
 public class MedicalReviewServiceImpl implements MedicalReviewService {
-
-    @Autowired
-    private ComplaintsService complainsService;
 
     @Autowired
     private MedicalReviewRepository medicalReviewRepository;
@@ -93,6 +82,9 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
 
     @Autowired
     private PatientComplicationRepository patientComplicationRepository;
+    
+    @Autowired
+    private PatientLifestyleRepository patientLifestyleRepository;
 
     @Autowired
     private PatientCurrentMedicationRepository patientCurrentMedicationRepository;
@@ -104,7 +96,7 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
     private PatientLabTestService patientLabTestService;
 
     @Autowired
-    private PatientLifestyleRepository patientLifestyleRepository;
+    private ComplaintsService complaintService;
 
     @Autowired
     private PatientMedicalReviewMapper patientMedicalReviewMapper;
@@ -179,9 +171,9 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
             throw new DataNotAcceptableException(1253);
         }
         PatientMedicalReview patientMedicalReview = patientMedicalReviewMapper.setMedicalReviewDto(medicalReviewDto);
-        if (!Objects.isNull(medicalReviewDto.getContinuousMedicalReview().getComplaints())) {
-            patientMedicalReview.setComplaints(
-                    complainsService.getComplaintsByIds(medicalReviewDto.getContinuousMedicalReview().getComplaints()));
+        if (!Objects.isNull(medicalReviewDto.getContinuousMedicalReview().getComplaints())) {   
+            patientMedicalReview.setComplaints(complaintService
+            	.getComplaintsByIds(medicalReviewDto.getContinuousMedicalReview().getComplaints()));
         }
         if (!Objects.isNull(medicalReviewDto.getContinuousMedicalReview().getPhysicalExams())) {
             patientMedicalReview.setPhysicalExams(physicalExaminationService
@@ -600,5 +592,4 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
         patientTracker.setLastReviewDate(patientMedicalReview.getCreatedAt());
         patientTrackerService.addOrUpdatePatientTracker(patientTracker);
     }
-
 }
