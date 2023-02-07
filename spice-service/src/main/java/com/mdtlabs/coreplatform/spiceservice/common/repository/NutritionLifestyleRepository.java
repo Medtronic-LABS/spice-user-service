@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import com.mdtlabs.coreplatform.common.model.entity.spice.Complaints;
 import com.mdtlabs.coreplatform.common.model.entity.spice.NutritionLifestyle;
 
 /**

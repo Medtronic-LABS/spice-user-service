@@ -41,10 +41,14 @@ public class ComplaintsServiceImpl extends GenericServiceImpl<Complaints> implem
 	 * {@inheritDoc}
 	 */
 	public Set<Complaints> getComplaintsByIds(Set<Long> ids) {
+
 		if (Constants.COMPLAINTS.isEmpty()) {
 			Constants.COMPLAINTS = findByIsDeletedFalseAndIsActiveTrue();
 		}
+
 		return Constants.COMPLAINTS.stream().filter(complaint -> ids.contains(complaint.getId()))
 				.collect(Collectors.toSet());
+
 	}
+
 }
