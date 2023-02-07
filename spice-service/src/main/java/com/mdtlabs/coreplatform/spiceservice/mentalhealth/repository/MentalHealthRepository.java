@@ -1,57 +1,37 @@
 package com.mdtlabs.coreplatform.spiceservice.mentalhealth.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 import com.mdtlabs.coreplatform.common.model.entity.spice.MentalHealth;
 
-
 /**
- * This repository class is responsible for communication between database and server side.
+ * This repository class is responsible for communication between database and
+ * server side.
  *
- * @author Karthick Murugesan
+ * @author Karthick Murugesan created on Feb 07, 2023
  */
 @Repository
 public interface MentalHealthRepository extends JpaRepository<MentalHealth, Long> {
-
-    public static final String UPDATE_LATEST_STATUS = "Update MentalHealth as mentalhealth "
-    	+ "set mentalhealth.isLatest=false "
-    	+ "where mentalhealth.patientTrackId=:patientTrackId and mentalhealth.isLatest=true"
-    	+ " and mentalhealth.isDeleted=false"; 
 
     /**
      * This method is used to get mental health by patient track id.
      *
      * @param patientTrackId - patient track id
-     * @param isDeleted - true or false
-     * @param isLatest - true or false
+     * @param isDeleted      - true or false
+     * @param isLatest       - true or false
      * @return Mental health - entity
      */
-    public MentalHealth findByPatientTrackIdAndIsDeletedAndIsLatest(Long patientTrackId,
-    	Boolean isDeleted, Boolean isLatest);
+    public MentalHealth findByPatientTrackIdAndIsDeletedAndIsLatest(Long patientTrackId, Boolean isDeleted,
+            Boolean isLatest);
 
     /**
      * This method is used to get mental health by id.
      *
-     * @param id - mental health id
+     * @param id        - mental health id
      * @param isDeleted - true or false
      * @return MentalHealth - entity
      */
     public MentalHealth findByIdAndIsDeleted(Long id, Boolean isDeleted);
 
-    /**
-     * This method is used to update latest status.
-     *
-     * @param patientTrackId - patient track id
-     * @return int - update status
-     */
-    @Modifying
-    @Transactional
-    @Query(value = UPDATE_LATEST_STATUS)
-    public int updateLatestStatus(@Param("patientTrackId")long patientTrackId);
-    
 }

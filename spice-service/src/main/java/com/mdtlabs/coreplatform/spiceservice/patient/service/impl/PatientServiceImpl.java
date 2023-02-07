@@ -396,7 +396,7 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
             patientTracker.setPhq4Score(mentalHealth.getPhq4Score());
             patientTracker.setPhq4FirstScore(mentalHealth.getPhq4FirstScore());
             patientTracker.setPhq4SecondScore(mentalHealth.getPhq4SecondScore());
-            mentalHealth = mentalHealthService.createMentalHealth(mentalHealth, patientTracker);
+            mentalHealth = mentalHealthService.createMentalHealth(mentalHealth, patientTracker, Constants.BOOLEAN_TRUE);
             response.setPhq4(new MentalHealthDTO(mentalHealth.getPhq4RiskLevel(), mentalHealth.getPhq4Score()));
         }
     }

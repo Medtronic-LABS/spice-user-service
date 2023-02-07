@@ -227,6 +227,7 @@ public class AssessmentServiceImpl implements AssessmentService {
         patientTracker.setLastAssessmentDate(new Date());
         if (Constants.ENROLLED.equals(patientTracker.getPatientStatus())) {
             patientTracker.setTenantId(UserSelectedTenantContextHolder.get());
+
         }
 
         PatientTreatmentPlan patientTreatmentPlan = patientTreatmentPlanService
@@ -291,7 +292,7 @@ public class AssessmentServiceImpl implements AssessmentService {
             patientTracker.setPhq4Score(mentalHealth.getPhq4Score());
             patientTracker.setPhq4FirstScore(mentalHealth.getPhq4FirstScore());
             patientTracker.setPhq4SecondScore(mentalHealth.getPhq4SecondScore());
-            mentalHealth = mentalHealthService.createMentalHealth(mentalHealth, patientTracker);
+            mentalHealth = mentalHealthService.createMentalHealth(mentalHealth, patientTracker, Constants.BOOLEAN_TRUE);
             response.setPhq4(new MentalHealthDTO(mentalHealth.getPhq4RiskLevel(), mentalHealth.getPhq4Score()));
         }
 

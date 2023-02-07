@@ -3,10 +3,8 @@ package com.mdtlabs.coreplatform.spiceservice.mentalhealth.controller;
 import java.util.Objects;
 
 import org.modelmapper.ModelMapper;
-import org.modelmapper.TypeToken;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,69 +18,61 @@ import com.mdtlabs.coreplatform.spiceservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessResponse;
 
 /**
- * This class is a controller class to perform operation on MentalHealth entity.
+ * This class is a controller class to perform operation on mental health entity.
  *
- * @author Karthick Murugesan
+ * @author Karthick Murugesan created on Feb 07, 2023
  * 
  */
 @RestController
-@RequestMapping(value = "/mentalhealth")
-@Validated
+@RequestMapping("/mentalhealth")
 public class MentalHealthController {
 
-	@Autowired
-	private MentalHealthService mentalHealthService;
+    @Autowired
+    private MentalHealthService mentalHealthService;
 
-	private ModelMapper mapper = new ModelMapper();
+    private ModelMapper mapper = new ModelMapper();
 
-	/**
-	 * This method is used to add a new mentalhealth for a patient.
-	 *
-	 * @param mentalHealth - entity
-	 * @return MentalHealth Entity.
-	 * @author Karthick Murugesan
-	 */
-	@PostMapping(value="/create")
-	public SuccessResponse<MentalHealthDTO> createMentalHealth(@RequestBody MentalHealth mentalHealth) {
-		mentalHealth = mentalHealthService.createOrUpdateMentalHealth(mentalHealth);
-		MentalHealthDTO mentalHealthResponse = null;
-		if (!Objects.isNull(mentalHealth)) {
-			mentalHealthResponse = mapper.map(mentalHealth, new TypeToken<MentalHealthDTO>() {
-			}.getType());
-		}
-		return new SuccessResponse<MentalHealthDTO>(SuccessCode.MENTAL_HEALTH_SAVE, mentalHealthResponse,
-				HttpStatus.CREATED);
-	}
-	
-	/**
-	 * This method is used to add a new mentalhealth for a patient.
-	 *
-	 * @param mentalHealth
-	 * @return MentalHealth Entity.
-	 * @author Karthick Murugesan
-	 */
-	@PostMapping(value="/update")
-	public SuccessResponse<MentalHealthDTO> updateMentalHealth(@RequestBody MentalHealth mentalHealth) {
-		mentalHealth = mentalHealthService.createOrUpdateMentalHealth(mentalHealth);
-		MentalHealthDTO mentalHealthResponse = null;
-		if (!Objects.isNull(mentalHealth)) {
-			mentalHealthResponse = mapper.map(mentalHealth, new TypeToken<MentalHealthDTO>() {
-			}.getType());
-		}
-		return new SuccessResponse<MentalHealthDTO>(SuccessCode.MENTAL_HEALTH_SAVE, mentalHealthResponse,
-				HttpStatus.CREATED);
-	}
+    /**
+     * This method is used to add a new mental health for a patient.
+     *
+     * @param mentalHealth - entity
+     * @return MentalHealth Entity.
+     */
+    @PostMapping("/create")
+    public SuccessResponse<MentalHealthDTO> createMentalHealth(@RequestBody MentalHealth mentalHealth) {
+        mentalHealth = mentalHealthService.createOrUpdateMentalHealth(mentalHealth);
+        MentalHealthDTO mentalHealthResponse = null;
+        if (!Objects.isNull(mentalHealth)) {
+            mentalHealthResponse = mapper.map(mentalHealth, MentalHealthDTO.class);
+        }
+        return new SuccessResponse<>(SuccessCode.MENTAL_HEALTH_SAVE, mentalHealthResponse, HttpStatus.CREATED);
+    }
 
-	/**
-	 * This method is used to get a mental health details of a patient.
-	 *
-	 * @param requestData - request dto
-	 * @return MentalHealth Entity.
-	 * @author Karthick Murugesan
-	 */
-	@PostMapping(value = "/details")
-	public SuccessResponse<MentalHealthDTO> getMentalHealthDetails(@RequestBody RequestDTO requestData) {
-		return new SuccessResponse<MentalHealthDTO>(SuccessCode.MENTAL_HEALTH_DETAILS,
-				mentalHealthService.getMentalHealthDetails(requestData), HttpStatus.OK);
-	}
+    /**
+     * This method is used to update a mental health for a patient.
+     *
+     * @param mentalHealth
+     * @return MentalHealth Entity.
+     */
+    @PostMapping("/update")
+    public SuccessResponse<MentalHealthDTO> updateMentalHealth(@RequestBody MentalHealth mentalHealth) {
+        mentalHealth = mentalHealthService.createOrUpdateMentalHealth(mentalHealth);
+        MentalHealthDTO mentalHealthResponse = null;
+        if (!Objects.isNull(mentalHealth)) {
+            mentalHealthResponse = mapper.map(mentalHealth, MentalHealthDTO.class);
+        }
+        return new SuccessResponse<>(SuccessCode.MENTAL_HEALTH_UPDATE, mentalHealthResponse, HttpStatus.OK);
+    }
+
+    /**
+     * This method is used to get a mental health details of a patient.
+     *
+     * @param requestData - request DTO
+     * @return MentalHealth Entity.
+     */
+    @PostMapping("/details")
+    public SuccessResponse<MentalHealthDTO> getMentalHealthDetails(@RequestBody RequestDTO requestData) {
+        return new SuccessResponse<>(SuccessCode.MENTAL_HEALTH_DETAILS,
+                mentalHealthService.getMentalHealthDetails(requestData), HttpStatus.OK);
+    }
 }
