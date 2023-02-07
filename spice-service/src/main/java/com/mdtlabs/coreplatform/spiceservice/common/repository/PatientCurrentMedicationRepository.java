@@ -5,18 +5,18 @@ import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientCurrentMedication;
 
-
 /**
  * <p>
  * This is the repository class for communicate link between server side and
- * database. This class used to perform all the PatientCurrentMedication module action in database.
- * In query annotation (nativeQuery = true) the below query perform like SQL.
- * Otherwise its perform like HQL default value for nativeQuery FALSE
+ * database. This class used to perform all the PatientCurrentMedication module
+ * action in database. In query annotation (nativeQuery = true) the below query
+ * perform like SQL. Otherwise its perform like HQL default value for
+ * nativeQuery FALSE
  * </p>
  *
- * @author Karthick Murugesan
+ * @author Karthick Murugesan created on Feb 06, 2023
  */
 @Repository
 public interface PatientCurrentMedicationRepository extends JpaRepository<PatientCurrentMedication, Long> {
-    
+
 }

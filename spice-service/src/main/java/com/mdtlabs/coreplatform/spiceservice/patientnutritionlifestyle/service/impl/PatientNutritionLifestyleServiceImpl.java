@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.spiceservice.patientnutritionlifestyle.service.impl;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Service;
 
 import com.mdtlabs.coreplatform.common.Constants;
@@ -36,8 +37,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * This class implements the PatientNutritionLifestyleService interface and contains actual
- * business logic to perform operations on PatientNutritionLifestyle entity.
+ * This class implements the PatientNutritionLifestyleService interface and
+ * contains actual business logic to perform operations on
+ * PatientNutritionLifestyle entity.
  *
  * @author Karthick Murugesan
  */
@@ -53,21 +55,22 @@ public class PatientNutritionLifestyleServiceImpl implements PatientNutritionLif
     @Autowired
     private UserApiInterface userApiInterface;
 
-	/**
+    /**
      * {@inheritDoc}
      */
     public PatientNutritionLifestyle addPatientNutritionLifestyle(PatientNutritionLifestyleRequestDTO request) {
         if (Objects.isNull(request.getPatientTrackId())) {
-        	throw new DataNotAcceptableException(1256);
+            throw new DataNotAcceptableException(1256);
         } else {
-        	Long userId = UserContextHolder.getUserDto().getId();
+            Long userId = UserContextHolder.getUserDto().getId();
             PatientNutritionLifestyle patientNutritionLifestyle = new PatientNutritionLifestyle();
 
             patientNutritionLifestyle.setPatientTrackId(request.getPatientTrackId());
             patientNutritionLifestyle.setPatientVisitId(request.getPatientVisitId());
             patientNutritionLifestyle.setTenantId(request.getTenantId());
             if (!Objects.isNull(request.getLifestyle())) {
-            	patientNutritionLifestyle.setLifestyles(nutritionLifestyleRepository.getNutritionLifestyleByIds(request.getLifestyle()));
+                patientNutritionLifestyle
+                        .setLifestyles(nutritionLifestyleRepository.getNutritionLifestyleByIds(request.getLifestyle()));
             }
             patientNutritionLifestyle.setClinicianNote(request.getClinicianNote());
             patientNutritionLifestyle.setReferredBy(userId);
@@ -78,7 +81,8 @@ public class PatientNutritionLifestyleServiceImpl implements PatientNutritionLif
                 patientNutritionLifestyle.setLifestyleAssessment(request.getLifestyleAssessment());
                 patientNutritionLifestyle.setOtherNote(request.getOtherNote());
             }
-            PatientNutritionLifestyle patientNutritionLifestyleResponse =  patientNutritionLifestyleRepository.save(patientNutritionLifestyle);
+            PatientNutritionLifestyle patientNutritionLifestyleResponse = patientNutritionLifestyleRepository
+                    .save(patientNutritionLifestyle);
             return patientNutritionLifestyleResponse;
         }
     }
@@ -88,41 +92,40 @@ public class PatientNutritionLifestyleServiceImpl implements PatientNutritionLif
      */
 
     public List<NutritionLifestyleResponseDTO> getPatientNutritionLifeStyleList(RequestDTO request) {
-    	if (Objects.isNull(request.getPatientTrackId())) {
-        	throw new DataNotAcceptableException(1256);
+        if (Objects.isNull(request.getPatientTrackId())) {
+            throw new DataNotAcceptableException(1256);
         }
-    	List<NutritionLifestyleResponseDTO> nutritionLifestyleList = new ArrayList<>();
+        List<NutritionLifestyleResponseDTO> nutritionLifestyleList = new ArrayList<>();
         Set<Long> userIds = new HashSet<>();
         Boolean isNutritionHistoryRequired = null;
         Boolean isNutritionist = null;
         if (request.isNutritionHistoryRequired()) {
-        	isNutritionHistoryRequired = true;
-        } else if (request.isNutritionist()){
-        	isNutritionist = true;
+            isNutritionHistoryRequired = true;
+        } else if (request.isNutritionist()) {
+            isNutritionist = true;
         }
-        List<PatientNutritionLifestyle> patientNutritionLifestyles = patientNutritionLifestyleRepository.getPatientNutritionLifestyles(request.getPatientTrackId(), 
-        		request.getTenantId(), isNutritionHistoryRequired, isNutritionist, null);
-        
-        patientNutritionLifestyles.stream().forEach(
-    			nutritionLifestyle -> Collections.addAll(userIds, nutritionLifestyle.getAssessedBy(), nutritionLifestyle.getReferredBy())
-    			);
-        if (userIds.contains(null))  {
-        	userIds.remove(null);
+        List<PatientNutritionLifestyle> patientNutritionLifestyles = patientNutritionLifestyleRepository
+                .getPatientNutritionLifestyles(request.getPatientTrackId(), request.getTenantId(),
+                        isNutritionHistoryRequired, isNutritionist, null);
+
+        patientNutritionLifestyles.stream().forEach(nutritionLifestyle -> Collections.addAll(userIds,
+                nutritionLifestyle.getAssessedBy(), nutritionLifestyle.getReferredBy()));
+        if (userIds.contains(null)) {
+            userIds.remove(null);
         }
-		List<UserDTO> users = userApiInterface.getUsers(Constants.BEARER + UserContextHolder.getUserDto().getAuthorization(),
-		UserSelectedTenantContextHolder.get(), userIds).getBody();
-		Map<Long, UserDTO> userMap = new HashMap<>();
-		users.stream().forEach(
-			user -> userMap.put(user.getId(), user)
-		);
+        List<UserDTO> users = userApiInterface
+                .getUsers(Constants.BEARER + UserContextHolder.getUserDto().getAuthorization(),
+                        UserSelectedTenantContextHolder.get(), userIds)
+                .getBody();
+        Map<Long, UserDTO> userMap = new HashMap<>();
+        users.stream().forEach(user -> userMap.put(user.getId(), user));
 
         if (!Objects.isNull(patientNutritionLifestyles)) {
             for (PatientNutritionLifestyle patientNutritionLifestyle : patientNutritionLifestyles) {
                 NutritionLifestyleResponseDTO nutritionLifestyleResponse = new NutritionLifestyleResponseDTO();
                 nutritionLifestyleResponse.setId(patientNutritionLifestyle.getId());
-                nutritionLifestyleResponse.setLifestyle(
-                        patientNutritionLifestyle.getLifestyles().stream().map(
-                                lifestyle -> lifestyle.getName()).collect(Collectors.toList()));
+                nutritionLifestyleResponse.setLifestyle(patientNutritionLifestyle.getLifestyles().stream()
+                        .map(lifestyle -> lifestyle.getName()).collect(Collectors.toList()));
                 nutritionLifestyleResponse.setReferredDate(patientNutritionLifestyle.getReferredDate());
                 nutritionLifestyleResponse.setAssessedDate(patientNutritionLifestyle.getAssessedDate());
                 nutritionLifestyleResponse.setClinicianNote(patientNutritionLifestyle.getClinicianNote());
@@ -185,8 +188,7 @@ public class PatientNutritionLifestyleServiceImpl implements PatientNutritionLif
                 patientNutritionLifestyle.setPatientVisitId(patientNutritionLifestyleRequestDTO.getPatientVisitId());
                 patientNutritionLifestyle.setAssessedBy(UserContextHolder.getUserDto().getId());
                 patientNutritionLifestyle.setAssessedDate(new Date());
-                patientNutritionLifestyle
-                        .setLifestyleAssessment(lifestyle.getLifestyleAssessment());
+                patientNutritionLifestyle.setLifestyleAssessment(lifestyle.getLifestyleAssessment());
                 patientNutritionLifestyle.setOtherNote(lifestyle.getOtherNote());
                 updatedPatientNutritionLifestyles.add(patientNutritionLifestyle);
             }
@@ -239,5 +241,10 @@ public class PatientNutritionLifestyleServiceImpl implements PatientNutritionLif
         existingPatientNutritionLifestyle.setPatientVisitId(patientNutritionLifestyle.getPatientVisitId());
         patientNutritionLifestyleRepository.save(existingPatientNutritionLifestyle);
         return true;
+    }
+
+    @Override
+    public int getNutritionLifestyleReviewedCount(Long patientTrackId) {
+        return patientNutritionLifestyleRepository.getNutritionLifestyleReviewedCount(patientTrackId);
     }
 }

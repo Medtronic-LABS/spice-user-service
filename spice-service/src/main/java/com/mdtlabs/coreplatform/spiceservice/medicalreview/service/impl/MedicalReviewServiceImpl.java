@@ -8,20 +8,19 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import org.modelmapper.Conditions;
+import org.apache.commons.lang.StringUtils;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
+import com.mdtlabs.coreplatform.common.exception.SpiceValidation;
+import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CurrentMedicationDetailsDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.DiagnosisDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.DiagnosisDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.InitialMedicalReviewDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.MedicalReviewDTO;
@@ -31,6 +30,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.PrescriptionResponseDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RedRiskDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ReviewerDetailsDTO;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Complaints;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Patient;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComorbidity;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComplication;
@@ -41,44 +41,44 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientMedicalReview;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientVisit;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PhysicalExamination;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Prescription;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PrescriptionHistory;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.spiceservice.UserApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.common.RedRiskService;
-import com.mdtlabs.coreplatform.spiceservice.common.repository.ComplaintsRepository;
+import com.mdtlabs.coreplatform.spiceservice.common.mapper.PatientMedicalReviewMapper;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientComorbidityRepository;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientComplicationRepository;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientCurrentMedicationRepository;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientDiagnosisRepository;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientLifestyleRepository;
-import com.mdtlabs.coreplatform.spiceservice.common.repository.PhysicalExaminationRepository;
 import com.mdtlabs.coreplatform.spiceservice.medicalreview.repository.MedicalReviewRepository;
 import com.mdtlabs.coreplatform.spiceservice.medicalreview.service.MedicalReviewService;
-import com.mdtlabs.coreplatform.spiceservice.patient.repository.PatientRepository;
+import com.mdtlabs.coreplatform.spiceservice.metadata.service.ComplaintsService;
+import com.mdtlabs.coreplatform.spiceservice.metadata.service.PhysicalExaminationService;
+import com.mdtlabs.coreplatform.spiceservice.patient.service.PatientService;
 import com.mdtlabs.coreplatform.spiceservice.patientlabtest.service.PatientLabTestService;
-import com.mdtlabs.coreplatform.spiceservice.patientnutritionlifestyle.repository.PatientNutritionLifestyleRepository;
+import com.mdtlabs.coreplatform.spiceservice.patientnutritionlifestyle.service.PatientNutritionLifestyleService;
 import com.mdtlabs.coreplatform.spiceservice.patienttracker.service.PatientTrackerService;
 import com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.service.PatientTreatmentPlanService;
 import com.mdtlabs.coreplatform.spiceservice.patientvisit.service.PatientVisitService;
-import com.mdtlabs.coreplatform.spiceservice.prescription.repository.PrescriptionHistoryRepository;
-import com.mdtlabs.coreplatform.spiceservice.prescription.repository.PrescriptionRepository;
+import com.mdtlabs.coreplatform.spiceservice.prescription.service.PrescriptionService;
 
 /**
- * This class implements the MedicalReviewService interface and contains actual
- * business logic to perform operations on medical review entity.
+ * This class implements the medical review service interface and contains
+ * actual business logic to perform operations on medical review entity.
  *
- * @author Karthick Murugesan
- *
+ * @author Karthick Murugesan created on Feb 06,2023
  */
 @Service
 public class MedicalReviewServiceImpl implements MedicalReviewService {
 
     @Autowired
-    private PatientTrackerService patientTrackerService;
+    private ComplaintsService complainsService;
 
     @Autowired
-    private PatientDiagnosisRepository patientDiagnosisRepository;
+    private MedicalReviewRepository medicalReviewRepository;
 
     @Autowired
     private PatientComorbidityRepository patientComorbidityRepository;
@@ -87,19 +87,28 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
     private PatientComplicationRepository patientComplicationRepository;
 
     @Autowired
-    private PatientLifestyleRepository patientLifestyleRepository;
-
-    @Autowired
     private PatientCurrentMedicationRepository patientCurrentMedicationRepository;
 
     @Autowired
-    private PhysicalExaminationRepository physicalExaminationRepository;
+    private PatientDiagnosisRepository patientDiagnosisRepository;
 
     @Autowired
-    private ComplaintsRepository complaintsRepository;
+    private PatientLabTestService patientLabTestService;
 
     @Autowired
-    private MedicalReviewRepository medicalReviewRepository;
+    private PatientLifestyleRepository patientLifestyleRepository;
+
+    @Autowired
+    private PatientMedicalReviewMapper patientMedicalReviewMapper;
+
+    @Autowired
+    private PatientNutritionLifestyleService nutritionLifestyleService;
+
+    @Autowired
+    private PatientService patientService;
+
+    @Autowired
+    private PatientTrackerService patientTrackerService;
 
     @Autowired
     private PatientTreatmentPlanService patientTreatmentPlanService;
@@ -108,29 +117,21 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
     private PatientVisitService patientVisitService;
 
     @Autowired
-    private PatientLabTestService patientLabTestService;
+    private PrescriptionService prescriptionService;
 
     @Autowired
-    private PrescriptionRepository prescriptionRepository;
-
-    @Autowired
-    private PrescriptionHistoryRepository prescriptionHistoryRepository;
-
-    @Autowired
-    private PatientNutritionLifestyleRepository lifestyleRepository;
-
-    @Autowired
-    private PatientRepository patientRepository;
+    private PhysicalExaminationService physicalExaminationService;
 
     @Autowired
     private UserApiInterface userApiInterface;
 
-    ModelMapper modelMapper = new ModelMapper();
+    private ModelMapper modelMapper = new ModelMapper();
 
     /**
      * {@inheritDoc}
      */
-    public MedicalReviewDTO addMedicalReview(MedicalReviewDTO medicalReviewDto) {
+    public void addMedicalReview(MedicalReviewDTO medicalReviewDto) {
+        Logger.logInfo("Adding medical review.");
 
         if (Objects.isNull(medicalReviewDto.getPatientTrackId())) {
             throw new BadRequestException(1256);
@@ -145,11 +146,10 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
         if (!Objects.isNull(medicalReviewDto.getInitialMedicalReview())) {
             createPatientInitialEncounter(medicalReviewDto, patientTracker);
         }
+
         if (!Objects.isNull(medicalReviewDto.getContinuousMedicalReview())) {
             createContinuousMedicalReview(medicalReviewDto, patientTracker);
         }
-
-        return null;
     }
 
     /**
@@ -159,49 +159,28 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
      * @param patientTracker   PatientTracker
      */
     private void createContinuousMedicalReview(MedicalReviewDTO medicalReviewDto, PatientTracker patientTracker) {
+        Logger.logInfo("Creating countinuous medical review.");
+
         if (!patientTracker.isInitialReview()) {
             throw new DataNotAcceptableException(1253);
         }
-        PatientMedicalReview patientMedicalReview = new PatientMedicalReview();
-        patientMedicalReview.setTenantId(medicalReviewDto.getTenantId());
-        patientMedicalReview.setPatientTrackId(medicalReviewDto.getPatientTrackId());
-        patientMedicalReview.setPatientVisitId(medicalReviewDto.getPatientVisitId());
-        patientMedicalReview.setClinicalNote(medicalReviewDto.getContinuousMedicalReview().getClinicalNote());
-        patientMedicalReview
-                .setPhysicalExamComments(medicalReviewDto.getContinuousMedicalReview().getPhysicalExamComments());
-        patientMedicalReview.setCompliantComments(medicalReviewDto.getContinuousMedicalReview().getComplaintComments());
+        PatientMedicalReview patientMedicalReview = patientMedicalReviewMapper.setMedicalReviewDto(medicalReviewDto);
         if (!Objects.isNull(medicalReviewDto.getContinuousMedicalReview().getComplaints())) {
-            patientMedicalReview.setComplaints(complaintsRepository
-                    .getComplaintsByIds(medicalReviewDto.getContinuousMedicalReview().getComplaints()));
+            patientMedicalReview.setComplaints(
+                    complainsService.getComplaintsByIds(medicalReviewDto.getContinuousMedicalReview().getComplaints()));
         }
         if (!Objects.isNull(medicalReviewDto.getContinuousMedicalReview().getPhysicalExams())) {
-            patientMedicalReview.setPhysicalExams(physicalExaminationRepository
+            patientMedicalReview.setPhysicalExams(physicalExaminationService
                     .getPhysicalExaminationByIds(medicalReviewDto.getContinuousMedicalReview().getPhysicalExams()));
         }
+
         patientMedicalReview = medicalReviewRepository.save(patientMedicalReview);
         PatientVisit patientVisit = patientVisitService.getPatientVisit(medicalReviewDto.getPatientVisitId(),
                 medicalReviewDto.getTenantId());
-        patientVisit.setMedicalReview(true);
+        patientVisit.setMedicalReview(Constants.BOOLEAN_TRUE);
         patientVisitService.updatePatientVisit(patientVisit);
 
-        if (!patientTracker.getPatientStatus().equals(Constants.ENROLLED)) {
-            patientTracker.setPatientStatus(Constants.OBSERVATION);
-            patientTracker.setIsObservation(Constants.BOOLEAN_TRUE);
-        } else if (patientTracker.isRedRiskPatient()) {
-            RedRiskService.updateRedRiskNoticationStatus(patientTracker.getId());
-            patientTracker.setRedRiskPatient(Constants.BOOLEAN_FALSE);
-        }
-
-        PatientTreatmentPlan patientTreatmentPlan = patientTreatmentPlanService
-                .getPatientTreatmentPlan(patientTracker.getId());
-
-        if (!Objects.isNull(patientTreatmentPlan)) {
-            patientTracker.setNextMedicalReviewDate(patientTreatmentPlanService
-                    .getTreatmentPlanFollowupDate(patientTreatmentPlan.getMedicalReviewFrequency(), Constants.DEFAULT));
-        }
-        patientTracker.setLastReviewDate(patientMedicalReview.getCreatedAt());
-        patientTrackerService.addOrUpdatePatientTracker(patientTracker);
-
+        updatePatientTrackerForMedicalReview(patientTracker, patientMedicalReview);
     }
 
     /**
@@ -210,13 +189,14 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
      * @param medicalReview  MedicalReview Request Data
      * @param patientTracker PatientTracker
      */
-    public void createPatientInitialEncounter(MedicalReviewDTO medicalReview, PatientTracker patientTracker) {
+    private void createPatientInitialEncounter(MedicalReviewDTO medicalReview, PatientTracker patientTracker) {
+        Logger.logInfo("Creating patient initial encounter.");
 
         if (Constants.ENROLLED.equals(patientTracker.getPatientStatus())) {
-            int comorbiditiesCount = 0;
-            String diabetesDiagControlledType = "";
-            String diabetesPatientType = "";
-            String riskLevel = "";
+            int comorbiditiesCount = Constants.ZERO;
+            String diabetesDiagControlledType = Constants.EMPTY;
+            String diabetesPatientType = Constants.EMPTY;
+
             PatientDiagnosis patientDiagnosis = new PatientDiagnosis();
             if (!Objects.isNull(medicalReview) && !Objects.isNull(medicalReview.getInitialMedicalReview())) {
                 if (!Objects.isNull(medicalReview.getInitialMedicalReview().getComorbidities())) {
@@ -248,33 +228,38 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
                     }
                 }
             }
-
-            riskLevel = RedRiskService.getPatientRiskLevel(patientTracker, patientDiagnosis,
+            String riskLevel = RedRiskService.getPatientRiskLevel(patientTracker, patientDiagnosis,
                     new RedRiskDTO(comorbiditiesCount, diabetesDiagControlledType, diabetesPatientType));
 
-            if (!riskLevel.isBlank()) {
+            if (!StringUtils.isBlank(riskLevel)) {
                 patientTracker.setRiskLevel(riskLevel);
             }
-            if (!Objects.isNull(medicalReview.getIsPregent())) {
-                Patient patient = patientRepository.findById(patientTracker.getPatientId()).orElse(new Patient());
-                patient.setIsPregnant(Constants.BOOLEAN_TRUE);
-                patientRepository.save(patient);
+            if (!Objects.isNull(medicalReview) && !Objects.isNull(medicalReview.getIsPregent())
+                    && (Objects.equals(Constants.BOOLEAN_TRUE, medicalReview.getIsPregent()))) {
+                Patient patient = new Patient();
+                try {
+                    patient = patientService.findById(patientTracker.getPatientId());
+                    patient = Objects.isNull(patient) ? new Patient() : patient;
+                    patient.setIsPregnant(medicalReview.getIsPregent());
+                    patientService.save(patient);
+                } catch (Exception e) {
+                    throw new SpiceValidation(1153);
+                }
             }
-            // update
         }
         createInitialMedicalReview(medicalReview);
-        patientTracker.setInitialReview(true);
+        patientTracker.setInitialReview(Constants.BOOLEAN_TRUE);
         patientTrackerService.addOrUpdatePatientTracker(patientTracker);
-
     }
 
     /**
-     * Creats initial medical review.
+     * Creates initial medical review.
      *
      * @param medicalReview MedicalReview Request Data
      */
-    public void createInitialMedicalReview(MedicalReviewDTO medicalReview) {
-        // Create initial medical review for the patient
+    private void createInitialMedicalReview(MedicalReviewDTO medicalReview) {
+        Logger.logInfo("Creating initial medical review.");
+
         InitialMedicalReviewDTO initialMedicalReview = medicalReview.getInitialMedicalReview();
 
         if (!Objects.isNull(initialMedicalReview.getCurrentMedications())
@@ -307,11 +292,10 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
             createPatientLifestyle(initialMedicalReview.getLifestyle(), medicalReview.getPatientTrackId(),
                     medicalReview.getPatientVisitId(), medicalReview.getTenantId());
         }
-
     }
 
     /**
-     * Create patientlifestyle for given track id and visit id.
+     * Create patient life style for given track id and visit id.
      *
      * @param lifestyles     set of lifestyleDTO
      * @param patientTrackId patientTrackId
@@ -320,18 +304,16 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
      */
     private void createPatientLifestyle(Set<PatientLifestyle> lifestyles, Long patientTrackId, Long patientVisitId,
             Long tenantId) {
-
-        for (PatientLifestyle patientLifestyle : lifestyles) {
+        lifestyles.stream().forEach(patientLifestyle -> {
             patientLifestyle.setTenantId(tenantId);
             patientLifestyle.setPatientTrackId(patientTrackId);
-            patientLifestyle.setPatinetVisitId(patientVisitId);
-        }
+            patientLifestyle.setPatientVisitId(patientVisitId);
+        });
         patientLifestyleRepository.saveAll(lifestyles);
-
     }
 
     /**
-     * Create PatientComorbidity for given track id and visit id.
+     * Create Patient comorbidities for given track id and visit id.
      *
      * @param comorbidities  set of ComorbidityDTO
      * @param patientTrackId patientTrackId
@@ -340,17 +322,16 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
      */
     private void createPatientComorbidity(Set<PatientComorbidity> comorbidities, Long patientTrackId,
             Long patientVisitId, Long tenantId) {
-
-        for (PatientComorbidity patientComorbidity : comorbidities) {
+        comorbidities.stream().forEach(patientComorbidity -> {
             patientComorbidity.setTenantId(tenantId);
             patientComorbidity.setPatientTrackId(patientTrackId);
             patientComorbidity.setPatientVisitId(patientVisitId);
-        }
+        });
         patientComorbidityRepository.saveAll(comorbidities);
     }
 
     /**
-     * Create PatientComplication for given track id and visit id
+     * Create PatientComplication for given track id and visit id.
      *
      * @param complications  set of ComplicationDTO
      * @param patientTrackId patientTrackId
@@ -359,33 +340,12 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
      */
     private void createPatientComplication(Set<PatientComplication> complications, Long patientTrackId,
             Long patientVisitId, Long tenantId) {
-
-        for (PatientComplication patientComplication : complications) {
+        complications.stream().forEach(patientComplication -> {
             patientComplication.setTenantId(tenantId);
             patientComplication.setPatientTrackId(patientTrackId);
-            patientComplication.setPatinetVisitId(patientVisitId);
-        }
+            patientComplication.setPatientVisitId(patientVisitId);
+        });
         patientComplicationRepository.saveAll(complications);
-    }
-
-    /**
-     * Create PatientDiagnosis for given track id and visit id.
-     *
-     * @param diagnosis      DiagnosisDTO
-     * @param patientTrackId patientTrackId
-     * @param patientVisitId patientVisitId
-     * @param tenantId       tenantId
-     */
-    public void createPatientDiagnosis(DiagnosisDTO diagnosis, Long patientTrackId, Long patientVisitId,
-            Long tenantId) {
-
-        PatientDiagnosis patientDiagnosis = new PatientDiagnosis(tenantId, patientTrackId, patientVisitId,
-                diagnosis.getHtnYearOfDiagnosis(), diagnosis.getDiabetesYearOfDiagnosis(),
-                diagnosis.getHtnPatientType(), diagnosis.getDiabetesPatientType(), diagnosis.getDiabetesDiagnosis(),
-                diagnosis.getDiabetesDiagControlledType(), diagnosis.getIsHtnDiagnosis(),
-                diagnosis.getIsDiabetesDiagnosis());
-
-        patientDiagnosisRepository.save(patientDiagnosis);
     }
 
     /**
@@ -396,9 +356,8 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
      * @param patientVisitId    patientVisitId
      * @param tenantId          tenantId
      */
-    public void createPatientCurrentMedication(CurrentMedicationDetailsDTO currentMedication, Long patientTrackId,
+    private void createPatientCurrentMedication(CurrentMedicationDetailsDTO currentMedication, Long patientTrackId,
             Long patientVisitId, Long tenantId) {
-
         Set<PatientCurrentMedication> patientCurrentMedications = currentMedication.getMedications().stream()
                 .map(medication -> new PatientCurrentMedication(tenantId, medication.getCurrentMedicationId(),
                         patientTrackId, patientVisitId, currentMedication.isDrugAllergies(),
@@ -415,65 +374,58 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
         if (Objects.isNull(medicalReviewListDto.getPatientTrackId())) {
             throw new DataNotAcceptableException(1256);
         }
-        List<PatientVisit> patientVisitList = new ArrayList<>();
-        List<Map<String, Object>> visits = new ArrayList<>();
+        List<Map<String, Object>> patientVisits = new ArrayList<>();
         if (medicalReviewListDto.isLatestRequired() && Objects.isNull(medicalReviewListDto.getPatientVisitId())) {
-            patientVisitList = patientVisitService.getPatientVisitDates(medicalReviewListDto.getPatientTrackId(), null,
-                    Constants.BOOLEAN_TRUE, null);
+            List<PatientVisit> existingPatientVisits = patientVisitService
+                    .getPatientVisitDates(medicalReviewListDto.getPatientTrackId(), null, Constants.BOOLEAN_TRUE, null);
 
-            medicalReviewListDto.setPatientVisitId(
-                    0 != patientVisitList.size() ? patientVisitList.get(patientVisitList.size() - 1).getId() : null);
+            medicalReviewListDto.setPatientVisitId(Constants.ZERO != existingPatientVisits.size()
+                    ? existingPatientVisits.get(existingPatientVisits.size() - Constants.ONE).getId()
+                    : null);
 
-            for (PatientVisit visit : patientVisitList) {
-                visits.add(Map.of(Constants.ID, visit.getId(), Constants.VISIT_DATE, visit.getVisitDate()));
-            }
+            existingPatientVisits.stream().forEach(patientVisit -> patientVisits.add(
+                    Map.of(Constants.ID, patientVisit.getId(), Constants.VISIT_DATE, patientVisit.getVisitDate())));
         }
         List<PatientMedicalReview> patientMedicalReviews = medicalReviewRepository.getPatientMedicalReview(
                 medicalReviewListDto.getPatientTrackId(), medicalReviewListDto.getPatientVisitId());
         List<PatientMedicalReviewDTO> patientMedicalReviewDtos = constructResponseDTO(patientMedicalReviews);
-        return new MedicalReviewResponseDTO(visits, patientMedicalReviewDtos);
+        return new MedicalReviewResponseDTO(patientVisits, patientMedicalReviewDtos);
     }
 
     /**
      * {@inheritDoc}
      */
     public MedicalReviewResponseDTO getMedicalReviewSummaryHistory(RequestDTO medicalReviewListDto) {
-
         if (Objects.isNull(medicalReviewListDto.getPatientTrackId())) {
             throw new DataNotAcceptableException(1256);
         }
 
-        List<PatientVisit> patientVisitList = new ArrayList<>();
-        List<Map<String, Object>> visits = new ArrayList<>();
+        List<Map<String, Object>> patientVisits = new ArrayList<>();
         PatientVisit latestPatientVisit = null;
 
         if (medicalReviewListDto.isLatestRequired()) {
-            patientVisitList = medicalReviewListDto.isMedicalReviewSummary()
+            List<PatientVisit> existingPatientVisits = medicalReviewListDto.isMedicalReviewSummary()
                     ? patientVisitService.getPatientVisitDates(medicalReviewListDto.getPatientTrackId(), null,
                             Constants.BOOLEAN_TRUE, null)
                     : patientVisitService.getPatientVisitDates(medicalReviewListDto.getPatientTrackId());
-            if (patientVisitList.isEmpty()) {
+            if (existingPatientVisits.isEmpty()) {
                 return new MedicalReviewResponseDTO();
-            } else {
-
-                patientVisitList.stream().forEach(
-                        visit -> visits.add(Map.of(Constants.ID, visit.getId(), Constants.VISIT_DATE, visit.getId())));
-                latestPatientVisit = patientVisitList.get(patientVisitList.size() - 1);
-                medicalReviewListDto.setPatientVisitId(latestPatientVisit.getId());
             }
+
+            existingPatientVisits.stream().forEach(patientVisit -> patientVisits
+                    .add(Map.of(Constants.ID, patientVisit.getId(), Constants.VISIT_DATE, patientVisit.getId())));
+            latestPatientVisit = existingPatientVisits.get(existingPatientVisits.size() - Constants.ONE);
+            medicalReviewListDto.setPatientVisitId(latestPatientVisit.getId());
+
         }
         if (Objects.isNull(medicalReviewListDto.getPatientVisitId())) {
-            throw new DataNotAcceptableException();
-        } else if (Objects.isNull(latestPatientVisit)) {
+            throw new DataNotAcceptableException(1509);
+        }
+        if (Objects.isNull(latestPatientVisit)) {
             latestPatientVisit = patientVisitService.getPatientVisitById(medicalReviewListDto.getPatientVisitId());
         }
 
-        MedicalReviewResponseDTO medicalReviewSummary = getMedicalReviewSummary(medicalReviewListDto,
-                latestPatientVisit);
-        medicalReviewSummary.setPatientReviewDates(visits);
-
-        return medicalReviewSummary;
-
+        return getMedicalReviewSummary(medicalReviewListDto, latestPatientVisit, patientVisits);
     }
 
     /**
@@ -483,81 +435,52 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
      * @param patientVisit         - entity
      * @return MedicalReviewResponseDTO - entity
      */
-    private MedicalReviewResponseDTO getMedicalReviewSummary(RequestDTO medicalReviewListDto,
-            PatientVisit patientVisit) {
+    private MedicalReviewResponseDTO getMedicalReviewSummary(RequestDTO medicalReviewListDto, PatientVisit patientVisit,
+            List<Map<String, Object>> visits) {
         MedicalReviewResponseDTO medicalReviewResponse = new MedicalReviewResponseDTO();
-
+        medicalReviewResponse.setMedicalReviews(new ArrayList<>());
         if (patientVisit.isMedicalReview()) {
             List<PatientMedicalReview> patientMedicalReviews = medicalReviewRepository.getPatientMedicalReview(
                     medicalReviewListDto.getPatientTrackId(), medicalReviewListDto.getPatientVisitId());
             medicalReviewResponse.setMedicalReviews(constructResponseDTO(patientMedicalReviews));
-        } else {
-            medicalReviewResponse.setMedicalReviews(new ArrayList<>());
         }
-        if (patientVisit.isInvestigation()) {
-            medicalReviewResponse.setInvestigations(patientLabTestService
-                    .getPatientLabTest(medicalReviewListDto.getPatientTrackId(), patientVisit.getId()));
-        } else {
-            medicalReviewResponse.setInvestigations(new ArrayList<>());
-        }
+
+        medicalReviewResponse.setInvestigations(
+                patientVisit.isInvestigation()
+                        ? (patientLabTestService.getPatientLabTest(medicalReviewListDto.getPatientTrackId(),
+                                patientVisit.getId()))
+                        : new ArrayList<>());
         if (medicalReviewListDto.isDetailedSummaryRequired()) {
-            // To get recent visit prescription details, prefer to use
-            // prescription instead
-            // of prescription history collection
-            if (patientVisit.isPrescription()) {
-                List<Prescription> prescriptions = prescriptionRepository
-                        .findByPatientTrackIdAndPatientVisitIdAndIsDeleted(medicalReviewListDto.getPatientTrackId(),
-                                patientVisit.getId(), false);
-                medicalReviewResponse.setPrescriptions(
-                    prescriptions.stream().map(prescription -> modelMapper.map(prescription, PrescriptionResponseDTO.class)).collect(Collectors.toList())
-                );
-                medicalReviewResponse.setIsSigned(!prescriptions.isEmpty());
-            }
-            PatientTracker patientTracker = patientTrackerService
-                    .getPatientTrackerById(medicalReviewListDto.getPatientTrackId());
-
-            medicalReviewResponse.setPatientDetails(new DiagnosisDetailsDTO(patientTracker.getIsConfirmDiagnosis(),
-                    patientTracker.getProvisionalDiagnosis(), patientTracker.getConfirmDiagnosis()));
-
-            PatientTreatmentPlan treatmentPlan = patientTreatmentPlanService
-                    .getPatientTreatmentPlanDetails(medicalReviewListDto.getPatientTrackId());
-
-            if (!Objects.isNull(treatmentPlan)) {
-                medicalReviewResponse.setMedicalReviewFrequency(treatmentPlan.getMedicalReviewFrequency());
-            }
-            medicalReviewResponse.setReviewedAt(patientVisit.getCreatedAt());
-
-            UserDTO userDTO = userApiInterface.getPrescriberDetails(CommonUtil.getAuthToken(),
-                    UserSelectedTenantContextHolder.get(), patientVisit.getCreatedBy());
-            if (!Objects.isNull(userDTO)) {
-                medicalReviewResponse.setReviewerDetails(
-                        new ReviewerDetailsDTO(userDTO.getFirstName(), userDTO.getLastName(), userDTO.getUsername()));
-            }
+            constructDetailedSummaryResponse(patientVisit, medicalReviewListDto, medicalReviewResponse);
         }
+
         if (!medicalReviewListDto.isDetailedSummaryRequired() && patientVisit.isPrescription()) {
-            medicalReviewResponse.setPrescriptions(
-                getPrescriptionHistory(patientVisit).stream().map(prescription -> modelMapper.map(prescription, PrescriptionResponseDTO.class)).collect(Collectors.toList())
-            );
+            medicalReviewResponse.setPrescriptions(getPrescriptionHistory(patientVisit).stream()
+                    .map(prescription -> modelMapper.map(prescription, PrescriptionResponseDTO.class))
+                    .collect(Collectors.toList()));
         }
+
+        medicalReviewResponse.setPatientReviewDates(visits);
 
         return medicalReviewResponse;
-
     }
 
     /**
-     * This method constructs the medical review rseponse
-     * 
+     * This method constructs the medical review response.
+     *
      * @param patientMedicalReviews
      * @return list of PatientMedicalReviewDTO
      */
     private List<PatientMedicalReviewDTO> constructResponseDTO(List<PatientMedicalReview> patientMedicalReviews) {
         List<PatientMedicalReviewDTO> patientMedicalReviewDtos = new ArrayList<>();
         if (!Objects.isNull(patientMedicalReviews)) {
+            Set<String> physicalExams;
+            Set<String> complaints;
             for (PatientMedicalReview patientMedicalReview : patientMedicalReviews) {
-                Set<String> physicalExams = patientMedicalReview.getPhysicalExams().stream()
-                        .map(physicalExam -> physicalExam.getName()).collect(Collectors.toSet());
-                Set<String> complaints = patientMedicalReview.getComplaints().stream()
-                        .map(complaint -> complaint.getName()).collect(Collectors.toSet());
+                physicalExams = patientMedicalReview.getPhysicalExams().stream().map(PhysicalExamination::getName)
+                        .collect(Collectors.toSet());
+                complaints = patientMedicalReview.getComplaints().stream().map(Complaints::getName)
+                        .collect(Collectors.toSet());
                 patientMedicalReviewDtos.add(new PatientMedicalReviewDTO(patientMedicalReview.getId(),
                         patientMedicalReview.getPatientVisitId(), physicalExams, complaints,
                         patientMedicalReview.getPhysicalExamComments(), patientMedicalReview.getCompliantComments(),
@@ -568,14 +491,13 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
     }
 
     /**
-     * Gets a prescription history by patientVisit
+     * Gets a prescription history by patient visit.
      * 
      * @param patientVisit
      * @return list of PrescriptionHistory
      */
     private List<PrescriptionHistory> getPrescriptionHistory(PatientVisit patientVisit) {
-        return prescriptionHistoryRepository.getPrescriptions(patientVisit.getId());
-
+        return prescriptionService.getPrescriptions(patientVisit.getId());
     }
 
     /**
@@ -585,14 +507,83 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
         if (Objects.isNull(request.getPatientTrackId())) {
             throw new DataNotAcceptableException(1256);
         }
-        int prescriptionDaysCompletedCount = prescriptionRepository.getPrecriptionCount(new Date(),
+        int prescriptionDaysCompletedCount = prescriptionService.getPrecriptionCount(new Date(),
                 request.getPatientTrackId());
         int nonReviewedTestCount = patientLabTestService.getLabtestCount(request.getPatientTrackId());
-        int nutritionLifestyleReviewedCount = lifestyleRepository
-                .nutritionLifestyleReviewedCount(request.getPatientTrackId());
+        int nutritionLifestyleReviewedCount = nutritionLifestyleService
+                .getNutritionLifestyleReviewedCount(request.getPatientTrackId());
         return Map.of(Constants.COUNT_PRESCRIPTION_DAYS_COMPLETED, prescriptionDaysCompletedCount,
                 Constants.COUNT_NON_REVIED_TEST, nonReviewedTestCount, Constants.COUNT_NUTRITION_LIFESTYLE_REVIED,
                 nutritionLifestyleReviewedCount);
+    }
+
+    /**
+     * Constructs MedicalReviewResponseDTO for detailed summary.
+     *
+     * @param patientVisit
+     * @param medicalReviewListDto
+     * @param medicalReviewResponse
+     * @return MedicalReviewResponseDTO
+     */
+    private MedicalReviewResponseDTO constructDetailedSummaryResponse(PatientVisit patientVisit,
+            RequestDTO medicalReviewListDto, MedicalReviewResponseDTO medicalReviewResponse) {
+        if (patientVisit.isPrescription()) {
+            List<Prescription> prescriptions = prescriptionService.findByPatientTrackIdAndPatientVisitIdAndIsDeleted(
+                    medicalReviewListDto.getPatientTrackId(), patientVisit.getId(), Constants.BOOLEAN_FALSE);
+            medicalReviewResponse.setPrescriptions(prescriptions.stream()
+                    .map(prescription -> modelMapper.map(prescription, PrescriptionResponseDTO.class))
+                    .collect(Collectors.toList()));
+            medicalReviewResponse.setIsSigned(!prescriptions.isEmpty());
+        }
+        PatientTracker patientTracker = patientTrackerService
+                .getPatientTrackerById(medicalReviewListDto.getPatientTrackId());
+
+        medicalReviewResponse.setPatientDetails(new DiagnosisDetailsDTO(patientTracker.getIsConfirmDiagnosis(),
+                patientTracker.getProvisionalDiagnosis(), patientTracker.getConfirmDiagnosis()));
+
+        PatientTreatmentPlan treatmentPlan = patientTreatmentPlanService
+                .getPatientTreatmentPlanDetails(medicalReviewListDto.getPatientTrackId());
+
+        if (!Objects.isNull(treatmentPlan)) {
+            medicalReviewResponse.setMedicalReviewFrequency(treatmentPlan.getMedicalReviewFrequency());
+        }
+        medicalReviewResponse.setReviewedAt(patientVisit.getCreatedAt());
+
+        UserDTO userDTO = userApiInterface.getPrescriberDetails(CommonUtil.getAuthToken(),
+                UserSelectedTenantContextHolder.get(), patientVisit.getCreatedBy());
+        if (!Objects.isNull(userDTO)) {
+            medicalReviewResponse.setReviewerDetails(
+                    new ReviewerDetailsDTO(userDTO.getFirstName(), userDTO.getLastName(), userDTO.getUsername()));
+        }
+
+        return medicalReviewResponse;
+    }
+
+    /**
+     * Updates patient tracker for medical review.
+     *
+     * @param patientTracker
+     * @param patientMedicalReview
+     */
+    private void updatePatientTrackerForMedicalReview(PatientTracker patientTracker,
+            PatientMedicalReview patientMedicalReview) {
+        if (!Constants.ENROLLED.equals(patientTracker.getPatientStatus())) {
+            patientTracker.setPatientStatus(Constants.OBSERVATION);
+            patientTracker.setIsObservation(Constants.BOOLEAN_TRUE);
+        } else if (patientTracker.isRedRiskPatient()) {
+            RedRiskService.updateRedRiskNoticationStatus(patientTracker.getId());
+            patientTracker.setRedRiskPatient(Constants.BOOLEAN_FALSE);
+        }
+
+        PatientTreatmentPlan patientTreatmentPlan = patientTreatmentPlanService
+                .getPatientTreatmentPlan(patientTracker.getId());
+
+        if (!Objects.isNull(patientTreatmentPlan)) {
+            patientTracker.setNextMedicalReviewDate(patientTreatmentPlanService
+                    .getTreatmentPlanFollowupDate(patientTreatmentPlan.getMedicalReviewFrequency(), Constants.DEFAULT));
+        }
+        patientTracker.setLastReviewDate(patientMedicalReview.getCreatedAt());
+        patientTrackerService.addOrUpdatePatientTracker(patientTracker);
     }
 
 }

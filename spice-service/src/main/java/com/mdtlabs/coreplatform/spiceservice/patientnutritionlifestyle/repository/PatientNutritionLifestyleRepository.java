@@ -33,8 +33,7 @@ public interface PatientNutritionLifestyleRepository extends JpaRepository<Patie
     public static final String NUTRITION_LIFESTYLE_COUNT = "select count(id) from PatientNutritionLifestyle as lifestyle where lifestyle.isDeleted=false and lifestyle.assessedBy is not null and lifestyle.isViewed=false and lifestyle.patientTrackId=:patientTrackId";
 
     public static final String GET_PATIENT_NUTRITION_LIFESTYLES = "select lifestyle from PatientNutritionLifestyle as lifestyle where lifestyle.patientTrackId=:patientTrackId AND "
-            +
-            "(:isNutritionHistoryRequired is null or lifestyle.assessedBy is not null) AND (:isNutritionist is null or lifestyle.assessedBy is null) AND (:isViewed is null or lifestyle.isViewed=:isViewed) AND lifestyle.tenantId=:tenantId AND lifestyle.isDeleted=false order by lifestyle.updatedBy desc";
+            + "(:isNutritionHistoryRequired is null or lifestyle.assessedBy is not null) AND (:isNutritionist is null or lifestyle.assessedBy is null) AND (:isViewed is null or lifestyle.isViewed=:isViewed) AND lifestyle.tenantId=:tenantId AND lifestyle.isDeleted=false order by lifestyle.updatedBy desc";
 
     /**
      * Get list of Patient Nutrition Lifestyle by patientTracker
@@ -86,7 +85,7 @@ public interface PatientNutritionLifestyleRepository extends JpaRepository<Patie
      * @return int count
      */
     @Query(value = NUTRITION_LIFESTYLE_COUNT)
-    public int nutritionLifestyleReviewedCount(@Param("patientTrackId") Long patientTrackId);
+    public int getNutritionLifestyleReviewedCount(@Param("patientTrackId") Long patientTrackId);
 
     /**
      * Gets Patient Nutrition Lifestyles by id and patientTrackId

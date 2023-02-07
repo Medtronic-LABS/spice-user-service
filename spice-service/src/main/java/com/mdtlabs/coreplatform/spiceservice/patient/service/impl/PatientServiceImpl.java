@@ -48,9 +48,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTrackerDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PregnancyRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PrescriberDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RedRiskDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
-import com.mdtlabs.coreplatform.common.model.entity.County;
 import com.mdtlabs.coreplatform.common.model.entity.SMSTemplate;
 import com.mdtlabs.coreplatform.common.model.entity.SMSTemplateValues;
 import com.mdtlabs.coreplatform.common.model.entity.Site;
@@ -66,6 +64,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Prescription;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PrescriptionHistory;
 import com.mdtlabs.coreplatform.common.model.entity.spice.ScreeningLog;
+import com.mdtlabs.coreplatform.common.service.Impl.GenericServiceImpl;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.common.util.ConversionUtil;
 import com.mdtlabs.coreplatform.common.util.StringUtil;
@@ -95,7 +94,7 @@ import com.mdtlabs.coreplatform.spiceservice.screeninglog.service.ScreeningLogSe
  * @author Niraimathi S
  */
 @Service
-public class PatientServiceImpl implements PatientService {
+public class PatientServiceImpl extends GenericServiceImpl<Patient> implements PatientService {
     @Autowired
     private PatientRepository patientRepository;
     @Autowired

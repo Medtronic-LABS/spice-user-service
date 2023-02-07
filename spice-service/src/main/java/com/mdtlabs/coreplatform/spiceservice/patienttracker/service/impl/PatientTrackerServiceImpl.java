@@ -30,7 +30,7 @@ import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.exception.SpiceValidation;
-import com.mdtlabs.coreplatform.common.logger.SpiceLogger;
+import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ConfirmDiagnosisDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.MyPatientListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientFilterDTO;
@@ -396,7 +396,7 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
 
         // Tomorrow date
         LocalDate tomorrow = today.plusDays(1);
-        SpiceLogger.logInfo("tomorrowDate: " + tomorrow);
+        Logger.logInfo("tomorrowDate: " + tomorrow);
 
         // Start date time of tomorrow
         zonedDateTime = tomorrow.atStartOfDay(ZoneId.systemDefault());
@@ -407,7 +407,7 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
         zonedDateTime = zonedDateTime.plusDays(1).minusSeconds(1);
         zonedDateTimeUTC = zonedDateTime.withZoneSameInstant(ZoneId.of(Constants.TIMEZONE_UTC));
         datesMap.put("tomorrowEndDate", zonedDateTimeUTC.format(formatter));
-        SpiceLogger.logInfo("dates json: " + datesMap);
+        Logger.logInfo("dates json: " + datesMap);
 
         return datesMap;
     }

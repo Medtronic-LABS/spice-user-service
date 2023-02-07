@@ -21,6 +21,7 @@ import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.multipart.MultipartFile;
@@ -517,6 +518,29 @@ public class PrescriptionServiceImpl implements PrescriptionService {
             e.printStackTrace();
         }
         return convertedFile;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<Prescription> findByPatientTrackIdAndPatientVisitIdAndIsDeleted(Long patientTrackId,
+            Long patientVisitId, boolean isDeleted) {
+        return prescriptionRepository.findByPatientTrackIdAndPatientVisitIdAndIsDeleted(patientTrackId, patientVisitId,
+                isDeleted);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public int getPrecriptionCount(Date endDate, Long patientTrackId) {
+        return prescriptionRepository.getPrecriptionCount(endDate, patientTrackId);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<PrescriptionHistory> getPrescriptions(Long patientVisitId) {
+        return prescriptionHistoryRepository.getPrescriptions(patientVisitId);
     }
 
 }

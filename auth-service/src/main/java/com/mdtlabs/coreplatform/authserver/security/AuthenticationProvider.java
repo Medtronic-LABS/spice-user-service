@@ -21,6 +21,7 @@ import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.CustomDateSerializer;
 import com.mdtlabs.coreplatform.common.ErrorConstants;
 import com.mdtlabs.coreplatform.common.logger.Logger;
+import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.TimezoneDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
 import com.mdtlabs.coreplatform.common.model.entity.User;
@@ -33,8 +34,8 @@ import com.mdtlabs.coreplatform.common.util.StringUtil;
  * precondition like isActiveRole, isEnabled..etc.
  * </p>
  *
-@since 30 Jun 2022
-@author Vigneshkumar
+ * @since 30 Jun 2022
+ * @author Vigneshkumar
  */
 
 public class AuthenticationProvider implements org.springframework.security.authentication.AuthenticationProvider {
@@ -121,8 +122,7 @@ public class AuthenticationProvider implements org.springframework.security.auth
         if ((isBlank(username)) || (isBlank(password))) {
             throw new BadCredentialsException(ErrorConstants.ERROR_USERNAME_PASSWORD_BLANK);
         }
-        User user;
-        user = userRepository.getUserByUsername(username, Constants.BOOLEAN_TRUE);
+        User user = userRepository.getUserByUsername(username, Constants.BOOLEAN_TRUE);
         if (null == user) {
             Logger.logError(StringUtil.constructString(ErrorConstants.INFO_USER_NOT_EXIST, username));
             throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_USER);
@@ -173,7 +173,9 @@ public class AuthenticationProvider implements org.springframework.security.auth
      * This method returns the block status of the user.
      *
      * @param user - user entity
-     * @return true or false will be returned based on the user account is blocked or not.
+     * 
+     * @return true or false will be returned based on the user account is blocked
+     * or not.
      */
     private boolean updateAccBlockStatus(User user) {
         int invalidLoginAttempts = user.getInvalidLoginAttempts();
@@ -293,7 +295,7 @@ public class AuthenticationProvider implements org.springframework.security.auth
         user.setBlockedDate(blockedDate);
         Logger.logInfo("blocked date " + user.getBlockedDate());
     }
-    
+
     /**
      * This method is used to set user entity values.
      *

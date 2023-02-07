@@ -13,26 +13,27 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComorbidity;
  * This class is a repository class to establish communication between database
  * and server side.
  *
- * @author Niraimathi S
+ * @author Niraimathi S created on Feb 06, 2023
  *
  */
 @Repository
 public interface PatientComorbidityRepository extends JpaRepository<PatientComorbidity, Long> {
-	
-	public static final String GET_BY_TRACKER_ID = "select comorbidity from PatientComorbidity as "
-		+ "comorbidity where comorbidity.patientTrackId = :patientTrackId AND "
-		+ "comorbidity.isActive = :isActive AND comorbidity.isDeleted = :isDeleted AND "
-		+ "(comorbidity.otherComorbidity is null)";
-	
-	/**
-	 * Retrieves List of PatientComorbidity entities based on the patient tracker id.
-	 *
-	 * @param patientTrackId - patient track id
-	 * @param isActive - true or false
-	 * @param isDeleted - true or false
-	 * @return List of PatientComorbidity entities
-	 */
-	@Query(value = GET_BY_TRACKER_ID)
-	public  List<PatientComorbidity> getBytrackerId(@Param("patientTrackId") Long patientTrackId,
-		@Param("isActive") Boolean isActive, @Param("isDeleted") Boolean isDeleted);	
+
+    public static final String GET_BY_TRACKER_ID = "select comorbidity from PatientComorbidity as "
+            + "comorbidity where comorbidity.patientTrackId = :patientTrackId AND "
+            + "comorbidity.isActive = :isActive AND comorbidity.isDeleted = :isDeleted AND "
+            + "(comorbidity.otherComorbidity is null)";
+
+    /**
+     * Retrieves List of PatientComorbidity entities based on the patient tracker
+     * id.
+     *
+     * @param patientTrackId - patient track id
+     * @param isActive       - true or false
+     * @param isDeleted      - true or false
+     * @return List of PatientComorbidity entities
+     */
+    @Query(value = GET_BY_TRACKER_ID)
+    public List<PatientComorbidity> getBytrackerId(@Param("patientTrackId") Long patientTrackId,
+            @Param("isActive") Boolean isActive, @Param("isDeleted") Boolean isDeleted);
 }

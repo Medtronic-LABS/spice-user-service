@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
-import com.mdtlabs.coreplatform.common.logger.SpiceLogger;
+import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryListDTO;
@@ -68,7 +68,7 @@ public class DataController {
      */
     @RequestMapping(value = "/country", method = RequestMethod.GET)
     public SuccessResponse<List<CountryDTO>> getAllCountries(@RequestBody RequestDTO requestDto) {
-        SpiceLogger.logInfo("Getting All Country Details");
+        Logger.logInfo("Getting All Country Details");
         List<Country> countries = dataService.getAllCountries(requestDto);
 
         if (!countries.isEmpty()) {
@@ -89,7 +89,7 @@ public class DataController {
      */
     @RequestMapping(value = "/county", method = RequestMethod.POST)
     public SuccessResponse<County> addCounty(@Valid @RequestBody County county) {
-        SpiceLogger.logInfo("Adding a new country ");
+        Logger.logInfo("Adding a new country ");
         dataService.addCounty(county);
         return new SuccessResponse<>(SuccessCode.COUNTY_SAVE, HttpStatus.CREATED);
     }
@@ -103,7 +103,7 @@ public class DataController {
      */
     @RequestMapping(value = "/county/{id}", method = RequestMethod.GET)
     public SuccessResponse<County> getCountyById(@PathVariable(value = "id") long id) {
-        SpiceLogger.logInfo("Get a county by ID");
+        Logger.logInfo("Get a county by ID");
         return new SuccessResponse<>(SuccessCode.GET_COUNTY, dataService.getCountyById(id), HttpStatus.OK);
     }
 
@@ -116,7 +116,7 @@ public class DataController {
      */
     @RequestMapping(value = "/county-list/{id}", method = RequestMethod.GET)
     public List<County> getAllCountyByCountryId(@PathVariable(value = "id") long id) {
-        SpiceLogger.logInfo("Getting all County based on Country");
+        Logger.logInfo("Getting all County based on Country");
         List<County> counties = dataService.getAllCountyByCountryId(id);
 
 //        if (!counties.isEmpty()) {
@@ -135,7 +135,7 @@ public class DataController {
      */
     @RequestMapping(value = "/county", method = RequestMethod.PUT)
     public SuccessResponse<Boolean> updateCounty(@Valid @RequestBody County county) {
-        SpiceLogger.logInfo("Updating County Details");
+        Logger.logInfo("Updating County Details");
         dataService.updateCounty(county);
         return new SuccessResponse<>(SuccessCode.COUNTY_UPDATE, HttpStatus.OK);
     }
@@ -162,7 +162,7 @@ public class DataController {
      */
     @RequestMapping(method = RequestMethod.PUT, value = "/country")
     public SuccessResponse<Country> updateCountry(@Valid @RequestBody Country country) {
-        SpiceLogger.logInfo("Updates a Country");
+        Logger.logInfo("Updates a Country");
         dataService.updateCountry(country);
         return new SuccessResponse<>(SuccessCode.COUNTRY_UPDATE, HttpStatus.OK);
     }
@@ -176,7 +176,7 @@ public class DataController {
      */
     @RequestMapping(method = RequestMethod.POST, value = "/subcounty")
     public SuccessResponse<SubCountyDTO> createSubCounty(@Valid @RequestBody Subcounty subCounty) {
-        SpiceLogger.logInfo("Creates a SubCounty based on Request");
+        Logger.logInfo("Creates a SubCounty based on Request");
         dataService.createSubCounty(subCounty);
         return new SuccessResponse<>(SuccessCode.SUBCOUNTY_SAVE, HttpStatus.OK);
     }
@@ -190,7 +190,7 @@ public class DataController {
      */
     @RequestMapping(method = RequestMethod.GET, value = "/country/{id}")
     public SuccessResponse<CountryOrganizationDTO> getCountryById(@PathVariable(value = "id") long countryId) {
-        SpiceLogger.logInfo("Getting a Country details by on ID");
+        Logger.logInfo("Getting a Country details by on ID");
         return new SuccessResponse<CountryOrganizationDTO>(SuccessCode.GET_COUNTRY,
                 dataService.getCountryById(countryId), HttpStatus.OK);
     }
@@ -203,7 +203,7 @@ public class DataController {
      */
     @RequestMapping(method = RequestMethod.PUT, value = "/subcounty")
     public SuccessResponse<Subcounty> updateSubCountry(@Valid @RequestBody Subcounty subCounty) {
-        SpiceLogger.logInfo("Updates a SUbCounty");
+        Logger.logInfo("Updates a SUbCounty");
         dataService.updateSubCounty(subCounty);
         return new SuccessResponse<>(SuccessCode.SUBCOUNTY_UPDATE, HttpStatus.OK);
     }
@@ -217,7 +217,7 @@ public class DataController {
      */
     @RequestMapping(method = RequestMethod.GET, value = "/subcounty/{id}")
     public SuccessResponse<Subcounty> getSubCountyById(@PathVariable(value = "id") long subCountyId) {
-        SpiceLogger.logInfo("Getting a list of County based on Country");
+        Logger.logInfo("Getting a list of County based on Country");
         return new SuccessResponse<Subcounty>(SuccessCode.GET_SUBCOUNTY, dataService.getSubCountyById(subCountyId),
                 HttpStatus.OK);
     }
@@ -233,7 +233,7 @@ public class DataController {
     @RequestMapping(value = "/subcounty-list/{countryid}/{countyid}", method = RequestMethod.GET)
     public SuccessResponse<List<Subcounty>> getAllSubCounty(@PathVariable(value = "countryid") long countryId,
             @PathVariable(value = "countyid") long countyId) {
-        SpiceLogger.logInfo("Getting a SubCountry based on CountryId and countyId");
+        Logger.logInfo("Getting a SubCountry based on CountryId and countyId");
         List<Subcounty> subCounties = dataService.getAllSubCounty(countryId, countyId);
         if (subCounties.isEmpty()) {
             return new SuccessResponse<List<Subcounty>>(SuccessCode.GET_SUBCOUNTIES, noDataList, 0, HttpStatus.OK);
@@ -333,7 +333,7 @@ public class DataController {
      */
     @RequestMapping(value = "/countries", method = RequestMethod.GET)
     public SuccessResponse<List<Country>> getCountries(@RequestParam Boolean isActive) {
-        SpiceLogger.logInfo("Getting All Country Details");
+        Logger.logInfo("Getting All Country Details");
         List<Country> countries = dataService.getAllCountries(isActive);
 
         return new SuccessResponse(SuccessCode.GET_COUNTRIES, countries, 0, HttpStatus.OK);

@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
-import com.mdtlabs.coreplatform.common.logger.SpiceLogger;
+import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultRangeDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultRangeRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResult;
@@ -63,7 +63,7 @@ public class LabTestResultRangesServiceImpl implements LabTestResultRangesServic
         List<LabTestResultRange> listOfLabTestResultRangesToSave = new ArrayList<>();
 
         List<LabTestResultRangeDTO> labTestResultRanges = labTestResultRangeRequestDto.getLabTestResultRanges();
-        SpiceLogger.logInfo("labTestResultRanges: " + labTestResultRanges);
+        Logger.logInfo("labTestResultRanges: " + labTestResultRanges);
         for (int i = 0; i < labTestResultRanges.size(); i++) {
             LabTestResultRange labTestResultRangeEntity = new LabTestResultRange();
             labTestResultRangeEntity.setTenantId(labTestResultRangeRequestDto.getTenantId());

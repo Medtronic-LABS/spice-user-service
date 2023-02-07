@@ -5,7 +5,6 @@ import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import com.mdtlabs.coreplatform.common.model.entity.spice.Lifestyle;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLifestyle;
 
 /**
@@ -16,19 +15,19 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLifestyle;
  * like SQL. Otherwise its perform like HQL default value for nativeQuery FALSE
  * </p>
  *
- * @author Karthick Murugesan
+ * @author Karthick Murugesan created on Feb 06, 2023
  */
 @Repository
 public interface PatientLifestyleRepository extends JpaRepository<PatientLifestyle, Long> {
 
-	/**
-	 * Gets the PatientLifestyle entity by patient track id.
-	 *
-	 * @param id - patient track id
-	 * @return PatientLifestyle entity
-	 */
-	PatientLifestyle findFirstByPatientTrackIdOrderByUpdatedAtDesc(Long id);
+    /**
+     * Gets the PatientLifestyle entity by patient track id.
+     *
+     * @param id - patient track id
+     * @return PatientLifestyle entity
+     */
+    PatientLifestyle findFirstByPatientTrackIdOrderByUpdatedAtDesc(Long id);
 
-	List<PatientLifestyle> findByPatientTrackId(Long patientTrackId);
+    List<PatientLifestyle> findByPatientTrackId(Long patientTrackId);
 
 }
