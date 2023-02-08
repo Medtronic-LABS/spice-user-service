@@ -60,7 +60,7 @@ public class AccountCustomizationServiceImpl implements AccountCustomizationServ
                 customizationRequestDto.getCategory(), customizationRequestDto.getType(),
                 customizationRequestDto.getClinicalWorkflowId(), Constants.BOOLEAN_FALSE);
         if (0 == accountCustomizations.size()) {
-            throw new DataNotFoundException(2151);
+        	return null;
         }
         return accountCustomizations.get(0);
     }

@@ -24,7 +24,7 @@ public interface AccountCustomizationRepository extends JpaRepository<AccountCus
     public static final String GET_ACCOUNT_CUSTOMIZATION_WITH_CONDITIONS =
             "SELECT accountcustomization FROM AccountCustomization as accountcustomization "
                     + " WHERE (accountcustomization.countryId = :countryId) "
-                    + " AND (accountcustomization.accountId = :accountId) "
+                    + " AND (:accountId IS NULL OR accountcustomization.accountId = :accountId) "
                     + " AND (:category IS NULL OR accountcustomization.category = :category)"
                     + " AND (:type IS NULL OR upper(accountcustomization.type) = upper(:type))"
                     + " AND (:clinicalWorkflowId IS NULL OR clinical_workflow_id = :clinicalWorkflowId) "
