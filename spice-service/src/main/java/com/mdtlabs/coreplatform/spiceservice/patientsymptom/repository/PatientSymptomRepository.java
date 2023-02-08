@@ -1,6 +1,5 @@
 package com.mdtlabs.coreplatform.spiceservice.patientsymptom.repository;
 
-
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -20,7 +19,6 @@ import java.util.List;
  */
 @Repository
 public interface PatientSymptomRepository extends JpaRepository<PatientSymptom, Long> {
-
 
     /**
      * Get list of PatientSymptoms by patientTracker.

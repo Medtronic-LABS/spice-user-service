@@ -358,7 +358,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
         }.getType());
         setBpLogAndGlucoseLog(screeningResponse,
                 glucoseLogService.getGlucoseLogByPatientTrackId(screeningRequestDto.getPatientTrackId()),
-                bpLogService.getBpLogByPatientTrackId(screeningRequestDto.getPatientTrackId()));
+                bpLogService.getPatientTodayBpLog(screeningRequestDto.getPatientTrackId()));
         screeningResponse
                 .setAge(ConversionUtil.calculatePatientAge(screeningLog.getAge(), screeningLog.getCreatedAt()));
         return screeningResponse;
@@ -427,7 +427,6 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
             logger.error(e);
         }
         glucoseLogData.setGlucoseUnit(glucoseLogDataOld.get(Constants.BLOOD_GLUCOSE_UNIT).toString());
-
         ScreeningLogDTO constructedScreeningLogDto = new ScreeningLogDTO();
         constructScreeningLogDto(screeningLogDto, constructedScreeningLogDto, bioData, setBpLogData(screeningLogDto), glucoseLogData);
         Site site = apiInterface.getSiteByRefId(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),

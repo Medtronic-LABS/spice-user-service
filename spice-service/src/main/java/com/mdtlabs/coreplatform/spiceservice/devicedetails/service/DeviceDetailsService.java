@@ -16,7 +16,6 @@ import com.mdtlabs.coreplatform.common.model.entity.DeviceDetails;
 public interface DeviceDetailsService {
 
     /**
-
 	 * This service validates the device details.
 	 *
 	 * @param deviceDetails  - entity

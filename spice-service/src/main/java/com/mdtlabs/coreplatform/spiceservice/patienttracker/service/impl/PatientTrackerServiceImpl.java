@@ -559,6 +559,27 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
     @Override
     public void updatePatientTrackerForBpLog(long patientTrackerId, BpLog bpLog, Date nextBpAssessmentDate) {
         PatientTracker patientTracker = patientTrackerRepository.findById(patientTrackerId).get();
+        validateBpLogData(bpLog, patientTracker);
+        if (!Objects.isNull(nextBpAssessmentDate)) {
+            patientTracker.setNextBpAssessmentDate(nextBpAssessmentDate);
+        }
+        patientTracker.setLastAssessmentDate(new Date());
+        if (!Objects.isNull(bpLog.getRiskLevel()) && !bpLog.getRiskLevel().isBlank()) {
+            patientTracker.setRiskLevel(bpLog.getRiskLevel());
+        }
+        patientTracker.setTenantId(bpLog.getTenantId());
+        patientTracker.setRedRiskPatient(bpLog.isRedRiskPatient());
+        patientTracker.setRegularSmoker(bpLog.isRegularSmoker());
+        patientTrackerRepository.save(patientTracker);
+    }
+
+    /**
+     * Validates bp log data and update patientTracker.
+     *
+     * @param bpLog - entity
+     * @param patientTracker - entity
+     */
+    private void validateBpLogData(BpLog bpLog, PatientTracker patientTracker) {
         if (!Objects.isNull(bpLog.getHeight())) {
             patientTracker.setHeight(bpLog.getHeight());
         }
@@ -583,18 +604,6 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
         if (!Objects.isNull(bpLog.getCvdRiskScore())) {
             patientTracker.setCvdRiskScore(bpLog.getCvdRiskScore());
         }
-        if (!Objects.isNull(nextBpAssessmentDate)) {
-            patientTracker.setNextBpAssessmentDate(nextBpAssessmentDate);
-        }
-        patientTracker.setLastAssessmentDate(new Date());
-
-        if (!Objects.isNull(bpLog.getRiskLevel()) && !bpLog.getRiskLevel().isBlank()) {
-            patientTracker.setRiskLevel(bpLog.getRiskLevel());
-        }
-        patientTracker.setTenantId(bpLog.getTenantId());
-        patientTracker.setRedRiskPatient(bpLog.isRedRiskPatient());
-        patientTracker.setRegularSmoker(bpLog.isRegularSmoker());
-        patientTrackerRepository.save(patientTracker);
     }
 
     @Override

@@ -91,7 +91,7 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
 		}
 		return glucoseLogResponse;
 	}
-
+	
     /**
      * {@inheritDoc}
      */
@@ -212,5 +212,4 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
         return glucoseLogRepository.findFirstByPatientTrackIdAndIsDeletedOrderByBgTakenOnDesc(patientTrackId,
                 booleanFalse);
     }
-
 }

@@ -47,6 +47,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RedRiskNotification;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
+import com.mdtlabs.coreplatform.common.util.spice.SpiceUtil;
 import com.mdtlabs.coreplatform.spiceservice.AdminApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.NotificationApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.UserApiInterface;
@@ -155,7 +156,6 @@ public class AssessmentServiceImpl implements AssessmentService {
         Long glucoseId = constructGlucoseLog(assessmentDto, response);
         Long assessmentLogId = assessmentRepository.save(new PatientAssessment(bpLog.getId(), glucoseId,
                 assessmentDto.getTenantId(), assessmentDto.getPatientTrackId())).getId();
-
         if (Constants.HIGH.equals(riskLevel)) {
             addRedRiskNotification(patientTracker, assessmentDto.getBpLog().getId(), glucoseId, assessmentLogId);
         }
@@ -176,7 +176,7 @@ public class AssessmentServiceImpl implements AssessmentService {
     private PatientTracker setPatientTracker(AssessmentDTO assessmentDto) {
         logger.info("In AssessmentServiceImpl, set patient tracker information");
         if (StringUtils.equals(UnitConstants.IMPERIAL, assessmentDto.getUnitMeasurement())) {
-            bpLogService.convertBpLogUnits(assessmentDto.getBpLog(), UnitConstants.METRIC);
+            SpiceUtil.convertBpLogUnits(assessmentDto.getBpLog(), UnitConstants.METRIC);
         }
         PatientTracker patientTracker = new PatientTracker();
         if (Objects.isNull(assessmentDto.getPatientTrackId())) {
@@ -227,9 +227,7 @@ public class AssessmentServiceImpl implements AssessmentService {
         patientTracker.setLastAssessmentDate(new Date());
         if (Constants.ENROLLED.equals(patientTracker.getPatientStatus())) {
             patientTracker.setTenantId(UserSelectedTenantContextHolder.get());
-
         }
-
         PatientTreatmentPlan patientTreatmentPlan = patientTreatmentPlanService
                 .getPatientTreatmentPlan(patientTracker.getId());
         if (!Objects.isNull(patientTreatmentPlan)) {
@@ -386,7 +384,7 @@ public class AssessmentServiceImpl implements AssessmentService {
             BpLog bpLog = assessmentDto.getBpLog();
             if (!Objects.isNull(bpLog.getUnitMeasurement())
                     && bpLog.getUnitMeasurement().equals(UnitConstants.IMPERIAL)) {
-                bpLog = bpLogService.convertBpLogUnits(bpLog, UnitConstants.METRIC);
+                bpLog = SpiceUtil.convertBpLogUnits(bpLog, UnitConstants.METRIC);
             }
             patientTracker.setAvgDiastolic(bpLog.getAvgDiastolic());
             patientTracker.setAvgSystolic(bpLog.getAvgSystolic());

@@ -67,6 +67,7 @@ import com.mdtlabs.coreplatform.common.service.Impl.GenericServiceImpl;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.common.util.ConversionUtil;
 import com.mdtlabs.coreplatform.common.util.StringUtil;
+import com.mdtlabs.coreplatform.common.util.spice.SpiceUtil;
 import com.mdtlabs.coreplatform.spiceservice.AdminApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.NotificationApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.UserApiInterface;
@@ -316,7 +317,7 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
     private BpLog addBpLog(EnrollmentRequestDTO data, PatientTracker patientTracker) {
         BpLog bpLog = patientMapper.setBpLog(data);
         if (!Objects.isNull(bpLog.getUnitMeasurement()) && bpLog.getUnitMeasurement().equals(UnitConstants.IMPERIAL)) {
-            bpLog = bpLogService.convertBpLogUnits(bpLog, UnitConstants.METRIC);
+            bpLog = SpiceUtil.convertBpLogUnits(bpLog, UnitConstants.METRIC);
         }
         bpLog.setPatientTrackId(patientTracker.getId());
         return bpLogService.addBpLog(bpLog, Constants.BOOLEAN_FALSE);

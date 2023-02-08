@@ -2,6 +2,8 @@ package com.mdtlabs.coreplatform.spiceservice.bplog.controller;
 
 import javax.validation.Valid;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
@@ -20,9 +22,11 @@ import com.mdtlabs.coreplatform.spiceservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessResponse;
 
 /**
+ * <p>
  * This class is a controller class to perform operation on BpLog entity.
+ * </p>
  *
- * @author Karthick Murugesan
+ * @author Karthick Murugesan created on Jun 30, 2022
  * 
  */
 @RestController
@@ -30,39 +34,39 @@ import com.mdtlabs.coreplatform.spiceservice.message.SuccessResponse;
 @Validated
 public class BpLogController {
 
-	@Autowired
-	BpLogService bpLogService;
+    @Autowired
+    private BpLogService bpLogService;
 
-	/**
-     * This method is used to add a new Bp log.
+    private Logger logger = LogManager.getLogger(BpLogController.class);
+
+    /**
+     * Creates new Bp log information
      *
      * @param bpLog - entity
-     * @return BpLog Entity.
-     * @author Karthick Murugesan
+     * @return BpLog Entity
      */
-	@PostMapping()
+    @PostMapping
     public SuccessResponse<BpLogDTO> addBpLog(@Valid @RequestBody BpLog bpLog) {
-    	bpLog.setLatest(Constants.BOOLEAN_TRUE);
-    	bpLog.setType(Constants.MEDICAL_REVIEW);
+        logger.debug("In BpLogController, creating bp log information");
+        bpLog.setLatest(Constants.BOOLEAN_TRUE);
+        bpLog.setType(Constants.MEDICAL_REVIEW);
         BpLog bpLogResponse = bpLogService.addBpLog(bpLog, Constants.BOOLEAN_TRUE);
-        return new SuccessResponse<BpLogDTO>(
-                SuccessCode.BP_LOG_SAVE,
+        return new SuccessResponse<BpLogDTO>(SuccessCode.BP_LOG_SAVE,
                 new BpLogDTO(bpLogResponse.getAvgSystolic(), bpLogResponse.getAvgDiastolic(), bpLogResponse.getBmi()),
-                HttpStatus.CREATED
-        );
+                HttpStatus.CREATED);
     }
 
-	/**
-	 * This method is used to fetch bp logs using patient tracker id
-	 *
-	 * @param patientBpLogsRequestDto
-	 * @return PatientBpLogsDto Entity
-	 * @author Victor Jefferson
-	 */
-	@PostMapping(value = "/list")
-	public SuccessResponse<PatientBpLogsDTO> getBpLogsByPatientTrackId(
-			@RequestBody RequestDTO patientBpLogsRequestDto) {
-		return new SuccessResponse<PatientBpLogsDTO>(SuccessCode.GET_BP_LOG_LIST,
-				bpLogService.getPatientBpLogsWithSymptoms(patientBpLogsRequestDto), HttpStatus.OK);
-	}
+    /**
+     * Gets bp log information by patient track id
+     *
+     * @param patientBpLogsRequestDto - request dto
+     * @return PatientBpLogsDto - entity
+     */
+    @PostMapping(value = "/list")
+    public SuccessResponse<PatientBpLogsDTO> getBpLogsByPatientTrackId(
+            @RequestBody RequestDTO patientBpLogsRequestDto) {
+        logger.debug("In BpLogController, fetching bp logs by patient track id information");
+        return new SuccessResponse<PatientBpLogsDTO>(SuccessCode.GET_BP_LOG_LIST,
+                bpLogService.getPatientBpLogsWithSymptoms(patientBpLogsRequestDto), HttpStatus.OK);
+    }
 }

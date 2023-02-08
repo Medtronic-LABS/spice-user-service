@@ -20,6 +20,7 @@ import com.mdtlabs.coreplatform.spiceservice.customizedmodules.service.Customize
  */
 @Service
 public class CustomizedModulesServiceImpl implements CustomizedModulesService {
+
     @Autowired
     private CustomizedModuleRepository customizedModuleRepository;
 

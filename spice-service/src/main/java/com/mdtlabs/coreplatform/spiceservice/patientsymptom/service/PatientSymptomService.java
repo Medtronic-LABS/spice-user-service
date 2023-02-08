@@ -1,15 +1,14 @@
 package com.mdtlabs.coreplatform.spiceservice.patientsymptom.service;
 
-
 import java.util.List;
-
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientSymptom;
 
-
 /**
+ * <p>
  * This is an interface to perform any actions in PatientSymptom related entities.
+ * </p>
  *
- * @author Karthick Murugesan
+ * @author Karthick Murugesan created on Jun 30, 2022
  *
  */
 public interface PatientSymptomService {

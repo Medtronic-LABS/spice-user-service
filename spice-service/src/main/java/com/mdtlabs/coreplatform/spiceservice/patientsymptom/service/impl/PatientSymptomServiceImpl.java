@@ -9,15 +9,14 @@ import com.mdtlabs.coreplatform.spiceservice.patientsymptom.repository.PatientSy
 import com.mdtlabs.coreplatform.spiceservice.patientsymptom.service.PatientSymptomService;
 
 import java.util.List;
-import java.util.Objects;
-import java.util.stream.Collectors;
-
 
 /**
+ * <p>
  * This class implements the PatientSymptomService interface and contains actual
  * business logic to perform operations on PatientSymptom entity.
+ * </p>
  *
- * @author Karthick Murugesan
+ * @author Karthick Murugesan created on Jun 30, 2022
  *
  */
 @Service
@@ -26,20 +25,17 @@ public class PatientSymptomServiceImpl implements PatientSymptomService {
     @Autowired
     PatientSymptomRepository patientSymptomRepository;
 
-    @Override
+    /**
+     * {@inheritDoc}
+     */
     public List<PatientSymptom> getSymptomsByPatientTracker(long patientTrackerId) {
-        List<PatientSymptom> patientSymptomList = patientSymptomRepository
-        	.findByPatientTrackerIdOrderByUpdatedAtDesc(patientTrackerId);
-        List<String> symptomList = null;
-        return patientSymptomList;
+        return patientSymptomRepository.findByPatientTrackerIdOrderByUpdatedAtDesc(patientTrackerId);
     }
-
 
     /**
      * {@inheritDoc}
      */
     public List<PatientSymptom> addPatientSymptoms(List<PatientSymptom> patientSymptoms) {
-      
         if (patientSymptoms.isEmpty()) {
         	throw new DataNotAcceptableException(1401);
         } 

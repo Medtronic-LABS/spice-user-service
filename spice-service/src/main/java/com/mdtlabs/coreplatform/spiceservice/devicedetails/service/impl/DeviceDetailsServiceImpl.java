@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.entity.DeviceDetails;
+import com.mdtlabs.coreplatform.common.model.entity.Site;
 import com.mdtlabs.coreplatform.spiceservice.devicedetails.repository.DeviceDetailsRepository;
 import com.mdtlabs.coreplatform.spiceservice.devicedetails.service.DeviceDetailsService;
 
@@ -60,7 +61,6 @@ public class DeviceDetailsServiceImpl implements DeviceDetailsService {
     /**
      * {@inheritDoc}
      */
-    @Override
     public DeviceDetails findByRefId(String deviceInfoId) {
         return deviceDetailsRepository.findByRefId(deviceInfoId);
     }
