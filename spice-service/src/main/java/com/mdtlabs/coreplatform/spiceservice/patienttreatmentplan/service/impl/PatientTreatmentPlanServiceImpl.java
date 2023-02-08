@@ -14,8 +14,8 @@ import org.springframework.stereotype.Service;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
-import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Frequency;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
@@ -36,28 +36,18 @@ import com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.service.Patien
 public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanService {
 
     @Autowired
-    private PatientTreatmentPlanRepository patientTreatmentPlanRepository;
-
-    @Autowired
     private FrequencyService frequencyService;
-
+    
     private ModelMapper mapper = new ModelMapper();
 
-    /**
-     * {@inheritDoc}
-     */
-    public PatientTreatmentPlan addPatientTreatmentPlan(PatientTreatmentPlan treatmentPlan) {
-        if (Objects.isNull(treatmentPlan)) {
-            throw new BadRequestException(1000);
-        }
-        return patientTreatmentPlanRepository.save(treatmentPlan);
-    }
+    @Autowired
+    private PatientTreatmentPlanRepository patientTreatmentPlanRepository;
 
     /**
      * {@inheritDoc}
      */
     public PatientTreatmentPlan getPatientTreatmentPlan(Long patientTrackId) {
-
+        Logger.logDebug("In PatientTreatmentPlanServiceImpl, gets patient treatment plan");
         List<PatientTreatmentPlan> treatmentPlan = patientTreatmentPlanRepository
                 .findByPatientTrackIdAndIsDeletedOrderByUpdatedAtDesc(patientTrackId, Constants.BOOLEAN_FALSE);
         return treatmentPlan.isEmpty() ? null : treatmentPlan.get(Constants.ZERO);
@@ -67,15 +57,16 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
      * {@inheritDoc}
      */
     public PatientTreatmentPlan getPatientTreatmentPlanDetails(Long id) {
+        Logger.logDebug("In PatientTreatmentPlanServiceImpl, gets patient treatment plan with id");
         return patientTreatmentPlanRepository.findFirstByPatientTrackIdAndTenantIdAndIsDeletedOrderByUpdatedAtDesc(id,
                 UserSelectedTenantContextHolder.get(), Constants.BOOLEAN_FALSE);
-
     }
 
     /**
      * {@inheritDoc}
      */
     public PatientTreatmentPlan getPatientTreatmentPlanDetails(Long id, String cvdRiskLevel, Long tenantId) {
+        Logger.logDebug("In PatientTreatmentPlanServiceImpl, gets patient treatment plan with tenant id");
         return patientTreatmentPlanRepository.findByPatientTrackIdAndTenantId(id, tenantId);
     }
 
@@ -84,20 +75,19 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
      */
     public List<Map<String, String>> createProvisionalTreatmentPlan(PatientTracker patientTracker, String cvdRiskLevel,
             Long tenantId) {
+        Logger.logDebug("In PatientTreatmentPlanServiceImpl, create provisional Treatment plan");
         PatientTreatmentPlan treatmentPlan = getPatientTreatmentPlanDetails(patientTracker.getId(), cvdRiskLevel,
                 tenantId);
-        List<Map<String, String>> treatmentPlanResponse = new ArrayList<Map<String, String>>();
+        List<Map<String, String>> treatmentPlanResponse = new ArrayList<>();
         if (Objects.isNull(treatmentPlan)) {
             treatmentPlan = new PatientTreatmentPlan();
             treatmentPlan.setTenantId(treatmentPlan.getTenantId());
             treatmentPlan.setPatientTrackId(patientTracker.getId());
             treatmentPlan.setRiskLevel(cvdRiskLevel);
             treatmentPlan.setBgCheckFrequency(Constants.BG_PROVISIONAL_FREQUENCY_NAME);
-            treatmentPlan.setIsProvisional(true);
+            treatmentPlan.setIsProvisional(Constants.BOOLEAN_TRUE);
             List<Frequency> frequencyList = frequencyService.getFrequencyListByRiskLevel(cvdRiskLevel);
             setFrequencies(frequencyList, treatmentPlan);
-
-            // TODO: Clinical workflows
             treatmentPlan = patientTreatmentPlanRepository.save(treatmentPlan);
             treatmentPlanResponse = updateNextFollowupDetails(treatmentPlan, frequencyList, patientTracker);
         }
@@ -105,15 +95,17 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
     }
 
     /**
-     * This method is used to set the frequency values in the treatmentplan data.
+     * <p>
+     * This method is used to set the frequency values in the treatment plan data.
+     * </p>
      *
-     * @param frequencyList - list of frequnecy
+     * @param frequencyList - list of frequency
      * @param treatmentPlan - entity
      * @return treatmentPlanDurations A Map of treatment plan frequencies for fields
      *         like medical review, bp check etc.,
      */
     private Map<String, String> setFrequencies(List<Frequency> frequencyList, PatientTreatmentPlan treatmentPlan) {
-        Map<String, String> treatmentPlanDurations = new HashMap<String, String>();
+        Map<String, String> treatmentPlanDurations = new HashMap<>();
         if (!frequencyList.isEmpty()) {
             for (Frequency frequency : frequencyList) {
                 switch (frequency.getType()) {
@@ -141,7 +133,9 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
     }
 
     /**
+     * <p>
      * This method is used to get next follow-up dates for next treatment plans.
+     * </p>
      *
      * @param treatmentPlan  - entity
      * @param frequencyList  - list of frequency
@@ -150,14 +144,10 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
      */
     public List<Map<String, String>> updateNextFollowupDetails(PatientTreatmentPlan treatmentPlan,
             List<Frequency> frequencyList, PatientTracker patientTracker) {
-        String[] frequencyNames = { Constants.FREQUENCY_MEDICAL_REVIEW, Constants.FREQUENCY_BP_CHECK,
-                Constants.FREQUENCY_BG_CHECK };
-
+        Logger.logDebug("In PatientTreatmentPlanServiceImpl, updates next follow up details");
         Map<String, Frequency> frequencyMap = new HashMap<>();
         if (!frequencyList.isEmpty()) {
-            for (Frequency frequency : frequencyList) {
-                frequencyMap.put(frequency.getType(), frequency);
-            }
+            frequencyList.stream().forEach(frequency -> frequencyMap.put(frequency.getType(), frequency));
             if (!Objects.isNull(frequencyMap.get(Constants.FREQUENCY_MEDICAL_REVIEW))) {
                 patientTracker.setNextMedicalReviewDate(DateUtil.getTreatmentPlanFollowupDate(
                         frequencyMap.get(Constants.FREQUENCY_MEDICAL_REVIEW).getPeriod(),
@@ -179,6 +169,8 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
                         frequencyMap.get(Constants.BG_PROVISIONAL_FREQUENCY_NAME).getDuration()));
             }
         }
+        String[] frequencyNames = { Constants.FREQUENCY_MEDICAL_REVIEW, Constants.FREQUENCY_BP_CHECK,
+                Constants.FREQUENCY_BG_CHECK };
         return constructTreatmentPlanResponse(frequencyNames, frequencyList);
     }
 
@@ -186,24 +178,28 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
      * {@inheritDoc}
      */
     public Date getTreatmentPlanFollowupDate(String frequencyName, String frequencyType) {
+        Logger.logDebug("In PatientTreatmentPlanServiceImpl, gets treatment plan follow up date");
         Frequency frequency = frequencyService.getFrequencyByFrequencyNameAndType(frequencyName, frequencyType);
         return Objects.isNull(frequency) ? null
                 : DateUtil.getTreatmentPlanFollowupDate(frequency.getPeriod(), frequency.getDuration());
     }
 
     /**
+     * <p>
      * Constructs a treatment plan response.
+     * </p>
      *
-     * @param frequencyLabels - frequency lables
+     * @param frequencyLabels - frequency labels
      * @param frequencies     - list of frequency entities
      * @return treatment plan response
      */
     public List<Map<String, String>> constructTreatmentPlanResponse(String[] frequencyLabels,
             List<Frequency> frequencies) {
-        List<Map<String, String>> responseList = new ArrayList<Map<String, String>>();
+        Logger.logDebug("In PatientTreatmentPlanServiceImpl, construct patient treatment plan response");
+        List<Map<String, String>> responseList = new ArrayList<>();
         if (frequencyLabels.length == frequencies.size()) {
             for (Frequency frequency : frequencies) {
-                Map<String, String> responseAsMap = new HashMap<String, String>();
+                Map<String, String> responseAsMap = new HashMap<>();
                 switch (frequency.getType()) {
                 case Constants.FREQUENCY_MEDICAL_REVIEW:
                     responseAsMap.put(Constants.LABEL, Constants.MEDICAL_REVIEW_FREQUENCY);
@@ -232,6 +228,7 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
      * {@inheritDoc}
      */
     public boolean updateTreatmentPlanData(PatientTreatmentPlan patientTreatmentPlan) {
+        Logger.logDebug("In PatientTreatmentPlanServiceImpl, update patient treatment plan data");
         PatientTreatmentPlan response;
         if (Objects.isNull(patientTreatmentPlan.getId())) {
             response = patientTreatmentPlanRepository.save(patientTreatmentPlan);
@@ -250,13 +247,16 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
     }
 
     /**
-     * To get the next followup date.
+     * <p>
+     * To get the next follow up date.
+     * </p>
      *
      * @param patientTrackId - patient track id
      * @param freqName       - frequency name
      * @return Date - next follow up date
      */
     public Date getNextFollowUpDate(long patientTrackId, String freqName) {
+        Logger.logDebug("In PatientTreatmentPlanServiceImpl, gets next follow up date");
         PatientTreatmentPlan patientTreatmentPlan = getPatientTreatmentPlan(patientTrackId);
         if (!Objects.isNull(patientTreatmentPlan)) {
             String freqType = Constants.DEFAULT;

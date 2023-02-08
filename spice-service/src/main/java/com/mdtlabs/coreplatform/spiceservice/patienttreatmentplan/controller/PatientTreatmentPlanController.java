@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessCode;
@@ -18,55 +19,47 @@ import com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.service.Patien
 
 /**
  * <p>
- * Patient Treatment plan Controller used to perform any action in the patient treatment plan module like read and
- * write.
+ * Patient treatment plan controller used to perform any action in the patient
+ * treatment plan module like read and write.
  * </p>
  *
  * @author VigneshKumar created on Jun 30, 2022
  */
 @RestController
-@RequestMapping(value = "/patient-treatment-plan")
+@RequestMapping("/patient-treatment-plan")
 public class PatientTreatmentPlanController {
-
+    
     @Autowired
-    PatientTreatmentPlanService treatmentPlanService;
+    private PatientTreatmentPlanService treatmentPlanService;
 
     /**
-     * This method is used to add a new treatment plan for the patient.
-     *
-     * @param treatmentPlan - entity
-     * @return PatientTreatmentPlan Entity.
-     */
-	@PostMapping()
-    public SuccessResponse<PatientTreatmentPlan> addPatientTreatmentPlan(
-        @RequestBody PatientTreatmentPlan treatmentPlan) {
-        treatmentPlanService.addPatientTreatmentPlan(treatmentPlan);
-        return new SuccessResponse<PatientTreatmentPlan>(SuccessCode.TREATMENTPLAN_SAVE, HttpStatus.CREATED);
-    }
-
-    /**
+     * <p>
      * This method retrieves a patient treatment plan.
+     * </p>
      *
      * @param request - request dto
      * @return PatientTreatmentPlan Entity
      */
-	@PostMapping(value = "/details")
+	@PostMapping("/details")
 	public SuccessResponse<PatientTreatmentPlan> getPatientTreatmentPlan(@RequestBody RequestDTO request) {
-		return new SuccessResponse<PatientTreatmentPlan>(SuccessCode.GET_TREATMENTPLAN,
+	    Logger.logDebug("In PatientTreatmentPlanController, get patient treatment plan");
+		return new SuccessResponse(SuccessCode.GET_TREATMENTPLAN,
 				treatmentPlanService.getPatientTreatmentPlanDetails(request.getPatientTrackId()), HttpStatus.OK);
 	}
 
     /**
-	* Used to soft delete a labtest.
+    * <p>
+    * Updates patient treatment plan data information.
+	* </p>
 	*
 	* @param patientTreatmentPlan - entity
 	* @return Boolean - true or false
-	* @author Karthick M
 	*/
-	@PutMapping(value = "/update")
+	@PutMapping("/update")
 	public SuccessResponse<Boolean> updateTreatmentPlanData(@Valid @RequestBody
 		PatientTreatmentPlan patientTreatmentPlan) {
+	    Logger.logDebug("In PatientTreatmentPlanController, update patient treatment plan");
         treatmentPlanService.updateTreatmentPlanData(patientTreatmentPlan);
-        return new SuccessResponse<Boolean>(SuccessCode.TREATMENTPLAN_UPDATE, HttpStatus.OK);
+        return new SuccessResponse(SuccessCode.TREATMENTPLAN_UPDATE, HttpStatus.OK);
 	}
 }

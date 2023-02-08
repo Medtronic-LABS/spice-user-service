@@ -3,8 +3,6 @@ package com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.repository;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
@@ -22,59 +20,50 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
 @Repository
 public interface PatientTreatmentPlanRepository extends JpaRepository<PatientTreatmentPlan, Long> {
 
-	public static final String GET_PATIENT_TREATEMENT_PLAN = "Select * from patienttreatmentplan"
-		+ " where patient_track_id=:patientTrackId and " 
-		+ "is_deleted=false and tenant_id=:tenantId order by modified_at DESC limit 1";
-
 	/**
+	 * <p>
 	 * This method is used to get patient treatment by patient track id.
+	 * </p>
 	 *
 	 * @param patientTrackId - patient track id
 	 * @param isDeleted - true or false
 	 * @return List - patient treatment plan
 	 */
-	List<PatientTreatmentPlan> findByPatientTrackIdAndIsDeletedOrderByUpdatedAtDesc(
+	public List<PatientTreatmentPlan> findByPatientTrackIdAndIsDeletedOrderByUpdatedAtDesc(
 		long patientTrackId, boolean isDeleted);
 
 	/**
-	 * This method is used to  get treatment plan details.
-	 *
-	 * @param patientTrackId - patient track id
-	 * @param tenantId - tenant id
-	 * @return PatientTreatmentPlan entity
-	 */
-	@Query(value = GET_PATIENT_TREATEMENT_PLAN, nativeQuery = true)
-	PatientTreatmentPlan getTreatementPlanDetails(@Param("patientTrackId")Long patientTrackId,
-		@Param("tenantId")Long tenantId);
-
-
-	/**
+	 * <p>
 	 * This method is used to get patient treatment plan by patient track id and tenant id.
+	 * </p>
 	 *
 	 * @param id - patient track id
 	 * @param tenantId - tenant id
 	 * @return PatientTreatmentPlan entity
 	 */
-	PatientTreatmentPlan findByPatientTrackIdAndTenantId(Long id, Long tenantId);
+	public PatientTreatmentPlan findByPatientTrackIdAndTenantId(Long id, Long tenantId);
 
 	/**
+	 * <p>
 	 * This method is used to get patient treatment plan by id.
+	 * </p>
 	 *
 	 * @param id - id
 	 * @param isDeleted - true or false
 	 * @return PatientTreatmentPlan entity
 	 */
-	PatientTreatmentPlan findByIdAndIsDeleted(long id, boolean isDeleted);
+	public PatientTreatmentPlan findByIdAndIsDeleted(long id, boolean isDeleted);
 
 	/**
-	 * This method is used to get patient treatment plan by patient track id.
+	 * <p>
+	 * Get patient treatment plan by patient track id and is deleted flag.
+	 * </p>
 	 *
-	 * @param patientTrackId - patient track id
-	 * @return PatientTreatmentPlan entity
+	 * @param id - patient track id
+	 * @param tenantId - tenant id
+	 * @param booleanFalse - is deleted value
+	 * @return PatientTreatmentPlan - entity
 	 */
-	PatientTreatmentPlan findByPatientTrackId(long patientTrackId);
-
-	PatientTreatmentPlan findFirstByPatientTrackIdAndTenantIdAndIsDeletedOrderByUpdatedAtDesc(Long id, Long tenantId,
+	public PatientTreatmentPlan findFirstByPatientTrackIdAndTenantIdAndIsDeletedOrderByUpdatedAtDesc(Long id, Long tenantId,
 			Boolean booleanFalse);
-
 }

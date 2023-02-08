@@ -18,58 +18,54 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
 public interface PatientTreatmentPlanService {
 
 	/**
-	 * Adds a new patient treatment plan.
-	 *
-	 * @param treatmentPlan - entity
-	 * @return PatientTreatmentPlan - entity
-	 * @author Niraimathi S
-	 */
-	public PatientTreatmentPlan addPatientTreatmentPlan(PatientTreatmentPlan treatmentPlan);
-
-	/**
+	 * <p>
 	 * Gets a patient treatment plan based on patient track id.
+	 * </p>
 	 *
 	 * @param patientTrackId - patient track id
 	 * @return PatientTreatmentPlan - entity
-	 * @author Niraimathi S
 	 */
 	public PatientTreatmentPlan getPatientTreatmentPlan(Long patientTrackId);
 
 	/**
+	 * <p>
 	 * This method is used to get patient treatment plan details.
+	 * </p>
 	 *
 	 * @param id - id
-	 * @param tenantId - tenant id
 	 * @return PatientTreatmentPlan - entity
-	 * @author Niraimathi S
 	 */
 	public PatientTreatmentPlan getPatientTreatmentPlanDetails(Long id);
 
 	/**
+	 * <p>
 	 * This method is used to get patient treatment plan details.
+	 * </p>
 	 *
 	 * @param id - id
 	 * @param cvdRiskLevel - cvd risk level
 	 * @param tenantId - tenant id
 	 * @return PatientTreatmentPlan - entity
-	 * @author Niraimathi S
 	 */
 	public PatientTreatmentPlan getPatientTreatmentPlanDetails(Long id, String cvdRiskLevel, Long tenantId);
 
 	/**
-	 * Creates a psovisional treatment plan for a patient.
+	 * <p>
+	 * Creates a provisional treatment plan for a patient.
+	 * </p>
 	 *
 	 * @param patientTracker - entity
 	 * @param cvdRiskLevel - cvd risk level
 	 * @param tenantId - tenant id
 	 * @return treatment plan response
-	 * @author Niraimathi S
 	 */
 	public List<Map<String, String>> createProvisionalTreatmentPlan(PatientTracker patientTracker,
 		String cvdRiskLevel, Long tenantId);
 
 	/**
+	 * <p>
 	 * This method is used to get treatment plan follow up date.
+	 * </p>
 	 *
 	 * @param frequencyName - frequency name
 	 * @param frequencyType - frequency type
@@ -78,22 +74,24 @@ public interface PatientTreatmentPlanService {
 	public Date getTreatmentPlanFollowupDate(String frequencyName, String frequencyType);
 
 	/**
-	 * Updates the ptient treatment paln data.
+	 * <p>
+	 * Updates the patient treatment plan data.
+	 * </p>
 	 *
 	 * @param patientTreatmentPlan - entity
 	 * @return boolean - true or false
-	 * @author Karthick Muruegesan
 	 */
 	public boolean updateTreatmentPlanData(PatientTreatmentPlan patientTreatmentPlan);
 
 	/**
+	 * <p>
 	 * To get the next follow up date.
+	 * </p>
 	 *
 	 * @param patientTrackId - patient track id
 	 * @param frequencyName - frequency name
 	 * @return Date - follow up date
-	 * @author Jeyaharini T A
 	 */
-	Date getNextFollowUpDate(long patientTrackId, String frequencyName);
+	public Date getNextFollowUpDate(long patientTrackId, String frequencyName);
 
 }
