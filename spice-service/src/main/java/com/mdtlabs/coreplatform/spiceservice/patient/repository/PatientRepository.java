@@ -1,10 +1,5 @@
 package com.mdtlabs.coreplatform.spiceservice.patient.repository;
 
-import javax.transaction.Transactional;
-
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.common.model.entity.spice.Patient;
@@ -23,21 +18,23 @@ import com.mdtlabs.coreplatform.common.repository.GenericRepository;
 @Repository
 public interface PatientRepository extends GenericRepository<Patient> {
 
-    public static final String REMOVE_PATIENT = "UPDATE Patient SET isDeleted = :isDeleted WHERE id = :id";
-
     /**
-     * This method is used to remove patient.
+     * Gets a patient details by find by Id and isDeleted.
      *
-     * @param isDeleted - true or false
-     * @param id        - patient id
+     * @param id        - patient Id
+     * @param isDeleted - isDeleted value
+     * @return Patient Entity
      */
-    @Modifying
-    @Transactional
-    @Query(value = REMOVE_PATIENT)
-    public void removePatient(@Param("isDeleted") boolean isDeleted, @Param("id") long id);
-
     public Patient findByIdAndIsDeleted(Long id, boolean isDeleted);
 
+    /**
+     * Gets a patient bassed in Id, tenantId and IsDeleted values.
+     *
+     * @param id        - patient Id
+     * @param isDeleted - isDeleted value
+     * @param tenantId  - tenantId
+     * @return Patient Entity
+     */
     public Patient findByIdAndIsDeletedAndTenantId(Long id, boolean isDeleted, Long tenantId);
 
 }

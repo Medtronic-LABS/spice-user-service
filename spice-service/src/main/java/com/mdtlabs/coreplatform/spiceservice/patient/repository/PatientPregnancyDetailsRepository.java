@@ -5,12 +5,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientPregnancyDetails;
 
 /**
- * This interface handles the connection between service layer and database and is responsible for database operations
- * for PatientPregnancyDetails entity.
+ * This interface handles the connection between service layer and database and
+ * is responsible for database operations for PatientPregnancyDetails entity.
  *
- * @author Niraimathi S
+ * @author Niraimathi S created on Feb 08, 2023
  */
 public interface PatientPregnancyDetailsRepository extends JpaRepository<PatientPregnancyDetails, Long> {
+
     /**
      * This method gets the entity using patientTrackId and isDeleted.
      *
