@@ -32,7 +32,7 @@ public class PatientMedicalComplianceServiceImpl implements PatientMedicalCompli
     public List<PatientMedicalCompliance> addPatientMedicalCompliance(
     	List<PatientMedicalCompliance> patientMedicalCompliances) {
         if (Objects.isNull(patientMedicalCompliances)) {
-            throw new BadRequestException(10008);
+            throw new BadRequestException(1003);
         }
         return patientMedicalComplianceRepository.saveAll(patientMedicalCompliances);
     }

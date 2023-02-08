@@ -79,6 +79,7 @@ import com.mdtlabs.coreplatform.spiceservice.customizedmodules.service.Customize
 import com.mdtlabs.coreplatform.spiceservice.glucoselog.service.GlucoseLogService;
 import com.mdtlabs.coreplatform.spiceservice.mentalhealth.service.MentalHealthService;
 import com.mdtlabs.coreplatform.spiceservice.metadata.repository.LifestyleRepository;
+import com.mdtlabs.coreplatform.spiceservice.metadata.service.LifestyleService;
 import com.mdtlabs.coreplatform.spiceservice.patient.repository.PatientPregnancyDetailsRepository;
 import com.mdtlabs.coreplatform.spiceservice.patient.repository.PatientRepository;
 import com.mdtlabs.coreplatform.spiceservice.patient.service.PatientService;
@@ -141,6 +142,9 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
     
     @Autowired
     private PrescriptionRepository prescriptionRepository;
+    
+    @Autowired
+    private LifestyleService lifeStyleService;
     
     @Autowired
     private ScreeningLogService screeningLogService;
@@ -749,7 +753,7 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
         List<LifestyleDTO> lifestyleResponse = new ArrayList<>();
         if (!Objects.isNull(patientLifestyles)) {
             List<Long> lifestyleIds = patientLifestyles.stream().map(PatientLifestyle::getLifestyleId).toList();
-            List<Lifestyle> lifestyles = lifeStyleRepository.findByIdIn(lifestyleIds);
+            List<Lifestyle> lifestyles = lifeStyleService.getLifestylesByIds(lifestyleIds);
             Map<Long, Lifestyle> lifestylesMap = new HashMap<>();
             for (Lifestyle lifestyle : lifestyles) {
                 lifestylesMap.put(lifestyle.getId(), lifestyle);

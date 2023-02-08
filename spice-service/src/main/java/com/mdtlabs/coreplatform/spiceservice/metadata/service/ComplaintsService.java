@@ -21,7 +21,7 @@ public interface ComplaintsService extends GenericService<Complaints> {
 	 *
 	 * @return Complaints List
 	 */
-	List<Complaints> findByIsDeletedFalseAndIsActiveTrue();
+	public List<Complaints> findByIsDeletedFalseAndIsActiveTrue();
 	
 	/**
 	 * This service retrieves complaints by Id.

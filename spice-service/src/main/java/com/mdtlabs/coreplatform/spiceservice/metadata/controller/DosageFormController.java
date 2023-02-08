@@ -15,7 +15,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.DosageForm;
  * @author VigneshKumar created on Jun 30, 2022
  */
 @RestController
-@RequestMapping(value = "/dosageform")
+@RequestMapping("/dosageform")
 public class DosageFormController extends GenericController<DosageForm> {
 
 }

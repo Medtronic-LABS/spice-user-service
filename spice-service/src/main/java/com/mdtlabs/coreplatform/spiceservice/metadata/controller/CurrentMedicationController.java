@@ -15,7 +15,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.CurrentMedication;
  * @author VigneshKumar created on Jun 30, 2022
  */
 @RestController
-@RequestMapping(value = "/current-medication")
+@RequestMapping("/current-medication")
 public class CurrentMedicationController extends GenericController<CurrentMedication> {
 
 }

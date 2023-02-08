@@ -242,14 +242,14 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
         if (Objects.isNull(screeningLog.getBpLog().getBpLogDetails())
                 || Constants.TWO > screeningLog.getBpLog().getBpLogDetails().size()) {
             logger.error("Should have minimum two BpLog details");
-            throw new BadRequestException(1051);
+            throw new BadRequestException(8001);
         }
         Site site = apiInterface
                 .getSiteById(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), screeningLog.getSiteId())
                 .getBody();
         if (Objects.isNull(site)) {
             logger.error("Site is invalid");
-            throw new DataNotAcceptableException(1006);
+            throw new DataNotAcceptableException(9006);
         }
         return site;
 
@@ -350,7 +350,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
         }
         if (Objects.isNull(screeningRequestDto.getScreeningId())) {
             logger.error("Screening id is empty");
-            throw new DataNotAcceptableException(1551);
+            throw new DataNotAcceptableException(9005);
         }
         ScreeningLog screeningLog = screeningLogRepository
                 .findByIdAndIsDeletedAndIsLatest(screeningRequestDto.getScreeningId(), false, true);

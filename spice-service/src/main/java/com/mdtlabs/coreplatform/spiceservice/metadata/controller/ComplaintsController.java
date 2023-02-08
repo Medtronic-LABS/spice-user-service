@@ -15,7 +15,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.Complaints;
  * @author VigneshKumar created on Jun 30, 2022
  */
 @RestController
-@RequestMapping(value = "/complaints")
+@RequestMapping("/complaints")
 public class ComplaintsController extends GenericController<Complaints> {
 
 }

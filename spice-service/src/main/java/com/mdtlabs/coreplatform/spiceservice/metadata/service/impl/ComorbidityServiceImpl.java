@@ -23,6 +23,9 @@ public class ComorbidityServiceImpl extends GenericServiceImpl<Comorbidity> impl
 	@Autowired
 	ComorbidityRepository comorbidityRepository;
 
+	/**
+     * {@inheritDoc}
+     */
 	public List<Comorbidity> findByIsDeletedFalseAndIsActiveTrue() {
 		return comorbidityRepository.findByIsDeletedFalseAndIsActiveTrue();
 

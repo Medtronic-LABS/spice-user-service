@@ -19,6 +19,12 @@ import com.mdtlabs.coreplatform.common.repository.GenericTenantRepository;
  */
 @Repository
 public interface CountryClassificationRepository extends GenericTenantRepository<CountryClassification> {
+	
+	/**
+	 * Gets Country Classification entity list with country Id field as input.
+	 *
+	 * @return List of Country Classification entities.
+	 */
     List<CountryClassification> findByCountryIdAndIsDeletedFalse(Long countryId);
 
 }

@@ -98,7 +98,7 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
     public void validateGlucoseLog(GlucoseLog glucoseLog) {
         if (Objects.isNull(glucoseLog.getGlucoseValue()) || Objects.isNull(glucoseLog.getGlucoseType())
             || Objects.isNull(glucoseLog.getGlucoseDateTime()) || Objects.isNull(glucoseLog.getGlucoseUnit())) {
-            throw new BadRequestException(1102);
+            throw new BadRequestException(7005);
         }
     }
 
@@ -117,7 +117,7 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
     public GlucoseLog getGlucoseLogById(long glucoseLogId) {
         GlucoseLog glucoseLog = glucoseLogRepository.findById(glucoseLogId).get();
         if (Objects.isNull(glucoseLog)) {
-            throw new DataNotFoundException(1101);
+            throw new DataNotFoundException(7004);
         }
         return glucoseLog;
     }

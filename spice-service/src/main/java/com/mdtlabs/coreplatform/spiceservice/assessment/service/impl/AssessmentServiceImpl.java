@@ -610,7 +610,7 @@ public class AssessmentServiceImpl implements AssessmentService {
 
         if (Objects.isNull(bpLog.getAvgDiastolic()) || Objects.isNull(bpLog.getAvgSystolic())
                 || Objects.isNull(bpLog.isRegularSmoker())) {
-            throw new DataNotAcceptableException(1052);
+            throw new DataNotAcceptableException(8002);
         }
 
         if (Objects.isNull(bpLog.getPatientTrackId())) {

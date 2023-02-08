@@ -11,7 +11,7 @@ package com.mdtlabs.coreplatform.spiceadminservice.message;
  */
 public enum SuccessCode {
 
-    ACCOUNT_SAVE(2001),
+    ACCOUNT_SAVE(1152),
     ACCOUNT_UPDATE(2002),
     GET_ACCOUNT(2003),
     ACCOUNT_ACTIVATE(2004),

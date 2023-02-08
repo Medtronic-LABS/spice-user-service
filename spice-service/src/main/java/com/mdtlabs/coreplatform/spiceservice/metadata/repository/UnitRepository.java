@@ -11,7 +11,7 @@ import com.mdtlabs.coreplatform.common.repository.GenericRepository;
  * This interface is responsible for performing database operations between
  * server and Unit entity.
  *
- * @author Niraimathi S
+ * @author Niraimathi S created on Jun 30, 2022
  *
  */
 @Repository
@@ -20,8 +20,8 @@ public interface UnitRepository extends GenericRepository<Unit> {
 	/**
 	 * Gets list of Units using Name.
 	 *
-	 * @param name unit name
-	 * @return List of Unit entities
+	 * @param   name  unit name
+	 * @return  List      List of Unit entities
 	 */
 	List<Unit> findByNameNotLike(String name);
 

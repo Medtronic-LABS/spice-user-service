@@ -15,6 +15,12 @@ import com.mdtlabs.coreplatform.common.service.GenericService;
  */
 public interface CurrentMedicationService extends GenericService<CurrentMedication> {
 
-	List<CurrentMedication> findByIsDeletedFalseAndIsActiveTrue();
+	/**
+	 * Retrieves list of Current Medication for which isDelete is false 
+	 * and is active is true.
+	 *
+	 * @return List of Current Medication    - list of entity
+	 */	
+	public List<CurrentMedication> findByIsDeletedFalseAndIsActiveTrue();
 
 }

@@ -15,7 +15,12 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PhysicalExamination;
  */
 public interface PhysicalExaminationService {
 
-	List<PhysicalExamination> findByIsDeletedFalseAndIsActiveTrue();
+	/**
+	 * This service retrieves Physical Examination by is delete false and is active true.
+	 *
+	 * @return Physical Examination List
+	 */
+	public List<PhysicalExamination> findByIsDeletedFalseAndIsActiveTrue();
 	
 	/**
 	 * This service retrieves Physical Examination by Id.

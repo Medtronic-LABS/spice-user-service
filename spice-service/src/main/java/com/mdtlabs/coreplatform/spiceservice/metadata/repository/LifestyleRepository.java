@@ -11,18 +11,17 @@ import com.mdtlabs.coreplatform.common.repository.GenericRepository;
  * This interface is responsible for performing database operations between
  * server and Lifestyle entity.
  *
- * @author Niraimathi S
+ * @author Niraimathi S created on Jun 30, 2022
  *
  */
 @Repository
 public interface LifestyleRepository extends GenericRepository<Lifestyle> {
+	
 	/**
 	 * Gets list of Lifestyle entities based on isActive and isDeleted fields.
 	 *
 	 * @return Lifestyle entities List
 	 */
 	List<Lifestyle> findByIsDeletedFalseAndIsActiveTrue();
-
-	List<Lifestyle> findByIdIn(List<Long> ids);
 
 }

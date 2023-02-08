@@ -15,6 +15,10 @@ import com.mdtlabs.coreplatform.common.service.GenericService;
  */
 public interface ComorbidityService extends GenericService<Comorbidity> {
 
-	List<Comorbidity> findByIsDeletedFalseAndIsActiveTrue();
-
+	/**
+	 * Retrieves Comorbidity by isDelete false and isActive true.
+	 *
+	 * @return List of Comorbidity    - List of entity
+	 */
+	public List<Comorbidity> findByIsDeletedFalseAndIsActiveTrue();
 }

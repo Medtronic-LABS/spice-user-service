@@ -15,7 +15,7 @@ import com.mdtlabs.coreplatform.common.model.entity.Timezone;
  * @author VigneshKumar created on Jun 30, 2022
  */
 @RestController
-@RequestMapping(value = "/timezone")
+@RequestMapping("/timezone")
 public class TimezoneController extends GenericController<Timezone> {
 
 }

@@ -11,7 +11,7 @@ import com.mdtlabs.coreplatform.common.repository.GenericRepository;
  * This interface is responsible for performing database operations between
  * server and Complication entity.
  *
- * @author Niraimathi S
+ * @author Niraimathi S created on 30 Jun, 2022
  *
  */
 @Repository
@@ -23,5 +23,4 @@ public interface ComplicationRepository extends GenericRepository<Complication> 
 	 * @return List of Complication entities.
 	 */
 	List<Complication> findByIsDeletedFalseAndIsActiveTrue();
-
 }

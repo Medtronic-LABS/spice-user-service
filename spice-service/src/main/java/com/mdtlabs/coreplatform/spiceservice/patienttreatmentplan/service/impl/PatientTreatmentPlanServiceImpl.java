@@ -239,7 +239,7 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
             PatientTreatmentPlan existPatientTreatmentPlan = patientTreatmentPlanRepository
                     .findByIdAndIsDeleted(patientTreatmentPlan.getId(), Constants.BOOLEAN_FALSE);
             if (Objects.isNull(existPatientTreatmentPlan)) {
-                throw new DataNotFoundException(13001);
+                throw new DataNotFoundException(1351);
             }
             mapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
             mapper.map(patientTreatmentPlan, existPatientTreatmentPlan);

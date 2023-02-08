@@ -15,7 +15,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PhysicalExamination;
  * @author VigneshKumar created on Jun 30, 2022
  */
 @RestController
-@RequestMapping(value = "/physical-examination")
+@RequestMapping("/physical-examination")
 public class PhysicalExaminationController extends GenericController<PhysicalExamination> {
 
 }

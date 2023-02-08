@@ -52,3 +52,4 @@ public class NutritionLifestyleServiceImpl implements NutritionLifestyleService 
 	    		.filter(lifestyle -> ids.contains(lifestyle.getId()))
 	    		.collect(Collectors.toSet());
 	}	
+}

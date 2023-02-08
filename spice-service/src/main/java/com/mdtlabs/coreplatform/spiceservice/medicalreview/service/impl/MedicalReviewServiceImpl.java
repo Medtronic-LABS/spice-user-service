@@ -143,7 +143,7 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
             throw new BadRequestException(1256);
         }
         if (Objects.isNull(medicalReviewDto.getContinuousMedicalReview())) {
-            throw new BadRequestException(1152);
+            throw new BadRequestException(6001);
         }
 
         PatientTracker patientTracker = patientTrackerService
@@ -168,7 +168,7 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
         Logger.logInfo("Creating countinuous medical review.");
 
         if (!patientTracker.isInitialReview()) {
-            throw new DataNotAcceptableException(1253);
+            throw new DataNotAcceptableException(6002);
         }
         PatientMedicalReview patientMedicalReview = patientMedicalReviewMapper.setMedicalReviewDto(medicalReviewDto);
         if (!Objects.isNull(medicalReviewDto.getContinuousMedicalReview().getComplaints())) {   

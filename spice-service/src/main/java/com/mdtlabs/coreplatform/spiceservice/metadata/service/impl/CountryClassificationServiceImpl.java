@@ -24,6 +24,9 @@ public class CountryClassificationServiceImpl extends GenericTenantServiceImpl<C
     @Autowired
     private CountryClassificationRepository countryClassificationRepository;
     
+    /**
+     * {@inheritDoc}
+     */
     public List<CountryClassification> getClassificationsByCountryId(Long countryId) {
         return countryClassificationRepository.findByCountryIdAndIsDeletedFalse(countryId);
     }

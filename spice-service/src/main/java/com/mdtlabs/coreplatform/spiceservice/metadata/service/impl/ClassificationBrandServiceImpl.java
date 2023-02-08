@@ -24,8 +24,12 @@ public class ClassificationBrandServiceImpl extends GenericTenantServiceImpl<Cla
     @Autowired
     private ClassificationBrandRepository classificationBrandRepository;
     
+    /**
+     * {@inheritDoc}
+     */
     public List<ClassificationBrand> getByCountryAndClassificationId(Long countryId, Long classificationId) {
-        return classificationBrandRepository.findByCountryIdAndClassificationIdAndIsDeletedFalse(countryId, classificationId);
+        return classificationBrandRepository
+        	.findByCountryIdAndClassificationIdAndIsDeletedFalse(countryId, classificationId);
     }
 
 }
