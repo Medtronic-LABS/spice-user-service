@@ -12,7 +12,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.mdtlabs.coreplatform.common.Constants;
@@ -22,6 +21,7 @@ import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.GetRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestDTO;
@@ -30,6 +30,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResponseDTO
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResultDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResultRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResultResponseDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ReviewerDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.BaseEntity;
@@ -43,6 +44,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientVisit;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.spiceservice.AdminApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.UserApiInterface;
+import com.mdtlabs.coreplatform.spiceservice.patientlabtest.mapper.PatientLabTestMapper;
 import com.mdtlabs.coreplatform.spiceservice.patientlabtest.repository.PatientLabTestRepository;
 import com.mdtlabs.coreplatform.spiceservice.patientlabtest.repository.PatientLabTestResultRepository;
 import com.mdtlabs.coreplatform.spiceservice.patientlabtest.service.PatientLabTestService;
@@ -51,19 +53,24 @@ import com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.service.Patien
 import com.mdtlabs.coreplatform.spiceservice.patientvisit.service.PatientVisitService;
 
 /**
+ * <p>
  * This class implements the PatientLabTestService class and contains business
  * logic for the operations of PatientLabTest Entity.
+ * </p>
  *
- * @author Niraimathi S
+ * @author Niraimathi S created on Jun 30, 2022
  */
 @Service
 public class PatientLabTestServiceImpl implements PatientLabTestService {
 
     @Autowired
-    private PatientLabTestRepository patientLabTestRepository;
+    private AdminApiInterface adminApiInterface;
+    
+    @Autowired
+    private PatientLabTestMapper patientLabTestMapper;
 
     @Autowired
-    private PatientVisitService patientVisitService;
+    private PatientLabTestRepository patientLabTestRepository;
 
     @Autowired
     private PatientLabTestResultRepository patientLabTestResultRepository;
@@ -72,91 +79,92 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     private PatientTrackerService patientTrackerService;
 
     @Autowired
-    private AdminApiInterface apiInterface;
+    private PatientTreatmentPlanService patientTreatmentPlanService;
+
+    @Autowired
+    private PatientVisitService patientVisitService;
 
     @Autowired
     private UserApiInterface userApiInterface;
-
-    @Autowired
-    private PatientTreatmentPlanService patientTreatmentPlanService;
 
     /**
      * {@inheritDoc}
      */
     public List<PatientLabTest> createPatientLabTest(PatientLabTestRequestDTO requestData) {
+        Logger.logDebug("In PatientLabTestServiceImpl, create patient lab test");
         validateRequestData(requestData);
-        boolean isOtherLabTest;
-        isOtherLabTest = requestData.getLabTest().stream().anyMatch(data -> -1 == data.getLabTestId());
-
-        if (isOtherLabTest) {
-            Long otherLabTestId = getOtherLabTest(requestData);
-            requestData.getLabTest().forEach(entry -> {
-                if (-1 == entry.getLabTestId()) {
-                    entry.setLabTestId(otherLabTestId);
-                }
-            });
-        }
-        Set<String> uniqueLabTestNames = new HashSet<>();
-        Set<Long> uniqueLabTestIds = new HashSet<>();
-        if (!Objects.isNull(requestData.getLabTest())) {
-            for (PatientLabTest test : requestData.getLabTest()) {
-                test.setTenantId(requestData.getTenantId());
-                test.setPatientTrackId(requestData.getPatientTrackId());
-                test.setPatientVisitId(requestData.getPatientVisitId());
-                test.setIsReviewed(test.getIsReviewed());
-                uniqueLabTestNames.add(test.getLabTestName());
-                uniqueLabTestIds.add(test.getLabTestId());
-            }
-        }
-        if (uniqueLabTestNames.size() != requestData.getLabTest().size()) {
-            throw new BadRequestException(1302);
-        }
+        setOtherLabTest(requestData);
+        Set<Long> uniqueLabTestIds = setUniqueLabTestId(requestData);
         List<LabTest> labtests = getLabTestsByIds(uniqueLabTestIds);
-
-        if (uniqueLabTestIds.size() != labtests.size()) {
+        if (null == labtests && (uniqueLabTestIds.size() != labtests.size())) {
             throw new DataNotFoundException(1301);
         }
-        List<PatientLabTest> patientLabTests = patientLabTestRepository.saveAll(requestData.getLabTest());
         PatientVisit patientVisit = patientVisitService.getPatientVisit(requestData.getPatientVisitId(),
                 requestData.getTenantId());
         patientVisit.setInvestigation(Constants.BOOLEAN_TRUE);
         patientVisitService.updatePatientVisit(patientVisit);
         updatePatientTracker(requestData.getPatientTrackId(), requestData.getTenantId(), Constants.BOOLEAN_TRUE,
                 Constants.BOOLEAN_TRUE);
-        return patientLabTests;
+        return patientLabTestRepository.saveAll(requestData.getLabTest());
+    }
+
+    /**
+     * Sets unique lab test id with patient lab test request.
+     *
+     * @param requestData - patient lab test request dto
+     * @return Set - set of lab test ids
+     */
+    private Set<Long> setUniqueLabTestId(PatientLabTestRequestDTO requestData) {
+        Logger.logDebug("In PatientLabTestServiceImpl, set unique lab test id");
+        Set<String> uniqueLabTestNames = new HashSet<>();
+        Set<Long> uniqueLabTestIds = new HashSet<>();
+        if (!Objects.isNull(requestData.getLabTest())) {
+            requestData.getLabTest().stream().forEach(test ->{
+                test.setTenantId(requestData.getTenantId());
+                test.setPatientTrackId(requestData.getPatientTrackId());
+                test.setPatientVisitId(requestData.getPatientVisitId());
+                test.setIsReviewed(test.getIsReviewed());
+                uniqueLabTestNames.add(test.getLabTestName());
+                uniqueLabTestIds.add(test.getLabTestId());
+            });
+        }
+        if (uniqueLabTestNames.size() != requestData.getLabTest().size()) {
+            throw new BadRequestException(1302);
+        }
+        return uniqueLabTestIds;
+    }
+
+    /**
+     * Sets other lab test information.
+     *
+     * @param requestData - patient lab test request dto
+     */
+    private void setOtherLabTest(PatientLabTestRequestDTO requestData) {
+        Logger.logDebug("In PatientLabTestServiceImpl, set other lab test");
+        boolean isOtherLabTest = requestData.getLabTest().stream()
+                .anyMatch(data -> Constants.MINUS_ONE_LONG == data.getLabTestId());
+        if (isOtherLabTest) {
+            Long otherLabTestId = getOtherLabTest();
+            requestData.getLabTest().forEach(entry -> {
+                if (Constants.MINUS_ONE_LONG == entry.getLabTestId()) {
+                    entry.setLabTestId(otherLabTestId);
+                }
+            });
+        }
     }
 
     /**
      * {@inheritDoc}
      */
     public PatientLabTestResponseDTO getPatientLabTestList(GetRequestDTO requestData) {
+        Logger.logDebug("In PatientLabTestServiceImpl, get patient lab test list");
         if (Objects.isNull(requestData.getPatientTrackId())) {
             throw new DataNotAcceptableException(1256);
         }
         Long patientVisitId = requestData.getPatientVisitId();
         PatientLabTestResponseDTO response = new PatientLabTestResponseDTO();
-        List<PatientVisit> patientVisitList = new ArrayList<>();
-        List<PatientLabTest> labTests;
-
-        if (requestData.isLatestRequired() && Objects.isNull(requestData.getPatientVisitId())) {
-            patientVisitList = patientVisitService.getPatientVisitDates(requestData.getPatientTrackId(),
-                    Constants.BOOLEAN_TRUE, null, null);
-
-            patientVisitId = 0 != patientVisitList.size() ? patientVisitList.get(patientVisitList.size() - 1).getId()
-                    : null;
-            response.setPatientLabtestDates(patientVisitList.stream()
-                    .map(visit -> Map.of(FieldConstants.ID, visit.getId(), "visitDate", visit.getVisitDate()))
-                    .collect(Collectors.toList()));
-            System.out.println(response.getPatientLabtestDates());
-        }
-        if (!Objects.isNull(requestData.getRoleName())
-                && requestData.getRoleName().equals(Constants.ROLE_LAB_TECHNICIAN)) {
-            labTests = patientLabTestRepository.getPatientLabTestListWithCondition(requestData.getPatientTrackId(),
-                    patientVisitId, Constants.BOOLEAN_FALSE);
-        } else {
-            labTests = patientLabTestRepository.getPatientLabTestList(requestData.getPatientTrackId(), patientVisitId,
-                    Constants.BOOLEAN_FALSE);
-        }
+        patientVisitId = setPatientLabTestDates(requestData, patientVisitId, response);
+        List<PatientLabTest> labTests = constructLabTests(requestData, patientVisitId);
         Set<Long> userIds = new HashSet<>();
         labTests.stream()
                 .forEach(labtest -> Collections.addAll(userIds, labtest.getResultUpdateBy(), labtest.getReferredBy()));
@@ -167,18 +175,24 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
                 .getUsers(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), userIds).getBody();
         Map<Long, UserDTO> userMap = new HashMap<>();
         users.stream().forEach(user -> userMap.put(user.getId(), user));
+        List<PatientLabTestDTO> labTestDTOs = addLabTestResponse(labTests, userMap); 
+        response.setPatientLabTest(labTestDTOs);
+        return response;
+    }
+
+    /**
+     * Adds lab test response to lab test dto.
+     *
+     * @param labTests - list of patient lab test
+     * @param userMap - user map
+     * @return List - list of patient lab test dto
+     */
+    private List<PatientLabTestDTO> addLabTestResponse(List<PatientLabTest> labTests, Map<Long, UserDTO> userMap) {
+        Logger.logDebug("In PatientLabTestServiceImpl, add patient lab test response");
         List<PatientLabTestDTO> labTestDTOs = new ArrayList<>();
-        for (PatientLabTest test : labTests) {
+        labTests.stream().forEach(test-> {
             PatientLabTestDTO labTestResponse = new PatientLabTestDTO();
-            labTestResponse.setId(test.getId());
-            labTestResponse.setReferredDate(test.getCreatedAt());
-            labTestResponse.setIsAbnormal(test.getIsAbnormal());
-            labTestResponse.setIsReviewed(test.getIsReviewed());
-            labTestResponse.setResultComments(test.getComment());
-            labTestResponse.setLabTestId(test.getLabTestId());
-            labTestResponse.setLabTestName(test.getLabTestName());
-            labTestResponse.setPatientVisitId(test.getPatientVisitId());
-            labTestResponse.setResultDate(test.getResultDate());
+            labTestResponse = patientLabTestMapper.setPatientLabTestDto(test, labTestResponse);
             UserDTO referredBy = userMap.get(test.getReferredBy());
             labTestResponse.setReferredBy(new ReviewerDetailsDTO(referredBy.getFirstName(), referredBy.getLastName()));
             if (!Objects.isNull(test.getResultUpdateBy())) {
@@ -187,15 +201,61 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
                         new ReviewerDetailsDTO(resultUpdatedBy.getFirstName(), resultUpdatedBy.getLastName()));
             }
             labTestDTOs.add(labTestResponse);
+        });
+        return labTestDTOs;
+    }
+
+    /**
+     * Constructs lab tests values based on patient visit id.
+     *
+     * @param requestData - get request dto
+     * @param patientVisitId - patient visit id
+     * @return List - list of patient lab test entity
+     */
+    private List<PatientLabTest> constructLabTests(GetRequestDTO requestData, Long patientVisitId) {
+        Logger.logDebug("In PatientLabTestServiceImpl, construct lab test");
+        List<PatientLabTest> labTests;
+        if (!Objects.isNull(requestData.getRoleName())
+                && requestData.getRoleName().equals(Constants.ROLE_LAB_TECHNICIAN)) {
+            labTests = patientLabTestRepository.getPatientLabTestListWithCondition(requestData.getPatientTrackId(),
+                    patientVisitId, Constants.BOOLEAN_FALSE);
+        } else {
+            labTests = patientLabTestRepository.getPatientLabTestList(requestData.getPatientTrackId(), patientVisitId,
+                    Constants.BOOLEAN_FALSE);
         }
-        response.setPatientLabTest(labTestDTOs);
-        return response;
+        return labTests;
+    }
+
+    /**
+     * Sets patient lab test dates based on patient visit id.
+     *
+     * @param requestData - get request dto
+     * @param patientVisitId - patient visit id
+     * @param response - patient lab test response dto
+     * @return Long - patient visit id
+     */
+    private Long setPatientLabTestDates(GetRequestDTO requestData, Long patientVisitId,
+            PatientLabTestResponseDTO response) {
+        Logger.logDebug("In PatientLabTestServiceImpl, set patient lab test dates");
+        List<PatientVisit> patientVisitList;
+        if (requestData.isLatestRequired() && Objects.isNull(requestData.getPatientVisitId())) {
+            patientVisitList = patientVisitService.getPatientVisitDates(requestData.getPatientTrackId(),
+                    Constants.BOOLEAN_TRUE, null, null);
+            patientVisitId = Constants.ZERO != patientVisitList.size()
+                    ? patientVisitList.get(patientVisitList.size() - Constants.ONE).getId()
+                    : null;
+            response.setPatientLabtestDates(patientVisitList.stream()
+                    .map(visit -> Map.of(FieldConstants.ID, visit.getId(), "visitDate", visit.getVisitDate()))
+                    .collect(Collectors.toList()));
+        }
+        return patientVisitId;
     }
 
     /**
      * {@inheritDoc}
      */
     public boolean removePatientLabTest(GetRequestDTO requestData) {
+        Logger.logDebug("In PatientLabTestServiceImpl, remove patient lab test");
         PatientLabTest patientLabTest = null;
         if (!Objects.isNull(requestData.getId())) {
             patientLabTest = patientLabTestRepository.findByIdAndIsDeleted(requestData.getId(),
@@ -212,7 +272,7 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
             List<PatientLabTest> patientLabTests = patientLabTestRepository
                     .findAllByPatientVisitIdAndIsDeleted(patientLabTest.getPatientVisitId(), Constants.BOOLEAN_FALSE);
 
-            if (0 == patientLabTests.size()) {
+            if (Constants.ZERO == patientLabTests.size()) {
                 PatientVisit patientVisit = patientVisitService.getPatientVisit(patientLabTest.getPatientVisitId(),
                         requestData.getTenantId());
                 patientVisit.setInvestigation(false);
@@ -229,7 +289,7 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
      * {@inheritDoc}
      */
     public void reviewPatientLabTest(GetRequestDTO requestData) {
-        int noOfRowsAffected = 0;
+        Logger.logDebug("In PatientLabTestServiceImpl, review patient lab test");
         if (Objects.isNull(requestData.getPatientTrackId())) {
             throw new DataNotAcceptableException(1256);
         }
@@ -239,20 +299,19 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
             throw new DataNotFoundException(1303);
         }
         patientLabTest.setIsReviewed(Constants.BOOLEAN_TRUE);
-        patientLabTest.setComment(!Objects.isNull(requestData.getComment()) ? requestData.getComment() : "");
+        patientLabTest
+                .setComment(!Objects.isNull(requestData.getComment()) ? requestData.getComment() : Constants.EMPTY);
         patientLabTestRepository.save(patientLabTest);
     }
 
     /**
-     * Gets other Labtest from the database based on countryId.
+     * Gets other Lab test from the database based on countryId.
      *
-     * @param data request data
-     * @return LabTest Entity
-     * @author Niraimathi S
+     * @param data - patient lab test request dto
+     * @return Long - lab test
      */
-    private Long getOtherLabTest(PatientLabTestRequestDTO data) {
-        Long countryId = UserContextHolder.getUserDto().getCountry().getId();
-        Long labTest = getLabTestbyName(Constants.OTHER, countryId); // country id obtained from user information.
+    private Long getOtherLabTest() {
+        Long labTest = getLabTestbyName(Constants.OTHER, UserContextHolder.getUserDto().getCountry().getId());
         if (Objects.isNull(labTest)) {
             throw new DataNotFoundException(1305);
         }
@@ -260,50 +319,46 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     }
 
     /**
-     * Retrieves a LabTest entity based on its name and countryId from Admin service
-     * through an API call.
+     * Retrieves a lab Test entity based on its name and country id from admin
+     * service through an API call.
      *
-     * @param searchTerm LabTest name
-     * @param countryId  Country id
-     * @return LabTest Entity.
-     * @author Niraimathi S
+     * @param searchTerm - search term
+     * @param countryId  - country id
+     * @return Long - lab test id
      */
     private Long getLabTestbyName(String searchTerm, long countryId) {
         SearchRequestDTO requestEntity = new SearchRequestDTO();
         requestEntity.setCountryId(countryId);
         requestEntity.setSearchTerm(searchTerm);
-        LabTest labTest = apiInterface
+        return adminApiInterface
                 .getLabTestByName(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), requestEntity)
-                .getBody();
-        return labTest.getId();
+                .getBody().getId();
     }
 
     /**
      * Retrieves a list of LabTest entities based on a list of labTestIds from Admin
      * service through an API call.
      *
-     * @param labTestIds
-     * @return List of LabTest Entities
-     * @author Niraimathi S
+     * @param labTestIds - set of lab test id
+     * @return List - list of lab test entities
      */
     private List<LabTest> getLabTestsByIds(Set<Long> labTestIds) {
-        ResponseEntity<List<LabTest>> list = apiInterface.getLabTestsByIds(
-                Constants.BEARER + UserContextHolder.getUserDto().getAuthorization(),
-                UserSelectedTenantContextHolder.get(), labTestIds);
-        return list.getBody();
+        return adminApiInterface
+                .getLabTestsByIds(Constants.BEARER.concat(UserContextHolder.getUserDto().getAuthorization()),
+                        UserSelectedTenantContextHolder.get(), labTestIds)
+                .getBody();
     }
 
     /**
      * Validates the request date to check null.
      *
-     * @param requestData Request Data
-     * @author Niraimathi S
+     * @param requestData - patient lab test request dto
      */
     private void validateRequestData(PatientLabTestRequestDTO requestData) {
         if (Objects.isNull(requestData)) {
             throw new BadRequestException(1003);
         }
-        if (Objects.isNull(requestData.getLabTest()) && 1 > requestData.getLabTest().size()) {
+        if (Objects.isNull(requestData.getLabTest()) && Constants.ONE > requestData.getLabTest().size()) {
             throw new BadRequestException(1306);
         }
     }
@@ -312,71 +367,61 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
      * {@inheritDoc}
      */
     public List<PatientLabTestResult> createPatientLabTestResult(PatientLabTestResultRequestDTO requestData) {
-        if (Objects.isNull(requestData.getPatientLabTestId())) {
-            throw new BadRequestException(1004);
-        }
-
-        if (Objects.isNull(requestData.getIsEmptyRanges()) || !requestData.getIsEmptyRanges()) {
-            validatePatientLabTestResultRequest(requestData);
-        }
-
+        Logger.logDebug("In PatientLabTestServiceImpl, create patient lab test result list");
+        validateRequestData(requestData);
         PatientLabTest patientLabTest = patientLabTestRepository.findByIdAndIsDeleted(requestData.getPatientLabTestId(),
                 Constants.BOOLEAN_FALSE);
-
         if (Objects.isNull(patientLabTest)) {
             throw new DataNotFoundException(1303);
         }
-
         List<Long> labTestResultIds = getLabTestResultsByLabTestId(patientLabTest.getLabTestId());
         boolean isValidIds = labTestResultIds.containsAll(requestData.getPatientLabTestResults().stream()
-                .map(result -> Long.parseLong(result.getId())).collect(Collectors.toList()));
+                .map(result -> Long.parseLong(result.getId())).toList());
 
         if (!isValidIds) {
             throw new DataNotAcceptableException(1307);
         }
         List<PatientLabTestResult> patientLabTestResults = constructPatientLabTestResults(requestData, patientLabTest);
-
         patientLabTestResults = patientLabTestResultRepository.saveAll(patientLabTestResults);
-
-        updatePatientLabtestValues(requestData, patientLabTest);
+        patientLabTestRepository.save(patientLabTestMapper.setPatientLabTest(requestData, patientLabTest));
         boolean isLastReview = !Objects.isNull(requestData.getRoleName())
                 ? Constants.ROLE_LAB_TECHNICIAN.equals(requestData.getRoleName())
-                : false;
+                : Constants.BOOLEAN_FALSE;
         updatePatientTracker(patientLabTest.getPatientTrackId(), patientLabTest.getTenantId(), Constants.BOOLEAN_FALSE,
                 isLastReview);
         return patientLabTestResults;
     }
 
     /**
+     * Validates patient lab test result request dto values.
+     *
+     * @param requestData - patient lab test result request dto
+     */
+    private void validateRequestData(PatientLabTestResultRequestDTO requestData) {
+        if (Objects.isNull(requestData.getPatientLabTestId())) {
+            throw new BadRequestException(1004);
+        }
+
+        if (Objects.isNull(requestData.getIsEmptyRanges()) || Boolean.TRUE.equals(!requestData.getIsEmptyRanges())) {
+            validatePatientLabTestResultRequest(requestData);
+        }
+    }
+
+    /**
      * This method is used to construct PatientLabTestResult Data.
      *
-     * @param requestData    Request data
-     * @param patientLabTest Patient LabTest Data
-     * @return List of Constructed PatientLabTestResult
-     * @author Niraimathi S
+     * @param requestData    - patient lab test result request dto
+     * @param patientLabTest - entity
+     * @return List - list of patient lab test result
      */
     private List<PatientLabTestResult> constructPatientLabTestResults(PatientLabTestResultRequestDTO requestData,
             PatientLabTest patientLabTest) {
         List<PatientLabTestResult> results = new ArrayList<>();
-        PatientLabTestResult patientLabTestResult = null;
+        PatientLabTestResult patientLabTestResult = new PatientLabTestResult();
         for (PatientLabTestResultDTO result : requestData.getPatientLabTestResults()) {
-            patientLabTestResult = new PatientLabTestResult();
-            patientLabTestResult.setPatientLabTestId(requestData.getPatientLabTestId());
-            patientLabTestResult.setLabTestId(patientLabTest.getLabTestId());
-            patientLabTestResult.setPatientVisitId(patientLabTest.getPatientVisitId());
-            patientLabTestResult.setPatientTrackId(patientLabTest.getPatientTrackId());
-            patientLabTestResult.setDisplayName(result.getDisplayName());
-            patientLabTestResult.setResultName(result.getName());
-            patientLabTestResult.setUnit(result.getUnit());
-            patientLabTestResult.setTenantId(requestData.getTenantId());
-            patientLabTestResult.setIsAbnormal(
-                    Objects.isNull(result.getIsAbnormal()) ? Constants.BOOLEAN_FALSE : result.getIsAbnormal());
-            patientLabTestResult.setPatientLabTestId(requestData.getPatientLabTestId());
-            patientLabTestResult.setLabTestResultId(Long.parseLong(result.getId()));
-            patientLabTestResult.setDisplayOrder(result.getDisplayOrder());
-            patientLabTestResult.setResultStatus(result.getResultStatus());
-            patientLabTestResult.setResultValue(result.getResultValue());
-            if (!Objects.isNull(result.getIsAbnormal()) && result.getIsAbnormal()) {
+            patientLabTestResult = patientLabTestMapper.setPatientLabTestResult(
+                    requestData, patientLabTest, result, patientLabTestResult);
+            if (!Objects.isNull(result.getIsAbnormal()) && Boolean.TRUE.equals(result.getIsAbnormal())) {
                 requestData.setIsAbnormal(Constants.BOOLEAN_TRUE);
             }
             results.add(patientLabTestResult);
@@ -387,8 +432,7 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     /**
      * Validates the request data for PatientLabTestResult.
      *
-     * @param requestData Request Data
-     * @author Niraimathi S
+     * @param requestData - patient lab test result request dto
      */
     private void validatePatientLabTestResultRequest(PatientLabTestResultRequestDTO requestData) {
         if (requestData.getPatientLabTestResults().isEmpty()) {
@@ -405,46 +449,28 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     /**
      * This method gets labtestResults using labtestId.
      *
-     * @param labTestId Labtest Id
-     * @return List of LabTestResult Ids
-     * @author Niraimathi S
+     * @param labTestId - lab test Id
+     * @return List - list of lab test result id
      */
     private List<Long> getLabTestResultsByLabTestId(Long labTestId) {
-        List<LabTestResult> userResponse = apiInterface.getLabtestResults(
-                Constants.BEARER + UserContextHolder.getUserDto().getAuthorization(),
+        List<LabTestResult> userResponse = adminApiInterface.getLabtestResults(
+                CommonUtil.getAuthToken(),
                 UserSelectedTenantContextHolder.get(), labTestId);
-        return userResponse.stream().map(BaseEntity::getId).collect(Collectors.toList());
-    }
-
-    /**
-     * Used for updating the result date, comments, and is reviewed in
-     * patientLabTest.
-     *
-     * @param requestData    request data
-     * @param patientLabTest patient labtest data
-     * @author Niraimathi S
-     */
-    private void updatePatientLabtestValues(PatientLabTestResultRequestDTO requestData, PatientLabTest patientLabTest) {
-        patientLabTest.setResultDate(requestData.getTestedOn());
-        patientLabTest.setIsReviewed(requestData.getIsReviewed());
-        patientLabTest.setComment(requestData.getComment());
-        patientLabTest.setTenantId(requestData.getTenantId());
-        patientLabTest.setResultUpdateBy(UserContextHolder.getUserDto().getId());
-        patientLabTest.setIsAbnormal(requestData.getIsAbnormal());
-        patientLabTestRepository.save(patientLabTest);
+        return userResponse.stream().map(BaseEntity::getId).toList();
     }
 
     /**
      * {@inheritDoc}
      */
     public PatientLabTestResultResponseDTO getPatientLabTestResults(PatientLabTestResultRequestDTO requestData) {
-        PatientLabTestResultResponseDTO response = new PatientLabTestResultResponseDTO();
+        Logger.logDebug("In PatientLabTestServiceImpl, get patient lab test results");
         if (Objects.isNull(requestData.getPatientLabTestId())) {
             throw new BadRequestException(1308);
         }
         PatientLabTest patientLabTest = patientLabTestRepository.findByIdAndIsDeleted(requestData.getPatientLabTestId(),
                 Constants.BOOLEAN_FALSE);
 
+        PatientLabTestResultResponseDTO response = new PatientLabTestResultResponseDTO();
         if (!Objects.isNull(patientLabTest)) {
             List<PatientLabTestResult> results = patientLabTestResultRepository
                     .findAllByPatientLabTestIdAndIsDeletedAndTenantId(requestData.getPatientLabTestId(),
@@ -462,10 +488,9 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
      * Updates the isLabTestReferred field if a labtest referred to a patient in
      * PatientTracker.
      *
-     * @param patientTrackId    PatientTracker Id
-     * @param tenantId          tenantId
-     * @param isLabTestReferred boolean value isLabTestReferred
-     * @author Niraimathi S
+     * @param patientTrackId    - patient tracker id
+     * @param tenantId          - tenantId
+     * @param isLabTestReferred - true or false
      */
     private void updatePatientTracker(long patientTrackId, Long tenantId, boolean isLabTestReferred,
             boolean isLastReview) {
@@ -508,5 +533,21 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
      */
     public int getLabtestCount(Long patientTrackId) {
         return patientLabTestRepository.getLabTestNoReviewedCount(patientTrackId);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<LabTest> getLabTest(RequestDTO requestData) {
+        return adminApiInterface.getLabtest(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
+                requestData);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<LabTestResult> getLabtestResults(Long labTestId) {
+        return adminApiInterface.getLabtestResults(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
+                labTestId);
     }
 }

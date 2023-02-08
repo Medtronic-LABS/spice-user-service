@@ -11,7 +11,6 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResultDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResultRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTest;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTestResult;
-
 /**
  * <p>
  * This class is for mapping the patient lab test related information based on
@@ -54,7 +53,6 @@ public class PatientLabTestMapper {
      */
     public PatientLabTestResult setPatientLabTestResult(PatientLabTestResultRequestDTO requestData,
             PatientLabTest patientLabTest, PatientLabTestResultDTO result, PatientLabTestResult patientLabTestResult) {
-        patientLabTestResult = new PatientLabTestResult();
         patientLabTestResult.setPatientLabTestId(requestData.getPatientLabTestId());
         patientLabTestResult.setLabTestId(patientLabTest.getLabTestId());
         patientLabTestResult.setPatientVisitId(patientLabTest.getPatientVisitId());
@@ -89,5 +87,4 @@ public class PatientLabTestMapper {
         patientLabTest.setIsAbnormal(requestData.getIsAbnormal());
         return patientLabTest;
     }
-
 }
