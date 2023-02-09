@@ -4,12 +4,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import com.mdtlabs.coreplatform.common.model.entity.Site;
-import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
+import com.mdtlabs.coreplatform.common.model.entity.Site;
+import com.mdtlabs.coreplatform.common.model.entity.User;
 
 /**
  * <p>
@@ -22,53 +23,60 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
 public interface SiteService {
 
     /**
+     * <p>
      * To add a site.
+     * </p>
      *
      * @param site - entity
      * @return Site entity
-     * @author Jeyaharini T A
      */
     public Site addSite(Site site);
 
     /**
-     * To get site list.
+     * <p>
+     * To get site details using its Id and tenantId.
+     * </p>
      *
      * @param requestDto - request data containing searchTerm, etc.,
      * @return Map - map of site entities and site count.
-     * @author Gopinath
      */
-    public Map<String, Object> getSites(RequestDTO requestDto);
+    public ResponseListDTO getSites(RequestDTO requestDto);
 
     /**
-     * To update a site.
+     * <p>
+     * To update a site details.
+     * </p>
      *
      * @param site entity
      * @return Site entity
-     * @author Jeyaharini T A
      */
     public Site updateSite(Site site);
 
     /**
+     * <p>
      * To activate or deactive a site.
+     * </p>
      *
-     * @param id - site id
+     * @param id             - site id
      * @param isActiveStatus - true or false
      * @return Site entity
-     * @author Jeyaharini T A
      */
     public Site activateDeactivateSite(long id, boolean isActiveStatus);
 
     /**
+     * <p>
      * Gets list of sites using tenantIds.
+     * </p>
      *
      * @param tenants List of tenantIds
      * @return List of Site Entities.
-     * @author Niraimathi S
      */
     public List<Site> getSitesByTenantIds(List<Long> tenants);
 
     /**
+     * <p>
      * Gets list if sites based onperating unit Id.
+     * </p>
      *
      * @param operatingUnitId operating unit Id.
      * @return List of Site Entities.
@@ -76,7 +84,9 @@ public interface SiteService {
     public List<Site> getSitesByOperatingUnitId(Long operatingUnitId);
 
     /**
+     * <p>
      * Gets a site using id and isDeleted fields.
+     * </p>
      *
      * @param siteId site id
      * @return Site entity
@@ -84,116 +94,129 @@ public interface SiteService {
     public Site getSiteById(Long siteId);
 
     /**
-     * To get Count of Sites using countryId
+     * <p>
+     * To get Count of Sites using countryId.
+     * </p>
      *
      * @param countryId - country Id
-     * @param isActive - isActive
+     * @param isActive  - isActive
      * @return Integer - count of sites
-     * @author Niraimathi S
      */
     public Integer getCount(Long countryId, Long accountId, Long operatingUnitId, boolean isActive);
 
     /**
-     * To activate or deactivate list of sites based on its tenantIds
+     * <p>
+     * To activate or deactivate list of sites based on its tenantIds.
+     * </p>
      *
-     * @param tenantIds - list of tenant Ids
-     * @param isActive - isActive
-     * @return Boolean - Activation Status
-     * @author Niraimathi S
+     * @param countryId - Country ID
+     * @param accountId - Account ID
+     * @param operatingUnitId - Operating Unit ID
+     * @param isActive - isActive status
+     * @return List - List of sites
      */
-    public List<Long> activateOrDeactivateSites(Long countryId, Long accountId, Long operatingUnitId,
-                                                boolean isActive);
+    public List<Long> activateOrDeactivateSites(Long countryId, Long accountId, Long operatingUnitId, boolean isActive);
 
     /**
+     * <p>
      * To find List of sites by list of site IDs.
+     * </p>
      *
      * @param ids - List of site Ids
      * @return Set(Site) - List of Site entity
-     * @author Niraimathi S
      */
     public Set<Site> getSiteByIds(Set<Long> ids);
 
     /**
+     * <p>
      * To add site admin user.
+     * </p>
      *
      * @param user - account admin user details
      * @return User - User entity
-     * @author Niraimathi S
      */
     public User addSiteAdmin(SiteUserDTO user);
 
     /**
+     * <p>
      * To update site admin user.
+     * </p>
      *
      * @param user - updated user details
      * @return User - user entity
-     * @author Niraimathi S
      */
     public User updateSiteAdmin(SiteUserDTO user);
 
     /**
+     * <p>
      * To delete site admin user.
+     * </p>
      *
      * @param requestDto - request data containing user id and tenantId.
      * @return Boolean
-     * @author Niraimathi S
      */
     public Boolean deleteSiteAdmin(CommonRequestDTO requestDto);
 
     /**
+     * <p>
+     * Get a site details based on its id and TenantId.
+     * </p>
      *
-     * Get a site details based on its id and TenantId
-     *
-     * @param requestDTO - rquest data containing id and tenantID
+     * @param requestDto - request data containing id and tenantID
      * @return SiteDetailsDTO - site details
-     * @author Niraimathi S 
      */
-    public SiteDetailsDTO getSiteDetails(CommonRequestDTO requestDTO);
+    public SiteDetailsDTO getSiteDetails(CommonRequestDTO requestDto);
 
     /**
+     * <p>
      * Gets count of sites based on countryId.
+     * </p>
      *
      * @param countryIds - List of country Ids
      * @return Map(String, Object) - count of site
-     * @author Niraimathi S
      */
     public Map<Long, Integer> getCountByCountryIds(List<Long> countryIds);
 
     /**
+     * <p>
      * Gets count of site using accountIds.
+     * </p>
      *
      * @param accountIds - List of accountIds
      * @return Map(String, Object) - count of site
-     * @author Niraimathi S
      */
     public Map<Long, Integer> getCountByAccountIds(List<Long> accountIds);
 
     /**
+     * <p>
      * Gets count of sites using operating unit Ids.
+     * </p>
      *
      * @param operatingUnitIds - list of operating unit Ids.
      * @return Map(String, Object) - count of site
-     * @author Niraimathi S
      */
     public Map<Long, Integer> getCountByOperatingUnitIds(List<Long> operatingUnitIds);
-    
+
     /**
+     * <p>
      * Gets site details by refId.
-     * 
-     * @param refId
+     * </p>
+     *
+     * @param refId - refIf of a site.
      * @return site entity
      */
     public Site getSiteByRefId(String refId);
 
     /**
      * <p>
-     *   To get the list of Counts of Sites grouped by account id for the given Country id.
+     * To get the list of Counts of Sites grouped by account id for the given
+     * Country id.
      * </p>
      *
-     * @param countryId {@link Long} country id
+     * @param countryId       {@link Long} country id
      * @param operatingUnitId {@link Long} operating unit Id
-     * @param isActive True or false
-     * @return {@link List<Map<String, Object>>} List of site counts
+     * @param isActive        True or false
+     * @return {@link List} List of site counts
      */
-    public List<Map<String, Object>> getSiteCounts(Long countryId,  Long operatingUnitId, boolean isActive);
+    public List<Map<String, Object>> getSiteCounts(Long countryId, Long operatingUnitId, boolean isActive);
 }

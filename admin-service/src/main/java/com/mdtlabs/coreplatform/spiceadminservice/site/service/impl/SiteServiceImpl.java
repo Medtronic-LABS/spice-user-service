@@ -10,6 +10,7 @@ import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.convention.MatchingStrategies;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -18,12 +19,13 @@ import org.springframework.transaction.annotation.Transactional;
 import com.google.common.reflect.TypeToken;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
+import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
-import com.mdtlabs.coreplatform.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ParentOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
@@ -54,73 +56,78 @@ import com.mdtlabs.coreplatform.spiceadminservice.site.service.SiteService;
 public class SiteServiceImpl implements SiteService {
 
     @Autowired
+    private DataRepository dataRepository;
+    
+    private ModelMapper modelMapper = new ModelMapper();
+    
+    @Autowired
     private SiteRepository siteRepository;
 
     @Autowired
     private UserApiInterface userApiInterface;
-
-    @Autowired
-    private DataRepository dataRepository;
-
-    private ModelMapper modelMapper = new ModelMapper();
 
     /**
      * {@inheritDoc}
      */
     @Transactional
     public Site addSite(Site site) {
-
-        if (Objects.isNull(site)) {
-            throw new SpiceValidation(12006);
-        }
-
-        if (!Objects.isNull(site.getEmail()) && !CommonUtil.validateEmail(site.getEmail())) {
-            throw new SpiceValidation(00001);
-        }
-
-        if (!Objects.isNull(site.getPhoneNumber()) && !CommonUtil.validatePhoneNumber(site.getPhoneNumber())) {
-            throw new SpiceValidation(00002);
-        }
-
+        validateSite(site);
         return siteRepository.save(site);
+    }
+
+    /**
+     * <p>
+     * Validates Site details like Email ID and Phone number.
+     * </p>
+     *
+     * @param site site details
+     */
+    private void validateSite(Site site) {
+        if (Objects.isNull(site)) {
+            throw new BadRequestException(1003);
+        }
+        if (!Objects.isNull(site.getEmail()) && !CommonUtil.validateEmail(site.getEmail())) {
+            throw new BadRequestException(00001);
+        }
+        if (!CommonUtil.validatePhoneNumber(site.getPhoneNumber())) {
+            throw new BadRequestException(00002);
+        }
     }
 
     /**
      * {@inheritDoc}
      */
-    public Map<String, Object> getSites(RequestDTO requestDto) {
-        String searchTerm = null;
+    public ResponseListDTO getSites(RequestDTO requestDto) {
+        String searchTerm = requestDto.getSearchTerm();
         Pageable pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit(), Constants.UPDATED_AT,
-                Constants.BOOLEAN_FALSE);
-        if (!Objects.isNull(requestDto.getSearchTerm())) {
-            searchTerm = requestDto.getSearchTerm().replaceAll(Constants.SEARCH_TERM, "");
-        }
-        List<Site> sites = new ArrayList<>();
+            Constants.BOOLEAN_FALSE);
+        searchTerm = (!Objects.isNull(searchTerm)) ? searchTerm.replaceAll(Constants.SEARCH_TERM, Constants.EMPTY)
+            : Constants.EMPTY;
         Long countryId = null;
         Long accountId = null;
         Long opreatingUnitId = null;
-        Organization organizationResponse = userApiInterface.getOrganizationById(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), requestDto.getTenantId()).getBody();
-        if (!Objects.isNull(organizationResponse)) {
-            if (Constants.COUNTRY.equals(organizationResponse.getFormName())) {
-                countryId = organizationResponse.getFormDataId();
-                organizationResponse.getFormDataId();
-            } else if (Constants.ACCOUNT.equals(organizationResponse.getFormName())) {
-                accountId = organizationResponse.getFormDataId();
-                organizationResponse.getFormDataId();
-            } else if (Constants.OPERATING_UNIT.equals(organizationResponse.getFormName())) {
-                opreatingUnitId = organizationResponse.getFormDataId();
-                organizationResponse.getFormDataId();
+        Organization organization = userApiInterface.getOrganizationById(CommonUtil.getAuthToken(),
+            UserSelectedTenantContextHolder.get(), requestDto.getTenantId()).getBody();
+        Page<Site> sites = null;
+        ResponseListDTO response = new ResponseListDTO();
+        if (!Objects.isNull(organization)) {
+            if (Constants.COUNTRY.equals(organization.getFormName())) {
+                countryId = organization.getFormDataId();
+                organization.getFormDataId();
+            } else if (Constants.ACCOUNT.equals(organization.getFormName())) {
+                accountId = organization.getFormDataId();
+                organization.getFormDataId();
+            } else if (Constants.OPERATING_UNIT.equals(organization.getFormName())) {
+                opreatingUnitId = organization.getFormDataId();
+                organization.getFormDataId();
             }
             sites = siteRepository.getAllSite(searchTerm, countryId, accountId, opreatingUnitId, pageable);
+            response.setTotalCount(sites.getTotalElements());
         }
-        int count = siteRepository.getAllSiteCount(searchTerm, countryId, accountId, opreatingUnitId);
-        List<SiteListDTO> siteListDTOs = new ArrayList<>();
-        if (!Objects.isNull(sites)) {
-            siteListDTOs = modelMapper.map(sites, new TypeToken<List<SiteListDTO>>() {
-            }.getType());
+        if (!Objects.isNull(sites) && !sites.isEmpty()) {
+            response.setData(modelMapper.map(sites.stream().toList(), new TypeToken<List<SiteListDTO>>() {
+            }.getType()));
         }
-        Map<String, Object> response = Map.of(Constants.COUNT, count, Constants.DATA, siteListDTOs);
         return response;
     }
 
@@ -128,23 +135,13 @@ public class SiteServiceImpl implements SiteService {
      * {@inheritDoc}
      */
     public Site updateSite(Site site) {
-        if (Objects.isNull(site)) {
-            throw new SpiceValidation(12006);
-        }
-        if (!Objects.isNull(site.getEmail()) && !CommonUtil.validateEmail(site.getEmail())) {
-            throw new SpiceValidation(00001);
-        }
-        if (!Objects.isNull(site.getPhoneNumber()) && !CommonUtil.validatePhoneNumber(site.getPhoneNumber())) {
-            throw new SpiceValidation(00002);
-        }
+        validateSite(site);
         Site existingSite = siteRepository.findByIdAndIsDeletedFalse(site.getId());
         modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
         modelMapper.map(site, existingSite);
-        Organization organization = new Organization();
-        organization.setId(site.getTenantId());
-        organization.setName(site.getName());
+        Organization organization = new Organization(site.getTenantId(), site.getName());
         userApiInterface.updateOrganization(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-                organization);
+            organization);
         return siteRepository.save(existingSite);
     }
 
@@ -152,10 +149,9 @@ public class SiteServiceImpl implements SiteService {
      * {@inheritDoc}
      */
     public Site activateDeactivateSite(long id, boolean isActiveStatus) {
-
-        Site siteToUpdate = siteRepository.findById(id).get();
+        Site siteToUpdate = siteRepository.findByIdAndIsActive(id, isActiveStatus);
         if (Objects.isNull(siteToUpdate)) {
-            throw new SpiceValidation(27007);
+            throw new BadRequestException(27007);
         }
         siteToUpdate.setActive(isActiveStatus);
         return siteRepository.save(siteToUpdate);
@@ -193,7 +189,7 @@ public class SiteServiceImpl implements SiteService {
      * {@inheritDoc}
      */
     public List<Long> activateOrDeactivateSites(Long countryId, Long accountId, Long operatingUnitId,
-            boolean isActive) {
+        boolean isActive) {
         List<Site> sites = siteRepository.findSite(countryId, accountId, operatingUnitId, !isActive);
         List<Long> tenantIds = new ArrayList<>();
         if (!sites.isEmpty()) {
@@ -211,10 +207,9 @@ public class SiteServiceImpl implements SiteService {
      */
     public SiteDetailsDTO getSiteDetails(CommonRequestDTO requestData) {
         if (Objects.isNull(requestData.getId()) || Objects.isNull(requestData.getTenantId())) {
-            throw new DataNotAcceptableException(12012);
+            throw new DataNotAcceptableException(20004);
         }
         Site site = siteRepository.findByIdAndIsDeletedFalseAndTenantId(requestData.getId(), requestData.getTenantId());
-
         if (Objects.isNull(site)) {
             throw new DataNotFoundException(27007);
         }
@@ -225,45 +220,46 @@ public class SiteServiceImpl implements SiteService {
 
     /**
      * To construct site details data.
-     * 
-     * @param siteDetailsDTO - object containing site details
+     *
+     * @param siteDetailsDto - object containing site details
      * @param site           - Site object
      * @return SiteDetailsDTO - object containing site details
      */
-    private SiteDetailsDTO constructSiteDetailsResponse(SiteDetailsDTO siteDetailsDTO, Site site) {
+    private SiteDetailsDTO constructSiteDetailsResponse(SiteDetailsDTO siteDetailsDto, Site site) {
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
-        siteDetailsDTO.setOperatingUnit(modelMapper.map(site.getOperatingUnit(), ParentOrganizationDTO.class));
+        siteDetailsDto.setOperatingUnit(modelMapper.map(site.getOperatingUnit(), ParentOrganizationDTO.class));
         Account account = dataRepository.getAccountById(site.getAccountId());
-        siteDetailsDTO.setAccount(modelMapper.map(account, ParentOrganizationDTO.class));
+        siteDetailsDto.setAccount(modelMapper.map(account, ParentOrganizationDTO.class));
         Country country = dataRepository.getCountryByIdAndIsDeleted(site.getCountryId());
-        siteDetailsDTO.setCountry(modelMapper.map(country, ParentOrganizationDTO.class));
+        siteDetailsDto.setCountry(modelMapper.map(country, ParentOrganizationDTO.class));
         County county = dataRepository.getCountyById(site.getCountyId());
-        siteDetailsDTO.setCounty(modelMapper.map(county, ParentOrganizationDTO.class));
+        siteDetailsDto.setCounty(modelMapper.map(county, ParentOrganizationDTO.class));
         Subcounty subCounty = dataRepository.getSubCountyById(site.getSubCountyId());
-        siteDetailsDTO.setSubCounty(modelMapper.map(subCounty, ParentOrganizationDTO.class));
-        siteDetailsDTO.setCulture(modelMapper.map(site.getCulture(), ParentOrganizationDTO.class));
-        siteDetailsDTO.setCity(Map.of(Constants.LABEL, Objects.isNull(site.getCity()) ? Constants.EMPTY : site.getCity(), Constants.VALUE,
+        siteDetailsDto.setSubCounty(modelMapper.map(subCounty, ParentOrganizationDTO.class));
+        siteDetailsDto.setCulture(modelMapper.map(site.getCulture(), ParentOrganizationDTO.class));
+        siteDetailsDto.setCity(
+            Map.of(Constants.LABEL, Objects.isNull(site.getCity()) ? Constants.EMPTY : site.getCity(), Constants.VALUE,
             Map.of(Constants.LATITUDE, site.getLatitude(), Constants.LONGITUDE, site.getLongitude())));
-        siteDetailsDTO
+        siteDetailsDto
             .setSiteLevel((Map.of(Constants.LABEL, site.getSiteLevel(), Constants.VALUE, site.getSiteLevel())));
-        return siteDetailsDTO;
+        return siteDetailsDto;
     }
 
     /**
      * {@inheritDoc}
      */
     public User addSiteAdmin(SiteUserDTO userDto) {
-        User user = new User();
-        if (!Objects.isNull(userDto)) {
-            user = modelMapper.map(userDto, User.class);
+        if (Objects.isNull(userDto)) {
+            throw new BadRequestException(1003);
         }
+        User user = modelMapper.map(userDto, User.class);
         if (userDto.isRedRisk()) {
             Role role = new Role();
             role.setName(Constants.ROLE_RED_RISK_USER);
             user.getRoles().add(role);
         }
         return userApiInterface.addAdminUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), user)
-                .getBody();
+            .getBody();
     }
 
     /**
@@ -271,7 +267,7 @@ public class SiteServiceImpl implements SiteService {
      */
     public User updateSiteAdmin(SiteUserDTO userDto) {
         ResponseEntity<User> response = userApiInterface.updateSiteUser(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), userDto);
+            UserSelectedTenantContextHolder.get(), userDto);
         return response.getBody();
     }
 
@@ -280,7 +276,7 @@ public class SiteServiceImpl implements SiteService {
      */
     public Boolean deleteSiteAdmin(CommonRequestDTO requestDto) {
         ResponseEntity<Boolean> response = userApiInterface.deleteAdminUser(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), requestDto);
+            UserSelectedTenantContextHolder.get(), requestDto);
         return response.getBody();
     }
 

@@ -1,12 +1,8 @@
 package com.mdtlabs.coreplatform.spiceadminservice.site.controller;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 
 import javax.validation.Valid;
-
-import java.util.ArrayList;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -21,12 +17,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
-import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.entity.Site;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessCode;
@@ -34,31 +31,51 @@ import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.spiceadminservice.site.service.SiteService;
 
 /**
+ * <p>
  * This controller class maintains CRUD operation for site data.
- *
- * @author Jeyaharini T A
+ * </p>
+ * 
+ * @author Jeyaharini T A created on Jun 30, 2022
  */
 
 @RestController
-@RequestMapping(value = "/site")
+@RequestMapping("/site")
 @Validated
 public class SiteController {
 
     @Autowired
-    SiteService siteService;
+    private SiteService siteService;
 
+    /**
+     * <p>
+     * To add a new site.
+     * </p>
+     *
+     * @param site - esite ntity
+     * @return Site entity
+     */
     @PostMapping
     public Site addSite(@RequestBody Site site) {
         return siteService.addSite(site);
     }
 
+    /**
+     * <p>
+     * To update a site details.
+     * </p>
+     *
+     * @param site entity
+     * @return Site entity
+     */
     @PutMapping
     public SuccessResponse<Site> updateSite(@RequestBody Site site) {
-        return new SuccessResponse<Site>(SuccessCode.SITE_UPDATE, siteService.updateSite(site), HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.SITE_UPDATE, siteService.updateSite(site), HttpStatus.OK);
     }
 
     /**
+     * <p>
      * Get site list based on organization id.
+     * </p>
      *
      * @param requestDto - request data containing search term, pagination details,
      *                   etc.,
@@ -66,43 +83,56 @@ public class SiteController {
      */
     @PostMapping(value = "/list")
     public SuccessResponse<List<SiteListDTO>> getSiteList(@RequestBody RequestDTO requestDto) {
-        Map<String, Object> response = siteService.getSites(requestDto);
-        List<SiteListDTO> siteListDTO = response.containsKey(Constants.DATA)
-                ? (List<SiteListDTO>) response.get(Constants.DATA)
-                : new ArrayList<>();
-        Integer totalCount = (response.containsKey(Constants.COUNT) && !Objects.isNull(response.get(Constants.COUNT)))
-                ? Integer.parseInt(response.get(Constants.COUNT).toString())
-                : null;
-        return new SuccessResponse(SuccessCode.GET_SITE, siteListDTO, totalCount, HttpStatus.OK);
+        ResponseListDTO response = siteService.getSites(requestDto);
+        return new SuccessResponse(SuccessCode.GET_SITE, response.getData(), response.getTotalCount(), HttpStatus.OK);
     }
 
     /**
+     * <p>
      * Gets Sites based on operating unit Id.
+     * </p>
      *
      * @param operatingUnitId operating unit Id
      * @return List of Site Entities
      */
     @GetMapping(value = "/get-by-ou-id/{operatingUnitId}")
-    public List<Site> getSitesByOperatingUnitId(@PathVariable(value = "operatingUnitId") Long operatingUnitId) {
+    public List<Site> getSitesByOperatingUnitId(@PathVariable(Constants.OPERATING_UNIT_ID) Long operatingUnitId) {
         return siteService.getSitesByOperatingUnitId(operatingUnitId);
     }
 
+    /**
+     * <p>
+     * Gets site details by refId.
+     * </p>
+     *
+     * @param refId - refId of Site
+     * @return Site - site entity
+     */
     @GetMapping(value = "/get-by-refid/{refId}")
-    public Site getSiteByRefId(@PathVariable("refId") String refId) {
+    public Site getSiteByRefId(@PathVariable(Constants.REF_ID) String refId) {
         return siteService.getSiteByRefId(refId);
     }
 
+    /**
+     * <p>
+     * Get a site details based on its id and TenantId.
+     * </p>
+     *
+     * @param requestDto - rquest data containing id and tenantID
+     * @return SiteDetailsDTO - site details
+     */
     @PostMapping(value = "/details")
-    public SuccessResponse<SiteDetailsDTO> getSiteDetails(@RequestBody CommonRequestDTO requestDTO) {
-        return new SuccessResponse<>(SuccessCode.GOT_OU, siteService.getSiteDetails(requestDTO), HttpStatus.OK);
+    public SuccessResponse<SiteDetailsDTO> getSiteDetails(@RequestBody CommonRequestDTO requestDto) {
+        return new SuccessResponse<>(SuccessCode.GOT_OU, siteService.getSiteDetails(requestDto), HttpStatus.OK);
     }
 
     /**
+     * <p>
      * To add site admin user.
+     * </p>
      *
      * @param user - account admin user details
      * @return User - User entity
-     * @author Niraimathi S
      */
     @PostMapping(value = "/add-user")
     public SuccessResponse<User> addAccountAdmin(@RequestBody @Valid SiteUserDTO user) {
@@ -111,22 +141,25 @@ public class SiteController {
     }
 
     /**
+     * <p>
      * Gets a site using id and isDeleted fields.
+     * </p>
      *
      * @param siteId site id
      * @return Site entity
      */
     @GetMapping(value = "/{siteId}")
-    public ResponseEntity<Site> getSiteById(@PathVariable("siteId") Long siteId) {
+    public ResponseEntity<Site> getSiteById(@PathVariable(Constants.SITE_ID) Long siteId) {
         return ResponseEntity.ok().body(siteService.getSiteById(siteId));
     }
 
     /**
+     * <p>
      * To update site admin user.
+     * </p>
      *
      * @param user - updated user details
      * @return User - user entity
-     * @author Niraimathi S
      */
     @PutMapping(value = "/update-user")
     public SuccessResponse<User> updateAccountAdmin(@RequestBody @Valid SiteUserDTO user) {
@@ -135,11 +168,12 @@ public class SiteController {
     }
 
     /**
+     * <p>
      * To delete site admin user.
+     * </p>
      *
      * @param requestDto - request data containing user id and tenantId.
      * @return Boolean
-     * @author Niraimathi S
      */
     @DeleteMapping(value = "/remove-user")
     public SuccessResponse<User> deleteAccountAdmin(@RequestBody CommonRequestDTO requestDto) {
@@ -147,12 +181,14 @@ public class SiteController {
         return new SuccessResponse<>(SuccessCode.SITE_ADMIN_REMOVE, HttpStatus.OK);
     }
 
-	/**
-	 * Gets Sites based on tenant its tenant Ids.
-	 *
-	 * @param tenants list if tenant IDs
-	 * @return List of Site Entities
-	 */
+    /**
+     * <p>
+     * Gets Sites based on tenant its tenant Ids.
+     * </p>
+     *
+     * @param tenants list if tenant IDs
+     * @return List of Site Entities
+     */
     @PostMapping(value = "/get-sites-by-tenants")
     public List<Site> getSitesByTenantIds(@RequestBody List<Long> tenants) {
         return siteService.getSitesByTenantIds(tenants);

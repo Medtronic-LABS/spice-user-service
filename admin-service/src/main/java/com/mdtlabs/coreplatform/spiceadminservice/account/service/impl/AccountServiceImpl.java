@@ -227,7 +227,7 @@ public class AccountServiceImpl implements AccountService {
             Pageable pageable = Pagination.setPagination(searchRequestDto.getSkip(), searchRequestDto.getLimit(),
                 Constants.UPDATED_AT, false);
             Page<Account> accounts = accountRepository.getDeactivatedAccounts(formattedSearchTerm, pageable);
-            response.setTotalCount((int) accounts.getTotalElements());
+            response.setTotalCount(accounts.getTotalElements());
             response.setData(modelMapper.map(accounts.stream().toList(), new TypeToken<List<AccountDTO>>() {
             }.getType()));
         }
@@ -259,7 +259,7 @@ public class AccountServiceImpl implements AccountService {
                 pageable);
             List<Account> accounts = pagedAccounts.stream().toList();
             
-            response.setTotalCount((int) pagedAccounts.getTotalElements());
+            response.setTotalCount(pagedAccounts.getTotalElements());
             constructAccountListRespose(accountListDtos, accounts);
         }
         response.setData(accountListDtos);
@@ -344,7 +344,7 @@ public class AccountServiceImpl implements AccountService {
         if (!Objects.isNull(organization)) {
             Page<Account> accounts = accountRepository.findAccountList(searchTerm, organization.getFormDataId(),
                 pageable);
-            response.setTotalCount((int) accounts.getTotalElements());
+            response.setTotalCount(accounts.getTotalElements());
             if (!accounts.stream().toList().isEmpty()) {
                 response.setData(modelMapper.map(accounts.stream().toList(), new TypeToken<List<AccountDTO>>() {
                 }.getType()));
