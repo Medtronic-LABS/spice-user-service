@@ -25,30 +25,32 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.PathVariable;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
 import com.mdtlabs.coreplatform.spiceadminservice.accountworkflow.service.AccountWorkflowService;
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
+import com.mdtlabs.coreplatform.spiceadminservice.util.TestConstants;
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
 
+/**
+ * <p>
+ *   This class has the test methods for Account workflow controller.
+ * </p>
+ *
+ * @author Divya S
+ */
 @ExtendWith(MockitoExtension.class)
 public class AccountWorkflowControllerTest {
-
-    @Mock
-    private AccountWorkflowService accountWorkflowService;
 
     @InjectMocks
     private AccountWorkflowController accountWorkflowController;
 
-    private Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
+    @Mock
+    private AccountWorkflowService accountWorkflowService;
 
-    private void validate() {
-        ValidatorFactory factory = Validation.buildDefaultValidatorFactory();
-        validator = factory.getValidator();
-    }
+    private Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
 
     @ParameterizedTest
     @MethodSource("getAccountWorkflowData")
@@ -62,48 +64,57 @@ public class AccountWorkflowControllerTest {
         assertThat(violations).hasSize(violationSize);
     }
 
-    private static Stream<Arguments> getAccountWorkflowData() {
-        return Stream.of(
-                Arguments.of("test", 1L, List.of("screening", "assessment"), 0),
-                Arguments.of("", null, List.of(""), 2),
-                Arguments.of("  ", 1L, List.of("screening"), 1),
-                Arguments.of("test", null, List.of("  "), 1),
-                Arguments.of(null, null, null, 3)
-        );
-    }
-
     @Test
     public void testAddAccountWorkflow() {
+        //given
         AccountWorkflow accountWorkflow = TestDataProvider.getAccountWorkflow();
+
+        //when
         when(accountWorkflowService.createAccountWorkflow(accountWorkflow)).thenReturn(accountWorkflow);
-        SuccessResponse<AccountWorkflow> actualAccountWorkflow = accountWorkflowController.addAccountWorkflow(accountWorkflow);
+
+        //then
+        SuccessResponse<AccountWorkflow> actualAccountWorkflow = accountWorkflowController
+                .addAccountWorkflow(accountWorkflow);
         assertNotNull(actualAccountWorkflow);
         assertEquals(HttpStatus.CREATED, actualAccountWorkflow.getStatusCode());
     }
-    public AccountWorkflow getAccountWorkFlowByRefId(@PathVariable(Constants.REF_ID) String refId) {
-        return accountWorkflowService.getAccountWorkFlowByRefId(refId);
-    }
+
     @Test
     public void testGetAccountWorkFlowByRefId() {
+        //given
         AccountWorkflow accountWorkflow = TestDataProvider.getAccountWorkflow();
-        when(accountWorkflowService.getAccountWorkFlowByRefId("physician1")).thenReturn(accountWorkflow);
-        AccountWorkflow actualAccountWorkflow = accountWorkflowController.getAccountWorkFlowByRefId("physician1");
+
+        //when
+        when(accountWorkflowService.getAccountWorkFlowByRefId(TestConstants.PHYSICIAN_1)).thenReturn(accountWorkflow);
+
+        //then
+        AccountWorkflow actualAccountWorkflow = accountWorkflowController
+                .getAccountWorkFlowByRefId(TestConstants.PHYSICIAN_1);
         assertNotNull(actualAccountWorkflow);
         assertEquals(accountWorkflow.getName(), actualAccountWorkflow.getName());
     }
 
     @Test
     public void testUpdateAccountWorkflow() {
+        //given
         AccountWorkflow accountWorkflow = TestDataProvider.getAccountWorkflow();
+
+        //when
         when(accountWorkflowService.updateAccountWorkflow(accountWorkflow)).thenReturn(accountWorkflow);
-        SuccessResponse<AccountWorkflow> actualAccountWorkflow = accountWorkflowController.updateAccountWorkflow(accountWorkflow);
+
+        //then
+        SuccessResponse<AccountWorkflow> actualAccountWorkflow = accountWorkflowController
+                .updateAccountWorkflow(accountWorkflow);
         assertNotNull(actualAccountWorkflow);
         assertEquals(HttpStatus.OK, actualAccountWorkflow.getStatusCode());
     }
 
     @Test
     public void testRemoveAccountWorkflowById() {
+        //when
         when(accountWorkflowService.removeAccountWorkflowById(1)).thenReturn(true);
+
+        //then
         SuccessResponse<AccountWorkflow> actualAccountWorkflow = accountWorkflowController.deleteAccountWorkflowById(1);
         assertNotNull(actualAccountWorkflow);
         assertEquals(HttpStatus.OK, actualAccountWorkflow.getStatusCode());
@@ -111,39 +122,71 @@ public class AccountWorkflowControllerTest {
 
     @ParameterizedTest
     @MethodSource("provideSearchRequestDTOs")
-    public void testGetAccountWorkflows(String searchTerm, int skip, int limit, int httpCode) {
+    public void testGetAccountWorkflows(String searchTerm, int skip, int limit, HttpStatus httpStatus) {
+        //given
         List<AccountWorkflow> accountWorkflows = TestDataProvider.getAccountWorkflows();
         SearchRequestDTO searchRequestDTO = TestDataProvider.getSearchRequestDto(searchTerm, skip, limit);
-        Map<String, Object> workflows = Map.of(Constants.COUNT, 2, Constants.DATA, accountWorkflows);
+        Map<String, Object> workflows = Map.of(Constants.COUNT, Constants.TWO, Constants.DATA, accountWorkflows);
+
+        //when
         when(accountWorkflowService.getAccountWorkflows(searchRequestDTO)).thenReturn(workflows);
-        SuccessResponse<AccountWorkflow> actualAccountWorkflows = accountWorkflowController.getAccountWorkflows(searchRequestDTO);
-        assertNotNull(actualAccountWorkflows);
-        assertEquals(httpCode, actualAccountWorkflows.getStatusCodeValue());
-    }
 
-    @ParameterizedTest
-    @MethodSource("provideSearchRequestDTOs")
-    public void testEmptyAccountWorkflows(String searchTerm, int skip, int limit, int httpCode) {
-        SearchRequestDTO searchRequestDTO = TestDataProvider.getSearchRequestDto(searchTerm, skip, limit);
-        when(accountWorkflowService.getAccountWorkflows(searchRequestDTO)).thenReturn(Collections.EMPTY_MAP);
-        SuccessResponse<AccountWorkflow> actualAccountWorkflows = accountWorkflowController.getAccountWorkflows(searchRequestDTO);
+        //then
+        SuccessResponse<AccountWorkflow> actualAccountWorkflows = accountWorkflowController
+                .getAccountWorkflows(searchRequestDTO);
         assertNotNull(actualAccountWorkflows);
-        assertEquals(HttpStatus.OK, actualAccountWorkflows.getStatusCode());
-    }
-
-    public static Stream<Arguments> provideSearchRequestDTOs() {
-        return Stream.of(
-                Arguments.of("", 0, 10, 200),
-                Arguments.of("", 0, 1, 200),
-                Arguments.of(null, 0, 10, 200)
-        );
+        assertEquals(httpStatus, actualAccountWorkflows.getStatusCode());
     }
 
     @Test
     public void testGetAllAccountWorkFlows() {
+        //given
         List<AccountWorkflow> accountWorkflows = TestDataProvider.getAccountWorkFlows();
+
+        //when
         when(accountWorkflowService.getAllAccountWorkFlows()).thenReturn(accountWorkflows);
+
+        //then
         List<AccountWorkflow> actualAccountWorkflows = accountWorkflowController.getAllAccountWorkFlows();
         assertEquals(accountWorkflows.size(), actualAccountWorkflows.size());
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideSearchRequestDTOs")
+    public void testEmptyAccountWorkflows(String searchTerm, int skip, int limit, HttpStatus httpStatus) {
+        //given
+        SearchRequestDTO searchRequestDTO = TestDataProvider.getSearchRequestDto(searchTerm, skip, limit);
+
+        //when
+        when(accountWorkflowService.getAccountWorkflows(searchRequestDTO)).thenReturn(Collections.EMPTY_MAP);
+
+        //then
+        SuccessResponse<AccountWorkflow> actualAccountWorkflows = accountWorkflowController
+                .getAccountWorkflows(searchRequestDTO);
+        assertNotNull(actualAccountWorkflows);
+        assertEquals(httpStatus, actualAccountWorkflows.getStatusCode());
+    }
+
+    private void validate() {
+        ValidatorFactory factory = Validation.buildDefaultValidatorFactory();
+        validator = factory.getValidator();
+    }
+
+    private static Stream<Arguments> getAccountWorkflowData() {
+        return Stream.of(
+                Arguments.of(Constants.HYPERTENSION, TestConstants.ONE, List.of(Constants.SCREENING, Constants.ASSESSMENT), Constants.ZERO),
+                Arguments.of(Constants.EMPTY, null, List.of(Constants.EMPTY), Constants.TWO),
+                Arguments.of(Constants.SPACE, TestConstants.ONE, List.of(Constants.SCREENING), Constants.ONE),
+                Arguments.of(Constants.DIABETES, null, List.of(Constants.SPACE), Constants.ONE),
+                Arguments.of(null, null, null, Constants.NUMBER_THREE)
+        );
+    }
+
+    public static Stream<Arguments> provideSearchRequestDTOs() {
+        return Stream.of(
+                Arguments.of(Constants.EMPTY, Constants.ZERO, TestConstants.TEN, HttpStatus.OK),
+                Arguments.of(Constants.EMPTY, Constants.ZERO, Constants.ONE, HttpStatus.OK),
+                Arguments.of(null, Constants.ZERO, TestConstants.TEN, HttpStatus.OK)
+        );
     }
 }

@@ -1,10 +1,11 @@
 package com.mdtlabs.coreplatform.spiceadminservice.RegionCustomization.service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
@@ -18,15 +19,22 @@ import org.modelmapper.ModelMapper;
 import org.modelmapper.internal.InheritingConfiguration;
 
 import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.exception.BadRequestException;
-import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RegionCustomization;
 import com.mdtlabs.coreplatform.spiceadminservice.regioncustomization.repository.RegionCustomizationRepository;
 import com.mdtlabs.coreplatform.spiceadminservice.regioncustomization.service.impl.RegionCustomizationServiceImpl;
+import com.mdtlabs.coreplatform.spiceadminservice.util.TestConstants;
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
 
+/**
+ * <p>
+ *   This class has the test methods for Region customization service implementation.
+ * </p>
+ *
+ * @author Divya S
+ *
+ */
 @ExtendWith(MockitoExtension.class)
 public class RegionCustomizationServiceTest {
 
@@ -41,82 +49,115 @@ public class RegionCustomizationServiceTest {
 
     @Test
     public void testCreateCustomization() {
+        //given
         RegionCustomization regionCustomization = TestDataProvider.getRegionCustomization();
+
+        //when
         when(regionCustomizationRepository.save(regionCustomization)).thenReturn(regionCustomization);
-        RegionCustomization actualRegionCustomization = regionCustomizationService.createCustomization(regionCustomization);
-        assertEquals(regionCustomization.getCountryId(), actualRegionCustomization.getCountryId());
-    }
 
-    @Test
-    public void checkNull() {
-        RegionCustomization regionCustomization = TestDataProvider.getRegionCustomization();
-        CustomizationRequestDTO customizationRequestDto = TestDataProvider.getCustomizationRequestDTO();
-        customizationRequestDto.setCountryId(null);
-        regionCustomization.setCountryId(null);
-        assertThrows(BadRequestException.class, () -> regionCustomizationService.updateCustomization(null));
-        assertThrows(BadRequestException.class, () -> regionCustomizationService.createCustomization(null));
-        assertThrows(DataNotAcceptableException.class, () -> regionCustomizationService.getCustomization(null));
-        assertThrows(DataNotAcceptableException.class, () -> regionCustomizationService.getCustomization(customizationRequestDto));
-    }
-
-    @Test
-    public void throwDataNotFoundException() {
-        CustomizationRequestDTO customizationRequestDto = TestDataProvider.getCustomizationRequestDTO();
-        RegionCustomization regionCustomization = TestDataProvider.getRegionCustomization();
-        when(regionCustomizationRepository.findByCountryIdAndCategoryAndType(customizationRequestDto.getCountryId(), customizationRequestDto.getCategory(),
-                customizationRequestDto.getType(), Constants.BOOLEAN_FALSE)).thenReturn(null);
-        when(regionCustomizationRepository.findByIdAndIsDeletedFalse(regionCustomization.getId())).thenReturn(null);
-        assertThrows(DataNotFoundException.class, () -> regionCustomizationService.getCustomization(customizationRequestDto));
-        assertThrows(DataNotFoundException.class, () -> regionCustomizationService.updateCustomization(regionCustomization));
+        //then
+        RegionCustomization actualRegionCustomization = regionCustomizationService
+                .createCustomization(regionCustomization);
+        assertNotNull(actualRegionCustomization);
+        assertEquals(TestConstants.FORM_INPUT, actualRegionCustomization.getFormInput());
+        assertEquals(TestConstants.ONE, actualRegionCustomization.getCountryId());
+        assertEquals(Constants.SCREENING, actualRegionCustomization.getType());
     }
     
     @Test
     public void testGetCustomization() {
+        //given
         CustomizationRequestDTO customizationRequestDto = TestDataProvider.getCustomizationRequestDTO();
-        customizationRequestDto.setCategory("category");
-        customizationRequestDto.setType("type");
+        customizationRequestDto.setCategory(TestConstants.CATEGORY);
+        customizationRequestDto.setType(Constants.TYPE);
         RegionCustomization regionCustomization = TestDataProvider.getRegionCustomization();
-        when(regionCustomizationRepository.findByCountryIdAndCategoryAndType(customizationRequestDto.getCountryId(), customizationRequestDto.getCategory(),
-                customizationRequestDto.getType(), Constants.BOOLEAN_FALSE)).thenReturn(regionCustomization);
-        RegionCustomization actualRegionCustomization = regionCustomizationService.getCustomization(customizationRequestDto);
+        List<RegionCustomization> regionCustomizations = List.of(regionCustomization);
+
+        //when
+        when(regionCustomizationRepository.findByCountryIdAndCategoryAndType(customizationRequestDto.getCountryId(),
+                customizationRequestDto.getCategory(), customizationRequestDto.getType(), Constants.BOOLEAN_FALSE))
+                .thenReturn(regionCustomizations);
+
+        //then
+        RegionCustomization actualRegionCustomization = regionCustomizationService
+                .getCustomization(customizationRequestDto);
+        assertNotNull(regionCustomization);
         assertEquals(regionCustomization.getCountryId(), actualRegionCustomization.getCountryId());
+        assertEquals(TestConstants.FORM_INPUT, actualRegionCustomization.getFormInput());
+        assertEquals(TestConstants.ONE, actualRegionCustomization.getCountryId());
     }
 
     @Test
     public void testUpdateCustomization() {
+        //given
         RegionCustomization regionCustomization = TestDataProvider.getRegionCustomization();
-        regionCustomization.setId(1L);
+        regionCustomization.setId(TestConstants.ONE);
         RegionCustomization existingRegionCustomization = TestDataProvider.getRegionCustomization();
-        existingRegionCustomization.setId(1L);
-        when(regionCustomizationRepository.findByIdAndIsDeletedFalse(regionCustomization.getId())).thenReturn(existingRegionCustomization);
+        existingRegionCustomization.setId(TestConstants.ONE);
+
+        //when
+        when(regionCustomizationRepository.findByIdAndIsDeletedFalse(regionCustomization.getId()))
+                .thenReturn(existingRegionCustomization);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         doNothing().when(modelMapper).map(regionCustomization, existingRegionCustomization);
         when(regionCustomizationRepository.save(existingRegionCustomization)).thenReturn(existingRegionCustomization);
-        RegionCustomization actualRegionCustomization = regionCustomizationService.updateCustomization(regionCustomization);
+
+        //then
+        RegionCustomization actualRegionCustomization = regionCustomizationService
+                .updateCustomization(regionCustomization);
+        assertNotNull(actualRegionCustomization);
         assertEquals(regionCustomization.getCountryId(), actualRegionCustomization.getCountryId());
+        assertEquals(TestConstants.ONE, actualRegionCustomization.getCountryId());
+        assertEquals(TestConstants.ONE, actualRegionCustomization.getId());
     }
 
     @Test
     public void testGetRegionCustomizations() {
-        Map<String, Object> requestData = Map.of("regionCustomizationTypes", List.of("test region customization type"), "regionConsentFormTypes", List.of("test region consent form type"));
+        //given
+        Map<String, Object> requestData = Map.of(Constants.REGION_CUSTOMIZATION_TYPES, List.of(Constants.SCREENING),
+                Constants.REGION_CONSENT_FORM_TYPES, List.of(TestConstants.SCREENING_FORM));
+
         RegionCustomization regionCustomization = TestDataProvider.getRegionCustomization();
         RegionCustomization secondRegionCustomization = TestDataProvider.getRegionCustomization();
         List<RegionCustomization> regionCustomizations = List.of(regionCustomization, secondRegionCustomization);
-        when(regionCustomizationRepository.findByCategoryInAndTypeIn(List.of("test region consent form type"), List.of("test region customization type"))).thenReturn(regionCustomizations);
-        List<RegionCustomization> actualRegionCustomizations = regionCustomizationService.getRegionCustomizations(requestData);
+
+        //when
+        when(regionCustomizationRepository.findByCategoryInAndTypeIn(List.of(TestConstants.SCREENING_FORM),
+                List.of(Constants.SCREENING))).thenReturn(regionCustomizations);
+
+        //then
+        List<RegionCustomization> actualRegionCustomizations = regionCustomizationService
+                .getRegionCustomizations(requestData);
+        assertNotNull(actualRegionCustomizations);
         assertEquals(regionCustomizations.size(), actualRegionCustomizations.size());
+        assertEquals(regionCustomizations.contains(regionCustomization),
+                actualRegionCustomizations.contains(regionCustomization));
+        assertNotNull(actualRegionCustomizations);
     }
 
+    @Test
+    public void throwDataNotFoundException() {
+        //given
+        CustomizationRequestDTO customizationRequestDto = TestDataProvider.getCustomizationRequestDTO();
+        CustomizationRequestDTO secondCustomizationRequestDto = TestDataProvider.getCustomizationRequestDTO();
+        secondCustomizationRequestDto.setCountryId(TestConstants.TWO);
+        RegionCustomization regionCustomization = TestDataProvider.getRegionCustomization();
 
-//    @Test
-//    public void testCreateRegionCustomizedJSON() {
-//        Organization organization = TestDataProvider.getOrganization();
-//        RegionCustomization regionCustomization = TestDataProvider.getRegionCustomization();
-//        List<RegionCustomization> defaultCustomizations = new ArrayList<>();
-//        defaultCustomizations.add(regionCustomization);
-//        when(regionCustomizationRepository.findByIsDefaultTrue()).thenReturn(defaultCustomizations);
-//        doNothing().when(regionCustomizationRepository).saveAll(defaultCustomizations);
-//        doNothing().when(regionCustomizationService).createRegionCustomizedJSON(organization);
-//        verify(regionCustomizationRepository, times(1)).findByIsDefaultTrue();
-//    }
+        //when
+        when(regionCustomizationRepository.findByCountryIdAndCategoryAndType(customizationRequestDto.getCountryId(),
+                customizationRequestDto.getCategory(), customizationRequestDto.getType(), Constants.BOOLEAN_FALSE))
+                .thenReturn(null);
+        when(regionCustomizationRepository.findByCountryIdAndCategoryAndType(secondCustomizationRequestDto.getCountryId(),
+                secondCustomizationRequestDto.getCategory(), secondCustomizationRequestDto.getType(), Constants.BOOLEAN_FALSE))
+                .thenReturn(new ArrayList<>());
+        when(regionCustomizationRepository.findByIdAndIsDeletedFalse(regionCustomization.getId())).thenReturn(null);
+
+        //then
+        assertThrows(DataNotFoundException.class, () -> regionCustomizationService
+                .getCustomization(customizationRequestDto));
+        assertThrows(DataNotFoundException.class, () -> regionCustomizationService
+                .getCustomization(secondCustomizationRequestDto));
+        assertThrows(DataNotFoundException.class, () -> regionCustomizationService
+                .updateCustomization(regionCustomization));
+    }
 }

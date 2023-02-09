@@ -16,6 +16,7 @@ public class TestCommonMethods {
         commonUtil = mockStatic(CommonUtil.class);
         userSelectedTenantContextHolder = mockStatic(UserSelectedTenantContextHolder.class);
     }
+
     public static void getStaticMock() {
         commonUtil.when(CommonUtil::getAuthToken).thenReturn("BearerTest");
         userSelectedTenantContextHolder.when(UserSelectedTenantContextHolder::get).thenReturn(1L);

@@ -25,27 +25,32 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
+import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountCustomization;
 import com.mdtlabs.coreplatform.spiceadminservice.accountcustomization.service.impl.AccountCustomizationServiceImpl;
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
+import com.mdtlabs.coreplatform.spiceadminservice.util.TestConstants;
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
 
+/**
+ * <p>
+ *   This class has the test methods for Account customization controller.
+ * </p>
+ *
+ * @author Divya S
+ *
+ */
 @ExtendWith(MockitoExtension.class)
 public class AccountCustomizationControllerTest {
-
-    @Mock
-    private AccountCustomizationServiceImpl accountCustomizationService;
 
     @InjectMocks
     private AccountCustomizationController accountCustomizationController;
 
-    private Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
+    @Mock
+    private AccountCustomizationServiceImpl accountCustomizationService;
 
-    private void validate() {
-        ValidatorFactory factory = Validation.buildDefaultValidatorFactory();
-        validator = factory.getValidator();
-    }
+    private Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
 
     @ParameterizedTest
     @MethodSource("getAccountCustomization")
@@ -61,59 +66,99 @@ public class AccountCustomizationControllerTest {
         assertThat(violations).hasSize(violationSize);
     }
 
-    private static Stream<Arguments> getAccountCustomization() {
-        return Stream.of(
-                Arguments.of("type", 1L, "category", "form input", 0),
-                Arguments.of("", null, "", " ", 4),
-                Arguments.of("  ", 1L, "   ", "", 3),
-                Arguments.of("type", null, "category", null, 2),
-                Arguments.of(null, null, null, null, 4)
-        );
-    }
     @Test
     public void testAddCustomization() {
+        //given
         AccountCustomization accountCustomization = TestDataProvider.getAccountCustomization();
-        when(accountCustomizationService.createAccountCustomization(accountCustomization)).thenReturn(accountCustomization);
-        SuccessResponse<AccountCustomization> actualAccountCustomization = accountCustomizationController.addCustomization(accountCustomization);
+
+        //when
+        when(accountCustomizationService.createAccountCustomization(accountCustomization))
+                .thenReturn(accountCustomization);
+
+        //then
+        SuccessResponse<AccountCustomization> actualAccountCustomization = accountCustomizationController
+                .addCustomization(accountCustomization);
         assertNotNull(actualAccountCustomization);
         assertEquals(HttpStatus.CREATED, actualAccountCustomization.getStatusCode());
     }
 
     @Test
     public void testGetCustomization() {
+        //given
         AccountCustomization accountCustomization = TestDataProvider.getAccountCustomization();
         CustomizationRequestDTO customizationRequestDTO = TestDataProvider.getCustomizationRequestDTO();
+
+        //when
         when(accountCustomizationService.getCustomization(customizationRequestDTO)).thenReturn(accountCustomization);
-        SuccessResponse<AccountCustomization> actualAccountCustomization = accountCustomizationController.getCustomization(customizationRequestDTO);
+
+        //then
+        SuccessResponse<AccountCustomization> actualAccountCustomization = accountCustomizationController
+                .getCustomization(customizationRequestDTO);
         assertNotNull(actualAccountCustomization);
         assertEquals(HttpStatus.OK, actualAccountCustomization.getStatusCode());
     }
 
     @Test
     public void testUpdateCustomization() {
+        //given
         AccountCustomization accountCustomization = TestDataProvider.getAccountCustomization();
+
+        //when
         when(accountCustomizationService.updateCustomization(accountCustomization)).thenReturn(accountCustomization);
-        SuccessResponse<AccountCustomization> actualAccountCustomization = accountCustomizationController.updateCustomization(accountCustomization);
+
+        //then
+        SuccessResponse<AccountCustomization> actualAccountCustomization = accountCustomizationController
+                .updateCustomization(accountCustomization);
         assertNotNull(actualAccountCustomization);
         assertEquals(HttpStatus.OK, actualAccountCustomization.getStatusCode());
     }
 
     @Test
     public void testRemoveCustomization() {
-        Map<String, Object> requestData = Map.of("id", 1);
+        //given
+        Map<String, Object> requestData = Map.of(Constants.ID, Constants.ONE);
+
+        //when
         when(accountCustomizationService.removeCustomization(requestData)).thenReturn(true);
-        SuccessResponse<Boolean> actualAccountCustomization = accountCustomizationController.removeCustomization(requestData);
+
+        //then
+        SuccessResponse<Boolean> actualAccountCustomization = accountCustomizationController
+                .removeCustomization(requestData);
         assertNotNull(actualAccountCustomization);
         assertEquals(HttpStatus.OK, actualAccountCustomization.getStatusCode());
     }
 
     @Test
     public void testGetAccountCustomizations() {
+        //given
         List<AccountCustomization> accountCustomizations = List.of(TestDataProvider.getAccountCustomization());
-        Map<String, Object> requestData = Map.of("countryId", 1, "screenTypes", "screen types");
+        Map<String, Object> requestData = Map.of(Constants.COUNTRY_ID, Constants.ONE, TestConstants.SCREEN_TYPES,
+                Constants.SCREENING);
+
+        //when
         when(accountCustomizationService.getAccountCustomizations(requestData)).thenReturn(accountCustomizations);
-        List<AccountCustomization> actualAccountCustomizations = accountCustomizationController.getAccountCustomizations(requestData);
+
+        //then
+        List<AccountCustomization> actualAccountCustomizations = accountCustomizationController
+                .getAccountCustomizations(requestData);
         assertNotNull(actualAccountCustomizations);
         assertEquals(accountCustomizations.size(), actualAccountCustomizations.size());
+    }
+
+    private void validate() {
+        ValidatorFactory factory = Validation.buildDefaultValidatorFactory();
+        validator = factory.getValidator();
+    }
+
+    private static Stream<Arguments> getAccountCustomization() {
+        return Stream.of(
+                Arguments.of(Constants.SCREENING, TestConstants.ONE, Constants.CONSENT_FORM, Constants.INPUT_FORM,
+                        Constants.ZERO),
+                Arguments.of(Constants.EMPTY, null, Constants.EMPTY, Constants.SPACE, Constants.FOUR),
+                Arguments.of(Constants.SPACE, TestConstants.ONE, Constants.SPACE, Constants.EMPTY,
+                        Constants.NUMBER_THREE),
+                Arguments.of(Constants.SCREENING, null, Constants.CONSENT_FORM, null, Constants.TWO),
+                Arguments.of(null, null, null, null, Constants.FOUR)
+        );
     }
 }

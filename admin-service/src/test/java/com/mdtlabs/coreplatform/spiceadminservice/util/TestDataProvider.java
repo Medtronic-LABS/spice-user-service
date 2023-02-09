@@ -3,11 +3,15 @@ package com.mdtlabs.coreplatform.spiceadminservice.util;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.model.dto.spice.AccountDetailsDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.AccountListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountWorkflowDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
@@ -19,9 +23,9 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.RegionCustomization;
 
 public class TestDataProvider {
 
-    public static Account getAccount(String name) {
+    public static Account getAccount() {
         Account account = new Account();
-        account.setName(name);
+        account.setName(TestConstants.ACCOUNT_NAME);
         return account;
     }
 
@@ -55,38 +59,50 @@ public class TestDataProvider {
         return commonRequestDTO;
     }
 
-    public static User getUser(String userName) {
+    public static ResponseListDTO getResponseListDTO() {
+        ResponseListDTO responseListDTO = new ResponseListDTO();
+        return responseListDTO;
+    }
+
+    public static AccountListDTO getAccountListDTO(long id, String name, long tenantId) {
+        AccountListDTO accountListDTO = new AccountListDTO(id, name, tenantId);
+        return accountListDTO;
+    }
+
+    public static User getUser() {
         User user = new User();
-        user.setUsername(userName);
+        user.setUsername(TestConstants.USER_NAME);
         return user;
     }
 
     public static List<Account> getAccounts() {
-        Account account = getAccount( "account1");
-        account.setId(1L);
-        account.setTenantId(3L);
-        account.setCountry(new Country(1L));
-        Account secondAccount = getAccount("account2");
-        secondAccount.setId(2L);
-        secondAccount.setTenantId(4L);
-        account.setCountry(new Country(2L));
+        Account account = getAccount();
+        account.setId(TestConstants.ONE);
+        account.setTenantId(Constants.THREE);
+        account.setCountry(new Country(TestConstants.ONE));
+        Account secondAccount = getAccount();
+        secondAccount.setName(TestConstants.SECOND_ACCOUNT_NAME);
+        secondAccount.setId(TestConstants.TWO);
+        secondAccount.setTenantId(TestConstants.FOUR);
+        account.setCountry(new Country(TestConstants.TWO));
         return List.of(account, secondAccount);
     }
 
     public static AccountWorkflowDTO getAccountworkFlowDto() {
         AccountWorkflowDTO accountWorkflowDTO = new AccountWorkflowDTO();
-        accountWorkflowDTO.setName("testWorkFlow");
-        accountWorkflowDTO.setClinicalWorkflow(List.of(1L));
-        accountWorkflowDTO.setCountryId(3L);
+        accountWorkflowDTO.setName(TestConstants.ACCOUNT_NAME);
+        accountWorkflowDTO.setClinicalWorkflow(List.of(TestConstants.ONE));
+        accountWorkflowDTO.setCountryId(Constants.THREE);
         return accountWorkflowDTO;
     }
+
     public static List<AccountWorkflow> getAccountWorkFlows() {
         AccountWorkflow accountWorkflow = new AccountWorkflow();
-        accountWorkflow.setWorkflow("testWorkFlow");
-        accountWorkflow.setId(1L);
+        accountWorkflow.setWorkflow(Constants.HYPERTENSION);
+        accountWorkflow.setId(TestConstants.ONE);
         AccountWorkflow secondAccountWorkflow = new AccountWorkflow();
-        secondAccountWorkflow.setWorkflow("testWorkFlow2");
-        secondAccountWorkflow.setId(2L);
+        secondAccountWorkflow.setWorkflow(Constants.DIABETES);
+        secondAccountWorkflow.setId(TestConstants.TWO);
         List<AccountWorkflow> accountWorkflows = new ArrayList<AccountWorkflow>();
         accountWorkflows.add(accountWorkflow);
         accountWorkflows.add(secondAccountWorkflow);
@@ -95,49 +111,51 @@ public class TestDataProvider {
 
     public static CountryDTO getCountryDto() {
         CountryDTO countryDTO = new CountryDTO();
-        countryDTO.setCountryCode("abc");
+        countryDTO.setCountryCode(TestConstants.COUNTRY_CODE_VALUE);
         return countryDTO;
     }
 
     public static RegionCustomization getRegionCustomization() {
         RegionCustomization regionCustomization = new RegionCustomization();
-        regionCustomization.setCountryId(1L);
-        regionCustomization.setFormInput("form input");
-        regionCustomization.setType("type");
-        regionCustomization.setCategory("category");
-        regionCustomization.setTenantId(1L);
+        regionCustomization.setCountryId(TestConstants.ONE);
+        regionCustomization.setFormInput(TestConstants.FORM_INPUT);
+        regionCustomization.setType(Constants.SCREENING);
+        regionCustomization.setCategory(Constants.CONSENT_FORM);
+        regionCustomization.setTenantId(TestConstants.ONE);
         return regionCustomization;
     }
 
     public static CustomizationRequestDTO getCustomizationRequestDTO() {
         CustomizationRequestDTO customizationRequestDTO = new CustomizationRequestDTO();
-        customizationRequestDTO.setCountryId(1L);
-        customizationRequestDTO.setType("type");
-        customizationRequestDTO.setCategory("category");
-        customizationRequestDTO.setAccountId(1L);
+        customizationRequestDTO.setCountryId(TestConstants.ONE);
+        customizationRequestDTO.setType(Constants.SCREENING);
+        customizationRequestDTO.setCategory(Constants.CONSENT_FORM);
+        customizationRequestDTO.setAccountId(TestConstants.ONE);
         return customizationRequestDTO;
     }
 
     public static Organization getOrganization() {
         Organization organization = new Organization();
-        organization.setId(1L);
-        organization.setParentOrganizationId(1L);
-        organization.setFormDataId(1L);
+        organization.setId(TestConstants.ONE);
+        organization.setParentOrganizationId(TestConstants.ONE);
+        organization.setFormDataId(TestConstants.ONE);
         return organization;
     }
 
     public static AccountCustomization getAccountCustomization() {
         AccountCustomization accountCustomization = new AccountCustomization();
-        accountCustomization.setId(1L);
-        accountCustomization.setType("type");
+        accountCustomization.setId(TestConstants.ONE);
+        accountCustomization.setType(Constants.TYPE);
         return accountCustomization;
     }
 
     public static List<AccountCustomization> getAccountCustomizations() {
         AccountCustomization accountCustomization = getAccountCustomization();
-        accountCustomization.setId(1L);
+        accountCustomization.setId(TestConstants.ONE);
+        accountCustomization.setClinicalWorkflowId(TestConstants.TWO);
         AccountCustomization secondAccountCustomization = getAccountCustomization();
-        secondAccountCustomization.setId(2L);
+        secondAccountCustomization.setId(TestConstants.TWO);
+        secondAccountCustomization.setClinicalWorkflowId(TestConstants.TWO);
         List<AccountCustomization> accountCustomizations = new ArrayList<>();
         accountCustomizations.add(accountCustomization);
         accountCustomizations.add(secondAccountCustomization);
@@ -146,15 +164,21 @@ public class TestDataProvider {
 
     public static AccountWorkflow getAccountWorkflow() {
         AccountWorkflow accountWorkflow = new AccountWorkflow();
-        accountWorkflow.setName("workflow");
+        accountWorkflow.setName(Constants.HYPERTENSION);
         return accountWorkflow;
     }
 
     public static List<AccountWorkflow> getAccountWorkflows() {
         AccountWorkflow accountWorkflow = new AccountWorkflow();
         AccountWorkflow secondAccountWorkflow = new AccountWorkflow();
-        accountWorkflow.setId(1L);
-        secondAccountWorkflow.setId(2L);
+        accountWorkflow.setId(TestConstants.ONE);
+        secondAccountWorkflow.setId(TestConstants.TWO);
         return List.of(accountWorkflow, secondAccountWorkflow);
+    }
+
+    public static AccountDetailsDTO getAccountDetailsDTO() {
+        AccountDetailsDTO accountDetailsDTO = new AccountDetailsDTO();
+        accountDetailsDTO.setCountryCode(TestConstants.COUNTRY_CODE_VALUE);
+        return accountDetailsDTO;
     }
 }

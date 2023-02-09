@@ -21,7 +21,7 @@ import com.mdtlabs.coreplatform.common.model.entity.User;
  *
  * @author Jeyaharini T A created on Feb 7, 2023
  */
-public interface  AccountService {
+public interface AccountService {
 
     /**
      * <p>

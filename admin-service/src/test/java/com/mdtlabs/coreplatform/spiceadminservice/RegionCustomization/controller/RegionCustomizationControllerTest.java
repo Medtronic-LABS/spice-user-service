@@ -11,6 +11,7 @@ import javax.validation.Validator;
 import javax.validation.ValidatorFactory;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.Test;
@@ -23,32 +24,37 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
+import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RegionCustomization;
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.spiceadminservice.regioncustomization.controller.RegionCustomizationController;
 import com.mdtlabs.coreplatform.spiceadminservice.regioncustomization.service.impl.RegionCustomizationServiceImpl;
+import com.mdtlabs.coreplatform.spiceadminservice.util.TestConstants;
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
 
+/**
+ * <p>
+ *   This class has the test methods for Region customization controller.
+ * </p>
+ *
+ * @author Divya S
+ */
 @ExtendWith(MockitoExtension.class)
 public class RegionCustomizationControllerTest {
-
-    @Mock
-    private RegionCustomizationServiceImpl regionCustomizationService;
 
     @InjectMocks
     private RegionCustomizationController regionCustomizationController;
 
-    private Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
+    @Mock
+    private RegionCustomizationServiceImpl regionCustomizationService;
 
-    private void validate() {
-        ValidatorFactory factory = Validation.buildDefaultValidatorFactory();
-        validator = factory.getValidator();
-    }
+    private Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
 
     @ParameterizedTest
     @MethodSource("getRegionCustomizationData")
-    public void validateRegionCustomizationData(String category, Long countryId, String formInput, String type, int violationSize) {
+    public void validateRegionCustomizationData(String category, Long countryId, String formInput, String type,
+                                                int violationSize) {
         validate();
         RegionCustomization regionCustomization = TestDataProvider.getRegionCustomization();
         regionCustomization.setCountryId(countryId);
@@ -59,50 +65,89 @@ public class RegionCustomizationControllerTest {
         assertEquals(violations.size(), violationSize);
     }
 
-    private static Stream<Arguments> getRegionCustomizationData() {
-        return Stream.of(
-                Arguments.of("test region", 1L, "test form", "type", 0),
-                Arguments.of("testAccount", null, null, "type", 2),
-                Arguments.of(null, null, "", "   ", 4),
-                Arguments.of("   ", null, "test form", "type", 2),
-                Arguments.of("", 1L, "  ", "", 3),
-                Arguments.of(null, null, null, null, 4)
-        );
-    }
-
     @Test
     public void testAddCustomization() {
+        //given
         RegionCustomization regionCustomization = TestDataProvider.getRegionCustomization();
+
+        //when
         when(regionCustomizationService.createCustomization(regionCustomization)).thenReturn(regionCustomization);
-        SuccessResponse<RegionCustomization> actualRegionCustomization = regionCustomizationController.addCustomization(regionCustomization);
+
+        //then
+        SuccessResponse<RegionCustomization> actualRegionCustomization = regionCustomizationController
+                .addCustomization(regionCustomization);
+        assertNotNull(actualRegionCustomization);
         assertEquals(HttpStatus.OK, actualRegionCustomization.getStatusCode());
     }
 
     @Test
     public void testGetCustomization() {
+        //given
         CustomizationRequestDTO customizationRequestDTO = TestDataProvider.getCustomizationRequestDTO();
         RegionCustomization regionCustomization = TestDataProvider.getRegionCustomization();
+
+        //when
         when(regionCustomizationService.getCustomization(customizationRequestDTO)).thenReturn(regionCustomization);
-        SuccessResponse<RegionCustomization> actualRegionCustomization = regionCustomizationController.getCustomization(customizationRequestDTO);
+
+        //then
+        SuccessResponse<RegionCustomization> actualRegionCustomization = regionCustomizationController
+                .getCustomization(customizationRequestDTO);
+        assertNotNull(actualRegionCustomization);
         assertEquals(HttpStatus.OK, actualRegionCustomization.getStatusCode());
     }
 
     @Test
     public void testUpdateCustomization() {
+        //given
         RegionCustomization regionCustomization = TestDataProvider.getRegionCustomization();
+
+        //when
         when(regionCustomizationService.updateCustomization(regionCustomization)).thenReturn(regionCustomization);
-        SuccessResponse<RegionCustomization> actualRegionCustomization = regionCustomizationController.updateCustomization(regionCustomization);
+
+        //then
+        SuccessResponse<RegionCustomization> actualRegionCustomization = regionCustomizationController
+                .updateCustomization(regionCustomization);
+        assertNotNull(actualRegionCustomization);
         assertEquals(HttpStatus.OK, actualRegionCustomization.getStatusCode());
     }
 
     @Test
     public void testGetRegionCustomizations() {
+        //given
         RegionCustomization regionCustomization = TestDataProvider.getRegionCustomization();
         RegionCustomization secondRegionCustomization = TestDataProvider.getRegionCustomization();
         List<RegionCustomization> regionCustomizations = List.of(regionCustomization, secondRegionCustomization);
-        Map<String, Object> requestData = Map.of("regionCustomizationTypes", "test region customization type", "regionConsentFormTypes", "test region consent form type");
+        Map<String, Object> requestData = Map.of(Constants.REGION_CUSTOMIZATION_TYPES, Constants.SCREENING,
+                Constants.REGION_CONSENT_FORM_TYPES, TestConstants.SCREENING_FORM);
+
+        //when
         when(regionCustomizationService.getRegionCustomizations(requestData)).thenReturn(regionCustomizations);
-        List<RegionCustomization> actualRegionCustomizations = regionCustomizationController.getRegionCustomizations(requestData);
+
+        //then
+        List<RegionCustomization> actualRegionCustomizations = regionCustomizationController
+                .getRegionCustomizations(requestData);
+        assertNotNull(actualRegionCustomizations);
         assertEquals(regionCustomizations.size(), actualRegionCustomizations.size());
+        assertEquals(regionCustomizations.contains(regionCustomization), actualRegionCustomizations.contains(regionCustomization));
+    }
+
+    private void validate() {
+        ValidatorFactory factory = Validation.buildDefaultValidatorFactory();
+        validator = factory.getValidator();
+    }
+
+    private static Stream<Arguments> getRegionCustomizationData() {
+        return Stream.of(
+                Arguments.of(Constants.CONSENT_FORM, TestConstants.ONE, TestConstants.FORM_INPUT,
+                        Constants.SCREENING, Constants.ZERO),
+                Arguments.of(Constants.CONSENT_FORM, null, null, Constants.ASSESSMENT,
+                        Constants.TWO),
+                Arguments.of(null, null, Constants.EMPTY, Constants.SPACE, Constants.FOUR),
+                Arguments.of(Constants.SPACE, null, TestConstants.FORM_INPUT, Constants.ENROLLMENT,
+                        Constants.TWO),
+                Arguments.of(Constants.EMPTY, TestConstants.ONE, Constants.SPACE, Constants.EMPTY,
+                        Constants.NUMBER_THREE),
+                Arguments.of(null, null, null, null, Constants.FOUR)
+        );
     }
 }

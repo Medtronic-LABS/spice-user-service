@@ -197,11 +197,11 @@ public class AccountServiceImpl implements AccountService {
      * {@inheritDoc}
      */
     public AccountDetailsDTO getAccountDetails(CommonRequestDTO commonRequestDto) {
-        Logger.logDebug(("Getting account information by passing id - ").concat(commonRequestDto.getId().toString()));
         if (Objects.isNull(commonRequestDto.getId()) || Objects.isNull(commonRequestDto.getTenantId())) {
             Logger.logError("Tenant id  should not be empty or null.");
             throw new DataNotAcceptableException(1005);
         }
+        Logger.logDebug(("Getting account information by passing id - ").concat(commonRequestDto.getId().toString()));
         Account account = accountRepository.findByIdAndTenantIdAndIsActiveAndIsDeleted(commonRequestDto.getId(),
             commonRequestDto.getTenantId(), true, false);
         if (Objects.isNull(account)) {
