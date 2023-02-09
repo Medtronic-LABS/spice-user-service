@@ -29,7 +29,7 @@ public class SuccessResponse<T> extends ResponseEntity<Object> {
 	}
 
 	public SuccessResponse(String message, Paged<T> paged, HttpStatus responseCode) {
-		this(message, null, paged.getList(), responseCode, (int) paged.getCount());
+		this(message, null, paged.getList(), responseCode,  paged.getCount());
 	}
 
 	public SuccessResponse(SuccessCode successCode, List<T> entity, HttpStatus responseCode) {
@@ -37,12 +37,12 @@ public class SuccessResponse<T> extends ResponseEntity<Object> {
 			Constants.SUCCESS), null, entity, responseCode, null);
 	}
 
-	public SuccessResponse(SuccessCode successCode, List<T> entity, int totalCount, HttpStatus responseCode) {
+	public SuccessResponse(SuccessCode successCode, List<T> entity, long totalCount, HttpStatus responseCode) {
 		this(MessageValidator.getInstance().getMessage(Integer.toString(successCode.getKey()), 
 			Constants.SUCCESS), null, entity, responseCode, totalCount);
 	}
 
-	public SuccessResponse(SuccessCode successCode, Object entity, int totalCount, HttpStatus responseCode) {
+	public SuccessResponse(SuccessCode successCode, Object entity, long totalCount, HttpStatus responseCode) {
 		this(MessageValidator.getInstance().getMessage(Integer.toString(successCode.getKey()), 
 			Constants.SUCCESS), entity, null, responseCode, totalCount);
 	}
@@ -66,12 +66,12 @@ public class SuccessResponse<T> extends ResponseEntity<Object> {
 	}
 
 	public SuccessResponse(String message, Object entity, List<T> entityList, HttpStatus httpStatus, 
-		Integer totalCount) {
+		Long totalCount) {
 		super(new SuccessMessage<T>(Boolean.TRUE, message, entity, entityList, 
 			Integer.valueOf(httpStatus.value()), totalCount), httpStatus);
 	}
 
-	public SuccessResponse(SuccessCode successCode, List<T> entity, HttpStatus responseCode, Integer totalCount) {
+	public SuccessResponse(SuccessCode successCode, List<T> entity, HttpStatus responseCode, Long totalCount) {
 		this(MessageValidator.getInstance().getMessage(Integer.toString(successCode.getKey()), 
 			Constants.SUCCESS), null, entity, responseCode, totalCount);
 	}
@@ -81,7 +81,7 @@ public class SuccessResponse<T> extends ResponseEntity<Object> {
             entity, null, responseCode, null);
     }
 
-    public SuccessResponse(SuccessCode successCode, Object entity, int totalCount, HttpStatus responseCode,
+    public SuccessResponse(SuccessCode successCode, Object entity, long totalCount, HttpStatus responseCode,
         String... args) {
         this(MessageValidator.getInstance().getMessage(Integer.toString(successCode.getKey()), Constants.SUCCESS, args),
             entity, null, responseCode, totalCount);

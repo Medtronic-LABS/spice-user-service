@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.UnitConstants;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
@@ -264,7 +265,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
     public PatientTracker createPatientTracker(ScreeningLogDTO screeningLog, Site site) {
         logger.info("Creating new patient tracker information");
         PatientTracker patientTracker = null;
-        PatientTracker existingPatientTracker = patientTrackerService.getPatientTrackerByNationalId(screeningLog.getBioData().getNationalId());
+        PatientTracker existingPatientTracker = patientTrackerService.findByNationalIdIgnoreCase(screeningLog.getBioData().getNationalId());
         if (!Objects.isNull(existingPatientTracker)) {
             if (existingPatientTracker.getPatientStatus().equals(Constants.ENROLLED)) {
                 existingPatientTracker.setTenantId(site.getTenantId());
@@ -412,8 +413,8 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
         setBioDataOld(screeningLogDto, bioData);
         GlucoseLog glucoseLogData = new GlucoseLog();
         JSONObject glucoseLogDataOld = new JSONObject(screeningLogDto.getGlucose_log());
-        if (null != glucoseLogDataOld.get(Constants.GLUCOSE_VALUE)) {
-            glucoseLogData.setGlucoseValue(Float.parseFloat(glucoseLogDataOld.get(Constants.GLUCOSE_VALUE).toString()));
+        if (null != glucoseLogDataOld.get(FieldConstants.GLUCOSE_VALUE)) {
+            glucoseLogData.setGlucoseValue(Float.parseFloat(glucoseLogDataOld.get(FieldConstants.GLUCOSE_VALUE).toString()));
         }
         glucoseLogData.setGlucoseType(glucoseLogDataOld.get(Constants.GLUCOSE_TYPE).toString());
         DateFormat df = new SimpleDateFormat(Constants.DATE_FORMAT_TIMEZONE);
@@ -449,7 +450,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
         logger.info("Constructing bp log information");
         BpLog bpLogData = new BpLog();
         JSONObject bpLogDataOld = new JSONObject(screeningLogDto.getBp_log());
-        bpLogData.setAvgSystolic((int) Math.round(Double.valueOf(bpLogDataOld.get(Constants.AVG_SYSTOLIC).toString())));
+        bpLogData.setAvgSystolic((int) Math.round(Double.valueOf(bpLogDataOld.get(FieldConstants.AVG_SYSTOLIC).toString())));
         bpLogData.setAvgDiastolic(
                 (int) Math.round(Double.valueOf(bpLogDataOld.get(Constants.AVG_DIASTOLIC).toString())));
         List<BpLogDetails> bpLogDetails = (List<BpLogDetails>) bpLogDataOld.get(Constants.BPLOG_DETAILS);

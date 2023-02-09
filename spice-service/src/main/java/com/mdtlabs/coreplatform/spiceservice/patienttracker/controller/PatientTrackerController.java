@@ -2,7 +2,6 @@ package com.mdtlabs.coreplatform.spiceservice.patienttracker.controller;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -11,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.mdtlabs.coreplatform.common.FieldConstants;
+import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ConfirmDiagnosisDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessCode;
@@ -19,58 +18,62 @@ import com.mdtlabs.coreplatform.spiceservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.spiceservice.patienttracker.service.PatientTrackerService;
 
 /**
- * This class is a controller class to perform operation on PatientTracker
+ * <p>
+ * This class is a controller class to perform operation on Patient Tracker
  * entity.
- *
- * @author Karthick Murugesan
+ * </p>
+ * 
+ * @author Karthick Murugesan created on Feb 06, 2023
  */
 @RestController
-@RequestMapping(value = "/patient")
-@Validated
+@RequestMapping("/patient")
 public class PatientTrackerController {
 
     @Autowired
-    PatientTrackerService patientTrackerService;
+    private PatientTrackerService patientTrackerService;
 
     /**
+     * <p>
      * This method is used to add a new patient tracker.
+     * </p>
      *
      * @param patientTracker - entity
      * @return PatientTracker Entity.
-     * @author Victor Jefferson
      */
-    @PostMapping()
+    @PostMapping
     public SuccessResponse<PatientTracker> addPatientTracker(@RequestBody PatientTracker patientTracker) {
         patientTrackerService.addOrUpdatePatientTracker(patientTracker);
-        return new SuccessResponse<PatientTracker>(SuccessCode.PATIENT_TRACKER_SAVE, HttpStatus.CREATED);
+        return new SuccessResponse<>(SuccessCode.PATIENT_TRACKER_SAVE, HttpStatus.CREATED);
     }
 
     /**
+     * <p>
      * This method is used to retrieve single patient tracker using
      * patientTrackerId.
+     * </p>
      *
      * @param patientTrackerId - patient tracker id
      * @return PatientTracker Entity
-     * @author Victor Jefferson
      */
-    @GetMapping(value = "/{id}")
+    @GetMapping("/{id}")
     public SuccessResponse<PatientTracker> getPatientTrackerById(
-            @PathVariable(value = FieldConstants.ID) long patientTrackerId) {
-        return new SuccessResponse<PatientTracker>(SuccessCode.GET_PATIENT_TRACKER,
+        @PathVariable(value = Constants.ID) long patientTrackerId) {
+        return new SuccessResponse<>(SuccessCode.GET_PATIENT_TRACKER,
                 patientTrackerService.getPatientTrackerById(patientTrackerId), HttpStatus.OK);
     }
 
     /**
-     * This method is used to Update confirm diagnosis details to the patient.
+     * <p>
+     * This method is used to update confirm diagnosis details to the patient.
+     * </p>
      *
      * @param confirmDiagnosis - entity
      * @return ConfirmDiagnosisDTO - entity
-     * @author Karthick Murugesan
      */
-    @PatchMapping(value = "/confirm-diagnosis/update")
+    @PatchMapping("/confirm-diagnosis/update")
     public SuccessResponse<ConfirmDiagnosisDTO> updateConfirmDiagnosis(
-            @RequestBody ConfirmDiagnosisDTO confirmDiagnosis) {
-        return new SuccessResponse<ConfirmDiagnosisDTO>(SuccessCode.CONFIRM_DIAGNOSIS_UPDATE,
+        @RequestBody ConfirmDiagnosisDTO confirmDiagnosis) {
+        return new SuccessResponse<>(SuccessCode.CONFIRM_DIAGNOSIS_UPDATE,
                 patientTrackerService.updateConfirmDiagnosis(confirmDiagnosis), HttpStatus.OK);
     }
 

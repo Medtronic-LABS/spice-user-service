@@ -10,8 +10,10 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 
 /**
- * This is an interface to perform any actions in PatientTracker related
+ * <p>
+ * This is an interface to perform any actions in patient tracker related
  * entities.
+ * </p>
  *
  * @author Karthick Murugesan created on Feb 06, 2023
  *
@@ -19,7 +21,9 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 public interface PatientTrackerService {
 
     /**
-     * This method adds a new patient tracker.
+     * <p>
+     * This method adds or update a patient tracker.
+     * </p>
      *
      * @param patientTracker - entity
      * @return PatientTracker Entity
@@ -27,7 +31,9 @@ public interface PatientTrackerService {
     public PatientTracker addOrUpdatePatientTracker(PatientTracker patientTracker);
 
     /**
+     * <p>
      * This method fetches a patient tracker by id.
+     * </p>
      *
      * @param patientTrackerId - patient tracker id
      * @return PatientTracker Entity
@@ -35,7 +41,9 @@ public interface PatientTrackerService {
     public PatientTracker getPatientTrackerById(long patientTrackerId);
 
     /**
+     * <p>
      * This method is used to update patient tracker for bp log.
+     * </p>
      *
      * @param patientTrackerId     - patient tracker id
      * @param bpLog                - entity
@@ -44,25 +52,21 @@ public interface PatientTrackerService {
     public void updatePatientTrackerForBpLog(long patientTrackerId, BpLog bpLog, Date nextBpAssessmentDate);
 
     /**
+     * <p>
      * This method is used to update patient tracker for glucose log.
+     * </p>
      *
      * @param patientTrackerId     - patient tracker id
      * @param glucoseLog           - entity
      * @param nextBgAssessmentDate - next bg assessment date
      */
     public void updatePatientTrackerForGlucoseLog(long patientTrackerId, GlucoseLog glucoseLog,
-            Date nextBgAssessmentDate);
+        Date nextBgAssessmentDate);
 
     /**
+     * <p>
      * This method is used to get patient tracker by national id.
-     *
-     * @param nationalId - national id
-     * @return PatientTracker - entity
-     */
-    public PatientTracker getPatientTrackerByNationalId(String nationalId);
-
-    /**
-     * This method is used to get patient tracker by national id.
+     * </p>
      *
      * @param searchNationalId - national id
      * @return PatientTracker - entity
@@ -70,7 +74,9 @@ public interface PatientTrackerService {
     public PatientTracker findByNationalIdIgnoreCase(String searchNationalId);
 
     /**
+     * <p>
      * This method is used to list the patient details.
+     * </p>
      *
      * @param patientRequestDto - entity
      * @return Map - patient list map
@@ -78,8 +84,10 @@ public interface PatientTrackerService {
     public Map<String, Object> listMyPatients(PatientRequestDTO patientRequestDto);
 
     /**
+     * <p>
      * This method is used to search the patient with fields like national id,
      * program id etc.
+     * </p>
      *
      * @param patientRequestDto entity
      * @return Map - patient map
@@ -87,7 +95,9 @@ public interface PatientTrackerService {
     public Map<String, Object> searchPatients(PatientRequestDTO patientRequestDto);
 
     /**
+     * <p>
      * This method is used to get the patients list with advance search.
+     * </p>
      *
      * @param patientRequestDto - entity
      * @return Map - patient map
@@ -95,7 +105,9 @@ public interface PatientTrackerService {
     public Map<String, Object> patientAdvanceSearch(PatientRequestDTO patientRequestDto);
 
     /**
-     * Updates isLabTestReferred based on labtests referred to a patient.
+     * <p>
+     * Updates isLabTestReferred based on lab tests referred to a patient.
+     * </p>
      *
      * @param patientTrackId    PatientTrackId
      * @param tenantId          tenantId
@@ -104,7 +116,9 @@ public interface PatientTrackerService {
     void updatePatientTrackerLabtestReferral(long patientTrackId, Long tenantId, boolean isLabTestReferred);
 
     /**
+     * <p>
      * Update confirm diagnosis details to the patient.
+     * </p>
      *
      * @param confirmDiagnosis - entity
      * @return ConfirmDiagnosisDTO - entity
@@ -112,7 +126,9 @@ public interface PatientTrackerService {
     public ConfirmDiagnosisDTO updateConfirmDiagnosis(ConfirmDiagnosisDTO confirmDiagnosis);
 
     /**
+     * <p>
      * This method is used to update fill prescription.
+     * </p>
      *
      * @param id                     - fill prescription id
      * @param isMedciationPrescribed - true or false
@@ -120,15 +136,17 @@ public interface PatientTrackerService {
      * @param nextMedicalReviewDate  - next medical review date
      */
     public void updateForFillPrescription(Long id, boolean isMedciationPrescribed, Date lastAssessmentDate,
-            Date nextMedicalReviewDate);
+        Date nextMedicalReviewDate);
 
     /**
-     * Gets a patienttracker based on tenantid and status.
+     * <p>
+     * Gets a patient tracker based on tenant id and status.
+     * </p>
      *
-     * @param id
-     * @param tenantId
-     * @param status
-     * @return patientTracker
+     * @param id              - patient tracker id
+     * @param tenantId        - tenant id
+     * @param status          - patient status
+     * @return PatientTracker - patient tracker entity 
      */
     public PatientTracker getPatientTrackerByIdAndStatus(Long id, Long tenantId, String status);
 }

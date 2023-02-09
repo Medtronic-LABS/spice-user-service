@@ -131,9 +131,9 @@ public class PatientController {
             ? (List<MyPatientListDTO>) (responseMap.get(Constants.PATIENT_LIST))
             : new ArrayList<>();
 
-        Integer totalCount = (responseMap.containsKey(Constants.TOTAL_COUNT)
+        Long totalCount = (responseMap.containsKey(Constants.TOTAL_COUNT)
             && !Objects.isNull(responseMap.get(Constants.TOTAL_COUNT)))
-            ? Integer.parseInt(responseMap.get(Constants.TOTAL_COUNT).toString())
+            ? Long.parseLong(responseMap.get(Constants.TOTAL_COUNT).toString())
             : null;
 
         return Objects.isNull(totalCount)
@@ -198,9 +198,9 @@ public class PatientController {
         List<SearchPatientListDTO> patientListDto = responseMap.containsKey(Constants.PATIENT_LIST)
             ? (List<SearchPatientListDTO>) responseMap.get(Constants.PATIENT_LIST)
                 : new ArrayList<>();
-        Integer totalCount = (responseMap.containsKey(Constants.TOTAL_COUNT)
+        Long totalCount = (responseMap.containsKey(Constants.TOTAL_COUNT)
             && !Objects.isNull(responseMap.get(Constants.TOTAL_COUNT)))
-            ? Integer.parseInt(responseMap.get(Constants.TOTAL_COUNT).toString())
+            ? Long.parseLong(responseMap.get(Constants.TOTAL_COUNT).toString())
                 : null;
         return Objects.isNull(totalCount)
             ? new SuccessResponse(SuccessCode.SEARCH_PATIENTS, patientListDto, HttpStatus.OK)
