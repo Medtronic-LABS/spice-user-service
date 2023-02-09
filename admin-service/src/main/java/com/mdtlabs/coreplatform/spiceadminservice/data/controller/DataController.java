@@ -67,7 +67,7 @@ public class DataController {
      * @param requestDto - request dto
      * @return List - list of country dto
      */
-    @GetMapping("/country")
+    @GetMapping("/country-list")
     public SuccessResponse<List<CountryDTO>> getAllCountries(@RequestBody RequestDTO requestDto) {
         Logger.logInfo("Getting All Country Details");
         List<Country> countries = dataService.getAllCountries(requestDto);
@@ -75,10 +75,10 @@ public class DataController {
         if (!countries.isEmpty()) {
             List<CountryDTO> countryDtos = modelMapper.map(countries, new TypeToken<List<CountryDTO>>() {
             }.getType());
-            return new SuccessResponse<>(SuccessCode.GET_COUNTRIES, countryDtos, countryDtos.size(),
+            return new SuccessResponse(SuccessCode.GET_COUNTRIES, countryDtos, countryDtos.size(),
                     HttpStatus.OK);
         }
-        return new SuccessResponse<>(SuccessCode.GET_COUNTRIES, noDataList, 0, HttpStatus.OK);
+        return new SuccessResponse(SuccessCode.GET_COUNTRIES, noDataList, 0, HttpStatus.OK);
     }
 
     /**
@@ -89,11 +89,11 @@ public class DataController {
      * @param county - entity
      * @return County entity.
      */
-    @PostMapping("/county")
+    @PostMapping("/county/create")
     public SuccessResponse<County> addCounty(@Valid @RequestBody County county) {
         Logger.logInfo("Adding a new country ");
         dataService.addCounty(county);
-        return new SuccessResponse<>(SuccessCode.COUNTY_SAVE, HttpStatus.CREATED);
+        return new SuccessResponse(SuccessCode.COUNTY_SAVE, HttpStatus.CREATED);
     }
 
     /**
@@ -103,10 +103,10 @@ public class DataController {
      * @return SuccessResponse(County) - county entity
      * @author Niraimathi S
      */
-    @RequestMapping(value = "/county/{id}", method = RequestMethod.GET)
+    @RequestMapping(value = "/county/get/{id}", method = RequestMethod.GET)
     public SuccessResponse<County> getCountyById(@PathVariable(value = "id") long id) {
         Logger.logInfo("Get a county by ID");
-        return new SuccessResponse<>(SuccessCode.GET_COUNTY, dataService.getCountyById(id), HttpStatus.OK);
+        return new SuccessResponse(SuccessCode.GET_COUNTY, dataService.getCountyById(id), HttpStatus.OK);
     }
 
     /**
@@ -149,7 +149,7 @@ public class DataController {
      * @return Country Entity.
      * @author karthick M
      */
-    @RequestMapping(method = RequestMethod.POST, value = "/country")
+    @RequestMapping(method = RequestMethod.POST, value = "/country/create")
     public Country createCountry(@Valid @RequestBody Country country) {
 //        return new SuccessResponse<>(SuccessCode.COUNTRY_SAVE, dataService.createCountry(country), HttpStatus.OK);
         return dataService.createCountry(country);
@@ -162,7 +162,7 @@ public class DataController {
      * @return country Entity
      * @author Karthick M
      */
-    @RequestMapping(method = RequestMethod.PUT, value = "/country")
+    @RequestMapping(method = RequestMethod.PUT, value = "/country/update")
     public SuccessResponse<Country> updateCountry(@Valid @RequestBody Country country) {
         Logger.logInfo("Updates a Country");
         dataService.updateCountry(country);
@@ -190,7 +190,7 @@ public class DataController {
      * @return Country Entity
      * @author Karthick M
      */
-    @RequestMapping(method = RequestMethod.GET, value = "/country/{id}")
+    @RequestMapping(method = RequestMethod.GET, value = "/country/details/{id}")
     public SuccessResponse<CountryOrganizationDTO> getCountryById(@PathVariable(value = "id") long countryId) {
         Logger.logInfo("Getting a Country details by on ID");
         return new SuccessResponse<CountryOrganizationDTO>(SuccessCode.GET_COUNTRY,

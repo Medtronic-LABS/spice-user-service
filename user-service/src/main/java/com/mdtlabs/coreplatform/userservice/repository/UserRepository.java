@@ -27,6 +27,7 @@ import com.mdtlabs.coreplatform.common.model.entity.User;
  */
 @Repository
 public interface UserRepository extends JpaRepository<User, Long>, PagingAndSortingRepository<User, Long> {
+
     public static final String GET_ALL_USERS = "select user from User as user where user.isActive =:status";
 	public static final String GET_USER_BY_ID = "select user from User as user where"
 			+ " user.id =:userId and user.isActive =:status";
@@ -145,7 +146,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 	 * @param newUserEmails - list of new user emails
 	 * @return List(User) - list of users
 	 */
-	public List<User> findByUsernameIn(List<String> newUserEmails);
+	public List<User> findByUsernameInAndIsDeletedFalse(List<String> newUserEmails);
 
 	/**
 	 * This method is used to find users by tenant ids.
@@ -324,6 +325,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 
     /**
      * Get super admin users count based on search term.
+
      * 
      * @param roleId
      * @param searchTerm
@@ -353,5 +355,6 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
      */
 	@Query(value = GET_USERS_BY_ROLE_IDS)
 	public List<User> findUsersByRoleIdS(@Param("roleIds") List<Long> roleIds, Long tenantId);
+
 
 }

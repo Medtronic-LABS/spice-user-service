@@ -43,7 +43,7 @@ public class ScreeningLogController {
      * @param screeningLog - entity
      * @return ScreeningLog Entity.
      */
-    @PostMapping
+    @PostMapping("/create")
     public SuccessResponse<ScreeningLog> addScreeningLog(
             @Validated(ScreeningInfo.class) @RequestBody ScreeningLogDTO screeningLog) {
         logger.info("In ScreeningLogController, adding screening information");
@@ -58,7 +58,7 @@ public class ScreeningLogController {
      * @param requestDto - request dto
      * @return ScreeningLog Entity
      */
-    @PostMapping(value = "/details")
+    @PostMapping("/details")
     public SuccessResponse<ScreeningLog> getScreeningLogById(@RequestBody RequestDTO requestDto) {
         logger.info("In ScreeningLogController, fetching screening information");
         return new SuccessResponse<ScreeningLog>(SuccessCode.GET_SCREENING_LOG,
@@ -71,7 +71,7 @@ public class ScreeningLogController {
      * @param OldScreeningLog - entity
      * @return ScreeningLog Entity.
      */
-    @PostMapping(value = "/old-data")
+    @PostMapping("/old-data")
     public SuccessResponse<ScreeningLog> addOldScreeningLog(@RequestBody OldScreeningLogDTO screeningLog) {
         logger.info("In ScreeningLogController, adding old screening information");
         screeningLogService.addOldScreeningLog(screeningLog);

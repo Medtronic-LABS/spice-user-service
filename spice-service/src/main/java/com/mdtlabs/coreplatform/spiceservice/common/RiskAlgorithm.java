@@ -16,7 +16,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.RedRiskDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RiskAlgorithmDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Symptom;
-import com.mdtlabs.coreplatform.spiceservice.symptom.repository.SymptomRepository;
+import com.mdtlabs.coreplatform.spiceservice.symptom.service.SymptomService;
 
 /**
  * <p>
@@ -29,7 +29,7 @@ import com.mdtlabs.coreplatform.spiceservice.symptom.repository.SymptomRepositor
 public class RiskAlgorithm {
 
     @Autowired
-    private SymptomRepository symptomRepository;
+    private SymptomService symptomService;
 
     /**
      * This method is used to get risk level in assessment.
@@ -129,8 +129,7 @@ public class RiskAlgorithm {
         Map<String, List<Long>> symptomsCategories = Map.of(Constants.CATEGORY_TWO, new ArrayList<>(),
                 Constants.CATEGORY_THREE, new ArrayList<>(), Constants.CATEGORY_FOUR, new ArrayList<>(),
                 Constants.CATEGORY_FIVE, new ArrayList<>());
-        List<Symptom> symptoms = symptomRepository.getAllSymptoms();
-
+        List<Symptom> symptoms = symptomService.getAllSymptoms();
         for (Symptom symptom : symptoms) {
             if (!Constants.OTHER.equals(symptom.getName())) {
                 if (!Objects.isNull(symptom.getCategories())

@@ -37,7 +37,7 @@ public interface AdminApiInterface {
     public Operatingunit createOperatingUnit(@RequestHeader("Authorization") String token,
             @RequestHeader("TenantId") long tenantId, @RequestBody Operatingunit operatingunit);
 
-    @PostMapping("/site")
+    @PostMapping("/site/create")
     public Site createSite(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") long tenantId,
             @RequestBody Site site);
 }

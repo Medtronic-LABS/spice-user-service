@@ -54,7 +54,7 @@ public class SiteController {
      * @param site - esite ntity
      * @return Site entity
      */
-    @PostMapping
+    @PostMapping("/create")
     public Site addSite(@RequestBody Site site) {
         return siteService.addSite(site);
     }
@@ -67,7 +67,7 @@ public class SiteController {
      * @param site entity
      * @return Site entity
      */
-    @PutMapping
+    @PutMapping("/update")
     public SuccessResponse<Site> updateSite(@RequestBody Site site) {
         return new SuccessResponse<>(SuccessCode.SITE_UPDATE, siteService.updateSite(site), HttpStatus.OK);
     }
@@ -81,7 +81,7 @@ public class SiteController {
      *                   etc.,
      * @return List(Site) - List of site Entities
      */
-    @PostMapping(value = "/list")
+    @PostMapping("/list")
     public SuccessResponse<List<SiteListDTO>> getSiteList(@RequestBody RequestDTO requestDto) {
         ResponseListDTO response = siteService.getSites(requestDto);
         return new SuccessResponse(SuccessCode.GET_SITE, response.getData(), response.getTotalCount(), HttpStatus.OK);
@@ -134,7 +134,7 @@ public class SiteController {
      * @param user - account admin user details
      * @return User - User entity
      */
-    @PostMapping(value = "/add-user")
+    @PostMapping("/add-user")
     public SuccessResponse<User> addAccountAdmin(@RequestBody @Valid SiteUserDTO user) {
         siteService.addSiteAdmin(user);
         return new SuccessResponse<>(SuccessCode.SITE_ADMIN_SAVE, HttpStatus.CREATED);
@@ -148,7 +148,7 @@ public class SiteController {
      * @param siteId site id
      * @return Site entity
      */
-    @GetMapping(value = "/{siteId}")
+    @GetMapping("/get-by-id/{siteId}")
     public ResponseEntity<Site> getSiteById(@PathVariable(Constants.SITE_ID) Long siteId) {
         return ResponseEntity.ok().body(siteService.getSiteById(siteId));
     }
@@ -161,7 +161,7 @@ public class SiteController {
      * @param user - updated user details
      * @return User - user entity
      */
-    @PutMapping(value = "/update-user")
+    @PutMapping("/update-user")
     public SuccessResponse<User> updateAccountAdmin(@RequestBody @Valid SiteUserDTO user) {
         siteService.updateSiteAdmin(user);
         return new SuccessResponse<>(SuccessCode.SITE_ADMIN_UPDATE, HttpStatus.OK);
@@ -175,7 +175,7 @@ public class SiteController {
      * @param requestDto - request data containing user id and tenantId.
      * @return Boolean
      */
-    @DeleteMapping(value = "/remove-user")
+    @DeleteMapping("/remove-user")
     public SuccessResponse<User> deleteAccountAdmin(@RequestBody CommonRequestDTO requestDto) {
         siteService.deleteSiteAdmin(requestDto);
         return new SuccessResponse<>(SuccessCode.SITE_ADMIN_REMOVE, HttpStatus.OK);

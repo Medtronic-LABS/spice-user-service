@@ -46,7 +46,7 @@ public class AssessmentController {
 	 * @param assessmentDto - assessment dto
 	 * @return AssessmentDto Entity
 	 */
-	@PostMapping
+	@PostMapping("/create")
 	public SuccessResponse<AssessmentResponseDTO> createAssessment(@Valid @RequestBody
 		AssessmentDTO assessmentDto) {
 	    logger.info("In AssessmentController, creating assessment information");

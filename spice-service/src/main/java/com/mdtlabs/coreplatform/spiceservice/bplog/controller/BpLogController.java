@@ -45,7 +45,7 @@ public class BpLogController {
      * @param bpLog - entity
      * @return BpLog Entity
      */
-    @PostMapping
+	@PostMapping("/create")
     public SuccessResponse<BpLogDTO> addBpLog(@Valid @RequestBody BpLog bpLog) {
         logger.debug("In BpLogController, creating bp log information");
         bpLog.setLatest(Constants.BOOLEAN_TRUE);
@@ -62,7 +62,7 @@ public class BpLogController {
      * @param patientBpLogsRequestDto - request dto
      * @return PatientBpLogsDto - entity
      */
-    @PostMapping(value = "/list")
+    @PostMapping("/list")
     public SuccessResponse<PatientBpLogsDTO> getBpLogsByPatientTrackId(
             @RequestBody RequestDTO patientBpLogsRequestDto) {
         logger.debug("In BpLogController, fetching bp logs by patient track id information");

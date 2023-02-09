@@ -43,7 +43,7 @@ public interface UserApiInterface {
     public ResponseEntity<User> addAdminUser(@RequestHeader("Authorization") String token,
             @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId, @RequestBody User user);
 
-    @PutMapping("/organization")
+    @PutMapping("/organization/update")
     public Organization updateOrganization(@RequestHeader("Authorization") String token,
             @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody Organization organization);
 
@@ -55,7 +55,7 @@ public interface UserApiInterface {
     public ResponseEntity<Boolean> deleteAdminUser(@RequestHeader("Authorization") String token,
             @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody CommonRequestDTO requestDto);
 
-    @GetMapping(value = "/organization/{id}")
+    @GetMapping("/organization/details/{id}")
     public ResponseEntity<Organization> getOrganizationById(@RequestHeader("Authorization") String token,
             @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @PathVariable("id") Long id);
 

@@ -102,11 +102,10 @@ public class PatientNutritionLifestyleServiceImpl implements PatientNutritionLif
         if (userIds.contains(null)) {
             userIds.remove(null);
         }
-        List<UserDTO> users = userApiInterface
-                .getUsers(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), userIds).getBody();
-        Map<Long, UserDTO> userMap = new HashMap<>();
-        users.stream().forEach(user -> userMap.put(user.getId(), user));
-
+        Map<Long, UserDTO> userMap = userApiInterface
+                .getUsers(Constants.BEARER + UserContextHolder.getUserDto().getAuthorization(),
+                        UserSelectedTenantContextHolder.get(), userIds)
+                .getBody();
         List<NutritionLifestyleResponseDTO> nutritionLifestyleList = new ArrayList<>();
         if (!patientNutritionLifestyles.isEmpty()) {
         	nutritionLifestyleList = constructCreateNutritionDTO(patientNutritionLifestyles, userMap);

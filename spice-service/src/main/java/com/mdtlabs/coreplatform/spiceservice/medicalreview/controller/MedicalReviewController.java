@@ -35,7 +35,7 @@ public class MedicalReviewController {
      * @param medicalReviewDto - entity
      * @return medicalReviewDTO Entity.
      */
-    @PostMapping
+    @PostMapping("/create")
     public SuccessResponse<MedicalReviewDTO> addMedicalReview(@RequestBody MedicalReviewDTO medicalReviewDto) {
         medicalReviewService.addMedicalReview(medicalReviewDto);
         return new SuccessResponse<>(SuccessCode.MEDICAL_REVIEW_SAVE, HttpStatus.CREATED);
@@ -47,7 +47,7 @@ public class MedicalReviewController {
      * @param request - request dto
      * @return MedicalReviewResponseDto - success response
      */
-    @PostMapping(value = "/summary")
+    @PostMapping("/summary")
     public SuccessResponse<MedicalReviewResponseDTO> getMedicalReviewSummary(@RequestBody RequestDTO request) {
         return new SuccessResponse<>(SuccessCode.GET_MEDICAL_REVIEW_SUMMARY,
                 medicalReviewService.getMedicalReviewSummaryHistory(request), HttpStatus.OK);
@@ -59,7 +59,7 @@ public class MedicalReviewController {
      * @param medicalReviewList - request dto
      * @return MedicalReviewResponseDTO - entity
      */
-    @PostMapping(value = "/list")
+    @PostMapping("/list")
     public SuccessResponse<MedicalReviewResponseDTO> getMedicalReviewList(@RequestBody RequestDTO medicalReviewList) {
         return new SuccessResponse<>(SuccessCode.GET_MEDICAL_REVIEW_LIST,
                 medicalReviewService.getMedicalReviewHistory(medicalReviewList), HttpStatus.OK);
@@ -71,7 +71,7 @@ public class MedicalReviewController {
      * @param request - request dto
      * @return SuccessResponse - response
      */
-    @PostMapping(value = "/count")
+    @PostMapping("/count")
     public SuccessResponse<Map<String, Integer>> getMedicalReviewCount(@RequestBody RequestDTO request) {
         return new SuccessResponse<>(SuccessCode.GET_MEDICAL_REVIEW_COUNT,
                 medicalReviewService.getPrescriptionAndLabtestCount(request), HttpStatus.OK);

@@ -58,7 +58,6 @@ import com.nimbusds.jwt.JWTClaimsSet;
  * @author Vigneshkumar
  *
  */
-
 public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler {
 
     private RSAPublicKey publicRsaKey;
@@ -188,15 +187,12 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
     private String authTokenCreation(AuthUserDTO user, Map<String, Object> userInfo) throws JOSEException {
         Set<Long> tenantIds = new HashSet<>();
         if (!user.getOrganizations().isEmpty()) {
-//            tenantIds = user.getOrganizations().stream().map(Organization::getId).collect(Collectors.toSet());
-
             for (Organization organization : user.getOrganizations()) {
                 if (!tenantIds.contains(organization.getId())) {
                     tenantIds.addAll(organizationService.getChildOrganizations(organization.getId(),
                             organization.getFormName()));
                 }
             }
-
         }
 
         JWTClaimsSet.Builder claimsSet = new JWTClaimsSet.Builder();

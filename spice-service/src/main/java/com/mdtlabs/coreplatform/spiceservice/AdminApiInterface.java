@@ -84,11 +84,11 @@ public interface AdminApiInterface {
     public List<Site> getSitesByOperatingUnitId(@RequestHeader("Authorization") String token,
         @RequestHeader("TenantId") long tenantId, @PathVariable(value = "operatingUnitId") Long operatingUnitId);
 
-    @PostMapping("program/get-by-site-ids")
+    @PostMapping("/program/get-by-site-ids")
     public List<Program> getPrograms(@RequestHeader("Authorization") String token,
         @RequestHeader("TenantId") long tenantId, @RequestBody List<Long> siteIds);
 
-    @GetMapping(value = "/site/{siteId}")
+    @GetMapping(value = "/site/get-by-id/{siteId}")
     public ResponseEntity<Site> getSiteById(@RequestHeader("Authorization") String token,
         @RequestHeader("TenantId") long tenantId, @PathVariable("siteId") Long siteId);
 

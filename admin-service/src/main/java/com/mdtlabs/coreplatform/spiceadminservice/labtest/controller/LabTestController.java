@@ -54,7 +54,7 @@ public class LabTestController {
      * @return LabTest Entity.
      * @author Niraimathi S
      */
-    @RequestMapping(method = RequestMethod.POST)
+    @RequestMapping(value="/create", method = RequestMethod.POST)
     public SuccessResponse<LabTest> addLabTest(@Valid @RequestBody LabTest labTest) {
         labTestService.addLabTest(labTest);
         return new SuccessResponse<>(SuccessCode.LABTEST_SAVE, HttpStatus.CREATED);
@@ -73,9 +73,9 @@ public class LabTestController {
         Integer totalCount = (Objects.isNull(response.get(Constants.COUNT))) ? 0
                 : Integer.parseInt(response.get(Constants.COUNT).toString());
         if (0 == totalCount) {
-            return new SuccessResponse(SuccessCode.GET_LABTESTS, response.get(Constants.DATA), HttpStatus.OK);
+            return new SuccessResponse(SuccessCode.GET_LABTESTS, (List<LabTestDTO>) response.get(Constants.DATA), HttpStatus.OK);
         }
-        return new SuccessResponse(SuccessCode.GET_LABTESTS, response.get(Constants.DATA), totalCount, HttpStatus.OK);
+        return new SuccessResponse(SuccessCode.GET_LABTESTS, (List<LabTestDTO>) response.get(Constants.DATA), totalCount, HttpStatus.OK);
     }
 
     /**
@@ -114,7 +114,7 @@ public class LabTestController {
      * @return labTest Entity
      * @author Karthick M
      */
-    @RequestMapping(method = RequestMethod.PATCH)
+    @RequestMapping(value="/update", method = RequestMethod.PATCH)
     public SuccessResponse<LabTest> updateLabTest(@Valid @RequestBody LabTest labTest) {
         labTestService.updateLabTest(labTest);
         return new SuccessResponse<>(SuccessCode.LABTEST_UPDATE, HttpStatus.OK);

@@ -52,7 +52,7 @@ public class PatientLabTestController {
      * @param requestData - patient lab test request dto
      * @return PatientLabTest - entity
      */
-    @PostMapping
+    @PostMapping("/create")
     public SuccessResponse<PatientLabTest> createPatientLabTest(@Valid 
     	@RequestBody PatientLabTestRequestDTO requestData) {
         Logger.logDebug("In PatientLabTestController, create patient lab test");

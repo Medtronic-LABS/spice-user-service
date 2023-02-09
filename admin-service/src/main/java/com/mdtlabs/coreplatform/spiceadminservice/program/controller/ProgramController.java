@@ -47,7 +47,7 @@ public class ProgramController {
 	 * @return program Entity.
 	 * @author karthick M
 	 */
-	@RequestMapping(method = RequestMethod.POST)
+	@RequestMapping(value="/create" ,method = RequestMethod.POST)
 	public SuccessResponse<Program> createProgram(@Valid @RequestBody ProgramRequestDTO program) {
 		programService.createProgram(program);
 		return new SuccessResponse<>(SuccessCode.PROGRAM_SAVE, HttpStatus.CREATED);
@@ -106,7 +106,7 @@ public class ProgramController {
 	 * @return program Entity
 	 * @author Karthick M
 	 */
-	@RequestMapping(method = RequestMethod.PATCH)
+	@RequestMapping(value="/update", method = RequestMethod.PATCH)
 	public SuccessResponse<Program> updateProgram(@RequestBody ProgramRequestDTO program) {
 		programService.updateProgram(program);
 		return new SuccessResponse<>(SuccessCode.PROGRAM_STATUS_UPDATE, HttpStatus.OK);

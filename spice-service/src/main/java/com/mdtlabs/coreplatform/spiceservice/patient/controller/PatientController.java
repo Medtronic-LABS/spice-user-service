@@ -95,7 +95,7 @@ public class PatientController {
      * @param requestData Request data with patientTrackId and PatientPregnancy Id
      * @return PatientPregnancyDetails entity.
      */
-    @PostMapping("/pregnancy-details")
+    @PostMapping("/pregnancy-details/info")
     public SuccessResponse<PregnancyDetailsDTO> getPregnancyDetails(@RequestBody GetRequestDTO requestData) {
         Logger.logInfo("In Patient controller, getting a patient's pregnancy details");
         return new SuccessResponse<>(SuccessCode.GET_PATIENT_PREGNANCY, patientService.getPregnancyDetails(requestData),

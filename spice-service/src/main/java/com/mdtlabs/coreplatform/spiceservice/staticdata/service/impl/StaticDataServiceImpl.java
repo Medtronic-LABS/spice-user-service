@@ -39,6 +39,8 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.FormMetaUi;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Frequency;
 import com.mdtlabs.coreplatform.common.model.entity.spice.ModelQuestions;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RegionCustomization;
+import com.mdtlabs.coreplatform.common.model.entity.spice.RiskAlgorithm;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Symptom;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.spiceservice.AdminApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.NutritionLifestyleRepository;
@@ -401,7 +403,7 @@ public class StaticDataServiceImpl implements StaticDataService {
     public MetaFormDTO getMetaFormData(String form) {
         FormMetaUi obj = formMetaRepository.findByFormNameAndIsDeletedFalse(form);
         if (null == obj) {
-            throw new DataNotFoundException(1007);
+            return null;
         }
         return new MetaFormDTO(obj.getId(), obj.getFormName(),
         		obj.getComponents());

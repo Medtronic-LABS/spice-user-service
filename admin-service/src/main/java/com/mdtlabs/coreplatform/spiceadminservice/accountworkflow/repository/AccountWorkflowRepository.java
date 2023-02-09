@@ -36,7 +36,7 @@ public interface AccountWorkflowRepository extends JpaRepository<AccountWorkflow
      * @param countryId Country id
      * @return boolean True or false
      */
-    public boolean existsByNameIgnoreCaseAndCountryId(String name, long countryId);
+    public boolean existsByNameIgnoreCaseAndCountryIdAndIsDeletedFalse(String name, long countryId);
 
     /**
      * <p>

@@ -148,9 +148,9 @@ public interface OrganizationService {
 	 * To validate parent organization .
 	 * 
 	 * @param parentOrganizationId - parent organization Id
-	 * @param tenantIds - List of tenant ids
+	 * @param User - user
 	 */
-	void validateParentOrganization(Long parentOrganizationId, List<Long> tenantIds);
+	void validateParentOrganization(Long parentOrganizationId, User user);
 
 	/**
 	 * To activate or deactivate an organization by id.

@@ -53,7 +53,7 @@ public class MedicationController {
      * @param medications List of medication
      * @return List of medication entities
      */
-    @RequestMapping(method = RequestMethod.POST)
+    @RequestMapping(value="/create", method = RequestMethod.POST)
     public SuccessResponse<List<MedicationDTO>> addMedication(@Valid @RequestBody List<Medication> medications) {
         medicationService.addMedication(medications);
         return new SuccessResponse<>(SuccessCode.MEDICATION_SAVE, HttpStatus.CREATED);
@@ -65,7 +65,7 @@ public class MedicationController {
      * @param medication entity
      * @return Medication Entity
      */
-    @RequestMapping(method = RequestMethod.PUT)
+    @RequestMapping(value="/update", method = RequestMethod.PUT)
     public SuccessResponse<Medication> updateMedication(@Valid @RequestBody Medication medication) {
         medicationService.updateMedication(medication);
         return new SuccessResponse<Medication>(SuccessCode.MEDICATION_UPDATE, HttpStatus.OK);

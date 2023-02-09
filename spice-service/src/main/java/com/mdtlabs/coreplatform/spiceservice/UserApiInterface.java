@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.spiceservice;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.springframework.cloud.openfeign.FeignClient;
@@ -26,12 +27,12 @@ public interface UserApiInterface {
     @GetMapping("/organization/get-user-tenants/{id}")
     public List<Long> getUserTenants(@PathVariable long id);
 
-    @GetMapping("/user/{id}")
+    @GetMapping("/user/details/{id}")
     public UserDTO getPrescriberDetails(@RequestHeader("Authorization") String authToken,
             @RequestHeader("TenantId") Long tenantId, @PathVariable long id);
 
     @PostMapping("/user/get-by-ids")
-    public ResponseEntity<List<UserDTO>> getUsers(@RequestHeader("Authorization") String authToken,
+    public ResponseEntity<Map<Long, UserDTO>> getUsers(@RequestHeader("Authorization") String authToken,
             @RequestHeader("TenantId") Long tenantId, @RequestBody Set<Long> ids);
 
     @PostMapping("/user/get-by-rolename")

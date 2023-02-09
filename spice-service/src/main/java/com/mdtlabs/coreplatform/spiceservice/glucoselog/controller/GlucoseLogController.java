@@ -39,7 +39,7 @@ public class GlucoseLogController {
      * @param glucoseLog  - entity
      * @return GlucoseLog - entity.
      */
-    @PostMapping
+    @PostMapping("/create")
     public SuccessResponse<GlucoseLog> addGlucoseLog(@RequestBody GlucoseLog glucoseLog) {
     	glucoseLog.setLatest(Constants.BOOLEAN_TRUE);
     	glucoseLog.setType(Constants.MEDICAL_REVIEW);

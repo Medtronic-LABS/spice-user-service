@@ -1,10 +1,12 @@
 package com.mdtlabs.coreplatform.userservice.controller;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import javax.validation.Valid;
 
@@ -113,7 +115,7 @@ public class UserController {
      * @param user - user to be updated
      * @return User - response of the updated user
      */
-    @PostMapping(value = "/update")
+    @PostMapping("/update")
     public SuccessResponse<UserDTO> updateUser(@RequestBody User user) {
         UserDTO userDto = modelMapper.map(userService.updateUser(user), UserDTO.class);
         return new SuccessResponse(SuccessCode.USER_UPDATE, userDto, HttpStatus.OK);
@@ -127,7 +129,7 @@ public class UserController {
      * @param userId - id of the user
      * @return boolean - count response of the deleted user
      */
-    @PutMapping(value = "/delete/{id}")
+    @PutMapping("/delete/{id}")
     public SuccessResponse<Boolean> deleteUserById(@PathVariable(value = FieldConstants.ID) long userId) {
         return new SuccessResponse(SuccessCode.USER_DELETE, userService.deleteUserById(userId), HttpStatus.OK);
     }
@@ -138,7 +140,7 @@ public class UserController {
      * @param userId - id of the user
      * @return User - response of the user
      */
-    @GetMapping(value = "/{id}")
+    @GetMapping("/details/{id}")
     public UserDTO getUserById(@PathVariable(value = FieldConstants.ID) long userId) {
         modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
         User user = userService.getUserById(userId);
@@ -151,7 +153,7 @@ public class UserController {
      *
      * @return UserProfileDTO - response of user profile
      */
-    @GetMapping(value = "/profile")
+    @GetMapping("/profile")
     public SuccessResponse<UserProfileDTO> getUserProfileById() {
         UserDTO userDto = UserContextHolder.getUserDto();
         User user = userService.getUserById(userDto.getId());
@@ -168,7 +170,7 @@ public class UserController {
      * @param username - username of the user
      * @return User - response of the user
      */
-    @GetMapping(value = "username/{username}")
+    @GetMapping("/username/{username}")
     public SuccessResponse<User> getUserByUsername(@PathVariable(value = FieldConstants.USERNAME) String username) {
         return new SuccessResponse<>(SuccessCode.GET_USER, userService.getUserByUsername(username), HttpStatus.OK);
     }
@@ -180,7 +182,7 @@ public class UserController {
      * @param userInfo - password information of the user
      * @return boolean - response of updating user as true/false
      */
-    @PutMapping(value = "/update-password/{token}")
+    @PutMapping("/update-password/{token}")
     public SuccessResponse<Boolean> updatePassword(@PathVariable(Constants.TOKEN) String token,
             @RequestBody Map<String, String> userInfo) {
         return new SuccessResponse<>(SuccessCode.PASSWORD_UPDATED,
@@ -193,7 +195,7 @@ public class UserController {
      * @param username - user name of the user
      * @return boolean - response of the limit exceed as true or false
      */
-    @GetMapping(value = "/login-limit-exceed/{username}")
+    @GetMapping("/login-limit-exceed/{username}")
     public SuccessResponse<Boolean> loginLimitExceed(@PathVariable(value = FieldConstants.USERNAME) String username) {
         Boolean response = userService.loginLimitExceed(username);
         return Boolean.TRUE.equals(response)
@@ -209,7 +211,7 @@ public class UserController {
      * @return User Entity
      * @throws Exception - exception
      */
-    @GetMapping(value = "/forgot-password/{username}", produces = "application/json")
+    @GetMapping(value="/forgot-password/{username}", produces = "application/json")
     public SuccessResponse<String> forgotPasswordValidation(
             @PathVariable(value = FieldConstants.USERNAME) String username) {
 //        Boolean response = userService.isForgetPasswordLimitExceed(username, Constants.BOOLEAN_FALSE);
@@ -357,7 +359,7 @@ public class UserController {
      * @param id
      * @return Success Message
      */
-    @PutMapping("/super-admin/{id}")
+    @PutMapping("/super-admin/remove/{id}")
     public SuccessResponse removeSuperAdminRoleForUser(@PathVariable("id") long id) {
         userService.removeSuperAdmin(id);
         return new SuccessResponse(SuccessCode.REMOVE_SUPER_ADMIN_USER, HttpStatus.OK);
@@ -414,14 +416,15 @@ public class UserController {
     }
 
     @PostMapping("/get-by-ids")
-    public ResponseEntity<List<UserDTO>> getUserByIds(@RequestBody Set<Long> ids) {
-        List<UserDTO> userDTOS = new ArrayList<>();
-        List<User> users = userService.getUserByIds(ids);
+    public ResponseEntity<Map<Long, UserDTO>> getUserByIds(@RequestBody Set<Long> ids) {
+        Map<Long, UserDTO> userDtos = new HashMap<>();
+        Map<Long, User> users = userService.getUserByIds(ids);
         if (!Objects.isNull(users) && !users.isEmpty()) {
-            userDTOS = modelMapper.map(users, new TypeToken<List<UserDTO>>() {
-            }.getType());
+            users.values().stream().forEach(
+                user -> userDtos.put(user.getId(), modelMapper.map(user, UserDTO.class))
+            );
         }
-        return ResponseEntity.ok().body(userDTOS);
+        return ResponseEntity.ok().body(userDtos);
     }
 
     @PostMapping("/get-by-rolename")
@@ -501,7 +504,7 @@ public class UserController {
      * @param userSuperAdminDto
      * @return Success Message
      */
-    @PostMapping("/super-admin")
+    @PostMapping("/super-admin/create")
     public SuccessResponse createSuperAdminUser(@Validated(UserInfo.class) @RequestBody List<User> usersList) {
         userService.createSuperAdmin(usersList);
         return new SuccessResponse(SuccessCode.CREATE_SUPER_ADMIN_USER, HttpStatus.OK);

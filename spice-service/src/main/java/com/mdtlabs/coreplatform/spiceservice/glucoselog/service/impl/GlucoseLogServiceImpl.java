@@ -107,8 +107,10 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
      */
     public void updateGlucoseLogLatestStatus(GlucoseLog glucoseLog) {
         List<GlucoseLog> glucoseLogs = glucoseLogRepository.getGlucoseLogLatestStatus(glucoseLog.getPatientTrackId());
-        glucoseLogs.stream().forEach(log -> log.setLatest(false));
-        glucoseLogRepository.saveAll(glucoseLogs);
+        if (!Objects.isNull(glucoseLogs)) {
+            glucoseLogs.stream().forEach(log -> log.setLatest(false));
+            glucoseLogRepository.saveAll(glucoseLogs);
+        }
     }
 
     /**

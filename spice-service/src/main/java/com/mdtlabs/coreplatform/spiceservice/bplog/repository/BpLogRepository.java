@@ -42,7 +42,7 @@ public interface BpLogRepository extends JpaRepository<BpLog, Long> {
      * @param isLatest       - true or false
      * @return BpLog entity
      */
-    public BpLog findBypatientTrackIdAndIsDeletedAndIsLatest(long patientTrackId, boolean isDeleted, boolean isLatest);
+    public BpLog findByPatientTrackIdAndIsDeletedAndIsLatest(long patientTrackId, boolean isDeleted, boolean isLatest);
 
     /**
      * Find list of Bplog by patientTrackId and isCreated within 24 hours.
@@ -98,5 +98,7 @@ public interface BpLogRepository extends JpaRepository<BpLog, Long> {
      */
     @Query(value = GET_BP_LOGS_COUNT, nativeQuery = true)
     public Integer totalBpLogCount(@Param("patientTrackId") Long id);
+
+	public BpLog findBypatientTrackIdAndIsLatestTrueAndIsDeletedFalse(Long patientTrackId);
     
 }

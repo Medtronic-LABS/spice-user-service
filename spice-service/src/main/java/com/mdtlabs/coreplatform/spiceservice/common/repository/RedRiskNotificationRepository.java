@@ -1,9 +1,11 @@
 package com.mdtlabs.coreplatform.spiceservice.common.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.mdtlabs.coreplatform.common.model.entity.spice.RedRiskNotification;
 
@@ -32,6 +34,8 @@ public interface RedRiskNotificationRepository extends JpaRepository<RedRiskNoti
      * @param patientTrackId - patient track id
      * @return int - integer value
      */
+    @Transactional
+	@Modifying
     @Query(value = UPDATE_REDRISK_STATUS)
     public int updateRedRiskStatus(@Param("updatedStatus") String updatedStatus, 
     	@Param("patientTrackId") long patientTrackId, @Param("status") String status);

@@ -5,6 +5,7 @@ import java.util.Objects;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
+import org.apache.commons.lang3.StringUtils;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -43,7 +44,7 @@ public class LogoutSuccess implements LogoutHandler {
         if (!Objects.isNull(authUserDto)) {
 
             String token = request.getHeader(HttpHeaders.AUTHORIZATION);
-            if (Objects.isNull(token)) {
+            if (StringUtils.isBlank(token)) {
                 throw new DataNotFoundException(20002);
             }
 

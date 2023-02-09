@@ -171,10 +171,8 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
         if (userIds.contains(null)) {
             userIds.remove(null);
         }
-        List<UserDTO> users = userApiInterface
+        Map<Long, UserDTO> userMap = userApiInterface
                 .getUsers(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), userIds).getBody();
-        Map<Long, UserDTO> userMap = new HashMap<>();
-        users.stream().forEach(user -> userMap.put(user.getId(), user));
         List<PatientLabTestDTO> labTestDTOs = addLabTestResponse(labTests, userMap); 
         response.setPatientLabTest(labTestDTOs);
         return response;

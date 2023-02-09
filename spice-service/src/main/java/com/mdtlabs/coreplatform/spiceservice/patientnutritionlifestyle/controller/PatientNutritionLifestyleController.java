@@ -42,7 +42,8 @@ public class PatientNutritionLifestyleController {
 	 * @param patientNutritionLifestyleRequestDTO
 	 * @return PatientNutritionLifestyle Entity.
 	 */
-	@PostMapping
+
+	@PostMapping("/create")
 	public SuccessResponse<PatientNutritionLifestyle> addPatientNutritionLifestyle(
 			@RequestBody PatientNutritionLifestyleRequestDTO patientNutritionLifestyleRequestDTO) {
 		return new SuccessResponse<PatientNutritionLifestyle>(SuccessCode.PATIENT_NUTRITION_LIFESTYLE_SAVE,
@@ -58,7 +59,7 @@ public class PatientNutritionLifestyleController {
      * @param request
      * @return PatientNutritionLifestyles Entity
      */
-	@PostMapping(value = "/list")
+	@PostMapping("/list")
     public SuccessResponse<List<PatientNutritionLifestyle>> getPatientNutritionLifeStyleList(@RequestBody RequestDTO request) {
         return new SuccessResponse(
                 SuccessCode.PATIENT_NUTRITION_LIFESTYLE_LIST,
@@ -76,7 +77,7 @@ public class PatientNutritionLifestyleController {
 	 * @param patientNutritionLifestyleRequestDTO
 	 * @return PatientNutritionLifestyle Entity.
 	 */
-	@PutMapping(value = "/update")
+	@PutMapping("/update")
 	public SuccessResponse<List<PatientNutritionLifestyle>> updatePatientNutritionLifestyle(
 			@RequestBody PatientNutritionLifestyleRequestDTO patientNutritionLifestyleRequestDTO) {
 		patientNutritionLifestyleService
@@ -93,7 +94,7 @@ public class PatientNutritionLifestyleController {
 	 * @param request
 	 * @return PatientNutritionLifestyle entity
 	 */
-	@PutMapping(value = "/update-view-status")
+	@PutMapping("/update-view-status")
 	public SuccessResponse<PatientNutritionLifestyle> updatePatientNutritionLifestyleView(
 			@RequestBody CommonRequestDTO request) {
 		return new SuccessResponse<PatientNutritionLifestyle>(SuccessCode.PATIENT_NUTRITION_LIFESTYLE_UPDATE_VIEW,
@@ -109,7 +110,7 @@ public class PatientNutritionLifestyleController {
 	 * @return PatientNutritionLifestyle entity
 	 * @author Victor Jefferson
 	 */
-	@PostMapping(value = "/remove")
+	@PostMapping("/remove")
 	public SuccessResponse<PatientNutritionLifestyle> deletePatientNutritionLifestyle(
 			@RequestBody PatientNutritionLifestyle patientNutritionLifestyle) {
 		return new SuccessResponse<PatientNutritionLifestyle>(SuccessCode.PATIENT_NUTRITION_LIFESTYLE_DELETE,

@@ -10,8 +10,10 @@ import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.convention.MatchingStrategies;
 import org.springframework.beans.factory.annotation.Autowired;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -98,11 +100,15 @@ public class SiteServiceImpl implements SiteService {
      * {@inheritDoc}
      */
     public ResponseListDTO getSites(RequestDTO requestDto) {
-        String searchTerm = requestDto.getSearchTerm();
-        Pageable pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit(), Constants.UPDATED_AT,
-            Constants.BOOLEAN_FALSE);
-        searchTerm = (!Objects.isNull(searchTerm)) ? searchTerm.replaceAll(Constants.SEARCH_TERM, Constants.EMPTY)
-            : Constants.EMPTY;
+        String searchTerm = null;
+        Pageable pageable = null;
+        if (0 < requestDto.getLimit()) {
+            pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit(), Constants.UPDATED_AT,
+                    Constants.BOOLEAN_FALSE); 
+        }
+        if (!Objects.isNull(requestDto.getSearchTerm())) {
+            searchTerm = requestDto.getSearchTerm().replaceAll(Constants.SEARCH_TERM, "");
+        }
         Long countryId = null;
         Long accountId = null;
         Long opreatingUnitId = null;
@@ -249,9 +255,6 @@ public class SiteServiceImpl implements SiteService {
      * {@inheritDoc}
      */
     public User addSiteAdmin(SiteUserDTO userDto) {
-        if (Objects.isNull(userDto)) {
-            throw new BadRequestException(1003);
-        }
         User user = modelMapper.map(userDto, User.class);
         if (userDto.isRedRisk()) {
             Role role = new Role();
@@ -259,7 +262,7 @@ public class SiteServiceImpl implements SiteService {
             user.getRoles().add(role);
         }
         return userApiInterface.addAdminUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), user)
-            .getBody();
+                .getBody();
     }
 
     /**

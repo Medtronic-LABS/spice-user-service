@@ -43,6 +43,7 @@ import com.mdtlabs.coreplatform.common.model.entity.Site;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.userservice.AdminApiInterface;
+import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
 import com.mdtlabs.coreplatform.userservice.repository.OrganizationRepository;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
@@ -60,18 +61,22 @@ import com.mdtlabs.coreplatform.userservice.service.UserService;
 public class OrganzationServiceImpl implements OrganizationService {
 
     @Autowired
-    private OrganizationRepository organizationRepository;
-
-    @Autowired
-    private UserService userService;
+    private AdminApiInterface adminApiInterface;
 
     @Autowired
     private RoleService roleService;
 
     @Autowired
-    private AdminApiInterface adminApiInterface;
+    private OrganizationRepository organizationRepository;
+    
+    @Autowired
+    private UserService userService;
 
-    ModelMapper modelMapper = new ModelMapper();
+    @Autowired
+    private UserMapper userMapper;
+
+
+    private ModelMapper modelMapper = new ModelMapper();
 
     /**
      * {@inheritDoc}
@@ -149,7 +154,7 @@ public class OrganzationServiceImpl implements OrganizationService {
         organization = organizationRepository.save(organization);
         List<User> validatedUsers = new ArrayList<>();
         List<User> users = new ArrayList<>();
-        validatedUsers = userService.validateUsers(organization.getParentOrganizationId(), organizationDto.getUsers());
+        // validatedUsers = userService.validateUsers(organization.getParentOrganizationId(), organizationDto.getUsers());
 
         if (!Objects.isNull(validatedUsers) && !validatedUsers.isEmpty()) {
 //			List<Long> userTenantsList = validatedUsers.stream().map(user -> user.getTenantId())
@@ -187,16 +192,11 @@ public class OrganzationServiceImpl implements OrganizationService {
     /**
      * {@inheritDoc}
      */
-    public void validateParentOrganization(Long parentOrganizationId, List<Long> tenantIds) {
-        List<Organization> organizations = new ArrayList<>();
-        if (!Objects.isNull(parentOrganizationId) && !tenantIds.isEmpty()) {
-            organizations = organizationRepository
-                    .findByParentOrganizationIdAndIsActiveTrueAndTenantIdIn(parentOrganizationId, tenantIds);
-        }
-        if (organizations.size() != tenantIds.size()) {
+    public void validateParentOrganization(Long parentOrganizationId, User user) {
+        List<Long> parentOrganizationIds = user.getOrganizations().stream().map(Organization::getParentOrganizationId).toList();
+        if (!parentOrganizationIds.contains(parentOrganizationId)) {
             throw new DataNotAcceptableException(5002);
         }
-
     }
 
     /**
@@ -252,18 +252,31 @@ public class OrganzationServiceImpl implements OrganizationService {
      */
     public User addAdminUsers(User user) {
         Organization organization = organizationRepository.findByIdAndIsDeletedFalse(user.getTenantId());
+        List<String> roleNames = user.getRoles().stream().map(Role::getName).collect(Collectors.toList());
+        Set<Role> roles = new HashSet<>();
+        if (!roleNames.isEmpty()) {
+            roles = roleService.getRolesByName(roleNames);
+        }
         if (Objects.isNull(organization)) {
             throw new DataNotFoundException(5001);
         }
-        user.setOrganizations(Set.of(organization));
-        String roleName = user.getRoles().stream().map(Role::getName).collect(Collectors.toList()).get(0);
-        Role role = null;
-        if (!roleName.isEmpty()) {
-            role = roleService.getRoleByName(roleName);
+        if (Objects.isNull(user.getId()) || 0 == user.getId()) {
+            user.getOrganizations().add(organization);
+            user.setRoles(roles);
+        } else {
+            User existingUser = userService.getUserById(user.getId());
+            userMapper.setExistingUser(user, existingUser, organization);
+            Set<String> existingRoleNames = existingUser.getRoles().stream().map(Role::getName).collect(Collectors.toSet());
+            roles.stream().forEach(
+                role -> {
+                    if (!existingRoleNames.contains(role.getName())) {
+                        existingUser.getRoles().add(role);
+                    }
+                }
+            );
+            return userService.addUser(existingUser);
         }
-        user.setRoles(Set.of(role));
-        user = userService.addUser(user);
-        return user;
+        return userService.addUser(user);
     }
 
     /**
@@ -274,7 +287,6 @@ public class OrganzationServiceImpl implements OrganizationService {
         if (Objects.isNull(organization)) {
             throw new DataNotFoundException(5001);
         }
-        user.setOrganizations(Set.of(organization));
         user = userService.updateOrganizationUser(user, Constants.BOOLEAN_FALSE, Constants.BOOLEAN_FALSE);
         return user;
     }
@@ -369,7 +381,6 @@ public class OrganzationServiceImpl implements OrganizationService {
         operatingunit.setTenantId(organization.getId());
         operatingunitResponse = adminApiInterface.createOperatingUnit(CommonUtil.getAuthToken(),
                 UserSelectedTenantContextHolder.get(), operatingunit);
-
         if (!Objects.isNull(operatingunitResponse)) {
             organization.setFormDataId(operatingunitResponse.getId());
             List<User> users = modelMapper.map(operatingUnitDTO.getUsers(), new TypeToken<List<User>>() {
@@ -424,17 +435,25 @@ public class OrganzationServiceImpl implements OrganizationService {
     @org.springframework.transaction.annotation.Transactional
     public void addOrganizationUsers(List<User> organizationUsers, List<String> roles, Organization organization,
             Boolean isSiteUser) {
-        List<User> validatedUsers = new ArrayList<>();
-        List<User> users = new ArrayList<>();
-        Set<Role> siteUserRoles = new HashSet<>();
-        validatedUsers = userService.validateUsers(organization.getParentOrganizationId(), organizationUsers);
-        if (!Objects.isNull(validatedUsers) && !validatedUsers.isEmpty()) {
-            users.addAll(validatedUsers);
+        if (Objects.isNull(organizationUsers) || organizationUsers.isEmpty()) {
+            throw new DataNotAcceptableException(5000);
         }
-        for (User user : organizationUsers) {
-            if (Objects.isNull(user.getId()) || 0 == user.getId()) {
-                users.add(user);
+        List<String> newUsernames = new ArrayList<>();
+        Set<Long> existingUserIds = new HashSet<>();
+        Set<Role> siteUserRoles = new HashSet<>();
+        organizationUsers.stream().forEach(
+            user -> {            
+                if (Objects.isNull(user.getId()) || 0 == user.getId()) {
+                    newUsernames.add(user.getUsername().toLowerCase());
+                } else {
+                    existingUserIds.add(user.getId());
+                }
             }
+        );
+        userService.validateUsers(newUsernames);
+        Map<Long, User> existingUsers = new HashMap<>();
+        if (!existingUserIds.isEmpty()) {
+            existingUsers = userService.getUserByIds(existingUserIds);
         }
         Role role = null;
         if (!isSiteUser) {
@@ -443,25 +462,27 @@ public class OrganzationServiceImpl implements OrganizationService {
                 role = roleService.getRoleByName(roleName);
             }
         }
-        for (User user : users) {
-            user.setTenantId(organization.getId());
-            Set<Organization> userOrganizations = new HashSet<>();
-            if (Objects.isNull(user.getOrganizations()) || user.getOrganizations().isEmpty()) {
-                userOrganizations = Set.of(organization);
+        List<User> users = new ArrayList<>();
+        for (User user : organizationUsers) {
+            if (Objects.isNull(user.getId()) || 0 == user.getId()) {
+                user.setUsername(user.getUsername().toLowerCase());
+                user.setTenantId(organization.getId());
+                user.getOrganizations().add(organization);
+                if (!isSiteUser) {
+                    user.setRoles(Set.of(role));
+                } else {
+                    siteUserRoles = roleService
+                            .getRolesByName(user.getRoles().stream().map(Role::getName).collect(Collectors.toList()));
+                    user.setRoles(siteUserRoles);
+                }
+                users.add(user);
             } else {
-                userOrganizations = user.getOrganizations();
-                userOrganizations.add(organization);
+                User existingUser = existingUsers.get(user.getId());
+                userMapper.setExistingUser(user, existingUser, organization);
+                users.add(existingUser);
             }
-            user.setOrganizations(userOrganizations);
-            if (!isSiteUser) {
-                user.setRoles(Set.of(role));
-            } else {
-                siteUserRoles = roleService
-                        .getRolesByName(user.getRoles().stream().map(Role::getName).collect(Collectors.toList()));
-                user.setRoles(siteUserRoles);
-            }
-            userService.addUser(user);
         }
+        userService.addUsers(users, newUsernames);
     }
 
     /**
@@ -476,9 +497,7 @@ public class OrganzationServiceImpl implements OrganizationService {
         if (!Objects.isNull(userDto)) {
             user = modelMapper.map(userDto, User.class);
         }
-        user.setOrganizations(Set.of(organization));
         user = userService.updateOrganizationUser(user, Constants.BOOLEAN_TRUE, userDto.isRedRisk());
         return user;
     }
-
 }

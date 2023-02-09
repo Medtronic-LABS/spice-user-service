@@ -35,7 +35,7 @@ import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
  *
  */
 @RestController
-@RequestMapping("/labTestResultRanges")
+@RequestMapping(value = "/labtest-result-ranges")
 @Validated
 public class LabTestResultRangesController {
 
@@ -52,7 +52,7 @@ public class LabTestResultRangesController {
      * @param labTestResultRangeRequestDto entity
      * @return List of added LabTestResultRange
      */
-    @PostMapping
+    @PostMapping("/create")
     public SuccessResponse<List<LabTestResultRange>> addLabTestResultRanges(
         @Valid @RequestBody LabTestResultRangeRequestDTO labTestResultRangeRequestDto) {
         labTestResultRangesService.addLabTestResultRanges(labTestResultRangeRequestDto);
@@ -67,7 +67,7 @@ public class LabTestResultRangesController {
      * @param labTestResultRangeRequestDto entity
      * @return List of updated LabTestResultRange
      */
-    @PutMapping
+    @PutMapping("/update")
     public SuccessResponse<List<LabTestResultRange>> updateLabTestResultRanges(
         @Valid @RequestBody LabTestResultRangeRequestDTO labTestResultRangeRequestDto) {
         labTestResultRangesService.updateLabTestResultRanges(labTestResultRangeRequestDto);
@@ -82,7 +82,7 @@ public class LabTestResultRangesController {
      * @param id - lab test result id
      * @return boolean - true or false
      */
-    @PutMapping("/{id}")
+    @PutMapping("/remove/{id}")
     public SuccessResponse<Boolean> removeLabTestResultRanges(@PathVariable long id) {
         labTestResultRangesService.removeLabTestResultRange(id);
         return new SuccessResponse<>(SuccessCode.LAB_TEST_RESULT_RANGE_DELETE, HttpStatus.OK);
@@ -96,7 +96,7 @@ public class LabTestResultRangesController {
      * @param labTestResultId - lab test result id
      * @return List of LabTestResultRanges
      */
-    @GetMapping("/{labTestResultId}")
+    @GetMapping("/details/{labTestResultId}")
     public SuccessResponse<List<LabTestResultRangeDTO>> getLabTestResultRanges(@PathVariable long labTestResultId) {
         List<LabTestResultRange> retrievedLabTestResultRanges = labTestResultRangesService
             .getLabTestResultRange(labTestResultId);

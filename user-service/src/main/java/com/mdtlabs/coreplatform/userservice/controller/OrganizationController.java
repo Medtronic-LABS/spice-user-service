@@ -89,7 +89,7 @@ public class OrganizationController {
      * @param organization - organization information to be updated
      * @return Organization - response of the updated organization
      */
-    @PutMapping
+    @PutMapping("/update")
     public SuccessResponse<Organization> updateOrganization(@RequestBody Organization organization) {
         Organization updatedOrganization = organizationService.updateOrganization(organization);
         return new SuccessResponse<>(
@@ -121,10 +121,10 @@ public class OrganizationController {
      * @param organizationId - the id of the organization
      * @return Organization - organization information
      */
-    @GetMapping(value = "/{id}")
-     public ResponseEntity<Organization> getOrganizationById(
-             @PathVariable(value = FieldConstants.ID) long organizationId) {
-         return ResponseEntity.ok().body(organizationService.getOrganizationById(organizationId));
+    @GetMapping(value = "/details/{id}")
+    public ResponseEntity<Organization> getOrganizationById(
+            @PathVariable(value = FieldConstants.ID) long organizationId) {
+        return ResponseEntity.ok().body(organizationService.getOrganizationById(organizationId));
     }
 
     /**
@@ -133,7 +133,7 @@ public class OrganizationController {
      * @param name - the name of the organization
      * @return Organization - organization information
      */
-    @GetMapping(value = "/get-by-name/{name}")
+    @GetMapping("/get-by-name/{name}")
     public SuccessResponse<Organization> getOrganizationByName(@PathVariable(value = FieldConstants.NAME) String name) {
         return new SuccessResponse<>(SuccessCode.GET_ORGANIZATION, organizationService.getOrganizationByName(name),
                 HttpStatus.OK);
@@ -182,7 +182,7 @@ public class OrganizationController {
      * @param organizationIds - organization ids
      * @return Role - list of organization
      */
-    @PostMapping(value = "/organization-ids")
+    @PostMapping("/organization-ids")
     public SuccessResponse<Set<Organization>> getOrganizationsByIds(@RequestBody List<Long> organizationIds) {
         return new SuccessResponse<>(SuccessCode.GET_ORGANIZATIONS,
                 organizationService.getOrganizationsByIds(organizationIds), HttpStatus.OK);

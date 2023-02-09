@@ -45,7 +45,7 @@ public class AccountWorkflowServiceImpl implements AccountWorkflowService {
         if (isNullOrEmpty) {
             throw new BadRequestException(2202, accountWorkflow.getName());
         }
-        if (accountWorkflowRepository.existsByNameIgnoreCaseAndCountryId(accountWorkflow.getName(),
+        if (accountWorkflowRepository.existsByNameIgnoreCaseAndCountryIdAndIsDeletedFalse(accountWorkflow.getName(),
                 accountWorkflow.getCountryId())) {
             throw new DataConflictException(2201, accountWorkflow.getName());
         }

@@ -89,9 +89,11 @@ public class BpLogServiceImpl implements BpLogService {
             throw new BadRequestException(1000);
         }
         if (Objects.isNull(bpLog.getId()) && bpLog.isLatest()) {
-            BpLog existingBpLog = bpLogRepository.findBypatientTrackId(bpLog.getPatientTrackId()).get(Constants.ZERO);
-            existingBpLog.setLatest(Constants.BOOLEAN_FALSE);
-            bpLogRepository.save(existingBpLog);
+            BpLog existingBpLog = getBpLogByPatientTrackIdAndIsLatest(bpLog.getPatientTrackId(), Constants.BOOLEAN_TRUE);
+            if (!Objects.isNull(existingBpLog)) {
+                existingBpLog.setLatest(Constants.BOOLEAN_FALSE);
+                bpLogRepository.save(existingBpLog);
+            }
         }
         if (!Objects.isNull(bpLog.getUnitMeasurement()) && bpLog.getUnitMeasurement().equals(UnitConstants.IMPERIAL)) {
             bpLog = SpiceUtil.convertBpLogUnits(bpLog, UnitConstants.METRIC);
@@ -118,7 +120,7 @@ public class BpLogServiceImpl implements BpLogService {
      */
     public BpLog getBpLogByPatientTrackIdAndIsLatest(long patientTrackId, boolean isLatest) {
         logger.info("In BpLogServiceImpl, get bp log value by patient track id and isLatest");
-        return bpLogRepository.findBypatientTrackIdAndIsDeletedAndIsLatest(patientTrackId, Constants.BOOLEAN_FALSE,
+        return bpLogRepository.findByPatientTrackIdAndIsDeletedAndIsLatest(patientTrackId, Constants.BOOLEAN_FALSE,
                 isLatest);
     }
 

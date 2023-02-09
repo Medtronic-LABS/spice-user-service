@@ -100,7 +100,8 @@ public class ProgramServiceImpl implements ProgramService {
         if (Objects.isNull(requestDTO.getId()) || Objects.isNull(requestDTO.getTenantId())) {
             throw new DataNotAcceptableException(12012);
         }
-        Program program = getProgramById(requestDTO.getId(), requestDTO.getTenantId(), Boolean.FALSE);        
+        Program program = getProgramById(requestDTO.getId(), requestDTO.getTenantId(), Boolean.FALSE);      
+          
         return !Objects.isNull(program) ? mapper.map(program, ProgramDetailsDTO.class) : null;
     }
 	

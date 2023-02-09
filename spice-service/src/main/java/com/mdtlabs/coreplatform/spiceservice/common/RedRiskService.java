@@ -39,7 +39,6 @@ public class RedRiskService {
 		RedRiskNotificationRepository redRiskNotificationRepository) {
 		RedRiskService.patientDiagnosisRepository = patientDiagnosisRepository;
 		RedRiskService.patientComorbidityRepository = patientComorbidityRepository;
-		RedRiskService.redRiskNotificationRepository = redRiskNotificationRepository;
 	}
 
 	/**

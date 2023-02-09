@@ -14,7 +14,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -77,6 +76,7 @@ import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.common.util.DateUtil;
 import com.mdtlabs.coreplatform.common.util.Pagination;
 import com.mdtlabs.coreplatform.common.util.StringUtil;
+import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
@@ -116,6 +116,9 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     @Autowired
     private RoleService roleService;
 
+    @Autowired
+    private UserMapper userMapper;
+
     @Value("${app.page-count}")
     private int gridDisplayValue;
 
@@ -151,28 +154,22 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * {@inheritDoc}
      */
     public User addUser(User user) {
-        if (null != user.getRoles()) {
-            if (null != getUserByUsername(user.getUsername())) {
-                throw new Validation(1009);
+        User updatedUser = null;
+        if (!user.getRoles().isEmpty()) {
+            if (Objects.isNull(user.getId()) || 0 == user.getId()) {
+                if (null != userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(user.getUsername())) {
+                    throw new Validation(1009);
+                }
+                user.setForgetPasswordCount(Constants.ZERO);
+                user.setUsername(user.getUsername().toLowerCase());
+                updatedUser = userRepository.save(user);
+                if (Objects.nonNull(updatedUser)) {
+                    forgotPassword(updatedUser.getUsername(), Boolean.TRUE);
+                }
+            } else {
+                updatedUser = userRepository.save(user);
             }
-            Set<Role> roles = roleService
-                    .getRolesByIds(user.getRoles().stream().map(Role::getId).collect(Collectors.toList()));
-            user.setRoles(roles);
-            user.setForgetPasswordCount(Constants.ZERO);
-            Set<Organization> organizations = new HashSet<>();
-            if (null != user.getOrganizations() && !user.getOrganizations().isEmpty()) {
-                organizations = organizationService.getOrganizationsByIds(
-                        user.getOrganizations().stream().map(Organization::getId).collect(Collectors.toList()));
-                user.setOrganizations(organizations);
-                user.setTenantId(organizations.stream().findFirst().get().getId());
-            }
-            user.setOrganizations(organizations);
-            user.setUsername(user.getUsername().toLowerCase());
-            User newUser = userRepository.save(user);
-            if (Objects.nonNull(newUser)) {
-                forgotPassword(user.getUsername(), Boolean.TRUE);
-            }
-            return newUser;
+            return updatedUser;
         }
         throw new Validation(1007);
     }
@@ -193,28 +190,15 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * {@inheritDoc}
      */
     public User updateUser(User user) {
-        User exisitingUser = getUserById(user.getId());
-        if (null == exisitingUser) {
-            throw new Validation(1010);
+        if (Objects.isNull(user.getId())) {
+            throw new DataNotAcceptableException(1016);
         }
-        if (exisitingUser.getUsername().equals(user.getUsername())) {
-            if (null != user.getRoles()) {
-                Set<Role> roles = roleService
-                        .getRolesByIds(user.getRoles().stream().map(Role::getId).collect(Collectors.toList()));
-                user.setRoles(roles);
-                if (null != user.getOrganizations()) {
-                    Set<Organization> organizations = organizationService.getOrganizationsByIds(
-                            user.getOrganizations().stream().map(Organization::getId).collect(Collectors.toList()));
-
-                    boolean isExist = organizations.stream().anyMatch(org -> (org.getId() == user.getTenantId()));
-                    user.setTenantId(isExist ? user.getTenantId() : organizations.stream().findFirst().get().getId());
-                    user.setOrganizations(organizations);
-                }
-                return userRepository.save(user);
-            }
-            throw new Validation(1105);
+        User existingUser = getUserById(user.getId());
+        if (UserContextHolder.getUserDto().getId() != user.getId()) {
+            throw new Validation(1104);
         }
-        throw new Validation(1104);
+        userMapper.setExistingUser(user, existingUser);
+        return userRepository.save(existingUser);       
     }
 
     /**
@@ -259,51 +243,15 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     }
 
     /**
-     * This method is used for validating user list.
-     *
-     * @param parentOrganizationId parent organization id
-     * @param requestUsers         List of users to validate
-     * @return List(User) - List of user entities
+     * {@inheritDoc}
      */
-    public List<User> validateUsers(Long parentOrganizationId, List<User> requestUsers) {
-        if (Objects.isNull(requestUsers) || 0 == requestUsers.size()) {
-            throw new DataNotAcceptableException(10000);
-        }
-
-        List<User> validatedUsers = new ArrayList<>();
-        List<Long> existingUsersIds = new ArrayList<>();
-        List<String> newUserEmails = new ArrayList<>();
-
-        for (User user : requestUsers) {
-            if (Objects.isNull(user.getId()) || 0 == user.getId()) {
-                newUserEmails.add(user.getUsername());
-            } else {
-                existingUsersIds.add(user.getId());
-            }
-        }
-
-        if (!Objects.isNull(parentOrganizationId) && !existingUsersIds.isEmpty()) {
-            validatedUsers = userRepository.findByIsActiveTrueAndIdIn(existingUsersIds);
-            if (validatedUsers.size() != existingUsersIds.size()) {
-                throw new DataNotFoundException(1102);
-            }
-            if (!Objects.isNull(validatedUsers) && !validatedUsers.isEmpty()) {
-                List<Long> userTenantsList = validatedUsers.stream().map(user -> user.getTenantId())
-                        .collect(Collectors.toList());
-                organizationService.validateParentOrganization(parentOrganizationId, userTenantsList);
-//              users.addAll(validatedUsers);
-            }
-        } else if (Objects.isNull(parentOrganizationId) && !existingUsersIds.isEmpty()) {
-            throw new DataConflictException(1103);
-        }
-        if (!Objects.isNull(newUserEmails) && !newUserEmails.isEmpty()) {
-            validatedUsers = userRepository.findByUsernameIn(newUserEmails);
+    public void validateUsers(List<String> requestUsers) {
+        if (requestUsers.isEmpty()) {
+            List<User> validatedUsers = userRepository.findByUsernameInAndIsDeletedFalse(requestUsers);
             if (!Objects.isNull(validatedUsers) && !validatedUsers.isEmpty()) {
                 throw new DataConflictException(1103);
-            }
-            validatedUsers = null;
+            }  
         }
-        return validatedUsers;
     }
 
     /**
@@ -313,22 +261,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         if (Objects.isNull(users) || users.isEmpty()) {
             throw new BadRequestException(10000);
         }
-        // if (isSiteUser) {
-        // users.forEach(user -> user.setForgetPasswordCount(Constants.ZERO));
-        // } else {
-        // Set<Role> userRoles = roleService.getRolesByName(roles);
-        // if (userRoles.isEmpty()) {
-        // throw new DataNotFoundException(2002);
-        // }
-        // users.forEach(user -> {
-        // user.setRoles(userRoles);
-        // user.setForgetPasswordCount(Constants.ZERO);
-        // });
-        // }
-        // users = userRepository.saveAll(users);
-        // if (!Objects.isNull(users) && !users.isEmpty()) {
-        // users.forEach(user -> forgotPassword(user.getUsername(), Boolean.TRUE));
-        // }
         for (User user : users) {
             addUser(user);
         }
@@ -761,16 +693,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         if (isSiteUser) {
             redRiskUserUpdate(existingUser, user, isRedRisk);
         }
-
-        // existingUser.setCountryId(user.getCountry().getId());
-        existingUser.setCountryCode(user.getCountryCode());
-        existingUser.setFirstName(user.getFirstName());
-        existingUser.setLastName(user.getLastName());
-        existingUser.setPhoneNumber(user.getPhoneNumber());
-        Timezone timezone = new Timezone();
-        timezone.setId(user.getTimezone().getId());
-        existingUser.setTimezone(timezone);
-        existingUser.setGender(user.getGender());
+        userMapper.setExistingUser(user, existingUser);
         return userRepository.save(existingUser);
     }
 
@@ -810,9 +733,14 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         User user = userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(email);
         UserDTO userDTO = null;
         if (!Objects.isNull(user)) {
+            if (!Objects.isNull(requestData.get(Constants.PARENT_ORGANIZATION_ID))) {
+                Long ignoreTenantId = Long.parseLong((requestData.get(Constants.IGNORE_TENANT)).toString());
+                if (user.getOrganizations().stream().map(Organization::getId).toList().contains(ignoreTenantId)) {
+                    throw new DataConflictException(1103);
+                }
+            }
             if (!Objects.isNull(parentOrganizationId)) {
-                List<Long> userTenantsList = user.getOrganizations().stream().map(Organization::getId).toList();
-                organizationService.validateParentOrganization(parentOrganizationId, userTenantsList);
+                organizationService.validateParentOrganization(parentOrganizationId,user);
             }
             userDTO = modelMapper.map(user, UserDTO.class);
         }
@@ -1001,8 +929,11 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     /**
      * {@inheritDoc}
      */
-    public List<User> getUserByIds(Set<Long> ids) {
-        return userRepository.findByIdIn(ids);
+    public Map<Long, User> getUserByIds(Set<Long> ids) {
+        List<User> users = userRepository.findByIdIn(ids);
+        Map<Long, User> userMap = new HashMap<>();
+            users.stream().forEach(user -> userMap.put(user.getId(), user));
+        return userMap;
     }
 
     /**
@@ -1034,7 +965,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * {@inheritDoc}
      */
     public Map<String, Object> verifySetPassword(String token) {
-        User user = userRepository.findByForgetPasswordToken(token);
+        User user = validateToken(token);
         Boolean isPasswordSet = Constants.BOOLEAN_FALSE;
         if (Objects.isNull(user)) {
             isPasswordSet = Constants.BOOLEAN_TRUE;
@@ -1125,11 +1056,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         if (Objects.isNull(userInfo.get(FieldConstants.PASSWORD))) {
             throw new DataNotAcceptableException(1019);
         }
-        User user = userRepository.findByForgetPasswordToken(token);
-        if (Objects.isNull(user)) {
-            throw new DataNotFoundException(1010);
-        }
-
+        User user = validateToken(token);
         if (Objects.isNull(user.getPassword()) || user.getPassword().isBlank()) {
             user.setPassword(userInfo.get(FieldConstants.PASSWORD));
             user.setForgetPasswordToken(null);
@@ -1146,21 +1073,8 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         if (Objects.isNull(userInfo.get(FieldConstants.PASSWORD))) {
             throw new DataNotAcceptableException(1019);
         }
-        User user = userRepository.findByForgetPasswordToken(token);
-        if (Objects.isNull(user)) {
-            throw new DataNotFoundException(1010);
-        }
-
-        user.setForgetPasswordToken(null);
-        Key secretKeySpec = secretKeySpecCreation();
-        Claims body = Jwts.parser().setSigningKey(secretKeySpec).parseClaimsJws(token).getBody();
-
-        if (ZonedDateTime.ofInstant(body.getExpiration().toInstant(), ZoneId.of(FieldConstants.UTC))
-                .isBefore(ZonedDateTime.now(ZoneId.of(FieldConstants.UTC)))) {
-            Logger.logError(StringUtil.constructString(ErrorConstants.LINK_EXPIRED));
-            throw new Validation(3009);
-        }
-        if (user.getPassword().equals(userInfo.get(FieldConstants.PASSWORD))) {
+        User user = validateToken(token);
+        if (!Objects.isNull(user.getPassword()) && user.getPassword().equals(userInfo.get(FieldConstants.PASSWORD))) {
             Logger.logError(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
             throw new Validation(1012);
         }
@@ -1179,9 +1093,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * @author Niraimathi S
      */
     private void redRiskUserUpdate(User existingUser, User userToUpdate, boolean isRedRisk) {
-        if (!userToUpdate.getOrganizations().isEmpty()) {
-            existingUser.getOrganizations().add(userToUpdate.getOrganizations().iterator().next());
-        }
         Boolean isRedRiskUser = existingUser.getRoles().stream()
                 .anyMatch(role -> role.getName().equalsIgnoreCase(Constants.ROLE_RED_RISK_USER));
 
@@ -1201,15 +1112,48 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * {@inheritDoc}
      */
     public void createSuperAdmin(List<User> usersList) {
-        if (Objects.isNull(validateUsers(null, usersList))) {
-            Role role = roleService.getRoleByName(Constants.ROLE_SUPER_ADMIN);
-            usersList.stream().forEach(user -> user.getRoles().add(role));
-            List<User> userResponse = userRepository.saveAll(usersList);
-            if (!Objects.isNull(userResponse)) {
-                for (User user : userResponse) {
+        validateUsers(usersList.stream().map(User::getUsername).collect(Collectors.toList()));
+        Role role = roleService.getRoleByName(Constants.ROLE_SUPER_ADMIN);
+        usersList.stream().forEach(user -> user.getRoles().add(role));
+        addUsers(usersList, null);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public void addUsers(List<User> users, List<String> newUsernames) {
+        List<User> userResponse = userRepository.saveAll(users);
+        if (!Objects.isNull(userResponse)) {
+            for (User user : userResponse) {
+                if (!Objects.isNull(newUsernames) && !newUsernames.contains(user.getUsername())) {
                     forgotPassword(user.getUsername(), Boolean.TRUE);
                 }
             }
         }
+    }
+
+    /**
+     * This method used to validate the token
+     *  
+     * @param token 
+     * @return User valid user
+     */
+    private User validateToken(String token) {
+        User user = userRepository.findByForgetPasswordToken(token);
+        if (Objects.isNull(user)) {
+            throw new DataNotFoundException(3012);
+        }
+
+        user.setForgetPasswordToken(null);
+        Key secretKeySpec = secretKeySpecCreation();
+        Claims body = Jwts.parser().setSigningKey(secretKeySpec).parseClaimsJws(token).getBody();
+
+        if (ZonedDateTime.ofInstant(body.getExpiration().toInstant(), ZoneId.of(FieldConstants.UTC))
+                .isBefore(ZonedDateTime.now(ZoneId.of(FieldConstants.UTC)))) {
+            Logger.logError(StringUtil.constructString(ErrorConstants.LINK_EXPIRED));
+            throw new Validation(3009);
+        }
+
+        return user;
     }
 }

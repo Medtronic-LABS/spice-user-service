@@ -195,7 +195,7 @@ public interface UserService {
      * @return List(User) - List of User entities
      * @author Niraimathi S
      */
-    List<User> validateUsers(Long parentOrganizationId, List<User> requestUsers);
+    void validateUsers(List<String> requestUsers);
 
     /**
      * Get User Details Based on searchTerm
@@ -268,7 +268,7 @@ public interface UserService {
      * @param ids
      * @return list of user
      */
-    public List<User> getUserByIds(Set<Long> ids);
+    public Map<Long, User> getUserByIds(Set<Long> ids);
 
     /**
      * Gets a list of users by rolename
@@ -341,5 +341,7 @@ public interface UserService {
      * @param usersList
      */
     void createSuperAdmin(List<User> usersList);
+
+    public void addUsers(List<User> users, List<String> newUsernames);
 
 }
