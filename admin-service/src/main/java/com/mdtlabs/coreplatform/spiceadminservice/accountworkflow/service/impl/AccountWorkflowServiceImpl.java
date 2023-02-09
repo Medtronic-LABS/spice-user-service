@@ -43,7 +43,7 @@ public class AccountWorkflowServiceImpl implements AccountWorkflowService {
      */
     public AccountWorkflow createAccountWorkflow(AccountWorkflow accountWorkflow) {
         if (Objects.isNull(accountWorkflow)) {
-            throw new BadRequestException(2003);
+            throw new BadRequestException(1003);
         }
         boolean isNullOrEmpty = accountWorkflow.getViewScreens().stream()
                 .anyMatch(screen -> (Objects.isNull(screen) || screen.isBlank()));
@@ -64,7 +64,7 @@ public class AccountWorkflowServiceImpl implements AccountWorkflowService {
      */
     public Map<String, Object> getAccountWorkflows(SearchRequestDTO searchRequestDto) {
         if (Objects.isNull(searchRequestDto.getCountryId()) || 0 == searchRequestDto.getCountryId()) {
-            throw new DataNotAcceptableException(2001);
+            throw new DataNotAcceptableException(1001);
         }
         Map<String, Object> responses = new HashMap<>();
         Pageable pageable = Pagination.setPagination(searchRequestDto.getSkip(), searchRequestDto.getLimit(),
@@ -86,7 +86,7 @@ public class AccountWorkflowServiceImpl implements AccountWorkflowService {
      */
     public AccountWorkflow updateAccountWorkflow(AccountWorkflow accountWorkflow) {
         if (Objects.isNull(accountWorkflow)) {
-            throw new BadRequestException(2003);
+            throw new BadRequestException(1003);
         }
         boolean isNullOrEmpty = accountWorkflow.getViewScreens().stream()
                 .anyMatch(screen -> (Objects.isNull(screen) || screen.isBlank()));
@@ -108,7 +108,7 @@ public class AccountWorkflowServiceImpl implements AccountWorkflowService {
      */
     public boolean removeAccountWorkflowById(long id) {
         if (0 == id) {
-            throw new DataNotAcceptableException(2003);
+            throw new DataNotAcceptableException(1003);
         }
         AccountWorkflow existingAccountWorkflow = accountWorkflowRepository.findByIdAndIsDeletedFalse(id);
         if (Objects.isNull(existingAccountWorkflow)) {

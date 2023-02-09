@@ -72,7 +72,7 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
      */
     @Query(value = GET_DEACTIVATED_ACCOUNTS)
     public Page<Account> getDeactivatedAccounts(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
-            Pageable pageable);
+        Pageable pageable);
 
     /**
      * <p>
@@ -82,11 +82,11 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
      * @param searchTerm {@link String} Search term
      * @param countryId {@link Long} country id
      * @param pageable {@link Pageable} Pageable
-     * @return {@link List<Account>} List of accounts
+     * @return {@link List} List of accounts
      */
     @Query(value = GET_ACCOUNT_LIST)
     public Page<Account> findAccountList(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
-            @Param(Constants.COUNTRY_ID) Long countryId, Pageable pageable);
+        @Param(Constants.COUNTRY_ID) Long countryId, Pageable pageable);
     
     /**
      * <p>
@@ -104,13 +104,13 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
      *   Get list of account using country id list and isActive status.
      * </p>
      *
-     * @param countryIds {@link List<Long>} List of country Ids
+     * @param countryIds {@link List} List of country Ids
      * @param isActive True or false
-     * @return {@link List<Long>} List of Account Entity.
+     * @return {@link List} List of Account Entity.
      */
     @Query(value = GET_BY_COUNTRY_IDS)
     public List<Account> findAccountByCountryIdAndIsActive(@Param(Constants.COUNTRY_ID) List<Long> countryIds,
-            @Param(Constants.IS_ACTIVE) boolean isActive);
+        @Param(Constants.IS_ACTIVE) boolean isActive);
 
     /**
      * <p>
@@ -124,7 +124,7 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
      * @return {@link Account} Account entity
      */
     public Account findByIdAndTenantIdAndIsActiveAndIsDeleted(Long id, Long tenantId, boolean isActive,
-            boolean isDeleted);
+        boolean isDeleted);
     
     /**
      * <p>

@@ -52,13 +52,13 @@ public class AccountController {
      *   To add a new account using the given details.
      * </p>
      *
-     * @param accountWorkflowDTO {@link AccountWorkflowDTO} Account data to save
+     * @param accountWorkflowDto {@link AccountWorkflowDTO} Account data to save
      * @return {@link Account} Account entity
      */
     @PostMapping("/create")
-    public Account addAccount(@Valid @RequestBody AccountWorkflowDTO accountWorkflowDTO) {
+    public Account addAccount(@Valid @RequestBody AccountWorkflowDTO accountWorkflowDto) {
         Logger.logInfo("In Account controller, creating an account");
-        return accountService.createAccount(accountWorkflowDTO);
+        return accountService.createAccount(accountWorkflowDto);
     }
 
     /**
@@ -66,14 +66,14 @@ public class AccountController {
      *   To update the existing account by its id.
      * </p>
      *
-     * @param accountWorkflowDTO {@link AccountWorkflowDTO} Account data to update
-     * @return {@link SuccessResponse<Account>} Account entity
+     * @param accountWorkflowDto {@link AccountWorkflowDTO} Account data to update
+     * @return {@link SuccessResponse} Account entity
      */
     @PutMapping("/update")
-    public SuccessResponse<Account> updateAccount(@Valid @RequestBody AccountWorkflowDTO accountWorkflowDTO) {
+    public SuccessResponse<Account> updateAccount(@Valid @RequestBody AccountWorkflowDTO accountWorkflowDto) {
         Logger.logInfo("In Account controller, updating an account");
         return new SuccessResponse<>(SuccessCode.ACCOUNT_UPDATE, HttpStatus.OK,
-            accountService.updateAccount(accountWorkflowDTO).getName());
+            accountService.updateAccount(accountWorkflowDto).getName());
     }
 
     /**
@@ -81,14 +81,14 @@ public class AccountController {
      *   To get Account details along with account admin users.
      * </p>
      *
-     * @param commonRequestDTO {@link CommonRequestDTO}
+     * @param requestDto {@link CommonRequestDTO}
      * @return {@link AccountDetailsDTO} Account Details Dto
      */
     @PostMapping("/details")
-    public SuccessResponse<AccountDetailsDTO> getAccountDetails(@RequestBody CommonRequestDTO requestDTO) {
+    public SuccessResponse<AccountDetailsDTO> getAccountDetails(@RequestBody CommonRequestDTO requestDto) {
         Logger.logInfo("In Account controller, getting an account details");
         return new SuccessResponse<>(SuccessCode.GET_ACCOUNT,
-            accountService.getAccountDetails(requestDTO), HttpStatus.OK);
+            accountService.getAccountDetails(requestDto), HttpStatus.OK);
     }
     
     /**
@@ -102,10 +102,10 @@ public class AccountController {
     @PutMapping("/activate/{id}")
     public SuccessResponse activateAccountById(@PathVariable(Constants.ID) long id) {
         Logger.logInfo("In Account controller, activating an account organization");
-        RequestDTO requestDTO = new RequestDTO();
-        requestDTO.setIsActive(true);
-        requestDTO.setTenantId(id);
-        accountService.activateOrDeactivateAccount(requestDTO);
+        RequestDTO requestDto = new RequestDTO();
+        requestDto.setIsActive(true);
+        requestDto.setTenantId(id);
+        accountService.activateOrDeactivateAccount(requestDto);
         return new SuccessResponse(SuccessCode.ACCOUNT_ACTIVATE, HttpStatus.OK);
     }
 
@@ -133,14 +133,15 @@ public class AccountController {
      *
      * @param searchRequestDto {@link SearchRequestDTO} Request object containing search term and pagination
      *                                                  information to get accounts
-     * @return {@link SuccessResponse<List<Account>>} List of Account entities
+     * @return {@link SuccessResponse} List of Account entities
      */
     @PostMapping("/deactivate-list")
     public SuccessResponse<List<AccountDTO>> getDeactivatedAccounts(@RequestBody SearchRequestDTO searchRequestDto) {
         Logger.logInfo("In Account controller, getting deactivated account list");
         ResponseListDTO response = accountService.getDeactivatedAccounts(searchRequestDto);
         if (0 == response.getTotalCount()) {
-            return new SuccessResponse(SuccessCode.GET_DEACTIVATED_ACCOUNT, new ArrayList<>(), response.getTotalCount(), HttpStatus.OK);
+            return new SuccessResponse(SuccessCode.GET_DEACTIVATED_ACCOUNT, new ArrayList<>(), response.getTotalCount(),
+                HttpStatus.OK);
         }
         return new SuccessResponse(SuccessCode.GET_DEACTIVATED_ACCOUNT, response.getData(),
             response.getTotalCount(), HttpStatus.OK);
@@ -177,13 +178,13 @@ public class AccountController {
      *   To get List of account details with child organization counts.
      * </p>
      *
-     * @param requestDTO {@link RequestDTO} Request data containing search term, pagination details, etc.
-     * @return {@link SuccessResponse<Account>} List of account entities
+     * @param requestDto {@link RequestDTO} Request data containing search term, pagination details, etc.
+     * @return {@link SuccessResponse} List of account entities
      */
     @PostMapping("/list")
-    public SuccessResponse<List<AccountListDTO>> getAccountList(@RequestBody RequestDTO requestDTO) {
+    public SuccessResponse<List<AccountListDTO>> getAccountList(@RequestBody RequestDTO requestDto) {
         Logger.logInfo("In Account controller, getting account list");
-        ResponseListDTO response = accountService.getAccountList(requestDTO);
+        ResponseListDTO response = accountService.getAccountList(requestDto);
         if (0 == response.getTotalCount()) {
             return new SuccessResponse(SuccessCode.GET_ACCOUNTS, response.getData(),
                 HttpStatus.OK);
@@ -197,13 +198,13 @@ public class AccountController {
      *   To get list of accounts details.
      * </p>
      *
-     * @param searchRequestDTO {@link SearchRequestDTO} request data
-     * @return {@link SuccessResponse<Account>} List of Account entities
+     * @param searchRequestDto {@link SearchRequestDTO} request data
+     * @return {@link SuccessResponse} List of Account entities
      */
     @PostMapping("/account-list")
-    public SuccessResponse<List<AccountDTO>> getAccounts(@RequestBody SearchRequestDTO searchRequestDTO) {
+    public SuccessResponse<List<AccountDTO>> getAccounts(@RequestBody SearchRequestDTO searchRequestDto) {
         Logger.logInfo("In Account controller, getting account list");
-        ResponseListDTO response = accountService.getAccounts(searchRequestDTO);
+        ResponseListDTO response = accountService.getAccounts(searchRequestDto);
         if (0 == response.getTotalCount()) {
             return new SuccessResponse(SuccessCode.GET_ACCOUNTS, response.getData(), HttpStatus.OK);
         }
@@ -217,7 +218,7 @@ public class AccountController {
      * </p>
      *
      * @param user {@link User} Account admin user details
-     * @return {@link SuccessResponse<User>} User entity
+     * @return {@link SuccessResponse} User entity
      */
     @PostMapping("/add-user")
     public SuccessResponse<User> addAccountAdmin(@RequestBody @Valid User user) {
@@ -232,7 +233,7 @@ public class AccountController {
      * </p>
      *
      * @param user {@link User} Updated user details
-     * @return {@link SuccessResponse<User>} User entity
+     * @return {@link SuccessResponse} User entity
      */
     @PutMapping("/update-user")
     public SuccessResponse<User> updateAccountAdmin(@RequestBody @Valid User user) {
@@ -246,13 +247,13 @@ public class AccountController {
      *   To delete account admin user.
      * </p>
      *
-     * @param commonRequestDTO {@link CommonRequestDTO} Request data containing user id and tenantId
-     * @return {@link SuccessResponse<User>} User entity
+     * @param commonRequestDto {@link CommonRequestDTO} Request data containing user id and tenantId
+     * @return {@link SuccessResponse} User entity
      */
     @DeleteMapping("/remove-user")
-    public SuccessResponse<User> deleteAccountAdmin(@RequestBody CommonRequestDTO commonRequestDTO) {
+    public SuccessResponse<User> deleteAccountAdmin(@RequestBody CommonRequestDTO commonRequestDto) {
         Logger.logInfo("In Account controller, removing an account admin");
-        accountService.deleteAccountAdmin(commonRequestDTO);
+        accountService.deleteAccountAdmin(commonRequestDto);
         return new SuccessResponse<>(SuccessCode.ACCOUNT_ADMIN_DELETE, HttpStatus.OK);
     }
 }

@@ -57,10 +57,10 @@ public interface AccountService {
      * To get Account details along with account admin users.
      * </p>
      *
-     * @param commonRequestDTO {@link CommonRequestDTO}
+     * @param commonRequestDto {@link CommonRequestDTO}
      * @return {@link AccountDetailsDTO} Account Details Dto
      */
-    public AccountDetailsDTO getAccountDetails(CommonRequestDTO commonRequestDTO);
+    public AccountDetailsDTO getAccountDetails(CommonRequestDTO commonRequestDto);
 
     /**
      * <p>
@@ -126,20 +126,21 @@ public interface AccountService {
      * To delete account admin user.
      * </p>
      *
-     * @param commonRequestDTO {@link CommonRequestDTO} Request data containing user
+     * @param commonRequestDto {@link commonRequestDTO} Request data containing user
      *                         id and tenant id
      * @return {@link Boolean} True or false
      */
-    public Boolean deleteAccountAdmin(CommonRequestDTO commonRequestDTO);
+    public Boolean deleteAccountAdmin(CommonRequestDTO commonRequestDto);
 
     /**
      * <p>
      * To get list of accounts details.
+     * </p>
      *
-     * @param searchRequestDTO {@link SearchRequestDTO} search request data
+     * @param searchRequestDto {@link searchRequestDto} search request data
      * @return {@link ResponseListDTO} Map of accounts
      */
-    public ResponseListDTO getAccounts(SearchRequestDTO searchRequestDTO);
+    public ResponseListDTO getAccounts(SearchRequestDTO searchRequestDto);
 
     /**
      * <p>
@@ -156,9 +157,9 @@ public interface AccountService {
      * To activate or deactivate list of accounts.
      * </p>
      *
-     * @param accountIds {@link List<Long>} List of account ids
+     * @param accountIds {@link List} List of account ids
      * @param isActive   True or false
-     * @return {@link List<Long>}
+     * @return {@link List}
      */
     public List<Long> activateOrDeactivateAccounts(List<Long> accountIds, boolean isActive);
 }

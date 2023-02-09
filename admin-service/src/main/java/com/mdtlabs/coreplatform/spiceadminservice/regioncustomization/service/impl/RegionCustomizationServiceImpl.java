@@ -56,7 +56,7 @@ public class RegionCustomizationServiceImpl implements RegionCustomizationServic
             throw new DataNotAcceptableException(2251);
         }
         if (Objects.isNull(customizationRequestDto.getCountryId())) {
-            throw new DataNotAcceptableException(2001);
+            throw new DataNotAcceptableException(1001);
         }
         regionCustomization = regionCustomizationRepository.findByCountryIdAndCategoryAndType(
                 customizationRequestDto.getCountryId(), customizationRequestDto.getCategory(),
