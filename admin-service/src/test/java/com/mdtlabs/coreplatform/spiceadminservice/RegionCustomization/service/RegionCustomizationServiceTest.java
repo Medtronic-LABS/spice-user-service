@@ -82,7 +82,6 @@ public class RegionCustomizationServiceTest {
         when(regionCustomizationRepository.findByCountryIdAndCategoryAndType(customizationRequestDto.getCountryId(),
                 customizationRequestDto.getCategory(), customizationRequestDto.getType(), Constants.BOOLEAN_FALSE))
                 .thenReturn(regionCustomizations);
-
         //then
         RegionCustomization actualRegionCustomization = regionCustomizationService
                 .getCustomization(customizationRequestDto);

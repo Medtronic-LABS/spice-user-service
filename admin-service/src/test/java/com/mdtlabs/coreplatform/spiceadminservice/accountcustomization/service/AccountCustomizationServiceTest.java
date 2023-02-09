@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.spiceadminservice.accountcustomization.service;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -135,8 +136,7 @@ public class AccountCustomizationServiceTest {
     public void testGetAccountCustomizations() {
         //given
         Map<String, Object> requestData = Map.of(Constants.COUNTRY_ID, Constants.ONE, TestConstants.SCREEN_TYPES,
-                List.of(Constants.SCREENING),
-                TestConstants.CATEGORY, List.of(Constants.INPUT_FORM));
+                List.of(Constants.SCREENING), TestConstants.CATEGORY, List.of(Constants.INPUT_FORM));
         Long countryId = Long.parseLong(requestData.get(Constants.COUNTRY_ID).toString());
         List<String> screenTypes = (List<String>) requestData.get(TestConstants.SCREEN_TYPES);
         List<String> categories = (List<String>) requestData.get(TestConstants.CATEGORY);

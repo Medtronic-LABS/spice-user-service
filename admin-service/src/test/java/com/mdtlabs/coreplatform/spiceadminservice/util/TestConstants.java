@@ -18,7 +18,6 @@ public class TestConstants {
     public static final String STRING_ONE = "1";
     public static final String SEARCH_TERM_REGEX = "[^a-zA-Z0-9]*";
 
-
     public static final Long ONE = 1L;
     public static final Long TWO = 2L;
     public static final Long FOUR = 4L;

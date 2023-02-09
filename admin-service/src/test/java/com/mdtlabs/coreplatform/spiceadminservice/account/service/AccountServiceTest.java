@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import com.google.common.reflect.TypeToken;
 import org.junit.jupiter.api.Test;
@@ -260,7 +261,6 @@ public class AccountServiceTest {
         when(userApiInterface.getOrganizationById(TestConstants.TEST_TOKEN, TestConstants.ONE, TestConstants.ONE)).thenReturn(expectedOrganization);
         when(accountRepository.getDeactivatedAccounts(formattedSearchTerm, TestConstants.ONE, pageable)).thenReturn(accounts);
         when(accountRepository.getDeactivatedAccounts(null, TestConstants.ONE, pageable)).thenReturn(accounts);
-
 
         //then
         ResponseListDTO actualResponseListDTO = accountService.getDeactivatedAccounts(searchRequestDTO);
