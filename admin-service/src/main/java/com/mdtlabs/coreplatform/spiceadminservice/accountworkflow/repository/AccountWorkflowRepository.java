@@ -16,15 +16,15 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
  *   This class maintains the connection between Entity and database.
  * </p>
  *
- * @author Jeyaharini T A
+ * @author Jeyaharini T A created on Jun 30, 2022
  */
 @Repository
 public interface AccountWorkflowRepository extends JpaRepository<AccountWorkflow, Long> {
     public static final String GET_ACCOUNT_WORKFLOWS = "SELECT accountWorkflow FROM AccountWorkflow"
-            + " AS accountWorkflow WHERE (accountWorkflow.countryId = :countryId OR accountWorkflow.countryId IS NULL)"
-            + " AND accountWorkflow.isDeleted=false AND accountWorkflow.isActive=true "
-            + " AND (:searchTerm IS NULL OR lower(accountWorkflow.name) "
-            + " LIKE CONCAT('%',lower(:searchTerm),'%') )";
+        + " AS accountWorkflow WHERE (accountWorkflow.countryId = :countryId OR accountWorkflow.countryId IS NULL)"
+        + " AND accountWorkflow.isDeleted=false AND accountWorkflow.isActive=true "
+        + " AND (:searchTerm IS NULL OR lower(accountWorkflow.name) "
+        + " LIKE CONCAT('%',lower(:searchTerm),'%') )";
 
     /**
      * <p>
@@ -35,7 +35,6 @@ public interface AccountWorkflowRepository extends JpaRepository<AccountWorkflow
      * @param name      {@link String} Name
      * @param countryId Country id
      * @return boolean True or false
-     * @author Jeyaharini T A
      */
     public boolean existsByNameIgnoreCaseAndCountryId(String name, long countryId);
 
@@ -47,47 +46,19 @@ public interface AccountWorkflowRepository extends JpaRepository<AccountWorkflow
      * @param countryId  Country id
      * @param searchTerm {@link String} Search term
      * @param pageable   {@link Pageable} Pagination details
-     * @return {@link Page<AccountWorkflow>} AccountWorkflow Entity
-     * @author Jeyaharini T A
+     * @return {@link Page AccountWorkflow} AccountWorkflow Entity
      */
     @Query(value = GET_ACCOUNT_WORKFLOWS)
     public Page<AccountWorkflow> getAccountWorkflowsWithPagination(@Param("countryId") long countryId,
-                                                                   @Param("searchTerm") String searchTerm,
-                                                                   Pageable pageable);
-
-    /**
-     * <p>
-     *   To find the account workflow by country id.
-     * </p>
-     *
-     * @param countryId  Country id
-     * @param searchTerm Search term
-     * @return {@link List<AccountWorkflow>} AccountWorkflow Entity
-     * @author Jeyaharini T A
-     */
-    @Query(value = GET_ACCOUNT_WORKFLOWS)
-    public List<AccountWorkflow> getAccountWorkflows(@Param("countryId") long countryId,
-                                                     @Param("searchTerm") String searchTerm);
-
-    /**
-     * <p>
-     *   To check the if the given account workflow exists or not.
-     * </p>
-     *
-     * @param id Workflow id
-     * @param isDeleted True or false
-     * @return {@link AccountWorkflow} AccountWorkflow Entity
-     */
-    public AccountWorkflow findByIdAndIsDeleted(long id, boolean isDeleted);
+        @Param("searchTerm") String searchTerm, Pageable pageable);
 
     /**
      * <p>
      *   Gets list of account workflows based on workflow Ids.
      * </p>
      *
-     * @param workflowIds {@link List<Long>} List of workflow Ids
-     * @return {@link List<AccountWorkflow>} List of AccountWorkflow entity
-     * @author Niraimathi S
+     * @param workflowIds {@link List} List of workflow Ids
+     * @return {@link List} List of AccountWorkflow entity
      */
     public List<AccountWorkflow> findByIdInAndIsDeletedFalse(List<Long> workflowIds);
 
@@ -107,7 +78,7 @@ public interface AccountWorkflowRepository extends JpaRepository<AccountWorkflow
      * </p>
      *
      * @param moduleType {@link String} Module type
-     * @return {@link List<AccountWorkflow>} List of AccountWorkflow entities
+     * @return {@link List} List of AccountWorkflow entities
      */
     public List<AccountWorkflow> findByModuleType(String moduleType);
 

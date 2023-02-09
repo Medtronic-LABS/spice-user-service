@@ -28,15 +28,15 @@ import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
  *   This controller class maintains CRUD operation for account workflow data.
  * </p>
  *
- * @author Jeyaharini T A
+ * @author Jeyaharini T A created on Jun 30, 2022
  *
  */
 @RestController
-@RequestMapping(value = "/clinical-workflow")
+@RequestMapping("/clinical-workflow")
 public class AccountWorkflowController {
 
     @Autowired
-    AccountWorkflowService accountWorkflowService;
+    private AccountWorkflowService accountWorkflowService;
 
     /**
      * <p>
@@ -44,8 +44,7 @@ public class AccountWorkflowController {
      * </p>
      *
      * @param accountWorkflow {@link AccountWorkflow} AccountWorkflow entity
-     * @return {@link SuccessResponse<AccountWorkflow>} AccountWorkflow entity
-     * @author Jeyaharini T A
+     * @return {@link SuccessResponse AccountWorkflow} AccountWorkflow entity
      */
     @PostMapping("/create")
     public SuccessResponse<AccountWorkflow> addAccountWorkflow(@Valid @RequestBody AccountWorkflow accountWorkflow) {
@@ -59,18 +58,17 @@ public class AccountWorkflowController {
      * </p>
      *
      * @param searchRequestDto {@link SearchRequestDTO} Search request dto
-     * @return {@link SuccessResponse<AccountWorkflow>} Account workflow entity
-     * @author Jeyaharini T A
+     * @return {@link SuccessResponse AccountWorkflow} Account workflow entity
      */
     @PostMapping("/list")
     public SuccessResponse<AccountWorkflow> getAccountWorkflows(@RequestBody SearchRequestDTO searchRequestDto) {
         Map<String, Object> accountWorkFlowDetails = accountWorkflowService.getAccountWorkflows(searchRequestDto);
-        List<AccountWorkflow> AccountWorkflows = accountWorkFlowDetails.containsKey(Constants.DATA)
+        List<AccountWorkflow> accountWorkflows = accountWorkFlowDetails.containsKey(Constants.DATA)
                 ? (List<AccountWorkflow>) accountWorkFlowDetails.get(Constants.DATA) : new ArrayList<>();
-        int totalAccountWorkflowCount = accountWorkFlowDetails.containsKey(Constants.COUNT)
-                ? Integer.parseInt(accountWorkFlowDetails.get(Constants.COUNT).toString()) : 0;
-        return new SuccessResponse<AccountWorkflow>(SuccessCode.GET_ACCOUNT_WORKFLOW, AccountWorkflows, totalAccountWorkflowCount,
-                HttpStatus.OK);
+        long totalAccountWorkflowCount = accountWorkFlowDetails.containsKey(Constants.COUNT)
+                ? Long.parseLong(accountWorkFlowDetails.get(Constants.COUNT).toString()) : 0;
+        return new SuccessResponse<AccountWorkflow>(SuccessCode.GET_ACCOUNT_WORKFLOW, accountWorkflows, 
+        		totalAccountWorkflowCount, HttpStatus.OK);
     }
 
     /**
@@ -79,8 +77,7 @@ public class AccountWorkflowController {
      * </p>
      *
      * @param accountWorkflow {@link AccountWorkflow} Account workflow
-     * @return {@link SuccessResponse<AccountWorkflow>} Account workflow Entity
-     * @author Jeyaharini T A
+     * @return {@link SuccessResponse AccountWorkflow} Account workflow Entity
      */
     @PutMapping("/update")
     public SuccessResponse<AccountWorkflow> updateAccountWorkflow(@RequestBody AccountWorkflow accountWorkflow) {
@@ -99,14 +96,14 @@ public class AccountWorkflowController {
 	public AccountWorkflow getAccountWorkFlowByRefId(@PathVariable(Constants.REF_ID) String refId) {
 		return accountWorkflowService.getAccountWorkFlowByRefId(refId);
 	}
+	
     /**
      * <p>
      *   Used to delete an account workflow by its id.
      * </p>
      *
      * @param id Workflow id
-     * @return {@link SuccessResponse<AccountWorkflow>} AccountWorkflow entity
-     * @author Jeyaharini T A
+     * @return {@link SuccessResponse AccountWorkflow} AccountWorkflow entity
      */
     @PutMapping("/remove/{id}")
     public SuccessResponse<AccountWorkflow> deleteAccountWorkflowById(@PathVariable("id") long id) {
@@ -119,7 +116,7 @@ public class AccountWorkflowController {
      *   Gets all workflows.
      * </p>
      *
-     * @return {@link List<AccountWorkflow>} List of AccountWorkflows
+     * @return {@link List} List of AccountWorkflows
      */
     @PostMapping("/get-all-workflows")
     public List<AccountWorkflow> getAllAccountWorkFlows() {

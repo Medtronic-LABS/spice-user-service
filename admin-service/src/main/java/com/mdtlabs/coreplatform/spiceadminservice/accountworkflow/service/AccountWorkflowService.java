@@ -11,8 +11,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
  *   This interface maintains the CRUD operation for AccountWorkflow Entity.
  * </p>
  *
- * @author Jeyaharini T A
- *
+ * @author Jeyaharini T A created on Jun 30, 2022
  */
 public interface AccountWorkflowService {
 
@@ -23,7 +22,6 @@ public interface AccountWorkflowService {
 	 *
 	 * @param accountWorkflow {@link AccountWorkflow} Account workflow entity
 	 * @return {@link AccountWorkflow} AccountWorkflow entity
-	 * @author Jeyaharini T A
 	 */
 	public AccountWorkflow createAccountWorkflow(AccountWorkflow accountWorkflow);
 
@@ -34,10 +32,9 @@ public interface AccountWorkflowService {
 	 * </p>
 	 *
 	 * @param searchRequestDto {@link SearchRequestDTO} Search request dto
-	 * @return {@link Map<String, Object>} List of AccountWorkflow entity
-	 * @author Jeyaharini T A
+	 * @return {@link Map} List of AccountWorkflow entity
 	 */
-	Map<String, Object> getAccountWorkflows(SearchRequestDTO searchRequestDto);
+	public Map<String, Object> getAccountWorkflows(SearchRequestDTO searchRequestDto);
 
 	/**
 	 * <p>
@@ -46,7 +43,6 @@ public interface AccountWorkflowService {
 	 *
 	 * @param accountWorkflow {@link AccountWorkflow} Account workflow entity
 	 * @return {@link AccountWorkflow} AccountWorkflow entity
-	 * @author Jeyaharini T A
 	 */
 	public AccountWorkflow updateAccountWorkflow(AccountWorkflow accountWorkflow);
 
@@ -58,7 +54,6 @@ public interface AccountWorkflowService {
 	 *
 	 * @param id Workflow id
 	 * @return boolean True or false
-	 * @author Jeyaharini T A
 	 */
 	public boolean removeAccountWorkflowById(long id);
 
@@ -67,7 +62,7 @@ public interface AccountWorkflowService {
 	 *   This method is used to get list of account work flows.
 	 * </p>
 	 *
-	 * @return {@link List<AccountWorkflow>} Account workflow list
+	 * @return {@link List} Account workflow list
 	 */
 	public List<AccountWorkflow> getAllAccountWorkFlows();
 
@@ -76,16 +71,15 @@ public interface AccountWorkflowService {
      *   Gets list of account workflows based on workflow Ids.
      * </p>
 	 *
-	 * @param workflowIds {@link List<Long>} List of workflow Ids.
-     * @return {@link List<AccountWorkflow>} List of AccountWorkflow entity
-     * @author Niraimathi S
+	 * @param workflowIds {@link List} List of workflow Ids.
+     * @return {@link List} List of AccountWorkflow entity
      */
 	public List<AccountWorkflow> getAccountWorkflowsByIds(List<Long> workflowIds);
 	
 	/**
 	 * Gets a clinical workflow by refId.
-	 * 
-	 * @param refId
+	 *
+	 * @param refId  referenceId
 	 * @return AccountWorkflow entity
 	 */
 	public AccountWorkflow getAccountWorkFlowByRefId(String refId);
