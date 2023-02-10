@@ -3,9 +3,9 @@ package com.mdtlabs.coreplatform.spiceservice.common.repository;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
-import com.mdtlabs.coreplatform.common.model.entity.spice.Complaints;
 import com.mdtlabs.coreplatform.common.model.entity.spice.NutritionLifestyle;
 
 /**
@@ -22,10 +22,26 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.NutritionLifestyle;
 @Repository
 public interface NutritionLifestyleRepository extends JpaRepository<NutritionLifestyle, Long> {
     
+	public static final String GET_NUTRITION_LIFESTYLE_BY_CULTURE = " select nutritionLifestyle from NutritionLifestyle nutritionLifestyle where nutritionLifestyle.cultureId = :cultureId Order "
+            + "by nutritionLifestyle.displayOrder ASC";
+
     /**
+	 * <p>
 	 * This method used to get the list of lifestyle.
+	 * </p>
 	 *
-	 * @return List of Complaints
+	 * @return List of NutritionLifestyle
 	 */
-	List<NutritionLifestyle> findByIsDeletedFalseAndIsActiveTrue();
+	public List<NutritionLifestyle> findByIsDeletedFalseAndIsActiveTrue();
+
+	/**
+	 * <p>
+	 * This method used to get the list of NutritionLifestyle based on cluture id.
+	 * </p>
+	 *
+	 * @param cultureId
+	 * @return List of NutritionLifestyle
+	 */
+	@Query(value = GET_NUTRITION_LIFESTYLE_BY_CULTURE)
+    public List<NutritionLifestyle> getNutritionLifestyleByCulture(Long cultureId);
 }

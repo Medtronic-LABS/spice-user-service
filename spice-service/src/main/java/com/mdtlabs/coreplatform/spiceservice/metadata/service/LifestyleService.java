@@ -31,4 +31,13 @@ public interface LifestyleService extends GenericService<Lifestyle> {
 	 */	
 	public List<Lifestyle> getLifestylesByIds(List<Long> ids);
 
+	/**
+	 * <p>
+	 * Retrieves list of Lifestyle for culture id.
+	 * </p>
+	 *
+	 * @param  cultureId
+	 * @return List of Lifestyle - list of entity
+	 */	
+	public List<Lifestyle> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId);
 }

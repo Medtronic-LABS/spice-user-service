@@ -23,4 +23,13 @@ public interface ComorbidityRepository extends GenericRepository<Comorbidity> {
 	 */
 	List<Comorbidity> findByIsDeletedFalseAndIsActiveTrue();
 
+	/**
+	 * <p>
+	 * Gets list of comorbidities by isDeleted and isActive fields and culture id.
+	 * </p>
+	 *
+	 * @return List of Comorbidity entity.
+	 */
+	List<Comorbidity> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId);
+
 }

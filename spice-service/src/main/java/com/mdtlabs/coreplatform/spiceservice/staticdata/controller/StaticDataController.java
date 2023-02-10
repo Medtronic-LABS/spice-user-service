@@ -51,9 +51,9 @@ public class StaticDataController {
 	 * @return Medical Review Static data
 	 */
 	@GetMapping("/medical-review")
-	public SuccessResponse<MedicalReviewStaticDataDTO> getMedicalReviewStaticData() {
+	public SuccessResponse<MedicalReviewStaticDataDTO> getMedicalReviewStaticData(@RequestParam("cultureId") Long cultureId) {
 		return new SuccessResponse<>(SuccessCode.GET_MEDICAL_REVIEW_STATIC_DATA,
-				staticDataService.getMedicalReviewStaticData(), HttpStatus.OK);
+				staticDataService.getMedicalReviewStaticData(cultureId), HttpStatus.OK);
 	}
 	
 	/**

@@ -27,4 +27,11 @@ public class ComplicationServiceImpl extends GenericServiceImpl<Complication> im
 		return complicationRepository.findByIsDeletedFalseAndIsActiveTrue();
 	}
 
+    /**
+     * {@inheritDoc}
+     */
+	public List<Complication> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId) {
+		return complicationRepository.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(cultureId);
+	}
+
 }

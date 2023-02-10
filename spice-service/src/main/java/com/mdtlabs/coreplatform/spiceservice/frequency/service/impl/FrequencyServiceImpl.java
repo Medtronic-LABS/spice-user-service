@@ -80,4 +80,11 @@ public class FrequencyServiceImpl implements FrequencyService {
 		return frequencies;
 	}
 
+    /**
+     * {@inheritDoc}
+     */
+	public List<Frequency> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId) {
+		return frequencyRepository.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(cultureId);
+	}
+
 }

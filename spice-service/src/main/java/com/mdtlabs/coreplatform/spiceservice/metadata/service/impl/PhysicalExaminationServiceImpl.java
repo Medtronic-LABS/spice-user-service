@@ -46,4 +46,11 @@ public class PhysicalExaminationServiceImpl implements PhysicalExaminationServic
 		}
 	    return Constants.PHYSICALEXAMINATIONS.stream().filter(pe -> ids.contains(pe.getId())).collect(Collectors.toSet());
 	}
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<PhysicalExamination> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId) {
+        return physicalExaminationRepository.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(cultureId);
+    }
 }

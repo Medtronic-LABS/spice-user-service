@@ -24,4 +24,13 @@ public interface CurrentMedicationRespository extends GenericRepository<CurrentM
 	 */
 	List<CurrentMedication> findByIsDeletedFalseAndIsActiveTrue();
 
+	/**
+	 * <p>
+	 * Gets CurrentMedication entity list based on isActive And isDeleted and culture id.
+	 * </p>
+	 *
+	 * @return List of CurrentMedication entities
+	 */
+	List<CurrentMedication> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId);
+
 }

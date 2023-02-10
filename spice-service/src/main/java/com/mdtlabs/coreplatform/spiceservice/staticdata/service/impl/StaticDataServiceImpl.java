@@ -173,7 +173,7 @@ public class StaticDataServiceImpl implements StaticDataService {
 		response.setDefaultSite(getDefaultSite(tenantId, sites));
         response.setOperatingSites(
             adminApiInterface.getSitesByOperatingUnitId(token, tenantId, sites.get(0).getOperatingUnit().getId()));
-        setMetaData(response, userDto.getCountry().getId(), token, tenantId);
+        setMetaData(response, userDto.getCountry().getId(), token, tenantId, defaultSite.getCulture().getId());
         getAccountCustomization(userDto.getCountry().getId(), response, token, tenantId, unselectedWorkflowNames);
         return response;
     }
@@ -224,23 +224,23 @@ public class StaticDataServiceImpl implements StaticDataService {
      * @param response  Object containing meta data.
      * @param countryId user country id
      */
-    private void setMetaData(StaticDataDTO response, long countryId, String token, long tenantId) {
+    private void setMetaData(StaticDataDTO response, long countryId, String token, long tenantId, long cultureId) {
         response.setDosageForm(dosageFormRepository.findByNameNotLike(Constants.OTHER));
         response.setUnits(unitRepository.findByNameNotLike(Constants.OTHER));
         response.setNutritionLifestyle(
-                nutritionLifestyleRepository.findAll(Sort.by(Sort.Direction.ASC, Constants.DISPLAY_ORDER)));
-        response.setSymptoms(symptomRepository.findAll(Sort.by(Sort.Direction.ASC, Constants.DISPLAY_ORDER)));
+                nutritionLifestyleRepository.getNutritionLifestyleByCulture(cultureId));
+        response.setSymptoms(symptomRepository.getSymptomsByCulture(cultureId));
         response.setMedicalCompliances(
-                medicalComplianceRepository.findAll(Sort.by(Sort.Direction.ASC, Constants.DISPLAY_ORDER)));
+                medicalComplianceRepository.getMedicalComplianceByCulture(cultureId));
         response.setDiagnosis(diagnosisRepository.findAll(Sort.by(Sort.Direction.ASC, Constants.DISPLAY_ORDER)));
         response.setCvdRiskAlgorithms(
                 (riskAlgorithmRepository.findByCountryId(countryId, Sort.by(Sort.Direction.ASC, Constants.COUNTRY_ID))).get(0)
                         .getRiskAlgorithm());
-        response.setReasons(reasonRepository.findAll(Sort.by(Sort.Direction.ASC, Constants.DISPLAY_ORDER)));
+        response.setReasons(reasonRepository.getReasonByCulture(cultureId));
         response.setCountries(List.of(adminApiInterface.getCountryById(token, tenantId, countryId)));
         response.setCounties(adminApiInterface.getAllCountyByCountryId(token, tenantId, countryId));
         response.setSubcounties(adminApiInterface.getAllSubCountyByCountryId(token, tenantId, countryId));
-        response.setMentalHealth(getMentalHealthStaticData(countryId));
+        response.setMentalHealth(getMentalHealthStaticData(countryId, cultureId));
         response.setDosageFrequency(dosageFrequencyRepository.findAll(Sort.by(Sort.Direction.ASC, Constants.DISPLAY_ORDER)));
     }
 
@@ -349,8 +349,8 @@ public class StaticDataServiceImpl implements StaticDataService {
      * @param countryId country ID of the user.
      * @return Collection on mental health meta data.
      */
-    public List<Map<String, String>> getMentalHealthStaticData(Long countryId) {
-        List<ModelQuestions> modelQuestions = modelQuestionsRepository.findByCountryIdAndIsDeleted(countryId, false);
+    public List<Map<String, String>> getMentalHealthStaticData(Long countryId,Long cultureId) {
+        List<ModelQuestions> modelQuestions = modelQuestionsRepository.findByCountryIdAndCultureIdAndIsDeleted(countryId, cultureId, false);
         if (Objects.isNull(modelQuestions) || modelQuestions.isEmpty()) {
             modelQuestions = modelQuestionsRepository.findByIsDefaultAndIsDeleted(true, false);
         }
@@ -379,15 +379,19 @@ public class StaticDataServiceImpl implements StaticDataService {
     /**
      * {@inheritDoc}
      */
-    public MedicalReviewStaticDataDTO getMedicalReviewStaticData() {
+    public MedicalReviewStaticDataDTO getMedicalReviewStaticData(Long cultureId) {
+        Long culture = cultureId;
+    	if(null == culture) {
+    		culture = Long.parseLong("${app.culture-id}");
+    	}
         MedicalReviewStaticDataDTO response = new MedicalReviewStaticDataDTO();
-        response.setComorbidity(comorbidityService.findByIsDeletedFalseAndIsActiveTrue());
-        response.setComplaints(complaintsService.findByIsDeletedFalseAndIsActiveTrue());
-        response.setCurrentMedication(currentMedicationService.findByIsDeletedFalseAndIsActiveTrue());
-        response.setComplications(complicationService.findByIsDeletedFalseAndIsActiveTrue());
-        response.setPhysicalExamination(physicalExaminationService.findByIsDeletedFalseAndIsActiveTrue());
-        response.setLifestyle(lifestyleService.findByIsDeletedFalseAndIsActiveTrue());
-        List<Frequency> frequencies = frequencyService.findByIsDeletedFalseAndIsActiveTrue();
+        response.setComorbidity(comorbidityService.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(cultureId));
+        response.setComplaints(complaintsService.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(cultureId));
+        response.setCurrentMedication(currentMedicationService.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(cultureId));
+        response.setComplications(complicationService.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(cultureId));
+        response.setPhysicalExamination(physicalExaminationService.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(cultureId));
+        response.setLifestyle(lifestyleService.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(cultureId));
+        List<Frequency> frequencies = frequencyService.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(cultureId);
         List<Map<String, String>> forms = Constants.FREQUENCIES.values().stream()
                 .map(frequency -> Map.of(Constants.LABLE_NAME, frequency.get(Constants.LABEL.toUpperCase()),
                         Constants.FREQ_KEY, frequency.get(Constants.FREQ_KEY.toUpperCase()))).toList();

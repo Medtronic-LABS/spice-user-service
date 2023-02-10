@@ -31,4 +31,16 @@ public interface ModelQuestionsRepository extends GenericRepository<ModelQuestio
 	 * @return List of ModelQuestions entities
 	 */
 	public List<ModelQuestions> findByIsDefaultAndIsDeleted(boolean isDefault, boolean isDeleted);
+
+	/**
+	 * <p>
+	 * Gets list of ModelQuestions entities based on isDefault and isDeleted and culture id.
+	 * </p>
+	 *
+	 * @param countryId
+	 * @param cultureId
+	 * @param isDeleted isDeleted value
+	 * @return List of ModelQuestions entities
+	 */
+	public List<ModelQuestions> findByCountryIdAndCultureIdAndIsDeleted(Long countryId, Long cultureId, boolean isDeleted);
 }

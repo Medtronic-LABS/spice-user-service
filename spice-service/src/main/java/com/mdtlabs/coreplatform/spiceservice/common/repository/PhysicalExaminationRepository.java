@@ -27,4 +27,13 @@ public interface PhysicalExaminationRepository extends GenericRepository<Physica
 	 * @return List of Physical Examination
 	 */
 	List<PhysicalExamination> findByIsDeletedFalseAndIsActiveTrue();
+
+	/**
+	 * <p>
+	 * This method is used to get list of Physical Examination entites based on culture id.
+	 * </p>
+	 * 
+	 * @return List of Physical Examination
+	 */
+	public List<PhysicalExamination> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId);
 }

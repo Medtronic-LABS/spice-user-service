@@ -24,4 +24,12 @@ public interface LifestyleRepository extends GenericRepository<Lifestyle> {
 	 */
 	List<Lifestyle> findByIsDeletedFalseAndIsActiveTrue();
 
+	/**
+	 * <p>
+	 * Gets list of Lifestyle entities based on isActive and isDeleted and culture id.
+	 * </p>
+	 *
+	 * @return Lifestyle entities List
+	 */
+	List<Lifestyle> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId);
 }

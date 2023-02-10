@@ -30,4 +30,13 @@ public interface PhysicalExaminationService {
 	 */
 	public Set<PhysicalExamination> getPhysicalExaminationByIds(Set<Long> ids);
 
+    /**
+     * <p>
+     * This service retrieves Physical Examination by culture.
+     * </p>
+     *
+     * @param cultureId - 
+     * @return Physical Examination List
+     */
+	List<PhysicalExamination> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId);
 }

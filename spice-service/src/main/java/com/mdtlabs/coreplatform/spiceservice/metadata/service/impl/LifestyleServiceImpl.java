@@ -45,4 +45,11 @@ public class LifestyleServiceImpl extends GenericServiceImpl<Lifestyle> implemen
 		}
 		return lifestyles.stream().filter(lifestyle -> ids.contains(lifestyle.getId())).toList();
 	}
+
+    /**
+     * {@inheritDoc}
+     */	
+	public List<Lifestyle> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId) {
+		return lifestyleRepository.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(cultureId);
+	}
 }

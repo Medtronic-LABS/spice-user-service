@@ -54,4 +54,13 @@ public interface FrequencyService {
 	 * @return List of Frequency
 	 */
 	public List<Frequency> findByIsDeletedFalseAndIsActiveTrue();
+
+	/**
+	 * <p>
+	 * Gets list of frequency based on its deleted and active status and culture id.
+	 * </p>
+	 *
+	 * @return List of Frequency
+	 */
+	public List<Frequency> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId);
 }

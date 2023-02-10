@@ -655,7 +655,9 @@ CREATE TABLE symptom (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   is_active BOOLEAN DEFAULT true,
-  is_deleted BOOLEAN DEFAULT false
+  is_deleted BOOLEAN DEFAULT false,
+  culture_value VARCHAR,
+  culture_id BIGINT, FOREIGN KEY (culture_id) REFERENCES culture(id)
 );
 
 CREATE TABLE patient_symptom (
@@ -703,7 +705,9 @@ CREATE TABLE complication (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   is_active BOOLEAN DEFAULT true,
-  is_deleted BOOLEAN DEFAULT false
+  is_deleted BOOLEAN DEFAULT false,
+  culture_value VARCHAR,
+  culture_id BIGINT, FOREIGN KEY (culture_id) REFERENCES culture(id)
 );
 
 CREATE TABLE patient_complication (
@@ -733,7 +737,9 @@ CREATE TABLE diagnosis (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   is_active BOOLEAN DEFAULT true,
-  is_deleted BOOLEAN DEFAULT false
+  is_deleted BOOLEAN DEFAULT false,
+  culture_value VARCHAR,
+  culture_id BIGINT, FOREIGN KEY (culture_id) REFERENCES culture(id)
 );
 
 CREATE TABLE patient_diagnosis (
@@ -767,7 +773,9 @@ CREATE TABLE comorbidity (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   is_active BOOLEAN DEFAULT true,
-  is_deleted BOOLEAN DEFAULT false
+  is_deleted BOOLEAN DEFAULT false,
+  culture_value VARCHAR,
+  culture_id BIGINT, FOREIGN KEY (culture_id) REFERENCES culture(id)
 );
 
 CREATE TABLE patient_comorbidity (
@@ -796,7 +804,9 @@ CREATE TABLE current_medication (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   is_active BOOLEAN DEFAULT true,
-  is_deleted BOOLEAN DEFAULT false
+  is_deleted BOOLEAN DEFAULT false,
+  culture_value VARCHAR,
+  culture_id BIGINT, FOREIGN KEY (culture_id) REFERENCES culture(id)
 );
 
 CREATE TABLE patient_current_medication (
@@ -829,7 +839,9 @@ CREATE TABLE lifestyle (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   is_active BOOLEAN DEFAULT true,
-  is_deleted BOOLEAN DEFAULT false
+  is_deleted BOOLEAN DEFAULT false,
+  culture_value VARCHAR,
+  culture_id BIGINT, FOREIGN KEY (culture_id) REFERENCES culture(id)
 );
 
 CREATE TABLE patient_lifestyle (
@@ -860,7 +872,9 @@ CREATE TABLE medical_compliance (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   is_active BOOLEAN DEFAULT true,
-  is_deleted BOOLEAN DEFAULT false
+  is_deleted BOOLEAN DEFAULT false,
+  culture_value VARCHAR,
+  culture_id BIGINT, FOREIGN KEY (culture_id) REFERENCES culture(id)
 );
 
 CREATE TABLE physical_examination (
@@ -873,7 +887,9 @@ CREATE TABLE physical_examination (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   is_active BOOLEAN DEFAULT true,
-  is_deleted BOOLEAN DEFAULT false
+  is_deleted BOOLEAN DEFAULT false,
+  culture_value VARCHAR,
+  culture_id BIGINT, FOREIGN KEY (culture_id) REFERENCES culture(id)
 );
 
 CREATE TABLE complaints (
@@ -886,7 +902,8 @@ CREATE TABLE complaints (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   is_active BOOLEAN DEFAULT true,
-  is_deleted BOOLEAN DEFAULT false
+  is_deleted BOOLEAN DEFAULT false,culture_value VARCHAR,
+  culture_id BIGINT, FOREIGN KEY (culture_id) REFERENCES culture(id)
 );
 
 CREATE TABLE patient_medical_review (
@@ -984,7 +1001,9 @@ CREATE TABLE dosage_form (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   is_deleted BOOLEAN DEFAULT false,
-  is_active BOOLEAN DEFAULT true
+  is_active BOOLEAN DEFAULT true,
+  culture_value VARCHAR,
+  culture_id BIGINT, FOREIGN KEY (culture_id) REFERENCES culture(id)
 );
 INSERT INTO dosage_form(created_by,updated_by,name,is_deleted,display_order,is_active)
 VALUES (1,1,'Tablet',false,1,true);
@@ -1026,7 +1045,9 @@ CREATE TABLE frequency (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   is_active BOOLEAN DEFAULT true,
-  is_deleted BOOLEAN DEFAULT false
+  is_deleted BOOLEAN DEFAULT false,
+  culture_value VARCHAR,
+  culture_id BIGINT, FOREIGN KEY (culture_id) REFERENCES culture(id)
 );
 
 CREATE TABLE patient_treatment_plan (
@@ -1170,7 +1191,9 @@ CREATE TABLE nutrition_lifestyle (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   is_active BOOLEAN DEFAULT true,
-  is_deleted BOOLEAN DEFAULT false
+  is_deleted BOOLEAN DEFAULT false,
+  culture_value VARCHAR,
+  culture_id BIGINT, FOREIGN KEY (culture_id) REFERENCES culture(id)
 );
 
 CREATE TABLE patient_nutrition_lifestyle (
@@ -1363,7 +1386,9 @@ CREATE TABLE reason(
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   is_active BOOLEAN DEFAULT true,
-  is_deleted BOOLEAN DEFAULT false
+  is_deleted BOOLEAN DEFAULT false,
+  culture_value VARCHAR,
+  culture_id BIGINT, FOREIGN KEY (culture_id) REFERENCES culture(id)
 );
 
 CREATE TABLE dosage_frequency(
@@ -1406,7 +1431,9 @@ create table model_questions (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     is_deleted BOOLEAN DEFAULT false,
-    is_active BOOLEAN DEFAULT true
+    is_active BOOLEAN DEFAULT true,
+    culture_value VARCHAR,
+  culture_id BIGINT, FOREIGN KEY (culture_id) REFERENCES culture(id)
 );
 
 CREATE TABLE model_answers (
@@ -1423,7 +1450,9 @@ CREATE TABLE model_answers (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     is_deleted BOOLEAN DEFAULT false,
-    is_active BOOLEAN DEFAULT true
+    is_active BOOLEAN DEFAULT true,
+    culture_value VARCHAR,
+  culture_id BIGINT, FOREIGN KEY (culture_id) REFERENCES culture(id)
 );
 
 CREATE TABLE country_customization (

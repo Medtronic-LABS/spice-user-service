@@ -23,4 +23,14 @@ public interface CurrentMedicationService extends GenericService<CurrentMedicati
 	 */	
 	public List<CurrentMedication> findByIsDeletedFalseAndIsActiveTrue();
 
+	/**
+	 * <p>
+	 * Retrieves list of Current Medication for which isDelete is false 
+	 * and is active is true and culture id.
+	 * </p>
+	 *
+	 * @return List of Current Medication    - list of entity
+	 */	
+	public List<CurrentMedication> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId);
+
 }

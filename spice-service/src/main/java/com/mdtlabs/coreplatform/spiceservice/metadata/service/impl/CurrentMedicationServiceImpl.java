@@ -32,4 +32,11 @@ public class CurrentMedicationServiceImpl extends GenericServiceImpl<CurrentMedi
 		return currentMedicationRespository.findByIsDeletedFalseAndIsActiveTrue();
 	}
 
+    /**
+     * {@inheritDoc}
+     */
+	public List<CurrentMedication> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId) {
+		return currentMedicationRespository.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(cultureId);
+	}
+
 }

@@ -30,5 +30,12 @@ public class ComorbidityServiceImpl extends GenericServiceImpl<Comorbidity> impl
 		return comorbidityRepository.findByIsDeletedFalseAndIsActiveTrue();
 
 	}
+	
+    /**
+     * {@inheritDoc}
+     */
+	public List<Comorbidity> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId) {
+		return comorbidityRepository.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(cultureId);
+	}
 
 }

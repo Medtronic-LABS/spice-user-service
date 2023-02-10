@@ -30,7 +30,7 @@ public interface StaticDataService {
 	 * 
 	 * @return MedicalReviewStaticDataDTO - entity
 	 */
-	MedicalReviewStaticDataDTO getMedicalReviewStaticData();
+	MedicalReviewStaticDataDTO getMedicalReviewStaticData(Long cultureId);
 	
 	/**
 	 * <p>

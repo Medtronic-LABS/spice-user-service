@@ -22,9 +22,21 @@ import com.mdtlabs.coreplatform.common.repository.GenericRepository;
 public interface ComplaintsRepository extends GenericRepository<Complaints> {
 
 	/**
+	 * <p>
 	 * This method used to get the list of compliants
+	 * </p>
 	 *
 	 * @return List of Complaints
 	 */
-	List<Complaints> findByIsDeletedFalseAndIsActiveTrue();
+	public List<Complaints> findByIsDeletedFalseAndIsActiveTrue();
+
+    /**
+	 * <p>
+	 * This method used to get the list of compliants based on cluture id.
+	 * </p>
+	 *
+	 * @param cultureId
+	 * @return List of Complaints
+	 */
+	public List<Complaints> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId);
 }

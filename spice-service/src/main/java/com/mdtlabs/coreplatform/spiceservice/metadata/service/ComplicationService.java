@@ -22,4 +22,13 @@ public interface ComplicationService extends GenericService<Complication> {
 	 */
 	public List<Complication> findByIsDeletedFalseAndIsActiveTrue();
 
+	/**
+	 * <p>
+	 * This service findBy IsDeletedFalse And IsActiveTrue and culture id.
+	 * </p>
+	 *
+	 * @return Complications List
+	 */
+	public List<Complication> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId);
+
 }

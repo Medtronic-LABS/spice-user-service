@@ -133,7 +133,7 @@ public class LabTestServiceImpl implements LabTestService {
      */
     public LabTest updateLabTest(LabTest labTest) {
         LabTest existingLabTest = validateLabTestRequest(labTest);
-        List<LabTestResult> labTestResults = new ArrayList<>();
+        Set<LabTestResult> labTestResults = new HashSet<>();
         if (!Objects.isNull(labTest.getLabTestResults()) && !labTest.getLabTestResults().isEmpty()) {
             labTestResults = validateLabTestResultsAndUpdate(labTest, existingLabTest);
         }
@@ -143,7 +143,9 @@ public class LabTestServiceImpl implements LabTestService {
         existingLabTest.setActive(labTest.isActive());
         if (labTestResults.isEmpty()) {
             existingLabTest.setResultTemplate(Constants.BOOLEAN_FALSE);
-        }
+        } else {
+            existingLabTest.setLabTestResults(labTestResults);
+    }
         return labTestRepository.save(existingLabTest);
     }
 
@@ -165,8 +167,15 @@ public class LabTestServiceImpl implements LabTestService {
                 labTestResult.setLabTestId(existingLabTest.getId());
                 labTestResult.setTenantId(existingLabTest.getTenantId());
                 resultNamesToAddAndUpdate.add(labTestResult.getName());
-            } else if (Objects.isNull(labTestResult.getId()) && labTestResult.isDeleted()) {
-                deletedResultMap.put(labTestResult.getId(), labTestResult.getName());
+            } else {
+                if (!labTestResult.isDeleted()) {
+                    labTestResult.setLabTestId(existingLabTest.getId());
+                    labTestResult.setTenantId(existingLabTest.getTenantId());
+                    resultNamesToAddAndUpdate.add(labTestResult.getName());
+                } else {
+                    labTestResult.setDeleted(true);
+                    deletedResultMap.put(labTestResult.getId(), labTestResult.getName());
+                }
             }
             resultsToUpdate.add(labTestResult);
         }
@@ -174,19 +183,8 @@ public class LabTestServiceImpl implements LabTestService {
             Logger.logError("You are not allowed to add a lab test result with same name");
             throw new DataConflictException(18007);
         }
-        boolean isNameExists;
-        for (LabTestResult labTestResult : resultsToUpdate) {
-            isNameExists = existingLabTest.getLabTestResults().stream()
-                .anyMatch(result -> (((Objects.isNull(result.getId()))
-                    || ((!Objects.equals(result.getId(), labTestResult.getId()))
-                        && !deletedResultMap.containsKey(result.getId())))
-                    && result.getName().equalsIgnoreCase(labTestResult.getName()) && !result.isDeleted()));
-            if (isNameExists) {
-                Logger.logError("LabTest result name already exist(s)");
-                throw new DataConflictException(18012);
-            }
-        }
-        return labTestResultRepository.saveAll(resultsToUpdate);
+
+        return resultsToUpdate;
     }
 
     /**
