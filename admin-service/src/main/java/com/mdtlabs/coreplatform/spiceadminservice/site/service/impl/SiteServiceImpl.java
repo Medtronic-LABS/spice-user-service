@@ -111,23 +111,16 @@ public class SiteServiceImpl implements SiteService {
         }
         Long countryId = null;
         Long accountId = null;
-        Long opreatingUnitId = null;
+        Long operatingUnitId = null;
         Organization organization = userApiInterface.getOrganizationById(CommonUtil.getAuthToken(),
             UserSelectedTenantContextHolder.get(), requestDto.getTenantId()).getBody();
         Page<Site> sites = null;
         ResponseListDTO response = new ResponseListDTO();
         if (!Objects.isNull(organization)) {
-            if (Constants.COUNTRY.equals(organization.getFormName())) {
-                countryId = organization.getFormDataId();
-                organization.getFormDataId();
-            } else if (Constants.ACCOUNT.equals(organization.getFormName())) {
-                accountId = organization.getFormDataId();
-                organization.getFormDataId();
-            } else if (Constants.OPERATING_UNIT.equals(organization.getFormName())) {
-                opreatingUnitId = organization.getFormDataId();
-                organization.getFormDataId();
-            }
-            sites = siteRepository.getAllSite(searchTerm, countryId, accountId, opreatingUnitId, pageable);
+            countryId = organization.getFormName().equals(Constants.COUNTRY) ? organization.getFormDataId() : null;
+            accountId = Objects.isNull(countryId) ? organization.getFormDataId() : null;
+            operatingUnitId = Objects.isNull(accountId) ? organization.getFormDataId() : null;
+            sites = siteRepository.getAllSite(searchTerm, countryId, accountId, operatingUnitId, pageable);
             response.setTotalCount(sites.getTotalElements());
         }
         if (!Objects.isNull(sites) && !sites.isEmpty()) {
@@ -321,7 +314,15 @@ public class SiteServiceImpl implements SiteService {
     /**
      * {@inheritDoc}
      */
-    public List<Map<String, Object>> getSiteCounts(Long countryId, Long operatingUnitId, boolean isActive) {
-        return siteRepository.getSiteCounts(countryId, operatingUnitId, isActive);
+    public List<Map<String, Object>> getSiteCounts(Long countryId, List<Long> accountIds, boolean isActive) {
+        return siteRepository.getSiteCounts(countryId, accountIds, isActive);
     }
+    
+    /**
+     * {@inheritDoc}
+     */
+    public List<Map<String, Object>> getSiteCountByOperatingUnitIds(List<Long> operatingUnitIds, boolean isActive) {
+        return siteRepository.getSiteCountByOperatingUnitIds(operatingUnitIds, isActive);
+    }
+
 }

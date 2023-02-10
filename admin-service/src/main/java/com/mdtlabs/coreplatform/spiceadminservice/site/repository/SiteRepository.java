@@ -71,10 +71,13 @@ public interface SiteRepository extends JpaRepository<Site, Long> {
         + "site.operatingUnit.id in (:operatingUnitIds) AND site.isDeleted=false AND site.isActive=true group by "
         + "site.operatingUnit.id";
 
-    public static String COUNT_BY_COUNTRY_OU_ID = "SELECT site.accountId as accountId, COUNT(site.id) AS count FROM "
-        + "Site as site WHERE (:countryId is null OR site.countryId=:countryId)  AND (:operatingUnitId is null OR "
-        + "site.operatingUnit.id=:operatingUnitId) AND site.isDeleted=false AND site.isActive=:isActive "
-        + "GROUP BY site.accountId";
+    public static String COUNT_BY_ACCOUNT_ID = "SELECT site.accountId as accountId, COUNT(site.id) AS count FROM "
+        + "Site as site WHERE (:countryId is null or site.countryId=:countryId) AND site.accountId=:accountId AND "
+        + "site.isDeleted=false AND site.isActive=:isActive GROUP BY site.accountId";
+    
+    public static String COUNT_BY_OU_ID = "SELECT site.operatingUnit.id as operatingUnitId, COUNT(site.id) AS count "
+        + "FROM Site as site WHERE site.operatingUnit.id in :operatingUnitIds AND site.isDeleted=false AND "
+        + "site.isActive=:isActive GROUP BY site.operatingUnit.id";
 
     /**
      * <p>
@@ -227,9 +230,9 @@ public interface SiteRepository extends JpaRepository<Site, Long> {
      * @param isActive True or false
      * @return {@link List} List of site counts
      */
-    @Query(value = COUNT_BY_COUNTRY_OU_ID)
+    @Query(value = COUNT_BY_ACCOUNT_ID)
     public List<Map<String, Object>> getSiteCounts(@Param(Constants.COUNTRY_ID) Long countryId,
-        @Param(Constants.OPERATING_UNIT_ID) Long operatingUnitId, @Param(Constants.IS_ACTIVE) boolean isActive);
+        @Param(Constants.ACCOUNT_ID) List<Long> accountId, @Param(Constants.IS_ACTIVE) boolean isActive);
 
     /**
      * <p>
@@ -241,4 +244,20 @@ public interface SiteRepository extends JpaRepository<Site, Long> {
      * @return Site - site entity
      */
     public Site findByIdAndIsActive(long id, boolean isActiveStatus);
+    
+
+    /**
+     * <p>
+     *   To get the list of Counts of Sites grouped by account id for the given Country id.
+     * </p>
+     *
+     * @param countryId {@link Long} country id
+     * @param operatingUnitId {@link Long} operating unit Id
+     * @param isActive True or false
+     * @return {@link List} List of site counts
+     */
+    @Query(value = COUNT_BY_OU_ID)
+    public List<Map<String, Object>> getSiteCountByOperatingUnitIds(
+        @Param(Constants.OPERATING_UNIT_IDS) List<Long> operatingUnitId, @Param(Constants.IS_ACTIVE) boolean isActive);
+
 }

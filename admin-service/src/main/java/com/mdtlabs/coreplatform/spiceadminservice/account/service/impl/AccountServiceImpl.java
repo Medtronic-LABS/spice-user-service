@@ -35,6 +35,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
+import com.mdtlabs.coreplatform.common.model.entity.BaseEntity;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
@@ -274,8 +275,9 @@ public class AccountServiceImpl implements AccountService {
      */
     private void constructAccountListRespose(List<AccountListDTO> accountListDtos, List<Account> accounts) {
         if (!accounts.isEmpty()) {
-            List<Map<String, Object>> noOfSites = siteService.getSiteCounts(null, null, Constants.BOOLEAN_TRUE);
-            List<Map<String, Object>> noOfOperatingUnits = operatingUnitService.getOUCounts(null,
+            List<Map<String, Object>> noOfSites = siteService.getSiteCounts(null,
+                accounts.stream().map(BaseEntity::getId).toList(), Constants.BOOLEAN_TRUE);
+            List<Map<String, Object>> noOfOperatingUnits = operatingUnitService.getOperatingUnitCounts(null,
                 Constants.BOOLEAN_TRUE);
             for (Account account : accounts) {
                 AccountListDTO accountListDto = new AccountListDTO(account.getId(), account.getName(),
@@ -287,7 +289,7 @@ public class AccountServiceImpl implements AccountService {
                 });
                 noOfSites.forEach(site -> {
                     if (account.getId() == site.get(Constants.ACCOUNT_ID)) {
-                        accountListDto.setSiteCount(((Long) site.get(Constants.ACCOUNT_ID)).intValue());
+                        accountListDto.setSiteCount(((Long) site.get(Constants.COUNT)).intValue());
                     }
                 });
                 accountListDtos.add(accountListDto);
@@ -399,7 +401,7 @@ public class AccountServiceImpl implements AccountService {
         account.setActive(isActive);
         account = accountRepository.save(account);
         List<Long> tenantIds = new ArrayList<>();
-        tenantIds.addAll(operatingUnitService.activateOrDeactivateOUs(null, account.getId(), isActive));
+        tenantIds.addAll(operatingUnitService.activateOrDeactivateOperatingUnits(null, account.getId(), isActive));
         tenantIds.addAll(siteService.activateOrDeactivateSites(null, account.getId(), null, isActive));
         tenantIds.add(requestDto.getTenantId());
         userApiInterface.activateOrDeactivateOrg(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),

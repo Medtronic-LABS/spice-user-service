@@ -398,7 +398,7 @@ public class DataServiceImpl implements DataService {
         countryRepository.save(country);
         List<Long> tenantIds = new ArrayList<>();
         tenantIds.addAll(accountService.activateOrDeactivateAccounts(List.of(country.getId()), isActive));
-        tenantIds.addAll(operatingUnitService.activateOrDeactivateOUs(country.getId(), null, isActive));
+        tenantIds.addAll(operatingUnitService.activateOrDeactivateOperatingUnits(country.getId(), null, isActive));
         tenantIds.addAll(siteService.activateOrDeactivateSites(country.getId(), null, null, isActive));
 
         tenantIds.add(tenantId);
