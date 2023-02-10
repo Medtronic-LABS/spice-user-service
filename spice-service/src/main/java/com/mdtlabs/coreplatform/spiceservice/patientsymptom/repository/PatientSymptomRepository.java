@@ -21,8 +21,10 @@ import java.util.List;
 public interface PatientSymptomRepository extends JpaRepository<PatientSymptom, Long> {
 
     /**
-     * Get list of PatientSymptoms by patientTracker.
-     *
+     * <p>
+     * Get list of patient symptoms by patient tracker id.
+     * </p>
+     * 
      * @param patientTrackerId  - patient tracker id
      * @return List of Symptom entity
      */

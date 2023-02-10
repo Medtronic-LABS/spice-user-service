@@ -40,8 +40,6 @@ public class PatientVisitServiceImpl implements PatientVisitService {
         TimezoneDTO timeZone = UserContextHolder.getUserDto().getTimezone();
         String startDate = DateUtil.getStartOfDay(timeZone.getOffset());
         String endDate = DateUtil.getEndOfDay(timeZone.getOffset());
-        System.out.println("startDate----------------------------" + startDate);
-        System.out.println("endDate------------------------------" + endDate);
         PatientVisit existingPatientVisit = patientVisitRepository
             .getPatientVisitByTrackId(patientVisitDto.getPatientTrackId(), startDate, endDate);
         PatientVisit patientVisit = existingPatientVisit;

@@ -28,46 +28,16 @@ public interface PatientNutritionLifestyleRepository extends JpaRepository<Patie
 
     public static final String GET_PATIENT_NUTRITION_LIFESTYLE_BY_IDS = "select patientNutritionLifestyle from PatientNutritionLifestyle as patientNutritionLifestyle where patientNutritionLifestyle.id in (:patientNutritionLifestyleIds) and patientNutritionLifestyle.patientTrackId = :patientTrackId and patientNutritionLifestyle.isDeleted=false";
 
-    public static final String UPDATE_VIEW_STATUS_BY_PATIENT_TRACK_ID_AND_PATIENT_VISIT_ID = "update PatientNutritionLifestyle as patientNutritionLifestyle set patientNutritionLifestyle.isViewed = true where patientNutritionLifestyle.patientTrackId =:patientTrackId and patientNutritionLifestyle.patientVisitId =:patientVisitId";
-
-    public static final String NUTRITION_LIFESTYLE_COUNT = "select count(id) from PatientNutritionLifestyle as lifestyle where lifestyle.isDeleted=false and lifestyle.assessedBy is not null and lifestyle.isViewed=false and lifestyle.patientTrackId=:patientTrackId";
+    public static final String GET_NUTRITION_LIFESTYLE_COUNT = "select count(id) from PatientNutritionLifestyle as lifestyle where lifestyle.isDeleted=false and lifestyle.assessedBy is not null and lifestyle.isViewed=false and lifestyle.patientTrackId=:patientTrackId";
 
     public static final String GET_PATIENT_NUTRITION_LIFESTYLES = "select lifestyle from PatientNutritionLifestyle as lifestyle where lifestyle.patientTrackId=:patientTrackId AND "
             + "(:isNutritionHistoryRequired is null or lifestyle.assessedBy is not null) AND (:isNutritionist is null or lifestyle.assessedBy is null) AND (:isViewed is null or lifestyle.isViewed=:isViewed) AND lifestyle.tenantId=:tenantId AND lifestyle.isDeleted=false order by lifestyle.updatedBy desc";
 
     /**
-     * Get list of Patient Nutrition Lifestyle by patientTracker
-     *
-     * @param patientTrackId
-     * @return List of PatientNutritionLifestyle entity
-     */
-    public List<PatientNutritionLifestyle> findByPatientTrackIdAndTenantIdOrderByUpdatedByDesc(Long patientTrackId,
-            Long tenantId);
-
-    /**
-     * Get list of Patient Nutrition Lifestyle by patientTracker
-     *
-     * @param patientTrackId
-     * @return List of PatientNutritionLifestyle entity
-     */
-    public List<PatientNutritionLifestyle> findByPatientTrackId(long patientTrackId);
-
-    /**
-     * Update Patient Nutrition Lifestyles by Patient track id and Patient Visit id
-     *
-     * @param patientTrackId, patientVisitId
-     * @retucom.mdtlabs.spice.patientNutritionLifestyle.repository.PatientNutritionLifestyleRepository.nutritionLifestyleReviewedCountrn boolean
-     */
-    @Modifying
-    @Query(value = UPDATE_VIEW_STATUS_BY_PATIENT_TRACK_ID_AND_PATIENT_VISIT_ID)
-    public void updateByPatientTrackIdAndPatientVisitId(@Param("patientTrackId") long patientTrackId,
-            @Param("patientVisitId") long patientVisitId);
-
-    /**
      * <p>
      * This method used to get Patient Nutrition Lifestyles using List of ids.
      * </p>
-     *
+     * 
      * @param patientNutritionLifestyleIds
      * @return List of PatientNutritionLifestyle Entity
      */
@@ -80,16 +50,17 @@ public interface PatientNutritionLifestyleRepository extends JpaRepository<Patie
      * <p>
      * This method used to get Patient Nutrition Lifestyles review count .
      * </p>
-     *
+     * 
      * @param patientTrackId
      * @return int count
      */
-    @Query(value = NUTRITION_LIFESTYLE_COUNT)
+    @Query(value = GET_NUTRITION_LIFESTYLE_COUNT)
     public int getNutritionLifestyleReviewedCount(@Param("patientTrackId") Long patientTrackId);
 
     /**
+     * <p>
      * Gets Patient Nutrition Lifestyles by id and patientTrackId
-     * 
+     * </p>
      * @param id
      * @param patientTrackId
      * @return
@@ -97,7 +68,9 @@ public interface PatientNutritionLifestyleRepository extends JpaRepository<Patie
     public PatientNutritionLifestyle findByIdAndPatientTrackId(Long id, Long patientTrackId);
 
     /**
+     * <p>
      * Gets Patient Nutrition Lifestyles by patientTrackId and tenantId
+     * </p>
      * 
      * @param patientTrackId
      * @param tenantId

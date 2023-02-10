@@ -11,7 +11,6 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.RedRiskDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComorbidity;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientDiagnosis;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
-import com.mdtlabs.coreplatform.common.model.entity.spice.RedRiskNotification;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientComorbidityRepository;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientDiagnosisRepository;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.RedRiskNotificationRepository;
@@ -30,8 +29,6 @@ public class RedRiskService {
 	private static PatientDiagnosisRepository patientDiagnosisRepository;
 
 	private static PatientComorbidityRepository patientComorbidityRepository;
-
-	private static RedRiskNotificationRepository redRiskNotificationRepository;
 	
 	@Autowired
 	private RiskAlgorithm riskAlgorithm;

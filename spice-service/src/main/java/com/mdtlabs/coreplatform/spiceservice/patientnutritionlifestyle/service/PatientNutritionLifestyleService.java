@@ -9,7 +9,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientNutritionLifestyle;
 
 /**
- * This is an interface to perform any actions in PatientNutritionLifestyle
+ * This is an interface to perform any actions in Patient Nutrition Lifestyle
  * related entities.
  *
  * @author Karthick Murugesan created on Feb 06, 2023
@@ -18,17 +18,21 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientNutritionLifest
 public interface PatientNutritionLifestyleService {
 
     /**
-     * Creates a new Patient Nutrition Lifestyle.
-     *
-     * @param
+     * <p>
+     * Create a new Patient Nutrition Lifestyle.
+     * </p>
+     * 
+     * @param PatientNutritionLifestyleRequestDTO
      * @return PatientNutritionLifestyle entity
      */
     public PatientNutritionLifestyle addPatientNutritionLifestyle(
             PatientNutritionLifestyleRequestDTO patientNutritionLifestyleRequestDTO);
 
     /**
-     * Updates the PatientNutritionLifestyle.
-     *
+     * <p>
+     * Update the Patient Nutrition Lifestyle.
+     * </p>
+     * 
      * @param patientNutritionLifestyleRequestDTO
      * @return List of PatientNutritionLifestyle entity
      */
@@ -36,15 +40,19 @@ public interface PatientNutritionLifestyleService {
             PatientNutritionLifestyleRequestDTO patientNutritionLifestyleRequestDTO);
 
     /**
-     * Gets a patient nutrition lifestyle list.
-     *
+     * <p>
+     * Get a patient nutrition lifestyle list.
+     * </p>
+     * 
      * @param request
      * @return NutritionLifestyleResponseDTO
      */
     public List<NutritionLifestyleResponseDTO> getPatientNutritionLifeStyleList(RequestDTO request);
 
     /**
+     * <p>
      * Updates the PatientNutritionLifestyle view status.
+     * </p>
      *
      * @param request
      * @return boolean
@@ -52,18 +60,22 @@ public interface PatientNutritionLifestyleService {
     public boolean updatePatientNutritionLifestyleView(CommonRequestDTO request);
 
     /**
-     * Removes the PatientNutritionLifestyle.
-     *
-     * @param request
+     * <p>
+     * Remove the PatientNutritionLifestyle.
+     * </p>
+     * 
+     * @param patientNutritionLifestyle
      * @return boolean
      */
     public boolean removePatientNutritionLifestyle(PatientNutritionLifestyle patientNutritionLifestyle);
 
     /**
-     * Gets the count of reviewed nutrition lifestyle.
+     * <p>
+     * Get the count of reviewed nutrition lifestyle.
+     * </p>
      * 
      * @param patientTrackId
-     * @return
+     * @return int - count
      */
-    int getNutritionLifestyleReviewedCount(Long patientTrackId);
+    public int getNutritionLifestyleReviewedCount(Long patientTrackId);
 }

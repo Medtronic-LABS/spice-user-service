@@ -45,7 +45,7 @@ import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
  * This controller class helps to perform actions on Country, Count and
  * SubCounty Entities.
  *
- * @author Niraimathi S
+ * @author Niraimathi S created on feb 09, 2023
  */
 @RestController
 @RequestMapping(value = "/data")
@@ -60,13 +60,14 @@ public class DataController {
     ModelMapper modelMapper = new ModelMapper();
 
     /**
+     * <p>
      * Gets all countries.
-     *
+     * </p>
+     * 
      * @param requestDto - request dto
      * @return List - list of country dto
-     * @author Niraimathi S
      */
-    @RequestMapping(value = "/country", method = RequestMethod.GET)
+    @GetMapping("/country")
     public SuccessResponse<List<CountryDTO>> getAllCountries(@RequestBody RequestDTO requestDto) {
         Logger.logInfo("Getting All Country Details");
         List<Country> countries = dataService.getAllCountries(requestDto);
@@ -74,20 +75,21 @@ public class DataController {
         if (!countries.isEmpty()) {
             List<CountryDTO> countryDtos = modelMapper.map(countries, new TypeToken<List<CountryDTO>>() {
             }.getType());
-            return new SuccessResponse<List<CountryDTO>>(SuccessCode.GET_COUNTRIES, countryDtos, countryDtos.size(),
+            return new SuccessResponse<>(SuccessCode.GET_COUNTRIES, countryDtos, countryDtos.size(),
                     HttpStatus.OK);
         }
-        return new SuccessResponse<List<CountryDTO>>(SuccessCode.GET_COUNTRIES, noDataList, 0, HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.GET_COUNTRIES, noDataList, 0, HttpStatus.OK);
     }
 
     /**
+     * <p>
      * This method adds a new county.
-     *
+     * </p>
+     * 
      * @param county - entity
      * @return County entity.
-     * @author Niraimathi S
      */
-    @RequestMapping(value = "/county", method = RequestMethod.POST)
+    @PostMapping("/county")
     public SuccessResponse<County> addCounty(@Valid @RequestBody County county) {
         Logger.logInfo("Adding a new country ");
         dataService.addCounty(county);

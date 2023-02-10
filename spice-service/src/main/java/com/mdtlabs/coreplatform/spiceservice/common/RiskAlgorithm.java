@@ -236,18 +236,20 @@ public class RiskAlgorithm {
         if ((glucoseType.equals(Constants.RBS) && glucoseValue > 10 && glucoseValue < 12.9)
                 || (glucoseType.equals(Constants.FBS) && glucoseValue > 7.8 && glucoseValue < 11)
                 || (glucoseType.equals(Constants.RBS) && glucoseValue > 7.8 && glucoseValue < 11)) {
-            switch (existingRiskLevel) {
+			switch (existingRiskLevel) {
 
-            case Constants.LOW:
-                existingRiskLevel = Constants.GLUCOSE_MODERATE;
-                break;
-            case Constants.MODERATE:
-                existingRiskLevel = Constants.BOTH_MODERATE;
-                break;
-            case Constants.HIGHER_MODERATE:
-                existingRiskLevel = Constants.BOTH_HIGHER_MODERATE;
-                break;
-            }
+			case Constants.LOW:
+				existingRiskLevel = Constants.GLUCOSE_MODERATE;
+				break;
+			case Constants.MODERATE:
+				existingRiskLevel = Constants.BOTH_MODERATE;
+				break;
+			case Constants.HIGHER_MODERATE:
+				existingRiskLevel = Constants.BOTH_HIGHER_MODERATE;
+				break;
+			default:
+				break;
+			}
         }
         return existingRiskLevel;
     }
@@ -324,7 +326,7 @@ public class RiskAlgorithm {
             riskLevel = Constants.HIGH;
         } else if ((patientTracker.getAvgSystolic() >= 160 && patientTracker.getAvgSystolic() <= 179)
                 || (patientTracker.getAvgDiastolic() >= 100 && patientTracker.getAvgDiastolic() <= 109)) {
-            if (riskFactorsCount > 0 || redRiskDto.getDiabetesDiagControlledType() == Constants.DIABETES_WELL_CONTROLLED
+            if (riskFactorsCount > 0 || Objects.equals(redRiskDto.getDiabetesDiagControlledType(), Constants.DIABETES_WELL_CONTROLLED)
                     || redRiskDto.getDiabetesDiagControlledType().equals(Constants.PRE_DIABETES)) {
                 riskLevel = Constants.HIGH;
             } else {

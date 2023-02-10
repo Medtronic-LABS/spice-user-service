@@ -24,7 +24,9 @@ public interface SymptomRepository extends JpaRepository<Symptom, Long> {
 		+ "by symptoms.displayOrder DESC";
 
 	/**
+	 * <p>
 	 * This method is used to get list of symptoms.
+	 * </p>
 	 *
 	 * @return List - list of symptoms entity
 	 */

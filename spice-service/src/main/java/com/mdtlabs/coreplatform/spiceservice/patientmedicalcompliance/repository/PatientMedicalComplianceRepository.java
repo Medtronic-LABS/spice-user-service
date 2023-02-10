@@ -8,7 +8,8 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientMedicalComplian
 /**
  * <p>
  * This is the repository class for communicate link between server side and
- * database. This class used to perform all the user module action in database.
+ * database. This class used to perform all the patient medical compliance
+ * module action in database.
  * In query annotation (nativeQuery = true) the below query perform like SQL.
  * Otherwise its perform like HQL default value for nativeQuery FALSE
  * </p>
