@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.spiceadminservice.account.service;
 
 import java.util.List;
+import java.util.Map;
 
 import javax.validation.Valid;
 
@@ -162,4 +163,15 @@ public interface AccountService {
      * @return {@link List}
      */
     public List<Long> activateOrDeactivateAccounts(List<Long> accountIds, boolean isActive);
+
+    /**
+     * <p>
+     * Gets Account count by country ids and is active.
+     * </p>
+     *
+     * @param list - account list
+     * @param booleanTrue - is active
+     * @return List - list of account entity
+     */
+    public List<Map<String, Object>> getAccountCountByCountryIds(List<Long> list, Boolean booleanTrue);
 }

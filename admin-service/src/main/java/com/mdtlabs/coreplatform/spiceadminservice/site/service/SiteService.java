@@ -231,4 +231,15 @@ public interface SiteService {
      * @return {@link List} List of site counts
      */
     public List<Map<String, Object>> getSiteCountByOperatingUnitIds(List<Long> operatingUnitIds, boolean isActive);
+
+    /**
+     * <p>
+     * Gets site count by country ids.
+     * </p>
+     *
+     * @param countryIds - list of country ids
+     * @param booleanTrue - is active
+     * @return List - list of site
+     */
+    public List<Map<String, Object>> getSiteCountByCountryIds(List<Long> list, Boolean booleanTrue);
 }

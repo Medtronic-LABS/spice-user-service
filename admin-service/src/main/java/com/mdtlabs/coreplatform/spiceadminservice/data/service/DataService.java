@@ -14,124 +14,140 @@ import com.mdtlabs.coreplatform.common.model.entity.Subcounty;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 
 /**
+ * <p>
  * This interface contains business logic for manipulating Country, County and
  * SubCounty entities.
+ * </p>
  *
- * @author Karthick M
+ * @author Karthick M created on feb 09, 2023
  */
 public interface DataService {
 
 	/**
+	 * <p>
 	 * This method is used to add a new Country.
+	 * </p>
 	 *
 	 * @param countryDto - entity
 	 * @return Country Entity
-	 * @author Karthick M
 	 */
 	Country createCountry(Country country);
 
 	/**
-	 * This method is used to update a country details like name.
+	 * <p>
+	 * This method is used to update a country details.
+	 * </p>
 	 *
 	 * @param country - entity
 	 * @return country Entity
-	 * @author Karthick M
 	 */
 	Country updateCountry(Country country);
 
 	/**
+	 * <p>
 	 * This method is used to add a new county under a country.
+	 * </p>
 	 *
 	 * @param county - entity
 	 * @return County entity
-	 * @author Niraimathi S
 	 */
 	County addCounty(County county);
 
 	/**
+	 * <p>
 	 * Used to get single county details using county id.
+	 * </p>
 	 *
 	 * @param id - county id
 	 * @return County entity
-	 * @author Niraimathi S
 	 */
 	County getCountyById(long id);
 
 	/**
+	 * <p>
 	 * Gets all counties under a country using country id.
+	 * </p>
 	 *
 	 * @param id - county id
 	 * @return List of county entities.
-	 * @author Niraimathi S
 	 */
 	List<County> getAllCountyByCountryId(long id);
 
 	/**
+	 * <p>
 	 * This method is used to update a county.
+	 * </p>
 	 *
 	 * @param county - county id
 	 * @return Updated county entity.
-	 * @author Niraimathi S
 	 */
 	County updateCounty(County county);
 
 	/**
+	 * <p>
 	 * Used to get all countries and search countries using country name.
+	 * </p>
 	 *
 	 * @param requestDto - request dto
 	 * @return List of county entities
-	 * @author Niraimathi S
 	 */
 	List<Country> getAllCountries(RequestDTO requestDto);
 
 	/**
+	 * <p>
 	 * This method is used to add a new SubCounty.
+	 * </p>
 	 *
 	 * @param subCounty - sub county entity
 	 * @return SubCounty Entity
-	 * @author Karthick M
 	 */
 	Subcounty createSubCounty(Subcounty subCounty);
 
 	/**
+	 * <p>
 	 * Used to get single country details using country id.
+	 * </p>
 	 *
 	 * @param countryId - country id
 	 * @return Country entity
-	 * @author Karthick M
 	 */
 	CountryOrganizationDTO getCountryById(long countryId);
 
 	/**
-	 * Used to soft delete subcounty details using subcounty id.
+	 * <p>
+	 * Used to soft delete sub county details using sub county id.
+	 * </p>
 	 *
 	 * @param subCounty - sub county entity
 	 * @return subcounty entity
-	 * @author Karthick M
 	 */
 	Subcounty updateSubCounty(Subcounty subCounty);
 
 	/**
+	 * <p>
 	 * Gets all subcounties based on country and county id.
+	 * </p>
 	 *
 	 * @param countryId - country id
 	 * @param countyId  - county id
 	 * @return List of SubCounty entities.
-	 * @author Niraimathi S
 	 */
 	List<Subcounty> getAllSubCounty(long countryId, long countyId);
 
 	/**
+	 * <p>
 	 * Used to get single country details using country id.
+	 * </p>
 	 *
 	 * @param id - sub county id
 	 * @return Country entity
-	 * @author Karthick M
 	 */
 	Subcounty getSubCountyById(long id);
 
 	/**
+	 * <p>
 	 * Gets country list with child organization counts.
+	 * </p>
 	 *
 	 * @param countryId - country id
 	 * @return List of countryListDTO
@@ -139,7 +155,9 @@ public interface DataService {
 	List<Subcounty> getAllSubCountyByCountryId(Long countryId);
 
 	/**
+	 * <p>
 	 * To get country list based on country id.
+	 * </p>
 	 *
 	 * @param requestDto - request dto
 	 * @return Map of Country
@@ -147,7 +165,9 @@ public interface DataService {
 	Map<String, Object> getCountryList(RequestDTO requestDto);
 
 	/**
+	 * <p>
 	 * Gets country by Id without users.
+	 * </p>
 	 *
 	 * @param countryId country Id
 	 * @return Country entity
@@ -155,16 +175,19 @@ public interface DataService {
 	Country findCountryById(Long countryId);
 
 	/**
+	 * <p>
 	 * To create a region admin.
+	 * </p>
 	 *
 	 * @param user user details
 	 * @return User entity.
-	 * @author Niraimathi S
 	 */
 	User addRegionAdmin(User user);
 
 	/**
+	 * <p>
 	 * To update an region admin user.
+	 * </p>
 	 *
 	 * @param user - User details
 	 * @return user - user entity
@@ -172,7 +195,9 @@ public interface DataService {
 	User updateRegionAdmin(@Valid User user);
 
 	/**
+	 * <p>
 	 * To remove an user from country.
+	 * </p>
 	 *
 	 * @param requestDto - request dto
 	 * @return boolean - true or false
@@ -180,7 +205,9 @@ public interface DataService {
 	Boolean deleteRegionAdmin(CommonRequestDTO requestDTO);
 
 	/**
+	 * <p>
 	 * To get all active countries.
+	 * </p>
 	 * 
 	 * @param isActive - isactive status
 	 * @return List of country entities.
@@ -188,16 +215,19 @@ public interface DataService {
 	List<Country> getAllCountries(Boolean isActive);
 
 	/**
-	 * Get all subcounties based on county Id.
+	 * <p>
+	 * Get all sub counties based on county Id.
+	 * </p>
 	 * 
 	 * @param countyId - countyId
-	 * @return List(SubCounty) - List of subcounty entities.
-	 * @author Niraimathi S
+	 * @return List - List of subcounty entities.
 	 */
 	List<Subcounty> getAllSubCountyByCountyId(long countyId);
 	
 	/**
+	 * <p>
 	 * To activate or deactivate an region by its tenantId.
+	 * </p>
 	 * 
 	 * @param id - tenantId
 	 * @return Boolean - Activation confirmation

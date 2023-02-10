@@ -285,4 +285,11 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
     public List<Map<String, Object>> getOperatingUnitCounts(Long countryId, boolean isActive) {
         return operatingUnitRepository.getOperatingUnitCounts(countryId, isActive);
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<Map<String, Object>> getOperatingUnitCountByAccountIds(List<Long> list, Boolean booleanTrue) {
+        return operatingUnitRepository.getOUCountByCountryIds(list, booleanTrue);
+    }
 }

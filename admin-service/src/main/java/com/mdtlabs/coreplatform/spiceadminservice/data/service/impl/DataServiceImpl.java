@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import org.modelmapper.ModelMapper;
 import org.modelmapper.convention.MatchingStrategies;
@@ -29,6 +28,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.CountryListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
+import com.mdtlabs.coreplatform.common.model.entity.BaseEntity;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
 import com.mdtlabs.coreplatform.common.model.entity.County;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
@@ -44,43 +44,39 @@ import com.mdtlabs.coreplatform.spiceadminservice.data.repository.CountyReposito
 import com.mdtlabs.coreplatform.spiceadminservice.data.repository.SubCountyRepository;
 import com.mdtlabs.coreplatform.spiceadminservice.data.service.DataService;
 import com.mdtlabs.coreplatform.spiceadminservice.operatingunit.service.OperatingUnitService;
-import com.mdtlabs.coreplatform.spiceadminservice.regioncustomization.service.RegionCustomizationService;
 import com.mdtlabs.coreplatform.spiceadminservice.site.service.SiteService;
 
 /**
  * This class is responsible for performing operations on Country, county and
  * sub-county entities.
  *
- * @author Niraimathi S
+ * @author Niraimathi S created on feb 09, 2023
  */
 @Service
 public class DataServiceImpl implements DataService {
 
     @Autowired
-    private CountyRepository countyRepository;
-
+    private AccountService accountService;
+    
     @Autowired
     private CountryRepository countryRepository;
+    
+    @Autowired
+    private CountyRepository countyRepository;
+    
+    private ModelMapper modelMapper = new ModelMapper();
+    
+    @Autowired
+    private OperatingUnitService operatingUnitService;
+    
+    @Autowired
+    private SiteService siteService;
 
     @Autowired
     private SubCountyRepository subCountyRepository;
 
     @Autowired
-    private RegionCustomizationService regionCustomizationService;
-
-    @Autowired
-    private AccountService accountService;
-
-    @Autowired
-    private OperatingUnitService operatingUnitService;
-
-    @Autowired
-    private SiteService siteService;
-
-    @Autowired
     private UserApiInterface userApiInterface;
-
-    private ModelMapper modelMapper = new ModelMapper();
 
     /**
      * {@inheritDoc}
@@ -102,61 +98,58 @@ public class DataServiceImpl implements DataService {
     /**
      * {@inheritDoc}
      */
-    @Override
     public Country updateCountry(Country country) {
         if (Objects.isNull(country)) {
             throw new BadRequestException(12006);
-        } else {
-            Country countryById = countryRepository.findByIdAndIsDeleted(country.getId(), false);
-            if (Objects.isNull(countryById)) {
-                throw new DataNotFoundException(19004);
-            }
-            List<Country> existingCountryByCodeOrName = countryRepository
-                    .findByCountryCodeOrNameIgnoreCase(country.getCountryCode(), country.getName().strip());
-            Map<String, Long> nameMap = new HashMap<>();
-            Map<String, Long> codeMap = new HashMap<>();
-            for (Country element : existingCountryByCodeOrName) {
-                nameMap.put(element.getName(), element.getId());
-                codeMap.put(element.getCountryCode(), element.getId());
-            }
-            if (nameMap.keySet().contains(country.getName()) && nameMap.get(country.getName()) != country.getId()) {
-                throw new DataConflictException(19001);
-            }
-            if (codeMap.keySet().contains(country.getCountryCode())
-                    && codeMap.get(country.getCountryCode()) != country.getId()) {
-                throw new DataConflictException(19007);
-            }
-            Organization organization = new Organization();
-            organization.setId(country.getTenantId());
-            organization.setName(country.getName());
-            userApiInterface.updateOrganization(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-                    organization);
-            return countryRepository.save(country);
         }
+        Country countryById = countryRepository.findByIdAndIsDeleted(country.getId(), false);
+        if (Objects.isNull(countryById)) {
+            throw new DataNotFoundException(19004);
+        }
+        List<Country> existingCountryByCodeOrName = countryRepository
+                .findByCountryCodeOrNameIgnoreCase(country.getCountryCode(), country.getName().strip());
+        Map<String, Long> nameMap = new HashMap<>();
+        Map<String, Long> codeMap = new HashMap<>();
+        existingCountryByCodeOrName.stream().forEach(element -> {
+            nameMap.put(element.getName(), element.getId());
+            codeMap.put(element.getCountryCode(), element.getId());
+        });
+        if (nameMap.keySet().contains(country.getName())
+                && !Objects.equals(nameMap.get(country.getName()), country.getId())) {
+            throw new DataConflictException(19001);
+        }
+        if (codeMap.keySet().contains(country.getCountryCode())
+                && !Objects.equals(codeMap.get(country.getCountryCode()), country.getId())) {
+            throw new DataConflictException(19007);
+        }
+        Organization organization = new Organization();
+        organization.setId(country.getTenantId());
+        organization.setName(country.getName());
+        userApiInterface.updateOrganization(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
+                organization);
+        return countryRepository.save(country);
     }
 
     /**
      * {@inheritDoc}
      */
-    @Override
     public List<Country> getAllCountries(RequestDTO requestObject) {
         Pageable pageable = Pagination.setPagination(requestObject.getSkip(), requestObject.getLimit(),
                 FieldConstants.NAME, Constants.BOOLEAN_TRUE);
         Page<Country> countries;
         if (!Objects.isNull(requestObject.getSearchTerm()) && 0 < requestObject.getSearchTerm().length()) {
-            String formattedSearchTerm = requestObject.getSearchTerm().replaceAll("[^a-zA-Z0-9]*", "");
+            String formattedSearchTerm = requestObject.getSearchTerm().replaceAll(Constants.SEARCH_TERM, Constants.EMPTY);
             countries = countryRepository.searchCountries(formattedSearchTerm, pageable);
-            return countries.stream().collect(Collectors.toList());
+            return countries.stream().toList();
         }
         countries = countryRepository.getAllCountries(pageable);
-        return countries.stream().collect(Collectors.toList());
+        return countries.stream().toList();
 
     }
 
     /**
      * {@inheritDoc}
      */
-    @Override
     public County addCounty(County county) {
         if (Objects.isNull(county)) {
             throw new BadRequestException(12006);
@@ -171,7 +164,6 @@ public class DataServiceImpl implements DataService {
     /**
      * {@inheritDoc}}
      */
-    @Override
     public County getCountyById(long id) {
         County county = countyRepository.findByIdAndIsDeleted(id, false);
         if (Objects.isNull(county)) {
@@ -183,7 +175,6 @@ public class DataServiceImpl implements DataService {
     /**
      * {@inheritDoc}}
      */
-    @Override
     public List<County> getAllCountyByCountryId(long id) {
         return countyRepository.findByCountryId(id);
     }
@@ -191,15 +182,13 @@ public class DataServiceImpl implements DataService {
     /**
      * {@inheritDoc}}
      */
-    @Override
     public CountryOrganizationDTO getCountryById(long countryId) {
         Country country = countryRepository.findByIdAndIsDeleted(countryId, false);
         if (Objects.isNull(country)) {
             throw new DataNotFoundException(19004);
         }
-        CountryOrganizationDTO countryOrganizationDto = new CountryOrganizationDTO();
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
-        countryOrganizationDto = modelMapper.map(country, CountryOrganizationDTO.class);
+        CountryOrganizationDTO countryOrganizationDto = modelMapper.map(country, CountryOrganizationDTO.class);
         List<User> users = userApiInterface.getUsersByTenantIds(CommonUtil.getAuthToken(),
                 UserSelectedTenantContextHolder.get(), List.of(country.getTenantId()));
         if (!Objects.isNull(users)) {
@@ -212,11 +201,10 @@ public class DataServiceImpl implements DataService {
     /**
      * {@inheritDoc}
      */
-    @Override
     public County updateCounty(County county) {
         getCountyById(county.getId());
         County countyDetails = countyRepository.findByCountryIdAndName(county.getCountryId(), county.getName());
-        if (!Objects.isNull(countyDetails) && county.getId() != countyDetails.getId()) {
+        if (!Objects.isNull(countyDetails) && !Objects.equals(county.getId(), countyDetails.getId())) {
             throw new DataConflictException(19002);
         }
         return countyRepository.save(county);
@@ -225,29 +213,12 @@ public class DataServiceImpl implements DataService {
     /**
      * {@inheritDoc}
      */
-    @Override
     public Subcounty createSubCounty(Subcounty subCounty) {
         if (Objects.isNull(subCounty)) {
             throw new BadRequestException(12006);
-        } else {
-            Subcounty existingSubCounty = subCountyRepository.findByName(subCounty.getName());
-            if (!Objects.isNull(existingSubCounty)) {
-                throw new DataConflictException(19003);
-            }
-            Subcounty subCountyResponse = subCountyRepository.save(subCounty);
-            return subCountyResponse;
         }
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public Subcounty updateSubCounty(Subcounty subCounty) {
-        getSubCountyById(subCounty.getId());
-        Subcounty subCountyDetails = subCountyRepository.findByCountryIdAndCountyIdAndName(subCounty.getCountryId(),
-                subCounty.getCountyId(), subCounty.getName());
-        if (!Objects.isNull(subCountyDetails) && subCountyDetails.getId() != subCounty.getId()) {
+        Subcounty existingSubCounty = subCountyRepository.findByName(subCounty.getName());
+        if (!Objects.isNull(existingSubCounty)) {
             throw new DataConflictException(19003);
         }
         return subCountyRepository.save(subCounty);
@@ -256,7 +227,19 @@ public class DataServiceImpl implements DataService {
     /**
      * {@inheritDoc}
      */
-    @Override
+    public Subcounty updateSubCounty(Subcounty subCounty) {
+        getSubCountyById(subCounty.getId());
+        Subcounty subCountyDetails = subCountyRepository.findByCountryIdAndCountyIdAndName(subCounty.getCountryId(),
+                subCounty.getCountyId(), subCounty.getName());
+        if (!Objects.isNull(subCountyDetails) && !Objects.equals(subCountyDetails.getId(), subCounty.getId())) {
+            throw new DataConflictException(19003);
+        }
+        return subCountyRepository.save(subCounty);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public Subcounty getSubCountyById(long id) {
         Subcounty subCounty = subCountyRepository.findByIdAndIsDeleted(id, false);
         if (Objects.isNull(subCounty)) {
@@ -268,7 +251,6 @@ public class DataServiceImpl implements DataService {
     /**
      * {@inheritDoc}
      */
-    @Override
     public List<Subcounty> getAllSubCounty(long countryId, long countyId) {
         return subCountyRepository.getAllSubCounty(countryId, countyId);
     }
@@ -276,7 +258,6 @@ public class DataServiceImpl implements DataService {
     /**
      * {@inheritDoc}
      */
-    @Override
     public List<Subcounty> getAllSubCountyByCountryId(Long countryId) {
         return subCountyRepository.findByCountryId(countryId);
     }
@@ -286,36 +267,52 @@ public class DataServiceImpl implements DataService {
      */
     public Map<String, Object> getCountryList(RequestDTO requestDto) {
         String searchTerm = requestDto.getSearchTerm();
-        int totalCount = 0;
-        if (0 == requestDto.getSkip()) {
+        int totalCount = Constants.ZERO;
+        if (Constants.ZERO == requestDto.getSkip()) {
             totalCount = countryRepository.countByIsDeletedFalse();
         }
         Pageable pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit(), Constants.CREATED_AT,
                 Constants.BOOLEAN_FALSE);
         if (!Objects.isNull(searchTerm) && 0 > searchTerm.length()) {
-            searchTerm = searchTerm.replaceAll("[^a-zA-Z0-9]*", "");
+            searchTerm = searchTerm.replaceAll(Constants.SEARCH_TERM, Constants.EMPTY);
         }
         List<Country> countries = countryRepository.searchCountries(searchTerm, pageable).stream()
-                .collect(Collectors.toList());
+                .toList();
         List<CountryListDTO> countryListDtos = new ArrayList<>();
-        if (0 == requestDto.getSkip()) {
+        if (Constants.ZERO == requestDto.getSkip()) {
             totalCount = countryRepository.getCountryCountByName(searchTerm);
         }
-
         if (!countries.isEmpty()) {
+            List<Map<String, Object>> noOfSites = siteService.getSiteCountByCountryIds(
+                    countries.stream().map(BaseEntity::getId).toList(), Constants.BOOLEAN_TRUE);
+            List<Map<String, Object>> noOfOperatingUnits = operatingUnitService.getOperatingUnitCountByAccountIds(
+                    countries.stream().map(BaseEntity::getId).toList(), Constants.BOOLEAN_TRUE);
+            List<Map<String, Object>> noOfAcounts = accountService.getAccountCountByCountryIds(
+                    countries.stream().map(BaseEntity::getId).toList(), Constants.BOOLEAN_TRUE);
             for (Country country : countries) {
                 CountryListDTO countryListDto = new CountryListDTO();
                 countryListDto.setId(country.getId());
                 countryListDto.setName(country.getName());
                 countryListDto.setTenantId(country.getTenantId());
-                countryListDto.setAccountsCount(accountService.getCountByCountryId(country.getId()));
-                countryListDto.setOUCount(operatingUnitService.getCount(country.getId(), null, Constants.BOOLEAN_TRUE));
-                countryListDto.setSiteCount(siteService.getCount(country.getId(), null, null, Constants.BOOLEAN_TRUE));
+                noOfAcounts.forEach(account -> {
+                    if (country.getId() == account.get(Constants.ACCOUNT_ID)) {
+                        countryListDto.setAccountsCount(((Long) account.get(Constants.COUNT)).intValue());
+                    }
+                });
+                noOfOperatingUnits.forEach(ou -> {
+                    if (country.getId() == ou.get(Constants.ACCOUNT_ID)) {
+                        countryListDto.setOUCount(((Long) ou.get(Constants.COUNT)).intValue());
+                    }
+                });
+                noOfSites.forEach(site -> {
+                    if (country.getId() == site.get(Constants.OPERATING_UNIT_ID)) {
+                        countryListDto.setSiteCount(((Long) site.get(Constants.COUNT)).intValue());
+                    }
+                });
                 countryListDtos.add(countryListDto);
             }
         }
-        Map<String, Object> response = Map.of(Constants.COUNT, totalCount, Constants.DATA, countryListDtos);
-        return response;
+        return Map.of(Constants.COUNT, totalCount, Constants.DATA, countryListDtos);
     }
 
     /**
@@ -374,9 +371,7 @@ public class DataServiceImpl implements DataService {
      * {@inheritDoc}
      */
     public List<Country> getAllCountries(Boolean isActive) {
-        List<Country> countries = new ArrayList<>();
-        countries = countryRepository.findByIsActive(isActive);
-        return countries;
+        return countryRepository.findByIsActive(isActive);
     }
 
     /**
@@ -400,11 +395,9 @@ public class DataServiceImpl implements DataService {
         tenantIds.addAll(accountService.activateOrDeactivateAccounts(List.of(country.getId()), isActive));
         tenantIds.addAll(operatingUnitService.activateOrDeactivateOperatingUnits(country.getId(), null, isActive));
         tenantIds.addAll(siteService.activateOrDeactivateSites(country.getId(), null, null, isActive));
-
         tenantIds.add(tenantId);
         userApiInterface.activateOrDeactivateOrg(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
                 tenantIds, isActive);
-
         userApiInterface.activateOrDeactivateUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
                 tenantIds, isActive);
         return true;

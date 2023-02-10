@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.spiceadminservice.account.repository;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -37,6 +38,10 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
 
     public static final String GET_BY_COUNTRY_IDS = "SELECT account FROM Account as account WHERE account.country.id "
         + "IN (:countryId) AND account.isActive=:isActive AND account.isDeleted = false";
+    
+    public static String COUNT_BY_ACCOUNT_ID = "SELECT account.country.id as countryId, COUNT(account.id) AS count "
+            + "FROM Account as account WHERE account.country.id in :list AND account.isDeleted=false AND "
+            + "account.isActive=:booleanTrue GROUP BY account.country.id";
 
     /**
      * <p>
@@ -136,4 +141,16 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
      * @return {@link Account} Account Entity
      */
     public Account findByTenantIdAndIsDeletedFalseAndIsActive(Long tenantId, boolean isActive);
+
+    /**
+     * <p>
+     * Gets Account count by country ids and is active.
+     * </p>
+     *
+     * @param list - account list
+     * @param booleanTrue - is active
+     * @return List - list of account entity
+     */
+    @Query(value = COUNT_BY_ACCOUNT_ID)
+    public List<Map<String, Object>> getAccountCountByCountryIds(List<Long> list, Boolean booleanTrue);
 }

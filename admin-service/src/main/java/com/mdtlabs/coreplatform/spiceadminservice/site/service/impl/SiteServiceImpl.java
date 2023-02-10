@@ -325,4 +325,10 @@ public class SiteServiceImpl implements SiteService {
         return siteRepository.getSiteCountByOperatingUnitIds(operatingUnitIds, isActive);
     }
 
+    /**
+     * {@inheritDoc}
+     */
+    public List<Map<String, Object>> getSiteCountByCountryIds(List<Long> list, Boolean booleanTrue) {
+        return siteRepository.getSiteCountByCountryIds(list, booleanTrue);
+    }
 }

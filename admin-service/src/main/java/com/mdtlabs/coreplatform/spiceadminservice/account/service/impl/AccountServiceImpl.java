@@ -410,4 +410,11 @@ public class AccountServiceImpl implements AccountService {
             tenantIds, isActive);
         return !Objects.isNull(account);
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<Map<String, Object>> getAccountCountByCountryIds(List<Long> list, Boolean booleanTrue) {
+        return accountRepository.getAccountCountByCountryIds(list, booleanTrue);
+    }
 }

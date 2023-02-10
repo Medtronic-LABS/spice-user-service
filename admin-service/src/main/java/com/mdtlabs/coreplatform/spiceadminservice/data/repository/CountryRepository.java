@@ -13,10 +13,12 @@ import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
 
 /**
+ * <p>
  * This Repository interface maintains connection between Country entity and
  * database.
+ * </p>
  *
- * @author Karthick M
+ * @author Karthick M created on feb 09, 2023
  */
 @Repository
 public interface CountryRepository extends JpaRepository<Country, Long> {
@@ -31,125 +33,73 @@ public interface CountryRepository extends JpaRepository<Country, Long> {
         + "AND country.isDeleted=false AND country.isActive = true";
 
 	/**
+	* <p>
 	* Finds a country based on countryCode and name.
+	* </p>
 	*
 	* @param countryCode - country code
 	* @param name - country name
-	* @return List(Country) - list of countries
-	*/
-	List<Country> findByCountryCodeOrNameOrIdIsNot(String countryCode, String name, long id);
-
-	/**
-	* Finds a country based on countryCode and name.
-	*
-	* @param countryCode - country code
-	* @param name - country name
-	* @return List(Country) - list of countries
+	* @return List - list of countries
 	*/
 	List<Country> findByCountryCodeOrNameIgnoreCase(String countryCode, String name);
 
 	/**
-	* Finds the country based on countrycode and name.
-	*
-	* @param countryCode - country code
-	* @param name  -country name
-	* @return Country - country entity
-	* @author Karthick M
-	*/
-	Country findByCountryCodeAndName(String countryCode, String name);
-
-	/**
-	* Finds the country based on countrycode.
-	*
-	* @param countryCode - country code
-	* @return Country - entity
-	* @author Karthick M
-	*/
-	Country findByCountryCode(String countryCode);
-
-	/**
-	* Finds the country based on name.
-	*
-	* @param name - country name
-	* @returN Country - entity
-	*/
-	Country findByName(String name);
-
-	/**
-	* Finds the country based on countryId.
-	*
-	* @param countryId - country id
-	* @return Country - country entity
-	* @author Karthick M
-	*/
-	Country findById(long countryId);
-
-	/**
-	* Retrives the all countries.
+	* <p>
+	* Retrieves the all countries.
+	* </p>
 	*
 	* @param pageable - pageable
 	* @return Pageable - pageable
-	* @author Karthick M
 	*/
 	@Query(value = GET_ALL_COUNTRIES)
 	Page<Country> getAllCountries(Pageable pageable);
 
 	/**
+	* <p>
 	* Retrives the all countries based on the search term.
+	* </p>
 	*
 	* @param searchTerm - search term
 	* @param pageable - pageable
-	* @return Page(Country) - country entity
-	* @author Karthick M
+	* @return Page - country entity
 	*/
 	@Query(value = GET_COUNTRIES_BY_NAME)
 	Page<Country> searchCountries(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm, Pageable pageable);
 
 	/**
+	 * <p>
 	 * Retrives the all countries count based on the search term.
+	 * </p>
 	 *
 	 * @param searchTerm
-	 * @author Nandhakumar karthikeyan
 	 */
 	@Query(value = GET_COUNTRIES_COUNT_BY_NAME)
 	int getCountryCountByName(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm);
 
-	/** Finds the country based on countryId and isActive.
-	*
-	* @param countryId - country id
-	* @param isActive - true  or false
-	* @return Country - entity
-	* @author Karthick M
-	*/
-	Country findByIdAndIsActive(long countryId, boolean isActive);
-
 	/**
-	* Finds the country based on countryId and isDeleted.
+	* <p>
+	* Finds the country based on country Id and is Deleted.
+	* </p>
 	*
 	* @param countryId - country id
 	* @param isDeleted - true or false
 	* @return Country - entity
-	* @author Karthick M
 	*/
 	Country findByIdAndIsDeleted(long countryId, boolean isDeleted);
 
 	/**
-	* To find a country by its Id, isDeleted and isActive fields.
-	*
-	* @param id country Id
-	* @return List of country entity
-	*/
-	List<Country> findByIdAndIsDeletedFalseAndIsActiveTrue(long id);
-
-	/**
-	* To find the number of countries present. 
+	* <p>
+	* To find the number of countries present.
+	* </p> 
 	*
 	* @return Number of countries.
 	*/
 	int countByIsDeletedFalse();
 
 	/**
+	 * <p>
 	 * To find Active countries.
+	 * </p>
 	 * 
 	 * @param isActive - isActive status
 	 * @return List of Country Entities
@@ -157,21 +107,23 @@ public interface CountryRepository extends JpaRepository<Country, Long> {
 	List<Country> findByIsActive(Boolean isActive);
 
 	/**
-	 * Gets country by tenantId and isDeleted.
+	 * <p>
+	 * Gets country by tenantId and is Deleted.
+	 * </p>
 	 * 
 	 * @param tenantId - tenantID
 	 * @return Country - Country entity
-	 * @author Niraimathi S
 	 */
 	Country findByTenantIdAndIsDeletedFalse(Long tenantId);
 
 	/**
-	 * To get country by tenant id and isActive status
+	 * <p>
+	 * To get country by tenant id and is Active status
+	 * </p>
 	 * 
 	 * @param tenantId - tenantId
 	 * @param isActive - isactive
 	 * @return Country - country entity
-	 * @author Niraimathi S
 	 */
 	Country findByTenantIdAndIsDeletedFalseAndIsActive(Long tenantId, boolean isActive);
 

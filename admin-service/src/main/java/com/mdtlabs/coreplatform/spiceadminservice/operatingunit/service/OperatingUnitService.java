@@ -146,4 +146,15 @@ public interface OperatingUnitService {
      * @return {@link List} List of OU counts
      */
     public List<Map<String, Object>> getOperatingUnitCounts(Long countryId, boolean isActive);
+
+    /**
+     * <p>
+     * Gets list of operating unit by country ids.
+     * </p>
+     *
+     * @param list - country list
+     * @param booleanTrue - is active
+     * @return List - list of operating units
+     */
+    List<Map<String, Object>> getOperatingUnitCountByAccountIds(List<Long> list, Boolean booleanTrue);
 }
