@@ -26,15 +26,18 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PrescriptionHistory;
 public interface PrescriptionService {
 
     /**
+     * <p>
      * To create or update a prescription.
+     * </p>
      *
      * @param prescriptionRequestDto - entity
-     * @return List of prescription
      */
-    public List<Prescription> createOrUpdatePrescription(@Valid PrescriptionRequestDTO prescriptionRequestDto);
+    public void createOrUpdatePrescription(@Valid PrescriptionRequestDTO prescriptionRequestDto);
 
     /**
+     * <p>
      * To get the prescriptions.
+     * </p>
      *
      * @param prescriptionListRequestDto - entity
      * @return PrescriptionDTO list
@@ -42,7 +45,9 @@ public interface PrescriptionService {
     public List<PrescriptionDTO> getPrescriptions(RequestDTO prescriptionListRequestDto);
 
     /**
+     * <p>
      * To list the prescription history data's.
+     * </p>
      *
      * @param prescriptionListRequestDto - request dto
      * @return PrescriptionHistoryResponse entity
@@ -50,15 +55,18 @@ public interface PrescriptionService {
     public PrescriptionHistoryResponse listPrescriptionHistoryData(RequestDTO prescriptionListRequestDto);
 
     /**
+     * <p>
      * To remove the prescription.
+     * </p>
      *
      * @param prescriptionListRequestDto - request dto
-     * @return boolean value true
      */
-    public boolean removePrescription(RequestDTO prescriptionListRequestDto);
+    public void removePrescription(RequestDTO prescriptionListRequestDto);
 
     /**
+     * <p>
      * To get fill prescriptions.
+     * </p>
      *
      * @param searchRequestDto - search request dto
      * @return list of fill prescriptions
@@ -66,7 +74,9 @@ public interface PrescriptionService {
     public List<FillPrescriptionResponseDTO> getFillPrescriptions(SearchRequestDTO searchRequestDto);
 
     /**
+     * <p>
      * To update fill prescription.
+     * </p>
      *
      * @param fillPrescriptionRequestDto - entity
      * @return list of fill prescription
@@ -74,7 +84,9 @@ public interface PrescriptionService {
     public List<Prescription> updateFillPrescription(FillPrescriptionRequestDTO fillPrescriptionRequestDto);
 
     /**
+     * <p>
      * To get the fill prescription histories.
+     * </p>
      *
      * @param searchRequestDto - search request dto
      * @return list of fill prescription history
@@ -82,27 +94,32 @@ public interface PrescriptionService {
     public List<PrescriptionHistory> getRefillPrescriptionHistory(SearchRequestDTO searchRequestDto);
 
     /**
-     * To get prescriptions by its patient track id and visit id
+     * <p>
+     * To get prescriptions by its patient track id and visit id.
+     * </p>
      *
      * @param patientTrackId
      * @param patientVisitId
      * @param isDeleted
      * @return list of Prescription
      */
-    List<Prescription> findByPatientTrackIdAndPatientVisitIdAndIsDeleted(Long patientTrackId, Long patientVisitId,
+    public List<Prescription> findByPatientTrackIdAndPatientVisitIdAndIsDeleted(Long patientTrackId, Long patientVisitId,
             boolean isDeleted);
 
     /**
-     * To get the count of prescriptions
-     *
+     * <p>
+     * To get the count of prescriptions.
+     * </p>
      * @param endDate
      * @param patientTrackId
      * @return int - count of prescriptions
      */
-    int getPrecriptionCount(Date endDate, Long patientTrackId);
+    public int getPrecriptionCount(Date endDate, Long patientTrackId);
 
     /**
+     * <p>
      * To get prescriptions by patient visit id.
+     * </p>
      *
      * @param patientVisitId
      * @return list of PrescriptionHistory

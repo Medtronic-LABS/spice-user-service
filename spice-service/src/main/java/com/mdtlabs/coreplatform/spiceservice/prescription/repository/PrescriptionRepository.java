@@ -9,13 +9,15 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Prescription;
 
 /**
+ * <p>
  * This repository will maintains the custom functions for Prescription.
+ * </p>
  *
- * @author Jeyaharini T A
- *
+ * @author Jeyaharini T A created on Fen 10, 2023
  */
 @Repository
 public interface PrescriptionRepository extends JpaRepository<Prescription, Long> {
@@ -34,17 +36,21 @@ public interface PrescriptionRepository extends JpaRepository<Prescription, Long
 		+ " <= :endDate and prescription.patientTrackId = :patientTrackId ";
 
 	/**
+	 * <p>
 	 * To get the prescriptions by its id's.
+	 * </p>
 	 *
-	 * @param ids - set of ids
+	 * @param ids - set of id's
 	 * @return List of Prescription
 	 */
 	@Query(value = GET_PRESCRIPTIONS)
-	public List<Prescription> getPrescriptions(@Param("ids") Set<Long> ids);
+	public List<Prescription> getPrescriptions(@Param(Constants.IDS) Set<Long> ids);
 
 	/**
-	 * getRefillPrescriptions To get the prescriptions by patient track id and
+	 * <p>
+	 * To get the prescriptions by patient track id and
 	 * deleted status.
+	 * </p>
 	 *
 	 * @param patientTrackId - patient track id
 	 * @param isDeleted - true or false
@@ -53,27 +59,34 @@ public interface PrescriptionRepository extends JpaRepository<Prescription, Long
 	public List<Prescription> findByPatientTrackIdAndIsDeleted(long patientTrackId, boolean isDeleted);
 
 	/**
-	 * To get the prescriptions by patient track id and deleted status.
+	 * <p>
+	 * To get the prescriptions by patient track id, visit id and deleted status.
+	 * </p>
 	 *
-	 * @param patientTrackId - patient track id
-	 * @param isDeleted - true or false
+	 * @param patientTrackId
+	 * @param patientVisitId
+	 * @param isDeleted
 	 * @return List - list of prescription entity
 	 */
 	public List<Prescription> findByPatientTrackIdAndPatientVisitIdAndIsDeleted(Long patientTrackId,
 		Long patientVisitId, boolean isDeleted);
 
 	/**
-	 * To get prescription count.
+	 * <p>
+	 * To get the prescription count.
+	 * </p>
 	 *
 	 * @param endDate - end date
 	 * @param patientTrackId - patient track id
 	 * @return int - prescription count
 	 */
 	@Query(value = PRESCRIPTION_COUNT)
-	public int getPrecriptionCount(@Param("endDate") Date endDate, @Param("patientTrackId") Long patientTrackId);
+	public int getPrecriptionCount(@Param(Constants.END_DATE) Date endDate, @Param(Constants.PATIENT_TRACK_ID) Long patientTrackId);
 
 	/**
+	 * <p>
 	 * This method is used to get refill prescriptions.
+	 * </p>
 	 *
 	 * @param patientTrackId - patient track id
 	 * @param remainingPrescriptionDays - remaining prescription days
@@ -81,22 +94,26 @@ public interface PrescriptionRepository extends JpaRepository<Prescription, Long
 	 * @return List - list of prescription
 	 */
 	@Query(value = GET_REFILL_PRESCRIPTIONS)
-	public List<Prescription> getRefillPrescriptions(@Param("patientTrackId") Long patientTrackId,
-		@Param("remainingPrescriptionDays") int remainingPrescriptionDays,
-		@Param("isDeleted") boolean isDeleted);
+	public List<Prescription> getRefillPrescriptions(@Param(Constants.PATIENT_TRACK_ID) Long patientTrackId,
+		@Param(Constants.REMAINING_PRESCRIPTION_DAYS) int remainingPrescriptionDays,
+		@Param(Constants.IS_DELETED) boolean isDeleted);
 
 	/**
+	 * <p>
 	 * To get active prescriptions.
+	 * </p>
 	 *
-	 * @param ids - list of ids
+	 * @param ids - list of id's
 	 * @param isDeleted - true or false
 	 * @return List of Prescription
 	 */
 	@Query(value = GET_ACTIVE_PRESCRIPTIONS)
-	List<Prescription> getActivePrescriptions(@Param("ids") List<Long> ids, @Param("isDeleted") Boolean isDeleted);
+	List<Prescription> getActivePrescriptions(@Param(Constants.IDS) List<Long> ids, @Param(Constants.IS_DELETED) Boolean isDeleted);
 
 	/**
+	 * <p>
 	 * This method is used to get list of prescription by patient track id. 
+	 * </p>
 	 *
 	 * @param patientTrackId - patient track id
 	 * @param remainingPrescriptionDays - remaining prescription days
@@ -106,7 +123,9 @@ public interface PrescriptionRepository extends JpaRepository<Prescription, Long
 		long patientTrackId, int remainingPrescriptionDays);
 
 	/**
-	 * This method is used to get prescription by patient track id.
+	 * <p>
+	 * This method is used to get the latest prescription by patient track id.
+	 * </p>
 	 *
 	 * @param patientTrackId - patient track id
 	 * @param tenantId - tenant id

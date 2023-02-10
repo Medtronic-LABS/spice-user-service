@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PrescriptionHistory;
 
 /**
@@ -36,19 +37,56 @@ public interface PrescriptionHistoryRepository extends JpaRepository<Prescriptio
             + " WHERE patientTrackId = :patientTrackId AND patientVisitId = :patientVisitId"
             + " AND prescriptionFilledDays != :prescriptionFilledDays"
             + " AND lastRefillDate IS NOT null ORDER BY createdAt DESC ";
-
+    
+    /**
+     * <p>
+     * To get fill prescription history.
+     * </p>
+     *
+     * @param patientTrackId
+     * @param patientVisitId
+     * @param prescriptionFilledDays
+     * @return List of PrescriptionHistory entity
+     */
     @Query(value = GET_FILL_PRESCRIPTION_HISTORY)
-    public List<PrescriptionHistory> getFillPrescriptionHistory(@Param("patientTrackId") Long patientTrackId,
-            @Param("patientVisitId") Long patientVisitId, @Param("prescriptionFilledDays") int prescriptionFilledDays);
-
+    public List<PrescriptionHistory> getFillPrescriptionHistory(@Param(Constants.PATIENT_TRACK_ID) Long patientTrackId,
+            @Param(Constants.PATIENT_VISIT_ID) Long patientVisitId, @Param(Constants.PRESCRIPTION_FILLED_DAYS) int prescriptionFilledDays);
+    
+    /**
+     * <p>
+     * To get prescription history.
+     * </p>
+     *
+     * @param prescriptionId
+     * @param patientVisitId
+     * @param patientTrackId
+     * @return List of PrescriptionHistory entity
+     */
     @Query(value = GET_PRESCRIPTION_HISTORY, nativeQuery = true)
-    public List<PrescriptionHistory> getPrescriptionHistory(@Param("prescriptionId") Long prescriptionId,
-            @Param("patientVisitId") Long patientVisitId, @Param("patientTrackId") Long patientTrackId);
-
+    public List<PrescriptionHistory> getPrescriptionHistory(@Param(Constants.PRESCRIPTION_ID) Long prescriptionId,
+            @Param(Constants.PATIENT_VISIT_ID) Long patientVisitId, @Param(Constants.PATIENT_TRACK_ID) Long patientTrackId);
+    
+    /**
+     * <p>
+     * To get latest prescription by patient visit id.
+     * </p>
+     *
+     * @param patientVisitId
+     * @return List of PrescriptionHistory entity.
+     */
     @Query(value = GET_PRESCRIPTIONS, nativeQuery = true)
-    public List<PrescriptionHistory> getPrescriptions(@Param("patientVisitId") Long patientVisitId);
-
+    public List<PrescriptionHistory> getPrescriptions(@Param(Constants.PATIENT_VISIT_ID) Long patientVisitId);
+    
+    /**
+     * <p>
+     * To get latest prescription by patient track id.
+     * </p>
+     *
+     * @param patientTrackId
+     * @param prescriptionFilledDays
+     * @return PrescriptionHistory
+     */
     public PrescriptionHistory findFirstByPatientTrackIdAndPrescriptionFilledDaysGreaterThanOrderByUpdatedAtDesc(
-            long patientTrackId, int zero);
+            long patientTrackId, int prescriptionFilledDays);
 
 }
