@@ -51,7 +51,7 @@ public class LogoutSuccess implements LogoutHandler {
             String redisKey = new StringBuilder().append(Constants.SPICE).append(Constants.COLON)
                 .append(Constants.LOGIN).append(Constants.COLON).append(authUserDto.getUsername())
                 .append(Constants.COLON).append(token).toString();
-			userTokenService.deleteUserTokenByToken(redisKey, token, authUserDto.getId());
+			userTokenService.deleteUserTokenByToken(redisKey);
         } else {
             Logger.logInfo(" Session expired for the user to logout... ");
         }
