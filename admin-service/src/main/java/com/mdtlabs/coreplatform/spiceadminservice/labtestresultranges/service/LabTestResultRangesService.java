@@ -6,47 +6,52 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultRangeRequest
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResultRange;
 
 /**
+ * <p>
  * This interface maintains the CRUD operation for lab test result range.
+ * </p>
  *
- * @author Jeyaharini T A
- *
+ * @author Jeyaharini T A created on Feb 7, 2023
  */
 public interface LabTestResultRangesService {
 
 	/**
-	 * To add the list of LabTestResultRanges.
+	 * <p>
+	 * To add the list of lab test result range.
+	 * </p>
 	 *
 	 * @param labTestResultRangeDto entity
 	 * @return List of added LabTestResultRange
-	 * @author Jeyaharini T A
 	 */
 	public List<LabTestResultRange> addLabTestResultRanges(LabTestResultRangeRequestDTO labTestResultRangeDto);
 
 	/**
-	 * To update the list of LabTestResultRanges by it's id.
+	 * <p>
+	 * To update the list of lab test result range.
+	 * </p>
 	 *
 	 * @param labTestResultRangeRequestDto entity
 	 * @return List of updated LabTestResultRange
-	 * @author Jeyaharini T A
 	 */
 	public List<LabTestResultRange> updateLabTestResultRanges(
 		LabTestResultRangeRequestDTO labTestResultRangeRequestDto);
 
 	/**
-	 * To remove the list of LabTestResultRange by it's id.
+	 * <p>
+	 * To remove the list of lab test result range by it's id.
+	 * </p>
 	 *
 	 * @param id - lab test result id
 	 * @return boolean - removal status
-	 * @author Jeyaharini T A
 	 */
 	public boolean removeLabTestResultRange(long id);
 
 	/**
-	 * To list the LabTestResultRange by lab test result id.
+	 * <p>
+	 * To list the lab test result range by lab test result id.
+	 * </p>
 	 *
 	 * @param labTestResultId - lab test result id
 	 * @return List of LabTestResultRangeDTO
-	 * @author Jeyaharini T A
 	 */
 	public List<LabTestResultRange> getLabTestResultRange(long labTestResultId);
 

@@ -44,7 +44,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientVisit;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.spiceservice.AdminApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.UserApiInterface;
-import com.mdtlabs.coreplatform.spiceservice.patientlabtest.mapper.PatientLabTestMapper;
+import com.mdtlabs.coreplatform.spiceservice.common.mapper.PatientLabTestMapper;
 import com.mdtlabs.coreplatform.spiceservice.patientlabtest.repository.PatientLabTestRepository;
 import com.mdtlabs.coreplatform.spiceservice.patientlabtest.repository.PatientLabTestResultRepository;
 import com.mdtlabs.coreplatform.spiceservice.patientlabtest.service.PatientLabTestService;

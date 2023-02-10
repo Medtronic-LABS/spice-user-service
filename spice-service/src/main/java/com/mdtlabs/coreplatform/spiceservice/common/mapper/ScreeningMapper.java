@@ -1,4 +1,4 @@
-package com.mdtlabs.coreplatform.spiceservice.mapper;
+package com.mdtlabs.coreplatform.spiceservice.common.mapper;
 
 import java.util.Objects;
 

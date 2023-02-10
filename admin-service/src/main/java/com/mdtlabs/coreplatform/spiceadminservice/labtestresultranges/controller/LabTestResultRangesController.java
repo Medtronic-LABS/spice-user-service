@@ -1,7 +1,5 @@
 package com.mdtlabs.coreplatform.spiceadminservice.labtestresultranges.controller;
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import javax.validation.Valid;
@@ -28,30 +26,31 @@ import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
 
 /**
+ * <p>
  * This controller class maintains the CRUD operations for lab test result
  * ranges.
+ * </p>
  *
- * @author Jeyaharini T A
+ * @author Jeyaharini T A created on Feb 7, 2023
  *
  */
 @RestController
-@RequestMapping(value = "/labTestResultRanges")
+@RequestMapping("/labTestResultRanges")
 @Validated
 public class LabTestResultRangesController {
 
     @Autowired
-    LabTestResultRangesService labTestResultRangesService;
+    private LabTestResultRangesService labTestResultRangesService;
 
-    ModelMapper modelMapper = new ModelMapper();
-
-    private static final List<String> noDataList = Arrays.asList(Constants.NO_DATA_FOUND);
+    private ModelMapper modelMapper = new ModelMapper();
 
     /**
+     * <p>
      * To add the lab test result ranges for the lab test result by its id.
+     * </p>
      *
      * @param labTestResultRangeRequestDto entity
      * @return List of added LabTestResultRange
-     * @author Jeyaharini T A
      */
     @PostMapping
     public SuccessResponse<List<LabTestResultRange>> addLabTestResultRanges(
@@ -61,40 +60,43 @@ public class LabTestResultRangesController {
     }
 
     /**
+     * <p>
      * To update the lab test result ranges.
+     * </p>
      *
      * @param labTestResultRangeRequestDto entity
      * @return List of updated LabTestResultRange
-     * @author Jeyaharini T A
      */
     @PutMapping
     public SuccessResponse<List<LabTestResultRange>> updateLabTestResultRanges(
         @Valid @RequestBody LabTestResultRangeRequestDTO labTestResultRangeRequestDto) {
         labTestResultRangesService.updateLabTestResultRanges(labTestResultRangeRequestDto);
-        return new SuccessResponse<List<LabTestResultRange>>(SuccessCode.LAB_TEST_RESULT_RANGE_UPDATE, HttpStatus.OK);
+        return new SuccessResponse(SuccessCode.LAB_TEST_RESULT_RANGE_UPDATE, HttpStatus.OK);
     }
 
     /**
+     * <p>
      * To remove the lab test result range by its id.
+     * </p>
      *
      * @param id - lab test result id
      * @return boolean - true or false
-     * @author Jeyaharini T A
      */
-    @PutMapping(value = "/{id}")
+    @PutMapping("/{id}")
     public SuccessResponse<Boolean> removeLabTestResultRanges(@PathVariable long id) {
         labTestResultRangesService.removeLabTestResultRange(id);
         return new SuccessResponse<>(SuccessCode.LAB_TEST_RESULT_RANGE_DELETE, HttpStatus.OK);
     }
 
     /**
+     * <p>
      * To list the lab test result range's by lab test result id.
+     * </p>
      *
      * @param labTestResultId - lab test result id
      * @return List of LabTestResultRanges
-     * @author Jeyaharini T A
      */
-    @GetMapping(value = "/{labTestResultId}")
+    @GetMapping("/{labTestResultId}")
     public SuccessResponse<List<LabTestResultRangeDTO>> getLabTestResultRanges(@PathVariable long labTestResultId) {
         List<LabTestResultRange> retrievedLabTestResultRanges = labTestResultRangesService
             .getLabTestResultRange(labTestResultId);
@@ -105,7 +107,7 @@ public class LabTestResultRangesController {
             return new SuccessResponse(SuccessCode.GET_LAB_TEST_RESULT_RANGE, labTestResultRanges,
                 labTestResultRanges.size(), HttpStatus.OK);
         }
-        return new SuccessResponse(SuccessCode.GET_LAB_TEST_RESULT_RANGE, retrievedLabTestResultRanges, 0,
+        return new SuccessResponse(SuccessCode.GET_LAB_TEST_RESULT_RANGE, retrievedLabTestResultRanges, Constants.ZERO,
             HttpStatus.OK);
     }
 
