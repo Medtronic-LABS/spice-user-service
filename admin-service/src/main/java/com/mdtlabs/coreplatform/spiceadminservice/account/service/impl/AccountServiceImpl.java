@@ -121,10 +121,13 @@ public class AccountServiceImpl implements AccountService {
      * @return {@link List} List of AccountWorkflow entity
      */
     private List<AccountWorkflow> getAccountWorkflows(List<Long> workflowIds) {
-        List<AccountWorkflow> workflows = accountWorkflowService.getAccountWorkflowsByIds(workflowIds);
-        if (workflowIds.size() != workflows.size()) {
-            Logger.logError("Some of the given workflows are not in the system.");
-            throw new DataNotFoundException(2104);
+        List<AccountWorkflow> workflows = null;
+        if (null != workflowIds && !workflowIds.isEmpty()) {
+            workflows = accountWorkflowService.getAccountWorkflowsByIds(workflowIds);
+            if (workflowIds.size() != workflows.size()) {
+                Logger.logError("Some of the given workflows are not in the system.");
+                throw new DataNotFoundException(2104);
+            }
         }
         return workflows;
     }

@@ -2,6 +2,7 @@ package com.mdtlabs.coreplatform.spiceadminservice.util;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
@@ -12,16 +13,26 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.AccountWorkflowDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultRangeDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultRangeRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitDetailsDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ProgramRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RegionCustomizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
+import com.mdtlabs.coreplatform.common.model.entity.Operatingunit;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
+import com.mdtlabs.coreplatform.common.model.entity.Program;
+import com.mdtlabs.coreplatform.common.model.entity.Site;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountCustomization;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
+import com.mdtlabs.coreplatform.common.model.entity.spice.LabTest;
+import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResult;
+import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResultRange;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RegionCustomization;
 
 public class TestDataProvider {
@@ -192,6 +203,7 @@ public class TestDataProvider {
     public static AccountWorkflow getAccountWorkflow() {
         AccountWorkflow accountWorkflow = new AccountWorkflow();
         accountWorkflow.setName(Constants.HYPERTENSION);
+        accountWorkflow.setViewScreens(List.of(Constants.SCREENING, Constants.ASSESSMENT, Constants.ENROLLMENT));
         return accountWorkflow;
     }
 
@@ -213,5 +225,119 @@ public class TestDataProvider {
         AccountDetailsDTO accountDetailsDTO = new AccountDetailsDTO();
         accountDetailsDTO.setCountryCode(TestConstants.COUNTRY_CODE_VALUE);
         return accountDetailsDTO;
+    }
+
+    public static ProgramRequestDTO getProgramRequestDTO() {
+        ProgramRequestDTO programRequestDTO = new ProgramRequestDTO();
+        programRequestDTO.setTenantId(TestConstants.ONE);
+        programRequestDTO.setName(TestConstants.PROGRAM_NAME);
+        return programRequestDTO;
+    }
+    public static Program getProgram() {
+        Program program = new Program();
+        program.setName(TestConstants.PROGRAM_NAME);
+        return program;
+    }
+
+    public static List<Program> getPrograms() {
+        Program program = getProgram();
+        program.setSites(Set.of(new Site(TestConstants.ONE)));
+        Program secondProgram = getProgram();
+        secondProgram.setName(TestConstants.PROGRAM_NAME);
+        program.setSites(Set.of(new Site(TestConstants.TWO)));
+        return List.of(program, secondProgram);
+    }
+
+    public static Site getSite() {
+        Site site = new Site();
+        site.setCountyId(TestConstants.ONE);
+        return site;
+    }
+
+    public static Set<Site> getSites() {
+        Site site = new Site(TestConstants.ONE);
+        site.setName(TestConstants.SITE_NAME);
+        Site secondSite = new Site(TestConstants.TWO);
+        secondSite.setName(TestConstants.SECOND_SITE_NAME);
+        return Set.of(site, secondSite);
+    }
+
+    public static LabTest getLabTest() {
+        LabTest labTest = new LabTest();
+        labTest.setName(TestConstants.LAB_TEST_NAME);
+        labTest.setCountryId(TestConstants.ONE);
+        return labTest;
+    }
+
+    public static List<LabTest> getLabTests() {
+        LabTest labTest = TestDataProvider.getLabTest();
+        labTest.setId(TestConstants.ONE);
+        LabTest secondLabTest = TestDataProvider.getLabTest();
+        secondLabTest.setId(TestConstants.TWO);
+        secondLabTest.setName(TestConstants.SECOND_LAB_TEST_NAME);
+        return List.of(labTest, secondLabTest);
+    }
+
+    public static LabTestResult getLabTestResult() {
+        LabTestResult labTestResult = new LabTestResult();
+        labTestResult.setId(TestConstants.ONE);
+        labTestResult.setLabTestId(TestConstants.ONE);
+        return labTestResult;
+    }
+
+    public static Set<LabTestResult> getLabTestResults() {
+        LabTestResult labTestResult = TestDataProvider.getLabTestResult();
+        labTestResult.setId(TestConstants.ONE);
+        labTestResult.setName(TestConstants.LAB_TEST_RESULT_NAME);
+        LabTestResult secondLabTestResult = TestDataProvider.getLabTestResult();
+        secondLabTestResult.setId(TestConstants.TWO);
+        secondLabTestResult.setName(TestConstants.SECOND_LAB_TEST_RESULT_NAME);
+        return Set.of(labTestResult, secondLabTestResult);
+    }
+
+    public static LabTestResultRangeRequestDTO getLabTestResultRangeRequestDto() {
+        LabTestResultRangeRequestDTO labTestResultRangeRequestDTO = new LabTestResultRangeRequestDTO();
+        labTestResultRangeRequestDTO.setLabTestResultId(TestConstants.ONE);
+        labTestResultRangeRequestDTO.setTenantId(TestConstants.ONE);
+        labTestResultRangeRequestDTO.setLabTestResultRanges(getLabTestResultRangeRequestDTOS());
+        return  labTestResultRangeRequestDTO;
+    }
+
+    public static List<LabTestResultRangeDTO> getLabTestResultRangeRequestDTOS() {
+        List<LabTestResultRangeDTO> labTestResultRangeRequestDTOS = new ArrayList<>();
+        labTestResultRangeRequestDTOS.add(getLabTestResultRangeDTO());
+        return labTestResultRangeRequestDTOS;
+    }
+
+    public static LabTestResultRangeDTO getLabTestResultRangeDTO() {
+        LabTestResultRangeDTO labTestResultRangeDTO = new LabTestResultRangeDTO();
+        labTestResultRangeDTO.setId(TestConstants.ONE);
+        return labTestResultRangeDTO;
+    }
+
+    public static List<LabTestResultRange> getLabTestResultRanges() {
+        LabTestResultRange labTestResultRange = new LabTestResultRange();
+        labTestResultRange.setId(TestConstants.ONE);
+        LabTestResultRange secondLabTestResultRange = new LabTestResultRange();
+        secondLabTestResultRange.setId(TestConstants.TWO);
+        return List.of(labTestResultRange, secondLabTestResultRange);
+    }
+
+    public static List<LabTestResultRangeRequestDTO> getLabTestResultRangeRequestDTOs() {
+        LabTestResultRangeRequestDTO labTestResultRangeRequestDTO = TestDataProvider.getLabTestResultRangeRequestDto();
+        labTestResultRangeRequestDTO.setId(TestConstants.ONE);
+        LabTestResultRangeRequestDTO secondLabTestResultRangeRequestDTO = TestDataProvider.getLabTestResultRangeRequestDto();
+        secondLabTestResultRangeRequestDTO.setId(TestConstants.TWO);
+        return List.of(labTestResultRangeRequestDTO, secondLabTestResultRangeRequestDTO);
+    }
+
+    public static Operatingunit getOperatingUnit() {
+        Operatingunit operatingunit = new Operatingunit();
+        return operatingunit;
+    }
+
+    public static OperatingUnitDetailsDTO getOperatingUnitDetailsDTO() {
+        OperatingUnitDetailsDTO operatingUnitDetailsDTO = new OperatingUnitDetailsDTO();
+        return operatingUnitDetailsDTO;
     }
 }

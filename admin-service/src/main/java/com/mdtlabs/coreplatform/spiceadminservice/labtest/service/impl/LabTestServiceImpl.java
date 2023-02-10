@@ -164,14 +164,8 @@ public class LabTestServiceImpl implements LabTestService {
                 labTestResult.setTenantId(existingLabTest.getTenantId());
                 resultNamesToAddAndUpdate.add(labTestResult.getName());
             } else {
-                if (!labTestResult.isDeleted()) {
-                    labTestResult.setLabTestId(existingLabTest.getId());
-                    labTestResult.setTenantId(existingLabTest.getTenantId());
-                    resultNamesToAddAndUpdate.add(labTestResult.getName());
-                } else {
-                    labTestResult.setDeleted(true);
-                    deletedResultMap.put(labTestResult.getId(), labTestResult.getName());
-                }
+                labTestResult.setDeleted(true);
+                deletedResultMap.put(labTestResult.getId(), labTestResult.getName());
             }
             resultsToUpdate.add(labTestResult);
         }

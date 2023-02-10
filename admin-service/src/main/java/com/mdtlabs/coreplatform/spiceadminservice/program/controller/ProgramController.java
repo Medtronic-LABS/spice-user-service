@@ -88,8 +88,8 @@ public class ProgramController {
         Map<String, Object> response = programService.getAllPrograms(request);
         List<ProgramListDTO> programs = response.containsKey(Constants.DATA)
             ? (List<ProgramListDTO>) response.get(Constants.DATA) : new ArrayList<>();
-        Long totalCount = (response.containsKey(Constants.COUNT) && !Objects.isNull(response.get(Constants.COUNT)))
-            ? Long.parseLong(response.get(Constants.COUNT).toString()) : null;
+        long totalCount = (response.containsKey(Constants.COUNT) && !Objects.isNull(response.get(Constants.COUNT)))
+            ? Long.parseLong(response.get(Constants.COUNT).toString()) : 0;
         return new SuccessResponse(SuccessCode.GET_PROGRAM, programs, totalCount, HttpStatus.OK);
 	}
 

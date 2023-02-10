@@ -17,6 +17,17 @@ public class TestConstants {
     public static final String SCREEN_TYPES = "screenTypes";
     public static final String STRING_ONE = "1";
     public static final String SEARCH_TERM_REGEX = "[^a-zA-Z0-9]*";
+    public static final String PROGRAM_NAME = "Novo Nordisk";
+    public static final String SECOND_PROGRAM_NAME = "KMTC Medi Camp";
+    public static final String SITE_NAME = "Medimark Health Clinic";
+    public static final String SECOND_SITE_NAME = "Narumoru Health Centre";
+    public static final String LAB_TEST_NAME = "Lipids";
+    public static final String SECOND_LAB_TEST_NAME = "HbA1c";
+    public static final String LAB_TEST_RESULT_NAME = "Carbonate";
+    public static final String SECOND_LAB_TEST_RESULT_NAME = "Bicarbonate";
+    public static final String OU_NAME = "Hablot Manos";
+
+    public static final Long ZERO = 0L;
 
     public static final Long ONE = 1L;
     public static final Long TWO = 2L;

@@ -1,0 +1,106 @@
+package com.mdtlabs.coreplatform.spiceadminservice.labtestresultranges.controller;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.Mockito.when;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+import org.modelmapper.ModelMapper;
+import org.modelmapper.TypeToken;
+import org.springframework.http.HttpStatus;
+
+import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultRangeDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultRangeRequestDTO;
+import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResultRange;
+import com.mdtlabs.coreplatform.spiceadminservice.labtestresultranges.service.impl.LabTestResultRangesServiceImpl;
+import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
+import com.mdtlabs.coreplatform.spiceadminservice.util.TestConstants;
+import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
+
+@ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
+class LabTestResultRangesControllerTest {
+
+    @InjectMocks
+    LabTestResultRangesController labTestResultRangesController;
+
+    @Mock
+    LabTestResultRangesServiceImpl labTestResultRangesService;
+
+    @Mock
+    ModelMapper modelMapper;
+
+    @Test
+    public void testAddLabTestResultRanges() {
+        //given
+        LabTestResultRangeRequestDTO labTestResultRangeRequestDTO = TestDataProvider.getLabTestResultRangeRequestDto();
+        List<LabTestResultRange> labTestResultRanges = TestDataProvider.getLabTestResultRanges();
+
+        //when
+        when(labTestResultRangesService.addLabTestResultRanges(labTestResultRangeRequestDTO)).thenReturn(labTestResultRanges);
+
+        //then
+        SuccessResponse<List<LabTestResultRange>> actualLabTestResultRange = labTestResultRangesController.addLabTestResultRanges(labTestResultRangeRequestDTO);
+        assertNotNull(actualLabTestResultRange);
+        assertEquals(HttpStatus.CREATED, actualLabTestResultRange.getStatusCode());
+    }
+
+    @Test
+    public void testUpdateLabTestResultRanges() {
+        //given
+        LabTestResultRangeRequestDTO labTestResultRangeRequestDTO = TestDataProvider.getLabTestResultRangeRequestDto();
+        List<LabTestResultRange> labTestResultRanges = TestDataProvider.getLabTestResultRanges();
+
+        //when
+        when(labTestResultRangesService.updateLabTestResultRanges(labTestResultRangeRequestDTO)).thenReturn(labTestResultRanges);
+
+        //then
+        SuccessResponse<List<LabTestResultRange>> actualLabTestResultRange = labTestResultRangesController.updateLabTestResultRanges(labTestResultRangeRequestDTO);
+        assertNotNull(actualLabTestResultRange);
+        assertEquals(HttpStatus.OK, actualLabTestResultRange.getStatusCode());
+    }
+
+    @Test
+    public void testRemoveLabTestResultRanges() {
+        //given
+        long id = TestConstants.ONE;
+
+        //when
+        when(labTestResultRangesService.removeLabTestResultRange(id)).thenReturn(true);
+
+        //then
+        SuccessResponse<Boolean> actualResponse = labTestResultRangesController.removeLabTestResultRanges(id);
+        assertNotNull(actualResponse);
+        assertEquals(HttpStatus.OK, actualResponse.getStatusCode());
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {1, 2})
+    public void testGetLabTestResultRanges(long id) {
+        //given
+        List<LabTestResultRange> labTestResultRanges = TestDataProvider.getLabTestResultRanges();
+        List<LabTestResultRangeRequestDTO> labTestResultRangeRequestDTOs = TestDataProvider.getLabTestResultRangeRequestDTOs();
+
+        //when
+        when(labTestResultRangesService.getLabTestResultRange(TestConstants.ONE)).thenReturn(labTestResultRanges);
+        when(labTestResultRangesService.getLabTestResultRange(TestConstants.TWO)).thenReturn(new ArrayList<>());
+        when(modelMapper.map(labTestResultRanges, new TypeToken<List<LabTestResultRangeDTO>>() {
+                }.getType())).thenReturn(labTestResultRangeRequestDTOs);
+
+        //then
+        SuccessResponse<List<LabTestResultRangeDTO>> actualResponse = labTestResultRangesController.getLabTestResultRanges(id);
+        assertNotNull(actualResponse);
+        assertEquals(HttpStatus.OK, actualResponse.getStatusCode());
+    }
+}

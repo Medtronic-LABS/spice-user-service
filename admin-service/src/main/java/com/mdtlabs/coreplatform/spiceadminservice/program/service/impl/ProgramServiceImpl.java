@@ -103,7 +103,7 @@ public class ProgramServiceImpl implements ProgramService {
 	 */
 	public Program updateProgram(ProgramRequestDTO updatedProgram) {
         if (Objects.isNull(updatedProgram)) {
-            throw new BadRequestException(12001);
+            throw new BadRequestException(13009);
         }
         if (!Objects.isNull(updatedProgram.getName())) { // check name from request data
             throw new DataNotAcceptableException(13004);
@@ -133,13 +133,13 @@ public class ProgramServiceImpl implements ProgramService {
 	 */
     public Map<String, Object> getAllPrograms(RequestDTO requestDTO) {
         if (Objects.isNull(requestDTO.getTenantId())) {
-            throw new DataNotAcceptableException(26013);
+            throw new DataNotAcceptableException(13008);
         }
         long totalCount = 0;
         Pageable pageable = Pagination.setPagination(requestDTO.getSkip(), requestDTO.getLimit());
 
         String formattedSearchTerm = requestDTO.getSearchTerm();
-        if (Objects.isNull(requestDTO.getSearchTerm()) && 0 < requestDTO.getSearchTerm().length()) {
+        if (!Objects.isNull(requestDTO.getSearchTerm()) && 0 < requestDTO.getSearchTerm().length()) {
             formattedSearchTerm = requestDTO.getSearchTerm().replaceAll(Constants.SEARCH_TERM, "");
         }
 

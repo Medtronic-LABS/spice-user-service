@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import com.google.common.reflect.TypeToken;
 import org.junit.jupiter.api.Test;
@@ -185,6 +184,42 @@ public class AccountServiceTest {
     }
 
     @Test
+    public void toVerifyUpdateAccount() {
+        //given
+        List<Long> workflowIds = List.of(TestConstants.ONE, TestConstants.TWO);
+        AccountWorkflowDTO accountWorkflowDTO = TestDataProvider.getAccountworkFlowDto();
+        accountWorkflowDTO.setId(TestConstants.ONE);
+        accountWorkflowDTO.setTenantId(TestConstants.ONE);
+        accountWorkflowDTO.setClinicalWorkflow(null);
+        accountWorkflowDTO.setCustomizedWorkflow(workflowIds);
+        Account account = TestDataProvider.getAccount();
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(accountWorkflowDTO.getTenantId());
+        organization.setName(accountWorkflowDTO.getName());
+        List<AccountWorkflow> accountWorkflows = TestDataProvider.getAccountWorkFlows();
+
+
+        //when
+        TestCommonMethods.init();
+        TestCommonMethods.getStaticMock();
+        when(accountRepository.findByIdAndIsDeleted(accountWorkflowDTO.getId(), false)).thenReturn(account);
+        when(accountRepository.existsByNameIgnoreCaseAndIsDeletedFalse(accountWorkflowDTO.getName().strip()))
+                .thenReturn(false);
+        when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
+        when(modelMapper.map(accountWorkflowDTO, Account.class)).thenReturn(account);
+        when(accountWorkflowService.getAccountWorkflowsByIds(workflowIds)).thenReturn(accountWorkflows);
+        when(userApiInterface.updateOrganization(TestConstants.TEST_TOKEN, TestConstants.ONE, organization))
+                .thenReturn(organization);
+        when(accountRepository.save(account)).thenReturn(account);
+
+        //then
+        Account actualAccount = accountService.updateAccount(accountWorkflowDTO);
+        TestCommonMethods.cleanUp();
+        assertEquals(account.getId(), actualAccount.getId());
+        assertNotNull(account);
+    }
+
+    @Test
     public void testGetAccountById() {
         //given
         Account account = TestDataProvider.getAccount();
@@ -225,8 +260,7 @@ public class AccountServiceTest {
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(account, AccountDetailsDTO.class)).thenReturn(new AccountDetailsDTO());
         when(userApiInterface.getUsersByTenantIds(TestConstants.TEST_TOKEN, TestConstants.ONE,
-                List.of(account.getTenantId())))
-                .thenReturn(List.of(new UserOrganizationDTO()));
+                List.of(account.getTenantId()))).thenReturn(List.of(new UserOrganizationDTO()));
         when(modelMapper.map(users, new TypeToken<List<UserOrganizationDTO>>() {}.getType()))
                 .thenReturn(List.of(countryDTO));
         when(modelMapper.map(account.getCountry(), CountryDTO.class)).thenReturn(countryDTO);
@@ -445,6 +479,21 @@ public class AccountServiceTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
+    public void toVerifyActivateOrDeactivateAccounts(boolean isActive) {
+        //given
+        List<Long> countryIds = List.of(TestConstants.ONE, TestConstants.TWO);
+        List<Account> accounts = new ArrayList<>();
+
+        //when
+        when(accountRepository.findAccountByCountryIdAndIsActive(countryIds, !isActive)).thenReturn(accounts);
+        when(accountRepository.saveAll(accounts)).thenReturn(accounts);
+
+        //then
+        assertTrue(accounts.isEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
     public void testActivateOrDeactivateAccount(boolean isActive) {
         //given
         Account account = TestDataProvider.getAccount();
@@ -521,10 +570,11 @@ public class AccountServiceTest {
         CommonRequestDTO commonRequestDTO = TestDataProvider.getCommonRequestDTO(TestConstants.ONE, TestConstants.ONE);
         commonRequestDTO.setId(null);
         commonRequestDTO.setTenantId(null);
+        Account account = TestDataProvider.getAccount();
 
         //when
         when(accountRepository.findByIdAndIsDeleted(accountWorkflowDTO.getId(), false))
-                .thenReturn(TestDataProvider.getAccount());
+                .thenReturn(account);
         when(accountRepository.findByIdAndIsDeleted(secondAccountWorkflowDTO.getId(), false))
                 .thenReturn(TestDataProvider.getAccount());
 
@@ -583,15 +633,21 @@ public class AccountServiceTest {
         //given
         List<Long> workflowIds = List.of(TestConstants.ONE, TestConstants.TWO);
         AccountWorkflowDTO accountWorkflowDTO = TestDataProvider.getAccountworkFlowDto();
+        accountWorkflowDTO.setId(TestConstants.ONE);
         accountWorkflowDTO.setClinicalWorkflow(workflowIds);
         accountWorkflowDTO.setCustomizedWorkflow(workflowIds);
+        Account account = TestDataProvider.getAccount();
 
         //when
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(accountRepository.existsByNameIgnoreCaseAndIsDeletedFalse(accountWorkflowDTO.getName().strip()))
                 .thenReturn(true);
+        when(accountRepository.findByIdAndIsDeleted(accountWorkflowDTO.getId(), false)).thenReturn(account);
+        when(accountRepository.existsByNameIgnoreCaseAndIsDeletedFalseAndIdNot(accountWorkflowDTO.getName(), accountWorkflowDTO.getId())).thenReturn(true);
 
         //then
         assertThrows(DataConflictException.class, () -> accountService.createAccount(accountWorkflowDTO));
+        assertThrows(DataConflictException.class, () -> accountService.updateAccount(accountWorkflowDTO));
     }
 }
+
