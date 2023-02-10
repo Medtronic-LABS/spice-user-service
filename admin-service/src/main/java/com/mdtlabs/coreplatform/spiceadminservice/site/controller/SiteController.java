@@ -123,7 +123,7 @@ public class SiteController {
      */
     @PostMapping(value = "/details")
     public SuccessResponse<SiteDetailsDTO> getSiteDetails(@RequestBody CommonRequestDTO requestDto) {
-        return new SuccessResponse<>(SuccessCode.GOT_OU, siteService.getSiteDetails(requestDto), HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.GET_SITE, siteService.getSiteDetails(requestDto), HttpStatus.OK);
     }
 
     /**
