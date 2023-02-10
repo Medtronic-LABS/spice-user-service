@@ -71,14 +71,14 @@ public class DataController {
     public SuccessResponse<List<CountryDTO>> getAllCountries(@RequestBody RequestDTO requestDto) {
         Logger.logInfo("Getting All Country Details");
         List<Country> countries = dataService.getAllCountries(requestDto);
-
+        
         if (!countries.isEmpty()) {
             List<CountryDTO> countryDtos = modelMapper.map(countries, new TypeToken<List<CountryDTO>>() {
             }.getType());
-            return new SuccessResponse(SuccessCode.GET_COUNTRIES, countryDtos, countryDtos.size(),
+            return new SuccessResponse<List<CountryDTO>>(SuccessCode.GET_COUNTRIES, countryDtos, countryDtos.size(),
                     HttpStatus.OK);
         }
-        return new SuccessResponse(SuccessCode.GET_COUNTRIES, noDataList, 0, HttpStatus.OK);
+        return new SuccessResponse<List<CountryDTO>>(SuccessCode.GET_COUNTRIES, noDataList, 0, HttpStatus.OK);
     }
 
     /**

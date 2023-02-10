@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
@@ -16,7 +15,6 @@ import org.springframework.stereotype.Service;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
-import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
@@ -27,10 +25,12 @@ import com.mdtlabs.coreplatform.spiceadminservice.medication.repository.Medicati
 import com.mdtlabs.coreplatform.spiceadminservice.medication.service.MedicationService;
 
 /**
+ * <p>
  * This class implements the MedicationService interface and contains actual
  * business logic to perform operations on medication entities.
- *
- * @author Niraimathi
+ * </p>
+ * 
+ * @author Niraimathi created on Jun 30, 2022
  */
 @Service
 public class MedicationServiceImpl implements MedicationService {
@@ -44,9 +44,6 @@ public class MedicationServiceImpl implements MedicationService {
      * {@inheritDoc}
      */
     public List<Medication> addMedication(List<Medication> medications) {
-        if (medications.isEmpty()) {
-            throw new BadRequestException(12006);
-        }
         return medicationRepository.saveAll(medications);
     }
 
@@ -54,9 +51,6 @@ public class MedicationServiceImpl implements MedicationService {
      * {@inheritDoc}
      */
     public Medication updateMedication(Medication medication) {
-        if (Objects.isNull(medication)) {
-            throw new BadRequestException(12006);
-        }
         validateMedication(medication);
         Medication existingMedication = medicationRepository
             .getMedicationByIdAndIsDeletedAndTenantId(medication.getId(), false, medication.getTenantId());
@@ -117,23 +111,15 @@ public class MedicationServiceImpl implements MedicationService {
         if (Objects.isNull(requestObject.getCountryId())) {
             throw new DataNotAcceptableException(10001);
         }
-
         Map<String, Object> responseMap = new HashMap<>();
-
         String sortField = Objects.isNull(requestObject.getSortField()) || requestObject.getSortField().isBlank()
-                ? FieldConstants.UPDATED_AT
-                : requestObject.getSortField();
-
+            ? FieldConstants.UPDATED_AT : requestObject.getSortField();
         Pageable pageable = Pagination.setPagination(requestObject.getSkip(), requestObject.getLimit(), sortField,
-                requestObject.isSortByAsc());
-
-        Page<Medication> medications;
-        medications = medicationRepository.getAllMedications(requestObject.getSearchTerm(),
-                requestObject.getCountryId(), requestObject.getTenantId(), pageable);
-        int medicationsCount = medicationRepository.getAllMedicationsCount(requestObject.getSearchTerm(),
-                requestObject.getCountryId(), requestObject.getTenantId());
-        responseMap.put(Constants.MEDICATION_LIST, medications.stream().collect(Collectors.toList()));
-        responseMap.put(Constants.TOTAL_COUNT, medicationsCount);
+            requestObject.isSortByAsc());
+        Page<Medication> medications = medicationRepository.getAllMedications(requestObject.getSearchTerm(),
+            requestObject.getCountryId(), requestObject.getTenantId(), pageable);
+        responseMap.put(Constants.MEDICATION_LIST, medications.stream().toList());
+        responseMap.put(Constants.TOTAL_COUNT, medications.getTotalElements());
         return responseMap;
     }
 
@@ -146,7 +132,6 @@ public class MedicationServiceImpl implements MedicationService {
         }
         Medication medication = getMedicationById(requestDTO);
         medication.setDeleted(Constants.BOOLEAN_TRUE);
-
         return (null != medicationRepository.save(medication));
     }
 
@@ -167,7 +152,7 @@ public class MedicationServiceImpl implements MedicationService {
      */
     @Override
     public Medication getOtherMedication(long countryId) {
-        return medicationRepository.getOtherMedication(countryId, Constants.OTHER, Constants.OTHER, Constants.OTHER,
-                Constants.OTHER);
+        return medicationRepository.getOtherMedication(countryId, Constants.OTHER, 
+        		Constants.OTHER, Constants.OTHER, Constants.OTHER);
     }
 }

@@ -9,69 +9,83 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.ProgramRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Program;
 
-
 /**
+ * <p>
  * This is an interface to perform any actions in Program entities.
+ * </p>
  *
- * @author Karthick M
+ * @author Karthick M created on Jun 30, 2022
  */
 public interface ProgramService {
 
     /**
+     * <p>
      * Creates a new program.
+     * </p>
      *
      * @param program entity
      * @return Program entity
      */
-    Program createProgram(ProgramRequestDTO program);
+    public Program createProgram(ProgramRequestDTO program);
 
     /**
+     * <p>
      * Gets a program details based on id.
+     * </p>
      *
      * @param id - program id
      * @return Program entity
      */
-    Program getProgramById(Long id, Long tenantId, Boolean isDeleted);
+    public Program getProgramById(Long id, Long tenantId, Boolean isDeleted);
 
     /**
+     * <p>
      * Updates the program.
+     * </p>
      *
      * @param program entity
      * @return Program entity
      */
-    Program updateProgram(ProgramRequestDTO program);
+    public Program updateProgram(ProgramRequestDTO program);
 
     /**
+     * <p>
      * Soft delete the program.
+     * </p>
      *
-     * @param id program id
+     * @param requestDTO program requestDTO
      * @return boolean true or false
      */
-    boolean removeProgram(CommonRequestDTO requestDTO);
+    public boolean removeProgram(CommonRequestDTO requestDto);
 
     /**
+     * <p>
      * Gets all the program based on request object.
+     * </p>
      *
      * @param requestObject - request dto
      * @return Map(String, Object) - program list
      */
-    Map<String, Object> getAllPrograms(RequestDTO requestObject);
+    public Map<String, Object> getAllPrograms(RequestDTO requestObject);
 
-    
-    /**
+   /**
+    * <p>
     * Gets list of programs using list of site Ids.
+    * </p>
     *
     * @param siteIds List of siteIds
     * @return List of Program Entities
     */
-	List<Program> getProgramsBySiteIds(List<Long> siteIds);
+	public List<Program> getProgramsBySiteIds(List<Long> siteIds);
 	
 	/**
+	 * <p>
 	 * TO get a single program details using, Id and its tenantId
-	 * 
+	 * </p>
+	 *
 	 * @param requestDTO - request object
 	 * @return ProgramDetailsDTO - Program Entity
 	 */
-	public ProgramDetailsDTO getProgramDetails(CommonRequestDTO requestDTO);
+	public ProgramDetailsDTO getProgramDetails(CommonRequestDTO requestDto);
 
 }

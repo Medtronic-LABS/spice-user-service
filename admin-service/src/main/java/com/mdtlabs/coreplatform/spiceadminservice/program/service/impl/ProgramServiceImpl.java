@@ -1,6 +1,5 @@
 package com.mdtlabs.coreplatform.spiceadminservice.program.service.impl;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -9,6 +8,7 @@ import java.util.Set;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.convention.MatchingStrategies;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
@@ -34,8 +34,7 @@ import com.mdtlabs.coreplatform.spiceadminservice.site.service.SiteService;
  * This class implements the Program interface and contains actual business
  * logic to perform operations on Program entity.
  *
- * @author Karthick M
- *
+ * @author Karthick M created on Jun 30, 2022
  */
 @Service
 public class ProgramServiceImpl implements ProgramService {
@@ -44,7 +43,7 @@ public class ProgramServiceImpl implements ProgramService {
 	private ProgramRepository programRepository;
 	
 	@Autowired
-    SiteService siteService;
+    private SiteService siteService;
 
 	private ModelMapper mapper = new ModelMapper();
 
@@ -52,18 +51,12 @@ public class ProgramServiceImpl implements ProgramService {
 	* {@inheritDoc}
 	*/
 	public Program createProgram(ProgramRequestDTO programDto) {
-        if (Objects.isNull(programDto)) {
-            throw new BadRequestException(12006);
-        }
         Program existingProgram = programRepository.findByNameAndTenantIdAndIsDeleted(programDto.getName(),
             programDto.getTenantId(), false);
         if (!Objects.isNull(existingProgram)) {
             throw new DataConflictException(13002);
         }
-        Program program = new Program();
-        program.setName(programDto.getName());
-        program.setTenantId(programDto.getTenantId());
-        program.setCountry(programDto.getCountry());
+        Program program = new Program(programDto.getName(), programDto.getTenantId(), programDto.getCountry());
         if (!Objects.isNull(programDto.getSites()) && !programDto.getSites().isEmpty()) {
             Set<Site> sites = siteService.getSiteByIds(programDto.getSites());
             if (!Objects.isNull(sites)) {
@@ -142,7 +135,7 @@ public class ProgramServiceImpl implements ProgramService {
         if (Objects.isNull(requestDTO.getTenantId())) {
             throw new DataNotAcceptableException(26013);
         }
-        Integer totalCount = 0;
+        long totalCount = 0;
         Pageable pageable = Pagination.setPagination(requestDTO.getSkip(), requestDTO.getLimit());
 
         String formattedSearchTerm = requestDTO.getSearchTerm();
@@ -150,20 +143,18 @@ public class ProgramServiceImpl implements ProgramService {
             formattedSearchTerm = requestDTO.getSearchTerm().replaceAll(Constants.SEARCH_TERM, "");
         }
 
-        List<Program> programs = programRepository.getAllProgram(formattedSearchTerm, requestDTO.getCountryId(),
+        Page<Program> programs = programRepository.getAllProgram(formattedSearchTerm, requestDTO.getCountryId(),
             requestDTO.getTenantId(), pageable);
         mapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
         List<ProgramListDTO> programDtos = !Objects.isNull(programs)
-            ? mapper.map(programs, new TypeToken<List<ProgramListDTO>>() {
+            ? mapper.map(programs.stream().toList(), new TypeToken<List<ProgramListDTO>>() {
             }.getType())
             : null;
         totalCount = requestDTO.getSearchTerm().isBlank()
             ? programRepository.countByCountryIdAndTenantId(requestDTO.getCountryId(), requestDTO.getTenantId())
-            : programRepository.getProgramCountWithSearchTerm(formattedSearchTerm, requestDTO.getCountryId(),
-                requestDTO.getTenantId());
+            : programs.getTotalElements();
 
         return Map.of(Constants.COUNT, totalCount, Constants.DATA, programDtos);
-
     }
 	
 	/**

@@ -13,7 +13,6 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientDiagnosis;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientComorbidityRepository;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientDiagnosisRepository;
-import com.mdtlabs.coreplatform.spiceservice.common.repository.RedRiskNotificationRepository;
 
 /**
  * <p>
@@ -26,50 +25,43 @@ import com.mdtlabs.coreplatform.spiceservice.common.repository.RedRiskNotificati
 @Service
 public class RedRiskService {
 
-	private static PatientDiagnosisRepository patientDiagnosisRepository;
+    @Autowired
+    private PatientDiagnosisRepository patientDiagnosisRepository;
 
-	private static PatientComorbidityRepository patientComorbidityRepository;
-	
-	@Autowired
-	private RiskAlgorithm riskAlgorithm;
+    @Autowired
+    private PatientComorbidityRepository patientComorbidityRepository;
+    
+    @Autowired
+    private RiskAlgorithm riskAlgorithm;
 
-	@Autowired
-	private RedRiskService(PatientDiagnosisRepository patientDiagnosisRepository,
-		PatientComorbidityRepository patientComorbidityRepository,
-		RedRiskNotificationRepository redRiskNotificationRepository) {
-		RedRiskService.patientDiagnosisRepository = patientDiagnosisRepository;
-		RedRiskService.patientComorbidityRepository = patientComorbidityRepository;
-	}
+    /**
+     * <p>
+     * Get patient risk level only if patient enrolled and completed the initial
+     * medical review.
+     * </p>
+     * @param patientTracker - entity
+     * @param redRiskDto - dto
+     * @return redRisk - dto
+     */
+    public String getPatientRiskLevel(PatientTracker patientTracker, PatientDiagnosis patientDiagnosis,
+        RedRiskDTO redRiskDto) {
+        if (!Objects.isNull(redRiskDto.getDiabetesPatientType())
+            && !redRiskDto.getDiabetesPatientType().equals(Constants.KNOWN_DIABETES_PATIENT)) {
+            if (!Objects.isNull(patientDiagnosis)) {
+                patientDiagnosis = patientDiagnosisRepository
+                    .findByPatientTrackIdAndIsActiveAndIsDeleted(
+                    patientTracker.getId(), true, false);
+            }
+            
+            List<PatientComorbidity> patientComorbidities = patientComorbidityRepository
+                .getBytrackerId(patientTracker.getId(), Constants.BOOLEAN_TRUE,
+                Constants.BOOLEAN_FALSE);
+            redRiskDto.setDiabetesDiagControlledType(!Objects.isNull(patientDiagnosis)
+                && !Objects.isNull(patientDiagnosis.getDiabetesDiagControlledType())
+                ? patientDiagnosis.getDiabetesDiagControlledType() : Constants.EMPTY);
+            redRiskDto.setComorbiditiesCount(patientComorbidities.size());
 
-	/**
-	 * Get patient risk level only if patient enrolled and completed the initial
-	 * medical review.
-	 *
-	 * @param patientTracker - entity
-	 * @param redRiskDto - dto
-	 * @return redRisk - dto
-	 * @author Niraimathi S
-	 */
-	public String getPatientRiskLevel(PatientTracker patientTracker, PatientDiagnosis patientDiagnosis,
-		RedRiskDTO redRiskDto) {
-
-		if (!Objects.isNull(redRiskDto.getDiabetesPatientType())
-			&& !redRiskDto.getDiabetesPatientType().equals(Constants.KNOWN_DIABETES_PATIENT)) {
-			if (!Objects.isNull(patientDiagnosis)) {
-				patientDiagnosis = patientDiagnosisRepository
-					.findByPatientTrackIdAndIsActiveAndIsDeleted(
-					patientTracker.getId(), true, false);
-			}
-			
-			List<PatientComorbidity> patientComorbidities = patientComorbidityRepository
-				.getBytrackerId(patientTracker.getId(), Constants.BOOLEAN_TRUE,
-				Constants.BOOLEAN_FALSE);
-			redRiskDto.setDiabetesDiagControlledType(!Objects.isNull(patientDiagnosis)
-				&& !Objects.isNull(patientDiagnosis.getDiabetesDiagControlledType())
-				? patientDiagnosis.getDiabetesDiagControlledType() : "");
-			redRiskDto.setComorbiditiesCount(patientComorbidities.size());
-
-		}
-		return riskAlgorithm.getRiskLevelForNewPatient(patientTracker, redRiskDto);
-	}
+        }
+        return riskAlgorithm.getRiskLevelForNewPatient(patientTracker, redRiskDto);
+    }
 }
