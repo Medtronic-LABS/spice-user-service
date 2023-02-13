@@ -185,7 +185,7 @@ public interface SiteService {
      * @param accountIds - List of accountIds
      * @return Map(String, Object) - count of site
      */
-    public Map<Long, Integer> getCountByAccountIds(List<Long> accountIds);
+    public List<Map<String, Object>> getCountByAccountIds(List<Long> accountIds);
 
     /**
      * <p>

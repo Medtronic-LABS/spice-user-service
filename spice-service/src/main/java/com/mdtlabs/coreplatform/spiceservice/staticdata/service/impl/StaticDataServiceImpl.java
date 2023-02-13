@@ -170,10 +170,13 @@ public class StaticDataServiceImpl implements StaticDataService {
         response.setAccountId(account.getId());
         response.setOperatingUnitId(sites.get(0).getOperatingUnit().getId());
         response.setSites(constructSiteAndUserRole(sites, userDto, userRoles));
-		response.setDefaultSite(getDefaultSite(tenantId, sites));
+        Site defaultSite = getDefaultSite(tenantId, sites);
+		response.setDefaultSite(defaultSite);
         response.setOperatingSites(
             adminApiInterface.getSitesByOperatingUnitId(token, tenantId, sites.get(0).getOperatingUnit().getId()));
-        setMetaData(response, userDto.getCountry().getId(), token, tenantId, defaultSite.getCulture().getId());
+        setMetaData(response, userDto.getCountry().getId(), token, tenantId, 
+            !Objects.isNull(defaultSite) && Objects.isNull(defaultSite.getCulture()) ? defaultSite.getCulture().getId()
+            : null);
         getAccountCustomization(userDto.getCountry().getId(), response, token, tenantId, unselectedWorkflowNames);
         return response;
     }
@@ -188,7 +191,7 @@ public class StaticDataServiceImpl implements StaticDataService {
 	 */
 	private Site getDefaultSite(Long tenantId, List<Site> sites) {
 		for (Site site  : sites) {
-			if(tenantId.equals(site.getTenantId())) {
+            if (tenantId.equals(site.getTenantId())) {
 				return site;
 			}
 		}

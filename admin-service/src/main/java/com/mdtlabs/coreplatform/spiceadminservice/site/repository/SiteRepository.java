@@ -64,7 +64,7 @@ public interface SiteRepository extends JpaRepository<Site, Long> {
     public static String COUNT_BY_COUNTRY_IDS = "select site.countryId, count(site.id) from Site as site where "
         + "site.countryId in (:countryIds) AND site.isDeleted=false AND site.isActive=true group by site.countryId";
 
-    public static String COUNT_BY_ACCOUNT_IDS = "select site.accountId, count(site.id) from Site as site where "
+    public static String COUNT_BY_ACCOUNT_IDS = "select site.accountId as accountId, count(site.id) as count from Site as site where "
         + "site.accountId in (:accountIds) AND site.isDeleted=false AND site.isActive=true group by site.accountId";
 
     public static String COUNT_BY_OU_IDS = "select site.operatingUnit.id, count(site.id) from Site as site where "
@@ -187,7 +187,7 @@ public interface SiteRepository extends JpaRepository<Site, Long> {
      * @return Map(String, Object) - count of site
      */
     @Query(value = COUNT_BY_ACCOUNT_IDS)
-    public Map<Long, Integer> getCountByAccountIds(@Param(Constants.ACCOUNT_IDS) List<Long> accountIds);
+    public List<Map<String, Object>> getCountByAccountIds(@Param(Constants.ACCOUNT_IDS) List<Long> accountIds);
 
     /**
      * <p>

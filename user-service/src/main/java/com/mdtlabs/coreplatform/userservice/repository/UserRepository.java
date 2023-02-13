@@ -65,17 +65,17 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 	public static final String GET_USERS_BY_ROLENAME = "select user from User as user join user.roles as role where role.name=:roleName and user.isActive=true";
 
 	public static final String GET_LOCKED_USERS = "select user from User user "
-			+ "join user.organizations as org where org.id in (:tenantIds)  AND user.isBlocked = true AND user.isDeleted = false"
+			+ "join user.organizations as org where org.id in (:tenantIds)  AND user.isBlocked = true AND user.isDeleted = false "
 			+ "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";
 
-	public static final String GET_BLOCKED_USERS = "select user from User user where user.isBlocked = true AND user.isDeleted = false"
+	public static final String GET_BLOCKED_USERS = "select user from User user where user.isBlocked = true AND user.isDeleted = false "
 			+ "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";
 
 	public static final String GET_LOCKED_USERS_COUNT = "select count(user.id) from User user "
-			+ "join user.organizations as org where org.id in (:tenantIds)  AND user.isBlocked = true AND user.isDeleted = false"
+			+ "join user.organizations as org where org.id in (:tenantIds)  AND user.isBlocked = true AND user.isDeleted = false "
 			+ "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";
 
-	public static final String GET_BLOCKED_USERS_COUNT = "select count(user.id) from User user where user.isBlocked = true AND user.isDeleted = false"
+	public static final String GET_BLOCKED_USERS_COUNT = "select count(user.id) from User user where user.isBlocked = true AND user.isDeleted = false "
 			+ "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";
 	public static final String SEARCH_SUPER_ADMIN_USERS = "select user from User as user join user.roles as role"
 			+ " WHERE role.id=:roleId AND user.isActive=true"

@@ -99,7 +99,6 @@ import com.mdtlabs.coreplatform.spiceservice.glucoselog.repository.GlucoseLogRep
 import com.mdtlabs.coreplatform.spiceservice.glucoselog.service.GlucoseLogService;
 import com.mdtlabs.coreplatform.spiceservice.mentalhealth.repository.MentalHealthRepository;
 import com.mdtlabs.coreplatform.spiceservice.mentalhealth.service.MentalHealthService;
-import com.mdtlabs.coreplatform.spiceservice.metadata.repository.LifestyleRepository;
 import com.mdtlabs.coreplatform.spiceservice.metadata.service.LifestyleService;
 import com.mdtlabs.coreplatform.spiceservice.patient.repository.PatientPregnancyDetailsRepository;
 import com.mdtlabs.coreplatform.spiceservice.patient.repository.PatientRepository;
@@ -912,7 +911,6 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
      * @param trackerId - tracker id of a patient
      */
 	private void removePatientDependentTables(Long trackerId) {
-		
 		// Bplog
 		List<BpLog> existingBpLogsToUpdate = new ArrayList<>();
 		List<BpLog> existingBpLogs = bpLogRepository.findBypatientTrackId(trackerId);
@@ -933,7 +931,8 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 		glucoseLogRepository.saveAll(existingglucoseLogToUpdate);
 		
 		List<RedRiskNotification> existingRedRiskNotificationToUpdate = new ArrayList<>();
-		List<RedRiskNotification> existingRedRiskNotification = redRiskNotificationRepository.findByPatientTrackId(trackerId);
+        List<RedRiskNotification> existingRedRiskNotification = redRiskNotificationRepository
+            .findByPatientTrackId(trackerId);
 		for (RedRiskNotification redRiskNotification : existingRedRiskNotification) {
 			redRiskNotification.setActive(false);
 			redRiskNotification.setDeleted(true);
@@ -942,7 +941,7 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 		redRiskNotificationRepository.saveAll(existingRedRiskNotificationToUpdate);
 		
 		List<CustomizedModule> existingCustomizedModuleToUpdate = new ArrayList<>();
-		List<CustomizedModule> existingCustomizedModule = customizedModuleRepository.findBypatientTrackId(trackerId);
+        List<CustomizedModule> existingCustomizedModule = customizedModuleRepository.findBypatientTrackId(trackerId);
 		for (CustomizedModule customizedModule : existingCustomizedModule) {
 			customizedModule.setActive(false);
 			customizedModule.setDeleted(true);
@@ -951,7 +950,8 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 		customizedModuleRepository.saveAll(existingCustomizedModuleToUpdate);
 		
 		List<Prescription> existingPrescriptionToUpdate = new ArrayList<>();
-		List<Prescription> existingPrescription = prescriptionRepository.findByPatientTrackIdAndIsDeleted(trackerId, false);
+        List<Prescription> existingPrescription = prescriptionRepository.findByPatientTrackIdAndIsDeleted(trackerId,
+            false);
 		for (Prescription prescription : existingPrescription) {
 			prescription.setActive(false);
 			prescription.setDeleted(true);
@@ -960,7 +960,8 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 		prescriptionRepository.saveAll(existingPrescriptionToUpdate);
 		
 		List<PrescriptionHistory> existingPrescriptionHistoryToUpdate = new ArrayList<>();
-		List<PrescriptionHistory> existingPrescriptionHistory = prescriptionHistoryRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
+        List<PrescriptionHistory> existingPrescriptionHistory = prescriptionHistoryRepository
+            .findByPatientTrackIdAndIsDeleted(trackerId, true);
 		for (PrescriptionHistory prescriptionHistory : existingPrescriptionHistory) {
 			prescriptionHistory.setActive(false);
 			prescriptionHistory.setDeleted(true);
@@ -969,7 +970,8 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 		prescriptionHistoryRepository.saveAll(existingPrescriptionHistoryToUpdate);
 		
 		List<PatientLabTest> existingPatientLabTestToUpdate = new ArrayList<>();
-		List<PatientLabTest> existingPatientLabTest = patientLabTestRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
+        List<PatientLabTest> existingPatientLabTest = patientLabTestRepository
+            .findByPatientTrackIdAndIsDeleted(trackerId, true);
 		for (PatientLabTest patientLabTest : existingPatientLabTest) {
 			patientLabTest.setActive(false);
 			patientLabTest.setDeleted(true);
@@ -978,7 +980,8 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 		patientLabTestRepository.saveAll(existingPatientLabTestToUpdate);
 		
 		List<PatientLabTestResult> existingPatientLabTestResultToUpdate = new ArrayList<>();
-		List<PatientLabTestResult> existingPatientLabTestResult = patientLabTestResultRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
+        List<PatientLabTestResult> existingPatientLabTestResult = patientLabTestResultRepository
+            .findByPatientTrackIdAndIsDeleted(trackerId, true);
 		for (PatientLabTestResult patientLabTestResult : existingPatientLabTestResult) {
 			patientLabTestResult.setActive(false);
 			patientLabTestResult.setDeleted(true);
@@ -987,7 +990,7 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 		patientLabTestResultRepository.saveAll(existingPatientLabTestResultToUpdate);
 		
 		List<PatientLifestyle> existingPatientLifeStyleToUpdate = new ArrayList<>();
-		List<PatientLifestyle> existingPatientLifeStyle = patientLifeStyleRepository.findByPatientTrackId(trackerId);
+        List<PatientLifestyle> existingPatientLifeStyle = patientLifeStyleRepository.findByPatientTrackId(trackerId);
 		for (PatientLifestyle patientLifeStyle : existingPatientLifeStyle) {
 			patientLifeStyle.setActive(false);
 			patientLifeStyle.setDeleted(true);
@@ -996,7 +999,8 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 		patientLifeStyleRepository.saveAll(existingPatientLifeStyleToUpdate);
 		
 		List<PatientNutritionLifestyle> existingPatientNutritionLifestyleToUpdate = new ArrayList<>();
-		List<PatientNutritionLifestyle> existingPatientNutritionLifestyle = patientNutritionLifestyleRepository.findByPatientTrackId(trackerId);
+        List<PatientNutritionLifestyle> existingPatientNutritionLifestyle = patientNutritionLifestyleRepository
+            .findByPatientTrackId(trackerId);
 		for (PatientNutritionLifestyle patientNutritionLifestyle : existingPatientNutritionLifestyle) {
 			patientNutritionLifestyle.setActive(false);
 			patientNutritionLifestyle.setDeleted(true);
@@ -1005,7 +1009,8 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 		patientNutritionLifestyleRepository.saveAll(existingPatientNutritionLifestyleToUpdate);
 		
 		List<MentalHealth> existingMentalHealthToUpdate = new ArrayList<>();
-		List<MentalHealth> existingMentalHealth = mentalHealthRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
+        List<MentalHealth> existingMentalHealth = mentalHealthRepository.findByPatientTrackIdAndIsDeleted(trackerId,
+            true);
 		for (MentalHealth mentalHealth : existingMentalHealth) {
 			mentalHealth.setActive(false);
 			mentalHealth.setDeleted(true);
@@ -1014,7 +1019,8 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 		mentalHealthRepository.saveAll(existingMentalHealthToUpdate);
 		
 		List<PatientVisit> existingPatientVisitToUpdate = new ArrayList<>();
-		List<PatientVisit> existingPatientVisit = patientVisitRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
+        List<PatientVisit> existingPatientVisit = patientVisitRepository.findByPatientTrackIdAndIsDeleted(trackerId,
+            true);
 		for (PatientVisit patientVisit : existingPatientVisit) {
 			patientVisit.setActive(false);
 			patientVisit.setDeleted(true);
@@ -1023,7 +1029,8 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 		patientVisitRepository.saveAll(existingPatientVisitToUpdate);
 		
 		List<PatientComorbidity> existingpatientComorbidityToUpdate = new ArrayList<>();
-		List<PatientComorbidity> existingpatientComorbidity= patientComorbidityRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
+        List<PatientComorbidity> existingpatientComorbidity = patientComorbidityRepository
+            .findByPatientTrackIdAndIsDeleted(trackerId, true);
 		for (PatientComorbidity patientComorbidity : existingpatientComorbidity) {
 			patientComorbidity.setActive(false);
 			patientComorbidity.setDeleted(true);
@@ -1032,7 +1039,8 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 		patientComorbidityRepository.saveAll(existingpatientComorbidityToUpdate);
 		
 		List<PatientComplication> existingPatientComplicationToUpdate = new ArrayList<>();
-		List<PatientComplication> existingPatientComplication = patientComplicationRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
+        List<PatientComplication> existingPatientComplication = patientComplicationRepository
+            .findByPatientTrackIdAndIsDeleted(trackerId, true);
 		for (PatientComplication patientComplication : existingPatientComplication) {
 			patientComplication.setActive(false);
 			patientComplication.setDeleted(true);
@@ -1041,7 +1049,8 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 		patientComplicationRepository.saveAll(existingPatientComplicationToUpdate);
 		
 		List<PatientCurrentMedication> existingPatientCurrentMedicationToUpdate = new ArrayList<>();
-		List<PatientCurrentMedication> existingPatientCurrentMedication = patientCurrentMedicationRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
+        List<PatientCurrentMedication> existingPatientCurrentMedication = patientCurrentMedicationRepository
+            .findByPatientTrackIdAndIsDeleted(trackerId, true);
 		for (PatientCurrentMedication patientCurrentMedication : existingPatientCurrentMedication) {
 			patientCurrentMedication.setActive(false);
 			patientCurrentMedication.setDeleted(true);
@@ -1050,7 +1059,8 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 		patientCurrentMedicationRepository.saveAll(existingPatientCurrentMedicationToUpdate);
 		
 		List<PatientDiagnosis> existingPatientDiagnosisToUpdate = new ArrayList<>();
-		List<PatientDiagnosis> existingPatientDiagnosis = patientDiagnosisRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
+        List<PatientDiagnosis> existingPatientDiagnosis = patientDiagnosisRepository
+            .findByPatientTrackIdAndIsDeleted(trackerId, true);
 		for (PatientDiagnosis patientDiagnosis : existingPatientDiagnosis) {
 			patientDiagnosis.setActive(false);
 			patientDiagnosis.setDeleted(true);
@@ -1073,15 +1083,17 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 		pregnancyDetailsRepository.save(existingPregnancyDetails);
 		
 		List<PatientSymptom> existingPatientSymptomToUpdate = new ArrayList<>();
-		List<PatientSymptom> existingPatientSymptom = patientSymptomRepository.findByPatientTrackerIdAndIsDeleted(trackerId, true);
-		for (PatientSymptom PatientSymptom : existingPatientSymptom) {
+        List<PatientSymptom> existingPatientSymptom = patientSymptomRepository
+            .findByPatientTrackerIdAndIsDeleted(trackerId, true);
+        for (PatientSymptom PatientSymptom : existingPatientSymptom) {
 			PatientSymptom.setActive(false);
 			PatientSymptom.setDeleted(true);
 			existingPatientSymptomToUpdate.add(PatientSymptom);
 		}
 		patientSymptomRepository.saveAll(existingPatientSymptomToUpdate);
 		
-		PatientTreatmentPlan existingPatientTreatmentPlan = patientTreatmentPlanRepository.findByPatientTrackId(trackerId);
+        PatientTreatmentPlan existingPatientTreatmentPlan = patientTreatmentPlanRepository
+            .findByPatientTrackId(trackerId).get(Constants.ZERO);
 		existingPatientTreatmentPlan.setActive(false);
 		existingPatientTreatmentPlan.setDeleted(true);
 		patientTreatmentPlanRepository.save(existingPatientTreatmentPlan);

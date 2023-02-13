@@ -43,6 +43,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientVisit;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PhysicalExamination;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Prescription;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PrescriptionHistory;
+import com.mdtlabs.coreplatform.common.model.entity.spice.RedRiskNotification;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.spiceservice.UserApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.common.RedRiskService;
@@ -568,26 +569,28 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
     /**
      * Updates patient tracker for medical review.
      *
-     * @param patientTracker
-     * @param patientMedicalReview
+     * @param patientTracker - Patient track Id
+     * @param patientMedicalReview - Patient medical review details
      */
     private void updatePatientTrackerForMedicalReview(PatientTracker patientTracker,
-            PatientMedicalReview patientMedicalReview) {
+        PatientMedicalReview patientMedicalReview) {
         if (!Constants.ENROLLED.equals(patientTracker.getPatientStatus())) {
             patientTracker.setPatientStatus(Constants.OBSERVATION);
             patientTracker.setIsObservation(Constants.BOOLEAN_TRUE);
         } else if (patientTracker.isRedRiskPatient()) {
-            redRiskNotificationRepository.updateRedRiskStatus(
-                    Constants.MEDICAL_REVIEW_COMPLETED, patientTracker.getId(), Constants.NEW);
-            patientTracker.setRedRiskPatient(Constants.BOOLEAN_FALSE);
+            RedRiskNotification redRiskNotification = redRiskNotificationRepository
+                .findByPatientTrackIdAndIsDeletedFalseAndStatusIgnoreCase(patientTracker.getId(), Constants.NEW);
+            if (!Objects.isNull(redRiskNotification)) {
+                redRiskNotification.setStatus(Constants.MEDICAL_REVIEW_COMPLETED);
+                redRiskNotificationRepository.save(redRiskNotification);
+            }
         }
-
         PatientTreatmentPlan patientTreatmentPlan = patientTreatmentPlanService
-                .getPatientTreatmentPlan(patientTracker.getId());
+            .getPatientTreatmentPlan(patientTracker.getId());
 
         if (!Objects.isNull(patientTreatmentPlan)) {
             patientTracker.setNextMedicalReviewDate(patientTreatmentPlanService
-                    .getTreatmentPlanFollowupDate(patientTreatmentPlan.getMedicalReviewFrequency(), Constants.DEFAULT));
+                .getTreatmentPlanFollowupDate(patientTreatmentPlan.getMedicalReviewFrequency(), Constants.DEFAULT));
         }
         patientTracker.setLastReviewDate(patientMedicalReview.getCreatedAt());
         patientTrackerService.addOrUpdatePatientTracker(patientTracker);

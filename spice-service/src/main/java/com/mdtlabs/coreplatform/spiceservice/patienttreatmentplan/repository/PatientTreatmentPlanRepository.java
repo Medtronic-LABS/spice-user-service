@@ -3,12 +3,7 @@ package com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.repository;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-
-import org.springframework.data.jpa.repository.Modifying;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
 
@@ -73,8 +68,8 @@ public interface PatientTreatmentPlanRepository extends JpaRepository<PatientTre
 	 * @param booleanFalse - is deleted value
 	 * @return PatientTreatmentPlan - entity
 	 */
-	public PatientTreatmentPlan findFirstByPatientTrackIdAndTenantIdAndIsDeletedOrderByUpdatedAtDesc(Long id, Long tenantId,
-			Boolean booleanFalse);
+    public PatientTreatmentPlan findFirstByPatientTrackIdAndTenantIdAndIsDeletedOrderByUpdatedAtDesc(Long id,
+        Long tenantId, Boolean booleanFalse);
 	
     /**
 	 * <p>
@@ -84,6 +79,6 @@ public interface PatientTreatmentPlanRepository extends JpaRepository<PatientTre
      * @param patientTrackId - patient track id
      * @return PatientTreatmentPlan entity
      */
-    public List<PatientTreatmentPlan> findBypatientTrackId(long patientTrackId);
+    public List<PatientTreatmentPlan> findByPatientTrackId(long patientTrackId);
 
 }

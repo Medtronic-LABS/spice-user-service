@@ -42,5 +42,5 @@ public interface PatientLifestyleRepository extends JpaRepository<PatientLifesty
      * @param patientTrackId - patient track id
      * @return PatientLifestyle entity
      */
-    public List<PatientLifestyle> findBypatientTrackId(long patientTrackId);
+    public List<PatientLifestyle> findByPatientTrackId(long patientTrackId);
 }

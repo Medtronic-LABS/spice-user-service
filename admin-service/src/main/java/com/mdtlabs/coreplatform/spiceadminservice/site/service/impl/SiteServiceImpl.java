@@ -293,7 +293,7 @@ public class SiteServiceImpl implements SiteService {
     /**
      * {@inheritDoc}
      */
-    public Map<Long, Integer> getCountByAccountIds(List<Long> accountIds) {
+    public List<Map<String, Object>> getCountByAccountIds(List<Long> accountIds) {
         return siteRepository.getCountByAccountIds(accountIds);
     }
 

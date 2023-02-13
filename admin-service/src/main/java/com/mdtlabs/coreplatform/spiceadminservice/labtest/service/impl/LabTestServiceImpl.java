@@ -158,10 +158,10 @@ public class LabTestServiceImpl implements LabTestService {
      * @param existingLabTest - existing labtest
      * @return List - list of LabTestResult Entities
      */
-    private List<LabTestResult> validateLabTestResultsAndUpdate(LabTest labTest, LabTest existingLabTest) {
+    private Set<LabTestResult> validateLabTestResultsAndUpdate(LabTest labTest, LabTest existingLabTest) {
         Set<String> resultNamesToAddAndUpdate = new HashSet<>();
         Map<Long, String> deletedResultMap = new HashMap<>();
-        List<LabTestResult> resultsToUpdate = new ArrayList<>();
+        Set<LabTestResult> resultsToUpdate = new HashSet<>();
         for (LabTestResult labTestResult : labTest.getLabTestResults()) {
             if (Objects.isNull(labTestResult.getId()) || !labTestResult.isDeleted()) {
                 labTestResult.setLabTestId(existingLabTest.getId());
