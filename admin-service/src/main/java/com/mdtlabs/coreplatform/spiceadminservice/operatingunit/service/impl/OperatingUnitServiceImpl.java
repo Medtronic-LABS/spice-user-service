@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
+import org.apache.commons.lang.StringUtils;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.convention.MatchingStrategies;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -72,7 +73,7 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
         Logger.logInfo("Fetching Operating unit List");
         String searchTerm = requestDto.getSearchTerm();
         Pageable pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit());
-        if (!Objects.isNull(searchTerm) && 0 > searchTerm.length()) {
+        if (StringUtils.isNotEmpty(searchTerm)) {
             searchTerm = searchTerm.replaceAll(Constants.SEARCH_TERM, Constants.EMPTY);
         }
         Organization organization = userApiInterface.getOrganizationById(CommonUtil.getAuthToken(),
@@ -150,7 +151,7 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
      */
     public ResponseListDTO getAllOperatingUnits(SearchRequestDTO requestDto) {
         String searchTerm = requestDto.getSearchTerm();
-        if (!Objects.isNull(searchTerm) && 0 > searchTerm.length()) {
+        if (StringUtils.isNotEmpty(searchTerm)) {
             searchTerm = searchTerm.replaceAll(Constants.SEARCH_TERM, Constants.EMPTY);
         } else {
             searchTerm = Constants.EMPTY;

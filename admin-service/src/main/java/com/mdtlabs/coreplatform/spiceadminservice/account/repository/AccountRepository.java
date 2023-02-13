@@ -153,4 +153,14 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
      */
     @Query(value = COUNT_BY_ACCOUNT_ID)
     public List<Map<String, Object>> getAccountCountByCountryIds(List<Long> list, Boolean booleanTrue);
+
+    /**
+     * <p>
+     * Check if a Account exists by name and isDeleted.
+     * </p>
+     *
+     * @param name - Account  name 
+     * @return boolean - true or false
+     */
+    public boolean existsByNameIgnoreCaseAndIsDeletedFalse(String name);
 }

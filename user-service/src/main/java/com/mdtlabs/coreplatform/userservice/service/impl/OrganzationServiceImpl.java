@@ -422,7 +422,7 @@ public class OrganzationServiceImpl implements OrganizationService {
             throw new BadRequestException(10000);
         }
         Organization existingOrganization = organizationRepository
-                .findByNameIgnoreCaseAndIsDeletedFalse(organization.getName());
+                .findByNameIgnoreCaseAndIsDeletedFalse(organization.getName().strip());
 
         if (!Objects.isNull(existingOrganization)) {
             throw new DataConflictException(4014);

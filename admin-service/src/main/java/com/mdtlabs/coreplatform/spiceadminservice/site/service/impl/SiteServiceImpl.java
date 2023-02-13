@@ -105,7 +105,7 @@ public class SiteServiceImpl implements SiteService {
                     Constants.BOOLEAN_FALSE); 
         }
         if (!Objects.isNull(requestDto.getSearchTerm())) {
-            searchTerm = requestDto.getSearchTerm().replaceAll(Constants.SEARCH_TERM, "");
+            searchTerm = requestDto.getSearchTerm().replaceAll(Constants.SEARCH_TERM, Constants.EMPTY);
         }
         Long countryId = null;
         Long accountId = null;
@@ -115,16 +115,10 @@ public class SiteServiceImpl implements SiteService {
         Page<Site> sites = null;
         ResponseListDTO response = new ResponseListDTO();
         if (!Objects.isNull(organization)) {
-            if (Constants.COUNTRY.equals(organization.getFormName())) {
-                countryId = organization.getFormDataId();
-                organization.getFormDataId();
-            } else if (Constants.ACCOUNT.equals(organization.getFormName())) {
-                accountId = organization.getFormDataId();
-                organization.getFormDataId();
-            } else if (Constants.OPERATING_UNIT.equals(organization.getFormName())) {
-                operatingUnitId = organization.getFormDataId();
-                organization.getFormDataId();
-            }
+            countryId = Constants.COUNTRY.equals(organization.getFormName()) ? organization.getFormDataId() : null;
+            accountId = Constants.ACCOUNT.equals(organization.getFormName()) ? organization.getFormDataId() : null;
+            operatingUnitId = Constants.OPERATING_UNIT.equals(organization.getFormName()) ? organization.getFormDataId()
+                : null;
             sites = siteRepository.getAllSite(searchTerm, countryId, accountId, operatingUnitId, pageable);
             response.setTotalCount(sites.getTotalElements());
         }

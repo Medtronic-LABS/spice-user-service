@@ -21,6 +21,7 @@ import com.mdtlabs.coreplatform.AuthenticationFilter;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
+import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.logger.Logger;
@@ -95,6 +96,13 @@ public class AccountServiceImpl implements AccountService {
             throw new BadRequestException(2103, accountDto.getName());
         }
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
+        boolean isAccountExists = accountRepository
+            .existsByNameIgnoreCaseAndIsDeletedFalse(accountDto.getName().strip());
+        if (isAccountExists) {
+            Logger.logError(accountDto.getName().strip() + " name already exists.");
+            throw new DataConflictException(2101, accountDto.getName().strip());
+        }
+        System.out.println("isAccountExists----"+  isAccountExists);
         Account account = modelMapper.map(accountDto, Account.class);
         account.setCountry(new Country(accountDto.getCountryId()));
         account.setClinicalWorkflows(getAccountWorkflows(accountDto.getClinicalWorkflow()));
