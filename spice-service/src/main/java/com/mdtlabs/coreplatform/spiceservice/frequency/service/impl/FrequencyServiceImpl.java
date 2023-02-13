@@ -66,8 +66,8 @@ public class FrequencyServiceImpl implements FrequencyService {
 		if (frequencies.isEmpty()) {
 			frequencies =  findByIsDeletedFalseAndIsActiveTrue();
 		}
-		return frequencies.stream().filter(frequency -> 
-			frequency.getRiskLevel().equals(riskLevel)).toList();
+		return frequencies.stream().filter(frequency -> (!Objects.isNull(frequency)
+                && !Objects.isNull(frequency.getRiskLevel()) && frequency.getRiskLevel().equals(riskLevel))).toList();
 	}
 
 	/**

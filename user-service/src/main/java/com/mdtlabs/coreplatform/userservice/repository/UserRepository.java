@@ -46,7 +46,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 
 	public static final String GET_USERS_BY_ROLE_ID = "Select user from User user join user.roles as role where role.id = :roleId AND user.isDeleted=false";
 
-	public static final String SEARCH_USERS = "select user from User user "
+	public static final String SEARCH_USERS = "select distinct user from User user "
 			+ "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false and user.isActive=true "
 			+ "AND ((:searchTerm is null or lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
 			+ "OR (:searchTerm is null or lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "

@@ -125,8 +125,10 @@ public class MentalHealthServiceImpl implements MentalHealthService {
         if (updateLatestStatus) {
             MentalHealth existingMentalHealth = mentalHealthRepository.findByPatientTrackIdAndIsDeletedAndIsLatest(
                     mentalHealth.getPatientTrackId(), Constants.BOOLEAN_FALSE, Constants.BOOLEAN_TRUE);
-            existingMentalHealth.setLatest(Constants.BOOLEAN_FALSE);
-            mentalHealthRepository.save(existingMentalHealth);
+            if(!Objects.isNull(existingMentalHealth)) {
+                existingMentalHealth.setLatest(Constants.BOOLEAN_FALSE);
+                mentalHealthRepository.save(existingMentalHealth);
+            }
         }
         mentalHealth.setLatest(Constants.BOOLEAN_TRUE);
         mentalHealth.setAssessmentTenantId(UserSelectedTenantContextHolder.get());

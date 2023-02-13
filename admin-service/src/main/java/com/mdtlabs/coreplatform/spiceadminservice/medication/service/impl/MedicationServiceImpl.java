@@ -85,7 +85,7 @@ public class MedicationServiceImpl implements MedicationService {
         Medication medicationCountryDetail = medicationRepository.getMedicationByFields(
                 medication.getClassificationId(), medication.getBrandId(), medication.getDosageFormId(),
                 medication.getCountryId(), medication.getMedicationName());
-        if (!Objects.isNull(medicationCountryDetail) && medication.getId() != medicationCountryDetail.getId()) {
+        if (!Objects.isNull(medicationCountryDetail) && !Objects.equals(medication.getId(), medicationCountryDetail.getId())) {
             throw new DataConflictException(12009);
         }
         return Objects.isNull(medicationCountryDetail) || (medication.getId() == medicationCountryDetail.getId());
