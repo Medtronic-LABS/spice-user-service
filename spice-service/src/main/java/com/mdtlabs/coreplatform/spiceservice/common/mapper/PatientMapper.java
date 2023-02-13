@@ -115,7 +115,7 @@ public class PatientMapper {
         patientTracker.setIsPregnant(enrolledPatient.getIsPregnant());
         patientTracker.setDateOfBirth(enrolledPatient.getDateOfBirth());
         patientTracker.setHeight(requestData.getBpLog().getHeight());
-        patientTracker.setWeight(requestData.getBpLog().getHeight());
+        patientTracker.setWeight(requestData.getBpLog().getWeight());
         patientTracker.setAvgSystolic(requestData.getBpLog().getAvgSystolic());
         patientTracker.setAvgDiastolic(requestData.getBpLog().getAvgDiastolic());
         patientTracker.setAvgPulse(requestData.getBpLog().getAvgPulse());

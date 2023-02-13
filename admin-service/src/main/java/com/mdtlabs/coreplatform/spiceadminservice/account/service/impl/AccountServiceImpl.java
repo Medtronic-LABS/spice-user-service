@@ -284,8 +284,7 @@ public class AccountServiceImpl implements AccountService {
     private void constructAccountListRespose(List<AccountListDTO> accountListDtos, List<Account> accounts) {
         if (!accounts.isEmpty()) {
             List<Long> accountIds = accounts.stream().map(BaseEntity::getId).toList();
-            List<Map<String, Object>> noOfSites = siteService
-                .getCountByAccountIds(accountIds);
+            List<Map<String, Object>> noOfSites = siteService.getCountByAccountIds(accountIds);
             List<Map<String, Object>> noOfOperatingUnits = operatingUnitService
                 .getOperatingUnitCountByAccountIds(accountIds, Constants.BOOLEAN_TRUE);
             for (Account account : accounts) {

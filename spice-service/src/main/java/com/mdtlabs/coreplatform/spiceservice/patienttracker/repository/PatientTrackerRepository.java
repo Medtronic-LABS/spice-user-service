@@ -40,7 +40,8 @@ public interface PatientTrackerRepository extends JpaRepository<PatientTracker, 
         + "  AND (:isMedicationPrescribed IS null OR pTracker.isMedicationPrescribed = :isMedicationPrescribed)"
         + "  OR (:patientStatusNotScreened IS null OR pTracker.patientStatus != :patientStatusNotScreened) )"
         + "  AND (:patientStatusEnrolled IS null OR pTracker.patientStatus = :patientStatusEnrolled)"
-        + "  AND (:patientStatusNotEnrolled IS null OR pTracker.patientStatus != :patientStatusNotEnrolled)";
+        + "  AND (:patientStatusNotEnrolled IS null OR pTracker.patientStatus != :patientStatusNotEnrolled)"
+        + " AND pTracker.isDeleted=false AND pTracker.tenantId=:tenantId";
        
     public static final String SEARCH_PATIENTS = "FROM PatientTracker as pTracker"
         + " WHERE (:tenantId IS null OR pTracker.tenantId = :tenantId) "
@@ -82,6 +83,7 @@ public interface PatientTrackerRepository extends JpaRepository<PatientTracker, 
         + " AND (:isMedicationPrescribed IS null OR pTracker.isMedicationPrescribed = :isMedicationPrescribed)"
         + " AND (:countryId IS null OR pTracker.countryId = :countryId)"
         + " AND (:operatingUnitId IS null OR pTracker.operatingUnitId = :operatingUnitId)"
+        + " AND (:tenantId IS null OR pTracker.tenantId = :tenantId)"
         + " AND pTracker.isDeleted = :isDeleted ";
         
     /**
@@ -152,7 +154,8 @@ public interface PatientTrackerRepository extends JpaRepository<PatientTracker, 
         @Param(Constants.IS_MEDICATION_PRESCRIBED) Boolean isMedicationPrescribed,
         @Param(Constants.PATIENT_STATUS_NOT_SCREENED) String patientStatusNotScreened,
         @Param(Constants.PATIENT_STATUS_ENROLLED) String patientStatusEnrolled,
-        @Param(Constants.PATIENT_STATUS_NOT_ENROLLED) String patientStatusNotEnrolled, Pageable pageable);
+        @Param(Constants.PATIENT_STATUS_NOT_ENROLLED) String patientStatusNotEnrolled,
+        @Param(Constants.TENANT_PARAMETER_NAME) Long tenantId, Pageable pageable);
     
     /**
      * <p>
@@ -193,8 +196,7 @@ public interface PatientTrackerRepository extends JpaRepository<PatientTracker, 
         @Param(Constants.PATIENT_STATUS_NOT_SCREENED) String patientStatusNotScreened,
         @Param(Constants.PATIENT_STATUS_ENROLLED) String patientStatusEnrolled,
         @Param(Constants.PATIENT_STATUS_NOT_ENROLLED) String patientStatusNotEnrolled,
-        @Param(Constants.PARAM_NATIONAL_ID) String nationalId, @Param(Constants.PROGRAM_ID) Long programId,
-        Pageable pageable);
+        @Param(Constants.PARAM_NATIONAL_ID) String nationalId, @Param(Constants.PROGRAM_ID) Long programId, Pageable pageable);
     
     /**
      * <p>
@@ -238,6 +240,6 @@ public interface PatientTrackerRepository extends JpaRepository<PatientTracker, 
         @Param(Constants.IS_LAB_TEST_REFERRED) Boolean isLabTestReferred,
         @Param(Constants.IS_MEDICATION_PRESCRIBED) Boolean isMedicationPrescribed,
         @Param(Constants.COUNTRY_ID) Long countryId, @Param(Constants.OPERATING_UNIT_ID) Long operatingUnitId,
-        @Param(Constants.IS_DELETED) boolean isDeleted, Pageable pageable);
+        @Param(Constants.IS_DELETED) boolean isDeleted,@Param(Constants.TENANT_PARAMETER_NAME) Long tenantId, Pageable pageable);
 
 }

@@ -311,9 +311,9 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
         }
         Pageable pageable = getSortingForPatients(patientRequestDTO);
         Map<String, String> filterMap = getFiltersForPatients(patientRequestDTO);
-                
         Long countryId = patientRequestDTO.isGlobally() ? UserContextHolder.getUserDto().getCountry().getId() : null;
-        Page<PatientTracker> patientTrackerList = getPatientsWithAdvanceSearch(filterMap, patientRequestDTO, countryId, pageable);
+        Long tenantId = patientRequestDTO.isGlobally() || !Objects.isNull(patientRequestDTO.getOperatingUnitId()) ? null : UserSelectedTenantContextHolder.get();
+        Page<PatientTracker> patientTrackerList = getPatientsWithAdvanceSearch(filterMap, patientRequestDTO, countryId, tenantId, pageable);
         Long totalCount = (Constants.ZERO == patientRequestDTO.getSkip()) ? patientTrackerList.getTotalElements() : null;
         return Map.of(Constants.PATIENT_LIST, constructMyPatientList(patientTrackerList), Constants.TOTAL_COUNT, totalCount);
         
@@ -434,6 +434,7 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
      * @return Patient trackers with pagination
      */
     private Page<PatientTracker> getPatientsListWithPagination(Map<String, String> filterMap, PatientRequestDTO patientRequestDTO, Pageable pageable){
+        Long tenantId = Objects.isNull(patientRequestDTO.getTenantId()) ? UserSelectedTenantContextHolder.get() : patientRequestDTO.getTenantId();
        return patientTrackerRepository.getPatientsListWithPagination(
                 filterMap.get(Constants.MEDICAL_REVIEW_START_DATE), filterMap.get(Constants.MEDICAL_REVIEW_END_DATE),
                 filterMap.get(Constants.ASSESSMENT_START_DATE), filterMap.get(Constants.ASSESSMENT_END_DATE),
@@ -444,7 +445,7 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
                 (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getScreeningReferral() : null),
                 patientRequestDTO.getIsLabtestReferred(), patientRequestDTO.getIsMedicationPrescribed(),
                 filterMap.get(Constants.PATIENT_STATUS_NOT_SCREENED), filterMap.get(Constants.PATIENT_STATUS_ENROLLED),
-                filterMap.get(Constants.PATIENT_STATUS_NOT_ENROLLED), pageable);
+                filterMap.get(Constants.PATIENT_STATUS_NOT_ENROLLED),tenantId, pageable);
     }
         
     /**
@@ -488,7 +489,7 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
      * @return Patient trackers with pagination
      */
     private Page<PatientTracker> getPatientsWithAdvanceSearch(Map<String, String> filterMap,
-            PatientRequestDTO patientRequestDTO, Long countryId, Pageable pageable) {
+            PatientRequestDTO patientRequestDTO, Long countryId, Long tenantId, Pageable pageable) {
         return patientTrackerRepository.getPatientsWithAdvanceSearch(patientRequestDTO.getFirstName(),
             patientRequestDTO.getLastName(), patientRequestDTO.getPhoneNumber(),
             filterMap.get(Constants.MEDICAL_REVIEW_START_DATE), filterMap.get(Constants.MEDICAL_REVIEW_END_DATE),
@@ -501,7 +502,7 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
             filterMap.get(Constants.PATIENT_STATUS_NOT_SCREENED), filterMap.get(Constants.PATIENT_STATUS_ENROLLED),
             filterMap.get(Constants.PATIENT_STATUS_NOT_ENROLLED), patientRequestDTO.getIsLabtestReferred(),
             patientRequestDTO.getIsMedicationPrescribed(), countryId, patientRequestDTO.getOperatingUnitId(),
-            Constants.BOOLEAN_FALSE, pageable);
+            Constants.BOOLEAN_FALSE,tenantId, pageable);
     }
     
     /**

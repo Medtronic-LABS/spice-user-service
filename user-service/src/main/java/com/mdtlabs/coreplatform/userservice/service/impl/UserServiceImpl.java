@@ -21,6 +21,7 @@ import javax.crypto.spec.SecretKeySpec;
 import javax.transaction.Transactional;
 import javax.xml.bind.DatatypeConverter;
 
+import org.apache.commons.lang3.StringUtils;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -727,7 +728,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             parentOrganizationId = Long.parseLong((requestData.get(Constants.PARENT_ORGANIZATION_ID)).toString());
         }
 
-        if (email.isBlank()) {
+        if (StringUtils.isBlank(email)) {
             throw new DataNotAcceptableException(5003);
         }
         User user = userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(email);

@@ -36,7 +36,7 @@ public interface OperatingUnitRepository extends JpaRepository<Operatingunit, Lo
         + "as operatingUnit where (:searchTerm is null or lower(operatingUnit.name) "
         + " LIKE CONCAT('%',lower(:searchTerm),'%')) AND operatingUnit.isDeleted=false AND "
         + "(:countryId is null or operatingUnit.countryId=:countryId) AND (:accountId is null or "
-        + "operatingUnit.account.id=:accountId)";
+        + "operatingUnit.account.id=:accountId) AND isActive=true";
 
     public static String GET_BY_ACCOUNT_ID_AND_COUNTRY_ID = "select operatingUnit from Operatingunit as "
         + "operatingUnit where operatingUnit.isDeleted=false AND "

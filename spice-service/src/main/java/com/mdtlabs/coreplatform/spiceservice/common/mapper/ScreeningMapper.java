@@ -95,14 +95,19 @@ public class ScreeningMapper {
         patientTracker.setLastName(screeningLog.getBioData().getLastName());
         patientTracker.setDateOfBirth(screeningLog.getDateOfBirth());
         patientTracker.setPhoneNumber(screeningLog.getBioData().getPhoneNumber());
-        modelMapper.map(screeningLog.getBioMetrics(), PatientTracker.class);
         patientTracker.setPatientStatus(Constants.SCREENED);
         patientTracker.setCountryId(screeningLog.getCountryId());
         patientTracker.setSiteId(site.getId());
         patientTracker.setOperatingUnitId(site.getOperatingUnit().getId());
         patientTracker.setAccountId(site.getAccountId());
         patientTracker.setTenantId(site.getTenantId());
+        patientTracker.setAge(screeningLog.getBioMetrics().getAge());
+        patientTracker.setGender(screeningLog.getBioMetrics().getGender());
+        patientTracker.setRegularSmoker(screeningLog.getBioMetrics().isRegularSmoker());
+        patientTracker.setHeight(screeningLog.getBioMetrics().getHeight());
+        patientTracker.setWeight(screeningLog.getBioMetrics().getWeight());
         patientTracker.setIsScreening(Constants.BOOLEAN_FALSE);
+        patientTracker.setBmi(screeningLog.getBioMetrics().getBmi());
         return patientTracker;
     }
     
