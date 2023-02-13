@@ -135,16 +135,24 @@ public class DataServiceImpl implements DataService {
      */
     public List<Country> getAllCountries(RequestDTO requestObject) {
         Pageable pageable = Pagination.setPagination(requestObject.getSkip(), requestObject.getLimit(),
-                FieldConstants.NAME, Constants.BOOLEAN_TRUE);
+            FieldConstants.NAME, Constants.BOOLEAN_TRUE);
         Page<Country> countries;
         if (!Objects.isNull(requestObject.getSearchTerm()) && 0 < requestObject.getSearchTerm().length()) {
-            String formattedSearchTerm = requestObject.getSearchTerm().replaceAll(Constants.SEARCH_TERM, Constants.EMPTY);
+            String formattedSearchTerm = requestObject.getSearchTerm().replaceAll(Constants.SEARCH_TERM,
+                Constants.EMPTY);
             countries = countryRepository.searchCountries(formattedSearchTerm, pageable);
             return countries.stream().toList();
         }
         countries = countryRepository.getAllCountries(pageable);
         return countries.stream().toList();
 
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<Country> getAllCountries(Boolean isActive) {
+        return countryRepository.findByIsActive(isActive);
     }
 
     /**
@@ -190,7 +198,7 @@ public class DataServiceImpl implements DataService {
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
         CountryOrganizationDTO countryOrganizationDto = modelMapper.map(country, CountryOrganizationDTO.class);
         List<User> users = userApiInterface.getUsersByTenantIds(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), List.of(country.getTenantId()));
+            UserSelectedTenantContextHolder.get(), List.of(country.getTenantId()));
         if (!Objects.isNull(users)) {
             countryOrganizationDto.setUsers(modelMapper.map(users, new TypeToken<List<UserOrganizationDTO>>() {
             }.getType()));
@@ -230,7 +238,7 @@ public class DataServiceImpl implements DataService {
     public Subcounty updateSubCounty(Subcounty subCounty) {
         getSubCountyById(subCounty.getId());
         Subcounty subCountyDetails = subCountyRepository.findByCountryIdAndCountyIdAndName(subCounty.getCountryId(),
-                subCounty.getCountyId(), subCounty.getName());
+            subCounty.getCountyId(), subCounty.getName());
         if (!Objects.isNull(subCountyDetails) && !Objects.equals(subCountyDetails.getId(), subCounty.getId())) {
             throw new DataConflictException(19003);
         }
@@ -272,47 +280,59 @@ public class DataServiceImpl implements DataService {
             totalCount = countryRepository.countByIsDeletedFalse();
         }
         Pageable pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit(), Constants.CREATED_AT,
-                Constants.BOOLEAN_FALSE);
+            Constants.BOOLEAN_FALSE);
         if (!Objects.isNull(searchTerm) && 0 > searchTerm.length()) {
             searchTerm = searchTerm.replaceAll(Constants.SEARCH_TERM, Constants.EMPTY);
         }
         List<Country> countries = countryRepository.searchCountries(searchTerm, pageable).stream()
-                .toList();
+            .toList();
         List<CountryListDTO> countryListDtos = new ArrayList<>();
         if (Constants.ZERO == requestDto.getSkip()) {
             totalCount = countryRepository.getCountryCountByName(searchTerm);
         }
+        constructCountryListResponse(countries, countryListDtos);
+        return Map.of(Constants.COUNT, totalCount, Constants.DATA, countryListDtos);
+    }
+
+    /**
+     * <p>
+     * Constructs country list response.
+     * </p>
+     *
+     * @param countries - country entities
+     * @param countryListDtos - country list details
+     */
+    private void constructCountryListResponse(List<Country> countries, List<CountryListDTO> countryListDtos) {
         if (!countries.isEmpty()) {
             List<Map<String, Object>> noOfSites = siteService.getSiteCountByCountryIds(
-                    countries.stream().map(BaseEntity::getId).toList(), Constants.BOOLEAN_TRUE);
-            List<Map<String, Object>> noOfOperatingUnits = operatingUnitService.getOperatingUnitCountByAccountIds(
-                    countries.stream().map(BaseEntity::getId).toList(), Constants.BOOLEAN_TRUE);
+                countries.stream().map(BaseEntity::getId).toList(), Constants.BOOLEAN_TRUE);
+            List<Map<String, Object>> noOfOperatingUnits = operatingUnitService.getOperatingUnitCountByCountryIds(
+                countries.stream().map(BaseEntity::getId).toList(), Constants.BOOLEAN_TRUE);
             List<Map<String, Object>> noOfAcounts = accountService.getAccountCountByCountryIds(
-                    countries.stream().map(BaseEntity::getId).toList(), Constants.BOOLEAN_TRUE);
+                countries.stream().map(BaseEntity::getId).toList(), Constants.BOOLEAN_TRUE);
             for (Country country : countries) {
                 CountryListDTO countryListDto = new CountryListDTO();
                 countryListDto.setId(country.getId());
                 countryListDto.setName(country.getName());
                 countryListDto.setTenantId(country.getTenantId());
                 noOfAcounts.forEach(account -> {
-                    if (country.getId() == account.get(Constants.ACCOUNT_ID)) {
+                    if (country.getId() == account.get(Constants.COUNTRY_ID)) {
                         countryListDto.setAccountsCount(((Long) account.get(Constants.COUNT)).intValue());
                     }
                 });
                 noOfOperatingUnits.forEach(ou -> {
-                    if (country.getId() == ou.get(Constants.ACCOUNT_ID)) {
+                    if (country.getId() == ou.get(Constants.COUNTRY_ID)) {
                         countryListDto.setOUCount(((Long) ou.get(Constants.COUNT)).intValue());
                     }
                 });
                 noOfSites.forEach(site -> {
-                    if (country.getId() == site.get(Constants.OPERATING_UNIT_ID)) {
+                    if (country.getId() == site.get(Constants.COUNTRY_ID)) {
                         countryListDto.setSiteCount(((Long) site.get(Constants.COUNT)).intValue());
                     }
                 });
                 countryListDtos.add(countryListDto);
             }
         }
-        return Map.of(Constants.COUNT, totalCount, Constants.DATA, countryListDtos);
     }
 
     /**
@@ -334,7 +354,7 @@ public class DataServiceImpl implements DataService {
         role.setName(Constants.ROLE_REGION_ADMIN);
         user.setRoles(Set.of(role));
         ResponseEntity<User> response = userApiInterface.addAdminUser(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), user);
+            UserSelectedTenantContextHolder.get(), user);
         if (!Objects.isNull(response.getBody())) {
             user = response.getBody();
         }
@@ -359,19 +379,12 @@ public class DataServiceImpl implements DataService {
      */
     public Boolean deleteRegionAdmin(CommonRequestDTO requestDto) {
         ResponseEntity<Boolean> response = userApiInterface.deleteAdminUser(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), requestDto);
+            UserSelectedTenantContextHolder.get(), requestDto);
         Boolean isUserDeleted = true;
         if (!Objects.isNull(response.getBody())) {
             isUserDeleted = response.getBody();
         }
         return isUserDeleted;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public List<Country> getAllCountries(Boolean isActive) {
-        return countryRepository.findByIsActive(isActive);
     }
 
     /**
@@ -397,9 +410,9 @@ public class DataServiceImpl implements DataService {
         tenantIds.addAll(siteService.activateOrDeactivateSites(country.getId(), null, null, isActive));
         tenantIds.add(tenantId);
         userApiInterface.activateOrDeactivateOrg(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-                tenantIds, isActive);
+            tenantIds, isActive);
         userApiInterface.activateOrDeactivateUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-                tenantIds, isActive);
+            tenantIds, isActive);
         return true;
     }
 

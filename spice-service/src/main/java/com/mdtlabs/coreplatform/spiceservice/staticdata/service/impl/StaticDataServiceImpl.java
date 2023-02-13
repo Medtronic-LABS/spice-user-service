@@ -175,7 +175,7 @@ public class StaticDataServiceImpl implements StaticDataService {
         response.setOperatingSites(
             adminApiInterface.getSitesByOperatingUnitId(token, tenantId, sites.get(0).getOperatingUnit().getId()));
         setMetaData(response, userDto.getCountry().getId(), token, tenantId, 
-            !Objects.isNull(defaultSite) && Objects.isNull(defaultSite.getCulture()) ? defaultSite.getCulture().getId()
+            !Objects.isNull(defaultSite) && !Objects.isNull(defaultSite.getCulture()) ? defaultSite.getCulture().getId()
             : null);
         getAccountCustomization(userDto.getCountry().getId(), response, token, tenantId, unselectedWorkflowNames);
         return response;

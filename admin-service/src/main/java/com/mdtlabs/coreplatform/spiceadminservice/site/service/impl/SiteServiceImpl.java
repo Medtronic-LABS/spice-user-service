@@ -10,10 +10,8 @@ import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.convention.MatchingStrategies;
 import org.springframework.beans.factory.annotation.Autowired;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -117,9 +115,16 @@ public class SiteServiceImpl implements SiteService {
         Page<Site> sites = null;
         ResponseListDTO response = new ResponseListDTO();
         if (!Objects.isNull(organization)) {
-            countryId = organization.getFormName().equals(Constants.COUNTRY) ? organization.getFormDataId() : null;
-            accountId = Objects.isNull(countryId) ? organization.getFormDataId() : null;
-            operatingUnitId = Objects.isNull(accountId) ? organization.getFormDataId() : null;
+            if (Constants.COUNTRY.equals(organization.getFormName())) {
+                countryId = organization.getFormDataId();
+                organization.getFormDataId();
+            } else if (Constants.ACCOUNT.equals(organization.getFormName())) {
+                accountId = organization.getFormDataId();
+                organization.getFormDataId();
+            } else if (Constants.OPERATING_UNIT.equals(organization.getFormName())) {
+                operatingUnitId = organization.getFormDataId();
+                organization.getFormDataId();
+            }
             sites = siteRepository.getAllSite(searchTerm, countryId, accountId, operatingUnitId, pageable);
             response.setTotalCount(sites.getTotalElements());
         }
@@ -175,13 +180,6 @@ public class SiteServiceImpl implements SiteService {
      */
     public Site getSiteById(Long siteId) {
         return siteRepository.findByIdAndIsDeletedFalse(siteId);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public Integer getCount(Long countryId, Long accountId, Long operatingUnitId, boolean isActive) {
-        return siteRepository.getCount(countryId, accountId, operatingUnitId, isActive);
     }
 
     /**
@@ -286,37 +284,10 @@ public class SiteServiceImpl implements SiteService {
     /**
      * {@inheritDoc}
      */
-    public Map<Long, Integer> getCountByCountryIds(List<Long> countryIds) {
-        return siteRepository.getCountByCountryIds(countryIds);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public List<Map<String, Object>> getCountByAccountIds(List<Long> accountIds) {
-        return siteRepository.getCountByAccountIds(accountIds);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public Map<Long, Integer> getCountByOperatingUnitIds(List<Long> operatingUnitIds) {
-        return siteRepository.getCountByOperatingUnitIds(operatingUnitIds);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
     public Site getSiteByRefId(String refId) {
         return siteRepository.findByRefId(refId);
     }
-    
-    /**
-     * {@inheritDoc}
-     */
-    public List<Map<String, Object>> getSiteCounts(Long countryId, List<Long> accountIds, boolean isActive) {
-        return siteRepository.getSiteCounts(countryId, accountIds, isActive);
-    }
+   
     
     /**
      * {@inheritDoc}
@@ -328,6 +299,13 @@ public class SiteServiceImpl implements SiteService {
     /**
      * {@inheritDoc}
      */
+    public List<Map<String, Object>> getCountByAccountIds(List<Long> accountIds) {
+        return siteRepository.getCountByAccountIds(accountIds);
+    }
+    
+    /**
+     * {@inheritDoc}
+     */
     public List<Map<String, Object>> getSiteCountByCountryIds(List<Long> list, Boolean booleanTrue) {
         return siteRepository.getSiteCountByCountryIds(list, booleanTrue);
     }
@@ -335,8 +313,9 @@ public class SiteServiceImpl implements SiteService {
     /**
      * {@inheritDoc}
      */
-    public List<Site> getSiteByCountry(CommonRequestDTO requestDTO){
-    	return siteRepository.getSiteByCountryAndTenant(requestDTO.getSearchTerm(), requestDTO.getTenantId(), requestDTO.getCountryId());
+    public List<Site> getSiteByCountry(CommonRequestDTO requestDto) {
+        return siteRepository.getSiteByCountryAndTenant(requestDto.getSearchTerm(), requestDto.getTenantId(),
+            requestDto.getCountryId());
     }
     
 }

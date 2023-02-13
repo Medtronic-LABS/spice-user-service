@@ -38,30 +38,26 @@ public interface OperatingUnitRepository extends JpaRepository<Operatingunit, Lo
         + "(:countryId is null or operatingUnit.countryId=:countryId) AND (:accountId is null or "
         + "operatingUnit.account.id=:accountId)";
 
-    public static String COUNT_BY_COUNTRY_AND_ACCOUNT_ID = "select count(operatingUnit.id) from Operatingunit as "
-        + "operatingUnit where (:countryId is null or operatingUnit.countryId=:countryId) AND (:accountId "
-        + "is null or operatingUnit.account.id=:accountId) AND operatingUnit.isDeleted=false AND "
-        + "operatingUnit.isActive=:isActive";
-
     public static String GET_BY_ACCOUNT_ID_AND_COUNTRY_ID = "select operatingUnit from Operatingunit as "
-            + "operatingUnit where operatingUnit.isDeleted=false AND "
-            + " (:countryId is null or operatingUnit.countryId=:countryId) AND (:accountId "
-            + "is null or operatingUnit.account.id=:accountId) AND " + "operatingUnit.isActive=:isActive";
+        + "operatingUnit where operatingUnit.isDeleted=false AND "
+        + " (:countryId is null or operatingUnit.countryId=:countryId) AND (:accountId "
+        + "is null or operatingUnit.account.id=:accountId) AND " + "operatingUnit.isActive=:isActive";
 
-    public static String COUNT_BY_COUNTRY_IDS = "select operatingUnit.countryId, count(operatingUnit.id) from Operatingunit as operatingUnit where "
-            + "operatingUnit.countryId in (:countryIds) AND operatingUnit.isDeleted=false AND operatingUnit.isActive=true group by (operatingUnit.countryId)";
+    public static String COUNT_BY_COUNTRY_IDS = "select operatingUnit.countryId, count(operatingUnit.id) "
+        + "from Operatingunit as operatingUnit where operatingUnit.countryId in (:countryIds) AND "
+        + "operatingUnit.isDeleted=false AND operatingUnit.isActive=true group by (operatingUnit.countryId)";
 
-    public static String COUNT_BY_ACCOUNT_IDS = "select operatingUnit.account.id, count(operatingUnit.id) from Operatingunit as operatingUnit where "
-            + "operatingUnit.account.id in (:accountIds) AND operatingUnit.isDeleted=false AND operatingUnit.isActive=true group by (operatingUnit.account.id)";
+    public static String COUNT_BY_ACCOUNT_IDS = "select operatingUnit.account.id, count(operatingUnit.id) "
+        + "from Operatingunit as operatingUnit where operatingUnit.account.id in (:accountIds) AND "
+        + "operatingUnit.isDeleted=false AND operatingUnit.isActive=true group by (operatingUnit.account.id)";
 
-    String COUNT_BY_COUNTRY_ID = "SELECT operatingUnit.account.id as accountId, COUNT(operatingUnit.id) as count "
-            + " FROM  Operatingunit as operatingUnit WHERE (:countryId is null OR operatingUnit.countryId=:countryId) "
-            + " AND operatingUnit.isDeleted=false AND operatingUnit.isActive=:isActive"
-            + " GROUP BY (operatingUnit.account.id)";
-    
-    public static String COUNT_ON_COUNTRY_ID = "SELECT operatingUnit.countryId as countryId, COUNT(operatingUnit.id) AS count "
-            + "FROM Operatingunit as operatingUnit WHERE operatingUnit.countryId in :list AND operatingUnit.isDeleted=false AND "
-            + "operatingUnit.isActive=:booleanTrue GROUP BY operatingUnit.countryId";
+    public static String COUNT_ON_COUNTRY_ID = "SELECT operatingUnit.countryId as countryId,COUNT(operatingUnit.id) "
+        + "AS count FROM Operatingunit as operatingUnit WHERE operatingUnit.countryId in :countryIds AND "
+        + "operatingUnit.isDeleted=false AND operatingUnit.isActive=:isActive GROUP BY operatingUnit.countryId";
+
+    public static String COUNT_ON_ACCOUNT_ID = "SELECT operatingUnit.account.id as accountId, COUNT(operatingUnit.id) "
+        + "AS count FROM Operatingunit as operatingUnit WHERE operatingUnit.account.id in :accountIds AND "
+        + "operatingUnit.isDeleted=false AND operatingUnit.isActive=:isActive GROUP BY operatingUnit.account.id";
 
     /**
      * To get count of all operating units.
@@ -151,40 +147,27 @@ public interface OperatingUnitRepository extends JpaRepository<Operatingunit, Lo
 
     /**
      * <p>
-     * Gets count of operating units by countryId.
-     * </p>
-     *
-     * @param countryId - countryId
-     * @param isActive  - isActive
-     * @return Integer - count of Operating unit entity
-     *
-     */
-    @Query(value = COUNT_BY_COUNTRY_AND_ACCOUNT_ID)
-    Integer getCount(@Param(Constants.COUNTRY_ID) Long countryId, @Param(Constants.ACCOUNT_ID) Long accountId,
-        @Param(Constants.IS_ACTIVE) boolean isActive);
-
-    /**
-     * <p>
-     * To get the list of Counts of OUs grouped by account id for the given Country
-     * id.
-     * </p>
-     *
-     * @param countryId {@link Long} country id
-     * @param isActive  True or false
-     * @return {@link List} List of OU counts
-     */
-    @Query(value = COUNT_BY_COUNTRY_ID)
-    List<Map<String, Object>> getOperatingUnitCounts(Long countryId, boolean isActive);
-
-    /**
-     * <p>
      * Gets list of operating unit by country ids.
      * </p>
      *
-     * @param list - country list
-     * @param booleanTrue - is active
+     * @param countryIds - country ID list
+     * @param isActive - is active
      * @return List - list of operating units
      */
     @Query(value = COUNT_ON_COUNTRY_ID)
-    List<Map<String, Object>> getOUCountByCountryIds(List<Long> list, Boolean booleanTrue);
+    List<Map<String, Object>> getOperatingUnitCountByCountryIds(@Param(Constants.COUNTRY_IDS) List<Long> countryIds,
+        @Param(Constants.IS_ACTIVE) Boolean isActive);
+    
+    /**
+     * <p>
+     * Gets list of operating unit by account IDs.
+     * </p>
+     *
+     * @param accountIds - account ID list
+     * @param isActive - is active
+     * @return List - list of operating units
+     */
+    @Query(value = COUNT_ON_ACCOUNT_ID)
+    List<Map<String, Object>> getOperatingUnitCountByAccountIds(@Param(Constants.ACCOUNT_IDS) List<Long> accountIds,
+        @Param(Constants.IS_ACTIVE) Boolean isActive);
 }

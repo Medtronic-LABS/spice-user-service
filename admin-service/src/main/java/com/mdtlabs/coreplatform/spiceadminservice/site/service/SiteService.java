@@ -95,17 +95,6 @@ public interface SiteService {
 
     /**
      * <p>
-     * To get Count of Sites using countryId.
-     * </p>
-     *
-     * @param countryId - country Id
-     * @param isActive  - isActive
-     * @return Integer - count of sites
-     */
-    public Integer getCount(Long countryId, Long accountId, Long operatingUnitId, boolean isActive);
-
-    /**
-     * <p>
      * To activate or deactivate list of sites based on its tenantIds.
      * </p>
      *
@@ -169,16 +158,6 @@ public interface SiteService {
 
     /**
      * <p>
-     * Gets count of sites based on countryId.
-     * </p>
-     *
-     * @param countryIds - List of country Ids
-     * @return Map(String, Object) - count of site
-     */
-    public Map<Long, Integer> getCountByCountryIds(List<Long> countryIds);
-
-    /**
-     * <p>
      * Gets count of site using accountIds.
      * </p>
      *
@@ -186,16 +165,6 @@ public interface SiteService {
      * @return Map(String, Object) - count of site
      */
     public List<Map<String, Object>> getCountByAccountIds(List<Long> accountIds);
-
-    /**
-     * <p>
-     * Gets count of sites using operating unit Ids.
-     * </p>
-     *
-     * @param operatingUnitIds - list of operating unit Ids.
-     * @return Map(String, Object) - count of site
-     */
-    public Map<Long, Integer> getCountByOperatingUnitIds(List<Long> operatingUnitIds);
 
     /**
      * <p>
@@ -209,34 +178,20 @@ public interface SiteService {
     
     /**
      * <p>
-     * Gets site details by CountrtId.
+     * Gets site details by Country ID.
      * </p>
      *
-     * @param CountrtId - CountrtId of a site.
+     * @param requestDto - CountrtId of a site.
      * @return site entity
      */    
-    public List<Site> getSiteByCountry(CommonRequestDTO requestDTO);
-
-    /**
-     * <p>
-     * To get the list of Counts of Sites grouped by account id for the given
-     * Country id.
-     * </p>
-     *
-     * @param countryId       {@link Long} country id
-     * @param operatingUnitId {@link Long} operating unit Id
-     * @param isActive        True or false
-     * @return {@link List} List of site counts
-     */
-    public List<Map<String, Object>> getSiteCounts(Long countryId, List<Long> accountIds, boolean isActive);
-    
+    public List<Site> getSiteByCountry(CommonRequestDTO requestDto);
 
     /**
      * <p>
      * To get the list of Counts of Sites grouped by operating unit ID.
      * </p>
      *
-     * @param operatingUnitId {@link Long} operating unit Id
+     * @param operatingUnitIds {@link Long} operating unit Id
      * @param isActive        True or false
      * @return {@link List} List of site counts
      */
@@ -248,8 +203,8 @@ public interface SiteService {
      * </p>
      *
      * @param countryIds - list of country ids
-     * @param booleanTrue - is active
+     * @param isActive - is active
      * @return List - list of site
      */
-    public List<Map<String, Object>> getSiteCountByCountryIds(List<Long> list, Boolean booleanTrue);
+    public List<Map<String, Object>> getSiteCountByCountryIds(List<Long> countryIds, Boolean isActive);
 }

@@ -47,7 +47,7 @@ public class ProgramController {
 	 * <p>
 	 * This method is used to add a new program.
 	 * </p>
-	 * 
+	 *
 	 * @param program request data containing program details
 	 * @return program Entity.
 	 */
@@ -86,7 +86,7 @@ public class ProgramController {
             ? (List<ProgramListDTO>) response.get(Constants.DATA) : new ArrayList<>();
         Long totalCount = (response.containsKey(Constants.COUNT) && !Objects.isNull(response.get(Constants.COUNT)))
             ? Long.parseLong(response.get(Constants.COUNT).toString()) : null;
-        return new SuccessResponse<List<ProgramListDTO>>(SuccessCode.GET_PROGRAM, programs, totalCount, HttpStatus.OK);
+        return new SuccessResponse(SuccessCode.GET_PROGRAM, programs, totalCount, HttpStatus.OK);
 	}
 
 	/**
@@ -117,7 +117,7 @@ public class ProgramController {
 		return new SuccessResponse<>(SuccessCode.PROGRAM_STATUS_UPDATE, HttpStatus.OK);
 	}
 	
-   /**
+	/**
     * <p>
     * Gets list of programs using list of site Ids.
     * </p>

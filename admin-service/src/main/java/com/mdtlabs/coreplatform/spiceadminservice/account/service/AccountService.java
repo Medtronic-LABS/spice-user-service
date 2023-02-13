@@ -145,16 +145,6 @@ public interface AccountService {
 
     /**
      * <p>
-     * To get count of account by its country Id.
-     * </p>
-     *
-     * @param countryId {@link Long} list country Id
-     * @return int Count of accounts
-     */
-    public int getCountByCountryId(Long countryId);
-
-    /**
-     * <p>
      * To activate or deactivate list of accounts.
      * </p>
      *

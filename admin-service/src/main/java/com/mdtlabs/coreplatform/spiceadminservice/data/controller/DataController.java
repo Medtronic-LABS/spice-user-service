@@ -64,7 +64,7 @@ public class DataController {
      * <p>
      * Gets all countries by request dto.
      * </p>
-     * 
+     *
      * @param requestDto - request dto
      * @return List - list of country dto
      */
@@ -85,7 +85,7 @@ public class DataController {
      * <p>
      * This method adds a new county.
      * </p>
-     * 
+     *
      * @param county - entity
      * @return County entity.
      */
@@ -129,7 +129,7 @@ public class DataController {
      * This method is used to add a new Country.
      * </p>
      *
-     * @param countryDto - country dto
+     * @param country - country dto
      * @return Country Entity.
      */
     @PostMapping("/country/create")
@@ -244,7 +244,7 @@ public class DataController {
     public SuccessResponse<List<CountryListDTO>> getCountryList(@RequestBody RequestDTO requestDto) {
         Map<String, Object> response = dataService.getCountryList(requestDto);
         Integer totalCount = (Objects.isNull(response.get(Constants.COUNT))) ? Constants.ZERO
-                : Integer.parseInt(response.get(Constants.COUNT).toString());
+            : Integer.parseInt(response.get(Constants.COUNT).toString());
         if (Constants.ZERO == totalCount) {
             return new SuccessResponse(SuccessCode.GET_COUNTRY, (List<CountryListDTO>)response.get(Constants.DATA),
                     HttpStatus.OK);
@@ -337,11 +337,11 @@ public class DataController {
         return new SuccessResponse(SuccessCode.GET_COUNTRIES, countries, Constants.ZERO, HttpStatus.OK);
     }
 
-	/**
+    /**
 	 * <p>
 	 * To deactivate an region by its tenantId.
 	 * </p>
-	 * 
+	 *
 	 * @param id  tenantId
 	 * @return Boolean  Activation confirmation
 	 */
@@ -355,12 +355,12 @@ public class DataController {
 	 * <p>
 	 * Get all sub counties based on county Id.
 	 * </p>
-	 * 
+	 *
 	 * @param countyId  countyId
 	 * @return List - List of sub county entities.
 	 */
 	@GetMapping("/subcounty-by-county-id/{id}")
-	public SuccessResponse<List<Subcounty>> getAllSubCountyByCountyId(@PathVariable(FieldConstants.ID) long countyId) {
+    public SuccessResponse<List<Subcounty>> getAllSubCountyByCountyId(@PathVariable(FieldConstants.ID) long countyId) {
 		List<Subcounty> subCounties =  dataService.getAllSubCountyByCountyId(countyId);
         if (Objects.isNull(subCounties)) {
             subCounties = new ArrayList<>();

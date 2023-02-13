@@ -98,17 +98,6 @@ public interface OperatingUnitService {
 
     /**
      * <p>
-     * To get count of operating units by country Id and accountId.
-     * </p>
-     *
-     * @param countryId - country Id
-     * @param isActive  - isActive status
-     * @return Integer - count of Operating units
-     */
-    public Integer getCount(Long countryId, Long accountId, boolean isActive);
-
-    /**
-     * <p>
      * To activate or deactive an operating unit by its Id.
      * </p>
      *
@@ -137,24 +126,25 @@ public interface OperatingUnitService {
      */
     public Operatingunit updateOperatingUnit(Operatingunit operatingUnit);
 
-    /** <p>
-     *   To list of Counts of OUs grouped by account id for the given Country id.
+    /**
+     * <p>
+     * Gets list of operating unit by account ids.
      * </p>
      *
-     * @param countryId {@link Long} country id
-     * @param isActive True or false
-     * @return {@link List} List of OU counts
+     * @param accountIds - list of account ID 
+     * @param isActive - is active
+     * @return List - list of operating units
      */
-    public List<Map<String, Object>> getOperatingUnitCounts(Long countryId, boolean isActive);
-
+    List<Map<String, Object>> getOperatingUnitCountByAccountIds(List<Long> accountIds, Boolean isActive);
+    
     /**
      * <p>
      * Gets list of operating unit by country ids.
      * </p>
      *
-     * @param list - country list
-     * @param booleanTrue - is active
+     * @param countryIds - country list
+     * @param isActive - is active
      * @return List - list of operating units
      */
-    List<Map<String, Object>> getOperatingUnitCountByAccountIds(List<Long> list, Boolean booleanTrue);
+    List<Map<String, Object>> getOperatingUnitCountByCountryIds(List<Long> countryIds, Boolean isActive);
 }

@@ -100,7 +100,7 @@ public interface CountryRepository extends JpaRepository<Country, Long> {
 	 * <p>
 	 * To find Active countries.
 	 * </p>
-	 * 
+	 *
 	 * @param isActive - isActive status
 	 * @return List of Country Entities
 	 */
@@ -110,7 +110,7 @@ public interface CountryRepository extends JpaRepository<Country, Long> {
 	 * <p>
 	 * Gets country by tenantId and is Deleted.
 	 * </p>
-	 * 
+	 *
 	 * @param tenantId - tenantID
 	 * @return Country - Country entity
 	 */
@@ -118,13 +118,12 @@ public interface CountryRepository extends JpaRepository<Country, Long> {
 
 	/**
 	 * <p>
-	 * To get country by tenant id and is Active status
+	 * To get country by tenant id and is Active status.
 	 * </p>
-	 * 
+	 *
 	 * @param tenantId - tenantId
 	 * @param isActive - isactive
 	 * @return Country - country entity
 	 */
 	Country findByTenantIdAndIsDeletedFalseAndIsActive(Long tenantId, boolean isActive);
-
 }

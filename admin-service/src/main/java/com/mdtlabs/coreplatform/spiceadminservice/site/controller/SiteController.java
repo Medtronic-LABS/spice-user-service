@@ -34,7 +34,7 @@ import com.mdtlabs.coreplatform.spiceadminservice.site.service.SiteService;
  * <p>
  * This controller class maintains CRUD operation for site data.
  * </p>
- * 
+ *
  * @author Jeyaharini T A created on Jun 30, 2022
  */
 

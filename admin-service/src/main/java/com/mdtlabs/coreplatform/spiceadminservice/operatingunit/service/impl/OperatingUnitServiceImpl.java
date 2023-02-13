@@ -47,6 +47,7 @@ import com.mdtlabs.coreplatform.spiceadminservice.site.service.SiteService;
  * <p>
  * This Class contains the business logic for operating unit entity.
  * </p>
+ *
  * @author VigneshKumar created on Jun 20, 2022
  *
  */
@@ -240,13 +241,6 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
     /**
      * {@inheritDoc}
      */
-    public Integer getCount(Long countryId, Long accountId, boolean isActive) {
-        return operatingUnitRepository.getCount(countryId, accountId, isActive);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
     @Transactional
     public Operatingunit createOperatingUnit(Operatingunit operatingUnit) {
         Operatingunit existingOperatingUnit = operatingUnitRepository
@@ -282,14 +276,14 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
     /**
      * {@inheritDoc}
      */
-    public List<Map<String, Object>> getOperatingUnitCounts(Long countryId, boolean isActive) {
-        return operatingUnitRepository.getOperatingUnitCounts(countryId, isActive);
+    public List<Map<String, Object>> getOperatingUnitCountByAccountIds(List<Long> accountIds, Boolean isActive) {
+        return operatingUnitRepository.getOperatingUnitCountByAccountIds(accountIds, isActive);
     }
 
     /**
      * {@inheritDoc}
      */
-    public List<Map<String, Object>> getOperatingUnitCountByAccountIds(List<Long> list, Boolean booleanTrue) {
-        return operatingUnitRepository.getOUCountByCountryIds(list, booleanTrue);
+    public List<Map<String, Object>> getOperatingUnitCountByCountryIds(List<Long> countryIds, Boolean isActive) {
+        return operatingUnitRepository.getOperatingUnitCountByCountryIds(countryIds, isActive);
     }
 }

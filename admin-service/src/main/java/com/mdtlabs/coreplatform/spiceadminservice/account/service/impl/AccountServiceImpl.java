@@ -275,10 +275,11 @@ public class AccountServiceImpl implements AccountService {
      */
     private void constructAccountListRespose(List<AccountListDTO> accountListDtos, List<Account> accounts) {
         if (!accounts.isEmpty()) {
+            List<Long> accountIds = accounts.stream().map(BaseEntity::getId).toList();
             List<Map<String, Object>> noOfSites = siteService
-                .getCountByAccountIds(accounts.stream().map(BaseEntity::getId).toList());
-            List<Map<String, Object>> noOfOperatingUnits = operatingUnitService.getOperatingUnitCounts(null,
-                Constants.BOOLEAN_TRUE);
+                .getCountByAccountIds(accountIds);
+            List<Map<String, Object>> noOfOperatingUnits = operatingUnitService
+                .getOperatingUnitCountByAccountIds(accountIds, Constants.BOOLEAN_TRUE);
             for (Account account : accounts) {
                 AccountListDTO accountListDto = new AccountListDTO(account.getId(), account.getName(),
                     account.getTenantId());
@@ -353,14 +354,6 @@ public class AccountServiceImpl implements AccountService {
             }
         }
         return response;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public int getCountByCountryId(Long countryId) {
-        Logger.logDebug(("Getting account count by passing country Id - ").concat(countryId.toString()));
-        return accountRepository.getCountByCountryId(countryId);
     }
 
     /**

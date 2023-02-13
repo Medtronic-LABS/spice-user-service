@@ -53,7 +53,7 @@ public interface ProgramService {
      * Soft delete the program.
      * </p>
      *
-     * @param requestDTO program requestDTO
+     * @param requestDto program requestDTO
      * @return boolean true or false
      */
     public boolean removeProgram(CommonRequestDTO requestDto);
@@ -68,24 +68,24 @@ public interface ProgramService {
      */
     public Map<String, Object> getAllPrograms(RequestDTO requestObject);
 
-   /**
-    * <p>
-    * Gets list of programs using list of site Ids.
-    * </p>
-    *
-    * @param siteIds List of siteIds
-    * @return List of Program Entities
-    */
-	public List<Program> getProgramsBySiteIds(List<Long> siteIds);
+    /**
+     * <p>
+     * Gets list of programs using list of site Ids.
+     * </p>
+     *
+     * @param siteIds List of siteIds
+     * @return List of Program Entities
+     */
+    public List<Program> getProgramsBySiteIds(List<Long> siteIds);
 	
-	/**
-	 * <p>
-	 * TO get a single program details using, Id and its tenantId
-	 * </p>
-	 *
-	 * @param requestDTO - request object
-	 * @return ProgramDetailsDTO - Program Entity
-	 */
-	public ProgramDetailsDTO getProgramDetails(CommonRequestDTO requestDto);
+    /**
+     * <p>
+     * TO get a single program details using, Id and its tenantId.
+     * </p>
+     *
+     * @param requestDto - request object
+     * @return ProgramDetailsDTO - Program Entity
+     */
+    public ProgramDetailsDTO getProgramDetails(CommonRequestDTO requestDto);
 
 }

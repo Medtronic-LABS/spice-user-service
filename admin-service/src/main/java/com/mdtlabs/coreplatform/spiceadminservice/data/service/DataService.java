@@ -28,7 +28,7 @@ public interface DataService {
 	 * This method is used to add a new Country.
 	 * </p>
 	 *
-	 * @param countryDto - entity
+	 * @param country - entity
 	 * @return Country Entity
 	 */
 	Country createCountry(Country country);
@@ -92,6 +92,16 @@ public interface DataService {
 	 * @return List of county entities
 	 */
 	List<Country> getAllCountries(RequestDTO requestDto);
+	
+	/**
+	 * <p>
+	 * To get all active countries.
+	 * </p>
+	 *
+	 * @param isActive - isactive status
+	 * @return List of country entities.
+	 */
+	List<Country> getAllCountries(Boolean isActive);
 
 	/**
 	 * <p>
@@ -202,23 +212,14 @@ public interface DataService {
 	 * @param requestDto - request dto
 	 * @return boolean - true or false
 	 */
-	Boolean deleteRegionAdmin(CommonRequestDTO requestDTO);
+	Boolean deleteRegionAdmin(CommonRequestDTO requestDto);
 
-	/**
-	 * <p>
-	 * To get all active countries.
-	 * </p>
-	 * 
-	 * @param isActive - isactive status
-	 * @return List of country entities.
-	 */
-	List<Country> getAllCountries(Boolean isActive);
 
 	/**
 	 * <p>
 	 * Get all sub counties based on county Id.
 	 * </p>
-	 * 
+	 *
 	 * @param countyId - countyId
 	 * @return List - List of subcounty entities.
 	 */
@@ -228,8 +229,8 @@ public interface DataService {
 	 * <p>
 	 * To activate or deactivate an region by its tenantId.
 	 * </p>
-	 * 
-	 * @param id - tenantId
+	 *
+	 * @param tenantId - tenantId
 	 * @return Boolean - Activation confirmation
 	 */
 	boolean activateOrDeactiveRegion(Long tenantId, Boolean isActive);
