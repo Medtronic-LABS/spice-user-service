@@ -70,10 +70,10 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
         if (Objects.isNull(patientTracker)) {
             throw new BadRequestException(1000);
         }
-        if (!StringUtils.isEmpty(patientTracker.getPhoneNumber())
-                && !CommonUtil.validatePhoneNumber(patientTracker.getPhoneNumber())) {
-            throw new BadRequestException(1254);
-        }
+//        if (StringUtils.isNotBlank(patientTracker.getPhoneNumber())
+//                && !CommonUtil.validatePhoneNumber(patientTracker.getPhoneNumber())) {
+//            throw new BadRequestException(1254);
+//        }
         return patientTrackerRepository.save(patientTracker);
     }
 

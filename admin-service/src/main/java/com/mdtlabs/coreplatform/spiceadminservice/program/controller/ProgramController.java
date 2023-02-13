@@ -51,7 +51,7 @@ public class ProgramController {
 	 * @param program request data containing program details
 	 * @return program Entity.
 	 */
-	@PostMapping
+	@PostMapping("/create")
 	public SuccessResponse<Program> createProgram(@Valid @RequestBody ProgramRequestDTO program) {
 		programService.createProgram(program);
 		return new SuccessResponse<>(SuccessCode.PROGRAM_SAVE, HttpStatus.CREATED);
@@ -111,7 +111,7 @@ public class ProgramController {
 	 * @param program - entity
 	 * @return program Entity
 	 */
-	@PatchMapping
+	@PatchMapping("/update")
 	public SuccessResponse<Program> updateProgram(@RequestBody ProgramRequestDTO program) {
 		programService.updateProgram(program);
 		return new SuccessResponse<>(SuccessCode.PROGRAM_STATUS_UPDATE, HttpStatus.OK);

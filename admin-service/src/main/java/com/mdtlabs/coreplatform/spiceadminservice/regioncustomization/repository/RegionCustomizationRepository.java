@@ -39,7 +39,7 @@ public interface RegionCustomizationRepository extends JpaRepository<RegionCusto
      * @return {@link RegionCustomization} RegionCustomization entity
      */
     @Query(value = GET_COUNTRY_CUSTOMIZATION_WITH_CONDITIONS)
-    public RegionCustomization findByCountryIdAndCategoryAndType(
+    public List<RegionCustomization> findByCountryIdAndCategoryAndType(
     	@Param("countryId") Long countryId, @Param("category") String category,
         @Param("type") String type, @Param("isDeleted") boolean isDeleted);
 
