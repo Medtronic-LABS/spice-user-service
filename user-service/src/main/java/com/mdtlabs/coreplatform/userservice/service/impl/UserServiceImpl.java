@@ -4,6 +4,7 @@ import java.security.Key;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
@@ -857,9 +858,16 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * {@inheritDoc}
      */    
     public List<User> getUserListByRole(CommonRequestDTO requestDto) {
+        List<String> roleNames = Objects.isNull(requestDto.getRoleNames()) 
+                ? new ArrayList<>(Arrays.asList(Constants.ROLE_PROVIDER, Constants.ROLE_PHYSICIAN_PRESCRIBER)) 
+                        : requestDto.getRoleNames() ;
     	Set<Role> siteUserRoles = roleService
-                .getRolesByName(requestDto.getRoleNames());
-    	List<Long> roleIds = siteUserRoles.stream().map(role -> role.getId()).toList();
-    	return userRepository.findUsersByRoleIdS(roleIds, requestDto.getTenantId());
+                .getRolesByName(roleNames);
+    	List<Long> roleIds = new ArrayList<Long>();
+    	for(Role role: siteUserRoles) {
+    		roleIds.add(role.getId());
+    	}
+    	List<User> users = userRepository.findUsersByRoleIdS(roleIds, requestDto.getTenantId(), requestDto.getSearchTerm());
+		return users;
     }
 }

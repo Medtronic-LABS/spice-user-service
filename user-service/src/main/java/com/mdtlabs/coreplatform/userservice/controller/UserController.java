@@ -522,7 +522,8 @@ public class UserController {
      * @return user list
      */
 	@PostMapping(value = "/role-user-list")
-	public List<User> getUserListByRole(@RequestBody CommonRequestDTO requestDTO) {
-		return userService.getUserListByRole(requestDTO);
+	public SuccessResponse<List<User>> getUserListByRole(@RequestBody CommonRequestDTO requestDTO) {
+	    List<User> response = userService.getUserListByRole(requestDTO);
+		return new SuccessResponse(SuccessCode.GET_USERS, response, response.size() , HttpStatus.OK);
 	}
 }

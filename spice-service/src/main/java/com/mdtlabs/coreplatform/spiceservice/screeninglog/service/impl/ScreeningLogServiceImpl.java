@@ -410,7 +410,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
         GlucoseLog glucoseLogData = new GlucoseLog();
         JSONObject glucoseLogDataOld = new JSONObject(screeningLogDto.getGlucose_log());
         if (null != glucoseLogDataOld.get(FieldConstants.GLUCOSE_VALUE)) {
-            glucoseLogData.setGlucoseValue(Float.parseFloat(glucoseLogDataOld.get(FieldConstants.GLUCOSE_VALUE).toString()));
+            glucoseLogData.setGlucoseValue(Double.parseDouble(glucoseLogDataOld.get(FieldConstants.GLUCOSE_VALUE).toString()));
         }
         glucoseLogData.setGlucoseType(glucoseLogDataOld.get(Constants.GLUCOSE_TYPE).toString());
         DateFormat df = new SimpleDateFormat(Constants.DATE_FORMAT_OLD_SCREENING_LOG);
@@ -497,12 +497,12 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
         bioMetrics.setRegularSmoker(Boolean.parseBoolean(bioMetricsOld.get(Constants.IS_REGULAR_SMOKER).toString()));
         bioMetrics.setGender(bioMetricsOld.get(Constants.GENDER).toString());
         if (null != bioMetricsOld.get(Constants.HEIGHT)) {
-            bioMetrics.setHeight(Float.parseFloat(bioMetricsOld.get(Constants.HEIGHT).toString()));
+            bioMetrics.setHeight(Double.parseDouble(bioMetricsOld.get(Constants.HEIGHT).toString()));
         }
         if (null != bioMetricsOld.get(Constants.WEIGHT)) {
-            bioMetrics.setWeight(Float.parseFloat(bioMetricsOld.get(Constants.WEIGHT).toString()));
+            bioMetrics.setWeight(Double.parseDouble(bioMetricsOld.get(Constants.WEIGHT).toString()));
         }
-        bioMetrics.setBmi(Float.parseFloat(bioMetricsOld.get(Constants.BMI).toString()));
+        bioMetrics.setBmi(Double.parseDouble(bioMetricsOld.get(Constants.BMI).toString()));
         constructCustomizedWorkflow(screeningLogDto, constructedScreeningLogDto);
         constructedScreeningLogDto.setBioData(bioData);
         constructedScreeningLogDto.setBpLog(bpLogData);

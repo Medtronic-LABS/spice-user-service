@@ -35,7 +35,7 @@ public class PatientTransferController {
      * @param CommonRequestDTO requestDTO
      * @return Success response
      */  
-    @RequestMapping(method = RequestMethod.POST)
+    @RequestMapping(value = "/create", method = RequestMethod.POST)
     public SuccessResponse<PatientTransfer> createPatientTransfer(
         @Valid @RequestBody PatientTransferRequestDTO patientTransferDto) {
         patientTransferService.createPatientTransfer(patientTransferDto);

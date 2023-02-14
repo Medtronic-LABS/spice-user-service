@@ -1250,9 +1250,11 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 	 */
 	private void removePatientPregnancyDetails(long trackerId) {
 	    PatientPregnancyDetails existingPregnancyDetails = pregnancyDetailsRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
-        existingPregnancyDetails.setActive(false);
-        existingPregnancyDetails.setDeleted(true);
-        pregnancyDetailsRepository.save(existingPregnancyDetails);
+        if(!Objects.isNull(existingPregnancyDetails)) {
+            existingPregnancyDetails.setActive(false);
+            existingPregnancyDetails.setDeleted(true);
+            pregnancyDetailsRepository.save(existingPregnancyDetails);
+        }
 	}
 	
 	/**
@@ -1281,10 +1283,13 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 	 */
 	private void removePatientTreatmentPlan(long trackerId) {
         PatientTreatmentPlan existingPatientTreatmentPlan = patientTreatmentPlanRepository
-                .findByPatientTrackId(trackerId).get(Constants.ZERO);
-        existingPatientTreatmentPlan.setActive(false);
-        existingPatientTreatmentPlan.setDeleted(true);
-        patientTreatmentPlanRepository.save(existingPatientTreatmentPlan);
+            .findByPatientTrackId(trackerId).get(Constants.ZERO);
+        if(!Objects.isNull(existingPatientTreatmentPlan)) {
+            existingPatientTreatmentPlan.setActive(false);
+            existingPatientTreatmentPlan.setDeleted(true);
+            patientTreatmentPlanRepository.save(existingPatientTreatmentPlan);
+        }
+		
 	}
 
 }

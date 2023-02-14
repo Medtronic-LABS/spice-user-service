@@ -224,7 +224,7 @@ public class RiskAlgorithm {
      * @param existingRiskLevel - existing risk level
      * @return String - risk level
      */
-    public String calculateRiskLevelFromGlucoseData(Float glucoseValue, String glucoseType, String existingRiskLevel) {
+    public String calculateRiskLevelFromGlucoseData(Double glucoseValue, String glucoseType, String existingRiskLevel) {
 
         if (!existingRiskLevel.equals(Constants.HIGH)
                 && ((glucoseType.equals(Constants.RBS) && (glucoseValue >= 13 || glucoseValue < 4))

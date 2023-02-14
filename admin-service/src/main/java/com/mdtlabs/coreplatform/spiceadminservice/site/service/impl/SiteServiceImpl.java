@@ -315,9 +315,10 @@ public class SiteServiceImpl implements SiteService {
     /**
      * {@inheritDoc}
      */
-    public List<Site> getSiteByCountry(CommonRequestDTO requestDto) {
-        return siteRepository.getSiteByCountryAndTenant(requestDto.getSearchTerm(), requestDto.getTenantId(),
-            requestDto.getCountryId());
+    public List<Site> getSiteByCountry(CommonRequestDTO requestDTO){
+        List<Site> sites = null;
+        sites = siteRepository.getSiteByCountryAndTenant(requestDTO.getSearchTerm(), requestDTO.getTenantId(), requestDTO.getCountryId());
+        return Objects.isNull(sites) ? new ArrayList<>() : sites;
     }
     
 }

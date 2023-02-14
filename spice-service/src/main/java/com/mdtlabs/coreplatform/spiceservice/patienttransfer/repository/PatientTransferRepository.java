@@ -14,7 +14,7 @@ import com.mdtlabs.coreplatform.common.model.enumeration.spice.PatientTransferSt
 public interface PatientTransferRepository extends JpaRepository<PatientTransfer, Long> {
 
     public static final String GET_PATIENT_TARNSFER_COUNT = "select count(patientTransfer.id) from PatientTransfer as patientTransfer "
-        + "where patientTransfer.isDeleted = false and patientTransfer.isShow = true and (patientTransfer.oldSite.id = :siteId or patientTransfer.transferSite.id = :siteId)";
+        + "where patientTransfer.isDeleted = false and patientTransfer.isShow = true and (patientTransfer.oldSite.id = :siteId or (patientTransfer.transferStatus = 'PENDING' and patientTransfer.transferSite.id = :siteId))";
 
     public static final String GET_PATIENT_TARNSFER_By_PATIENT_TRACKER = "select patientTransfer from PatientTransfer as patientTransfer "
         + "where patientTransfer.isDeleted = false and patientTransfer.transferStatus = :transferStatus and patientTransfer.patientTracker.id = :patientTrackerId";

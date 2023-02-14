@@ -203,7 +203,8 @@ public class SiteController {
      * @return List of Site Entities
      */	    
     @PostMapping("/country/site-list")
-	public List<Site> getSiteByCountry(@RequestBody CommonRequestDTO requestDto) {
-		return siteService.getSiteByCountry(requestDto);
+	public SuccessResponse<List<Site>> getSiteByCountry(@RequestBody CommonRequestDTO requestDto) {
+        List<Site> response = siteService.getSiteByCountry(requestDto);
+		return new SuccessResponse(SuccessCode.GET_SITE, response, response.size() , HttpStatus.OK);
 	}
 }
