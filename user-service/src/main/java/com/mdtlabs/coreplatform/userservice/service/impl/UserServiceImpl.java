@@ -572,13 +572,10 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             throw new DataNotAcceptableException(1102);
         }
         User user = userRepository.findById(id).orElseThrow(() -> new DataNotFoundException(1102));
-        Set<Role> roles = user.getRoles();
-        Set<String> roleNames = roles.stream().map(Role::getName).collect(Collectors.toSet());
-        if (!roleNames.contains(Constants.ROLE_SUPER_ADMIN)) {
+        if (user.isDeleted()) {
             throw new DataConflictException(5004);
         }
-        roles.removeIf(role -> role.getName().equalsIgnoreCase(Constants.ROLE_SUPER_ADMIN));
-        user.setRoles(roles);
+        user.setDeleted(Constants.BOOLEAN_TRUE);
         userRepository.save(user);
     }
 

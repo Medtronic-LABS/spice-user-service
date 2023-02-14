@@ -82,7 +82,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 			+ "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";
 	
 	public static final String SEARCH_SUPER_ADMIN_USERS = "select user from User as user join user.roles as role"
-			+ " WHERE role.id=:roleId AND user.isActive=true"
+			+ " WHERE role.id=:roleId AND user.isActive=true AND user.isDeleted=false "
 			+ " AND ((:searchTerm is null) or (lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%') "
 			+ " OR (lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
 			+ " OR (lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')))) ";
@@ -391,5 +391,4 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
      */
 	@Query(value = GET_USERS_BY_ROLE_IDS)
 	public List<User> findUsersByRoleIdS(@Param("roleIds") List<Long> roleIds, Long tenantId);
-
 }
