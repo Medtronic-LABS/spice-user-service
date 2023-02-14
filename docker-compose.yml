@@ -72,6 +72,8 @@ services:
     restart: always
     links:
       - redisservice
+    volumes:
+      - ${PROJECT_PATH}/log:/log
     depends_on:
       - redisservice
       - mypostgres
@@ -95,6 +97,8 @@ services:
     links:
       - redisservice
     restart: always
+    volumes:
+      - ${PROJECT_PATH}/log:/log
     depends_on:
       - redisservice
       - mypostgres
@@ -118,6 +122,8 @@ services:
     restart: always
     links:
       - redisservice
+    volumes:
+      - ${PROJECT_PATH}/log:/log
     depends_on:
       - redisservice
       - mypostgres
