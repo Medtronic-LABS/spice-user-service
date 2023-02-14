@@ -13,6 +13,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.PatientGetRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTrackerDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PregnancyDetailsDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Patient;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientPregnancyDetails;
 import com.mdtlabs.coreplatform.common.service.GenericService;
@@ -95,7 +96,7 @@ public interface PatientService extends GenericService<Patient> {
      * @param patientRequestDto - entity
      * @return Map - patient list map
      */
-    public Map<String, Object> listMyPatients(PatientRequestDTO patientRequestDto);
+    public ResponseListDTO listMyPatients(PatientRequestDTO patientRequestDto);
     
     /**
      * This method is used to search the patient with fields like national id,
@@ -104,7 +105,7 @@ public interface PatientService extends GenericService<Patient> {
      * @param patientRequestDto entity
      * @return Map - patient map
      */
-    public Map<String, Object> searchPatients(PatientRequestDTO patientRequestDto);
+    public ResponseListDTO searchPatients(PatientRequestDTO patientRequestDto);
     
     /**
      * This method is used to get the patients list with advance search.
@@ -112,7 +113,7 @@ public interface PatientService extends GenericService<Patient> {
      * @param patientRequestDto - entity
      * @return Map - patient map
      */
-    public Map<String, Object> patientAdvanceSearch(PatientRequestDTO patientRequestDto);
+    public ResponseListDTO patientAdvanceSearch(PatientRequestDTO patientRequestDto);
 	
 	/**
      * <p>

@@ -47,6 +47,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTrackerDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PregnancyDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PrescriberDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RedRiskDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
 import com.mdtlabs.coreplatform.common.model.entity.SMSTemplate;
 import com.mdtlabs.coreplatform.common.model.entity.SMSTemplateValues;
@@ -843,21 +844,21 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
     /**
      * {@inheritDoc}
      */
-    public Map<String, Object> listMyPatients(PatientRequestDTO patientRequestDto) {
+    public ResponseListDTO listMyPatients(PatientRequestDTO patientRequestDto) {
         return patientTrackerService.listMyPatients(patientRequestDto);
     }
     
     /**
      * {@inheritDoc}
      */
-    public Map<String, Object> searchPatients(PatientRequestDTO patientRequestDto) {
+    public ResponseListDTO searchPatients(PatientRequestDTO patientRequestDto) {
         return patientTrackerService.searchPatients(patientRequestDto);
     }
     
     /**
      * {@inheritDoc}
      */
-    public Map<String, Object> patientAdvanceSearch(PatientRequestDTO patientRequestDto) {
+    public ResponseListDTO patientAdvanceSearch(PatientRequestDTO patientRequestDto) {
         return patientTrackerService.patientAdvanceSearch(patientRequestDto);
     }
 

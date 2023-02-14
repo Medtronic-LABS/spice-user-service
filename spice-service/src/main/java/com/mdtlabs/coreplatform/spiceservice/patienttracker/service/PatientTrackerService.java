@@ -5,6 +5,7 @@ import java.util.Map;
 
 import com.mdtlabs.coreplatform.common.model.dto.spice.ConfirmDiagnosisDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
@@ -81,7 +82,7 @@ public interface PatientTrackerService {
      * @param patientRequestDto - entity
      * @return Map - patient list map
      */
-    public Map<String, Object> listMyPatients(PatientRequestDTO patientRequestDto);
+    public ResponseListDTO listMyPatients(PatientRequestDTO patientRequestDto);
 
     /**
      * <p>
@@ -92,7 +93,7 @@ public interface PatientTrackerService {
      * @param patientRequestDto entity
      * @return Map - patient map
      */
-    public Map<String, Object> searchPatients(PatientRequestDTO patientRequestDto);
+    public ResponseListDTO searchPatients(PatientRequestDTO patientRequestDto);
 
     /**
      * <p>
@@ -102,7 +103,7 @@ public interface PatientTrackerService {
      * @param patientRequestDto - entity
      * @return Map - patient map
      */
-    public Map<String, Object> patientAdvanceSearch(PatientRequestDTO patientRequestDto);
+    public ResponseListDTO patientAdvanceSearch(PatientRequestDTO patientRequestDto);
 
     /**
      * <p>

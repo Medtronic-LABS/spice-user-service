@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 import org.apache.commons.lang.StringUtils;
 import org.modelmapper.Conditions;
@@ -34,6 +35,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.MyPatientListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientFilterDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientSortDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchPatientListDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
@@ -92,24 +94,24 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
     /**
      * {@inheritDoc}
      */
-    public Map<String, Object> listMyPatients(PatientRequestDTO patientRequestDTO) {
+    public ResponseListDTO listMyPatients(PatientRequestDTO patientRequestDTO) {
         Pageable pageable = getSortingForPatients(patientRequestDTO);
         Map<String, String> filterMap = getFiltersForPatients(patientRequestDTO);
         Page<PatientTracker> patientTrackerList = getPatientsListWithPagination(filterMap, patientRequestDTO, pageable);
         Long totalCount = (Constants.ZERO == patientRequestDTO.getSkip()) ? patientTrackerList.getTotalElements()
                 : null;
-        return Map.of(Constants.PATIENT_LIST, constructMyPatientList(patientTrackerList), Constants.TOTAL_COUNT, totalCount);
+        return new ResponseListDTO(constructMyPatientList(patientTrackerList), totalCount);
     }
 
     /**
      * {@inheritDoc}
      */
-    public Map<String, Object> searchPatients(PatientRequestDTO patientRequestDTO) {
+    public ResponseListDTO searchPatients(PatientRequestDTO patientRequestDTO) {
         if (StringUtils.isEmpty(patientRequestDTO.getSearchId())) {
             throw new DataNotAcceptableException(1005);
         }
         if (CommonUtil.validatePatientSearchData(Arrays.asList(patientRequestDTO.getSearchId()))) {
-            return new HashMap<>();
+            return new ResponseListDTO();
         }
         String nationalId = patientRequestDTO.getSearchId();
         Long programId = patientRequestDTO.getSearchId().matches(Constants.NUMBER_REGEX)
@@ -127,9 +129,8 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
         Long totalCount = (Constants.ZERO == patientRequestDTO.getSkip()) ? patientTrackerList.getTotalElements()
                 : null;
         modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
-        return Map.of(Constants.PATIENT_LIST,
-                modelMapper.map(patientTrackerList.stream().toList(), new TypeToken<List<SearchPatientListDTO>>() {
-                }.getType()), Constants.TOTAL_COUNT, totalCount);
+        return new ResponseListDTO(modelMapper.map(patientTrackerList.stream().toList(), new TypeToken<List<SearchPatientListDTO>>() {
+        }.getType()), totalCount);
     }
 
     /**
@@ -302,7 +303,7 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
     /**
      * {@inheritDoc}
      */
-    public Map<String, Object> patientAdvanceSearch(PatientRequestDTO patientRequestDTO) {
+    public ResponseListDTO patientAdvanceSearch(PatientRequestDTO patientRequestDTO) {
         boolean isInvalidData = CommonUtil.validatePatientSearchData(Arrays.asList(patientRequestDTO.getFirstName(),
                 patientRequestDTO.getLastName(), patientRequestDTO.getPhoneNumber()));
 
@@ -315,7 +316,8 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
         Long tenantId = patientRequestDTO.isGlobally() || !Objects.isNull(patientRequestDTO.getOperatingUnitId()) ? null : UserSelectedTenantContextHolder.get();
         Page<PatientTracker> patientTrackerList = getPatientsWithAdvanceSearch(filterMap, patientRequestDTO, countryId, tenantId, pageable);
         Long totalCount = (Constants.ZERO == patientRequestDTO.getSkip()) ? patientTrackerList.getTotalElements() : null;
-        return Map.of(Constants.PATIENT_LIST, constructMyPatientList(patientTrackerList), Constants.TOTAL_COUNT, totalCount);
+
+        return new ResponseListDTO(constructMyPatientList(patientTrackerList), totalCount);
         
     }
 
@@ -419,6 +421,7 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
      */
     private List<MyPatientListDTO> constructMyPatientList(Page<PatientTracker> patientTrackerList) {
         modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
+        // return patientTrackerList.stream().map(patient -> new ModelMapper().map(patient, MyPatientListDTO.class)).collect(Collectors.toList());
         return modelMapper.map(patientTrackerList.stream().toList(), new TypeToken<List<MyPatientListDTO>>() {
         }.getType());
     }

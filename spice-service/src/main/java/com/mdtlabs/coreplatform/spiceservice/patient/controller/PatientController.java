@@ -28,6 +28,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.PatientGetRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTrackerDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PregnancyDetailsDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchPatientListDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Patient;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientPregnancyDetails;
@@ -130,19 +131,10 @@ public class PatientController {
     @PostMapping("/list")
     public SuccessResponse<List<MyPatientListDTO>> getMyPatientsList(@RequestBody PatientRequestDTO patientRequestDto) {
         Logger.logInfo("In Patient controller, getting patient list");
-        Map<String, Object> responseMap = patientService.listMyPatients(patientRequestDto);
-        List<MyPatientListDTO> patientListDto = responseMap.containsKey(Constants.PATIENT_LIST)
-            ? (List<MyPatientListDTO>) (responseMap.get(Constants.PATIENT_LIST))
-            : new ArrayList<>();
-
-        Long totalCount = (responseMap.containsKey(Constants.TOTAL_COUNT)
-            && !Objects.isNull(responseMap.get(Constants.TOTAL_COUNT)))
-            ? Long.parseLong(responseMap.get(Constants.TOTAL_COUNT).toString())
-            : null;
-
-        return Objects.isNull(totalCount)
-            ? new SuccessResponse(SuccessCode.SEARCH_PATIENTS, patientListDto, HttpStatus.OK)
-            : new SuccessResponse(SuccessCode.SEARCH_PATIENTS, patientListDto, totalCount, HttpStatus.OK);
+        ResponseListDTO response = patientService.listMyPatients(patientRequestDto);
+        return !Objects.isNull(response.getTotalCount()) 
+            ? new SuccessResponse(SuccessCode.SEARCH_PATIENTS, response.getData(), response.getTotalCount(), HttpStatus.OK)
+            : new SuccessResponse(SuccessCode.SEARCH_PATIENTS, response.getData(), HttpStatus.OK);
     }
 
     /**
@@ -156,9 +148,10 @@ public class PatientController {
     public SuccessResponse<List<SearchPatientListDTO>> searchPatients(
         @RequestBody PatientRequestDTO patientRequestDto) {
         Logger.logInfo("In Patient controller, searching a patient");
-        Map<String, Object> responseMap = patientService.searchPatients(patientRequestDto);
-
-        return returnSearchedPatients(responseMap);
+        ResponseListDTO response = patientService.searchPatients(patientRequestDto);
+        return !Objects.isNull(response.getTotalCount()) 
+            ? new SuccessResponse(SuccessCode.SEARCH_PATIENTS, response.getData(), response.getTotalCount(), HttpStatus.OK)
+            : new SuccessResponse(SuccessCode.SEARCH_PATIENTS, response.getData(), HttpStatus.OK);
     }
 
     /**
@@ -174,9 +167,10 @@ public class PatientController {
         if (Objects.isNull(patientRequestDto.getOperatingUnitId())) {
             patientRequestDto.setGlobally(Constants.BOOLEAN_TRUE);
         }
-        Map<String, Object> responseMap = patientService.patientAdvanceSearch(patientRequestDto);
-        return returnSearchedPatients(responseMap);
-    }
+        ResponseListDTO response = patientService.patientAdvanceSearch(patientRequestDto);
+        return !Objects.isNull(response.getTotalCount()) 
+            ? new SuccessResponse(SuccessCode.SEARCH_PATIENTS, response.getData(), response.getTotalCount(), HttpStatus.OK)
+            : new SuccessResponse(SuccessCode.SEARCH_PATIENTS, response.getData(), HttpStatus.OK);    }
 
     /**
      * This method is used to get list of patient list.
@@ -188,27 +182,10 @@ public class PatientController {
     public SuccessResponse<List<SearchPatientListDTO>> getPatientsWithAdvanceSearch(
         @RequestBody PatientRequestDTO patientRequestDto) {
         Logger.logInfo("In Patient controller, searching patient site wise");
-        Map<String, Object> responseMap = patientService.patientAdvanceSearch(patientRequestDto);
-        return returnSearchedPatients(responseMap);
-    }
-    
-    /**
-     * This method is used to parse the totalCount and patient list and returning the values.
-     *
-     * @param responseMap - Map containing patients and its totalcount.
-     * @return SuccessResponse - searched patient list
-     */
-    private SuccessResponse<List<SearchPatientListDTO>> returnSearchedPatients(Map<String, Object> responseMap) {
-        List<SearchPatientListDTO> patientListDto = responseMap.containsKey(Constants.PATIENT_LIST)
-            ? (List<SearchPatientListDTO>) responseMap.get(Constants.PATIENT_LIST)
-                : new ArrayList<>();
-        Long totalCount = (responseMap.containsKey(Constants.TOTAL_COUNT)
-            && !Objects.isNull(responseMap.get(Constants.TOTAL_COUNT)))
-            ? Long.parseLong(responseMap.get(Constants.TOTAL_COUNT).toString())
-                : null;
-        return Objects.isNull(totalCount)
-            ? new SuccessResponse(SuccessCode.SEARCH_PATIENTS, patientListDto, HttpStatus.OK)
-                : new SuccessResponse(SuccessCode.SEARCH_PATIENTS, patientListDto, totalCount, HttpStatus.OK);
+        ResponseListDTO response = patientService.patientAdvanceSearch(patientRequestDto);
+        return !Objects.isNull(response.getTotalCount()) 
+            ? new SuccessResponse(SuccessCode.SEARCH_PATIENTS, response.getData(), response.getTotalCount(), HttpStatus.OK)
+            : new SuccessResponse(SuccessCode.SEARCH_PATIENTS, response.getData(), HttpStatus.OK);    
     }
 
     /**
