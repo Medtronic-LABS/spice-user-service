@@ -1,14 +1,14 @@
 package com.mdtlabs.coreplatform.userservice.service.impl;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
-import javax.transaction.Transactional;
-
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.stereotype.Service;
 
+import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
 import com.mdtlabs.coreplatform.userservice.repository.RoleRepository;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
@@ -51,10 +51,14 @@ public class RoleServiceImpl implements RoleService {
     /**
      * {@inheritDoc}
      */
-    @Modifying
-    @Transactional
     public int deleteRoleById(long roleId) {
-        return roleRepository.updateRoleStatusById(Boolean.FALSE, roleId);
+        Role role = roleRepository.findById(roleId).orElseThrow(() -> new DataNotFoundException(1102));
+        if(!Objects.isNull(role)) {
+            role.setActive(Boolean.FALSE);
+            roleRepository.save(role);
+            return Constants.ONE;
+        }
+        return Constants.ZERO;
     }
 
     /**

@@ -49,6 +49,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.PrescriberDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RedRiskDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
+import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.SMSTemplate;
 import com.mdtlabs.coreplatform.common.model.entity.SMSTemplateValues;
 import com.mdtlabs.coreplatform.common.model.entity.Site;
@@ -280,11 +281,20 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
      * @return Long - virtual Id
      */
     private Long updateVirtualId(Patient enrolledPatient) {
+        Logger.logInfo("Updating virtual id for the patient id - " + enrolledPatient.getId());
         SimpleJdbcCall jdbcCall = new SimpleJdbcCall(dataSource).withFunctionName(Constants.UPDATE_VIRTUAL_ID);
+        Site site = adminApiInterface.getSiteById(CommonUtil.getAuthToken(),
+                UserSelectedTenantContextHolder.get(), enrolledPatient.getTenantId()).getBody();
+        Organization organization = userApiInterface.getOrganizationByFormDataIdAndName(CommonUtil.getAuthToken(),
+                UserSelectedTenantContextHolder.get(), site.getCountryId(), Constants.COUNTRY).getBody();
+        if(Objects.isNull(organization)){
+           throw new DataNotFoundException(); 
+        }
         SqlParameterSource in = new MapSqlParameterSource().addValue(Constants.INPUT_ID, enrolledPatient.getId())
-            .addValue(Constants.INPUT_TENANT_ID, enrolledPatient.getTenantId());
+                .addValue(Constants.INPUT_TENANT_ID, organization.getId());
         Long virtualId = jdbcCall.executeFunction(Long.class, in);
-        if (Objects.isNull(virtualId) || virtualId == -1) {
+        Logger.logInfo("Virtual Id generated for the patient id " + enrolledPatient.getId() + " is " + virtualId);
+        if (Objects.isNull(virtualId) || Constants.MINUS_ONE == virtualId) {
             enrolledPatient.setDeleted(Constants.BOOLEAN_TRUE);
             patientRepository.save(enrolledPatient);
         }
@@ -866,7 +876,6 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
      * {@inheritDoc}
      */
 	public Patient removePatientDetails(PatientRequestDTO patient) {
-		ModelMapper mapper = new ModelMapper();
 		if (Objects.isNull(patient.getId()) || Objects.isNull(patient.getPatientTrackId())) {
 			throw new DataNotAcceptableException(10010);
 		}

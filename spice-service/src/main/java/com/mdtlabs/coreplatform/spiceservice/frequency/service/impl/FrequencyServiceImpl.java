@@ -13,8 +13,10 @@ import com.mdtlabs.coreplatform.spiceservice.frequency.repository.FrequencyRepos
 import com.mdtlabs.coreplatform.spiceservice.frequency.service.FrequencyService;
 
 /**
+ * <p>
  * This class implements the Frequency interface and contains actual business
  * logic to perform operations on frequency entities.
+ * </p>
  *
  * @since Jun 20, 2022
  * @author Niraimathi

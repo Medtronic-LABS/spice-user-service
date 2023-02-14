@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import javax.validation.Valid;
 
@@ -24,7 +23,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -57,8 +55,16 @@ import com.mdtlabs.coreplatform.userservice.service.UserService;
  * @author VigneshKumar created on Jun 30, 2022
  */
 @RestController
-@RequestMapping(value = "/user")
+@RequestMapping("/user")
 public class UserController {
+    
+    @Autowired
+    private AdminApiInterface adminApiInterface;
+    
+    private ModelMapper modelMapper = new ModelMapper();
+    
+    @Autowired
+    private SpiceApiInterface spiceApiInterface;
 
     @Autowired
     private UserService userService;
@@ -66,16 +72,10 @@ public class UserController {
     @Value("${app.page-count}")
     private int gridDisplayValue;
 
-    ModelMapper modelMapper = new ModelMapper();
-
-    @Autowired
-    private AdminApiInterface adminApiInterface;
-
-    @Autowired
-    private SpiceApiInterface spiceApiInterface;
-
     /**
+     * <p>
      * This method is used to add user information.
+     * </p>
      *
      * @param user - user to be added
      * @return UserDTO - response of adding new user
@@ -91,13 +91,15 @@ public class UserController {
     }
 
     /**
+     * <p>
      * This method is used to get all users information.
+     * </p>
      *
      * @param pageNumber - page number of the grid
      * @return List(User) - list response of the users
      */
-    @GetMapping(value = "/all/{pageNumber}")
-    public SuccessResponse<List<UserDTO>> getUsers(@PathVariable(value = Constants.PAGE_NUMBER) int pageNumber) {
+    @GetMapping("/all/{pageNumber}")
+    public SuccessResponse<List<UserDTO>> getUsers(@PathVariable(Constants.PAGE_NUMBER) int pageNumber) {
         List<User> allUsers = userService.getUsers(pageNumber);
         if (allUsers.isEmpty()) {
             return new SuccessResponse(SuccessCode.GET_USERS, Constants.NO_DATA_LIST, HttpStatus.OK);
@@ -118,7 +120,7 @@ public class UserController {
     @PostMapping("/update")
     public SuccessResponse<UserDTO> updateUser(@RequestBody User user) {
         UserDTO userDto = modelMapper.map(userService.updateUser(user), UserDTO.class);
-        return new SuccessResponse(SuccessCode.USER_UPDATE, userDto, HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.USER_UPDATE, userDto, HttpStatus.OK);
     }
 
     /**
@@ -130,26 +132,29 @@ public class UserController {
      * @return boolean - count response of the deleted user
      */
     @PutMapping("/delete/{id}")
-    public SuccessResponse<Boolean> deleteUserById(@PathVariable(value = FieldConstants.ID) long userId) {
-        return new SuccessResponse(SuccessCode.USER_DELETE, userService.deleteUserById(userId), HttpStatus.OK);
+    public SuccessResponse<Boolean> deleteUserById(@PathVariable(Constants.ID) long userId) {
+        return new SuccessResponse<>(SuccessCode.USER_DELETE, userService.deleteUserById(userId), HttpStatus.OK);
     }
 
     /**
+     * <p>
      * This method is used to get user by id.
+     * </p>
      *
      * @param userId - id of the user
      * @return User - response of the user
      */
     @GetMapping("/details/{id}")
-    public UserDTO getUserById(@PathVariable(value = FieldConstants.ID) long userId) {
+    public UserDTO getUserById(@PathVariable(Constants.ID) long userId) {
         modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
         User user = userService.getUserById(userId);
-        UserDTO userDto = modelMapper.map(user, UserDTO.class);
-        return userDto;
+        return modelMapper.map(user, UserDTO.class);
     }
 
     /**
+     * <p>
      * This method is used to get user profile by id.
+     * </p>
      *
      * @return UserProfileDTO - response of user profile
      */
@@ -165,42 +170,16 @@ public class UserController {
     }
 
     /**
+     * <p>
      * This method is used to get user by user name.
+     * </p>
      *
      * @param username - username of the user
      * @return User - response of the user
      */
     @GetMapping("/username/{username}")
-    public SuccessResponse<User> getUserByUsername(@PathVariable(value = FieldConstants.USERNAME) String username) {
+    public SuccessResponse<User> getUserByUsername(@PathVariable(FieldConstants.USERNAME) String username) {
         return new SuccessResponse<>(SuccessCode.GET_USER, userService.getUserByUsername(username), HttpStatus.OK);
-    }
-
-    /**
-     * This method is used to save or update user name of user.
-     *
-     * @param token    - auth token of logged in user
-     * @param userInfo - password information of the user
-     * @return boolean - response of updating user as true/false
-     */
-    @PutMapping("/update-password/{token}")
-    public SuccessResponse<Boolean> updatePassword(@PathVariable(Constants.TOKEN) String token,
-            @RequestBody Map<String, String> userInfo) {
-        return new SuccessResponse<>(SuccessCode.PASSWORD_UPDATED,
-                userService.updatePassword(token, userInfo.get(FieldConstants.PASSWORD)), HttpStatus.OK);
-    }
-
-    /**
-     * This method is used to check login limit exceeded or not.
-     *
-     * @param username - user name of the user
-     * @return boolean - response of the limit exceed as true or false
-     */
-    @GetMapping("/login-limit-exceed/{username}")
-    public SuccessResponse<Boolean> loginLimitExceed(@PathVariable(value = FieldConstants.USERNAME) String username) {
-        Boolean response = userService.loginLimitExceed(username);
-        return Boolean.TRUE.equals(response)
-                ? new SuccessResponse<>(SuccessCode.DISABLED_ACCOUNT, response, HttpStatus.OK)
-                : new SuccessResponse<>(SuccessCode.PASSWORD_DOES_NOT_MATCH, response, HttpStatus.OK);
     }
 
     /**
@@ -213,39 +192,22 @@ public class UserController {
      */
     @GetMapping(value="/forgot-password/{username}", produces = "application/json")
     public SuccessResponse<String> forgotPasswordValidation(
-            @PathVariable(value = FieldConstants.USERNAME) String username) {
-//        Boolean response = userService.isForgetPasswordLimitExceed(username, Constants.BOOLEAN_FALSE);
-//        if (response) {
-//            return new SuccessResponse<String>(SuccessCode.FORGOT_LIMIT_EXCEEDED, response, HttpStatus.OK);
-//        }
-        Boolean response = userService.forgotPassword(username, Constants.BOOLEAN_FALSE);
+            @PathVariable(FieldConstants.USERNAME) String username) {
+        Boolean response = userService.forgotPassword(username, new User(), Constants.BOOLEAN_FALSE);
         return Boolean.TRUE.equals(response)
-                ? new SuccessResponse<String>(SuccessCode.SEND_EMAIL_USING_SMTP, response, HttpStatus.OK)
+                ? new SuccessResponse<>(SuccessCode.SEND_EMAIL_USING_SMTP, response, HttpStatus.OK)
                 : new SuccessResponse<>(SuccessCode.FORGOT_LIMIT_EXCEEDED, response, HttpStatus.OK);
 
     }
 
     /**
-     * This method is used to check reset password limit exceeded or not.
-     *
-     * @param username - user name fo the user
-     * @return boolean - response of limit exceeded as true or false
-     */
-    @PostMapping(value = "/is-reset-password-limit-exceed/{username}")
-    public SuccessResponse<Boolean> resetPasswordLimitExceed(
-            @PathVariable(value = FieldConstants.USERNAME) String username) {
-        Boolean response = userService.isResetPasswordLimitExceed(username);
-        return Boolean.TRUE.equals(response)
-                ? new SuccessResponse<>(SuccessCode.DISABLED_ACCOUNT, response, HttpStatus.OK)
-                : new SuccessResponse<>(SuccessCode.PASSWORD_UPDATED, response, HttpStatus.OK);
-    }
-
-    /**
+     * <p>
      * This method is used to clear the api permission role map.
+     * </p>
      *
      * @return SuccessResponse
      */
-    @GetMapping(value = "/clear")
+    @GetMapping("/clear")
     public SuccessResponse<Boolean> clearApiPermissions() {
         userService.clearApiPermissions();
         String token = CommonUtil.getAuthToken();
@@ -256,7 +218,9 @@ public class UserController {
     }
 
     /**
+     * <p>
      * To get Users based on organization Id.
+     * </p>
      *
      * @param tenantIds - list of tenant ids
      * @return List(User) - list of user
@@ -267,7 +231,9 @@ public class UserController {
     }
 
     /**
+     * <p>
      * To check if the session is expired.
+     * </p>
      *
      * @return session status
      */
@@ -277,35 +243,40 @@ public class UserController {
     }
 
     /**
+     * <p>
      * Validates a user by its username and return it if exists.
-     * 
+     * </p>
+     *
      * @param email username
      * @return User entity.
      */
     @PostMapping("/validate-user")
-    public SuccessResponse<UserDTO> validateUsers(@RequestBody Map<String, String> email) {
+    public SuccessResponse<UserDTO> validateUser(@RequestBody Map<String, String> email) {
         return new SuccessResponse<>(SuccessCode.GET_USER, userService.validateUser(email), HttpStatus.OK);
     }
 
     /**
+     * <p>
      * To activate or deactivate users based on tenantIds.
-     * 
+     * </p>
+     *
      * @param tenantIds - list of tenantIds
      * @param isActive  - isActive status
      * @return Boolean - response of user updated status
      */
     @PostMapping("/update-active-status")
     public ResponseEntity<Boolean> activateDeactivateUser(@RequestBody List<Long> tenantIds,
-            @RequestParam("isActive") boolean isActive) {
+            @RequestParam(Constants.IS_ACTIVE) boolean isActive) {
         return ResponseEntity.ok().body(userService.activateDeactivateUser(tenantIds, isActive));
     }
 
     /**
+     * <p>
      * To get admin users for an organization.
-     * 
+     * </p>
+     *
      * @param requestDTO - request object containing tenantId and search term.
      * @return List(USerDTO) - List of admin users
-     * @author Niraimathi S
      */
     @PostMapping("/admin-users")
     public SuccessResponse<List<UserDTO>> searchUser(@RequestBody SearchRequestDTO requestDTO) {
@@ -313,29 +284,32 @@ public class UserController {
 
         List<UserDTO> userList = response.containsKey(Constants.DATA) ? (List<UserDTO>) response.get(Constants.DATA)
                 : new ArrayList<>();
-        Integer totalCount = (response.containsKey(Constants.COUNT) && !Objects.isNull(response.get(Constants.COUNT)))
-                ? Integer.parseInt(response.get(Constants.COUNT).toString())
+        Long totalCount = (response.containsKey(Constants.COUNT) && !Objects.isNull(response.get(Constants.COUNT)))
+                ? Long.parseLong(response.get(Constants.COUNT).toString())
                 : null;
         return new SuccessResponse(SuccessCode.GET_USERS, userList, totalCount, HttpStatus.OK);
     }
 
     /**
-     * used to retreive user details based on SearchTerm.
+     * <p>
+     * Used to retrieve user details based on SearchTerm.
+     * </p>
      *
      * @param requestObject - request dto
      * @return List of UserDto Entity
-     * @author Nandhakumar Karthikeyan
      */
-    @RequestMapping(value = "/list", method = RequestMethod.POST)
-    public SuccessResponse<List<UserDTO>> getUserBySearchTermAndTenantId(@RequestBody RequestDTO requestObject) {
-        return new SuccessResponse<List<UserDTO>>(SuccessCode.GET_USERS,
+    @PostMapping("/list")
+    public SuccessResponse<List<User>> getUserBySearchTermAndTenantId(@RequestBody RequestDTO requestObject) {
+        return new SuccessResponse(SuccessCode.GET_USERS,
                 userService.getUserBySearchTermAndTenantId(requestObject.getTenantId(), requestObject.getSearchTerm()),
-                0, HttpStatus.OK);
+                Constants.ZERO, HttpStatus.OK);
     }
 
     /**
+     * <p>
      * To get all super-admin users details
-     * 
+     * </p>
+     *
      * @return List of UserSuperAdminDto entity.
      */
     @PostMapping("/super-admin/list")
@@ -344,8 +318,8 @@ public class UserController {
 
         List<UserSuperAdminDto> usersData = (List<UserSuperAdminDto>) responseMap.get(Constants.USER_DATA);
 
-        Integer totalCount = !Objects.isNull(responseMap.get(Constants.TOTAL_COUNT))
-                ? Integer.parseInt(responseMap.get(Constants.TOTAL_COUNT).toString())
+        Long totalCount = !Objects.isNull(responseMap.get(Constants.TOTAL_COUNT))
+                ? Long.parseLong(responseMap.get(Constants.TOTAL_COUNT).toString())
                 : null;
         if (Objects.isNull(totalCount)) {
             return new SuccessResponse(SuccessCode.GET_SUPER_ADMIN_USER, usersData, HttpStatus.OK);
@@ -354,47 +328,54 @@ public class UserController {
     }
 
     /**
+     * <p>
      * Removes super-admin role for the provided user.
-     * 
+     * </p>
+     *
      * @param id
      * @return Success Message
      */
     @PutMapping("/super-admin/remove/{id}")
-    public SuccessResponse removeSuperAdminRoleForUser(@PathVariable("id") long id) {
+    public SuccessResponse<String> removeSuperAdminRoleForUser(@PathVariable("id") long id) {
         userService.removeSuperAdmin(id);
-        return new SuccessResponse(SuccessCode.REMOVE_SUPER_ADMIN_USER, HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.REMOVE_SUPER_ADMIN_USER, HttpStatus.OK);
     }
 
     /**
+     * <p>
      * Updates super admin user details by id
-     * 
+     * </p>
+     *
      * @param userSuperAdminDto
      * @return Success Message
      */
     @PostMapping("/super-admin/update")
-    public SuccessResponse updateSuperAdminUser(@RequestBody UserSuperAdminDto userSuperAdminDto) {
+    public SuccessResponse<String> updateSuperAdminUser(@RequestBody UserSuperAdminDto userSuperAdminDto) {
         userService.updateSuperAdmin(userSuperAdminDto);
-        return new SuccessResponse(SuccessCode.UPDATE_SUPER_ADMIN_USER, HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.UPDATE_SUPER_ADMIN_USER, HttpStatus.OK);
 
     }
 
     /**
-     * To get a super-admin users details
-     * 
+     * <p>
+     * To get a super admin users details
+     * </p>
+     *
      * @return UserSuperAdminDto entity.
      */
     @GetMapping("/super-admin/details/{id}")
     public SuccessResponse<UserSuperAdminDto> getSuperAdminUserById(@PathVariable("id") long id) {
-        return new SuccessResponse<UserSuperAdminDto>(SuccessCode.GET_SUPER_ADMIN_USER,
+        return new SuccessResponse<>(SuccessCode.GET_SUPER_ADMIN_USER,
                 userService.getSuperAdminById(id), HttpStatus.OK);
     }
 
     /**
+     * <p>
      * To verify if an user's password was reset or not.
-     * 
+     * </p>
+     *
      * @param token - forgetPassword token of an user.
      * @return Boolean - True or false based on the result
-     * @author Niraimathi S
      */
     @GetMapping("/verify-set-password/{token}")
     public SuccessResponse<Map<String, Object>> verifySetPassword(@PathVariable(Constants.TOKEN) String token) {
@@ -403,18 +384,27 @@ public class UserController {
     }
 
     /**
+     * <p>
      * To unlock an blocked user.
-     * 
+     * </p>
+     *
      * @param requestDto - request data containing user Id.
      * @return Boolean - true or false.
-     * @author Niraimathi S
      */
     @PostMapping("/unlock")
-    public SuccessResponse unlockUser(@RequestBody CommonRequestDTO requestDto) {
+    public SuccessResponse<String> unlockUser(@RequestBody CommonRequestDTO requestDto) {
         userService.unlockUser(requestDto);
-        return new SuccessResponse(SuccessCode.USER_UNLOCK, HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.USER_UNLOCK, HttpStatus.OK);
     }
-
+    
+    /**
+     * <p>
+     * To get list of user by id's.
+     * </p>
+     *
+     * @param ids
+     * @return Map of id's and UserDTO entity.
+     */
     @PostMapping("/get-by-ids")
     public ResponseEntity<Map<Long, UserDTO>> getUserByIds(@RequestBody Set<Long> ids) {
         Map<Long, UserDTO> userDtos = new HashMap<>();
@@ -426,7 +416,15 @@ public class UserController {
         }
         return ResponseEntity.ok().body(userDtos);
     }
-
+    
+    /**
+     * <p>
+     * To get users by role.
+     * </p>
+     *
+     * @param roleName
+     * @return List of UserDTO entity
+     */
     @PostMapping("/get-by-rolename")
     public ResponseEntity<List<UserDTO>> getUserByRoleName(@RequestBody String roleName) {
         List<UserDTO> userDTOS = new ArrayList<>();
@@ -439,24 +437,28 @@ public class UserController {
     }
 
     /**
+     * <p>
      * To get the locked users when they are blocked
+     * </p>
      *
      * @return userorganizationDto entity
      */
-    @RequestMapping(value = "/locked-users", method = RequestMethod.POST)
+    @PostMapping("/locked-users")
     public SuccessResponse<List<UserOrganizationDTO>> getLockedUsers(@RequestBody RequestDTO requestObject) {
         Map<String, Object> response = userService.getLockedUsers(requestObject);
         List<UserOrganizationDTO> userList = response.containsKey(Constants.DATA)
                 ? (List<UserOrganizationDTO>) response.get(Constants.DATA)
                 : new ArrayList<>();
-        Integer totalCount = (response.containsKey(Constants.COUNT) && !Objects.isNull(response.get(Constants.COUNT)))
-                ? Integer.parseInt(response.get(Constants.COUNT).toString())
+        Long totalCount = (response.containsKey(Constants.COUNT) && !Objects.isNull(response.get(Constants.COUNT)))
+                ? Long.parseLong(response.get(Constants.COUNT).toString())
                 : null;
         return new SuccessResponse(SuccessCode.GET_USERS, userList, totalCount, HttpStatus.OK);
     }
 
     /**
+     * <p>
      * Update site users password based on user id.
+     * </p>
      *
      * @param request - request data containing search term, pagination details,
      *                etc.,
@@ -469,50 +471,55 @@ public class UserController {
     }
 
     /**
+     * <p>
      * To reset password for an user using reset password link.
-     * 
+     * </p>
+     *
      * @param token    - forget password token
      * @param userInfo - user information containing new password
      * @return Map(String, Object) - Password update Status.
-     * @author Niraimathi S
      */
     @PostMapping("/reset-password/{token}")
     public SuccessResponse<Map<String, Boolean>> resetUserPassword(@PathVariable(Constants.TOKEN) String token,
             @RequestBody Map<String, String> userInfo) {
-        return new SuccessResponse<Map<String, Boolean>>(SuccessCode.SET_PASSWORD,
+        return new SuccessResponse<>(SuccessCode.SET_PASSWORD,
                 userService.resetUserPassword(token, userInfo), HttpStatus.OK);
     }
 
     /**
+     * <p>
      * Sets password for a new user.
-     * 
+     * </p>
+     *
      * @param token    - forget password token
      * @param userInfo - Request with new password.
      * @return Map(String, Object) - Password update Status.
-     * @author Niraimathi S
      */
     @PostMapping("/set-password/{token}")
     public SuccessResponse<Map<String, Boolean>> setUserPassword(@PathVariable(Constants.TOKEN) String token,
             @RequestBody Map<String, String> userInfo) {
-        return new SuccessResponse<Map<String, Boolean>>(SuccessCode.SET_PASSWORD,
+        return new SuccessResponse<>(SuccessCode.SET_PASSWORD,
                 userService.setUserPassword(token, userInfo), HttpStatus.OK);
     }
 
     /**
+     * <p>
      * Create super admin user details
-     * 
+     * </p>
+     *
      * @param userSuperAdminDto
      * @return Success Message
      */
     @PostMapping("/super-admin/create")
-    public SuccessResponse createSuperAdminUser(@Validated(UserInfo.class) @RequestBody List<User> usersList) {
+    public SuccessResponse<String> createSuperAdminUser(@Validated(UserInfo.class) @RequestBody List<User> usersList) {
         userService.createSuperAdmin(usersList);
-        return new SuccessResponse(SuccessCode.CREATE_SUPER_ADMIN_USER, HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.CREATE_SUPER_ADMIN_USER, HttpStatus.OK);
     }
     
     /**
+     * <p>
      * Get user list based on role
-     * 
+     * </p>
      * @param CommonRequestDTO requestDTO
      * @return user list
      */

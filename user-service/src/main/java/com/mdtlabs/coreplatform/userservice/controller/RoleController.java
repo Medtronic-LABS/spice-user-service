@@ -30,7 +30,7 @@ import com.mdtlabs.coreplatform.common.Constants;
  * @author VigneshKumar created on Jan 30, 2022
  */
 @RestController
-@RequestMapping(value = "/role")
+@RequestMapping("/role")
 public class RoleController {
 
 	@Autowired
@@ -89,42 +89,48 @@ public class RoleController {
 	 * @return Role - response count of delete
 	 */
 	@DeleteMapping
-	public SuccessResponse<Role> deleteRoleById(@PathVariable(value = Constants.ROLE_ID_PARAM) long roleId) {
+	public SuccessResponse<Role> deleteRoleById(@PathVariable(Constants.ROLE_ID_PARAM) long roleId) {
 		int role = roleService.deleteRoleById(roleId);
-		return new SuccessResponse<>((role == Constants.ONE) 
+		return new SuccessResponse<>((Constants.ONE == role) 
 			? SuccessCode.ROLE_DELETE : SuccessCode.ROLE_DELETE_ERROR, 
 			roleService.deleteRoleById(roleId), HttpStatus.OK);
 	}
 
 	/**
+	 * <p>
 	 * This method is used to get role information by role id.
+	 * </p>
 	 *
 	 * @param roleId - the id of the role
 	 * @return Role - role information
 	 */
-	@GetMapping(value = "/{id}")
-	public SuccessResponse<Role> getRoleById(@PathVariable(value = FieldConstants.ID) long roleId) {
+	@GetMapping("/{id}")
+	public SuccessResponse<Role> getRoleById(@PathVariable(FieldConstants.ID) long roleId) {
 		return new SuccessResponse<>(SuccessCode.GET_ROLE, roleService.getRoleById(roleId), HttpStatus.OK);
 	}
 
 	/**
+	 * <p>
 	 * This method is used to get role information by role name.
+	 * </p>
 	 *
 	 * @param name - the name of the role
 	 * @return Role - role information
 	 */
-	@GetMapping(value = "/{name}")
-	public SuccessResponse<Role> getRoleByName(@PathVariable(value = FieldConstants.NAME) String name) {
+	@GetMapping("/{name}")
+	public SuccessResponse<Role> getRoleByName(@PathVariable(FieldConstants.NAME) String name) {
 		return new SuccessResponse<>(SuccessCode.GET_ROLE, roleService.getRoleByName(name), HttpStatus.OK);
 	}
 	
 	/**
-	 * This method is used to get role information by list of role ids.
+	 * <p>
+	 * This method is used to get role information by list of role id's.
+	 * </p>
 	 *
 	 * @param roleIds - roles ids
 	 * @return Role - list of role
 	 */
-	@PostMapping(value = "/role-ids")
+	@PostMapping("/role-ids")
 	public SuccessResponse<Set<Role>> getRolesByIds(@RequestBody List<Long> roleIds) {
 		return new SuccessResponse<>(SuccessCode.GET_ROLES, roleService.getRolesByIds(roleIds), HttpStatus.OK);
 	}

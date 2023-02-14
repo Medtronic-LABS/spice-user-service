@@ -14,10 +14,11 @@ import com.mdtlabs.coreplatform.common.model.entity.Operatingunit;
 import com.mdtlabs.coreplatform.common.model.entity.Site;
 
 /**
+ * <p>
  * This interface is used for admin service feign.
+ * </p>
  *
- * @author Prabu
- *
+ * @author Prabu created on Feb 10, 2023
  */
 @FeignClient(name = "admin-service")
 public interface AdminApiInterface {

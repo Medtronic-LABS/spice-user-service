@@ -27,9 +27,9 @@ import com.mdtlabs.coreplatform.common.model.entity.Role;
 public interface RoleRepository extends JpaRepository<Role, Long>, PagingAndSortingRepository<Role, Long> {
 
     public static final String GET_ALL_ROLES = "select role from Role as role" + " where role.isActive =:status ";
-    public static final String UPDATE_ROLE_STATUS_BY_ID = "update Role as role "
-            + "set role.isActive =:status where role.id =:roleId";
+       
     public static final String GET_ROLE_BY_ID = "select role from Role as role " + "where role.id =:roleId ";
+    
     public static final String GET_ROLE_BY_NAME = "select role from Role as role"
             + " where role.name =:name and role.isDeleted = false";
 
@@ -43,20 +43,6 @@ public interface RoleRepository extends JpaRepository<Role, Long>, PagingAndSort
      */
     @Query(value = GET_ALL_ROLES)
     public List<Role> getAllRoles(@Param(FieldConstants.STATUS) boolean status);
-
-    /**
-     * <p>
-     * This method used to active or inactive the role using id (0 as inactive and 1
-     * as active).
-     * </p>
-     *
-     * @param status - state of the role as true or false
-     * @param roleId - role id
-     * @return int response of role update
-     */
-    @Query(value = UPDATE_ROLE_STATUS_BY_ID)
-    public int updateRoleStatusById(@Param(FieldConstants.STATUS) Boolean status,
-            @Param(Constants.ROLE_ID_PARAM) long roleId);
 
     /**
      * <p>
@@ -92,10 +78,10 @@ public interface RoleRepository extends JpaRepository<Role, Long>, PagingAndSort
 
     /**
      * <p>
-     * To get list of roles using list of ids.
+     * To get list of roles using list of id's.
      * </p>
      *
-     * @param roleIds - list of role ids
+     * @param roleIds - list of role id's
      * @return Set(Role) - Set of Role Entities
      */
     public Set<Role> findByIsDeletedFalseAndIsActiveTrueAndIdIn(List<Long> roleIds);

@@ -33,7 +33,6 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.LabTest;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResult;
 import com.mdtlabs.coreplatform.common.util.Pagination;
 import com.mdtlabs.coreplatform.spiceadminservice.labtest.repository.LabTestRepository;
-import com.mdtlabs.coreplatform.spiceadminservice.labtest.repository.LabTestResultRepository;
 import com.mdtlabs.coreplatform.spiceadminservice.labtest.service.LabTestService;
 
 /**
@@ -49,9 +48,6 @@ public class LabTestServiceImpl implements LabTestService {
 
     @Autowired
     private LabTestRepository labTestRepository;
-
-    @Autowired
-    private LabTestResultRepository labTestResultRepository;
 
     private ModelMapper mapper = new ModelMapper();
 

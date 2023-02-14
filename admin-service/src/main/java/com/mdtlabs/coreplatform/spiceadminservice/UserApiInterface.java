@@ -1,7 +1,6 @@
 package com.mdtlabs.coreplatform.spiceadminservice;
 
 import java.util.List;
-import java.util.Map;
 
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
@@ -29,11 +28,6 @@ import com.mdtlabs.coreplatform.common.model.entity.User;
  */
 @FeignClient(name = "user-service")
 public interface UserApiInterface {
-
-    @PostMapping("/organization/get-child-organizations/{tenantId}")
-    public Map<String, List<Long>> getChildOrganizations(@RequestHeader("Authorization") String token,
-            @RequestHeader(Constants.HEADER_TENANT_ID) Long headerTenantId, @PathVariable("tenantId") Long tenantId,
-            @RequestBody String formName);
 
     @PostMapping("/user/get-by-tenants")
     public List<User> getUsersByTenantIds(@RequestHeader("Authorization") String token,

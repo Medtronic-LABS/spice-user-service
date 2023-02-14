@@ -6,10 +6,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 
 /**
+ * <p>
  * This interface is used for spice service feign.
+ * </p>
  *
- * @author Prabu
- *
+ * @author Prabu created on Feb 10, 2023
  */
 @FeignClient(name = "spice-service")
 public interface SpiceApiInterface {
