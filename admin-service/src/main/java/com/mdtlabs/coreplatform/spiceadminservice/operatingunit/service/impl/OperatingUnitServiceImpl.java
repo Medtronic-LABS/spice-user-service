@@ -151,11 +151,9 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
      */
     public ResponseListDTO getAllOperatingUnits(SearchRequestDTO requestDto) {
         String searchTerm = requestDto.getSearchTerm();
-        if (StringUtils.isNotEmpty(searchTerm)) {
-            searchTerm = searchTerm.replaceAll(Constants.SEARCH_TERM, Constants.EMPTY);
-        } else {
-            searchTerm = Constants.EMPTY;
-        }
+        searchTerm = StringUtils.isNotBlank(searchTerm)
+            ? searchTerm.replaceAll(Constants.SEARCH_TERM, Constants.EMPTY) : Constants.EMPTY;
+        searchTerm = searchTerm.strip();
         Pageable pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit(), Constants.UPDATED_AT,
             Constants.BOOLEAN_FALSE);
         ResponseListDTO response = new ResponseListDTO();
@@ -168,8 +166,7 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
                 searchTerm, countryId, accountId, pageable);
             if (!Objects.isNull(operatingunits) && !operatingunits.isEmpty()) {
                 modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
-                response
-                    .setData(modelMapper.map(operatingunits.stream().toList(),
+                response.setData(modelMapper.map(operatingunits.stream().toList(),
                         new TypeToken<List<OperatingUnitDTO>>() {}.getType()));
                 response.setTotalCount(operatingunits.getTotalElements());
             }

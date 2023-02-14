@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
+import org.apache.commons.lang.StringUtils;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.convention.MatchingStrategies;
@@ -227,18 +228,27 @@ public class AccountServiceImpl implements AccountService {
      */
     public ResponseListDTO getDeactivatedAccounts(SearchRequestDTO searchRequestDto) {
         Logger.logInfo("Get inactive accounts list");
-        String formattedSearchTerm = null;
         ResponseListDTO response = new ResponseListDTO();
-        if (!Objects.isNull(searchRequestDto.getSearchTerm()) && 0 < searchRequestDto.getSearchTerm().length()) {
-            formattedSearchTerm = searchRequestDto.getSearchTerm().replaceAll(Constants.SEARCH_TERM, Constants.EMPTY);
+        String searchTerm = searchRequestDto.getSearchTerm();
+        searchTerm = StringUtils.isNotBlank(searchTerm)
+            ? searchTerm.replaceAll(Constants.SEARCH_TERM, Constants.EMPTY) : Constants.EMPTY;
+        searchTerm = searchTerm.strip();
+        Long countryId = null;
+        if (!Objects.isNull(searchRequestDto.getTenantId()) && Constants.ZERO != searchRequestDto.getTenantId()) {
+            Organization organization = userApiInterface.getOrganizationById(CommonUtil.getAuthToken(),
+                UserSelectedTenantContextHolder.get(), searchRequestDto.getTenantId()).getBody();
+            countryId = !Objects.isNull(organization) ? organization.getFormDataId() : null;
         }
+        
         if (Boolean.TRUE.equals(searchRequestDto.getIsPaginated())) {
             Pageable pageable = Pagination.setPagination(searchRequestDto.getSkip(), searchRequestDto.getLimit(),
                 Constants.UPDATED_AT, false);
-            Page<Account> accounts = accountRepository.getDeactivatedAccounts(formattedSearchTerm, pageable);
-            response.setTotalCount(accounts.getTotalElements());
-            response.setData(modelMapper.map(accounts.stream().toList(), new TypeToken<List<AccountDTO>>() {
-            }.getType()));
+            Page<Account> accounts = accountRepository.getDeactivatedAccounts(searchTerm, countryId, pageable);
+            if (!Objects.isNull(accounts) && !accounts.isEmpty()) {
+                response.setTotalCount(accounts.getTotalElements());
+                response.setData(modelMapper.map(accounts.stream().toList(), new TypeToken<List<AccountDTO>>() {
+                }.getType()));
+            }
         }
         return response;
     }

@@ -2,6 +2,7 @@ package com.mdtlabs.coreplatform.spiceadminservice.account.controller;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import javax.validation.Valid;
 
@@ -139,9 +140,8 @@ public class AccountController {
     public SuccessResponse<List<AccountDTO>> getDeactivatedAccounts(@RequestBody SearchRequestDTO searchRequestDto) {
         Logger.logInfo("In Account controller, getting deactivated account list");
         ResponseListDTO response = accountService.getDeactivatedAccounts(searchRequestDto);
-        if (0 == response.getTotalCount()) {
-            return new SuccessResponse(SuccessCode.GET_DEACTIVATED_ACCOUNT, new ArrayList<>(), response.getTotalCount(),
-                HttpStatus.OK);
+        if ((Objects.isNull(response.getTotalCount()) || 0L == response.getTotalCount())) {
+            return new SuccessResponse(SuccessCode.GET_DEACTIVATED_ACCOUNT, new ArrayList<>(), HttpStatus.OK);
         }
         return new SuccessResponse(SuccessCode.GET_DEACTIVATED_ACCOUNT, response.getData(),
             response.getTotalCount(), HttpStatus.OK);
@@ -185,7 +185,7 @@ public class AccountController {
     public SuccessResponse<List<AccountListDTO>> getAccountList(@RequestBody RequestDTO requestDto) {
         Logger.logInfo("In Account controller, getting account list");
         ResponseListDTO response = accountService.getAccountList(requestDto);
-        if (0 == response.getTotalCount()) {
+        if ((Objects.isNull(response.getTotalCount()) || 0L == response.getTotalCount())) {
             return new SuccessResponse(SuccessCode.GET_ACCOUNTS, response.getData(),
                 HttpStatus.OK);
         }
@@ -205,7 +205,7 @@ public class AccountController {
     public SuccessResponse<List<AccountDTO>> getAccounts(@RequestBody SearchRequestDTO searchRequestDto) {
         Logger.logInfo("In Account controller, getting account list");
         ResponseListDTO response = accountService.getAccounts(searchRequestDto);
-        if (0 == response.getTotalCount()) {
+        if ((Objects.isNull(response.getTotalCount()) || 0L == response.getTotalCount())) {
             return new SuccessResponse(SuccessCode.GET_ACCOUNTS, response.getData(), HttpStatus.OK);
         }
         return new SuccessResponse(SuccessCode.GET_ACCOUNTS, response.getData(), response.getTotalCount(),

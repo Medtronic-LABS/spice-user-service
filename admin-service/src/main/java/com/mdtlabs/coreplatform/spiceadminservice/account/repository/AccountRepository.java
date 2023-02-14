@@ -26,7 +26,8 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
 
     public static final String GET_DEACTIVATED_ACCOUNTS = "SELECT account FROM Account AS account WHERE "
         + " (:searchTerm IS null OR lower(account.name) LIKE CONCAT('%',lower(:searchTerm),'%')) "
-        + " AND account.isActive=false AND account.isDeleted = false order by account.updatedBy";
+        + " AND (:countryId IS NULL or account.country.id=:countryId) AND account.isActive=false AND "
+        + "account.isDeleted = false";
 
     public static final String GET_ACCOUNT_LIST = "SELECT account FROM Account as account"
         + " WHERE account.country.id=:countryId "
@@ -40,8 +41,8 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
         + "IN (:countryId) AND account.isActive=:isActive AND account.isDeleted = false";
     
     public static String COUNT_BY_ACCOUNT_ID = "SELECT account.country.id as countryId, COUNT(account.id) AS count "
-            + "FROM Account as account WHERE account.country.id in :list AND account.isDeleted=false AND "
-            + "account.isActive=:booleanTrue GROUP BY account.country.id";
+        + "FROM Account as account WHERE account.country.id in :list AND account.isDeleted=false AND "
+        + "account.isActive=:booleanTrue GROUP BY account.country.id";
 
     /**
      * <p>
@@ -77,7 +78,7 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
      */
     @Query(value = GET_DEACTIVATED_ACCOUNTS)
     public Page<Account> getDeactivatedAccounts(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
-        Pageable pageable);
+        @Param(Constants.COUNTRY_ID) Long countryId, Pageable pageable);
 
     /**
      * <p>
