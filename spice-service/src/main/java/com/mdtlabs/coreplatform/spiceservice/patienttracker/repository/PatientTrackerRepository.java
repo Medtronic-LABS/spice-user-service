@@ -55,10 +55,10 @@ public interface PatientTrackerRepository extends JpaRepository<PatientTracker, 
         + " AND ((:screeningReferral IS null OR pTracker.screeningReferral = :screeningReferral)"
         + " AND (:isLabTestReferred IS null OR pTracker.isLabtestReferred = :isLabTestReferred)"
         + " AND (:isMedicationPrescribed IS null OR pTracker.isMedicationPrescribed = :isMedicationPrescribed)"
-        + " OR (:patientStatusNotScreened IS null OR pTracker.patientStatus != :patientStatusNotScreened) )"
+        + " OR (:patientStatusNotScreened IS null OR pTracker.patientStatus != :patientStatusNotScreened))"
         + " AND (:patientStatusEnrolled IS null OR pTracker.patientStatus = :patientStatusEnrolled)"
         + " AND (:patientStatusNotEnrolled IS null OR pTracker.patientStatus != :patientStatusNotEnrolled)  AND pTracker.isDeleted = false"
-        + " AND ((:programId IS null OR lower(pTracker.nationalId) = :nationalId)"
+        + " AND ((:programId IS null AND lower(pTracker.nationalId) = :nationalId)"
         + " OR (:programId IS NOT null AND (pTracker.programId = :programId OR pTracker.nationalId = :nationalId)))";
     
     public static final String ADVANCE_SEARCH_PATIENTS = "FROM PatientTracker as pTracker"
