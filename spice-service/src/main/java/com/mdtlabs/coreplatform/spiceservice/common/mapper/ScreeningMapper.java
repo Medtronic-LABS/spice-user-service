@@ -6,9 +6,12 @@ import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Component;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.model.dto.spice.BioMetricsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OldScreeningLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ScreeningLogDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Site;
+import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
+import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 import com.mdtlabs.coreplatform.common.model.entity.spice.ScreeningLog;
 
@@ -51,6 +54,7 @@ public class ScreeningMapper {
         }
         screeningLog.setSiteId(site.getId());
         screeningLog.setOperatingUnitId(site.getOperatingUnit().getId());
+        screeningLog.setCountryId(site.getCountryId());
         screeningLog.setAccountId(site.getAccountId());
         screeningLog.setCountyId(site.getCountyId());
         screeningLog.setSubCountyId(site.getSubCountyId());
@@ -106,8 +110,8 @@ public class ScreeningMapper {
         patientTracker.setRegularSmoker(screeningLog.getBioMetrics().isRegularSmoker());
         patientTracker.setHeight(screeningLog.getBioMetrics().getHeight());
         patientTracker.setWeight(screeningLog.getBioMetrics().getWeight());
-        patientTracker.setIsScreening(Constants.BOOLEAN_FALSE);
         patientTracker.setBmi(screeningLog.getBioMetrics().getBmi());
+        patientTracker.setIsScreening(Constants.BOOLEAN_FALSE);
         return patientTracker;
     }
     
@@ -130,6 +134,55 @@ public class ScreeningMapper {
         constructedScreeningLogDto.setType(screeningLogDto.getType());
         constructedScreeningLogDto.setCvdRiskScore(screeningLogDto.getCvd_risk_score());
         constructedScreeningLogDto.setCvdRiskScoreDisplay(screeningLogDto.getCvd_risk_score_display());
+    }
+
+    /**
+     * Maps the screeninglog data from bio metrics
+     * 
+     * @param screeningLog screening log entity
+     * @param biometrics  BioMetricsDTO
+     */
+    public void mapBiometricsData(ScreeningLog screeningLog, BioMetricsDTO biometrics) {
+        screeningLog.setGender(biometrics.getGender());
+        screeningLog.setWeight(biometrics.getWeight());
+        screeningLog.setPhysicallyActive(biometrics.getIsphysicallyActive());
+        screeningLog.setAge(biometrics.getAge());
+        screeningLog.setHeight(biometrics.getHeight());
+        screeningLog.setRegularSmoker(biometrics.isRegularSmoker());
+        screeningLog.setIsFamilyDiabetesHistory(biometrics.isFamilyDiabetesHistory());
+        screeningLog.setBmi(biometrics.getBmi());
+        screeningLog.setBeforeGestationalDiabetes(biometrics.isBeforeGestationalDiabetes());
+    }
+
+    /**
+     * Maps the screeninglog data from bplog 
+     * 
+     * @param screeningLog screeninglog entity
+     * @param bplog  bplog entity
+     */
+    public void mapBpLog(ScreeningLog screeningLog, BpLog bplog) {
+        screeningLog.setIsBeforeHtnDiagnosis(bplog.getIsBeforeHtnDiagnosis());
+        screeningLog.setAvgDiastolic(bplog.getAvgDiastolic());
+        screeningLog.setAvgSystolic(bplog.getAvgSystolic());
+        screeningLog.setAvgPulse(bplog.getAvgPulse());
+        screeningLog.setBpArm(bplog.getBpArm());
+        screeningLog.setBpPosition(bplog.getBpPosition());
+        screeningLog.setBpLogDetails(bplog.getBpLogDetails());
+    }
+
+    /**
+     * Maps the screeninglog data from glucoselog 
+     * 
+     * @param screeningLog screeninglog entity
+     * @param glucoseLog  glucoseLog entity
+     */
+    public void mapGlucoseLog(ScreeningLog screeningLog, GlucoseLog glucoseLog) {
+        screeningLog.setIsBeforeDiabeticDiagnosis(glucoseLog.getIsBeforeDiabeticDiagnosis());
+            screeningLog.setGlucoseDateTime(glucoseLog.getGlucoseDateTime());
+            screeningLog.setLastMealTime(glucoseLog.getLastMealTime());
+            screeningLog.setGlucoseType(glucoseLog.getGlucoseType());
+            screeningLog.setGlucoseUnit(glucoseLog.getGlucoseUnit());
+            screeningLog.setGlucoseValue(glucoseLog.getGlucoseValue());
     }
     
 }

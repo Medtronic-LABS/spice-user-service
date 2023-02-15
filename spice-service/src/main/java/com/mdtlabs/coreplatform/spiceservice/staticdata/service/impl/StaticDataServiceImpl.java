@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.spiceservice.staticdata.service.impl;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -257,8 +258,8 @@ public class StaticDataServiceImpl implements StaticDataService {
      */
     private List<AccountCustomization> getAccountCustomization(Long countryId, StaticDataDTO response, String token,
             long tenantId, List<String> unselectedWorkflowNames) {
-        List<String> screenTypes = List.of(Constants.WORKFLOW_ENROLLMENT, Constants.WORKFLOW_SCREENING,
-                Constants.WORKFLOW_ASSESSMENT, Constants.MODULE);
+        List<String> screenTypes = new ArrayList<>(Arrays.asList(Constants.WORKFLOW_ENROLLMENT, Constants.WORKFLOW_SCREENING,
+                Constants.WORKFLOW_ASSESSMENT, Constants.MODULE));
         List<String> category = List.of(Constants.INPUT_FORM, Constants.CONSENT_FORM);
         List<AccountCustomization> accountCustomizations = adminApiInterface.getAccountCustomization(token, tenantId,
                 Map.of(Constants.SCREEN_TYPES, screenTypes, Constants.CATEGORY, category, Constants.COUNTRY_ID, countryId));

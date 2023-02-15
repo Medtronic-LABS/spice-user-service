@@ -81,7 +81,7 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
         List<Map<String, String>> treatmentPlanResponse = new ArrayList<>();
         if (Objects.isNull(treatmentPlan)) {
             treatmentPlan = new PatientTreatmentPlan();
-            treatmentPlan.setTenantId(treatmentPlan.getTenantId());
+            treatmentPlan.setTenantId(tenantId);
             treatmentPlan.setPatientTrackId(patientTracker.getId());
             treatmentPlan.setRiskLevel(cvdRiskLevel);
             treatmentPlan.setBgCheckFrequency(Constants.BG_PROVISIONAL_FREQUENCY_NAME);

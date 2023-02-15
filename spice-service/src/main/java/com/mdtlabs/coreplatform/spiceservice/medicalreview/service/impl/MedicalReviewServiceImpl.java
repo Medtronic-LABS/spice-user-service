@@ -181,6 +181,18 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
                     .getPhysicalExaminationByIds(medicalReviewDto.getContinuousMedicalReview().getPhysicalExams()));
         }
 
+        if (!Objects.isNull(medicalReviewDto.getContinuousMedicalReview().getComorbidities())
+                && !medicalReviewDto.getContinuousMedicalReview().getComorbidities().isEmpty()) {
+            createPatientComorbidity(medicalReviewDto.getContinuousMedicalReview().getComorbidities(), medicalReviewDto.getPatientTrackId(),
+                    medicalReviewDto.getPatientVisitId(), medicalReviewDto.getTenantId());
+        }
+
+        if (!Objects.isNull(medicalReviewDto.getContinuousMedicalReview().getComplications())
+                && !medicalReviewDto.getContinuousMedicalReview().getComplications().isEmpty()) {
+            createPatientComplication(medicalReviewDto.getContinuousMedicalReview().getComplications(), medicalReviewDto.getPatientTrackId(),
+                medicalReviewDto.getPatientVisitId(), medicalReviewDto.getTenantId());
+        }
+
         patientMedicalReview = medicalReviewRepository.save(patientMedicalReview);
         PatientVisit patientVisit = patientVisitService.getPatientVisit(medicalReviewDto.getPatientVisitId(),
                 medicalReviewDto.getTenantId());

@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Lifestyle;
 import com.mdtlabs.coreplatform.common.service.Impl.GenericServiceImpl;
 import com.mdtlabs.coreplatform.spiceservice.metadata.repository.LifestyleRepository;
@@ -25,31 +26,32 @@ public class LifestyleServiceImpl extends GenericServiceImpl<Lifestyle> implemen
 	@Autowired
 	private LifestyleRepository lifestyleRepository;
 	
-	private List<Lifestyle> lifestyles = new ArrayList<>();
-
 	/**
      * {@inheritDoc}
      */
 	public List<Lifestyle> findByIsDeletedFalseAndIsActiveTrue() {
-		if(lifestyles.isEmpty())
-			lifestyles = lifestyleRepository.findByIsDeletedFalseAndIsActiveTrue();
-		return lifestyles;
+		if(Constants.LIFESTYLES.isEmpty())
+			Constants.LIFESTYLES = lifestyleRepository.findByIsDeletedFalseAndIsActiveTrue();
+		return Constants.LIFESTYLES;
 	}
 	
 	/**
      * {@inheritDoc}
      */
 	public List<Lifestyle> getLifestylesByIds(List<Long> ids) {
-		if (lifestyles.isEmpty()) {
-			lifestyles = findByIsDeletedFalseAndIsActiveTrue();
+		if (Constants.LIFESTYLES.isEmpty()) {
+			Constants.LIFESTYLES = findByIsDeletedFalseAndIsActiveTrue();
 		}
-		return lifestyles.stream().filter(lifestyle -> ids.contains(lifestyle.getId())).toList();
+		return Constants.LIFESTYLES.stream().filter(lifestyle -> ids.contains(lifestyle.getId())).toList();
 	}
 
     /**
      * {@inheritDoc}
-     */	
+     */
 	public List<Lifestyle> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId) {
-		return lifestyleRepository.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(cultureId);
+		if (Constants.LIFESTYLES.isEmpty()) {
+			Constants.LIFESTYLES = findByIsDeletedFalseAndIsActiveTrue();
+		} 
+		return Constants.LIFESTYLES.stream().filter(lifestyle -> cultureId.equals(lifestyle.getCultureId())).toList();
 	}
 }

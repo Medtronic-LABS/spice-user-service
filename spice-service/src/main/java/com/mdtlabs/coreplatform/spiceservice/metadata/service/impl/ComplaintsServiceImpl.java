@@ -52,6 +52,9 @@ public class ComplaintsServiceImpl extends GenericServiceImpl<Complaints> implem
      * {@inheritDoc}
      */
     public List<Complaints> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId) {
-        return complaintsRepository.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(cultureId);
+		if (Constants.COMPLAINTS.isEmpty()) {
+			Constants.COMPLAINTS = complaintsRepository.findByIsDeletedFalseAndIsActiveTrue();
+		}
+        return Constants.COMPLAINTS.stream().filter(complaint -> cultureId.equals(complaint.getCultureId())).toList();
     }
 }

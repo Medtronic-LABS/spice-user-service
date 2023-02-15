@@ -186,23 +186,16 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
     private void setScreeningLog(ScreeningLogDTO screeningLogDto, ScreeningLog screeningLog) {
         logger.info("Adding screening log information");
         if (!Objects.isNull(screeningLogDto.getBioMetrics())) {
-            modelMapper.map(screeningLogDto.getBioMetrics(), ScreeningLog.class);
-            screeningLog.setGender(screeningLogDto.getBioMetrics().getGender());
-            screeningLog.setAge(screeningLogDto.getBioMetrics().getAge());
+            screeningMapper.mapBiometricsData(screeningLog, screeningLogDto.getBioMetrics());
         }
-
         if (!Objects.isNull(screeningLogDto.getBioData())) {
-           screeningMapper.screeningLogMapper(screeningLogDto, screeningLog);
+            screeningMapper.screeningLogMapper(screeningLogDto, screeningLog);
         }
-
         if (!Objects.isNull(screeningLogDto.getBpLog())) {
-            modelMapper.map(screeningLogDto.getBpLog(), ScreeningLog.class);
-            screeningLog.setAvgDiastolic(screeningLogDto.getBpLog().getAvgDiastolic());
-            screeningLog.setAvgSystolic(screeningLogDto.getBpLog().getAvgSystolic());
+            screeningMapper.mapBpLog(screeningLog, screeningLogDto.getBpLog());
         }
-
         if (!Objects.isNull(screeningLogDto.getGlucoseLog())) {
-            modelMapper.map(screeningLogDto.getGlucoseLog(), ScreeningLog.class);
+            screeningMapper.mapGlucoseLog(screeningLog, screeningLogDto.getGlucoseLog());
         }
     }
 
@@ -279,6 +272,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
                         .get();
                 screeningInfo.setIsLatest(Constants.BOOLEAN_FALSE);
                 screeningLogRepository.save(screeningInfo);
+                
             }
         } else {
             patientTracker = constructPatientTracker(new PatientTracker(), screeningLog, site);
@@ -335,9 +329,9 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
     /**
      * {@inheritDoc}
      */
-    public ScreeningLog getByIdAndIsLatest(long patientTrackId) {
-        logger.info("Fetching screening log information with patient track id");
-        return screeningLogRepository.findByIdAndIsDeletedFalseAndIsLatestTrue(patientTrackId);
+    public ScreeningLog getByIdAndIsLatest(long screeningId) {
+        logger.info("Fetching screening log information");
+        return screeningLogRepository.findByIdAndIsDeletedFalseAndIsLatestTrue(screeningId);
     }
 
     /**
