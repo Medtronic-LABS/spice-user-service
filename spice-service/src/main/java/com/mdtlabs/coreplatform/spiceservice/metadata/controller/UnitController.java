@@ -15,7 +15,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.Unit;
  * @author VigneshKumar created on Jun 30, 2022
  */
 @RestController
-@RequestMapping(value = "/unit")
+@RequestMapping("/unit")
 public class UnitController extends GenericController<Unit> {
 
 }

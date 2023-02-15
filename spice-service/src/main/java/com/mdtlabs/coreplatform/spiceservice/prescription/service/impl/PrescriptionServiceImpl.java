@@ -14,8 +14,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import javax.validation.Valid;
-
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
@@ -34,6 +32,7 @@ import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.exception.SpiceValidation;
+import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.FillPrescriptionRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.FillPrescriptionResponseDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OtherMedicationDTO;
@@ -47,7 +46,8 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.Prescription;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PrescriptionHistory;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.common.util.DateUtil;
-import com.mdtlabs.coreplatform.spiceservice.ApiInterface;
+import com.mdtlabs.coreplatform.spiceservice.AdminApiInterface;
+import com.mdtlabs.coreplatform.spiceservice.common.mapper.PrescriptionMapper;
 import com.mdtlabs.coreplatform.spiceservice.patienttracker.service.PatientTrackerService;
 import com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.service.PatientTreatmentPlanService;
 import com.mdtlabs.coreplatform.spiceservice.patientvisit.service.PatientVisitService;
@@ -66,49 +66,42 @@ import com.mdtlabs.coreplatform.spiceservice.prescription.service.PrescriptionSe
 @Service
 @Validated
 public class PrescriptionServiceImpl implements PrescriptionService {
+        
+    @Value("${application.bucket.name}")
+    private String bucketName;
+    
+    private ModelMapper modelMapper = new ModelMapper();
+    
+    @Autowired
+    private AdminApiInterface adminApiInterface;
+    
+    @Autowired
+    private AmazonS3 s3Client;
+    
+    @Autowired
+    private PrescriptionHistoryRepository prescriptionHistoryRepository;
+    
+    @Autowired
+    private PrescriptionMapper prescriptionMapper;
 
     @Autowired
     private PrescriptionRepository prescriptionRepository;
-
+    
     @Autowired
-    private PrescriptionHistoryRepository prescriptionHistoryRepository;
+    private PatientTrackerService patientTrackerService;
+    
+    @Autowired
+    private PatientTreatmentPlanService patientTreatmentPlanService;
 
     @Autowired
     private PatientVisitService patientVisitService;
 
-    @Autowired
-    private ApiInterface apiInterface;
-
-    @Autowired
-    private AmazonS3 s3Client;
-
-    @Autowired
-    private PatientTrackerService patientTrackerService;
-
-    @Autowired
-    private PatientTreatmentPlanService patientTreatmentPlanService;
-
-    ModelMapper modelMapper = new ModelMapper();
-
-    @Value("${application.bucket.name}")
-    private String bucketName;
-
     /**
      * {@inheritDoc}
      */
-    public List<Prescription> createOrUpdatePrescription(@Valid PrescriptionRequestDTO prescriptionRequestDto) {
-
+    public void createOrUpdatePrescription(PrescriptionRequestDTO prescriptionRequestDto) {
         if (Objects.isNull(prescriptionRequestDto)) {
             throw new BadRequestException(1000);
-        }
-
-        if (Objects.isNull(prescriptionRequestDto.getSignatureFile())) {
-            throw new DataNotAcceptableException(1501);
-        }
-
-        if (Objects.isNull(prescriptionRequestDto.getPatientTrackId())
-                || Objects.isNull(prescriptionRequestDto.getPatientVisitId())) {
-            throw new BadRequestException(1502);
         }
 
         // String signature = uploadSignature(prescriptionRequestDto.getSignatureFile(),
@@ -119,144 +112,84 @@ public class PrescriptionServiceImpl implements PrescriptionService {
 
         // For other medication, medication id will be -1 in request.
         boolean isOtherPrescriptionPresent = prescriptionList.stream()
-                .anyMatch(prescriptionDto -> prescriptionDto.getMedicationId() == -1);
+                .anyMatch(prescriptionDto -> prescriptionDto.getMedicationId() == Constants.MINUS_ONE);
 
         OtherMedicationDTO otherMedication = isOtherPrescriptionPresent ? getOtherMedication() : null;
-
-        List<Prescription> prescriptionListToCreate = new ArrayList<>();
-        List<Prescription> prescriptionListToUpdate = new ArrayList<>();
-        Date date = DateUtil.getCurrentDay();
-        for (PrescriptionDTO prescriptionDto : prescriptionList) {
-
-            if (!Objects.isNull(prescriptionDto.getIsDeleted()) && prescriptionDto.getIsDeleted()) {
-                throw new DataNotAcceptableException(1503);
-            }
-
-            if (prescriptionDto.getPrescribedDays() < 0) {
-                throw new DataNotAcceptableException(1504);
-            }
-
-            Prescription prescription = new Prescription();
-            modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull())
-                    .setFullTypeMatchingRequired(true);
-            modelMapper.map(prescriptionRequestDto, prescription);
-            modelMapper.map(prescriptionDto, prescription);
-            // prescription.setSignature(signature);
-            if (prescriptionDto.getMedicationName().equalsIgnoreCase(Constants.OTHER)) {
-                prescription.setMedicationId(otherMedication.getId());
-                prescription.setBrandName(otherMedication.getBrandName());
-                prescription.setClassificationName(otherMedication.getClassificationName());
-            }
-            prescription
-                    .setEndDate(DateUtil.addDate(DateUtil.subtractDates(date, 1), prescriptionDto.getPrescribedDays()));
-            if (Objects.isNull(prescriptionDto.getId())) {
-                prescription.setId(null);
-                prescription.setRemainingPrescriptionDays(
-                        !Objects.isNull(prescription.getPrescribedDays()) ? prescription.getPrescribedDays()
-                                : Constants.ZERO);
-                prescription.setPrescriptionFilledDays(Constants.ZERO);
-                prescriptionListToCreate.add(prescription);
-            } else if (!Objects.isNull(prescriptionDto.getId()) && ((Objects.isNull(prescriptionDto.getIsDeleted()))
-                    || (!Objects.isNull(prescriptionDto.getIsDeleted()) && !prescriptionDto.getIsDeleted()))) {
-                prescriptionListToUpdate.add(prescription);
-            }
-        }
-
-        List<Prescription> prescriptions = new ArrayList<>();
-
-        if (!prescriptionListToCreate.isEmpty()) {
-            prescriptions.addAll(addNewPrescriptions(prescriptionListToCreate));
-        }
-
-        if (!prescriptionListToUpdate.isEmpty()) {
-            prescriptions.addAll(updatePrescriptions(prescriptionListToUpdate));
-        }
-
-        updatePrescriptionPatientVisit(prescriptionRequestDto);
-        updateMedicationPrescribed(prescriptionRequestDto.getPatientTrackId(), Constants.BOOLEAN_TRUE,
-                Constants.BOOLEAN_TRUE);
-        return prescriptions;
+        constructAndSavePrescriptionList(prescriptionList, prescriptionRequestDto, otherMedication); 
     }
 
     /**
+     * <p>
      * To get other medication details.
+     * </p>
      *
-     * @return Other Medication
+     * @return OtherMedicationDTO
      */
-    public OtherMedicationDTO getOtherMedication() {
-
+    private OtherMedicationDTO getOtherMedication() {
         long countryId = UserContextHolder.getUserDto().getCountry().getId();
-        OtherMedicationDTO medicationDto = apiInterface.getOtherMedication(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), countryId);
-        return medicationDto;
+        return adminApiInterface
+                .getOtherMedication(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), countryId)
+                .getBody();
     }
 
     /**
+     * </p>
      * To add new prescriptions.
+     * </p>
      *
      * @param prescriptions - entity
-     * @return List of Prescription
      */
-    public List<Prescription> addNewPrescriptions(List<Prescription> prescriptions) {
+    private void addNewPrescriptions(List<Prescription> prescriptions) {
         List<Prescription> addedPrescriptions = prescriptionRepository.saveAll(prescriptions);
         addPrescriptionHistoryData(addedPrescriptions, Constants.BOOLEAN_FALSE);
-        return addedPrescriptions;
     }
 
     /**
+     * <p>
      * To update the list of Prescriptions.
+     * </p>
      *
      * @param prescriptions - list of prescription entity
-     * @return List - list of prescription
      */
-    public List<Prescription> updatePrescriptions(List<Prescription> prescriptions) {
-        Set<Long> prescriptionIds = prescriptions.stream().map(prescription -> prescription.getId())
+    private void updatePrescriptions(List<Prescription> prescriptions) {
+        Set<Long> prescriptionIds = prescriptions.stream().map(Prescription::getId)
                 .collect(Collectors.toSet());
-
         if (prescriptionIds.size() != prescriptions.size()) {
             throw new DataNotAcceptableException(1505);
         }
-
         List<Prescription> existingPrescriptions = prescriptionRepository.getPrescriptions(prescriptionIds);
-
-        modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull()).setFullTypeMatchingRequired(true);
-
-        List<Prescription> existingPrescriptionsToUpdate = new ArrayList<>();
-
         if (prescriptions.size() != existingPrescriptions.size()) {
-            throw new SpiceValidation(1505);
+            throw new DataNotAcceptableException(1505);
         }
-
+        List<Prescription> existingPrescriptionsToUpdate = new ArrayList<>();
         for (Prescription existingPrescripiton : existingPrescriptions) {
             Prescription prescriptionToUpdate = prescriptions.stream()
-                    .filter(prescription -> (prescription.getId() == existingPrescripiton.getId())).findFirst()
+                    .filter(prescription -> (Objects.equals(prescription.getId(), existingPrescripiton.getId()))).findFirst()
                     .orElseThrow(() -> new DataNotAcceptableException(1506));
 
-            if (existingPrescripiton.getPrescribedDays() != prescriptionToUpdate.getPrescribedDays()) {
+            if (!Objects.equals(existingPrescripiton.getPrescribedDays(), prescriptionToUpdate.getPrescribedDays())) {
                 prescriptionToUpdate.setPrescriptionFilledDays(Constants.ZERO);
                 prescriptionToUpdate.setRemainingPrescriptionDays(prescriptionToUpdate.getPrescribedDays());
             }
-
             existingPrescriptionsToUpdate.add(prescriptionToUpdate);
         }
 
         List<Prescription> updatedPrescriptions = prescriptionRepository.saveAll(existingPrescriptionsToUpdate);
         addPrescriptionHistoryData(updatedPrescriptions, Constants.BOOLEAN_FALSE);
-        return updatedPrescriptions;
     }
 
     /**
+     * <p>
      * To add the prescription history request.
+     * </p>
      *
      * @param prescriptions - list of prescription entity
-     * @return List of PrescriptionHistory
      */
-    public List<PrescriptionHistory> addPrescriptionHistoryData(List<Prescription> prescriptions,
+    private void addPrescriptionHistoryData(List<Prescription> prescriptions,
             boolean addRefillDate) {
         modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull()).setFullTypeMatchingRequired(true);
-        List<PrescriptionHistory> prescriptionHistories = prescriptions.stream()
-                .map(prescription -> modelMapper.map(prescription, PrescriptionHistory.class))
-                .collect(Collectors.toList());
+        List<PrescriptionHistory> prescriptionHistories = modelMapper.map(prescriptions, 
+                new TypeToken<List<PrescriptionHistory>>() {}.getType());
 
         if (addRefillDate) {
             prescriptionHistories.stream().forEach(presc -> {
@@ -266,12 +199,13 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         } else {
             prescriptionHistories.stream().forEach(presc -> presc.setId(null));
         }
-
-        return prescriptionHistoryRepository.saveAll(prescriptionHistories);
+        prescriptionHistoryRepository.saveAll(prescriptionHistories);
     }
 
     /**
+     * <p>
      * To update the screening status in the patient visit entity.
+     * </p>
      *
      * @param prescriptionRequestDto - entity
      */
@@ -286,33 +220,29 @@ public class PrescriptionServiceImpl implements PrescriptionService {
      * {@inheritDoc}
      */
     public List<PrescriptionDTO> getPrescriptions(RequestDTO prescriptionListRequestDto) {
-
         if (Objects.isNull(prescriptionListRequestDto.getPatientTrackId())) {
             throw new DataNotAcceptableException(1256);
         }
         List<Prescription> prescriptions = prescriptionRepository.findByPatientTrackIdAndIsDeleted(
                 prescriptionListRequestDto.getPatientTrackId(), prescriptionListRequestDto.getIsDeleted());
-        List<PrescriptionDTO> prescriptionsList = new ArrayList<>();
         if (prescriptions.isEmpty()) {
-            return prescriptionsList;
-
+            return new ArrayList<>();
         }
-
-        for (Prescription prescription : prescriptions) {
+        modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull())
+                .setFullTypeMatchingRequired(Constants.BOOLEAN_TRUE);
+        List<PrescriptionDTO> prescriptionsList = new ArrayList<>();
+        prescriptions.stream().forEach(prescription -> {
             Date prescribedSince = DateUtil.subtractDates(prescription.getEndDate(),
                     (prescription.getPrescribedDays() - 1));
             int prescriptionRemainingDays = (prescription.getPrescribedDays()
                     - DateUtil.getCalendarDiff(new Date(), prescribedSince, Calendar.DATE));
 
             PrescriptionDTO prescriptionDto = new PrescriptionDTO();
-            modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull())
-                    .setFullTypeMatchingRequired(Constants.BOOLEAN_TRUE);
             prescriptionDto.setPrescribedSince(prescribedSince);
             prescriptionDto.setPrescriptionRemainingDays(prescriptionRemainingDays);
             modelMapper.map(prescription, prescriptionDto);
             prescriptionsList.add(prescriptionDto);
-        }
-
+        });
         return prescriptionsList;
     }
 
@@ -320,27 +250,22 @@ public class PrescriptionServiceImpl implements PrescriptionService {
      * {@inheritDoc}
      */
     public PrescriptionHistoryResponse listPrescriptionHistoryData(RequestDTO prescriptionListRequestDto) {
-
-        PrescriptionHistoryResponse prescriptionHistoryResponse = new PrescriptionHistoryResponse();
-
         if (Objects.isNull(prescriptionListRequestDto.getPatientTrackId())) {
             throw new DataNotAcceptableException(1256);
         }
-
         List<Date> patientVisitDates = new ArrayList<>();
-
         if (prescriptionListRequestDto.isLatestRequired()
                 && !Objects.isNull(prescriptionListRequestDto.getPatientVisitId())) {
             List<PatientVisit> patientVisits = patientVisitService.getPatientVisitDates(
                     prescriptionListRequestDto.getPatientTrackId(), null, null, Constants.BOOLEAN_TRUE);
-            patientVisitDates = patientVisits.stream().map(patientVisit -> patientVisit.getVisitDate())
-                    .collect(Collectors.toList());
-            prescriptionListRequestDto.setPatientVisitId(patientVisits.get(patientVisits.size() - 1).getId());
+            patientVisitDates = patientVisits.stream().map(PatientVisit::getVisitDate).toList();
+            prescriptionListRequestDto.setPatientVisitId(patientVisits.get(patientVisits.size() - Constants.ONE).getId());
         }
 
         List<PrescriptionHistory> prescriptionHistories = prescriptionHistoryRepository.getPrescriptionHistory(
                 prescriptionListRequestDto.getPrescriptionId(), prescriptionListRequestDto.getPatientVisitId(),
                 prescriptionListRequestDto.getPatientTrackId());
+        PrescriptionHistoryResponse prescriptionHistoryResponse = new PrescriptionHistoryResponse();
         prescriptionHistoryResponse.setPatientPrescription(prescriptionHistories);
         prescriptionHistoryResponse.setPrescriptionHistoryDates(patientVisitDates);
         return prescriptionHistoryResponse;
@@ -349,13 +274,12 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     /**
      * {@inheritDoc}
      */
-
-    public boolean removePrescription(RequestDTO prescriptionListRequestDto) {
+    public void removePrescription(RequestDTO prescriptionListRequestDto) {
         if (Objects.isNull(prescriptionListRequestDto.getPatientVisitId())) {
-            throw new SpiceValidation(1508);
+            throw new DataNotAcceptableException(1508);
         }
         if (Objects.isNull(prescriptionListRequestDto.getPatientTrackId())) {
-            throw new SpiceValidation(1509);
+            throw new DataNotAcceptableException(1256);
         }
         Prescription prescriptionToBeDeleted = prescriptionRepository.findById(prescriptionListRequestDto.getId())
                 .orElseThrow(() -> new DataNotAcceptableException(1506));
@@ -367,7 +291,6 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         prescriptionRepository.save(prescriptionToBeDeleted);
         updateMedicationPrescribed(prescriptionListRequestDto.getPatientTrackId(), Constants.BOOLEAN_FALSE,
                 Constants.BOOLEAN_TRUE);
-        return true;
     }
 
     /**
@@ -377,16 +300,12 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         if (Objects.isNull(searchRequestDto.getPatientTrackId())) {
             throw new DataNotAcceptableException(1256);
         }
-
         List<Prescription> prescriptions = prescriptionRepository
                 .getRefillPrescriptions(searchRequestDto.getPatientTrackId(), Constants.ZERO, Constants.BOOLEAN_FALSE);
         modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull())
                 .setFullTypeMatchingRequired(Constants.BOOLEAN_TRUE);
-        List<FillPrescriptionResponseDTO> fillPrescriptionResponseDtos = modelMapper.map(prescriptions,
-                new TypeToken<List<FillPrescriptionResponseDTO>>() {
-                }.getType());
-
-        return fillPrescriptionResponseDtos;
+        return modelMapper.map(prescriptions, new TypeToken<List<FillPrescriptionResponseDTO>>() {
+        }.getType());
     }
 
     /**
@@ -397,57 +316,32 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                 || Objects.isNull(fillPrescriptionRequestDto.getPatientVisitId())) {
             throw new DataNotAcceptableException(1502);
         }
-
         if (Objects.isNull(fillPrescriptionRequestDto.getPrescriptions())
                 || fillPrescriptionRequestDto.getPrescriptions().isEmpty()) {
             throw new DataNotAcceptableException(1512);
-
         }
-
         List<Prescription> prescriptions = fillPrescriptionRequestDto.getPrescriptions();
-
-        List<Long> prescriptionIds = prescriptions.stream().map(prescription -> prescription.getId())
-                .collect(Collectors.toList());
-
+        List<Long> prescriptionIds = prescriptions.stream().map(Prescription::getId).toList();
         List<Prescription> existingPrescriptions = prescriptionRepository.getActivePrescriptions(prescriptionIds,
                 Constants.BOOLEAN_FALSE);
-
         List<Prescription> prescriptionsToUpdate = new ArrayList<>();
-
         for (Prescription prescription : prescriptions) {
             Prescription existingPrescription = existingPrescriptions.stream()
-                    .filter(existing -> existing.getId() == prescription.getId()).findFirst()
+                    .filter(existing -> Objects.equals(existing.getId(), prescription.getId())).findFirst()
                     .orElseThrow(() -> new DataNotFoundException(1510));
-
             if (existingPrescription.getRemainingPrescriptionDays() < prescription.getPrescriptionFilledDays()) {
                 throw new DataNotAcceptableException(1511);
             }
-
-            int remainingPrescriptionDays = existingPrescription.getRemainingPrescriptionDays()
-                    - prescription.getPrescriptionFilledDays();
-
-            existingPrescription.setPrescriptionFilledDays(prescription.getPrescriptionFilledDays());
-            existingPrescription.setRemainingPrescriptionDays(remainingPrescriptionDays);
-            existingPrescription.setPatientVisitId(fillPrescriptionRequestDto.getPatientVisitId());
-            existingPrescription.setTenantId(fillPrescriptionRequestDto.getTenantId());
-            existingPrescription.setPatientTrackId(fillPrescriptionRequestDto.getPatientTrackId());
-            prescriptionsToUpdate.add(existingPrescription);
+            prescriptionsToUpdate.add(prescriptionMapper.setPrescription(existingPrescription, prescription, fillPrescriptionRequestDto));
         }
-
         prescriptions = prescriptionRepository.saveAll(prescriptionsToUpdate);
-
         addPrescriptionHistoryData(prescriptions, Constants.BOOLEAN_TRUE);
-
         updateMedicationPrescribed(fillPrescriptionRequestDto.getPatientTrackId(), Constants.BOOLEAN_FALSE,
                 Constants.BOOLEAN_FALSE);
-
         return prescriptions;
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    public void updateMedicationPrescribed(Long patientTrackId, boolean isMedicationPrescribed, boolean updateDate) {
+    private void updateMedicationPrescribed(Long patientTrackId, boolean isMedicationPrescribed, boolean updateDate) {
         Date nextMedicalReviewDate = null;
         Date lastAssessmentDate = null;
         if (updateDate) {
@@ -472,18 +366,13 @@ public class PrescriptionServiceImpl implements PrescriptionService {
      * {@inheritDoc}
      */
     public List<PrescriptionHistory> getRefillPrescriptionHistory(SearchRequestDTO searchRequestDto) {
-
-        List<PrescriptionHistory> prescriptionHistories = new ArrayList<>();
-
         if (Objects.isNull(searchRequestDto.getPatientTrackId())
                 || Objects.isNull(searchRequestDto.getLastRefillVisitId())) {
             throw new DataNotAcceptableException(1502);
         }
 
-        prescriptionHistories = prescriptionHistoryRepository.getFillPrescriptionHistory(
-                searchRequestDto.getPatientTrackId(), searchRequestDto.getLastRefillVisitId(), Constants.ZERO);
-
-        return prescriptionHistories;
+        return prescriptionHistoryRepository.getFillPrescriptionHistory(searchRequestDto.getPatientTrackId(),
+                searchRequestDto.getLastRefillVisitId(), Constants.ZERO);
     }
 
     /**
@@ -493,9 +382,11 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         File fileObj = convertMultipartFileToFile(file);
         Instant instant = Instant.now();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(Constants.SIGNATURE_DATE_FORMAT)
-                .withZone(ZoneId.of("UTC"));
+                .withZone(ZoneId.of(Constants.TIMEZONE_UTC));
         String timestamp = formatter.format(instant);
-        String fileName = patientTrackId + "_" + patientVisitId + "_" + timestamp + "_prescsign.jpeg";
+        String fileName = patientTrackId.toString().concat(Constants.UNDER_SCORE).concat(patientVisitId.toString())
+                .concat(Constants.UNDER_SCORE).concat(timestamp).concat(Constants.UNDER_SCORE)
+                .concat(Constants.PRESCRIPTION_FORMAT);
         s3Client.putObject(new PutObjectRequest(bucketName, fileName, fileObj));
         String url = s3Client.getUrl(bucketName, fileName).toString();
         fileObj.delete();
@@ -503,9 +394,11 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     }
 
     /**
+     * <p>
      * To convert the multipart file to file object.
+     * </p>
      *
-     * @param file - multi part file
+     * @param file - multipart file
      * @return File - file
      */
     private File convertMultipartFileToFile(MultipartFile file) {
@@ -513,9 +406,102 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         try (FileOutputStream fos = new FileOutputStream(convertedFile)) {
             fos.write(file.getBytes());
         } catch (IOException e) {
-            e.printStackTrace();
+            Logger.logError(e);
+            throw new SpiceValidation(1514, e.getMessage());
         }
         return convertedFile;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<Prescription> findByPatientTrackIdAndPatientVisitIdAndIsDeleted(Long patientTrackId,
+            Long patientVisitId, boolean isDeleted) {
+        return prescriptionRepository.findByPatientTrackIdAndPatientVisitIdAndIsDeleted(patientTrackId, patientVisitId,
+                isDeleted);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public int getPrecriptionCount(Date endDate, Long patientTrackId) {
+        return prescriptionRepository.getPrecriptionCount(endDate, patientTrackId);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<PrescriptionHistory> getPrescriptions(Long patientVisitId) {
+        return prescriptionHistoryRepository.getPrescriptions(patientVisitId);
+    }
+    
+    /**
+     * <p>
+     * To construct and save the prescriptions.
+     * </p>
+     *
+     * @param prescriptionList
+     * @param prescriptionRequestDto
+     * @param otherMedication
+     */
+    private void constructAndSavePrescriptionList(List<PrescriptionDTO> prescriptionList, PrescriptionRequestDTO prescriptionRequestDto, OtherMedicationDTO otherMedication) {
+        modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull())
+        .setFullTypeMatchingRequired(true);
+        List<Prescription> prescriptionListToCreate = new ArrayList<>();
+        List<Prescription> prescriptionListToUpdate = new ArrayList<>();
+        for (PrescriptionDTO prescriptionDto : prescriptionList) {
+            if (!Objects.isNull(prescriptionDto.getIsDeleted()) && Objects.equals(Constants.BOOLEAN_TRUE, prescriptionDto.getIsDeleted())) {
+                throw new DataNotAcceptableException(1503);
+            }
+            if (prescriptionDto.getPrescribedDays() < Constants.ZERO) {
+                throw new DataNotAcceptableException(1504);
+            }
+            Prescription prescription = new Prescription();
+           
+            modelMapper.map(prescriptionRequestDto, prescription);
+            modelMapper.map(prescriptionDto, prescription);
+            // prescription.setSignature(signature);
+            if (prescriptionDto.getMedicationName().equalsIgnoreCase(Constants.OTHER)) {
+                prescription.setMedicationId(otherMedication.getId());
+                prescription.setBrandName(otherMedication.getBrandName());
+                prescription.setClassificationName(otherMedication.getClassificationName());
+            }
+            prescription.setEndDate(DateUtil.addDate(DateUtil.subtractDates(DateUtil.getCurrentDay(), Constants.ONE),
+                    prescriptionDto.getPrescribedDays()));
+            if (Objects.isNull(prescriptionDto.getId())) {
+                prescription.setId(null);
+                prescription.setRemainingPrescriptionDays(
+                        !Objects.isNull(prescription.getPrescribedDays()) ? prescription.getPrescribedDays()
+                                : Constants.ZERO);
+                prescription.setPrescriptionFilledDays(Constants.ZERO);
+                prescriptionListToCreate.add(prescription);
+            } else if (!Objects.isNull(prescriptionDto.getId())) {
+                prescriptionListToUpdate.add(prescription);
+            }
+        }
+        savePrescriptions(prescriptionListToCreate, prescriptionListToUpdate, prescriptionRequestDto);  
+    }
+    
+    /**
+     * <p>
+     * This method used to save or update the prescriptions.
+     * </p>
+     *
+     * @param prescriptionListToCreate
+     * @param prescriptionListToUpdate
+     * @param prescriptionRequestDto
+     */
+    private void savePrescriptions(List<Prescription> prescriptionListToCreate,
+            List<Prescription> prescriptionListToUpdate, PrescriptionRequestDTO prescriptionRequestDto) {
+        if (!prescriptionListToCreate.isEmpty()) {
+            addNewPrescriptions(prescriptionListToCreate);
+        }
+        if (!prescriptionListToUpdate.isEmpty()) {
+            updatePrescriptions(prescriptionListToUpdate);
+        }
+        updatePrescriptionPatientVisit(prescriptionRequestDto);
+        updateMedicationPrescribed(prescriptionRequestDto.getPatientTrackId(), Constants.BOOLEAN_TRUE,
+                Constants.BOOLEAN_TRUE);
     }
 
 }

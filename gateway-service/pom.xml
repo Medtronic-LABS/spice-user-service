@@ -15,32 +15,40 @@
 	<properties>
 		<java.version>17</java.version>
 		<spring-cloud.version>2021.0.0</spring-cloud.version>
+		<spring-cloud-starter-gateway.version>4.0.1</spring-cloud-starter-gateway.version>
+		<netflix-eureka-client.version>4.0.0</netflix-eureka-client.version>
+		<spring-cloud-starter-sleuth.version>3.1.6</spring-cloud-starter-sleuth.version>
+		<springdoc-openapi-webmvc-core.version>1.5.13</springdoc-openapi-webmvc-core.version>
+		<springdoc-openapi-webflux-ui.version>1.5.13</springdoc-openapi-webflux-ui.version>
 	</properties>
 
 	<dependencies>
 		<dependency>
 			<groupId>org.springframework.cloud</groupId>
 			<artifactId>spring-cloud-starter-gateway</artifactId>
+			<version>${spring-cloud-starter-gateway.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.cloud</groupId>
 			<artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
+			<version>${netflix-eureka-client.version}</version>
 		</dependency>
 		<!--<dependency> <groupId>org.springframework.cloud</groupId> <artifactId>spring-cloud-starter-config</artifactId> 
 			</dependency> -->
 		<dependency>
 			<groupId>org.springframework.cloud</groupId>
 			<artifactId>spring-cloud-starter-sleuth</artifactId>
+			<version>${spring-cloud-starter-sleuth.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-webflux-core</artifactId>
-			<version>1.5.13</version>
+			<version>${springdoc-openapi-webmvc-core.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-webflux-ui</artifactId>
-			<version>1.5.13</version>
+			<version>${springdoc-openapi-webflux-ui.version}</version>
 		</dependency>
 	</dependencies>
 

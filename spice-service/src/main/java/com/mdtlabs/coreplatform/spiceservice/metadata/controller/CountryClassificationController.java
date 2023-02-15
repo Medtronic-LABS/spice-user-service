@@ -21,13 +21,13 @@ import com.mdtlabs.coreplatform.spiceservice.metadata.service.CountryClassificat
  * @author VigneshKumar created on Jun 30, 2022
  */
 @RestController
-@RequestMapping(value = "/country-classification")
+@RequestMapping("/country-classification")
 public class CountryClassificationController extends GenericTenantController<CountryClassification> {
 
     @Autowired
     private CountryClassificationService countryClassificationService;
     
-    @GetMapping(value = "/list")
+    @GetMapping("/list")
     public List<CountryClassification> getClassificationsByCountryId(@RequestParam("countryId") Long countryId) {
         return countryClassificationService.getClassificationsByCountryId(countryId);
     }

@@ -1,36 +1,44 @@
 package com.mdtlabs.coreplatform.spiceservice.common.repository;
 
+import java.util.List;
+
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.common.model.entity.spice.RedRiskNotification;
 
-
 /**
- * This is the repository class for communicate link between server side and
- * database. This class used to perform all the RedRiskNotification module action in database.
+ * This is the repository which acts as link between server side and database. 
+ * This class is used to perform all the complaints module action in database.
+ * In query annotation (nativeQuery = true), the below query perform like SQL. 
+ * Otherwise it performs like HQL.
  *
- * @author Karthick Murugesan
+ *@since Jun 30, 2022
+ *@author Karthick Murugesan
  */
 @Repository
 public interface RedRiskNotificationRepository extends JpaRepository<RedRiskNotification, Long> {
-
-
-    public static final String UPDATE_REDRISK_STATUS = "update RedRiskNotification as redrisk"
-    	+ " set redrisk.status = :updatedStatus where redrisk.isDeleted=false " 
-    	+ "and redrisk.patientTrackId=:patientTrackId and redrisk.status=:status";
     
+
     /**
-     * Update the red risk status of a patient.
+     * <p>
+     * Get list of RedRiskNotification by patientTracker.
+     * </p>
      *
-     * @param updatedStatus - status to be updated
-     * @param patientTrackId - patient track id
-     * @return int - integer value
+     * @param patientTrackId - patient track Id
+     * @return List - RedRiskNotification entity list
      */
-    @Query(value = UPDATE_REDRISK_STATUS)
-    public int updateRedRiskStatus(@Param("updatedStatus") String updatedStatus, 
-    	@Param("patientTrackId") long patientTrackId, @Param("status") String status);
-    
+    public List<RedRiskNotification> findByPatientTrackId(long patientTrackId);
+
+    /**
+     * <p>
+     * Gets Red risk notification by patient Track Id and status.
+     * </p>
+     *
+     * @param patientTrackId - PatientTrack Id
+     * @param status - status
+     * @return RedRiskNotification - RedRiskNotification entity
+     */
+    public RedRiskNotification findByPatientTrackIdAndIsDeletedFalseAndStatusIgnoreCase(Long patientTrackId,
+        String status);
 }

@@ -10,10 +10,11 @@ import javax.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
@@ -27,93 +28,99 @@ import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.spiceadminservice.program.service.ProgramService;
 
 /**
+ * <p>
  * This class is a controller class to perform operation on Program entity.
+ * </p>
  *
- * @author Karthick M
+ * @author Karthick M created on Jun 30, 2022
  * 
  */
 @RestController
-@RequestMapping(value = "/program")
+@RequestMapping("/program")
 @Validated
 public class ProgramController {
 
 	@Autowired
-	ProgramService programService;
+	private ProgramService programService;
 
 	/**
+	 * <p>
 	 * This method is used to add a new program.
+	 * </p>
 	 *
 	 * @param program request data containing program details
 	 * @return program Entity.
-	 * @author karthick M
 	 */
-	@RequestMapping(method = RequestMethod.POST)
+	@PostMapping("/create")
 	public SuccessResponse<Program> createProgram(@Valid @RequestBody ProgramRequestDTO program) {
 		programService.createProgram(program);
 		return new SuccessResponse<>(SuccessCode.PROGRAM_SAVE, HttpStatus.CREATED);
 	}
 
 	/**
+	 * <p>
 	 * This method is used to retrieve single program details using programId.
+	 * </p>
 	 *
-	 * @param programId program id to get program entity.
+	 * @param requestDto requestDto to get program entity.
 	 * @return Program Entity
-	 * @author Karthick M
 	 */
-	@RequestMapping(method = RequestMethod.POST, value = "/details")
-	public SuccessResponse<Program> getProgramById(@RequestBody CommonRequestDTO requestDTO) {
-		return new SuccessResponse<Program>(SuccessCode.GET_PROGRAM, 
-			programService.getProgramDetails(requestDTO), HttpStatus.OK);
+	@PostMapping("/details")
+	public SuccessResponse<Program> getProgramById(@RequestBody CommonRequestDTO requestDto) {
+		return new SuccessResponse<>(SuccessCode.GET_PROGRAM, 
+			programService.getProgramDetails(requestDto), HttpStatus.OK);
 	}
 
 	/**
+	 * <p>
 	 * This method is used to retrieve single program details using programId.
+	 * </p>
 	 *
 	 * @param request request data
 	 * @return Program Entity
-	 * @author Karthick M
 	 */
-	@RequestMapping(method = RequestMethod.POST, value = "/list")
+	@PostMapping("/list")
 	public SuccessResponse<List<ProgramListDTO>> getPrograms(@RequestBody RequestDTO request) {
         Map<String, Object> response = programService.getAllPrograms(request);
         List<ProgramListDTO> programs = response.containsKey(Constants.DATA)
-                ? (List<ProgramListDTO>) response.get(Constants.DATA)
-                : new ArrayList<>();
-        Integer totalCount = (response.containsKey(Constants.COUNT) && !Objects.isNull(response.get(Constants.COUNT)))
-                ? Integer.parseInt(response.get(Constants.COUNT).toString())
-                : null;
-        return new SuccessResponse(SuccessCode.GET_PROGRAM, programs, totalCount
-            , HttpStatus.OK);
+            ? (List<ProgramListDTO>) response.get(Constants.DATA) : new ArrayList<>();
+        Long totalCount = (response.containsKey(Constants.COUNT) && !Objects.isNull(response.get(Constants.COUNT)))
+            ? Long.parseLong(response.get(Constants.COUNT).toString()) : null;
+        return new SuccessResponse(SuccessCode.GET_PROGRAM, programs, totalCount, HttpStatus.OK);
 	}
 
 	/**
+	 * <p>
 	 * Used to soft delete a program.
+	 * </p>
 	 *
-	 * @param programId - program id
+	 * @param requestDto - CommonRequestDTO
 	 * @return Boolean - true or false
-	 * @author Karthick M
 	 */
-	@RequestMapping(value = "/remove", method = RequestMethod.DELETE)
-	public SuccessResponse removeProgram(@RequestBody CommonRequestDTO requestDTO) {
-		programService.removeProgram(requestDTO);
-		return new SuccessResponse(SuccessCode.PROGRAM_DELETE, HttpStatus.OK);
+	@DeleteMapping("/remove")
+	public SuccessResponse<Boolean> removeProgram(@RequestBody CommonRequestDTO requestDto) {
+		programService.removeProgram(requestDto);
+		return new SuccessResponse<>(SuccessCode.PROGRAM_DELETE, HttpStatus.OK);
 	}
 
 	/**
+	 * <p>
 	 * Used to update a program detail like name, etc.,
+	 * </p>
 	 *
 	 * @param program - entity
 	 * @return program Entity
-	 * @author Karthick M
 	 */
-	@RequestMapping(method = RequestMethod.PATCH)
+	@PatchMapping("/update")
 	public SuccessResponse<Program> updateProgram(@RequestBody ProgramRequestDTO program) {
 		programService.updateProgram(program);
 		return new SuccessResponse<>(SuccessCode.PROGRAM_STATUS_UPDATE, HttpStatus.OK);
 	}
 	
-    /**
+	/**
+    * <p>
     * Gets list of programs using list of site Ids.
+    * </p>
     *
     * @param siteIds List of siteIds
     * @return List of Program Entities

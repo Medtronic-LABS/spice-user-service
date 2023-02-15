@@ -8,12 +8,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
-import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
+import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.GetRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResponseDTO;
@@ -22,7 +19,6 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResult;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTest;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTestResult;
-import com.mdtlabs.coreplatform.spiceservice.ApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.spiceservice.patientlabtest.service.PatientLabTestService;
@@ -33,10 +29,12 @@ import java.util.Map;
 import javax.validation.Valid;
 
 /**
- * This class is the controller for the PatientLabTest Entity. This class is responsible for receiving the api request
+ * <p>
+ * This class is the controller for the Patient Lab Test Entity. This class is responsible for receiving the api request
  * and for sending the request to the corresponding methods.
+ * </p>
  *
- * @author Niraimathi S
+ * @author Niraimathi S created on Feb 7, 2023
  */
 @Validated
 @RequestMapping(value = "/patient-labtest")
@@ -46,113 +44,126 @@ public class PatientLabTestController {
     @Autowired
     private PatientLabTestService patientLabTestService;
 
-    @Autowired 
-    private ApiInterface apiInterface;
     /**
-     * This method is to save a list of PatientLabTest Entities.
+     * <p>
+     * This method creates new patient lab test information.
+     * </p>
      *
-     * @param requestData Request Data
-     * @return List of PatientLabTest entities.
-     * @author Niraimathi S
+     * @param requestData - patient lab test request dto
+     * @return PatientLabTest - entity
      */
-    @PostMapping()
+    @PostMapping("/create")
     public SuccessResponse<PatientLabTest> createPatientLabTest(@Valid 
     	@RequestBody PatientLabTestRequestDTO requestData) {
+        Logger.logDebug("In PatientLabTestController, create patient lab test");
         patientLabTestService.createPatientLabTest(requestData);
         return new SuccessResponse<>(SuccessCode.PATIENT_LABTEST_SAVE, HttpStatus.CREATED);
     }
 
     /**
-     * This method is for retrieving a list of patientLabTest Entities.
+     * <p>
+     * This method gets the list of patient lab test values.
+     * </p>
      *
-     * @param requestData Request Data
-     * @return List of PatientLabTest entity.
-     * @author Niraimathi S
+     * @param requestData - get request dto
+     * @return PatientLabTestResponseDTO - patient lab test response dto
      */
     @PostMapping(value = "/list")
     public SuccessResponse<PatientLabTestResponseDTO> getPatientLabTestList(@RequestBody GetRequestDTO requestData) {
+        Logger.logDebug("In PatientLabTestController, get patient lab test");
         return new SuccessResponse<>(SuccessCode.GET_PATIENT_LABTEST_LIST,
             patientLabTestService.getPatientLabTestList(requestData), HttpStatus.OK);
     }
 
     /**
-     * Removes the patient labtest based on id.
+     * <p>
+     * Removes the patient lab test based on id.
+     * </p>
      *
-     * @param requestData Request Data containing id.
+     * @param requestData - get request dto
      * @return String - success response
-     * @author Niraimathi S
      */
     @PostMapping(value = "/remove")
     public SuccessResponse<String> removePatientLabTest(@RequestBody GetRequestDTO requestData) {
+        Logger.logDebug("In PatientLabTestController, remove patient lab test");
         patientLabTestService.removePatientLabTest(requestData);
         return new SuccessResponse<>(SuccessCode.PATIENT_LABTEST_DELETE, HttpStatus.OK);
     }
 
     /**
-     * Review patient labtest details.
+     * <p>
+     * Review patient lab test details.
+     * </p>
      *
-     * @param requestData RequestData
-     * @return SuccessResponse containing success message
-     * @author Niraimathi S
+     * @param requestData - get request dto
+     * @return String - success response
      */
-    @GetMapping(value = "/review")
+    @GetMapping("/review")
     public SuccessResponse<String> reviewPatientLabTest(@RequestBody GetRequestDTO requestData) {
+        Logger.logDebug("In PatientLabTestController, review patient lab test");
         patientLabTestService.reviewPatientLabTest(requestData);
         return new SuccessResponse<>(SuccessCode.REVIEW_PATIENT_LABTEST, HttpStatus.OK);
     }
 
     /**
-     * Create a new patientLabTestResults.
+     * <p>
+     * Create a new patient lab test result.
+     * </p>
      *
-     * @param requestData Request Data
-     * @return SuccessResponse containing success message
-     * @author Niraimathi S
+     * @param requestData - patient lab test result request dto
+     * @return SuccessResponse - containing success message
      */
-    @PostMapping(value = "/result/create")
+    @PostMapping("/result/create")
     public SuccessResponse<List<PatientLabTestResult>> createPatientLabTestResult(
         @Valid @RequestBody PatientLabTestResultRequestDTO requestData) {
+        Logger.logDebug("In PatientLabTestController, create patient lab test result");
         patientLabTestService.createPatientLabTestResult(requestData);
-        return new SuccessResponse<List<PatientLabTestResult>>(SuccessCode.PATIENT_LABTEST_RESULT_SAVE,
+        return new SuccessResponse(SuccessCode.PATIENT_LABTEST_RESULT_SAVE,
         	HttpStatus.CREATED);
     }
 
     /**
-     * Gets PatientLabTestResult List.
+     * <p>
+     * Gets patient lab test result.
+     * </p>
      *
-     * @param requestData Request data
+     * @param requestData - Request data
      * @return SuccessResponse containing success message
-     * @author Niraimathi S
      */
-    @GetMapping(value = "/result/details")
+    @GetMapping("/result/details")
     public SuccessResponse<String> getPatientLabTestResults(@RequestBody PatientLabTestResultRequestDTO requestData) {
+        Logger.logDebug("In PatientLabTestController, get patient lab test results");
         return new SuccessResponse<>(SuccessCode.GOT_PATIENT_LABTEST_RESULTS,
         	patientLabTestService.getPatientLabTestResults(requestData), HttpStatus.OK);
     }
 
-       
     /**
-     * Gets PatientLabTestResult List.
+     * <p>
+     * Gets patient lab test result List.
+     * </p>
      *
-     * @param requestData Request data
-     * @return SuccessResponse containing success message
-     * @author Niraimathi S
+     * @param requestData - Request data
+     * @return SuccessResponse - containing success message
      */
-    @PostMapping(value = "/search")
+    @PostMapping("/search")
     public SuccessResponse<List<Map>> getPatientLabTest(@RequestBody RequestDTO requestData) {
+        Logger.logDebug("In PatientLabTestController, search patient lab test");
         return new SuccessResponse(SuccessCode.GOT_PATIENT_LABTEST_RESULTS,
-                apiInterface.getLabtest(Constants.BEARER + UserContextHolder.getUserDto().getAuthorization(), UserSelectedTenantContextHolder.get(), requestData) , HttpStatus.OK);
+                patientLabTestService.getLabTest(requestData), HttpStatus.OK);
     }
 
     /**
-     * Gets PatientLabTestResult List.
+     * <p>
+     * Gets patient lab test result List.
+     * </p>
      *
-     * @param labTestId
-     * @return SuccessResponse containing success message
-     * @author Niraimathi S
+     * @param labTestId - lab test id
+     * @return SuccessResponse - containing success message
      */
-    @GetMapping(value = "/result/list/{id}")
+    @GetMapping("/result/list/{id}")
     public SuccessResponse<List<LabTestResult>> getPatientLabTestResults(@PathVariable("id") Long labTestId) {
+        Logger.logDebug("In PatientLabTestController, get patient lab test by id");
         return new SuccessResponse(SuccessCode.GOT_PATIENT_LABTEST_RESULTS,
-                apiInterface.getLabtestResults(Constants.BEARER + UserContextHolder.getUserDto().getAuthorization(), UserSelectedTenantContextHolder.get(), labTestId) , HttpStatus.OK);
+                patientLabTestService.getLabtestResults(labTestId), HttpStatus.OK);
     }
 }

@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.spiceservice.prescription.service;
 
+import java.util.Date;
 import java.util.List;
 
 import javax.validation.Valid;
@@ -23,61 +24,106 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PrescriptionHistory;
  * @author VigneshKumar created on Jun 30, 2022
  */
 public interface PrescriptionService {
-	
-	/**
-	 * To create or update a prescription.
-	 *
-	 * @param prescriptionRequestDto - entity
-	 * @return List of prescription
-	 */
-	public List<Prescription> createOrUpdatePrescription(@Valid PrescriptionRequestDTO prescriptionRequestDto);
 
-	/**
-	 * To get the prescriptions.
-	 *
-	 * @param prescriptionListRequestDto - entity
-	 * @return PrescriptionDTO list
-	 */
-	public List<PrescriptionDTO> getPrescriptions(RequestDTO prescriptionListRequestDto);
+    /**
+     * <p>
+     * To create or update a prescription.
+     * </p>
+     *
+     * @param prescriptionRequestDto - entity
+     */
+    public void createOrUpdatePrescription(@Valid PrescriptionRequestDTO prescriptionRequestDto);
 
-	/**
-	 * To list the prescription history data's.
-	 *
-	 * @param prescriptionListRequestDto - request dto
-	 * @return PrescriptionHistoryResponse entity
-	 */
-	public PrescriptionHistoryResponse listPrescriptionHistoryData(RequestDTO prescriptionListRequestDto);
+    /**
+     * <p>
+     * To get the prescriptions.
+     * </p>
+     *
+     * @param prescriptionListRequestDto - entity
+     * @return PrescriptionDTO list
+     */
+    public List<PrescriptionDTO> getPrescriptions(RequestDTO prescriptionListRequestDto);
 
-	/**
-	 * To remove the prescription.
-	 *
-	 * @param prescriptionListRequestDto - request dto
-	 * @return boolean value true
-	 */
-	public boolean removePrescription(RequestDTO prescriptionListRequestDto);
+    /**
+     * <p>
+     * To list the prescription history data's.
+     * </p>
+     *
+     * @param prescriptionListRequestDto - request dto
+     * @return PrescriptionHistoryResponse entity
+     */
+    public PrescriptionHistoryResponse listPrescriptionHistoryData(RequestDTO prescriptionListRequestDto);
 
-	/**
-	 * To get fill prescriptions.
-	 *
-	 * @param searchRequestDto - search request dto
-	 * @return list of fill prescriptions
-	 */
-	public List<FillPrescriptionResponseDTO> getFillPrescriptions(SearchRequestDTO searchRequestDto);
+    /**
+     * <p>
+     * To remove the prescription.
+     * </p>
+     *
+     * @param prescriptionListRequestDto - request dto
+     */
+    public void removePrescription(RequestDTO prescriptionListRequestDto);
 
-	/**
-	 * To update fill prescription.
-	 *
-	 * @param fillPrescriptionRequestDto - entity
-	 * @return list of fill prescription
-	 */
-	public List<Prescription> updateFillPrescription(FillPrescriptionRequestDTO fillPrescriptionRequestDto);
+    /**
+     * <p>
+     * To get fill prescriptions.
+     * </p>
+     *
+     * @param searchRequestDto - search request dto
+     * @return list of fill prescriptions
+     */
+    public List<FillPrescriptionResponseDTO> getFillPrescriptions(SearchRequestDTO searchRequestDto);
 
-	/**
-	 * To get the fill prescription histories.
-	 *
-	 * @param searchRequestDto - search request dto
-	 * @return list of fill prescription history
-	 */
-	public List<PrescriptionHistory> getRefillPrescriptionHistory(SearchRequestDTO searchRequestDto);
+    /**
+     * <p>
+     * To update fill prescription.
+     * </p>
+     *
+     * @param fillPrescriptionRequestDto - entity
+     * @return list of fill prescription
+     */
+    public List<Prescription> updateFillPrescription(FillPrescriptionRequestDTO fillPrescriptionRequestDto);
+
+    /**
+     * <p>
+     * To get the fill prescription histories.
+     * </p>
+     *
+     * @param searchRequestDto - search request dto
+     * @return list of fill prescription history
+     */
+    public List<PrescriptionHistory> getRefillPrescriptionHistory(SearchRequestDTO searchRequestDto);
+
+    /**
+     * <p>
+     * To get prescriptions by its patient track id and visit id.
+     * </p>
+     *
+     * @param patientTrackId
+     * @param patientVisitId
+     * @param isDeleted
+     * @return list of Prescription
+     */
+    public List<Prescription> findByPatientTrackIdAndPatientVisitIdAndIsDeleted(Long patientTrackId, Long patientVisitId,
+            boolean isDeleted);
+
+    /**
+     * <p>
+     * To get the count of prescriptions.
+     * </p>
+     * @param endDate
+     * @param patientTrackId
+     * @return int - count of prescriptions
+     */
+    public int getPrecriptionCount(Date endDate, Long patientTrackId);
+
+    /**
+     * <p>
+     * To get prescriptions by patient visit id.
+     * </p>
+     *
+     * @param patientVisitId
+     * @return list of PrescriptionHistory
+     */
+    public List<PrescriptionHistory> getPrescriptions(Long patientVisitId);
 
 }

@@ -11,11 +11,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 import org.apache.commons.lang.StringUtils;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
+import org.modelmapper.TypeToken;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -23,32 +23,43 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
-import com.mdtlabs.coreplatform.common.exception.SpiceValidation;
-import com.mdtlabs.coreplatform.common.logger.SpiceLogger;
+import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ConfirmDiagnosisDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.MyPatientListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientFilterDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientSortDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchPatientListDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
-import com.mdtlabs.coreplatform.common.util.ConversionUtil;
 import com.mdtlabs.coreplatform.common.util.Pagination;
+import com.mdtlabs.coreplatform.spiceservice.common.mapper.PatientTrackerMapper;
 import com.mdtlabs.coreplatform.spiceservice.patienttracker.repository.PatientTrackerRepository;
 import com.mdtlabs.coreplatform.spiceservice.patienttracker.service.PatientTrackerService;
 
+/**
+ * <p>
+ * This class implements the patient tracker service class and contains business
+ * logic for the operations of patient tracker entity.
+ * </p>
+ *
+ * @author Karthick Murugesan created on Feb 06, 2023
+ */
 @Service
 public class PatientTrackerServiceImpl implements PatientTrackerService {
-    ModelMapper modelMapper = new ModelMapper();
+
+    private ModelMapper modelMapper = new ModelMapper();
+    
+    @Autowired
+    private PatientTrackerMapper patientTrackerMapper;
 
     @Autowired
     private PatientTrackerRepository patientTrackerRepository;
@@ -59,355 +70,231 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
     public PatientTracker addOrUpdatePatientTracker(PatientTracker patientTracker) {
         if (Objects.isNull(patientTracker)) {
             throw new BadRequestException(1000);
-        } else {
-            if (!Objects.isNull(patientTracker.getPhoneNumber())
-                    && !CommonUtil.validatePhoneNumber(patientTracker.getPhoneNumber())) {
-                throw new SpiceValidation(1254);
-            }
-            return patientTrackerRepository.save(patientTracker);
         }
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public PatientTracker getPatientTrackerByNationalId(String nationalId) {
-        return patientTrackerRepository.findByNationalId(nationalId);
+//        if (StringUtils.isNotBlank(patientTracker.getPhoneNumber())
+//                && !CommonUtil.validatePhoneNumber(patientTracker.getPhoneNumber())) {
+//            throw new BadRequestException(1254);
+//        }
+        return patientTrackerRepository.save(patientTracker);
     }
 
     /**
      * {@inheritDoc}
      */
     public PatientTracker getPatientTrackerById(long patientTrackerId) {
-        PatientTracker patientTracker = patientTrackerRepository.findByIdAndIsDeleted(patientTrackerId, false);
+        PatientTracker patientTracker = patientTrackerRepository.findByIdAndIsDeleted(patientTrackerId,
+            Constants.BOOLEAN_FALSE);
         if (Objects.isNull(patientTracker)) {
             throw new DataNotFoundException(1252);
-        } else {
-            return patientTracker;
         }
+        return patientTracker;
     }
 
     /**
      * {@inheritDoc}
      */
-    public Map<String, Object> listMyPatients(PatientRequestDTO patientRequestDTO) {
-
-        Map<String, Object> responseMap = new HashMap<>();
-
-        List<MyPatientListDTO> patientListDTO = new ArrayList<>();
-
+    public ResponseListDTO listMyPatients(PatientRequestDTO patientRequestDTO) {
         Pageable pageable = getSortingForPatients(patientRequestDTO);
-
-        HashMap<String, String> filterMap = new HashMap<>();
-
-        if (!Objects.isNull(patientRequestDTO.getPatientFilter())) {
-            filterMap = getFiltersForPatients(patientRequestDTO);
-        }
-
-        Integer totalCount = null;
-
-        if (patientRequestDTO.getSkip() == 0) {
-            totalCount = patientTrackerRepository.getPatientsListCount(filterMap.get("medicalReviewStartDate"),
-                    filterMap.get("medicalReviewEndDate"), filterMap.get("assessmentStartDate"),
-                    filterMap.get("assessmentEndDate"),
-                    (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getIsRedRiskPatient() : null),
-                    (!filterMap.isEmpty() && !Objects.isNull(patientRequestDTO.getPatientFilter().getCvdRiskLevel()) ? Constants.CVD_RISK.get(patientRequestDTO.getPatientFilter().getCvdRiskLevel()) : null),
-                    (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getScreeningReferral() : null),
-                    patientRequestDTO.getIsLabtestReferred(), patientRequestDTO.getIsMedicationPrescribed(),
-                    filterMap.get("patientStatusNotScreened"), filterMap.get("patientStatusEnrolled"),
-                    filterMap.get("patientStatusNotEnrolled"));
-        }
-
-        Page<PatientTracker> patientTrackerList = patientTrackerRepository.getPatientsListWithPagination(
-                filterMap.get("medicalReviewStartDate"), filterMap.get("medicalReviewEndDate"),
-                filterMap.get("assessmentStartDate"), filterMap.get("assessmentEndDate"),
-                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getIsRedRiskPatient() : null),
-                (!filterMap.isEmpty() && !Objects.isNull(patientRequestDTO.getPatientFilter().getCvdRiskLevel()) ? Constants.CVD_RISK.get(patientRequestDTO.getPatientFilter().getCvdRiskLevel()) : null),
-                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getScreeningReferral() : null),
-                patientRequestDTO.getIsLabtestReferred(), patientRequestDTO.getIsMedicationPrescribed(),
-                filterMap.get("patientStatusNotScreened"), filterMap.get("patientStatusEnrolled"),
-                filterMap.get("patientStatusNotEnrolled"), pageable);
-        List<PatientTracker> patientList = patientTrackerList.stream().collect(Collectors.toList());
-        modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
-        MyPatientListDTO patientDTO = null;
-        for (PatientTracker patientTracker : patientList) {
-            patientDTO = new MyPatientListDTO();
-            modelMapper.map(patientTracker, patientDTO);
-            if (!Objects.isNull(patientTracker.getEnrollmentAt())) {
-                patientDTO.setAge(
-                        ConversionUtil.calculatePatientAge(patientDTO.getAge(), patientTracker.getEnrollmentAt()));
-            } else if (!Objects.isNull(patientTracker.getCreatedAt())) {
-                patientDTO
-                        .setAge(ConversionUtil.calculatePatientAge(patientDTO.getAge(), patientTracker.getCreatedAt()));
-            }
-            patientListDTO.add(patientDTO);
-        }
-        responseMap.put(Constants.PATIENT_LIST, patientListDTO);
-        responseMap.put(Constants.TOTAL_COUNT, totalCount);
-        return responseMap;
-
+        Map<String, String> filterMap = getFiltersForPatients(patientRequestDTO);
+        Page<PatientTracker> patientTrackerList = getPatientsListWithPagination(filterMap, patientRequestDTO, pageable);
+        Long totalCount = (Constants.ZERO == patientRequestDTO.getSkip()) ? patientTrackerList.getTotalElements()
+                : null;
+        return new ResponseListDTO(constructMyPatientList(patientTrackerList), totalCount);
     }
 
     /**
      * {@inheritDoc}
      */
-    public Map<String, Object> searchPatients(PatientRequestDTO patientRequestDTO) {
-
-        Map<String, Object> responseMap = new HashMap<>();
-
-        List<SearchPatientListDTO> patientListDTO = new ArrayList<>();
-        if (Objects.isNull(patientRequestDTO.getSearchId()) || StringUtils.isEmpty(patientRequestDTO.getSearchId())) {
+    public ResponseListDTO searchPatients(PatientRequestDTO patientRequestDTO) {
+        if (StringUtils.isEmpty(patientRequestDTO.getSearchId())) {
             throw new DataNotAcceptableException(1005);
         }
-
         if (CommonUtil.validatePatientSearchData(Arrays.asList(patientRequestDTO.getSearchId()))) {
-            return responseMap;
+            return new ResponseListDTO();
         }
-
         String nationalId = patientRequestDTO.getSearchId();
-        String programId = patientRequestDTO.getSearchId().matches("[0-9]+")
-                ? patientRequestDTO.getSearchId().toLowerCase()
+        Long programId = patientRequestDTO.getSearchId().matches(Constants.NUMBER_REGEX)
+                ? Long.parseLong(patientRequestDTO.getSearchId())
                 : null;
         if (Objects.isNull(programId)) {
             nationalId = patientRequestDTO.getSearchId().toLowerCase();
         }
         Long tenantId = (!Objects.isNull(patientRequestDTO.getIsSearchUserOrgPatient())
                 && patientRequestDTO.getIsSearchUserOrgPatient()) ? patientRequestDTO.getTenantId() : null;
-
         Pageable pageable = getSortingForPatients(patientRequestDTO);
-
-        HashMap<String, String> filterMap = new HashMap<>();
-
-        if (!Objects.isNull(patientRequestDTO.getPatientFilter())) {
-            filterMap = getFiltersForPatients(patientRequestDTO);
-        }
-
-        Integer totalCount = null;
-
-        if (patientRequestDTO.getSkip() == 0) {
-            totalCount = patientTrackerRepository.getSearchPatientsCount(tenantId,
-                    patientRequestDTO.getOperatingUnitId(), filterMap.get("medicalReviewStartDate"),
-                    filterMap.get("medicalReviewEndDate"), filterMap.get("assessmentStartDate"),
-                    filterMap.get("assessmentEndDate"),
-                    (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getIsRedRiskPatient() : null),
-                    (!filterMap.isEmpty() && !Objects.isNull(patientRequestDTO.getPatientFilter().getCvdRiskLevel()) ? Constants.CVD_RISK.get(patientRequestDTO.getPatientFilter().getCvdRiskLevel()) : null),
-                    (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getScreeningReferral() : null),
-                    patientRequestDTO.getIsLabtestReferred(), patientRequestDTO.getIsMedicationPrescribed(),
-                    filterMap.get("patientStatusNotScreened"), filterMap.get("patientStatusEnrolled"),
-                    filterMap.get("patientStatusNotEnrolled"), nationalId, programId);
-
-        }
-
-        Page<PatientTracker> patientTrackerList = patientTrackerRepository.searchPatientsWithPagination(tenantId,
-                patientRequestDTO.getOperatingUnitId(), filterMap.get("medicalReviewStartDate"),
-                filterMap.get("medicalReviewEndDate"), filterMap.get("assessmentStartDate"),
-                filterMap.get("assessmentEndDate"),
-                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getIsRedRiskPatient() : null),
-                (!filterMap.isEmpty() && !Objects.isNull(patientRequestDTO.getPatientFilter().getCvdRiskLevel()) ? Constants.CVD_RISK.get(patientRequestDTO.getPatientFilter().getCvdRiskLevel()) : null),
-                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getScreeningReferral() : null),
-                patientRequestDTO.getIsLabtestReferred(), patientRequestDTO.getIsMedicationPrescribed(),
-                filterMap.get("patientStatusNotScreened"), filterMap.get("patientStatusEnrolled"),
-                filterMap.get("patientStatusNotEnrolled"), nationalId, programId, pageable);
-        List<PatientTracker> patientList = patientTrackerList.stream().collect(Collectors.toList());
+        Map<String, String> filterMap = getFiltersForPatients(patientRequestDTO);
+        Page<PatientTracker> patientTrackerList = searchPatientsWithPagination(filterMap, patientRequestDTO, tenantId,
+                nationalId, programId, pageable);
+        Long totalCount = (Constants.ZERO == patientRequestDTO.getSkip()) ? patientTrackerList.getTotalElements()
+                : null;
         modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
-        SearchPatientListDTO patientDTO = null;
-        for (PatientTracker patientTracker : patientList) {
-            patientDTO = new SearchPatientListDTO();
-            modelMapper.map(patientTracker, patientDTO);
-            if (!Objects.isNull(patientTracker.getEnrollmentAt())) {
-                patientDTO.setAge(
-                        ConversionUtil.calculatePatientAge(patientDTO.getAge(), patientTracker.getEnrollmentAt()));
-            } else if (!Objects.isNull(patientTracker.getCreatedAt())) {
-                patientDTO
-                        .setAge(ConversionUtil.calculatePatientAge(patientDTO.getAge(), patientTracker.getCreatedAt()));
-            }
-            patientListDTO.add(patientDTO);
-        }
-        responseMap.put(Constants.PATIENT_LIST, patientListDTO);
-        responseMap.put(Constants.TOTAL_COUNT, totalCount);
-        return responseMap;
-
+        return new ResponseListDTO(modelMapper.map(patientTrackerList.stream().toList(), new TypeToken<List<SearchPatientListDTO>>() {
+        }.getType()), totalCount);
     }
 
     /**
-     * Sorting conditions for patient list
-     * 
+     * <p>
+     * Sorting conditions for patient list.
+     * </p>
+     *
      * @param patientRequestDTO
      * @return Pageable
      */
     public Pageable getSortingForPatients(PatientRequestDTO patientRequestDTO) {
-
-        PatientSortDTO patientSortDTO = patientRequestDTO.getPatientSort();
-        Pageable pageable = null;
         List<Sort.Order> sorts = new ArrayList<>();
+        PatientSortDTO patientSortDTO = patientRequestDTO.getPatientSort();
         if (!Objects.isNull(patientSortDTO)) {
-
             if (!Objects.isNull(patientSortDTO.getIsRedRisk())) {
-                if (patientSortDTO.getIsRedRisk()) {
-                    sorts.add(new Sort.Order(Sort.Direction.DESC, FieldConstants.IS_RED_RISK_PATIENT));
-                } else {
-                    sorts.add(new Sort.Order(Sort.Direction.ASC, FieldConstants.IS_RED_RISK_PATIENT));
-                }
+                sorts.add((Objects.equals(Constants.BOOLEAN_TRUE, patientSortDTO.getIsRedRisk()))
+                    ? new Sort.Order(Sort.Direction.DESC, Constants.IS_RED_RISK_PATIENT)
+                    : new Sort.Order(Sort.Direction.ASC, Constants.IS_RED_RISK_PATIENT));
             }
 
             if (!Objects.isNull(patientSortDTO.getIsLatestAssessment())) {
-                if (patientSortDTO.getIsLatestAssessment()) {
-                    sorts.add(new Sort.Order(Sort.Direction.DESC, FieldConstants.LAST_ASSESSMENT_DATE));
-                } else {
-                    sorts.add(new Sort.Order(Sort.Direction.ASC, FieldConstants.LAST_ASSESSMENT_DATE));
-                }
+                sorts.add((Objects.equals(Constants.BOOLEAN_TRUE, patientSortDTO.getIsLatestAssessment()))
+                    ? new Sort.Order(Sort.Direction.DESC, Constants.LAST_ASSESSMENT_DATE)
+                    : new Sort.Order(Sort.Direction.ASC, Constants.LAST_ASSESSMENT_DATE));
             }
 
             if (!Objects.isNull(patientSortDTO.getIsMedicalReviewDueDate())) {
-                if (patientSortDTO.getIsMedicalReviewDueDate()) {
-                    sorts.add(new Sort.Order(Sort.Direction.DESC, FieldConstants.NEXT_MEDICAL_REVIEW_DATE));
-                } else {
-                    sorts.add(new Sort.Order(Sort.Direction.ASC, FieldConstants.NEXT_MEDICAL_REVIEW_DATE));
-                }
+                sorts.add((Objects.equals(Constants.BOOLEAN_TRUE, patientSortDTO.getIsMedicalReviewDueDate()))
+                    ? new Sort.Order(Sort.Direction.DESC, Constants.NEXT_MEDICAL_REVIEW_DATE)
+                    : new Sort.Order(Sort.Direction.ASC, Constants.NEXT_MEDICAL_REVIEW_DATE));
             }
 
             if (!Objects.isNull(patientSortDTO.getIsHighLowBp())) {
-                if (patientSortDTO.getIsHighLowBp()) {
-                    sorts.add(new Sort.Order(Sort.Direction.DESC, FieldConstants.AVG_SYSTOLIC));
-                } else {
-                    sorts.add(new Sort.Order(Sort.Direction.ASC, FieldConstants.AVG_SYSTOLIC));
-                }
+                sorts.add((Objects.equals(Constants.BOOLEAN_TRUE, patientSortDTO.getIsHighLowBp()))
+                    ? new Sort.Order(Sort.Direction.DESC, Constants.AVG_SYSTOLIC)
+                    : new Sort.Order(Sort.Direction.ASC, Constants.AVG_SYSTOLIC));
             }
 
             if (!Objects.isNull(patientSortDTO.getIsHighLowBg())) {
-                if (patientSortDTO.getIsHighLowBg()) {
-                    sorts.add(new Sort.Order(Sort.Direction.DESC, FieldConstants.GLUCOSE_VALUE));
-                } else {
-                    sorts.add(new Sort.Order(Sort.Direction.ASC, FieldConstants.GLUCOSE_VALUE));
-                }
+                sorts.add((Objects.equals(Constants.BOOLEAN_TRUE, patientSortDTO.getIsHighLowBg()))
+                    ? new Sort.Order(Sort.Direction.DESC, Constants.GLUCOSE_VALUE)
+                    : new Sort.Order(Sort.Direction.ASC, Constants.GLUCOSE_VALUE));
             }
 
             if (!Objects.isNull(patientSortDTO.getIsAssessmentDueDate())) {
-                if (patientSortDTO.getIsAssessmentDueDate()) {
-                    sorts.add(new Sort.Order(Sort.Direction.DESC, FieldConstants.NEXT_BP_ASSESSMENT_DATE));
-                } else {
-                    sorts.add(new Sort.Order(Sort.Direction.ASC, FieldConstants.NEXT_BP_ASSESSMENT_DATE));
-                }
+                sorts.add((Objects.equals(Constants.BOOLEAN_TRUE, patientSortDTO.getIsAssessmentDueDate()))
+                    ? new Sort.Order(Sort.Direction.DESC, Constants.NEXT_BP_ASSESSMENT_DATE)
+                    : new Sort.Order(Sort.Direction.ASC, Constants.NEXT_BP_ASSESSMENT_DATE));
             }
 
             if (!Objects.isNull(patientSortDTO.getIsUpdated())) {
-                if (patientSortDTO.getIsUpdated()) {
-                    sorts.add(new Sort.Order(Sort.Direction.DESC, FieldConstants.UPDATED_AT));
-                } else {
-                    sorts.add(new Sort.Order(Sort.Direction.ASC, FieldConstants.UPDATED_AT));
-                }
+                sorts.add((Objects.equals(Constants.BOOLEAN_TRUE, patientSortDTO.getIsUpdated()))
+                    ? new Sort.Order(Sort.Direction.DESC, Constants.UPDATED_AT)
+                    : new Sort.Order(Sort.Direction.ASC, Constants.UPDATED_AT));
             }
 
             if (!Objects.isNull(patientSortDTO.getIsCvdRisk())) {
-                if (patientSortDTO.getIsCvdRisk()) {
-                    sorts.add(new Sort.Order(Sort.Direction.DESC, FieldConstants.CVD_RISK_SCORE));
-                } else {
-                    sorts.add(new Sort.Order(Sort.Direction.ASC, FieldConstants.CVD_RISK_SCORE));
-                }
+                sorts.add((Objects.equals(Constants.BOOLEAN_TRUE, patientSortDTO.getIsCvdRisk()))
+                    ? new Sort.Order(Sort.Direction.DESC, Constants.CVD_RISK_SCORE)
+                    : new Sort.Order(Sort.Direction.ASC, Constants.CVD_RISK_SCORE));
             }
 
             if (sorts.isEmpty()) {
-                sorts.add(new Sort.Order(Sort.Direction.DESC, FieldConstants.UPDATED_AT));
+                sorts.add(new Sort.Order(Sort.Direction.DESC, Constants.UPDATED_AT));
             }
         }
 
-        pageable = Pagination.setPagination(patientRequestDTO.getSkip(), patientRequestDTO.getLimit(), sorts);
-        return pageable;
-
+        return Pagination.setPagination(patientRequestDTO.getSkip(), patientRequestDTO.getLimit(), sorts);
     }
 
     /**
-     * Filter conditions for patients
-     * 
+     * <p>
+     * Filter conditions for patients.
+     * </p>
+     *
      * @param patientRequestDTO
-     * @return HashMap
+     * @return Map
      */
-    public HashMap<String, String> getFiltersForPatients(PatientRequestDTO patientRequestDTO) {
+    public Map<String, String> getFiltersForPatients(PatientRequestDTO patientRequestDTO) {
+        Map<String, String> filter = new HashMap<>();
+        if (!Objects.isNull(patientRequestDTO.getPatientFilter())) {
+            PatientFilterDTO patientFilterDTO = patientRequestDTO.getPatientFilter();
 
-        HashMap<String, String> map = new HashMap<>();
-
-        PatientFilterDTO patientFilterDTO = patientRequestDTO.getPatientFilter();
-
-        if (!Objects.isNull(patientFilterDTO)) {
-
-            HashMap<String, String> datesMap = getTodayAndTomorrowDate();
-
-            if (!Objects.isNull(patientFilterDTO.getScreeningReferral()) && patientFilterDTO.getScreeningReferral()) {
-                map.put("patientStatusNotScreened", Constants.SCREENED);
+            if (!Objects.isNull(patientFilterDTO.getScreeningReferral())
+                && Objects.equals(Constants.BOOLEAN_TRUE, patientFilterDTO.getScreeningReferral())) {
+                filter.put(Constants.PATIENT_STATUS_NOT_SCREENED, Constants.SCREENED);
             }
 
-            if (!Objects.isNull(patientFilterDTO.getPatientStatus())
-                    && !patientFilterDTO.getPatientStatus().isBlank()) {
-                if (patientFilterDTO.getPatientStatus().equalsIgnoreCase("enrolled")) {
-                    map.put("patientStatusEnrolled", "ENROLLED");
-                } else {
-                    map.put("patientStatusNotEnrolled", "ENROLLED");
-                }
+            if (!StringUtils.isEmpty(patientFilterDTO.getPatientStatus())) {
+                filter.put(patientFilterDTO.getPatientStatus().equalsIgnoreCase(Constants.ENROLLED)
+                    ? Constants.PATIENT_STATUS_ENROLLED
+                    : Constants.PATIENT_STATUS_NOT_ENROLLED, Constants.ENROLLED);
             }
 
-            if (!Objects.isNull(patientFilterDTO.getMedicalReviewDate())) {
-                if (patientFilterDTO.getMedicalReviewDate().equalsIgnoreCase("today")) {
-                    map.put("medicalReviewStartDate", datesMap.get("todayStartDate"));
-                    map.put("medicalReviewEndDate", datesMap.get("todayEndDate"));
-                }
-                if (patientFilterDTO.getMedicalReviewDate().equalsIgnoreCase("tomorrow")) {
-                    map.put("medicalReviewStartDate", datesMap.get("tomorrowStartDate"));
-                    map.put("medicalReviewEndDate", datesMap.get("tomorrowEndDate"));
-                }
+            if (!Objects.isNull(patientFilterDTO.getMedicalReviewDate())
+                || !Objects.isNull(patientFilterDTO.getAssessmentDate())) {
+                filter.putAll(getDatesFilter(patientFilterDTO, filter));
             }
+        }
+        return filter;
+    }
+    
+    /**
+     * <p>
+     * Dates filter for patients.
+     * </p>
+     *
+     * @param patientFilterDTO
+     * @param map
+     * @return
+     */
+    private Map<String, String> getDatesFilter(PatientFilterDTO patientFilterDTO, Map<String, String> map) {
+        Map<String, String> dateMap = getTodayAndTomorrowDate();
+        if (!Objects.isNull(patientFilterDTO.getMedicalReviewDate())) {
+            if (patientFilterDTO.getMedicalReviewDate().equalsIgnoreCase(Constants.TODAY)) {
+                map.put(Constants.MEDICAL_REVIEW_START_DATE, dateMap.get(Constants.TODAY_START_DATE));
+                map.put(Constants.MEDICAL_REVIEW_END_DATE, dateMap.get(Constants.TODAY_END_DATE));
+            } else if (patientFilterDTO.getMedicalReviewDate().equalsIgnoreCase(Constants.TOMORROW)) {
+                map.put(Constants.MEDICAL_REVIEW_START_DATE, dateMap.get(Constants.TOMORROW_START_DATE));
+                map.put(Constants.MEDICAL_REVIEW_END_DATE, dateMap.get(Constants.TOMORROW_END_DATE));
+            }
+        }
 
-            if (!Objects.isNull(patientFilterDTO.getAssessmentDate())) {
-                if (patientFilterDTO.getAssessmentDate().equalsIgnoreCase("today")) {
-                    map.put("assessmentStartDate", datesMap.get("todayStartDate"));
-                    map.put("assessmentEndDate", datesMap.get("todayEndDate"));
-                }
-                if (patientFilterDTO.getAssessmentDate().equalsIgnoreCase("tomorrow")) {
-                    map.put("assessmentStartDate", datesMap.get("tomorrowStartDate"));
-                    map.put("assessmentEndDate", datesMap.get("tomorrowEndDate"));
-                }
+        if (!Objects.isNull(patientFilterDTO.getAssessmentDate())) {
+            if (patientFilterDTO.getAssessmentDate().equalsIgnoreCase(Constants.TODAY)) {
+                map.put(Constants.ASSESSMENT_START_DATE, dateMap.get(Constants.TODAY_START_DATE));
+                map.put(Constants.ASSESSMENT_END_DATE, dateMap.get(Constants.TODAY_END_DATE));
+            } else if (patientFilterDTO.getAssessmentDate().equalsIgnoreCase(Constants.TOMORROW)) {
+                map.put(Constants.ASSESSMENT_START_DATE, dateMap.get(Constants.TOMORROW_START_DATE));
+                map.put(Constants.ASSESSMENT_END_DATE, dateMap.get(Constants.TOMORROW_END_DATE));
             }
 
         }
-
         return map;
     }
 
     /**
-     * Get today and tomorrow date in UTC time zone
-     * 
-     * @return HashMap
+     * <p>
+     * Get today and tomorrow date in UTC time zone.
+     * </p>
+     *
+     * @return Map
      */
-    public HashMap<String, String> getTodayAndTomorrowDate() {
-
+    public Map<String, String> getTodayAndTomorrowDate() {
         HashMap<String, String> datesMap = new HashMap<>();
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSxxx");
-        // Today date
-        LocalDate today = LocalDate.now();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(Constants.ZONED_UTC_FORMAT);
 
-        // Start date time of today
+        LocalDate today = LocalDate.now();
         ZonedDateTime zonedDateTime = today.atStartOfDay(ZoneId.systemDefault());
         ZonedDateTime zonedDateTimeUTC = zonedDateTime.withZoneSameInstant(ZoneId.of(Constants.TIMEZONE_UTC));
-        datesMap.put("todayStartDate", zonedDateTimeUTC.format(formatter));
+        datesMap.put(Constants.TODAY_START_DATE, zonedDateTimeUTC.format(formatter));
 
-        // End date time of today
-        zonedDateTime = zonedDateTime.plusDays(1).minusSeconds(1);
+        zonedDateTime = zonedDateTime.plusDays(Constants.ONE).minusSeconds(Constants.ONE);
         zonedDateTimeUTC = zonedDateTime.withZoneSameInstant(ZoneId.of(Constants.TIMEZONE_UTC));
-        datesMap.put("todayEndDate", zonedDateTimeUTC.format(formatter));
+        datesMap.put(Constants.TODAY_END_DATE, zonedDateTimeUTC.format(formatter));
 
-        // Tomorrow date
-        LocalDate tomorrow = today.plusDays(1);
-        SpiceLogger.logInfo("tomorrowDate: " + tomorrow);
-
-        // Start date time of tomorrow
+        LocalDate tomorrow = today.plusDays(Constants.ONE);
         zonedDateTime = tomorrow.atStartOfDay(ZoneId.systemDefault());
         zonedDateTimeUTC = zonedDateTime.withZoneSameInstant(ZoneId.of(Constants.TIMEZONE_UTC));
-        datesMap.put("tomorrowStartDate", zonedDateTimeUTC.format(formatter));
+        datesMap.put(Constants.TOMORROW_START_DATE, zonedDateTimeUTC.format(formatter));
 
-        // End date time of tomorrow
-        zonedDateTime = zonedDateTime.plusDays(1).minusSeconds(1);
+        zonedDateTime = zonedDateTime.plusDays(Constants.ONE).minusSeconds(Constants.ONE);
         zonedDateTimeUTC = zonedDateTime.withZoneSameInstant(ZoneId.of(Constants.TIMEZONE_UTC));
-        datesMap.put("tomorrowEndDate", zonedDateTimeUTC.format(formatter));
-        SpiceLogger.logInfo("dates json: " + datesMap);
+        datesMap.put(Constants.TOMORROW_END_DATE, zonedDateTimeUTC.format(formatter));
+        Logger.logInfo("dates map: " + datesMap);
 
         return datesMap;
     }
@@ -415,200 +302,50 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
     /**
      * {@inheritDoc}
      */
-    public Map<String, Object> patientAdvanceSearch(PatientRequestDTO patientRequestDTO) {
-
-        Map<String, Object> responseMap = new HashMap<>();
-
-        List<MyPatientListDTO> patientListDTO = new ArrayList<>();
-
-//		if (Objects.isNull(patientRequestDTO.getFirstName()) && Objects.isNull(patientRequestDTO.getLastName())
-//				&& Objects.isNull(patientRequestDTO.getPhoneNumber())) {
-//			throw new DataNotAcceptableException(4006);
-//		}
-
+    public ResponseListDTO patientAdvanceSearch(PatientRequestDTO patientRequestDTO) {
         boolean isInvalidData = CommonUtil.validatePatientSearchData(Arrays.asList(patientRequestDTO.getFirstName(),
                 patientRequestDTO.getLastName(), patientRequestDTO.getPhoneNumber()));
 
         if (isInvalidData) {
             throw new DataNotAcceptableException(1255);
         }
-
         Pageable pageable = getSortingForPatients(patientRequestDTO);
+        Map<String, String> filterMap = getFiltersForPatients(patientRequestDTO);
+        Long countryId = patientRequestDTO.isGlobally() ? UserContextHolder.getUserDto().getCountry().getId() : null;
+        Long tenantId = patientRequestDTO.isGlobally() || !Objects.isNull(patientRequestDTO.getOperatingUnitId()) ? null : UserSelectedTenantContextHolder.get();
+        Page<PatientTracker> patientTrackerList = getPatientsWithAdvanceSearch(filterMap, patientRequestDTO, countryId, tenantId, pageable);
+        Long totalCount = (Constants.ZERO == patientRequestDTO.getSkip()) ? patientTrackerList.getTotalElements() : null;
 
-        HashMap<String, String> filterMap = new HashMap<>();
-
-        if (!Objects.isNull(patientRequestDTO.getPatientFilter())) {
-            filterMap = getFiltersForPatients(patientRequestDTO);
-        }
-
-        Integer totalCount = null;
-        Long countryId = null;
-        if (patientRequestDTO.isGlobally()) {
-            countryId = UserContextHolder.getUserDto().getCountry().getId();
-        }
-
-        if (patientRequestDTO.getSkip() == 0) {
-            totalCount = patientTrackerRepository.getPatientsWithAdvanceSearchCount(patientRequestDTO.getFirstName(),
-                    patientRequestDTO.getLastName(), patientRequestDTO.getPhoneNumber(),
-                    filterMap.get("medicalReviewStartDate"), filterMap.get("medicalReviewEndDate"),
-                    filterMap.get("assessmentStartDate"), filterMap.get("assessmentEndDate"),
-                    (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getIsRedRiskPatient() : null),
-                    (!filterMap.isEmpty() && !Objects.isNull(patientRequestDTO.getPatientFilter().getCvdRiskLevel()) ? Constants.CVD_RISK.get(patientRequestDTO.getPatientFilter().getCvdRiskLevel()): null),
-                    (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getScreeningReferral() : null),
-                    filterMap.get("patientStatusNotScreened"), filterMap.get("patientStatusEnrolled"),
-                    filterMap.get("patientStatusNotEnrolled"), patientRequestDTO.getIsLabtestReferred(),
-                    patientRequestDTO.getIsMedicationPrescribed(), countryId, patientRequestDTO.getOperatingUnitId(),
-                    Constants.BOOLEAN_FALSE);
-        }
-
-        // TODO:: isGlobally condition
-
-        Page<PatientTracker> patientTrackerList = patientTrackerRepository.getPatientsWithAdvanceSearch(
-                patientRequestDTO.getFirstName(), patientRequestDTO.getLastName(), patientRequestDTO.getPhoneNumber(),
-                filterMap.get("medicalReviewStartDate"), filterMap.get("medicalReviewEndDate"),
-                filterMap.get("assessmentStartDate"), filterMap.get("assessmentEndDate"),
-                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getIsRedRiskPatient() : null),
-                (!filterMap.isEmpty() && !Objects.isNull(patientRequestDTO.getPatientFilter().getCvdRiskLevel()) ? Constants.CVD_RISK.get(patientRequestDTO.getPatientFilter().getCvdRiskLevel()): null),
-                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getScreeningReferral() : null),
-                filterMap.get("patientStatusNotScreened"), filterMap.get("patientStatusEnrolled"),
-                filterMap.get("patientStatusNotEnrolled"), patientRequestDTO.getIsLabtestReferred(),
-                patientRequestDTO.getIsMedicationPrescribed(), countryId, patientRequestDTO.getOperatingUnitId(),
-                Constants.BOOLEAN_FALSE, pageable);
-
-        List<PatientTracker> patientList = patientTrackerList.stream().collect(Collectors.toList());
-        modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
-        MyPatientListDTO patientDTO = null;
-        for (PatientTracker patientTracker : patientList) {
-            patientDTO = new MyPatientListDTO();
-            modelMapper.map(patientTracker, patientDTO);
-            if (!Objects.isNull(patientTracker.getEnrollmentAt())) {
-                patientDTO.setAge(
-                        ConversionUtil.calculatePatientAge(patientDTO.getAge(), patientTracker.getEnrollmentAt()));
-            } else if (!Objects.isNull(patientTracker.getCreatedAt())) {
-                patientDTO
-                        .setAge(ConversionUtil.calculatePatientAge(patientDTO.getAge(), patientTracker.getCreatedAt()));
-            }
-            patientListDTO.add(patientDTO);
-        }
-
-        responseMap.put(Constants.PATIENT_LIST, patientListDTO);
-        responseMap.put(Constants.TOTAL_COUNT, totalCount);
-
-        return responseMap;
-
+        return new ResponseListDTO(constructMyPatientList(patientTrackerList), totalCount);
+        
     }
 
     /**
      * {@inheritDoc}
      */
     public void updatePatientTrackerLabtestReferral(long patientTrackId, Long tenantId, boolean isLabTestReferred) {
-        patientTrackerRepository.updatePatientTrackerLabtestReferral(patientTrackId, tenantId, isLabTestReferred);
-    }
-
-    // public void setPHQ4Score(PatientTracker patientTracker, MentalHealthDTO
-    // mentalHealth) {
-    // patientTracker.setPhq4FirstScore(Constants.ZERO);
-    // patientTracker.setPhq4SecondScore(Constants.ZERO);
-    // if (!Objects.isNull(mentalHealth)) {
-    // for (MentalHealthDetails mentalHealthDetails :
-    // mentalHealth.getPhq4MentalHealth()) {
-    // if (mentalHealthDetails.getDisplayOrder() == Constants.ONE
-    // || mentalHealthDetails.getDisplayOrder() == Constants.TWO) {
-    // patientTracker
-    // .setPhq4FirstScore(patientTracker.getPhq4FirstScore() +
-    // mentalHealthDetails.getScore());
-    // } else if (mentalHealthDetails.getDisplayOrder() == Constants.THREE
-    // || mentalHealthDetails.getDisplayOrder() == Constants.FOUR) {
-    // patientTracker
-    // .setPhq4SecondScore(patientTracker.getPhq4SecondScore() +
-    // mentalHealthDetails.getScore());
-    // }
-    // }
-    // }
-    // }
-
-    // public MentalHealth createMentalHealth(MentalHealth mentalHealth,
-    // PatientTracker patientTracker) {
-    // updateLatestMentalHealth(patientTracker);
-    // // mentalHealth.setPatientTracker(patientTracker);
-    // mentalHealth.setIsLatest(true);
-    // return mentalHealthRepository.save(mentalHealth);
-    // }
-
-    // private void updateLatestMentalHealth(PatientTracker patientTracker) {
-    // // MentalHealth mentalHealth =
-    // mentalHealthRepository.findByPatientTrackerAndIsLatest(patientTracker,
-    // true);
-    // // if (!Objects.isNull(mentalHealth)) {
-    // // mentalHealth.setIsLatest(false);
-    // // mentalHealthRepository.save(mentalHealth);
-    // // }
-    // }
-
-    @Override
-    public void updatePatientTrackerForBpLog(long patientTrackerId, BpLog bpLog, Date nextBpAssessmentDate) {
-        PatientTracker patientTracker = patientTrackerRepository.findById(patientTrackerId).get();
-        if (!Objects.isNull(bpLog.getHeight())) {
-            patientTracker.setHeight(bpLog.getHeight());
-        }
-        if (!Objects.isNull(bpLog.getWeight())) {
-            patientTracker.setWeight(bpLog.getWeight());
-        }
-        if (!Objects.isNull(bpLog.getBmi())) {
-            patientTracker.setBmi(bpLog.getBmi());
-        }
-        if (!Objects.isNull(bpLog.getAvgSystolic())) {
-            patientTracker.setAvgSystolic(bpLog.getAvgSystolic());
-        }
-        if (!Objects.isNull(bpLog.getAvgDiastolic())) {
-            patientTracker.setAvgDiastolic(bpLog.getAvgDiastolic());
-        }
-        if (!Objects.isNull(bpLog.getAvgPulse())) {
-            patientTracker.setAvgPulse(bpLog.getAvgPulse());
-        }
-        if (!Objects.isNull(bpLog.getCvdRiskLevel())) {
-            patientTracker.setCvdRiskLevel(bpLog.getCvdRiskLevel());
-        }
-        if (!Objects.isNull(bpLog.getCvdRiskScore())) {
-            patientTracker.setCvdRiskScore(bpLog.getCvdRiskScore());
-        }
-        if (!Objects.isNull(nextBpAssessmentDate)) {
-            patientTracker.setNextBpAssessmentDate(nextBpAssessmentDate);
-        }
-        patientTracker.setLastAssessmentDate(new Date());
-
-        if (!Objects.isNull(bpLog.getRiskLevel()) && !bpLog.getRiskLevel().isBlank()) {
-            patientTracker.setRiskLevel(bpLog.getRiskLevel());
-        }
-        patientTracker.setTenantId(bpLog.getTenantId());
-        patientTracker.setRedRiskPatient(bpLog.isRedRiskPatient());
-        patientTracker.setRegularSmoker(bpLog.isRegularSmoker());
+        PatientTracker patientTracker = findPatientTrackerById(patientTrackId);
+        patientTracker.setTenantId(tenantId);
+        patientTracker.setLabtestReferred(isLabTestReferred);
         patientTrackerRepository.save(patientTracker);
     }
 
-    @Override
+    /**
+     * {@inheritDoc}
+     */
+    public void updatePatientTrackerForBpLog(long patientTrackerId, BpLog bpLog, Date nextBpAssessmentDate) {
+        PatientTracker patientTracker = findPatientTrackerById(patientTrackerId);
+        patientTrackerRepository
+                .save(patientTrackerMapper.setPatientTrackerFromBpLog(bpLog, nextBpAssessmentDate, patientTracker));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public void updatePatientTrackerForGlucoseLog(long patientTrackerId, GlucoseLog glucoseLog,
             Date nextBgAssessmentDate) {
-        PatientTracker patientTracker = patientTrackerRepository.findById(patientTrackerId).get();
-        if (!Objects.isNull(glucoseLog.getGlucoseValue())) {
-            patientTracker.setGlucoseValue(glucoseLog.getGlucoseValue());
-        }
-        if (!Objects.isNull(glucoseLog.getGlucoseType())) {
-            patientTracker.setGlucoseType(glucoseLog.getGlucoseType());
-        }
-        if (!Objects.isNull(glucoseLog.getGlucoseUnit())) {
-            patientTracker.setGlucoseUnit(glucoseLog.getGlucoseUnit());
-        }
-        if (!Objects.isNull(nextBgAssessmentDate)) {
-            patientTracker.setNextBgAssessmentDate(nextBgAssessmentDate);
-        }
-        // Need to add risk level and is red risk patient
-
+        PatientTracker patientTracker = patientTrackerMapper.setPatientTrackerFromGlucose(glucoseLog, findPatientTrackerById(patientTrackerId), nextBgAssessmentDate);
         patientTrackerRepository.save(patientTracker);
-
-        // patientTrackerRepository.updatePatientTrackerForGlucoseLog(glucoseLog.getGlucoseValue(),
-        // glucoseLog.getGlucoseUnit(), glucoseLog.getGlucoseType(),
-        // nextBgAssessmentDate,patientTrackerId);
     }
 
     /**
@@ -618,8 +355,13 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
         return patientTrackerRepository.findByNationalIdIgnoreCase(nationalId);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     public void updateRedRiskPatientStatus(long patientTrackerId, boolean status) {
-        patientTrackerRepository.updateRedRiskPatientStatus(patientTrackerId, status);
+        PatientTracker patientTracker = findPatientTrackerById(patientTrackerId);
+        patientTracker.setRedRiskPatient(status);
+        patientTrackerRepository.save(patientTracker);
     }
 
     /**
@@ -637,17 +379,17 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
     }
 
     /**
-     * Update fill prescription details in patienttracker
+     * <p>
+     * Update fill prescription details in patient tracker.
+     * </p>
      *
      * @param id                     PatientTrackId
      * @param isMedicationPrescribed isMedicationPrescribed field
-     * @author Niraimathi S
      */
     public void updateForFillPrescription(Long id, boolean isMedicationPrescribed, Date lastAssessmentDate,
             Date nextMedicalReviewDate) {
-
-        PatientTracker patientTracker = patientTrackerRepository.findById(id)
-                .orElseThrow(() -> new DataNotFoundException(1252));
+        Logger.logInfo("Updating fill prescription for patient tracker id: " + id);
+        PatientTracker patientTracker = findPatientTrackerById(id);
         patientTracker.setMedicationPrescribed(isMedicationPrescribed);
         if (!Objects.isNull(lastAssessmentDate)) {
             patientTracker.setLastAssessmentDate(lastAssessmentDate);
@@ -658,7 +400,6 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
         if (isMedicationPrescribed) {
             patientTracker.setLastMedicationPrescribedDate(new Date());
         }
-//		patientTrackerRepository.updateForFillPrescription(id, isMedicationPrescribed);
         patientTrackerRepository.save(patientTracker);
     }
 
@@ -667,5 +408,114 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
      */
     public PatientTracker getPatientTrackerByIdAndStatus(Long id, Long tenantId, String status) {
         return patientTrackerRepository.getPatientTracker(id, status, tenantId);
+    }
+    
+    /**
+     * <p>
+     * Constructs my patient list.
+     * </p>
+     *
+     * @param patientTrackerList
+     * @return List of MyPatientListDTO
+     */
+    private List<MyPatientListDTO> constructMyPatientList(Page<PatientTracker> patientTrackerList) {
+        modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
+        // return patientTrackerList.stream().map(patient -> new ModelMapper().map(patient, MyPatientListDTO.class)).collect(Collectors.toList());
+        return modelMapper.map(patientTrackerList.stream().toList(), new TypeToken<List<MyPatientListDTO>>() {
+        }.getType());
+    }
+        
+    /**
+     * <p>
+     * To get the patients list based on filters like status, cvd risk etc.,
+     * </p>
+     *
+     * @param filterMap
+     * @param patientRequestDTO
+     * @param pageable
+     * @return Patient trackers with pagination
+     */
+    private Page<PatientTracker> getPatientsListWithPagination(Map<String, String> filterMap, PatientRequestDTO patientRequestDTO, Pageable pageable){
+        Long tenantId = Objects.isNull(patientRequestDTO.getTenantId()) ? UserSelectedTenantContextHolder.get() : patientRequestDTO.getTenantId();
+       return patientTrackerRepository.getPatientsListWithPagination(
+                filterMap.get(Constants.MEDICAL_REVIEW_START_DATE), filterMap.get(Constants.MEDICAL_REVIEW_END_DATE),
+                filterMap.get(Constants.ASSESSMENT_START_DATE), filterMap.get(Constants.ASSESSMENT_END_DATE),
+                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getIsRedRiskPatient() : null),
+                (!filterMap.isEmpty() && !Objects.isNull(patientRequestDTO.getPatientFilter().getCvdRiskLevel())
+                        ? Constants.CVD_RISK.get(patientRequestDTO.getPatientFilter().getCvdRiskLevel())
+                        : null),
+                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getScreeningReferral() : null),
+                patientRequestDTO.getIsLabtestReferred(), patientRequestDTO.getIsMedicationPrescribed(),
+                filterMap.get(Constants.PATIENT_STATUS_NOT_SCREENED), filterMap.get(Constants.PATIENT_STATUS_ENROLLED),
+                filterMap.get(Constants.PATIENT_STATUS_NOT_ENROLLED),tenantId, pageable);
+    }
+        
+    /**
+     * <p>
+     * To get the list of patients based on filters like national id, program id etc.,
+     * </p>
+     *
+     * @param filterMap
+     * @param patientRequestDTO
+     * @param tenantId
+     * @param nationalId
+     * @param programId
+     * @param pageable
+     * @return Patient trackers with pagination
+     */
+    private Page<PatientTracker> searchPatientsWithPagination(Map<String, String> filterMap,
+            PatientRequestDTO patientRequestDTO, Long tenantId, String nationalId, Long programId,
+            Pageable pageable) {
+        return patientTrackerRepository.searchPatientsWithPagination(tenantId, patientRequestDTO.getOperatingUnitId(),
+                filterMap.get(Constants.MEDICAL_REVIEW_START_DATE), filterMap.get(Constants.MEDICAL_REVIEW_END_DATE),
+                filterMap.get(Constants.ASSESSMENT_START_DATE), filterMap.get(Constants.ASSESSMENT_END_DATE),
+                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getIsRedRiskPatient() : null),
+                (!filterMap.isEmpty() && !Objects.isNull(patientRequestDTO.getPatientFilter().getCvdRiskLevel())
+                        ? Constants.CVD_RISK.get(patientRequestDTO.getPatientFilter().getCvdRiskLevel())
+                        : null),
+                (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getScreeningReferral() : null),
+                patientRequestDTO.getIsLabtestReferred(), patientRequestDTO.getIsMedicationPrescribed(),
+                filterMap.get(Constants.PATIENT_STATUS_NOT_SCREENED), filterMap.get(Constants.PATIENT_STATUS_ENROLLED),
+                filterMap.get(Constants.PATIENT_STATUS_NOT_ENROLLED), nationalId, programId, pageable);
+    }
+        
+    /**
+     * <p>
+     * To get the list of patients based on filters like country id, operating unit id etc.,
+     * </p>
+     *
+     * @param filterMap
+     * @param patientRequestDTO
+     * @param countryId
+     * @param pageable
+     * @return Patient trackers with pagination
+     */
+    private Page<PatientTracker> getPatientsWithAdvanceSearch(Map<String, String> filterMap,
+            PatientRequestDTO patientRequestDTO, Long countryId, Long tenantId, Pageable pageable) {
+        return patientTrackerRepository.getPatientsWithAdvanceSearch(patientRequestDTO.getFirstName(),
+            patientRequestDTO.getLastName(), patientRequestDTO.getPhoneNumber(),
+            filterMap.get(Constants.MEDICAL_REVIEW_START_DATE), filterMap.get(Constants.MEDICAL_REVIEW_END_DATE),
+            filterMap.get(Constants.ASSESSMENT_START_DATE), filterMap.get(Constants.ASSESSMENT_END_DATE),
+            (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getIsRedRiskPatient() : null),
+            (!filterMap.isEmpty() && !Objects.isNull(patientRequestDTO.getPatientFilter().getCvdRiskLevel())
+                    ? Constants.CVD_RISK.get(patientRequestDTO.getPatientFilter().getCvdRiskLevel())
+                    : null),
+            (!filterMap.isEmpty() ? patientRequestDTO.getPatientFilter().getScreeningReferral() : null),
+            filterMap.get(Constants.PATIENT_STATUS_NOT_SCREENED), filterMap.get(Constants.PATIENT_STATUS_ENROLLED),
+            filterMap.get(Constants.PATIENT_STATUS_NOT_ENROLLED), patientRequestDTO.getIsLabtestReferred(),
+            patientRequestDTO.getIsMedicationPrescribed(), countryId, patientRequestDTO.getOperatingUnitId(),
+            Constants.BOOLEAN_FALSE,tenantId, pageable);
+    }
+    
+    /**
+     * <p>
+     * Finds patient tracker by it's id.
+     * </p>
+     *
+     * @param patientTrackerId
+     * @return PatientTracker entity
+     */
+    private PatientTracker findPatientTrackerById(Long patientTrackerId) {
+        return patientTrackerRepository.findById(patientTrackerId).orElseThrow(() -> new DataNotFoundException(1252));
     }
 }

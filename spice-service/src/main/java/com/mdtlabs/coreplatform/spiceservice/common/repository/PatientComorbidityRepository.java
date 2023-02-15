@@ -10,11 +10,12 @@ import org.springframework.stereotype.Repository;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComorbidity;
 
 /**
- * This class is a repository class to establish communication between database
- * and server side.
- *
- * @author Niraimathi S
- *
+ *This is the repository which acts as link between server side and database. 
+ * This class is used to perform all the complaints module action in database.
+ * In query annotation (nativeQuery = true), the below query perform like SQL. 
+ * Otherwise it performs like HQL.
+ * 
+ * @author Niraimathi S created on Feb 06, 2023
  */
 @Repository
 public interface PatientComorbidityRepository extends JpaRepository<PatientComorbidity, Long> {
@@ -25,8 +26,10 @@ public interface PatientComorbidityRepository extends JpaRepository<PatientComor
 		+ "(comorbidity.otherComorbidity is null)";
 	
 	/**
+	 * <p>
 	 * Retrieves List of PatientComorbidity entities based on the patient tracker id.
-	 *
+	 * </p>
+	 * 
 	 * @param patientTrackId - patient track id
 	 * @param isActive - true or false
 	 * @param isDeleted - true or false
@@ -35,4 +38,24 @@ public interface PatientComorbidityRepository extends JpaRepository<PatientComor
 	@Query(value = GET_BY_TRACKER_ID)
 	public  List<PatientComorbidity> getBytrackerId(@Param("patientTrackId") Long patientTrackId,
 		@Param("isActive") Boolean isActive, @Param("isDeleted") Boolean isDeleted);	
+	
+	/**
+	 * <p>
+	 * Retrieves List of PatientComorbidity entities based on the patient tracker id.
+	 * </p>
+	 * 
+	 * @param patientTrackId - patient track id
+	 * @param isDeleted - true or false
+	 * @return List of PatientComorbidity entities
+	 */
+    public List<PatientComorbidity> findByPatientTrackIdAndIsDeleted(Long patientTrackId,
+        	Boolean isDeleted);
+
+   /**
+     * Get list of PatientComorbidity by patientTracker.
+     *
+     * @param patientTrackId - patient track id
+     * @return PatientComorbidity entity
+     */
+    public List<PatientComorbidity> findBypatientTrackId(long patientTrackId);
 }

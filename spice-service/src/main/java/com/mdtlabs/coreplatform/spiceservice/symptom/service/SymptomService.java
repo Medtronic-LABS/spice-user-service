@@ -15,19 +15,21 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.Symptom;
 public interface SymptomService {
 
 	/**
+	 * <p>
 	 * This method returns list of all symptoms.
-	 *
+	 * </p>
+	 * 
 	 * @return List of Symptom Entity
-	 * @author Victor Jefferson
 	 */
 	public List<Symptom> getAllSymptoms();
 
 	/**
+	 * <p>
 	 * This method adds a symptom.
+	 * </p>
 	 *
 	 * @param symptom - entity
 	 * @return Symptom Entity
-	 * @author Victor Jefferson
 	 */
 	public Symptom addSymptom(Symptom symptom);
 

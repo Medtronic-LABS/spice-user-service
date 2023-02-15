@@ -3,17 +3,17 @@ package com.mdtlabs.coreplatform.spiceadminservice.labtestresultranges.service.i
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.stream.Collectors;
+import java.util.Optional;
 
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
-import com.mdtlabs.coreplatform.common.logger.SpiceLogger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultRangeDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultRangeRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResult;
@@ -23,83 +23,104 @@ import com.mdtlabs.coreplatform.spiceadminservice.labtestresultranges.repository
 import com.mdtlabs.coreplatform.spiceadminservice.labtestresultranges.service.LabTestResultRangesService;
 
 /**
+ * <p>
  * This service maintains the CRUD operations for Lab test result range.
+ * </p>
  *
- * @author Jeyaharini T A
+ * @author Jeyaharini T A created on Feb 7, 2023
  */
 @Service
 public class LabTestResultRangesServiceImpl implements LabTestResultRangesService {
 
-    @Autowired
-    private LabTestResultRangesRepository repository;
+    private ModelMapper modelMapper = new ModelMapper();
 
     @Autowired
-    private LabTestResultRepository resultRepository;
+    private LabTestResultRangesRepository labTestResultRangesRepository;
 
-    ModelMapper modelMapper = new ModelMapper();
+    @Autowired
+    private LabTestResultRepository labTestResultRepository;
 
     /**
      * {@inheritDoc}
      */
     public List<LabTestResultRange> addLabTestResultRanges(LabTestResultRangeRequestDTO labTestResultRangeRequestDto) {
-
-        if (Objects.isNull(labTestResultRangeRequestDto)
-            || labTestResultRangeRequestDto.getLabTestResultRanges().isEmpty()
-            || Objects.isNull(labTestResultRangeRequestDto.getLabTestResultRanges())) {
-            throw new BadRequestException(12006);
-        }
-
-        if (Objects.isNull(labTestResultRangeRequestDto.getLabTestResultId())) {
-            throw new BadRequestException(28008);
-        }
-
-        LabTestResult labTestResult = resultRepository
-            .findByIdAndIsDeleted(labTestResultRangeRequestDto.getLabTestResultId(), false);
-
-        if (Objects.isNull(labTestResult)) {
-            throw new DataNotAcceptableException(28010);
-        }
-
+        LabTestResult labTestResult = setLabTestResult(labTestResultRangeRequestDto);
         List<LabTestResultRange> listOfLabTestResultRangesToSave = new ArrayList<>();
-
         List<LabTestResultRangeDTO> labTestResultRanges = labTestResultRangeRequestDto.getLabTestResultRanges();
-        SpiceLogger.logInfo("labTestResultRanges: " + labTestResultRanges);
-        for (int i = 0; i < labTestResultRanges.size(); i++) {
+        labTestResultRanges.stream().forEach(labTestResultRange -> {
             LabTestResultRange labTestResultRangeEntity = new LabTestResultRange();
             labTestResultRangeEntity.setTenantId(labTestResultRangeRequestDto.getTenantId());
             labTestResultRangeEntity.setLabTestId(labTestResult.getLabTestId());
             labTestResultRangeEntity.setLabTestResultId(labTestResult.getId());
-            LabTestResultRangeDTO labTestResultRangeDto = labTestResultRanges.get(i);
-            if (!Objects.isNull(labTestResultRangeDto.getMinimumValue())) {
-                labTestResultRangeEntity.setMinimumValue(labTestResultRangeDto.getMinimumValue());
-            }
-            if (!Objects.isNull(labTestResultRangeDto.getMaximumValue())) {
-                labTestResultRangeEntity.setMaximumValue(labTestResultRangeDto.getMaximumValue());
-            }
-            if (!Objects.isNull(labTestResultRangeDto.getDisplayName())) {
-                labTestResultRangeEntity.setDisplayName(labTestResultRangeDto.getDisplayName());
-            }
-            if (!Objects.isNull(labTestResultRangeDto.getDisplayOrder())) {
-                labTestResultRangeEntity.setDisplayOrder(labTestResultRangeDto.getDisplayOrder());
-            }
-            if (!Objects.isNull(labTestResultRangeDto.getUnit())) {
-                labTestResultRangeEntity.setUnit(labTestResultRangeDto.getUnit());
-            }
-            if (!Objects.isNull(labTestResultRangeDto.getUnitId())) {
-                labTestResultRangeEntity.setUnitId(labTestResultRangeDto.getUnitId());
-            }
+            setLabTestResultRangeEntity(labTestResultRangeEntity, labTestResultRange);
             listOfLabTestResultRangesToSave.add(labTestResultRangeEntity);
-        }
-        return repository.saveAll(listOfLabTestResultRangesToSave);
+        });
+        return labTestResultRangesRepository.saveAll(listOfLabTestResultRangesToSave);
     }
 
     /**
+     * <p>
+     * Sets lab test result range entity by lab test result range dto.
+     * </p>
+     *
+     * @param labTestResultRangeEntity - entity
+     * @param labTestResultRangeDto - lab test result range dto
+     */
+    private void setLabTestResultRangeEntity(LabTestResultRange labTestResultRangeEntity,
+            LabTestResultRangeDTO labTestResultRangeDto) {
+        if (!Objects.isNull(labTestResultRangeDto.getMinimumValue())) {
+            labTestResultRangeEntity.setMinimumValue(labTestResultRangeDto.getMinimumValue());
+        }
+        if (!Objects.isNull(labTestResultRangeDto.getMaximumValue())) {
+            labTestResultRangeEntity.setMaximumValue(labTestResultRangeDto.getMaximumValue());
+        }
+        if (!Objects.isNull(labTestResultRangeDto.getDisplayName())) {
+            labTestResultRangeEntity.setDisplayName(labTestResultRangeDto.getDisplayName());
+        }
+        if (!Objects.isNull(labTestResultRangeDto.getDisplayOrder())) {
+            labTestResultRangeEntity.setDisplayOrder(labTestResultRangeDto.getDisplayOrder());
+        }
+        if (!Objects.isNull(labTestResultRangeDto.getUnit())) {
+            labTestResultRangeEntity.setUnit(labTestResultRangeDto.getUnit());
+        }
+        if (!Objects.isNull(labTestResultRangeDto.getUnitId())) {
+            labTestResultRangeEntity.setUnitId(labTestResultRangeDto.getUnitId());
+        }
+    }
+
+    /**
+     * <p>
+     * Sets lab test result by lab test result range request dto.
+     * </p>
+     *
+     * @param labTestResultRangeRequestDto - dto
+     * @return LabTestResult - entity
+     */
+    private LabTestResult setLabTestResult(LabTestResultRangeRequestDTO labTestResultRangeRequestDto) {
+        if (Objects.isNull(labTestResultRangeRequestDto)
+                || labTestResultRangeRequestDto.getLabTestResultRanges().isEmpty()
+                || Objects.isNull(labTestResultRangeRequestDto.getLabTestResultRanges())) {
+            throw new BadRequestException(12006);
+        }
+        if (Objects.isNull(labTestResultRangeRequestDto.getLabTestResultId())) {
+            throw new BadRequestException(28008);
+        }
+        LabTestResult labTestResult = labTestResultRepository
+                .findByIdAndIsDeleted(labTestResultRangeRequestDto.getLabTestResultId(), false);
+        if (Objects.isNull(labTestResult)) {
+            throw new DataNotAcceptableException(28010);
+        }
+        return labTestResult;
+    }
+
+    /**
+     * <p>
      * Validates the labtest result ranges.
+     * </p>
      * 
      * @param labTestResultRangeRequestDto - request DTO containing labTest Result
      *                                     Id and labTest Result ranges .
      * @return LabTestResult - LabTestResult Entity
-     * @author Niraimathi S
      */
     public LabTestResult validateLabTestResultRanges(LabTestResultRangeRequestDTO labTestResultRangeRequestDto) {
         if (Objects.isNull(labTestResultRangeRequestDto)) {
@@ -108,12 +129,12 @@ public class LabTestResultRangesServiceImpl implements LabTestResultRangesServic
         if (Objects.isNull(labTestResultRangeRequestDto.getLabTestResultId())) {
             throw new BadRequestException(28008);
         }
-        LabTestResult labTestResult = resultRepository
+        LabTestResult labTestResult = labTestResultRepository
             .findByIdAndIsDeleted(labTestResultRangeRequestDto.getLabTestResultId(), false);
         for (LabTestResultRangeDTO labTestResultRangeDto : labTestResultRangeRequestDto.getLabTestResultRanges()) {
             if (!Objects.isNull(labTestResultRangeDto.getId())
                 && !Objects.isNull(labTestResult.getLabTestResultRanges()) && labTestResult.getLabTestResultRanges()
-                    .stream().noneMatch(labTestRange -> labTestRange.getId() == labTestResultRangeDto.getId())) {
+                    .stream().noneMatch(labTestRange -> labTestRange.getId().equals(labTestResultRangeDto.getId()))) {
                 throw new DataNotAcceptableException(28011);
             }
         }
@@ -127,28 +148,45 @@ public class LabTestResultRangesServiceImpl implements LabTestResultRangesServic
         LabTestResultRangeRequestDTO labTestResultRangeRequestDto) {
         List<LabTestResultRange> labTestResultRangesToUpdate = new ArrayList<>();
         List<LabTestResultRange> existingLabTestResultRanges = new ArrayList<>();
-        LabTestResult labTestResult = validateLabTestResultRanges(labTestResultRangeRequestDto);
         modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
         List<Long> labTestResultRangeIds = labTestResultRangeRequestDto.getLabTestResultRanges().stream()
             .filter(labTestResultRange -> !Objects.isNull(labTestResultRange.getId())).map(LabTestResultRangeDTO::getId)
-            .collect(Collectors.toList());
+            .toList();
         if (!Objects.isNull(labTestResultRangeIds) && !labTestResultRangeIds.isEmpty()) {
-            existingLabTestResultRanges = repository.findByIdsAndIsDeleted(labTestResultRangeIds, false);
+            existingLabTestResultRanges = labTestResultRangesRepository.findByIdsAndIsDeleted(labTestResultRangeIds, false);
             if (Objects.isNull(existingLabTestResultRanges) || existingLabTestResultRanges.isEmpty()
                 || existingLabTestResultRanges.size() != labTestResultRangeIds.size()) {
                 throw new DataNotFoundException(28006);
             }
         }
+        LabTestResult labTestResult = validateLabTestResultRanges(labTestResultRangeRequestDto);
+        setLabTestResutlRange(labTestResultRangeRequestDto, labTestResultRangesToUpdate, existingLabTestResultRanges,
+                labTestResult);
+        return labTestResultRangesRepository.saveAll(labTestResultRangesToUpdate);
+    }
+
+    /**<p>
+     * Sets lab test result range information.
+     * </p>
+     *
+     * @param labTestResultRangeRequestDto - lab test result range request dto
+     * @param labTestResultRangesToUpdate - list of lab test result range
+     * @param existingLabTestResultRanges - list of lab test result range
+     * @param labTestResult - lab test result range
+     */
+    private void setLabTestResutlRange(LabTestResultRangeRequestDTO labTestResultRangeRequestDto,
+            List<LabTestResultRange> labTestResultRangesToUpdate, List<LabTestResultRange> existingLabTestResultRanges,
+            LabTestResult labTestResult) {
         LabTestResultRange labTestResultRange = null;
         for (LabTestResultRangeDTO labTestResultRangeDto : labTestResultRangeRequestDto.getLabTestResultRanges()) {
-            if (Objects.isNull(labTestResultRangeDto.getId()) || 0 == labTestResultRangeDto.getId()) {
+            if (Objects.isNull(labTestResultRangeDto.getId()) || Constants.ZERO == labTestResultRangeDto.getId()) {
                 labTestResultRange = modelMapper.map(labTestResultRangeDto, LabTestResultRange.class);
                 labTestResultRange.setLabTestResultId(labTestResultRangeRequestDto.getLabTestResultId());
                 labTestResultRange.setLabTestId(labTestResult.getLabTestId());
                 labTestResultRangesToUpdate.add(labTestResultRange);
             } else {
                 LabTestResultRange existingLabTestResultRangeEntity = existingLabTestResultRanges.stream().filter(
-                    existingLabTestResultRange -> (existingLabTestResultRange.getId() == labTestResultRangeDto.getId()))
+                    existingLabTestResultRange -> (Objects.equals(existingLabTestResultRange.getId(), labTestResultRangeDto.getId())))
                     .findFirst().orElseThrow(() -> new DataNotFoundException(28006));
                 modelMapper.map(labTestResultRangeDto, existingLabTestResultRangeEntity);
                 existingLabTestResultRangeEntity.setLabTestId(labTestResult.getLabTestId());
@@ -156,14 +194,18 @@ public class LabTestResultRangesServiceImpl implements LabTestResultRangesServic
                 labTestResultRangesToUpdate.add(existingLabTestResultRangeEntity);
             }
         }
-        return repository.saveAll(labTestResultRangesToUpdate);
     }
 
     /**
      * {@inheritDoc}
      */
     public boolean removeLabTestResultRange(long id) {
-        repository.removeLabTestResultRange(id, true);
+        Optional<LabTestResultRange> labTestResultRange = labTestResultRangesRepository.findById(id);
+        if(!labTestResultRange.isEmpty()) {
+            LabTestResultRange resultRange = labTestResultRange.get();
+            resultRange.setDeleted(true);
+            labTestResultRangesRepository.save(resultRange);
+        }
         return true;
     }
 
@@ -171,9 +213,6 @@ public class LabTestResultRangesServiceImpl implements LabTestResultRangesServic
      * {@inheritDoc}
      */
     public List<LabTestResultRange> getLabTestResultRange(long labTestResultId) {
-
-        List<LabTestResultRange> labTestResultRangeList = repository
-            .findByLabTestResultIdAndIsDeletedOrderByDisplayOrderAsc(labTestResultId, false);
-        return labTestResultRangeList;
+        return labTestResultRangesRepository.findByLabTestResultIdAndIsDeletedOrderByDisplayOrderAsc(labTestResultId, false);
     }
 }

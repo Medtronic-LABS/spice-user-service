@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountCustomization;
 import com.mdtlabs.coreplatform.spiceadminservice.accountcustomization.service.AccountCustomizationService;
@@ -26,14 +27,14 @@ import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
  *   data.
  * </p>
  *
- * @author Jeyaharini T A
+ * @author Jeyaharini T A created on Feb 08, 2023
  */
 @RestController
 @RequestMapping(value = "/account-customization")
 public class AccountCustomizationController {
 
     @Autowired
-    AccountCustomizationService accountCustomizationService;
+    private AccountCustomizationService accountCustomizationService;
 
     /**
      * <p>
@@ -41,12 +42,12 @@ public class AccountCustomizationController {
      * </p>
      *
      * @param accountCustomization {@link AccountCustomization} Account customization entity
-     * @return {@link SuccessResponse<AccountCustomization>} Account customization entity
-     * @author Jeyaharini T A
+     * @return {@link SuccessResponse} Account customization entity
      */
     @PostMapping("/create")
-        public SuccessResponse<AccountCustomization> addCustomization(@Valid @RequestBody AccountCustomization
-                                                                                  accountCustomization) {
+    public SuccessResponse<AccountCustomization> addCustomization(
+        @Valid @RequestBody AccountCustomization accountCustomization) {
+        Logger.logInfo("In AccountCustomization controller, Adding an account customization");
         accountCustomizationService.createAccountCustomization(accountCustomization);
         return new SuccessResponse<>(SuccessCode.ACCOUNT_CUSTOMIZATION_SAVE, HttpStatus.CREATED);
     }
@@ -58,14 +59,14 @@ public class AccountCustomizationController {
      * </p>
      *
      * @param customizationRequestDto {@link CustomizationRequestDTO} Customization request dto
-     * @return {@link SuccessResponse<AccountCustomization>} AccountCustomization entity
-     * @author Jeyaharini T A
+     * @return {@link SuccessResponse} AccountCustomization entity
      */
     @PostMapping("/details")
-    public SuccessResponse<AccountCustomization> getCustomization(@RequestBody CustomizationRequestDTO
-                                                                              customizationRequestDto) {
-        return new SuccessResponse<AccountCustomization>(SuccessCode.GET_ACCOUNT_CUSTOMIZATION,
-                accountCustomizationService.getCustomization(customizationRequestDto), HttpStatus.OK);
+    public SuccessResponse<AccountCustomization> getCustomization(
+        @RequestBody CustomizationRequestDTO customizationRequestDto) {
+        Logger.logInfo("In AccountCustomization contoller, fetching an account customization");
+        return new SuccessResponse<>(SuccessCode.GET_ACCOUNT_CUSTOMIZATION,
+            accountCustomizationService.getCustomization(customizationRequestDto), HttpStatus.OK);
     }
 
     /**
@@ -75,12 +76,12 @@ public class AccountCustomizationController {
      * </p>
      *
      * @param accountCustomization {@link AccountCustomization} AccountCustomization entity
-     * @return {@link SuccessResponse<AccountCustomization>} AccountCustomization entity
-     * @author Jeyaharini T A
+     * @return {@link SuccessResponse} AccountCustomization entity
      */
     @PutMapping("/update")
-    public SuccessResponse<AccountCustomization> updateCustomization(@Valid @RequestBody AccountCustomization
-                                                                                 accountCustomization) {
+    public SuccessResponse<AccountCustomization> updateCustomization(
+        @Valid @RequestBody AccountCustomization accountCustomization) {
+        Logger.logInfo("In AccountCustomization contoller, updating an account customization");
         accountCustomizationService.updateCustomization(accountCustomization);
         return new SuccessResponse<>(SuccessCode.ACCOUNT_CUSTOMIZATION_UPDATE, HttpStatus.OK);
     }
@@ -90,12 +91,12 @@ public class AccountCustomizationController {
      *   To remove account customization by updating is_deleted column.
      * </p>
      *
-     * @param requestData {@link Map<String, Object>} Requested data
-     * @return {@link SuccessResponse<Boolean>} Boolean True or false
-     * @author Jeyaharini T A
+     * @param requestData {@link Map} Requested data
+     * @return {@link SuccessResponse} Boolean True or false
      */
     @PutMapping("/remove")
-    public SuccessResponse<Boolean> removeCustomization(@RequestBody Map<String, Object> requestData) {
+    public SuccessResponse removeCustomization(@RequestBody Map<String, Object> requestData) {
+        Logger.logInfo("In AccountCustomization contoller, removing an account customization");
         accountCustomizationService.removeCustomization(requestData);
         return new SuccessResponse<>(SuccessCode.ACCOUNT_CUSTOMIZATION_DELETE, HttpStatus.OK);
     }
@@ -106,11 +107,12 @@ public class AccountCustomizationController {
      *   consent forms based on category id, type and country id.
      * </p>
      *
-     * @param requestData  {@link Map<String, Object>} Requested data
-     * @return {@link List<AccountCustomization>} List of AccountCustomization entity
+     * @param requestData  {@link Map} Requested data
+     * @return {@link List} List of AccountCustomization entity
      */
     @PostMapping("/static-data/get-list")
     public List<AccountCustomization> getAccountCustomizations(@RequestBody Map<String, Object> requestData) {
+        Logger.logInfo("In AccountCustomization contoller, fetching an account customization list");
         return accountCustomizationService.getAccountCustomizations(requestData);
     }
 }

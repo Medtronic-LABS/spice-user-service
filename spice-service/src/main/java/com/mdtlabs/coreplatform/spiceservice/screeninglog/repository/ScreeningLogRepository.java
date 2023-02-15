@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.entity.spice.ScreeningLog;
 
 /**
@@ -21,31 +22,17 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.ScreeningLog;
  */
 @Repository
 public interface ScreeningLogRepository extends JpaRepository<ScreeningLog, Long> {
-    public static final String UPDATE_LATEST_STATUS = "update ScreeningLog as screeninglog "
-    	+ "set screeninglog.isLatest=:isLatest where screeninglog.id=:id";
 
     /**
      * This method is used to get screening log by id.
      *
-     * @param id - screenlog id
+     * @param id        - screenlog id
      * @param isDeleted - true or false
-     * @param isLatest - true or false
+     * @param isLatest  - true or false
      * @return ScreeningLog - entity
      */
     public ScreeningLog findByIdAndIsDeletedAndIsLatest(long id, boolean isDeleted, boolean isLatest);
 
-
-    /**
-     * This method is used to update latest status.
-     *
-     * @param id - screenlog id
-     * @param isLatest - true or false
-     * @return int - update status
-     */
-    @Transactional
-    @Modifying
-    @Query(value = UPDATE_LATEST_STATUS)
-    public int updateLatestStatus(@Param("id") long id, @Param("isLatest") boolean isLatest);
 
     /**
      * This method is used to get screening log by id.

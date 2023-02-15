@@ -15,19 +15,30 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.StaticDataDTO;
 public interface StaticDataService {
 
 	/**
-	 * TO get static data.
-	 *
+	 * <p>
+	 * To get static data.
+	 * </p>
+	 * 
 	 * @return StaticDataDTO - entity
 	 */
 	StaticDataDTO getStaticData();
 
 	/**
+	 * <p>
 	 * To get medical review related static data.
-	 *
+	 * </p>
+	 * 
 	 * @return MedicalReviewStaticDataDTO - entity
 	 */
-	MedicalReviewStaticDataDTO getMedicalReviewStaticData();
+	MedicalReviewStaticDataDTO getMedicalReviewStaticData(Long cultureId);
 	
+	/**
+	 * <p>
+	 * Fetch meta form data based on form name.
+	 * </p>
+	 * 
+	 * @param form - form name
+	 * @return Meta form Static data
+	 */
 	MetaFormDTO getMetaFormData(String form);
-
 }

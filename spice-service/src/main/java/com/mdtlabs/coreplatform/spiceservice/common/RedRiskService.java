@@ -11,10 +11,8 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.RedRiskDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComorbidity;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientDiagnosis;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
-import com.mdtlabs.coreplatform.common.model.entity.spice.RedRiskNotification;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientComorbidityRepository;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientDiagnosisRepository;
-import com.mdtlabs.coreplatform.spiceservice.common.repository.RedRiskNotificationRepository;
 
 /**
  * <p>
@@ -27,122 +25,43 @@ import com.mdtlabs.coreplatform.spiceservice.common.repository.RedRiskNotificati
 @Service
 public class RedRiskService {
 
-	private static PatientDiagnosisRepository patientDiagnosisRepository;
+    @Autowired
+    private PatientDiagnosisRepository patientDiagnosisRepository;
 
-	private static PatientComorbidityRepository patientComorbidityRepository;
+    @Autowired
+    private PatientComorbidityRepository patientComorbidityRepository;
+    
+    @Autowired
+    private RiskAlgorithm riskAlgorithm;
 
-	private static RedRiskNotificationRepository redRiskNotificationRepository;
+    /**
+     * <p>
+     * Get patient risk level only if patient enrolled and completed the initial
+     * medical review.
+     * </p>
+     * @param patientTracker - entity
+     * @param redRiskDto - dto
+     * @return redRisk - dto
+     */
+    public String getPatientRiskLevel(PatientTracker patientTracker, PatientDiagnosis patientDiagnosis,
+        RedRiskDTO redRiskDto) {
+        if (!Objects.isNull(redRiskDto.getDiabetesPatientType())
+            && !redRiskDto.getDiabetesPatientType().equals(Constants.KNOWN_DIABETES_PATIENT)) {
+            if (!Objects.isNull(patientDiagnosis)) {
+                patientDiagnosis = patientDiagnosisRepository
+                    .findByPatientTrackIdAndIsActiveAndIsDeleted(
+                    patientTracker.getId(), true, false);
+            }
+            
+            List<PatientComorbidity> patientComorbidities = patientComorbidityRepository
+                .getBytrackerId(patientTracker.getId(), Constants.BOOLEAN_TRUE,
+                Constants.BOOLEAN_FALSE);
+            redRiskDto.setDiabetesDiagControlledType(!Objects.isNull(patientDiagnosis)
+                && !Objects.isNull(patientDiagnosis.getDiabetesDiagControlledType())
+                ? patientDiagnosis.getDiabetesDiagControlledType() : Constants.EMPTY);
+            redRiskDto.setComorbiditiesCount(patientComorbidities.size());
 
-	@Autowired
-	private RedRiskService(PatientDiagnosisRepository patientDiagnosisRepository,
-		PatientComorbidityRepository patientComorbidityRepository,
-		RedRiskNotificationRepository redRiskNotificationRepository) {
-		RedRiskService.patientDiagnosisRepository = patientDiagnosisRepository;
-		RedRiskService.patientComorbidityRepository = patientComorbidityRepository;
-		RedRiskService.redRiskNotificationRepository = redRiskNotificationRepository;
-	}
-
-	/**
-	 * This method is used to convert risk level to bp risk level.
-	 *
-	 * @param riskLevel - risk level
-	 * @return string - bp risk level
-	 */
-	public static String convertRiskLevelToBpRiskLevel(String riskLevel) {
-		// Convert risk level to bp risk level: ${riskLevel}
-		if (riskLevel == Constants.HIGHER_MODERATE || riskLevel == Constants.GLUCOSE_MODERATE
-			|| riskLevel == Constants.BOTH_MODERATE || riskLevel == Constants.BOTH_HIGHER_MODERATE) {
-
-			return Constants.MODERATE;
-		}
-
-		return riskLevel;
-	}
-
-	/**
-	 * This method is used to calculate risk message.
-	 *
-	 * @param riskLevel - risk level
-	 * @return String - risk level
-	 */
-	public static String calculateRiskMessage(String riskLevel) {
-		// Calculates patient risk message. risk level: ${riskLevel}
-		String riskMessage = "";
-		switch (riskLevel) {
-			case Constants.GLUCOSE_MODERATE:
-				riskMessage = Constants.DBM_GLUCOSE_MODERATE;
-				break;
-			case Constants.BOTH_MODERATE:
-				riskMessage = Constants.DBM_BOTH_MODERATE;
-				break;
-			case Constants.BOTH_HIGHER_MODERATE:
-				riskMessage = Constants.DBM_BOTH_MODERATE;
-				break;
-			case Constants.HIGHER_MODERATE:
-				riskMessage = Constants.DBM_HIGHER_MODERATE;
-				break;
-			case Constants.HIGH:
-				riskMessage = Constants.DBM_HIGH;
-				break;
-			case Constants.LOW:
-				riskMessage = Constants.DBM_LOW;
-				break;
-			default:
-				riskMessage = Constants.DBM_MODERATE;
-		}
-		return riskMessage;
-	}
-
-	/**
-	 * Get patient risk level only if patient enrolled and completed the initial
-	 * medical review.
-	 *
-	 * @param patientTracker - entity
-	 * @param redRiskDto - dto
-	 * @return redRisk - dto
-	 * @author Niraimathi S
-	 */
-	public static String getPatientRiskLevel(PatientTracker patientTracker, PatientDiagnosis patientDiagnosis,
-		RedRiskDTO redRiskDto) {
-
-		if (!Objects.isNull(redRiskDto.getDiabetesPatientType())
-			&& !redRiskDto.getDiabetesPatientType().equals(Constants.KNOWN_DIABETES_PATIENT)) {
-			if (!Objects.isNull(patientDiagnosis)) {
-				patientDiagnosis = patientDiagnosisRepository
-					.findByPatientTrackIdAndIsActiveAndIsDeleted(
-					patientTracker.getId(), true, false);
-			}
-			
-			List<PatientComorbidity> patientComorbidities = patientComorbidityRepository
-				.getBytrackerId(patientTracker.getId(), Constants.BOOLEAN_TRUE,
-				Constants.BOOLEAN_FALSE);
-			redRiskDto.setDiabetesDiagControlledType(!Objects.isNull(patientDiagnosis)
-				&& !Objects.isNull(patientDiagnosis.getDiabetesDiagControlledType())
-				? patientDiagnosis.getDiabetesDiagControlledType() : "");
-			redRiskDto.setComorbiditiesCount(patientComorbidities.size());
-
-		}
-		return RiskAlgorithm.getRiskLevelForNewPatient(patientTracker, redRiskDto);
-	}
-
-	/**
-	 * This method is used to create red risk notification.
-	 *
-	 * @param redRiskNotification - entity
-	 * @return RedRiskNotification - entity
-	 */
-	public static RedRiskNotification createRedRiskNotification(RedRiskNotification redRiskNotification) {
-		return redRiskNotificationRepository.save(redRiskNotification);
-
-	}
-
-	/**
-	 * This method is used to update red risk notification status.
-	 *
-	 * @param patientTrackId - patient track id
-	 */
-	public static void updateRedRiskNoticationStatus(Long patientTrackId) {
-		redRiskNotificationRepository.updateRedRiskStatus(
-			Constants.MEDICAL_REVIEW_COMPLETED, patientTrackId, Constants.NEW);
-	}
+        }
+        return riskAlgorithm.getRiskLevelForNewPatient(patientTracker, redRiskDto);
+    }
 }

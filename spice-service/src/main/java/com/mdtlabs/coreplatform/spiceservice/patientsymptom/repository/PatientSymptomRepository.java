@@ -1,9 +1,13 @@
 package com.mdtlabs.coreplatform.spiceservice.patientsymptom.repository;
 
-
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComorbidity;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientSymptom;
 
 import java.util.List;
@@ -21,12 +25,34 @@ import java.util.List;
 @Repository
 public interface PatientSymptomRepository extends JpaRepository<PatientSymptom, Long> {
 
-
     /**
-     * Get list of PatientSymptoms by patientTracker.
-     *
+     * <p>
+     * Get list of patient symptoms by patient tracker id.
+     * </p>
+     * 
      * @param patientTrackerId  - patient tracker id
      * @return List of Symptom entity
      */
     public List<PatientSymptom> findByPatientTrackerIdOrderByUpdatedAtDesc(long patientTrackerId);
+    
+    /**
+     * <p>
+     * Get list of PatientSymptom by patientTracker.
+     * </p>
+     *
+     * @param patientTrackId patient tracker id
+     * @return PatientSymptom entity
+     */    
+    public List<PatientSymptom> findByPatientTrackerIdAndIsDeleted(Long patientTrackId,
+        	Boolean isDeleted);
+
+    /**
+     * <p>
+     * Get list of PatientSymptom by patientTracker.
+     * </p>
+     *
+     * @param patientTrackId patient tracker id
+     * @return PatientSymptom entity
+     */
+    public List<PatientSymptom> findBypatientTrackerId(long patientTrackerId);
 }

@@ -8,141 +8,143 @@ import javax.validation.Valid;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Operatingunit;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 
 /**
- * This is an interface for operatingUnit entity. This service interface
+ * <p>
+ * This is an interface for operating unit entity. This service interface
  * maintains the CRUD operations for the OperatingUnits.
+ * </p>
  *
- * @author Niraimathi S
+ * @author VigneshKumar created on Jun 20, 2022
  *
  */
 public interface OperatingUnitService {
 
     /**
-     * To get Operating unit list with its child organization counts.
-     *
-     * @param requestDto - request data containing search term, skip, limit, etc.
-     * @return List(OperatingUnitListDTO) - List of operating units.
-     * @author Niraimathi S
-     */
-    Map<String, Object> getOperatingUnitList(RequestDTO requestDto);
-
-    /**
-     * To add operating unit admin user.
-     * 
-     * @param user - account admin user details
-     * @return User - User entity
-     * @author Niraimathi S
-     */
-    User addOUAdmin(User user);
-
-    /**
-     * To update operating unit admin user.
-     * 
-     * @param user - updated user details
-     * @return User - user entity
-     * @author Niraimathi S
-     */
-    User updateOUAdmin(@Valid User user);
-
-    /**
-     * To delete operating unit admin user.
-     * 
-     * @param requestDTO - request data containing user id and tenantId.
-     * @return Boolean
-     * @author Niraimathi S
-     */
-    Boolean deleteOUAdmin(CommonRequestDTO requestDTO);
-
-    /**
-     * To get operating unit list based on a search term and tenant Id.
-     * 
-     * @param requestDto - request details
-     * @return Map(String, Object) - List of Operatingunit entites and its count
-     * @author Niraimathi S
-     */
-    Map<String, Object> getAllOperatingUnits(SearchRequestDTO requestDto);
-
-    /**
-     * Gets operating unit details using Id and tenantId.
-     * 
-     * @param requestDTO - request data containing Id and tenantId
-     * @return Operating unit entity
-     */
-    OperatingUnitDetailsDTO getOUDetails(CommonRequestDTO requestDTO);
-
-    /**
-     * Activates or deactivates an operating unit based on list of tenant Ids.
-     * 
-     * @param tenantIdList - list of tenantId
-     * @param isActive   - isActive status
-     */
-    List<Long> activateOrDeactivateOUs(Long countryId, Long accountId, boolean isActive);
-
-    /**
-     * To get count of operating units by country Id and accountId.
-     * 
-     * @param countryId - country Id
-     * @param isActive  - isActive status
-     * @return Integer - count of Operating units
-     */
-    public Integer getCount(Long countryId, Long accountId, boolean isActive);
-
-    /**
-     * TO activate or deactive an operating unit by its Id.
-     * 
-     * @param id       - operating unit id
-     * @param isActive - isActive status
-     * @author Niraimathi S
-     */
-    void activateOrDeactivateOU(long id, boolean isActive);
-
-    /**
-     * Creates a new OperatingUnit.
-     * 
-     * @param operatingUnit  - operating unit details
-     * @return OperatingUnit - OperatingUnit entity
-     * @author Niraimathi S
-     */
-    Operatingunit createOperatingUnit(Operatingunit operatingUnit);
-
-    /**
-     * Gets count of operatingUnits based on countryId.
-     * 
-     * @param countryIds - List of country Ids
-     * @return Map(String, Object) - count of OperatingUnits
-     * @author Niraimathi S
-     */
-    public Map<Long, Integer> getCountByCountryIds(List<Long> countryIds);
-    
-    /**
-     * Gets count of operatingUnits based on accountId.
-     * 
-     * @param accountIds - List of account Ids
-     * @return Map(String, Object) - count of OperatingUnits
-     * @author Niraimathi S
-     */
-    public Map<Long, Integer> getCountByAccountIds(List<Long> accountIds);
-
-    /**
-     * Creates a new OperatingUnit.
-     * 
-     * @param operatingUnit - operating unit details
-     * @return OperatingUnit - OperatingUnit entity
-     * @author Nandhakumar Karthikeyan
-     */
-    Operatingunit updateOperatingUnit(Operatingunit operatingUnitReqDTO);
-
-    /** <p>
-     *   To list of Counts of OUs grouped by account id for the given Country id.
+     * <p>
+     * To get operating unit list with its child organization counts.
      * </p>
      *
-     * @param countryId {@link Long} country id
-     * @param isActive True or false
-     * @return {@link List<Map<String, Object>>} List of OU counts
+     * @param requestDto - request data containing search term, skip, limit, etc.
+     * @return ResponseListDTO - List of operating units.
      */
-    public List<Map<String, Object>> getOUCounts(Long countryId, boolean isActive);
+    public ResponseListDTO getOperatingUnitList(RequestDTO requestDto);
+
+    /**
+     * <p>
+     * To add operating unit admin user.
+     * </p>
+     *
+     * @param user - account admin user details
+     * @return User - User entity
+     */
+    public User addOperatingUnitAdmin(User user);
+
+    /**
+     * <p>
+     * To update operating unit admin user.
+     * </p>
+     *
+     * @param user - updated user details
+     * @return User - user entity
+     */
+    public User updateOperatingUnitAdmin(@Valid User user);
+
+    /**
+     * <p>
+     * To delete operating unit admin user.
+     * </p>
+     *
+     * @param requestDto - request data containing user id and tenantId.
+     * @return Boolean
+     */
+    public Boolean deleteOperatingUnitAdmin(CommonRequestDTO requestDto);
+
+    /**
+     * <p>
+     * To get operating unit list based on a search term and tenant Id.
+     * </p>
+     *
+     * @param requestDto - request details
+     * @return Map(String, Object) - List of Operatingunit entites and its count
+     */
+    public ResponseListDTO getAllOperatingUnits(SearchRequestDTO requestDto);
+
+    /**
+     * <p>
+     * Gets operating unit details using Id and tenantId.
+     * </p>
+     *
+     * @param requestDto - request data containing Id and tenantId
+     * @return Operating unit entity
+     */
+    public OperatingUnitDetailsDTO getOperatingUnitDetails(CommonRequestDTO requestDto);
+
+    /**
+     * <p>
+     * Activates or deactivates an operating unit based on list of tenant Ids.
+     * </p>
+     *
+     * @param countryId - Country ID
+     * @param accountId - Account ID
+     * @param isActive - IsActive Value
+     * @return List - List of Operating unit IDs
+     */
+    public List<Long> activateOrDeactivateOperatingUnits(Long countryId, Long accountId, boolean isActive);
+
+    /**
+     * <p>
+     * To activate or deactive an operating unit by its Id.
+     * </p>
+     *
+     * @param id       - operating unit id
+     * @param isActive - isActive status
+     */
+    void activateOrDeactivateOperatingUnit(Long id, boolean isActive);
+
+    /**
+     * <p>
+     * Creates a new OperatingUnit.
+     * </p>
+     *
+     * @param operatingUnit  - operating unit details
+     * @return OperatingUnit - OperatingUnit entity
+     */
+    public Operatingunit createOperatingUnit(Operatingunit operatingUnit);
+
+    /**
+     * <p>
+     * Creates a new OperatingUnit.
+     * </p>
+     *
+     * @param operatingUnit - operating unit details
+     * @return OperatingUnit - OperatingUnit entity
+     */
+    public Operatingunit updateOperatingUnit(Operatingunit operatingUnit);
+
+    /**
+     * <p>
+     * Gets list of operating unit by account ids.
+     * </p>
+     *
+     * @param accountIds - list of account ID 
+     * @param isActive - is active
+     * @return List - list of operating units
+     */
+    List<Map<String, Object>> getOperatingUnitCountByAccountIds(List<Long> accountIds, Boolean isActive);
+    
+    /**
+     * <p>
+     * Gets list of operating unit by country ids.
+     * </p>
+     *
+     * @param countryIds - country list
+     * @param isActive - is active
+     * @return List - list of operating units
+     */
+    List<Map<String, Object>> getOperatingUnitCountByCountryIds(List<Long> countryIds, Boolean isActive);
 }

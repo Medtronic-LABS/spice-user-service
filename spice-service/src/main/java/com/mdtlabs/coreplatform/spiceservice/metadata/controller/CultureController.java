@@ -15,7 +15,7 @@ import com.mdtlabs.coreplatform.common.model.entity.Culture;
  * @author VigneshKumar created on Jun 30, 2022
  */
 @RestController
-@RequestMapping(value = "/culture")
+@RequestMapping("/culture")
 public class CultureController extends GenericController<Culture> {
 
 }

@@ -12,9 +12,11 @@ import org.springframework.stereotype.Repository;
 import com.mdtlabs.coreplatform.common.model.entity.Subcounty;
 
 /**
+ * <p>
  * This interface provides database connection for SubCounty entity.
+ * </p>
  *
- * @author Karthick M
+ * @author Karthick M created on feb 09, 2023
  */
 @Repository
 public interface SubCountyRepository extends JpaRepository<Subcounty, Long> {
@@ -24,15 +26,19 @@ public interface SubCountyRepository extends JpaRepository<Subcounty, Long> {
 		+ "AND subcounty.isDeleted=false";
 
 	/**
+	 * <p>
 	 * Finds the subcounty based on name.
+	 * </p>
 	 *
-	 * @param name - subcounty name
+	 * @param name - sub county name
 	 * @return SubCounty - entity
 	 */
 	public Subcounty findByName(String name);
 
 	/**
-	 * Finds the subcounty based on id.
+	 * <p>
+	 * Finds the sub county based on id.
+	 * </p>
 	 *
 	 * @param id - sub county id
 	 * @param isDeleted - true or false
@@ -41,7 +47,9 @@ public interface SubCountyRepository extends JpaRepository<Subcounty, Long> {
 	public Subcounty findByIdAndIsDeleted(long id, boolean isDeleted);
 
 	/**
+	 * <p>
 	 * Finds the subcounty based on id.
+	 * </p>
 	 *
 	 * @param id - sub county id
 	 * @param isActive - true or false
@@ -50,7 +58,9 @@ public interface SubCountyRepository extends JpaRepository<Subcounty, Long> {
 	public Subcounty findByIdAndIsActive(long id, boolean isActive);
 
 	/**
-	 * Finds the subcounty based on countryId and countyId and name.
+	 * <p>
+	 * Finds the sub county based on country Id and county Id and name.
+	 * </p>
 	 *
 	 * @param countryId - country id
 	 * @param countyId - county id
@@ -61,29 +71,21 @@ public interface SubCountyRepository extends JpaRepository<Subcounty, Long> {
 		@NotNull String name);
 
 	/**
-	 * Finds the subcounty based on countryId and countyId.
-	 *
-	 * @param countryId - country id
-	 * @param countyId - county id
-	 * @param isDeleted - true or false
-	 * @return List(SubCounty) - list of sub county
-	 */
-	public List<Subcounty> findByCountryIdAndCountyIdAndIsDeleted(long countryId, @NotNull long countyId,
-		boolean isDeleted);
-
-	/**
-	 * Gets all subcounty entities.
+	 * <p>
+	 * Gets all sub county entities.
+	 * </p>
 	 *
 	 * @param countryId - country id
 	 * @param countyId - county id
 	 * @return List of Subcounty entities.
-	 * @author Niraimathi S
 	 */
 	@Query(value = GET_ALL_SUBCOUNTIES)
 	public List<Subcounty> getAllSubCounty(@Param("countryId") long countryId, @Param("countyId") long countyId);
 
 	/**
+	 * <p>
 	 * This method is used to find the country by id.
+	 * </p>
 	 *
 	 * @param countryId - country id
 	 * @return List - sub county list
@@ -91,11 +93,12 @@ public interface SubCountyRepository extends JpaRepository<Subcounty, Long> {
 	public List<Subcounty> findByCountryId(Long countryId);
 
 	/**
+	 * <p>
 	 * Finds list of subcounty by county Id.
+	 * </p>
 	 * 
 	 * @param countyId - country Id
-	 * @return List(SubCount) - List of SubCounty entity.
-	 * @author Niraimathi S
+	 * @return List - List of SubCounty entity.
 	 */
 	public List<Subcounty> findByCountyIdAndIsDeletedFalse(Long countyId);
 

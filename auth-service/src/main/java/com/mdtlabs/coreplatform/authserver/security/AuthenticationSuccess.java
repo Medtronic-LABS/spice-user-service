@@ -5,16 +5,15 @@ import java.security.KeyFactory;
 import java.security.interfaces.RSAPublicKey;
 import java.security.spec.X509EncodedKeySpec;
 import java.time.ZonedDateTime;
-import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import javax.annotation.PostConstruct;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
@@ -33,7 +32,7 @@ import org.springframework.util.FileCopyUtils;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectWriter;
-import com.mdtlabs.coreplatform.authservice.repository.UserRepository;
+import com.mdtlabs.coreplatform.authservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.ErrorConstants;
 import com.mdtlabs.coreplatform.common.logger.Logger;
@@ -41,10 +40,7 @@ import com.mdtlabs.coreplatform.common.model.dto.AuthUserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
-import com.mdtlabs.coreplatform.common.model.entity.UserToken;
-import com.mdtlabs.coreplatform.common.repository.GenericRepository;
 import com.mdtlabs.coreplatform.common.service.UserTokenService;
-import com.mdtlabs.coreplatform.common.util.DateUtil;
 import com.nimbusds.jose.EncryptionMethod;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWEAlgorithm;
@@ -58,249 +54,192 @@ import com.nimbusds.jwt.JWTClaimsSet;
  * <tt>AuthenticationSuccess</tt> Sent to successful authentication.
  * </p>
  *
- * @author Vigneshkumar Created on 16 Oct 2020
+ * @since 16 Oct 2020
+ * @author Vigneshkumar
  *
  */
 public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler {
 
-	private RSAPublicKey publicRsaKey;
+    private RSAPublicKey publicRsaKey;
 
-	@Value("${app.public-key}")
-	private String publicKey;
+    @Value("${app.public-key}")
+    private String publicKey;
 
-	@Autowired
-	private UserTokenService userTokenService;
+    @Autowired
+    private UserTokenService userTokenService;
 
-	@Autowired
-	private GenericRepository genericRepository;
+    @Autowired
+    private OrganizationService organizationService;
 
-	/**
-	 * This method is configured as init.
-	 * 
-	 */
-	public void init() {
-		try {
-			Resource resource = new ClassPathResource(publicKey);
-			byte[] bdata = FileCopyUtils.copyToByteArray(resource.getInputStream());
-			X509EncodedKeySpec spec = new X509EncodedKeySpec(bdata);
-			KeyFactory kf = KeyFactory.getInstance(Constants.RSA);
-			this.publicRsaKey = (RSAPublicKey) kf.generatePublic(spec);
-		} catch (Exception e) {
-			Logger.logError(ErrorConstants.EXCEPTION_TOKEN_UTILS, e);
-		}
+    /**
+     * This method is generates and configures the public key.
+     * 
+     */
+    @PostConstruct
+    public void init() {
+        try {
+            Resource resource = new ClassPathResource(publicKey);
+            byte[] bdata = FileCopyUtils.copyToByteArray(resource.getInputStream());
+            X509EncodedKeySpec spec = new X509EncodedKeySpec(bdata);
+            KeyFactory kf = KeyFactory.getInstance(Constants.RSA);
+            this.publicRsaKey = (RSAPublicKey) kf.generatePublic(spec);
+        } catch (Exception e) {
+            Logger.logError(ErrorConstants.EXCEPTION_TOKEN_UTILS, e);
+        }
+    }
 
-	}
+    /**
+     * Response creation in case the authentication is success.
+     *
+     */
+    @Override
+    public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
+            Authentication authentication) {
+        if (!response.isCommitted()) {
+            response.setStatus(HttpStatus.OK.value());
+            response.setContentType(Constants.CONTENT_TEXT_TYPE);
+            response.setHeader(Constants.CACHE_HEADER_NAME, Constants.CACHE_HEADER_VALUE);
+            response.setHeader(Constants.ACCESS_CONTROL_EXPOSE_HEADERS, Constants.AUTHORIZATION);
+            try {
+                AuthUserDTO user = getLoggedInUser();
+                if (user != null) {
+                    String client = request.getHeader(Constants.HEADER_CLIENT);
+                    if (StringUtils.isNotBlank(client)) {
+                        if (Constants.CLIENT_SPICE_MOBILE.equalsIgnoreCase(client)) {
+                            user = assignUserRole(Constants.SPICE_MOBILE_ROLES, user);
+                        } else if (Constants.CLIENT_SPICE_WEB.equalsIgnoreCase(client)) {
+                            user = assignUserRole(Constants.SPICE_WEB_ROLES, user);
+                        }
+                    }
+                    user.setCurrentDate(new Date().getTime());
+                    ObjectWriter objectWriter = new ObjectMapper().writer().withDefaultPrettyPrinter();
+                    String json = objectWriter.writeValueAsString(user);
+                    response.getWriter().write(json);
+                    responseHeaderUser(response, user);
+                } else {
+                    response.getWriter().write(ErrorConstants.INVALID_USER_ERROR);
+                }
+            } catch (IOException e) {
+                Logger.logError(ErrorConstants.LOGIN_ERROR + e);
+            }
 
-	@Override
-	public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
-		Authentication authentication) {
-		if (!response.isCommitted()) {
-			response.setStatus(HttpStatus.OK.value());
-			response.setContentType(Constants.CONTENT_TEXT_TYPE);
-			response.setHeader(Constants.CACHE_HEADER_NAME, Constants.CACHE_HEADER_VALUE);
-			response.setHeader(Constants.ACCESS_CONTROL_EXPOSE_HEADERS, Constants.AUTHORIZATION);
-			try {
-				AuthUserDTO user = getLoggedInUser();
-				if (user != null) {
-					String client = request.getHeader(Constants.HEADER_CLIENT);
-					if (StringUtils.isNotBlank(client)) {
-						if (Constants.CLIENT_SPICE_MOBILE.equalsIgnoreCase(client)) {
-							boolean isExist = false;
-							for (RoleDTO roleDto : user.getRoles()) {
-								if (null != Constants.SPICE_MOBILE_ROLES.get(roleDto.getName())) {
-									isExist = true;
-									Role role = new Role(roleDto.getId(), roleDto.getName());
-									Set<Role> roles = new HashSet<>();
-									roles.add(role);
-									user.setRoles(roles);
-									break;
-								}
-							}
-							if (!isExist) {
-								throw new BadCredentialsException(ErrorConstants.ERROR_USER_DOESNT_ROLE);
-							}
-						} else if (Constants.CLIENT_SPICE_WEB.equalsIgnoreCase(client)) {
-							boolean isExist = false;
-							for (RoleDTO roleDto : user.getRoles()) {
-								if (null != Constants.SPICE_WEB_ROLES.get(roleDto.getName())) {
-									isExist = true;
-									Role role = new Role(roleDto.getId(), roleDto.getName());
-									Set<Role> roles = new HashSet<>();
-									roles.add(role);
-									user.setRoles(roles);
-									break;
-								}
-							}
-							if (!isExist) {
-								throw new BadCredentialsException(ErrorConstants.ERROR_USER_DOESNT_ROLE);
-							}
-						}
-					}
-					user.setCurrentDate(new Date().getTime());
-					ObjectWriter objectWriter = new ObjectMapper().writer()
-						.withDefaultPrettyPrinter();
-					String json = objectWriter.writeValueAsString(user);
-					response.getWriter().write(json);
-					responseHeaderUser(response, user); 
-				} else {
-					response.getWriter().write(ErrorConstants.INVALID_USER_ERROR);
-				}
-			} catch (IOException e) {
-				Logger.logError(ErrorConstants.LOGIN_ERROR + e);
-			}
+        }
+        clearAuthenticationAttributes(request);
+    }
 
-		}
-		clearAuthenticationAttributes(request);
-	}
+    /**
+     * To get the role of logged in user.
+     *
+     * @return AuthUserDTO - user information
+     */
+    private AuthUserDTO assignUserRole(Map<String, String> roleMap, AuthUserDTO user) {
+        boolean isExist = false;
+        for (RoleDTO roleDto : user.getRoles()) {
+            if (null != roleMap.get(roleDto.getName())) {
+                isExist = true;
+                Role role = new Role(roleDto.getId(), roleDto.getName());
+                Set<Role> roles = new HashSet<>();
+                roles.add(role);
+                user.setRoles(roles);
+                break;
+            }
+        }
+        if (!isExist) {
+            throw new BadCredentialsException(ErrorConstants.ERROR_USER_DOESNT_ROLE);
+        }
+        return user;
+    }
 
-	/**
-	 * This method is used to construct response header of the user.
-	 *
-	 * @param response - http servlet reponse is passed
-	 * @param user     - user information is passed through DTO
-	 * @param maxRole  - role of the corresponding user being passed
-	 */
-	private void responseHeaderUser(HttpServletResponse response, AuthUserDTO user) {
-		init();
-		List<String> roles = user.getRoles().stream().map(RoleDTO::getName).collect(Collectors.toList());
-		boolean isSuperUser = false;
-		if (roles.contains(Constants.ROLE_SUPER_USER)) {
-			isSuperUser = true;
-		}
-		user.setIsSuperUser(isSuperUser);
-		Map<String, Object> userInfo = new ObjectMapper().convertValue(user, Map.class);
-		String authToken = null;
-		String refreshToken = null;
-		try {
-			authToken = authTokenCreation(user, userInfo);
-			refreshToken = refreshTokenCreation(user);
-		} catch (JOSEException execption) {
-			Logger.logError(ErrorConstants.ERROR_JWE_TOKEN, execption);
-		}
-		createUserToken(user.getId(), authToken, refreshToken);
-		response.setHeader(Constants.AUTHORIZATION, authToken);
-		response.setHeader(Constants.REFRESH_TOKEN, refreshToken);
-		response.setHeader(Constants.HEADER_TENANT_ID, String.valueOf(user.getTenantId()));
-	}
+    /**
+     * This method is used to construct response header of the user. To get the role
+     * of logged in user.
+     *
+     * @param response - http servlet reponse is passed
+     * @param user     - user information is passed through DTO
+     * @param maxRole  - role of the corresponding user being passed
+     * @return AuthUserDTO - user information
+     */
+    private void responseHeaderUser(HttpServletResponse response, AuthUserDTO user) {
+        // init();
+        List<String> roles = user.getRoles().stream().map(RoleDTO::getName).collect(Collectors.toList());
+        user.setIsSuperUser(roles.contains(Constants.ROLE_SUPER_USER));
+        Map<String, Object> userInfo = new ObjectMapper().convertValue(user, Map.class);
+        String authToken = null;
+        try {
+            authToken = authTokenCreation(user, userInfo);
+        } catch (JOSEException execption) {
+            Logger.logError(ErrorConstants.ERROR_JWE_TOKEN, execption);
+        }
+        createUserToken(user.getId(), authToken);
+        response.setHeader(Constants.AUTHORIZATION, authToken);
+        response.setHeader(Constants.HEADER_TENANT_ID, String.valueOf(user.getTenantId()));
+    }
 
-	/**
-	 * This method is used to create authorization token.
-	 *
-	 * @param user     - user information is passed through DTO
-	 * @param userInfo - user data is passed in map format
-	 * @return - String - jwt encrypted authorization token
-	 * @throws JOSEException - jose exception
-	 */
-	private String authTokenCreation(AuthUserDTO user, Map<String, Object> userInfo) throws JOSEException {
-		List<Long> tenantIds = new ArrayList<>();
-		if (!user.getOrganizations().isEmpty()) {
-			tenantIds = user.getOrganizations().stream().map(Organization::getId).collect(Collectors.toList());
-		}
-		JWTClaimsSet.Builder claimsSet = new JWTClaimsSet.Builder();
-		claimsSet.issuer(Constants.TOKEN_ISSUER);
-		claimsSet.subject(Constants.AUTH_TOKEN_SUBJECT);
-		claimsSet.claim(Constants.USER_ID_PARAM, user.getId());
-		claimsSet.claim(Constants.USER_DATA, userInfo);
-		claimsSet.claim(Constants.TENANT_IDS_CLAIM, tenantIds);
-		claimsSet.claim(Constants.APPLICATION_TYPE, Constants.WEB);
-		claimsSet.claim(Constants.TENANT_IDS_CLAIM, tenantIds);
-		claimsSet.expirationTime(
-			Date.from(ZonedDateTime.now().plusMinutes(Constants.AUTH_TOKEN_EXPIRY_MINUTES)
-			.toInstant()));
-		claimsSet.notBeforeTime(new Date());
-		claimsSet.jwtID(UUID.randomUUID().toString());
-		JWEHeader header = new JWEHeader(JWEAlgorithm.RSA_OAEP_256, EncryptionMethod.A128GCM);
-		EncryptedJWT jwt = new EncryptedJWT(header, claimsSet.build());
-		RSAEncrypter encrypter = new RSAEncrypter(this.publicRsaKey);
-		jwt.encrypt(encrypter);
-		return Constants.BEARER.concat(jwt.serialize());
-	}
+    /**
+     * This method is used to create authorization token.
+     *
+     * @param user     - user information is passed through DTO
+     * @param userInfo - user data is passed in map format
+     * @return - String - jwt encrypted authorization token
+     * @throws JOSEException - jose exception
+     */
 
-	/**
-	 * This method is used to create refresh token.
-	 *
-	 * @param user - user information is passed through DTO
-	 * @return - String - jwt encrypted refresh token
-	 * @throws JOSEException - jose exception
-	 */
-	private String refreshTokenCreation(AuthUserDTO user) throws JOSEException {
-		JWTClaimsSet.Builder claimsSet = new JWTClaimsSet.Builder();
-		claimsSet.issuer(Constants.TOKEN_ISSUER);
-		claimsSet.subject(Constants.REFRESH_TOKEN_SUBJECT);
-		claimsSet.claim(Constants.USER_ID_PARAM, user.getId());
-		claimsSet.claim(Constants.APPLICATION_TYPE, Constants.WEB);
-		claimsSet.expirationTime(
-			Date.from(ZonedDateTime.now().plusMinutes(Constants.REFRESH_TOKEN_EXPIRY_HOURS)
-			.toInstant()));
-		claimsSet.notBeforeTime(new Date());
-		claimsSet.jwtID(UUID.randomUUID().toString());
-		JWEHeader header = new JWEHeader(JWEAlgorithm.RSA_OAEP_256, EncryptionMethod.A128GCM);
-		EncryptedJWT jwt = new EncryptedJWT(header, claimsSet.build());
-		RSAEncrypter encrypter = new RSAEncrypter(this.publicRsaKey);
-		jwt.encrypt(encrypter);
-		return Constants.BEARER.concat(jwt.serialize());
-	}
+    private String authTokenCreation(AuthUserDTO user, Map<String, Object> userInfo) throws JOSEException {
+        Set<Long> tenantIds = new HashSet<>();
+        if (!user.getOrganizations().isEmpty()) {
+            for (Organization organization : user.getOrganizations()) {
+                if (!tenantIds.contains(organization.getId())) {
+                    tenantIds.addAll(organizationService.getChildOrganizations(organization.getId(),
+                            organization.getFormName()));
+                }
+            }
+        }
 
-	/**
-	 * To update user token.
-	 *
-	 * @param userId          - id of the user
-	 * @param jwtToken        - jwt token of the logged in user
-	 * @param jwtRefreshToken - refresh token of the logged in user
-	 */
-	private void createUserToken(long userId, String jwtToken, String jwtRefreshToken) {
-		UserToken userToken = new UserToken();
-		userToken.setUserId(userId);
-		userToken.setAuthToken(jwtToken.substring(Constants.BEARER.length(), jwtToken.length()));
-		userToken.setRefreshToken(jwtRefreshToken.substring(Constants.BEARER.length(),
-			jwtRefreshToken.length()));
-		userToken.setActive(true);
-		genericRepository.save(userToken);
-		Optional<List<UserToken>> userTokens = userTokenService.getUserTokenByUserID(userId);
-		List<String> tokensToDelete = getTokensToDelete(userTokens);
-		//System.out.println("list of tokens" + tokensToDelete);
-		if (!tokensToDelete.isEmpty()) {
-			userTokenService.deleteUserTokenByToken(tokensToDelete, userId);
-		}
-		AuthUserDTO user = getLoggedInUser();
-		userTokenService.saveUserToken(userToken, user.getUsername());
-	}
+        JWTClaimsSet.Builder claimsSet = new JWTClaimsSet.Builder();
+        claimsSet.issuer(Constants.TOKEN_ISSUER);
+        claimsSet.subject(Constants.AUTH_TOKEN_SUBJECT);
+        claimsSet.claim(Constants.USER_ID_PARAM, user.getId());
+        claimsSet.claim(Constants.USER_DATA, userInfo);
+        claimsSet.claim(Constants.TENANT_IDS_CLAIM, tenantIds);
+        claimsSet.claim(Constants.APPLICATION_TYPE, Constants.WEB);
+        claimsSet.expirationTime(
+                Date.from(ZonedDateTime.now().plusMinutes(Constants.AUTH_TOKEN_EXPIRY_MINUTES).toInstant()));
+        claimsSet.notBeforeTime(new Date());
+        claimsSet.jwtID(UUID.randomUUID().toString());
+        JWEHeader header = new JWEHeader(JWEAlgorithm.RSA_OAEP_256, EncryptionMethod.A128GCM);
+        EncryptedJWT jwt = new EncryptedJWT(header, claimsSet.build());
+        RSAEncrypter encrypter = new RSAEncrypter(this.publicRsaKey);
+        jwt.encrypt(encrypter);
+        return Constants.BEARER.concat(jwt.serialize());
+    }
 
-	private List<String> getTokensToDelete(Optional<List<UserToken>> userTokens) {
-		List<String> tokenList = new ArrayList<>();
-		userTokens.ifPresent(userToken -> userToken.forEach(userTokenRecord -> {
-			String authToken = userTokenRecord.getAuthToken();
-			Date createdTime = userTokenRecord.getCreatedAt();
+    /**
+     * To update user token.
+     *
+     * @param userId   - id of the user
+     * @param jwtToken - jwt token of the logged in user
+     */
+    private void createUserToken(long userId, String jwtToken) {
+        AuthUserDTO user = getLoggedInUser();
+        userTokenService.saveUserToken(jwtToken.substring(Constants.BEARER.length(), jwtToken.length()),
+                user.getUsername());
+    }
 
-			Date createdDate = DateUtil.formatDate(createdTime.toString());
-			Date currentDate = DateUtil.formatDate(new Date());
-			assert currentDate != null;
-			assert createdDate != null;
-			long expiryTimeInMinutes = DateUtil.getDiffInMinutes(currentDate, createdDate);
-			if (expiryTimeInMinutes > Constants.AUTH_TOKEN_EXPIRY_MINUTES) {
-				tokenList.add(authToken);
-			}
-		}));
-		return tokenList;
-	}
-
-	/**
-	 * To get logged in user details.
-	 *
-	 * @return AuthUserDTO - user information
-	 */
-	private AuthUserDTO getLoggedInUser() {
-		if (null == SecurityContextHolder.getContext() || null == SecurityContextHolder.getContext()
-			.getAuthentication() || null == SecurityContextHolder.getContext()
-			.getAuthentication().getPrincipal()) {
-			return null;
-		}
-		if (SecurityContextHolder.getContext().getAuthentication()
-			.getPrincipal().equals(Constants.ANONYMOUS_USER)) {
-			return null;
-		}
-		return new ModelMapper().map(SecurityContextHolder.getContext().getAuthentication().getPrincipal(),
-				AuthUserDTO.class);
-	}
+    /**
+     * To get logged in user details.
+     *
+     * @return AuthUserDTO - user information
+     */
+    private AuthUserDTO getLoggedInUser() {
+        if (null == SecurityContextHolder.getContext() || null == SecurityContextHolder.getContext().getAuthentication()
+                || null == SecurityContextHolder.getContext().getAuthentication().getPrincipal()) {
+            return null;
+        }
+        if (SecurityContextHolder.getContext().getAuthentication().getPrincipal().equals(Constants.ANONYMOUS_USER)) {
+            return null;
+        }
+        return new ModelMapper().map(SecurityContextHolder.getContext().getAuthentication().getPrincipal(),
+                AuthUserDTO.class);
+    }
 
 }

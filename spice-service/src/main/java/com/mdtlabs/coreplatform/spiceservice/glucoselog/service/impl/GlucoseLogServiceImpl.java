@@ -36,6 +36,7 @@ import com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.service.Patien
  * This class implements the GlucoseLogService interface and contains actual
  * business logic to perform operations on GlucoseLog entity.
  *
+ * @since  Jun 30, 2022
  * @author Karthick Murugesan
  */
 @Service
@@ -45,62 +46,59 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
     private GlucoseLogRepository glucoseLogRepository;
 
     @Autowired
-    private PatientTrackerService patientTrackerService;
-
-    @Autowired
     private PatientSymptomService patientSymptomService;
-
+    
     @Autowired
-    private PatientTreatmentPlanService patientTreatmentPlanService;
+    private PatientTrackerService patientTrackerService;
+    
+    @Autowired
+    private PatientTreatmentPlanService patientTreatmentPlanService; 
 
     /**
      * {@inheritDoc}
      */
-    public GlucoseLog addGlucoseLog(GlucoseLog glucoseLog, boolean isPatientTrackerUpdate) {
+	public GlucoseLog addGlucoseLog(GlucoseLog glucoseLog, boolean isPatientTrackerUpdate) {
 
-        if (Objects.isNull(glucoseLog)) {
-            throw new BadRequestException(1000);
-        } else {
-            if (!Objects.isNull(glucoseLog.getGlucoseValue()) || !Objects.isNull(glucoseLog.getGlucoseType())
-                    || !Objects.isNull(glucoseLog.getGlucoseDateTime())
-                    || !Objects.isNull(glucoseLog.getLastMealTime())) {
-                validateGlucoseLog(glucoseLog);
-            }
-            if (Objects.isNull(glucoseLog.getId()) && glucoseLog.isLatest()) {
-                updateGlucoseLogLatestStatus(glucoseLog);
-            }
+		if (Objects.isNull(glucoseLog)) {
+			throw new BadRequestException(1000);
+		}
+		if (!Objects.isNull(glucoseLog.getGlucoseValue()) || !Objects.isNull(glucoseLog.getGlucoseType())
+				|| !Objects.isNull(glucoseLog.getGlucoseDateTime()) || !Objects.isNull(glucoseLog.getLastMealTime())) {
+			validateGlucoseLog(glucoseLog);
+		}
+		if (Objects.isNull(glucoseLog.getId()) && glucoseLog.isLatest()) {
+			updateGlucoseLogLatestStatus(glucoseLog);
+		}
 
-            if (Objects.isNull(glucoseLog.getBgTakenOn())) {
-                glucoseLog.setBgTakenOn(new Date());
-            }
-            glucoseLog.setAssessmentTenantId(UserSelectedTenantContextHolder.get());
-            GlucoseLog glucoseLogResponse = glucoseLogRepository.save(glucoseLog);
+		if (Objects.isNull(glucoseLog.getBgTakenOn())) {
+			glucoseLog.setBgTakenOn(new Date());
+		}
+		glucoseLog.setAssessmentTenantId(UserSelectedTenantContextHolder.get());
+		GlucoseLog glucoseLogResponse = glucoseLogRepository.save(glucoseLog);
 
-            if (isPatientTrackerUpdate) {
-                PatientTreatmentPlan patientTreatmentPlan = patientTreatmentPlanService
-                        .getPatientTreatmentPlan(glucoseLog.getPatientTrackId());
-                Date nextBGAssessmentDate = null;
-                if (!Objects.isNull(patientTreatmentPlan)) {
-                    nextBGAssessmentDate = patientTreatmentPlanService.getTreatmentPlanFollowupDate(
-                            patientTreatmentPlan.getBgCheckFrequency(), Constants.DEFAULT);
-                    // Note: There is no next bg assessment date for frequency
-                    // name - pysician
-                    // approval pending status
-                }
-                patientTrackerService.updatePatientTrackerForGlucoseLog(glucoseLog.getPatientTrackId(), glucoseLog,
-                        nextBGAssessmentDate);
-            }
-            return glucoseLogResponse;
-        }
-    }
-
+		if (isPatientTrackerUpdate) {
+			PatientTreatmentPlan patientTreatmentPlan = patientTreatmentPlanService
+				.getPatientTreatmentPlan(glucoseLog.getPatientTrackId());
+			Date nextBgAssessmentDate = null;
+			if (!Objects.isNull(patientTreatmentPlan)) {
+				nextBgAssessmentDate = patientTreatmentPlanService
+					.getTreatmentPlanFollowupDate(patientTreatmentPlan.getBgCheckFrequency(), 
+				    Constants.DEFAULT);
+			}
+			patientTrackerService.updatePatientTrackerForGlucoseLog(glucoseLog.getPatientTrackId(), 
+				glucoseLog,
+				nextBgAssessmentDate);
+		}
+		return glucoseLogResponse;
+	}
+	
     /**
      * {@inheritDoc}
      */
     public void validateGlucoseLog(GlucoseLog glucoseLog) {
         if (Objects.isNull(glucoseLog.getGlucoseValue()) || Objects.isNull(glucoseLog.getGlucoseType())
-                || Objects.isNull(glucoseLog.getGlucoseDateTime()) || Objects.isNull(glucoseLog.getGlucoseUnit())) {
-            throw new BadRequestException(1102);
+            || Objects.isNull(glucoseLog.getGlucoseDateTime()) || Objects.isNull(glucoseLog.getGlucoseUnit())) {
+            throw new BadRequestException(7005);
         }
     }
 
@@ -108,7 +106,11 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
      * {@inheritDoc}
      */
     public void updateGlucoseLogLatestStatus(GlucoseLog glucoseLog) {
-        glucoseLogRepository.updateGlucoseLogLatestStatus(glucoseLog.getPatientTrackId(), false);
+        List<GlucoseLog> glucoseLogs = glucoseLogRepository.getGlucoseLogLatestStatus(glucoseLog.getPatientTrackId());
+        if (!Objects.isNull(glucoseLogs)) {
+            glucoseLogs.stream().forEach(log -> log.setLatest(false));
+            glucoseLogRepository.saveAll(glucoseLogs);
+        }
     }
 
     /**
@@ -117,7 +119,7 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
     public GlucoseLog getGlucoseLogById(long glucoseLogId) {
         GlucoseLog glucoseLog = glucoseLogRepository.findById(glucoseLogId).get();
         if (Objects.isNull(glucoseLog)) {
-            throw new DataNotFoundException(1101);
+            throw new DataNotFoundException(7004);
         }
         return glucoseLog;
     }
@@ -127,13 +129,10 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
      */
     public GlucoseLog getGlucoseLogByPatientTrackId(long patientTrackId) {
         Calendar cal = Calendar.getInstance();
-        cal.add(Calendar.DATE, -1);
+        cal.add(Calendar.DATE, Constants.MINUS_ONE);
         Date yesterday = cal.getTime();
         List<GlucoseLog> glucoseLogs = glucoseLogRepository.findByPatientTrackIdAndIsCreatedToday(patientTrackId, yesterday);
-        if (null == glucoseLogs) {
-            return null;
-        }
-        return glucoseLogs.get(0);
+        return (null == glucoseLogs || glucoseLogs.isEmpty()) ? null : glucoseLogs.get(Constants.ZERO);
     }
 
     /**
@@ -148,7 +147,7 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
      * {@inheritDoc}
      */
     public PatientGlucoseLogDTO getPatientGlucoseLogsWithSymptoms(RequestDTO requestData) {
-        PatientGlucoseLogDTO glucoseLogsDTO = new PatientGlucoseLogDTO();
+        PatientGlucoseLogDTO glucoseLogsDto = new PatientGlucoseLogDTO();
         if (Objects.isNull(requestData.getPatientTrackId())) {
             throw new DataNotAcceptableException(1256);
         }
@@ -157,48 +156,62 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
 
         if (!glucoseLogs.isEmpty() && requestData.isLatestRequired() && requestData.getSkip() == 0) {
             GlucoseLog latestGlucoseLog = glucoseLogs.toList().get(0);
-            glucoseLogsDTO.setTotal(glucoseLogRepository.totalGlucoseLogCount(requestData.getPatientTrackId()));
-            glucoseLogsDTO.setLatestGlucoseLog(new GlucoseLogDTO(latestGlucoseLog.getId(), latestGlucoseLog.getHba1c(),
-                    latestGlucoseLog.getHba1cUnit(), latestGlucoseLog.getGlucoseType(),
-                    latestGlucoseLog.getGlucoseValue(), latestGlucoseLog.getGlucoseDateTime(),
-                    latestGlucoseLog.getGlucoseUnit(), latestGlucoseLog.getCreatedAt()));
+            glucoseLogsDto.setTotal(glucoseLogRepository.totalGlucoseLogCount(requestData.getPatientTrackId()));
+            glucoseLogsDto.setLatestGlucoseLog(new GlucoseLogDTO(latestGlucoseLog.getId(), latestGlucoseLog.getHba1c(),
+                latestGlucoseLog.getHba1cUnit(), latestGlucoseLog.getGlucoseType(),
+                latestGlucoseLog.getGlucoseValue(), latestGlucoseLog.getGlucoseDateTime(),
+                latestGlucoseLog.getGlucoseUnit(), latestGlucoseLog.getCreatedAt()));
             List<PatientSymptom> patientSymptoms = patientSymptomService
-                    .getSymptomsByPatientTracker(requestData.getPatientTrackId());
+                .getSymptomsByPatientTracker(requestData.getPatientTrackId());
             List<String> names = patientSymptoms.stream()
-                    .map(symptom -> !Objects.isNull(symptom.getOtherSymptom()) ? symptom.getOtherSymptom()
-                            : symptom.getName())
-                    .collect(Collectors.toList());
-            glucoseLogsDTO.getLatestGlucoseLog().setSymptomList(names);
+                .map(symptom -> !Objects.isNull(symptom.getOtherSymptom()) ? symptom.getOtherSymptom()
+                : symptom.getName()).collect(Collectors.toList());
+            glucoseLogsDto.getLatestGlucoseLog().setSymptomList(names);
         }
-        if (!Objects.isNull(requestData.getSortField())) {
-            if (requestData.getSortField().equalsIgnoreCase(FieldConstants.BG_TAKEN_ON)) {
-                List<GlucoseLog> glucoseLogList = glucoseLogs.stream().sorted((glucoselogOne,
-                        glucoselogTwo) -> glucoselogOne.getBgTakenOn().compareTo(glucoselogTwo.getBgTakenOn()))
-                        .collect(Collectors.toList());
-                glucoseLogsDTO.setGlucoseLogList(glucoseLogList.stream()
-                        .map(glucoselog -> new GlucoseLogDTO(glucoselog.getId(), glucoselog.getHba1c(),
-                                glucoselog.getHba1cUnit(), glucoselog.getGlucoseType(), glucoselog.getGlucoseValue(),
-                                glucoselog.getGlucoseDateTime(), glucoselog.getGlucoseUnit(),
-                                glucoselog.getCreatedAt()))
-                        .collect(Collectors.toList()));
-            }
-        } else {
-            glucoseLogsDTO.setGlucoseLogList(glucoseLogs.toList().stream()
-                    .map(glucoselog -> new GlucoseLogDTO(glucoselog.getId(), glucoselog.getHba1c(),
-                            glucoselog.getHba1cUnit(), glucoselog.getGlucoseType(), glucoselog.getGlucoseValue(),
-                            glucoselog.getGlucoseDateTime(), glucoselog.getGlucoseUnit(), glucoselog.getCreatedAt()))
-                    .collect(Collectors.toList()));
-        }
-        glucoseLogsDTO.setLimit(requestData.getLimit());
-        glucoseLogsDTO.setSkip(requestData.getSkip());
+        setGlucoseLogList(requestData, glucoseLogs, glucoseLogsDto);
+        glucoseLogsDto.setLimit(requestData.getLimit());
+        glucoseLogsDto.setSkip(requestData.getSkip());
         List<Map<String, Object>> thresholds = new ArrayList<>();
         thresholds.add(Map.of(Constants.FBS, Constants.FBS_MMOL_L, Constants.RBS, Constants.RBS_MMOL_L, Constants.UNIT,
-                Constants.GLUCOSE_UNIT_MMOL_L));
+            Constants.GLUCOSE_UNIT_MMOL_L));
         thresholds.add(Map.of(Constants.FBS, Constants.FBS_MG_DL, Constants.RBS, Constants.RBS_MG_DL, Constants.UNIT,
-                Constants.GLUCOSE_UNIT_MG_DL));
+            Constants.GLUCOSE_UNIT_MG_DL));
 
-        glucoseLogsDTO.setGlucoseThreshold(thresholds);
+        glucoseLogsDto.setGlucoseThreshold(thresholds);
 
-        return glucoseLogsDTO;
+        return glucoseLogsDto;
+    }
+    
+    /**
+     * This method sets glucose log list.
+     */
+    private PatientGlucoseLogDTO setGlucoseLogList(RequestDTO requestData, Page<GlucoseLog> glucoseLogs, 
+    	PatientGlucoseLogDTO glucoseLogsDto) {
+    	if (!Objects.isNull(requestData.getSortField()) 
+            && requestData.getSortField().equalsIgnoreCase(FieldConstants.BG_TAKEN_ON)) {
+            List<GlucoseLog> glucoseLogList = glucoseLogs.stream().sorted((glucoselogOne,
+                glucoselogTwo) -> glucoselogOne.getBgTakenOn().compareTo(glucoselogTwo.getBgTakenOn()))
+                .collect(Collectors.toList());
+            glucoseLogsDto.setGlucoseLogList(glucoseLogList.stream()
+                .map(glucoselog -> new GlucoseLogDTO(glucoselog.getId(), glucoselog.getHba1c(),
+                glucoselog.getHba1cUnit(), glucoselog.getGlucoseType(), glucoselog.getGlucoseValue(),
+                glucoselog.getGlucoseDateTime(), glucoselog.getGlucoseUnit(),
+                glucoselog.getCreatedAt()))
+                .collect(Collectors.toList()));
+        } else {
+            glucoseLogsDto.setGlucoseLogList(glucoseLogs.toList().stream()
+                .map(glucoselog -> new GlucoseLogDTO(glucoselog.getId(), glucoselog.getHba1c(),
+                glucoselog.getHba1cUnit(), glucoselog.getGlucoseType(), glucoselog.getGlucoseValue(),
+                glucoselog.getGlucoseDateTime(), glucoselog.getGlucoseUnit(), glucoselog.getCreatedAt()))
+                .collect(Collectors.toList()));
+        }
+		return glucoseLogsDto;
+    }
+
+    @Override
+    public GlucoseLog findFirstByPatientTrackIdAndIsDeletedOrderByBgTakenOnDesc(Long patientTrackId,
+            Boolean booleanFalse) {
+        return glucoseLogRepository.findFirstByPatientTrackIdAndIsDeletedOrderByBgTakenOnDesc(patientTrackId,
+                booleanFalse);
     }
 }

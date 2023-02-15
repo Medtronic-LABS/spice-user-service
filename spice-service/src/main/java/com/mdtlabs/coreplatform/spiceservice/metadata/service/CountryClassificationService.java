@@ -14,7 +14,12 @@ import com.mdtlabs.coreplatform.common.service.GenericTenantService;
  * @author VigneshKumar created on Jun 30, 2022
  */
 public interface CountryClassificationService extends GenericTenantService<CountryClassification> {
-
-    List<CountryClassification> getClassificationsByCountryId(Long countryId);
-
+	
+	/**
+	 * Retrieves list of Country Classification by country Id.
+	 *
+	 * @param countryId                         - long Id 
+	 * @return List of CountryClassification    - list of entity
+	 */
+    public List<CountryClassification> getClassificationsByCountryId(Long countryId);
 }

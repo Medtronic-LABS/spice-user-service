@@ -8,6 +8,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.Symptom;
 import com.mdtlabs.coreplatform.spiceservice.symptom.repository.SymptomRepository;
 import com.mdtlabs.coreplatform.spiceservice.symptom.service.SymptomService;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -22,20 +23,28 @@ import java.util.List;
 public class SymptomServiceImpl implements SymptomService {
 
 	@Autowired
-	SymptomRepository symptomRepository;
+	private SymptomRepository symptomRepository;
+	
+	private List<Symptom> symptoms = new ArrayList<>();
 
-	@Override
+	/**
+	 * {@inheritDoc}
+	 */
 	public List<Symptom> getAllSymptoms() {
-		List<Symptom> symptomList = symptomRepository.findAll();
-		return symptomList;
+		if (symptoms.isEmpty()) {
+			symptoms = symptomRepository.findAll();
+		}
+		return symptoms;
 	}
 
-	@Override
+	/**
+	 * {@inheritDoc}
+	 */
 	public Symptom addSymptom(Symptom symptom) {
 		if (null == symptom) {
 			throw new BadRequestException(1000);
 		}
-		Symptom symptomResponse = symptomRepository.save(symptom);
-		return symptomResponse;
+		symptoms.clear();
+		return symptomRepository.save(symptom);
 	}
 }

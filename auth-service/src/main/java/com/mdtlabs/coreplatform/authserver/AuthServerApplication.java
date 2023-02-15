@@ -15,11 +15,11 @@ import springfox.documentation.swagger2.annotations.EnableSwagger2WebMvc;
 
 /**
  * <p>
- * Authentication based operation performed in this service.
+ * This service takes care of security Authentications.
  * </p>
  *
- * @author Vigneshkumar created on Jun 30, 2022.
- *
+ * @since Jun 30, 2022
+ * @author Vigneshkumar
  */
 @EnableDiscoveryClient
 @EnableSwagger2WebMvc
@@ -32,9 +32,9 @@ import springfox.documentation.swagger2.annotations.EnableSwagger2WebMvc;
 public class AuthServerApplication {
 
 	/**
-	 * The main method of the application where the execution starts.
+	 * This is the main method of auth-service.
 	 *
-	 * @param args - string array of arguments is passed
+	 * @param args - string array
 	 */
 	public static void main(String[] args) {
 		SpringApplication.run(AuthServerApplication.class, args);

@@ -11,7 +11,7 @@ import com.mdtlabs.coreplatform.common.repository.GenericRepository;
  * This interface is responsible for performing database operations between
  * server and DosageForm entity.
  *
- * @author Niraimathi S
+ * @author Niraimathi S created on Jun 30, 2022
  *
  */
 @Repository

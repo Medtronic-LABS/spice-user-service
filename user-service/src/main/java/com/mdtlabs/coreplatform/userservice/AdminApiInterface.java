@@ -14,10 +14,11 @@ import com.mdtlabs.coreplatform.common.model.entity.Operatingunit;
 import com.mdtlabs.coreplatform.common.model.entity.Site;
 
 /**
+ * <p>
  * This interface is used for admin service feign.
+ * </p>
  *
- * @author Prabu
- *
+ * @author Prabu created on Feb 10, 2023
  */
 @FeignClient(name = "admin-service")
 public interface AdminApiInterface {
@@ -25,9 +26,9 @@ public interface AdminApiInterface {
     @GetMapping("/account/clear")
     public ResponseEntity<Boolean> clearApiPermissions(@RequestHeader("Authorization") String token);
 
-    @PostMapping("/data/country")
-    public Country createCountry(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") long tenantId,
-            @RequestBody Country country);
+    @PostMapping("/data/country/create")
+    public ResponseEntity<Country> createCountry(@RequestHeader("Authorization") String token,
+            @RequestHeader("TenantId") long tenantId, @RequestBody Country country);
 
     @PostMapping("/account/create")
     public Account createAccount(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") long tenantId,
@@ -37,7 +38,7 @@ public interface AdminApiInterface {
     public Operatingunit createOperatingUnit(@RequestHeader("Authorization") String token,
             @RequestHeader("TenantId") long tenantId, @RequestBody Operatingunit operatingunit);
 
-    @PostMapping("/site")
+    @PostMapping("/site/create")
     public Site createSite(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") long tenantId,
             @RequestBody Site site);
 }

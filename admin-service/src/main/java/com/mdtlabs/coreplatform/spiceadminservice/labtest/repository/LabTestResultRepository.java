@@ -1,7 +1,5 @@
 package com.mdtlabs.coreplatform.spiceadminservice.labtest.repository;
 
-import java.util.List;
-
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -20,14 +18,15 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResult;
 @Repository
 public interface LabTestResultRepository extends JpaRepository<LabTestResult, Long> {
 
-	//public static final String GET_LABTESTID = "SELECT labtest_id FROM labtestresult WHERE id = :id";
-	//
-	//@Query(value = GET_LABTESTID)
-	//public Long getLabTestIdByResultId(@Param("id") long labTestResultId);
-
+	/**
+	 * <p>
+	 * Gets lab test result by id and is deleted
+	 * </p>
+	 *
+	 * @param id - id
+	 * @param isDeleted - true or false
+	 * @return LabTestResult - entity
+	 */
 	public LabTestResult findByIdAndIsDeleted(long id, boolean isDeleted);
-
-	public List<LabTestResult> findByLabTestIdAndIsDeletedAndIsActive(long labTestId, boolean isDeleted,
-		boolean isActive);
 
 }

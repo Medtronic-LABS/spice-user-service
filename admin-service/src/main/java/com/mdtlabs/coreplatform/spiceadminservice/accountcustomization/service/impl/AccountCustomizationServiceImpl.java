@@ -10,9 +10,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.ErrorConstants;
+import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountCustomization;
 import com.mdtlabs.coreplatform.spiceadminservice.accountcustomization.repository.AccountCustomizationRepository;
@@ -23,23 +26,23 @@ import com.mdtlabs.coreplatform.spiceadminservice.accountcustomization.service.A
  *   This service maintains the CRUD operations for account customization.
  * </p>
  *
- * @author Jeyaharini T A
+ * @author Jeyaharini T A created on Feb 08, 2023
  */
 @Service
 public class AccountCustomizationServiceImpl implements AccountCustomizationService {
 
     @Autowired
-    AccountCustomizationRepository accountCustomizationRepository;
+    private AccountCustomizationRepository accountCustomizationRepository;
 
-    ModelMapper modelMapper = new ModelMapper();
+    private ModelMapper modelMapper = new ModelMapper();
 
     /**
      * {@inheritDoc}
      */
-    @Override
     public AccountCustomization createAccountCustomization(AccountCustomization accountCustomization) {
         if (Objects.isNull(accountCustomization)) {
-            throw new BadRequestException(2003);
+            Logger.logError(ErrorConstants.REQUEST_NOT_EMPTY);
+            throw new BadRequestException(1003);
         }
         return accountCustomizationRepository.save(accountCustomization);
     }
@@ -47,35 +50,31 @@ public class AccountCustomizationServiceImpl implements AccountCustomizationServ
     /**
      * {@inheritDoc}
      */
-    @Override
     public AccountCustomization getCustomization(CustomizationRequestDTO customizationRequestDto) {
         if (Objects.isNull(customizationRequestDto)) {
-            throw new DataNotAcceptableException(2003);
-        }
-        if (Objects.isNull(customizationRequestDto.getCountryId())) {
-            throw new DataNotAcceptableException(2001);
+            Logger.logError(ErrorConstants.REQUEST_NOT_EMPTY);
+            throw new DataNotAcceptableException(1003);
         }
         List<AccountCustomization> accountCustomizations = accountCustomizationRepository.getAccountCustomization(
-                customizationRequestDto.getCountryId(), customizationRequestDto.getAccountId(),
-                customizationRequestDto.getCategory(), customizationRequestDto.getType(),
-                customizationRequestDto.getClinicalWorkflowId(), Constants.BOOLEAN_FALSE);
-        if (0 == accountCustomizations.size()) {
-            throw new DataNotFoundException(2151);
-        }
-        return accountCustomizations.get(0);
+            customizationRequestDto.getCountryId(), customizationRequestDto.getAccountId(),
+            customizationRequestDto.getCategory(), customizationRequestDto.getType(),
+            customizationRequestDto.getClinicalWorkflowId(), Constants.BOOLEAN_FALSE);
+        return Objects.isNull(accountCustomizations) || accountCustomizations.isEmpty() ? null
+            : accountCustomizations.get(Constants.ZERO);
     }
 
     /**
      * {@inheritDoc}
      */
-    @Override
     public AccountCustomization updateCustomization(AccountCustomization accountCustomization) {
         if (Objects.isNull(accountCustomization)) {
-            throw new BadRequestException(2003);
+            Logger.logError(ErrorConstants.REQUEST_NOT_EMPTY);
+            throw new BadRequestException(1003);
         }
         AccountCustomization existingAccountCustomization = accountCustomizationRepository
-                .findByIdAndIsDeleted(accountCustomization.getId(), Constants.BOOLEAN_FALSE);
+            .findByIdAndIsDeleted(accountCustomization.getId(), Constants.BOOLEAN_FALSE);
         if (Objects.isNull(existingAccountCustomization)) {
+            Logger.logError("No Account Customization forms found for the request.");
             throw new DataNotFoundException(2151);
         }
         modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
@@ -86,31 +85,29 @@ public class AccountCustomizationServiceImpl implements AccountCustomizationServ
     /**
      * {@inheritDoc}
      */
-    @Override
-
     public boolean removeCustomization(Map<String, Object> requestData) {
-        Long id = requestData.containsKey("id") ? Long.parseLong(requestData.get("id").toString()) : null;
+        Long id = requestData.containsKey(Constants.ID) ? Long.parseLong(requestData.get(Constants.ID).toString())
+            : null;
         if (Objects.isNull(id)) {
-            throw new BadRequestException(2003);
+            Logger.logError(ErrorConstants.REQUEST_NOT_EMPTY);
+            throw new BadRequestException(1003);
         }
         AccountCustomization accountCustomization = accountCustomizationRepository.findByIdAndIsDeleted(id, false);
         if (Objects.isNull(accountCustomization)) {
+            Logger.logError("No Account Customization forms found for the request.");
             throw new DataNotFoundException(2151);
         }
         accountCustomization.setDeleted(true);
-        accountCustomizationRepository.save(accountCustomization);
-        return true;
+        return accountCustomizationRepository.save(accountCustomization).isDeleted();
     }
 
     /**
      * {@inheritDoc}
      */
-    @Override
     public List<AccountCustomization> getAccountCustomizations(Map<String, Object> requestData) {
-        Long countryId = Long.parseLong(requestData.get("countryId").toString());
-        List<String> screenTypes = (List<String>) requestData.get("screenTypes");
-        List<String> categories = (List<String>) requestData.get("category");
-        return accountCustomizationRepository
-                .findByCountryIdAndCategoryInAndTypeIn(countryId, categories, screenTypes);
+        Long countryId = Long.parseLong(requestData.get(Constants.COUNTRY_ID).toString());
+        List<String> screenTypes = (List<String>) requestData.get(Constants.SCREEN_TYPES);
+        List<String> categories = (List<String>) requestData.get(FieldConstants.CATEGORY);
+        return accountCustomizationRepository.findByCountryIdAndCategoryInAndTypeIn(countryId, categories, screenTypes);
     }
 }

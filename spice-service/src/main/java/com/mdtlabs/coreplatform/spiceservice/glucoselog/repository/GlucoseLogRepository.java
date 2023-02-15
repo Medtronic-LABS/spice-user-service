@@ -14,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
 
-
 /**
  * <p>
  * This is the repository class for communicate link between server side and
@@ -32,18 +31,20 @@ public interface GlucoseLogRepository extends JpaRepository<GlucoseLog, Long> {
         + "glucoselog.patientTrackId = :patientTrackId and isLatest=true and " 
         + "glucoselog.createdAt > :yesterday order by glucoselog.updatedAt desc";
 
-    public static final String UPDATE_GLUCOSE_LOG_STATUS = 
-    	"update GlucoseLog as glucoselog set glucoselog.isLatest=:isLatest where glucoselog.id=:id";
+    public static final String GET_GLUCOSE_LOG_BY_PATIENT_TRACK_ID_AND_ISLATEST =
+        "select glucoselog from GlucoseLog as glucoselog where " 
+        + "glucoselog.patientTrackId = :patientTrackId and isLatest=true";
 
     public static final String GET_GLUCOSE_LOGS = 
-    "Select * from glucose_log where patient_track_id=:patientTrackId and " +
-	"is_deleted=false order by updated_at DESC";
-
+    	"Select glucoselog from GlucoseLog as glucoselog where glucoselog.patientTrackId = :patientTrackId and "
+    	+ "isDeleted = false order by updated_at DESC";
     public static final String GET_GLUCOSE_LOG_COUNT = "Select count(*) from glucose_log where patient_track_id=:patientTrackId and " +
-	"is_deleted=false";
+    		"is_deleted=false";
 
     /**
+     * <p>
      * This method fetches a single Glucose log by patient track id.
+     * </p>
      *
      * @param patientTrackId - patient track id
      * @return GlucoseLog Entity
@@ -54,7 +55,9 @@ public interface GlucoseLogRepository extends JpaRepository<GlucoseLog, Long> {
     	@Param("yesterday") Date date);
 
     /**
+     * <p>
      * Finds the patient tracker by id.
+     * </p>
      *
      * @param patientTrackId - patient track id
      * @param isDeleted - true or false
@@ -66,42 +69,58 @@ public interface GlucoseLogRepository extends JpaRepository<GlucoseLog, Long> {
 
 
     /**
+     * <p>
      * Updates the GlucoseLog latest status.
+     * </p>
      *
      * @param id - glucose log id
-     * @param isLatest - true or false
-     * @return int - updated value
+     * @return List - GlucoseLog lists
      */
-    @Transactional
-    @Modifying
-    @Query(value = UPDATE_GLUCOSE_LOG_STATUS)
-    public int updateGlucoseLogLatestStatus(@Param("id") long id, @Param("isLatest") boolean isLatest);
+    @Query(value = GET_GLUCOSE_LOG_BY_PATIENT_TRACK_ID_AND_ISLATEST)
+    public List<GlucoseLog> getGlucoseLogLatestStatus(@Param("patientTrackId") long patientTrackId);
 
     /**
+     * <p>
      * Gets glucose logs by id.
+     * </p>
      *
      * @param id - glucose log id
      * @param pageable - object
      * @return Page(GlucoseLog) - page of entity
      */
-    @Query(value = GET_GLUCOSE_LOGS, nativeQuery = true)
-    public Page<GlucoseLog> getGlucoseLogs(@Param("patientTrackId") Long id, Pageable pageable);
+    @Query(value = GET_GLUCOSE_LOGS)
+    public Page<GlucoseLog> getGlucoseLogs(@Param("patientTrackId") Long patientTrackId, Pageable pageable);
 
-	/**
+	/**	
+     * <p>
 	 * Gets glucose log by patient track id.
+     * </p>
 	 *
 	 * @param patientTrackId - patient track id
 	 * @param booleanFalse - false
 	 * @return GlucoseLog - entity
 	 */
 	public GlucoseLog findFirstByPatientTrackIdAndIsDeletedOrderByBgTakenOnDesc(Long patientTrackId,
-			Boolean booleanFalse);
-
-    /**
+		Boolean booleanFalse);
+	
+	/**
+     * <p>
 	 * Gets glucoselog count based on glucoselogId
+     * </p>
 	 *
      * @param id PatientTrackId
 	 */
 	@Query(value = GET_GLUCOSE_LOG_COUNT, nativeQuery = true)
 	public Integer totalGlucoseLogCount(@Param("patientTrackId") Long id);
+		
+
+  	/**
+     * <p>
+	 * Get list of GlucoseLog by patientTracker.
+     * </p>
+	 *
+	 * @param patientTrackId - patient track id
+	 * @return GlucoseLog entity
+	 */
+	public List<GlucoseLog> findBypatientTrackId(long patientTrackId);
 }

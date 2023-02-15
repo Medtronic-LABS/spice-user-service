@@ -23,7 +23,7 @@ import com.mdtlabs.coreplatform.spiceservice.patientnutritionlifestyle.service.P
  * This class is a controller class to perform operation on Patient Nutrition
  * Lifestyle entity.
  *
- * @author Victor Jefferson
+ * @author Victor Jefferson Created on Feb 08 2023
  *
  */
 @RestController
@@ -32,31 +32,34 @@ import com.mdtlabs.coreplatform.spiceservice.patientnutritionlifestyle.service.P
 public class PatientNutritionLifestyleController {
 
 	@Autowired
-	PatientNutritionLifestyleService patientNutritionLifestyleService;
+	private PatientNutritionLifestyleService patientNutritionLifestyleService;
 
 	/**
+	 * <p>
 	 * This method is used to add a new Patient Nutrition Lifestyle.
-	 *
+	 * </p>
+	 * 
 	 * @param patientNutritionLifestyleRequestDTO
 	 * @return PatientNutritionLifestyle Entity.
-	 * @author Victor Jefferson
 	 */
-	@PostMapping()
+
+	@PostMapping("/create")
 	public SuccessResponse<PatientNutritionLifestyle> addPatientNutritionLifestyle(
 			@RequestBody PatientNutritionLifestyleRequestDTO patientNutritionLifestyleRequestDTO) {
 		return new SuccessResponse<PatientNutritionLifestyle>(SuccessCode.PATIENT_NUTRITION_LIFESTYLE_SAVE,
 				patientNutritionLifestyleService.addPatientNutritionLifestyle(patientNutritionLifestyleRequestDTO),
-				HttpStatus.OK);
+				HttpStatus.CREATED);
 	}
 
     /**
+     * <p>
      * This method is used to fetch Patient Nutrition Lifestyles using patient tracker id
-     *
+     * </p>
+     * 
      * @param request
      * @return PatientNutritionLifestyles Entity
-     * @author Victor Jefferson
      */
-	@PostMapping(value = "/list")
+	@PostMapping("/list")
     public SuccessResponse<List<PatientNutritionLifestyle>> getPatientNutritionLifeStyleList(@RequestBody RequestDTO request) {
         return new SuccessResponse(
                 SuccessCode.PATIENT_NUTRITION_LIFESTYLE_LIST,
@@ -67,13 +70,14 @@ public class PatientNutritionLifestyleController {
 
 
 	/**
+	 * <p>
 	 * This method is used to update Patient Nutrition Lifestyles.
-	 *
+	 * </p>
+	 * 
 	 * @param patientNutritionLifestyleRequestDTO
 	 * @return PatientNutritionLifestyle Entity.
-	 * @author Victor Jefferson
 	 */
-	@PutMapping(value = "/update")
+	@PutMapping("/update")
 	public SuccessResponse<List<PatientNutritionLifestyle>> updatePatientNutritionLifestyle(
 			@RequestBody PatientNutritionLifestyleRequestDTO patientNutritionLifestyleRequestDTO) {
 		patientNutritionLifestyleService
@@ -82,14 +86,15 @@ public class PatientNutritionLifestyleController {
 	}
 
 	/**
+	 * <p>
 	 * Used to Update Patient Nutrition Lifestyle by its Patient Track id and
 	 * Patient Visit id.
-	 *
+	 * </p>
+	 * 
 	 * @param request
 	 * @return PatientNutritionLifestyle entity
-	 * @author Victor Jefferson
 	 */
-	@PutMapping(value = "/update-view-status")
+	@PutMapping("/update-view-status")
 	public SuccessResponse<PatientNutritionLifestyle> updatePatientNutritionLifestyleView(
 			@RequestBody CommonRequestDTO request) {
 		return new SuccessResponse<PatientNutritionLifestyle>(SuccessCode.PATIENT_NUTRITION_LIFESTYLE_UPDATE_VIEW,
@@ -97,13 +102,15 @@ public class PatientNutritionLifestyleController {
 	}
 
 	/**
+	 * <p>
 	 * Used to delete a Patient Nutrition Lifestyle by its id.
-	 *
+	 * </p>
+	 * 
 	 * @param patientNutritionLifestyle
 	 * @return PatientNutritionLifestyle entity
 	 * @author Victor Jefferson
 	 */
-	@PostMapping(value = "/remove")
+	@PostMapping("/remove")
 	public SuccessResponse<PatientNutritionLifestyle> deletePatientNutritionLifestyle(
 			@RequestBody PatientNutritionLifestyle patientNutritionLifestyle) {
 		return new SuccessResponse<PatientNutritionLifestyle>(SuccessCode.PATIENT_NUTRITION_LIFESTYLE_DELETE,

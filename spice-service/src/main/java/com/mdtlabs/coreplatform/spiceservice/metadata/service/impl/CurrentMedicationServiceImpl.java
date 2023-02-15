@@ -23,10 +23,20 @@ public class CurrentMedicationServiceImpl extends GenericServiceImpl<CurrentMedi
 	implements CurrentMedicationService {
 
 	@Autowired
-	CurrentMedicationRespository currentMedicationRespository;
+	private CurrentMedicationRespository currentMedicationRespository;
 
+	/**
+     * {@inheritDoc}
+     */
 	public List<CurrentMedication> findByIsDeletedFalseAndIsActiveTrue() {
 		return currentMedicationRespository.findByIsDeletedFalseAndIsActiveTrue();
+	}
+
+    /**
+     * {@inheritDoc}
+     */
+	public List<CurrentMedication> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId) {
+		return currentMedicationRespository.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(cultureId);
 	}
 
 }

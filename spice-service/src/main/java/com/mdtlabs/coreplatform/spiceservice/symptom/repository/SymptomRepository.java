@@ -23,11 +23,26 @@ public interface SymptomRepository extends JpaRepository<Symptom, Long> {
 	public static final String GET_ALL_SYMPTOMS = " select symptoms from Symptom symptoms Order "
 		+ "by symptoms.displayOrder DESC";
 
+		public static final String GET_SYMPTOMS_BY_CULTURE = " select symptoms from Symptom symptoms where symptoms.cultureId = :cultureId Order "
+		+ "by symptoms.displayOrder ASC";
+
 	/**
+	 * <p>
 	 * This method is used to get list of symptoms.
+	 * </p>
 	 *
 	 * @return List - list of symptoms entity
 	 */
 	@Query(value = GET_ALL_SYMPTOMS)
 	List<Symptom> getAllSymptoms();
+
+	/**
+	 * <p>
+	 * This method is used to get list of symptoms by culture.
+	 * </p>
+	 *
+	 * @return List - list of symptoms entity
+	 */
+	@Query(value = GET_SYMPTOMS_BY_CULTURE)
+	List<Symptom> getSymptomsByCulture(Long cultureId);
 }

@@ -9,9 +9,9 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PaginateDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.User;
-import com.mdtlabs.coreplatform.common.model.entity.UserToken;
 
 /**
  * <p>
@@ -74,32 +74,15 @@ public interface UserService {
 
     /**
      * <p>
-     * This method is used to update user with new password.
+     * This method is used to reset or update password.
      * </p>
      *
-     * @param token    - authorization token of logged in user
-     * @param password - password to be updated
-     * @return Boolean - status of update as true or false
+     * @param email
+     * @param user
+     * @param isFromCreation
+     * @return boolean 
      */
-    Boolean updatePassword(String token, String password);
-
-    /**
-     * This method is used to reset or update password.
-     *
-     * @param email          - email of the user
-     * @param isFromCreation - form availablity as true or false
-     * @return boolean - status of password reset or update as true or false
-     */
-    Boolean forgotPassword(String email, boolean isFromCreation);
-
-    /**
-     * This method is used to update user token.
-     *
-     * @param id       - user id
-     * @param userInfo - token information in map
-     * @return int - response of token update
-     */
-    UserToken createUserToken(long id, Map<String, String> userInfo);
+    Boolean forgotPassword(String email, User user, boolean isFromCreation);
 
     /**
      * <p>
@@ -121,42 +104,10 @@ public interface UserService {
     List<User> getUsers(int pageNumber);
 
     /**
-     * <p>
-     * To check login limit exceeds or not.
-     * </p>
-     *
-     * @param username - user name of user
-     * @return Boolean - true or false on login limit exceed state
-     */
-    boolean loginLimitExceed(String username);
-
-    /**
-     * <p>
-     * To check reset password limit exceeds or not.
-     * </p>
-     *
-     * @param username - user name of user
-     * @return Boolean - true or false of reset password limit exceed state
-     */
-    boolean isResetPasswordLimitExceed(String username);
-
-    /**
      * This method is used to clear the api role permission map.
      * 
      */
     void clearApiPermissions();
-
-    /**
-     * <p>
-     * Add the user in organizations.
-     * </p>
-     *
-     * @param users      - list of users
-     * @param roles      - list of roles
-     * @param isSiteUser - boolean
-     * @return List(User) - list of users
-     */
-    List<User> addOrganizationUsers(List<User> users, List<String> roles, boolean isSiteUser);
 
     /**
      * <p>
@@ -170,93 +121,98 @@ public interface UserService {
 
     /**
      * <p>
-     * Check the forget password limit is exceed or not.
-     * </p>
-     *
-     * @param username       - username
-     * @param isFromCreation - From user creation
-     * @return True or False
-     */
-    Boolean isForgetPasswordLimitExceed(String username, boolean isFromCreation);
-
-    /**
      * Updates organization user.
+     * </p>
      *
      * @param user - user details
      * @return User - User entity
-     * @author Niraimathi S
      */
     User updateOrganizationUser(User user, boolean isSiteUser, boolean isRedRisk);
 
     /**
+     * <p>
      * Deletes an organization User.
+     * </p>
      *
      * @param requestDto - request data with user id and tenantId.
      * @return Boolean
-     * @author Niraimathi S
      */
     Boolean deleteOrganizationUser(CommonRequestDTO requestDto);
 
     /**
+     * <p>
      * Validates a list of users.
+     * </p>
      *
      * @param parentOrganizationId - parent organizationId
      * @param requestUsers         - List of Users to be validated
      * @return List(User) - List of User entities
-     * @author Niraimathi S
      */
-    List<User> validateUsers(Long parentOrganizationId, List<User> requestUsers);
+    void validateUsers(List<String> requestUsers);
 
     /**
+     * <p>
      * Get User Details Based on searchTerm
+     * </p>
      *
      * @param tenantId   - tenantId of the user
      * @param searchTerm - searchTerm
      * @return List(User) - List of User entities
-     * @author Nandhakumar Karthikeyan
      */
     List<User> getUserBySearchTermAndTenantId(Long tenantId, String searchTerm);
 
     /**
-     * Validates a user by its username and return it if exists.
-     * 
-     * @param email username
+     * <p>
+     * Validates a user by its user name and return it if exists.
+     * </p>
+     *
+     * @param email user name
      * @return User entity.
      */
     UserDTO validateUser(Map<String, String> email);
 
     /**
+     * <p>
      * Lists super admin users
-     * 
+     * </p>
+     *
      * @return List of UserSuperAdminDto Entity
      */
     public Map<String, Object> getSuperAdminUsers(PaginateDTO searchRequest);
 
     /**
+     * <p>
      * Removes super admin role for a user
-     * 
+     * </p>
+     *
      * @param id
      */
     public void removeSuperAdmin(Long id);
 
     /**
+     * <p>
      * Updates super admin user details
-     * 
+     * </p>
+     *
      * @param userDto
      */
     public void updateSuperAdmin(UserSuperAdminDto userDto);
 
     /**
+     * <p>
      * To get a super admin user details
-     * 
+     * </p>
+     *
      * @param id
-     * @return
+     * @return UserSuperAdminDto entity
      */
     public UserSuperAdminDto getSuperAdminById(Long id);
 
     /**
+     * <p>
      * To activate or deactivate users based on tenantIds.
-     * 
+     * </p>
+     *
      * @param tenantIds - list of tenantIds
      * @param isActive  - isActive status
      * @return Boolean - response of user updated status
@@ -264,92 +220,124 @@ public interface UserService {
     Boolean activateDeactivateUser(List<Long> tenantIds, boolean isActive);
 
     /**
+     * <p>
      * To get admin users for an organization.
-     * 
+     * </p>
+     *
      * @param requestDTO - request object containing tenantId and search term.
      * @return List(USerDTO) - List of admin users
-     * @author Niraimathi S
      */
-    Map<String, Object> searchUser(SearchRequestDTO requestDTO);
+    ResponseListDTO searchUser(SearchRequestDTO requestDTO);
 
     /**
+     * <p>
      * Gets a list of users by ids
-     * 
+     * </p>
+     *
      * @param ids
      * @return list of user
      */
-    public List<User> getUserByIds(Set<Long> ids);
+    public Map<Long, User> getUserByIds(Set<Long> ids);
 
     /**
-     * Gets a list of users by rolename
-     * 
+     * <p>
+     * Gets a list of users by role name
+     * </p>
+     *
      * @param ids
      * @return list of user
      */
     public List<User> getUserByRoleName(String roleName);
 
     /**
+     * <p>
      * To verify if an user's password was reset or not.
-     * 
+     * </p>
+     *
      * @param token - forgetPassword token of an user.
      * @return Boolean - True or false based on the result
-     * @author Niraimathi S
      */
     public Map<String, Object> verifySetPassword(String token);
 
     /**
+     * <p>
      * To unlock an blocked user.
-     * 
+     * </p>
+     *
      * @param requestDto - request data containing user Id.
      * @return Boolean - true or false.
-     * @author Niraimathi S
      */
     public Boolean unlockUser(CommonRequestDTO requestDto);
 
     /**
+     * <p>
      * To get the locked users when they are blocked
-     * 
+     * </p>
+     *
      * @param requestObject - request object containing tenantId and search term.
      * @return List(UserOrganizationDTO) - List of locked users
-     * @author arunkarthik
      */
     Map<String, Object> getLockedUsers(RequestDTO requestObject);
 
     /**
+     * <p>
      * To update site users password based on user id.
-     * 
+     * </p>
+     *
      * @param userId      - User id.
      * @param newPassword - New password to be update.
      * @return Success message
-     * @author Gopinath R
      */
     void changeSiteUserPassword(Long userId, String newPassword);
 
     /**
+     * <p>
      * To reset password for an user using reset password link.
-     * 
+     * </p>
+     *
      * @param token    - forget password token
      * @param userInfo - user information containing new password
      * @return Map(String, Object) - Password update Status.
-     * @author Niraimathi S
      */
     public Map<String, Object> resetUserPassword(String token, Map<String, String> userInfo);
 
     /**
+     * <p>
      * Sets password for user with forgetPassword token.
-     * 
+     * </p>
+     *
      * @param token    - forget password token
      * @param userInfo - Request with new password.
      * @return Map(String, Object) - Password update Status.
-     * @author Niraimathi S
      */
     public Map<String, Object> setUserPassword(String token, Map<String, String> userInfo);
-
+   
     /**
-     * To create a super admin user
-     * 
+     * <p>
+     * To create a super admin user.
+     * </p>
+     *
      * @param usersList
      */
     void createSuperAdmin(List<User> usersList);
+    
+    /**
+     * <p>
+     * To add new users.
+     * </p>
+     * @param users
+     * @param newUsernames
+     */
+    public void addUsers(List<User> users, List<String> newUsernames);
 
+    
+    /**
+     * <p>
+     * To get the users based on role.
+     * </p>
+     *
+     * @param requestObject - request object containing tenantId and search term.
+     * @return List(UserOrganizationDTO) - List of users
+     */
+    public List<User> getUserListByRole(CommonRequestDTO requestDTO);
 }

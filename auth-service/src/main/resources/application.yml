@@ -17,7 +17,7 @@ spring:
       username : ${DATABASE_USERNAME}
       password : ${DATABASE_PASSWORD}
    jpa:
-      show-sql: true
+      show-sql: false
       properties:
          hibernate:
             dialect: org.hibernate.dialect.PostgreSQLDialect
@@ -45,7 +45,7 @@ spicelog:
    fileName: './log/SpiceApplicationLog.log'
    fileNamePattern: './log/SpiceApplicationLog.%d{yyyy-MM-dd}.%i.log.gz'
    consolePattern: '%white(%d{ISO8601}) %highlight(%-5level) [%yellow(%t)] :  %msg%n%throwable'
-   filePattern: '%-4relative [%thread] %-5level %logger{35} - %msg%n'
+   filePattern: ' %d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n'
    maxHistory: 2
    totalSizeCap: 3GB
    maxFileSize: 10MB

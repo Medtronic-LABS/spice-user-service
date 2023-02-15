@@ -1,0 +1,163 @@
+package com.mdtlabs.coreplatform.spiceadminservice.RegionCustomization.service;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.when;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.modelmapper.ModelMapper;
+import org.modelmapper.internal.InheritingConfiguration;
+
+import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
+import com.mdtlabs.coreplatform.common.model.entity.spice.RegionCustomization;
+import com.mdtlabs.coreplatform.spiceadminservice.regioncustomization.repository.RegionCustomizationRepository;
+import com.mdtlabs.coreplatform.spiceadminservice.regioncustomization.service.impl.RegionCustomizationServiceImpl;
+import com.mdtlabs.coreplatform.spiceadminservice.util.TestConstants;
+import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
+
+/**
+ * <p>
+ *   This class has the test methods for Region customization service implementation.
+ * </p>
+ *
+ * @author Divya S
+ *
+ */
+@ExtendWith(MockitoExtension.class)
+public class RegionCustomizationServiceTest {
+
+    @InjectMocks
+    private RegionCustomizationServiceImpl regionCustomizationService;
+
+    @Mock
+    private RegionCustomizationRepository regionCustomizationRepository;
+
+    @Mock
+    private ModelMapper modelMapper;
+
+    @Test
+    public void testCreateCustomization() {
+        //given
+        RegionCustomization regionCustomization = TestDataProvider.getRegionCustomization();
+
+        //when
+        when(regionCustomizationRepository.save(regionCustomization)).thenReturn(regionCustomization);
+
+        //then
+        RegionCustomization actualRegionCustomization = regionCustomizationService
+                .createCustomization(regionCustomization);
+        assertNotNull(actualRegionCustomization);
+        assertEquals(TestConstants.FORM_INPUT, actualRegionCustomization.getFormInput());
+        assertEquals(TestConstants.ONE, actualRegionCustomization.getCountryId());
+        assertEquals(Constants.SCREENING, actualRegionCustomization.getType());
+    }
+    
+    @Test
+    public void testGetCustomization() {
+        //given
+        CustomizationRequestDTO customizationRequestDto = TestDataProvider.getCustomizationRequestDTO();
+        customizationRequestDto.setCategory(TestConstants.CATEGORY);
+        customizationRequestDto.setType(Constants.TYPE);
+        RegionCustomization regionCustomization = TestDataProvider.getRegionCustomization();
+        List<RegionCustomization> regionCustomizations = List.of(regionCustomization);
+
+        //when
+        when(regionCustomizationRepository.findByCountryIdAndCategoryAndType(customizationRequestDto.getCountryId(),
+                customizationRequestDto.getCategory(), customizationRequestDto.getType(), Constants.BOOLEAN_FALSE))
+                .thenReturn(regionCustomizations);
+
+        //then
+        RegionCustomization actualRegionCustomization = regionCustomizationService
+                .getCustomization(customizationRequestDto);
+        assertNotNull(regionCustomization);
+        assertEquals(regionCustomization.getCountryId(), actualRegionCustomization.getCountryId());
+        assertEquals(TestConstants.FORM_INPUT, actualRegionCustomization.getFormInput());
+        assertEquals(TestConstants.ONE, actualRegionCustomization.getCountryId());
+    }
+
+    @Test
+    public void testUpdateCustomization() {
+        //given
+        RegionCustomization regionCustomization = TestDataProvider.getRegionCustomization();
+        regionCustomization.setId(TestConstants.ONE);
+        RegionCustomization existingRegionCustomization = TestDataProvider.getRegionCustomization();
+        existingRegionCustomization.setId(TestConstants.ONE);
+
+        //when
+        when(regionCustomizationRepository.findByIdAndIsDeletedFalse(regionCustomization.getId()))
+                .thenReturn(existingRegionCustomization);
+        when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
+        doNothing().when(modelMapper).map(regionCustomization, existingRegionCustomization);
+        when(regionCustomizationRepository.save(existingRegionCustomization)).thenReturn(existingRegionCustomization);
+
+        //then
+        RegionCustomization actualRegionCustomization = regionCustomizationService
+                .updateCustomization(regionCustomization);
+        assertNotNull(actualRegionCustomization);
+        assertEquals(regionCustomization.getCountryId(), actualRegionCustomization.getCountryId());
+        assertEquals(TestConstants.ONE, actualRegionCustomization.getCountryId());
+        assertEquals(TestConstants.ONE, actualRegionCustomization.getId());
+    }
+
+    @Test
+    public void testGetRegionCustomizations() {
+        //given
+        Map<String, Object> requestData = Map.of(Constants.REGION_CUSTOMIZATION_TYPES, List.of(Constants.SCREENING),
+                Constants.REGION_CONSENT_FORM_TYPES, List.of(TestConstants.SCREENING_FORM));
+
+        RegionCustomization regionCustomization = TestDataProvider.getRegionCustomization();
+        RegionCustomization secondRegionCustomization = TestDataProvider.getRegionCustomization();
+        List<RegionCustomization> regionCustomizations = List.of(regionCustomization, secondRegionCustomization);
+
+        //when
+        when(regionCustomizationRepository.findByCategoryInAndTypeIn(List.of(TestConstants.SCREENING_FORM),
+                List.of(Constants.SCREENING))).thenReturn(regionCustomizations);
+
+        //then
+        List<RegionCustomization> actualRegionCustomizations = regionCustomizationService
+                .getRegionCustomizations(requestData);
+        assertNotNull(actualRegionCustomizations);
+        assertEquals(regionCustomizations.size(), actualRegionCustomizations.size());
+        assertEquals(regionCustomizations.contains(regionCustomization),
+                actualRegionCustomizations.contains(regionCustomization));
+        assertNotNull(actualRegionCustomizations);
+    }
+
+    @Test
+    public void throwDataNotFoundException() {
+        //given
+        CustomizationRequestDTO customizationRequestDto = TestDataProvider.getCustomizationRequestDTO();
+        CustomizationRequestDTO secondCustomizationRequestDto = TestDataProvider.getCustomizationRequestDTO();
+        secondCustomizationRequestDto.setCountryId(TestConstants.TWO);
+        RegionCustomization regionCustomization = TestDataProvider.getRegionCustomization();
+
+        //when
+        when(regionCustomizationRepository.findByCountryIdAndCategoryAndType(customizationRequestDto.getCountryId(),
+                customizationRequestDto.getCategory(), customizationRequestDto.getType(), Constants.BOOLEAN_FALSE))
+                .thenReturn(null);
+        when(regionCustomizationRepository.findByCountryIdAndCategoryAndType(secondCustomizationRequestDto.getCountryId(),
+                secondCustomizationRequestDto.getCategory(), secondCustomizationRequestDto.getType(), Constants.BOOLEAN_FALSE))
+                .thenReturn(new ArrayList<>());
+        when(regionCustomizationRepository.findByIdAndIsDeletedFalse(regionCustomization.getId())).thenReturn(null);
+
+        //then
+        assertThrows(DataNotFoundException.class, () -> regionCustomizationService
+                .getCustomization(customizationRequestDto));
+        assertThrows(DataNotFoundException.class, () -> regionCustomizationService
+                .getCustomization(secondCustomizationRequestDto));
+        assertThrows(DataNotFoundException.class, () -> regionCustomizationService
+                .updateCustomization(regionCustomization));
+    }
+}

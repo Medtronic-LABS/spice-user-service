@@ -2,29 +2,21 @@ package com.mdtlabs.coreplatform.authserver.security;
 
 import java.util.Date;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
-
-import com.mdtlabs.coreplatform.common.util.DateUtil;
-import com.mdtlabs.coreplatform.common.util.StringUtil;
-import com.mdtlabs.coreplatform.authservice.repository.RoleRepository;
-import com.mdtlabs.coreplatform.authservice.repository.UserRepository;
 
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
+import com.mdtlabs.coreplatform.authservice.repository.RoleRepository;
+import com.mdtlabs.coreplatform.authservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.CustomDateSerializer;
 import com.mdtlabs.coreplatform.common.ErrorConstants;
@@ -32,9 +24,8 @@ import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.TimezoneDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
 import com.mdtlabs.coreplatform.common.model.entity.User;
-import com.mdtlabs.coreplatform.common.model.entity.UserToken;
-import com.mdtlabs.coreplatform.common.repository.UserTokenRepository;
-import com.mdtlabs.coreplatform.common.service.UserTokenService;
+import com.mdtlabs.coreplatform.common.util.DateUtil;
+import com.mdtlabs.coreplatform.common.util.StringUtil;
 
 /**
  * <p>
@@ -42,122 +33,81 @@ import com.mdtlabs.coreplatform.common.service.UserTokenService;
  * precondition like isActiveRole, isEnabled..etc.
  * </p>
  *
- * @author Vigneshkumar created on 30 Jun 2022
- *
+ * @since 30 Jun 2022
+ * @author Vigneshkumar
  */
 public class AuthenticationProvider implements org.springframework.security.authentication.AuthenticationProvider {
-
-    private PasswordEncoder passwordEncoder;
 
     @Autowired
     private UserRepository userRepository;
 
     @Autowired
     private RoleRepository roleRepository;
-    
-    @Autowired
-    private UserTokenRepository userTokenRepository;
-    
-    @Autowired
-    private UserTokenService userTokenService;
 
     @Value("${app.login-time-limit-in-hour}")
     private int loginTimeLimitInHour;
 
-	@Value("${app.login-count-limit}")
-	private int loginCountLimit;
-	
-	@Autowired
-    private RedisTemplate<String, UserToken> redisTemplate;
+    @Value("${app.login-count-limit}")
+    private int loginCountLimit;
 
-	/**
-	 * <p>
-	 * Set current password in to spring {@code PasswordEncoder} to check is
-	 * matches.
-	 * </p>
-	 *
-	 * @param passwordEncoder - Set encrypted password.
-	 */
-	@Autowired
-	@Qualifier(Constants.PASSWORD_ENCODER)
-	public void setPasswordEncoder(PasswordEncoder passwordEncoder) {
-		this.passwordEncoder = passwordEncoder;
-	}
-
-	/**
-	 * <p>
-	 * Extended spring security authentication to check the following precondition.
-	 * </p>
-	 * <p>
-	 * 1. Check the given username and password is blank.
-	 * </p>
-	 * <p>
-	 * 2. Check the employee exist.
-	 * </p>
-	 * <p>
-	 * 3. Check the employee is enabled.
-	 * </p>
-	 * <p>
-	 * 4. If password matches then check the active role assign to the employee.
-	 * </p>
-	 *
-	 * @return a fully authenticated object including credentials. May return
-	 *         <code>null</code> if the <code>AuthenticationProvider</code> is
-	 *         unable to support authentication of the passed
-	 *         <code>Authentication</code> object. In such a case, the next
-	 *         <code>AuthenticationProvider</code> that supports the presented
-	 *         <code>Authentication</code> class will be tried.
-	 * 
-	 * @throws AuthenticationException if authentication fails.
-	 */
-	public Authentication authenticate(Authentication authentication) throws AuthenticationException {
-		String username = String.valueOf(authentication.getPrincipal()).toLowerCase();
-		String password = String.valueOf(authentication.getCredentials());
-		User user = authenticationCheck(username, password);
-		Set<Role> roles = user.getRoles();
-		Map<String, Role> rolesAsMap = getRoleAsMap(roles);
-		boolean isActiveRole = Boolean.FALSE;
-		List<Role> rolesList = roleRepository.getAllRoles(Boolean.TRUE);
-		for (Role role : rolesList) {
-			if (null != rolesAsMap.get(role.getName())) {
-				isActiveRole = Boolean.TRUE;
-			}
-		}
-		if (!isActiveRole) {
-			throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_USER);
-		}
-		boolean isAuthenticated = Boolean.FALSE;
-		if (password.equals(user.getPassword())) {
-			isAuthenticated = Boolean.TRUE;
-		}
-		if (null != user.getTimezone()) {
-			ModelMapper modelMapper = new ModelMapper();
-			CustomDateSerializer.USER_ZONE_ID = modelMapper.map(user.getTimezone(), 
-				TimezoneDTO.class).getOffset();
-		}
-		if (isAuthenticated) {
-			Set<GrantedAuthority> authorityList = user.getAuthorities();
-			user.setRoles(roles);
-			Set<byte[]> keys = redisTemplate.getConnectionFactory().getConnection().keys("*".getBytes());
-			Iterator<byte[]> it = keys.iterator();
-			while(it.hasNext()){
-			    byte[] data = (byte[])it.next();
-			    String key = new String(data, Constants.ZERO, data.length);
-			    if(key.contains(username)) {
-			        UserToken userTokenFromRedis = redisTemplate.opsForList().range(key, Constants.ZERO, Constants.ONE).get(Constants.ZERO);
-			        Date expDate = DateUtil.formatDate(userTokenFromRedis.getLastSessionTime().toString());
-			        Date presentDate = DateUtil.formatDate(new Date());
-			        long expiryTimeInMinutes = DateUtil.getDateDiffInMinutes(expDate, presentDate);
-			        if (expiryTimeInMinutes > Constants.AUTH_TOKEN_EXPIRY_MINUTES) {
-			            userTokenService.deleteUserTokenByToken(key, userTokenFromRedis.getAuthToken(), userTokenFromRedis.getId());
-			        }
-			    }
-			}
-			return new UsernamePasswordAuthenticationToken(user, password, authorityList);
-		}
-		Logger.logError(StringUtil.constructString(ErrorConstants.INFO_USER_PASSWORD_NOT_MATCH, username));
-		throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_USER);
-	}
+    /**
+     * <p>
+     * Extended spring security authentication to check the following precondition.
+     * </p>
+     * <p>
+     * 1. Check the given username and password is blank.
+     * </p>
+     * <p>
+     * 2. Check the employee exist.
+     * </p>
+     * <p>
+     * 3. Check the employee is enabled.
+     * </p>
+     * <p>
+     * 4. If password matches then check the active role assign to the employee.
+     * </p>
+     *
+     * @return a fully authenticated object including credentials. May return
+     *         <code>null</code> if the <code>AuthenticationProvider</code> is
+     *         unable to support authentication of the passed
+     *         <code>Authentication</code> object. In such a case, the next
+     *         <code>AuthenticationProvider</code> that supports the presented
+     *         <code>Authentication</code> class will be tried.
+     * 
+     * @throws AuthenticationException if authentication fails.
+     */
+    public Authentication authenticate(Authentication authentication) throws AuthenticationException {
+        String username = String.valueOf(authentication.getPrincipal()).toLowerCase();
+        String password = String.valueOf(authentication.getCredentials());
+        User user = authenticationCheck(username, password);
+        Set<Role> roles = user.getRoles();
+        Map<String, Role> rolesAsMap = getRoleAsMap(roles);
+        boolean isActiveRole = Boolean.FALSE;
+        List<Role> rolesList = roleRepository.getAllRoles(Boolean.TRUE);
+        for (Role role : rolesList) {
+            if (null != rolesAsMap.get(role.getName())) {
+                isActiveRole = Boolean.TRUE;
+            }
+        }
+        if (!isActiveRole) {
+            throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_USER);
+        }
+        boolean isAuthenticated = Boolean.FALSE;
+        if (password.equals(user.getPassword())) {
+            isAuthenticated = Boolean.TRUE;
+        }
+        if (null != user.getTimezone()) {
+            ModelMapper modelMapper = new ModelMapper();
+            CustomDateSerializer.USER_ZONE_ID = modelMapper.map(user.getTimezone(), TimezoneDTO.class).getOffset();
+        }
+        if (isAuthenticated) {
+            Set<GrantedAuthority> authorityList = user.getAuthorities();
+            user.setRoles(roles);
+            return new UsernamePasswordAuthenticationToken(user, password, authorityList);
+        }
+        Logger.logError(StringUtil.constructString(ErrorConstants.INFO_USER_PASSWORD_NOT_MATCH, username));
+        throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_USER);
+    }
 
     /**
      * This method is used to check whether the user account is valid.
@@ -170,27 +120,86 @@ public class AuthenticationProvider implements org.springframework.security.auth
         if ((isBlank(username)) || (isBlank(password))) {
             throw new BadCredentialsException(ErrorConstants.ERROR_USERNAME_PASSWORD_BLANK);
         }
-        User user = userRepository.getUserByUsername(username, Boolean.TRUE);
+        User user = userRepository.getUserByUsername(username, Constants.BOOLEAN_TRUE);
         if (null == user) {
             Logger.logError(StringUtil.constructString(ErrorConstants.INFO_USER_NOT_EXIST, username));
             throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_USER);
         }
-        if (Boolean.TRUE.equals(user.getIsBlocked())) {
-            Logger.logError(StringUtil.constructString(ErrorConstants.ERROR_INVALID_ATTEMPTS));
-            throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_ATTEMPTS);
-        }
-        if ((!user.getPassword().equals(password) && isLoginLimitExceed(user)) || !user.isEnabled()) {
+
+        boolean isLoginWithinTimeLimit = isLoginWithinTimeLimit(user);
+        if (isLoginWithinTimeLimit) {
             Logger.logError(StringUtil.constructString(ErrorConstants.ERROR_ACCOUNT_DISABLED));
             throw new BadCredentialsException(ErrorConstants.ERROR_ACCOUNT_DISABLED);
+        } else {
+            if (user.getPassword().equals(password)) {
+                setUserValues(user, Constants.ZERO, Boolean.FALSE, null);
+                userRepository.save(user);
+            } else if (user.getIsBlocked() && (!user.getPassword().equals(password))) {
+                setUserValues(user, Constants.ONE, Boolean.FALSE, null);
+                userRepository.save(user);
+            } else if (updateAccBlockStatus(user)) {
+                Logger.logError(StringUtil.constructString(ErrorConstants.ERROR_INVALID_ATTEMPTS));
+                throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_ATTEMPTS);
+            }
         }
-
         Logger.logInfo(StringUtil.constructString(Constants.INFO_USER_EXIST, String.valueOf(user.isEnabled())));
         return user;
     }
 
     /**
+     * This method checks the user's login time limit.
+     *
+     * @param user - user entity
+     * @return true or false will be returned based on login limit exceed
+     */
+    public boolean isLoginWithinTimeLimit(User user) {
+        boolean isLoginWithinTimeLimit = false;
+        if (user.getIsBlocked()) {
+            int invalidLoginAttempts = user.getInvalidLoginAttempts();
+            Logger.logInfo("invalidLoginAttempts== isLoginLimitExceed " + invalidLoginAttempts);
+            Date invalidLoginTime = DateUtil.formatDate(user.getBlockedDate());
+            Date currentDate = DateUtil.formatDate(new Date());
+            long differenceInHours = DateUtil.getDiffInHours(currentDate, invalidLoginTime);
+            if (differenceInHours <= loginTimeLimitInHour) {
+                isLoginWithinTimeLimit = true;
+            }
+        }
+        return isLoginWithinTimeLimit;
+    }
+
+    /*
+     * This method returns the block status of the user.
+     *
+     * @param user - user entity
+     * 
+     * @return true or false will be returned based on the user account is blocked
+     * or not.
+     */
+    private boolean updateAccBlockStatus(User user) {
+        int invalidLoginAttempts = user.getInvalidLoginAttempts();
+        boolean isBlocked = Boolean.FALSE;
+        if (invalidLoginAttempts >= loginCountLimit) {
+            Logger.logError(StringUtil.constructString(ErrorConstants.ERROR_INVALID_ATTEMPTS));
+            throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_ATTEMPTS);
+        }
+        if (invalidLoginAttempts >= Constants.ZERO) {
+            invalidLoginAttempts++;
+            if (invalidLoginAttempts == loginCountLimit) {
+                setUserValues(user, invalidLoginAttempts, Boolean.TRUE, DateUtil.formatDate(new Date()));
+                isBlocked = Boolean.TRUE;
+            } else {
+                setUserValues(user, invalidLoginAttempts, Boolean.FALSE, null);
+                isBlocked = Boolean.FALSE;
+            }
+            userRepository.save(user);
+        }
+        return isBlocked;
+
+    }
+
+    /**
      * <p>
-     * Convert the role collection in to map. Map key as role name and value as
+     * Convert the role collection into map. Map key as role name and value as
      * object.
      * </p>
      *
@@ -278,10 +287,24 @@ public class AuthenticationProvider implements org.springframework.security.auth
      * @param isBlocked            - user blocked or not
      * @param isActive             - user active or not
      */
+    private void setUserValues(User user, int invalidLoginAttempts, boolean isBlocked, Date blockedDate) {
+        user.setInvalidLoginAttempts(invalidLoginAttempts);
+        user.setIsBlocked(isBlocked);
+        user.setBlockedDate(blockedDate);
+        Logger.logInfo("blocked date " + user.getBlockedDate());
+    }
+
+    /**
+     * This method is used to set user entity values.
+     *
+     * @param user                 - user entity
+     * @param invalidLoginAttempts - invalid login attempts
+     * @param isBlocked            - user blocked or not
+     * @param isActive             - user active or not
+     */
     private void setUserValues(User user, int invalidLoginAttempts, boolean isBlocked, boolean isActive) {
         user.setInvalidLoginAttempts(invalidLoginAttempts);
         user.setIsBlocked(isBlocked);
         user.setActive(isActive);
     }
-
 }

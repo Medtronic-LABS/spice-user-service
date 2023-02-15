@@ -15,7 +15,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.Complication;
  * @author VigneshKumar created on Jun 30, 2022
  */
 @RestController
-@RequestMapping(value = "/complication")
+@RequestMapping("/complication")
 public class ComplicationController extends GenericController<Complication> {
 
 }

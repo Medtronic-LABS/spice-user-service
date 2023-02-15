@@ -1,8 +1,6 @@
 package com.mdtlabs.coreplatform.userservice.controller;
 
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 import javax.validation.Valid;
 
@@ -20,12 +18,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitOrganizationDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
@@ -43,42 +39,11 @@ import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
  * @author VigneshKumar created on Jan 30, 2022
  */
 @RestController
-@RequestMapping(value = "/organization")
+@RequestMapping("/organization")
 public class OrganizationController {
 
     @Autowired
     private OrganizationService organizationService;
-
-    /**
-     * <p>
-     * Add new organization for some action privileges.
-     * </p>
-     *
-     * @param organization - organization information to be added
-     * @return Organization - response of adding the organization
-     */
-    @PostMapping
-    public SuccessResponse<Organization> addOrganization(@RequestBody Organization organization) {
-        Organization newOrganization = organizationService.addOrganization(organization);
-        return new SuccessResponse<>(
-                (null == newOrganization) ? SuccessCode.ORGANIZATION_SAVE_ERROR : SuccessCode.ORGANIZATION_SAVE,
-                newOrganization, HttpStatus.OK);
-    }
-
-    /**
-     * <p>
-     * Retrieve all the active organizations detail list.
-     * </p>
-     *
-     * @return List(Organization) - List of Organization Entity
-     */
-    @GetMapping
-    public SuccessResponse<List<Organization>> getAllOrganizations() {
-        List<Organization> organizationList = organizationService.getAllOrganizations();
-        return new SuccessResponse(
-                (organizationList.isEmpty()) ? SuccessCode.GET_ORGANIZATIONS_ERROR : SuccessCode.GET_ORGANIZATIONS,
-                organizationList, HttpStatus.OK);
-    }
 
     /**
      * <p>
@@ -88,7 +53,7 @@ public class OrganizationController {
      * @param organization - organization information to be updated
      * @return Organization - response of the updated organization
      */
-    @PutMapping
+    @PutMapping("/update")
     public SuccessResponse<Organization> updateOrganization(@RequestBody Organization organization) {
         Organization updatedOrganization = organizationService.updateOrganization(organization);
         return new SuccessResponse<>(
@@ -98,98 +63,22 @@ public class OrganizationController {
 
     /**
      * <p>
-     * Inactive the organization by id.
-     * </p>
-     *
-     * @param organizationId - the id of the organization which has be deleted
-     * @return Organization - response count of delete
-     */
-    @DeleteMapping
-    public SuccessResponse<Organization> deleteOrganizationById(
-            @PathVariable(value = FieldConstants.ID) long organizationId) {
-        int organization = organizationService.deleteOrganizationById(organizationId);
-        return new SuccessResponse<>(
-                (organization == Constants.ONE) ? SuccessCode.ORGANIZATION_DELETE
-                        : SuccessCode.ORGANIZATION_DELETE_ERROR,
-                organizationService.deleteOrganizationById(organizationId), HttpStatus.OK);
-    }
-
-    /**
      * This method is used to get organization information by organization id.
+     * </p>
      *
      * @param organizationId - the id of the organization
      * @return Organization - organization information
      */
-    @GetMapping(value = "/{id}")
-    public SuccessResponse<Organization> getOrganizationById(
-            @PathVariable(value = FieldConstants.ID) long organizationId) {
-        return new SuccessResponse<>(SuccessCode.GET_ORGANIZATION,
-                organizationService.getOrganizationById(organizationId), HttpStatus.OK);
+    @GetMapping("/details/{id}")
+    public ResponseEntity<Organization> getOrganizationById(
+            @PathVariable(value = Constants.ID) long organizationId) {
+        return ResponseEntity.ok().body(organizationService.getOrganizationById(organizationId));
     }
 
     /**
-     * This method is used to get organization information by organization name.
-     *
-     * @param name - the name of the organization
-     * @return Organization - organization information
-     */
-    @GetMapping(value = "/get-by-name/{name}")
-    public SuccessResponse<Organization> getOrganizationByName(@PathVariable(value = FieldConstants.NAME) String name) {
-        return new SuccessResponse<>(SuccessCode.GET_ORGANIZATION, organizationService.getOrganizationByName(name),
-                HttpStatus.OK);
-    }
-
-    /**
-     * Gets List of tenantIds of a user.
-     *
-     * @param id - user Id
-     * @return List(Long) - list of tenant IDs.
-     */
-    @GetMapping("/get-user-tenants/{id}")
-    public List<Long> getUserTenants(@PathVariable long id) {
-        return organizationService.getUserTenants(id);
-    }
-
-    /**
-     * Creates an organization with users.
-     *
-     * @param organizationDto - Object with Organization details and List of users.
-     * @return Organization - Organization Entity.
-     * @author Niraimathi S
-     */
-    @PostMapping("/create")
-    public ResponseEntity<Organization> createOrganization(@RequestBody OrganizationDTO organizationDto) {
-        Organization newOrganization = organizationService.createOrganization(organizationDto);
-        return ResponseEntity.ok().body(newOrganization);
-    }
-
-    /**
-     * Gets child organization IDs of an organization.
-     *
-     * @param tenantId organization tenantId
-     * @param formName organization form name
-     * @return Map(String, List(Long)) - collection of child organization IDs.
-     */
-    @PostMapping("/get-child-organizations/{tenantId}")
-    public Map<String, List<Long>> getChildOrganizations(@PathVariable("tenantId") Long tenantId,
-            @RequestBody String formName) {
-        return organizationService.getChildOrganizations(tenantId, formName);
-    }
-
-    /**
-     * This method is used to get organization information by list of ids.
-     *
-     * @param organizationIds - organization ids
-     * @return Role - list of organization
-     */
-    @PostMapping(value = "/organization-ids")
-    public SuccessResponse<Set<Organization>> getOrganizationsByIds(@RequestBody List<Long> organizationIds) {
-        return new SuccessResponse<>(SuccessCode.GET_ORGANIZATIONS,
-                organizationService.getOrganizationsByIds(organizationIds), HttpStatus.OK);
-    }
-
-    /**
+     * <p>
      * Creates an admin user for an organization.
+     * </p>
      *
      * @param user - user details.
      * @return ResponseEntity(User) - User entity
@@ -197,12 +86,12 @@ public class OrganizationController {
     @PostMapping("/add-admin-user")
     public ResponseEntity<User> addAdminUsers(@RequestBody User user) {
         return ResponseEntity.ok().body(organizationService.addAdminUsers(user));
-//        return new SuccessResponse<User>(SuccessCode.ADD_ADMIN_USER, organizationService.addAdminUsers(user),
-//                HttpStatus.OK);
     }
 
     /**
+     * <p>
      * Updates an admin user for an organization.
+     * </p>
      *
      * @param user - user details.
      * @return ResponseEntity(User) - User entity
@@ -213,7 +102,9 @@ public class OrganizationController {
     }
 
     /**
+     * <p>
      * This method is used to delete the admin user.
+     * </p>
      *
      * @param requestDto - request dto
      * @return ResponseEntity(Boolean) - true or false
@@ -224,8 +115,10 @@ public class OrganizationController {
     }
 
     /**
+     * <p>
      * To activate or deactivate an organization by id.
-     * 
+     * </p>
+     *
      * @param tenantId - tenantId
      * @param isActive - active status
      * @return Map(String,List) - Collection of child organization Ids
@@ -237,8 +130,10 @@ public class OrganizationController {
     }
 
     /**
+     * <p>
      * Creates an country organization.
-     * 
+     * </p>
+     *
      * @param countryOrganizationDTO - country details
      * @return CountryOrganizationDTO - response of adding country organization
      */
@@ -250,8 +145,10 @@ public class OrganizationController {
     }
 
     /**
+     * <p>
      * Creates an account organization.
-     * 
+     * </p>
+     *
      * @param AccountOrganizationDTO - account details
      * @return AccountOrganizationDTO - response of adding account organization
      */
@@ -263,8 +160,10 @@ public class OrganizationController {
     }
 
     /**
+     * <p>
      * Creates an operating unit organization.
-     * 
+     * </p>
+     *
      * @param OperatingUnitOrganizationDTO - operating unit details
      * @return OperatingUnitOrganizationDTO - response of adding country
      *         organization
@@ -277,8 +176,10 @@ public class OrganizationController {
     }
 
     /**
+     * <p>
      * Creates an Site organization.
-     * 
+     * </p>
+     *
      * @param SiteOrganizationDTO - site details
      * @return SiteOrganizationDTO - response of adding site organization
      */
@@ -289,7 +190,9 @@ public class OrganizationController {
     }
 
     /**
+     * <p>
      * Updates an site user for an organization.
+     * </p>
      *
      * @param user - user details.
      * @return ResponseEntity(User) - User entity
@@ -297,6 +200,12 @@ public class OrganizationController {
     @PutMapping("/update-site-user")
     public ResponseEntity<User> updateSiteUsers(@RequestBody SiteUserDTO user) {
         return ResponseEntity.ok().body(organizationService.updateSiteUser(user));
+    }
+    
+    @GetMapping("/details/{formDataId}/{formName}")
+    public ResponseEntity<Organization> getOrganizationByFormDataIdAndName(
+            @PathVariable(Constants.FORM_DATA_ID) long organizationId,  @PathVariable(Constants.FORM_NAME) String formName) {
+        return ResponseEntity.ok().body(organizationService.getOrganizationByFormDataIdAndName(organizationId, formName));
     }
 
 }

@@ -9,7 +9,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.model.entity.spice.Symptom;
@@ -31,13 +30,14 @@ import com.mdtlabs.coreplatform.spiceservice.symptom.service.SymptomService;
 public class SymptomController {
 
 	@Autowired
-	SymptomService symptomService;
+	private SymptomService symptomService;
 
 	/**
+	 * <p>
 	 * Gets all symptoms.
-	 *
+	 * </p>
+	 * 
 	 * @return List of Symptom entity
-	 * @author Victor Jefferson
 	 */
 	@GetMapping(value = "/list")
 	public SuccessResponse<List<Symptom>> getAllSymptoms() {
@@ -46,13 +46,14 @@ public class SymptomController {
 	}
 
 	/**
+	 * <p>
 	 * This method is used to add a new Symptom.
+	 *</p>
 	 *
 	 * @param symptom - entity
 	 * @return Symptom Entity.
-	 * @author Victor Jefferson
 	 */
-	@PostMapping()
+	@PostMapping
 	public SuccessResponse<Symptom> addSymptom(@RequestBody Symptom symptom) {
 		return new SuccessResponse<Symptom>(SuccessCode.SYMPTOM_SAVE, symptomService.addSymptom(symptom),
 			HttpStatus.CREATED);

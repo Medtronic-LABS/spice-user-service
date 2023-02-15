@@ -15,7 +15,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.Lifestyle;
  * @author VigneshKumar created on Jun 30, 2022
  */
 @RestController
-@RequestMapping(value = "/lifestyle")
+@RequestMapping("/lifestyle")
 public class LifestyleController extends GenericController<Lifestyle> {
 
 }

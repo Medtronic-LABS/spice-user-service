@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountCustomization;
 
 /**
@@ -15,20 +17,19 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.AccountCustomization;
  *   customization.
  * </p>
  *
- * @author Jeyaharini T A
+ * @author Jeyaharini T A created on Feb 08, 2023
  *
  */
 @Repository
 public interface AccountCustomizationRepository extends JpaRepository<AccountCustomization, Long> {
 
-    public static final String GET_ACCOUNT_CUSTOMIZATION_WITH_CONDITIONS =
-            "SELECT accountcustomization FROM AccountCustomization as accountcustomization "
-                    + " WHERE (accountcustomization.countryId = :countryId) "
-                    + " AND (accountcustomization.accountId = :accountId) "
-                    + " AND (:category IS NULL OR accountcustomization.category = :category)"
-                    + " AND (:type IS NULL OR upper(accountcustomization.type) = upper(:type))"
-                    + " AND (:clinicalWorkflowId IS NULL OR clinical_workflow_id = :clinicalWorkflowId) "
-                    + " AND accountcustomization.isDeleted= :isDeleted";
+    public static final String GET_ACCOUNT_CUSTOMIZATION = "SELECT accountcustomization FROM "
+        + " AccountCustomization as accountcustomization WHERE (accountcustomization.countryId = :countryId) "
+        + " AND (:accountId IS NULL OR accountcustomization.accountId = :accountId) "
+        + " AND (:category IS NULL OR accountcustomization.category = :category)"
+        + " AND (:type IS NULL OR upper(accountcustomization.type) = upper(:type))"
+        + " AND (:clinicalWorkflowId IS NULL OR clinical_workflow_id = :clinicalWorkflowId) "
+        + " AND accountcustomization.isDeleted= :isDeleted";
 
     /**
      * <p>
@@ -38,7 +39,6 @@ public interface AccountCustomizationRepository extends JpaRepository<AccountCus
      * @param id {@link Long} Account customization id
      * @param isDeleted {@link Boolean} True or False
      * @return {@link AccountCustomization}  AccountCustomization entity
-     * @author Jeyaharini T A
      */
     public AccountCustomization findByIdAndIsDeleted(Long id, Boolean isDeleted);
 
@@ -54,26 +54,23 @@ public interface AccountCustomizationRepository extends JpaRepository<AccountCus
      * @param clinicalWorkflowId {@link Long} Clinical workflow id
      * @param isDeleted True or false
      * @return {@link AccountCustomization} AccountCustomization entity
-     * @author Jeyaharini T A
      */
-    @Query(value = GET_ACCOUNT_CUSTOMIZATION_WITH_CONDITIONS)
-    public List<AccountCustomization> getAccountCustomization(@Param("countryId") Long countryId,
-                                                              @Param("accountId") Long accountId,
-                                                              @Param("category") String category,
-                                                              @Param("type") String type,
-                                                              @Param("clinicalWorkflowId") Long clinicalWorkflowId,
-                                                              @Param("isDeleted") boolean isDeleted);
+    @Query(value = GET_ACCOUNT_CUSTOMIZATION)
+    public List<AccountCustomization> getAccountCustomization(@Param(Constants.COUNTRY_ID) Long countryId,
+        @Param(Constants.ACCOUNT_ID) Long accountId, @Param(FieldConstants.CATEGORY) String category,
+        @Param(Constants.TYPE) String type, @Param(Constants.CLINICAL_WORKFLOW_ID) Long clinicalWorkflowId,
+        @Param(Constants.IS_DELETED) boolean isDeleted);
 
-	/**
+    /**
      * <p>
      *   Gets list by countryID, category list and type list.
      * </p>
      *
      * @param countryId  {@link Long} Country id
-     * @param categories {@link List<String>} List of categories
-     * @param screenTypes {@link List<String>} List of types
-     * @return {@link List<AccountCustomization>} List of AccountCustomization entities
+     * @param categories {@link List} List of categories
+     * @param screenTypes {@link List} List of types
+     * @return {@link List} List of AccountCustomization entities
      */
     public List<AccountCustomization> findByCountryIdAndCategoryInAndTypeIn(Long countryId, List<String> categories,
-                                                                            List<String> screenTypes);
+        List<String> screenTypes);
 }
