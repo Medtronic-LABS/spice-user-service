@@ -52,8 +52,8 @@ public interface RegionCustomizationRepository extends JpaRepository<RegionCusto
      * @param regionCustomizationTypes {@link List} List of region customization types
      * @return {@link List} List of RegionCustomization entity
      */
-    public List<RegionCustomization> findByCategoryInAndTypeIn(
-    	List<String> regionConsentFormTypes, List<String> regionCustomizationTypes);
+    public List<RegionCustomization> findByCategoryInAndTypeInAndCountryId(
+    	List<String> regionConsentFormTypes, List<String> regionCustomizationTypes, Long countryId);
 
     /**
      * <p>

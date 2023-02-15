@@ -260,7 +260,13 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
         // operating unit id and account id for patient tracker
         Patient enrolledPatient = patientRepository.save(patient);
         Long virtualId = updateVirtualId(enrolledPatient);
-        PatientTracker patientTracker = setPatientTracker(data, existingPatientTracker, enrolledPatient, virtualId);
+        Site site = adminApiInterface.getSiteById(CommonUtil.getAuthToken(),
+            UserSelectedTenantContextHolder.get(), enrolledPatient.getTenantId()).getBody();
+        if (Objects.isNull(site)) {
+            throw new DataNotAcceptableException(9006);
+        }
+        PatientTracker patientTracker = setPatientTracker(data, existingPatientTracker, enrolledPatient, 
+            virtualId, site);
         setMentalHealthValues(data, patientTracker, response);
         PatientDiagnosis patientDiagnosis = setPatientDiagnosis(data, patientTracker);
         setRiskLevelForEnrollment(data, patientTracker, patientDiagnosis);
@@ -286,15 +292,13 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
     private Long updateVirtualId(Patient enrolledPatient) {
         Logger.logInfo("Updating virtual id for the patient id - " + enrolledPatient.getId());
         SimpleJdbcCall jdbcCall = new SimpleJdbcCall(dataSource).withFunctionName(Constants.UPDATE_VIRTUAL_ID);
-        Site site = adminApiInterface.getSiteById(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), enrolledPatient.getTenantId()).getBody();
         Organization organization = userApiInterface.getOrganizationByFormDataIdAndName(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), site.getCountryId(), Constants.COUNTRY).getBody();
-        if(Objects.isNull(organization)){
-           throw new DataNotFoundException(); 
+            UserSelectedTenantContextHolder.get(), enrolledPatient.getCountryId(), Constants.COUNTRY).getBody();
+        if (Objects.isNull(organization)) {
+            throw new DataNotFoundException();
         }
         SqlParameterSource in = new MapSqlParameterSource().addValue(Constants.INPUT_ID, enrolledPatient.getId())
-                .addValue(Constants.INPUT_TENANT_ID, organization.getId());
+            .addValue(Constants.INPUT_TENANT_ID, organization.getId());
         Long virtualId = jdbcCall.executeFunction(Long.class, in);
         Logger.logInfo("Virtual Id generated for the patient id " + enrolledPatient.getId() + " is " + virtualId);
         if (Objects.isNull(virtualId) || Constants.MINUS_ONE == virtualId) {
@@ -340,14 +344,14 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
      * @return PatientTracker details
      */
     private PatientTracker setPatientTracker(EnrollmentRequestDTO data, PatientTracker existingPatientTracker,
-        Patient enrolledPatient, Long virtualId) {
+        Patient enrolledPatient, Long virtualId, Site site) {
         PatientTracker patientTracker;
         if (!Objects.isNull(existingPatientTracker)) {
-            patientTracker = patientMapper.setPatientTracker(enrolledPatient, data, existingPatientTracker);
+            patientTracker = patientMapper.setPatientTracker(enrolledPatient, data, existingPatientTracker, site);
             patientTracker.setIsScreening(!Objects.isNull(existingPatientTracker.getScreeningLogId()));
             patientTracker.setProgramId(virtualId);
         } else {
-            patientTracker = patientMapper.setPatientTracker(enrolledPatient, data, new PatientTracker());
+            patientTracker = patientMapper.setPatientTracker(enrolledPatient, data, new PatientTracker(), site);
             patientTracker.setProgramId(virtualId);
             patientTracker = patientTrackerService.addOrUpdatePatientTracker(patientTracker);
         }
@@ -916,7 +920,7 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 			throw new DataNotAcceptableException(10010);
 		}
 		Patient existingPatient = patientRepository.findByIdAndIsDeletedAndTenantId(patient.getId(), false,
-				UserSelectedTenantContextHolder.get());
+			UserSelectedTenantContextHolder.get());
 		if (Objects.isNull(existingPatient)) {
 			throw new DataNotFoundException(3004);
 		}
@@ -937,7 +941,7 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
      */
 	private void removePatientTracker(PatientRequestDTO patient) {
 		PatientTracker patientTracker = patientTrackerService.getPatientTrackerByIdAndStatus(
-				patient.getPatientTrackId(), UserSelectedTenantContextHolder.get(), Constants.ENROLLED);
+			patient.getPatientTrackId(), UserSelectedTenantContextHolder.get(), Constants.ENROLLED);
 		if (Objects.isNull(patientTracker)) {
 			throw new DataNotFoundException(1201);
 		}
