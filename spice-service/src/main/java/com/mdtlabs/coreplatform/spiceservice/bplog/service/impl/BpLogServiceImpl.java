@@ -6,8 +6,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
@@ -18,6 +16,7 @@ import com.mdtlabs.coreplatform.common.UnitConstants;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.BpLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientBpLogsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
@@ -46,8 +45,6 @@ public class BpLogServiceImpl implements BpLogService {
     @Autowired
     private BpLogRepository bpLogRepository;
 
-    private Logger logger = LogManager.getLogger(BpLogServiceImpl.class);
-
     @Autowired
     private PatientSymptomService patientSymptomService;
 
@@ -61,7 +58,7 @@ public class BpLogServiceImpl implements BpLogService {
      * {@inheritDoc}
      */
     public BpLog addBpLog(BpLog bpLog, boolean isPatientTrackerUpdate) {
-        logger.info("In BpLogServiceImpl, create new bp log information");
+        Logger.logInfo("In BpLogServiceImpl, create new bp log information");
         bpLog = validationCheck(bpLog);
         bpLog.setAssessmentTenantId(UserSelectedTenantContextHolder.get());
         BpLog bpLogResponce = bpLogRepository.save(bpLog);
@@ -108,7 +105,7 @@ public class BpLogServiceImpl implements BpLogService {
      * {@inheritDoc}
      */
     public BpLog getPatientTodayBpLog(long patientTrackId) {
-        logger.info("In BpLogServiceImpl, get bp log value by patient track id");
+        Logger.logInfo("In BpLogServiceImpl, get bp log value by patient track id");
         Calendar calender = Calendar.getInstance();
         calender.add(Calendar.DATE, Constants.MINUS_ONE);
         List<BpLog> bpLogs = bpLogRepository.findByPatientTrackIdAndIsCreatedToday(patientTrackId, calender.getTime());
@@ -119,7 +116,7 @@ public class BpLogServiceImpl implements BpLogService {
      * {@inheritDoc}
      */
     public BpLog getBpLogByPatientTrackIdAndIsLatest(long patientTrackId, boolean isLatest) {
-        logger.info("In BpLogServiceImpl, get bp log value by patient track id and isLatest");
+        Logger.logInfo("In BpLogServiceImpl, get bp log value by patient track id and isLatest");
         return bpLogRepository.findByPatientTrackIdAndIsDeletedAndIsLatest(patientTrackId, Constants.BOOLEAN_FALSE,
                 isLatest);
     }
@@ -128,7 +125,7 @@ public class BpLogServiceImpl implements BpLogService {
      * {@inheritDoc}
      */
     public PatientBpLogsDTO getPatientBpLogsWithSymptoms(RequestDTO requestData) {
-        logger.info("In BpLogServiceImpl, get patient bp log value with symptoms");
+        Logger.logInfo("In BpLogServiceImpl, get patient bp log value with symptoms");
         if (Objects.isNull(requestData.getPatientTrackId())) {
             throw new DataNotFoundException(1252);
         }
@@ -195,7 +192,7 @@ public class BpLogServiceImpl implements BpLogService {
      * {@inheritDoc}
      */
     public BpLog findFirstByPatientTrackIdAndIsDeletedOrderByBpTakenOnDesc(Long patientTrackId, Boolean booleanFalse) {
-        logger.info("In BpLogServiceImpl, get bp log value by patient track id and isDeleted");
+        Logger.logInfo("In BpLogServiceImpl, get bp log value by patient track id and isDeleted");
         return bpLogRepository.findFirstByPatientTrackIdAndIsDeletedOrderByBpTakenOnDesc(patientTrackId, booleanFalse);
     }
 }

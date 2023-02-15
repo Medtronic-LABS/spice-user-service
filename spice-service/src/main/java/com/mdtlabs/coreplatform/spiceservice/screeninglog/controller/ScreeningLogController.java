@@ -1,7 +1,5 @@
 package com.mdtlabs.coreplatform.spiceservice.screeninglog.controller;
 
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
@@ -10,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OldScreeningLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ScreeningLogDTO;
@@ -32,8 +31,6 @@ import com.mdtlabs.coreplatform.spiceservice.screeninglog.service.ScreeningLogSe
 @Validated
 public class ScreeningLogController {
 
-    private Logger logger = LogManager.getLogger(ScreeningLogController.class);
-
     @Autowired
     private ScreeningLogService screeningLogService;
 
@@ -46,9 +43,9 @@ public class ScreeningLogController {
     @PostMapping("/create")
     public SuccessResponse<ScreeningLog> addScreeningLog(
             @Validated(ScreeningInfo.class) @RequestBody ScreeningLogDTO screeningLog) {
-        logger.info("In ScreeningLogController, adding screening information");
+        Logger.logInfo("In ScreeningLogController, adding screening information");
         screeningLogService.addScreeningLog(screeningLog);
-        return new SuccessResponse<ScreeningLog>(SuccessCode.SCREENING_LOG_SAVE, HttpStatus.CREATED);
+        return new SuccessResponse<>(SuccessCode.SCREENING_LOG_SAVE, HttpStatus.CREATED);
     }
 
     /**
@@ -60,8 +57,8 @@ public class ScreeningLogController {
      */
     @PostMapping("/details")
     public SuccessResponse<ScreeningLog> getScreeningLogById(@RequestBody RequestDTO requestDto) {
-        logger.info("In ScreeningLogController, fetching screening information");
-        return new SuccessResponse<ScreeningLog>(SuccessCode.GET_SCREENING_LOG,
+        Logger.logInfo("In ScreeningLogController, fetching screening information");
+        return new SuccessResponse<>(SuccessCode.GET_SCREENING_LOG,
                 screeningLogService.getScreeningDetails(requestDto), HttpStatus.OK);
     }
 
@@ -73,8 +70,8 @@ public class ScreeningLogController {
      */
     @PostMapping("/old-data")
     public SuccessResponse<ScreeningLog> addOldScreeningLog(@RequestBody OldScreeningLogDTO screeningLog) {
-        logger.info("In ScreeningLogController, adding old screening information");
+        Logger.logInfo("In ScreeningLogController, adding old screening information");
         screeningLogService.addOldScreeningLog(screeningLog);
-        return new SuccessResponse<ScreeningLog>(SuccessCode.SCREENING_LOG_SAVE, HttpStatus.CREATED);
+        return new SuccessResponse<>(SuccessCode.SCREENING_LOG_SAVE, HttpStatus.CREATED);
     }
 }

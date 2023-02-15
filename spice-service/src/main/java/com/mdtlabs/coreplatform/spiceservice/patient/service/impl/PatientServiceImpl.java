@@ -18,6 +18,7 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.SqlParameterSource;
 import org.springframework.jdbc.core.simple.SimpleJdbcCall;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.ErrorConstants;
@@ -241,6 +242,7 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public EnrollmentResponseDTO createPatient(EnrollmentRequestDTO data) {
         Logger.logDebug(("Creating patient details. National Id: ").concat(data.getBioData().getNationalId()));
         PatientTracker existingPatientTracker = (!Objects.isNull(data.getPatientTrackerId()))
@@ -262,7 +264,6 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
         setRiskLevelForEnrollment(data, patientTracker, patientDiagnosis);
         patientTracker.setProgramId(virtualId);
         patientTracker = patientTrackerService.addOrUpdatePatientTracker(patientTracker);
-
         if (!Objects.isNull(data.getCustomizedWorkflows()) && !data.getCustomizedWorkflows().isEmpty()) {
             customizedModulesService.createCustomizedModules(data.getCustomizedWorkflows(),
                 Constants.WORKFLOW_ENROLLMENT, patientTracker.getId());
