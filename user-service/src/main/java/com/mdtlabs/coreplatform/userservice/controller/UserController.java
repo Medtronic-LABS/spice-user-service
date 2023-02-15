@@ -34,6 +34,7 @@ import com.mdtlabs.coreplatform.common.model.dto.UserProfileDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PaginateDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
@@ -280,14 +281,11 @@ public class UserController {
      */
     @PostMapping("/admin-users")
     public SuccessResponse<List<UserDTO>> searchUser(@RequestBody SearchRequestDTO requestDTO) {
-        Map<String, Object> response = userService.searchUser(requestDTO);
-
-        List<UserDTO> userList = response.containsKey(Constants.DATA) ? (List<UserDTO>) response.get(Constants.DATA)
-                : new ArrayList<>();
-        Long totalCount = (response.containsKey(Constants.COUNT) && !Objects.isNull(response.get(Constants.COUNT)))
-                ? Long.parseLong(response.get(Constants.COUNT).toString())
-                : null;
-        return new SuccessResponse(SuccessCode.GET_USERS, userList, totalCount, HttpStatus.OK);
+        ResponseListDTO response = userService.searchUser(requestDTO);
+        if (Objects.isNull(response.getTotalCount()) || 0L == response.getTotalCount()) {
+            return new SuccessResponse(SuccessCode.GET_USERS, response.getData(), HttpStatus.OK);
+        }
+        return new SuccessResponse(SuccessCode.GET_USERS, response.getData(), response.getTotalCount(), HttpStatus.OK);
     }
 
     /**

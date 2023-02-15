@@ -52,6 +52,7 @@ import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PaginateDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
@@ -625,50 +626,27 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     /**
      * {@inheritDoc}
      */
-    public Map<String, Object> searchUser(SearchRequestDTO requestDTO) {
+    public ResponseListDTO searchUser(SearchRequestDTO requestDTO) {
         Organization organization = organizationService.getOrganizationById(requestDTO.getTenantId());
-        List<User> users = new ArrayList<>();
+        Page<User> users = null;
         List<Long> tenantIds = new ArrayList<>();
         Map<String, List<Long>> childIds;
+        ResponseListDTO response = new ResponseListDTO();
         if (!Objects.isNull(organization)) {
             childIds = organizationService.getChildOrganizations(requestDTO.getTenantId(), organization.getFormName());
             tenantIds = childIds.values().stream().flatMap(List::stream).collect(Collectors.toList());
             tenantIds.add(requestDTO.getTenantId());
             Pageable pageable = Pagination.setPagination(requestDTO.getSkip(), requestDTO.getLimit(), Constants.UPDATED_AT,
                     Constants.BOOLEAN_FALSE);
-            users = userRepository.searchUsersByTenantIds(tenantIds, requestDTO.getSearchTerm(),
+            users = userRepository.searchUsersByTenantIds(tenantIds, requestDTO.getSearchTerm().strip(),
                     requestDTO.getUserType(), pageable);
         }
-        List<UserDTO> usersDtos = new ArrayList<>();       
-        if (!Objects.isNull(users)) {
-            users = filterUsers(users, requestDTO.getUserType());
-            usersDtos = modelMapper.map(users, new TypeToken<List<UserDTO>>() {
-            }.getType());
+        if (!Objects.isNull(users) && !users.isEmpty()) {
+            response.setData(modelMapper.map(users.stream().toList(), new TypeToken<List<UserDTO>>() {
+            }.getType()));
+            response.setTotalCount(users.getTotalElements());
         }
-        return Map.of(Constants.COUNT,
-                getUserCount(requestDTO.getUserType(), tenantIds, requestDTO), Constants.DATA, usersDtos);
-    }
-
-    /**
-     * <p>
-     * Filter users based on organization.
-     * </p>
-     *
-     * @param users    - user list
-     * @param userType - user type
-     * @return List(User) - List of filtered users
-     */
-    private List<User> filterUsers(List<User> users, String userType) {
-        List<User> filteredUsers = new ArrayList<>();
-        boolean isUserTypeMatch = false;
-        for (User user : users) {
-            isUserTypeMatch = user.getOrganizations().stream()
-                    .anyMatch(org -> org.getFormName().equalsIgnoreCase(userType));
-            if (isUserTypeMatch) {
-                filteredUsers.add(user);
-            }
-        }
-        return filteredUsers;
+        return response;
     }
 
     /**
@@ -686,26 +664,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      */
     public List<User> getUserByRoleName(String roleName) {
         return userRepository.getUsersByRoleName(roleName);
-    }
-
-    /**
-     * <p>
-     * To get count of users based on tenantIds.
-     * </p>
-     *
-     * @param userType     - type of user to get.
-     * @param childTenants - child organizations of the given tenantId.
-     * @param requestDTO   - request Data containing pagination details.
-     * @return Integer - count of users.
-     */
-    private int getUserCount(String userType, List<Long> tenantIds, SearchRequestDTO requestDTO) {
-        int totalCount = Constants.ZERO;
-        if (!Objects.isNull(requestDTO.getSearchTerm()) && requestDTO.getSearchTerm().isBlank()) {
-            totalCount = userRepository.countUsersByTenantIds(tenantIds, userType);
-        } else if (!Objects.isNull(requestDTO.getSearchTerm()) && !requestDTO.getSearchTerm().isBlank()) {
-            totalCount = userRepository.getSearchedUserCount(tenantIds, requestDTO.getSearchTerm(), userType);
-        }
-        return totalCount;
     }
 
     /**

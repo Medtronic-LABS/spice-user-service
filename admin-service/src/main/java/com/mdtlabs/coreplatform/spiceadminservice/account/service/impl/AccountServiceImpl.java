@@ -103,7 +103,6 @@ public class AccountServiceImpl implements AccountService {
             Logger.logError(accountDto.getName().strip() + " name already exists.");
             throw new DataConflictException(2101, accountDto.getName().strip());
         }
-        System.out.println("isAccountExists----"+  isAccountExists);
         Account account = modelMapper.map(accountDto, Account.class);
         account.setCountry(new Country(accountDto.getCountryId()));
         account.setClinicalWorkflows(getAccountWorkflows(accountDto.getClinicalWorkflow()));

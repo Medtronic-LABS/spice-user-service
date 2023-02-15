@@ -53,17 +53,6 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 			+ "OR (:searchTerm is null or lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
 			+ "OR (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%'))) "
 			+ "AND org.formName=:type";
-	
-	public static final String GET_USERS_COUNT_BY_TENANT_IDS = "select count(user.id) from User user "
-			+ "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false AND "
-			+ "org.formName=:type";
-	
-	public static final String SEARCH_USER_COUNT = "select count(user.id) from User user "
-			+ "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false and user.isActive=true "
-			+ "AND ((:searchTerm is null or lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
-			+ "OR (:searchTerm is null or lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
-			+ "OR (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%'))) "
-			+ "AND org.formName=:type";
 
 	public static final String GET_USERS_BY_ROLENAME = "select user from User as user join user.roles as role where role.name=:roleName and user.isActive=true";
 
@@ -219,34 +208,9 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 	 * @return List(User) - list of users
 	 */
 	@Query(value = SEARCH_USERS)
-	public List<User> searchUsersByTenantIds(@Param(Constants.TENANT_IDS) List<Long> tenantIds,
+	public Page<User> searchUsersByTenantIds(@Param(Constants.TENANT_IDS) List<Long> tenantIds,
 			@Param(Constants.SEARCH_TERM_FIELD) String searchTerm, @Param(Constants.TYPE) String userType,
 			Pageable pageable);
-
-	/**
-	 * <p>
-	 * To find count of users by tenantIds
-	 * </p>
-	 *
-	 * @param tenantIds - List of tenantIds
-	 * @return Integer - count of User
-	 */
-	@Query(value = GET_USERS_COUNT_BY_TENANT_IDS)
-	public Integer countUsersByTenantIds(@Param(Constants.TENANT_IDS) List<Long> tenantIds,
-			@Param(Constants.TYPE) String orgType);
-
-	/**
-	 * <p>
-	 * Gets user count by their tenantId and a search term.
-	 * </p>
-	 *
-	 * @param tenantIds  - list of tenantIds
-	 * @param searchTerm - searchTerm
-	 * @return Integer - count of User
-	 */
-	@Query(value = SEARCH_USER_COUNT)
-	public Integer getSearchedUserCount(@Param(Constants.TENANT_IDS) List<Long> tenantIds,
-			@Param(Constants.SEARCH_TERM_FIELD) String searchTerm, @Param(Constants.TYPE) String orgType);
 
 	/**
 	 * <p>

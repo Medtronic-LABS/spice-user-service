@@ -9,6 +9,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PaginateDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 
@@ -226,7 +227,7 @@ public interface UserService {
      * @param requestDTO - request object containing tenantId and search term.
      * @return List(USerDTO) - List of admin users
      */
-    Map<String, Object> searchUser(SearchRequestDTO requestDTO);
+    ResponseListDTO searchUser(SearchRequestDTO requestDTO);
 
     /**
      * <p>
