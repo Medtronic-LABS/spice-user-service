@@ -37,7 +37,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
-import com.mdtlabs.coreplatform.AuthenticationFilter;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataConflictException;
@@ -226,7 +225,7 @@ public class AccountServiceTest {
         when(modelMapper.map(account, AccountDetailsDTO.class)).thenReturn(new AccountDetailsDTO());
         when(userApiInterface.getUsersByTenantIds(TestConstants.TEST_TOKEN, TestConstants.ONE,
                 List.of(account.getTenantId())))
-                .thenReturn(users);
+                .thenReturn(List.of(new UserOrganizationDTO()));
         when(modelMapper.map(users, new TypeToken<List<UserOrganizationDTO>>() {}.getType()))
                 .thenReturn(List.of(countryDTO));
         when(modelMapper.map(account.getCountry(), CountryDTO.class)).thenReturn(countryDTO);
