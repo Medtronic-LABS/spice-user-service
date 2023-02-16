@@ -5,6 +5,7 @@ import java.util.Objects;
 
 import javax.validation.Valid;
 
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
 import com.mdtlabs.coreplatform.common.logger.Logger;
+import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitDetailsDTO;
@@ -45,6 +47,8 @@ public class OperatingUnitController {
 	
 	@Autowired
 	private OperatingUnitService operatingUnitService;
+	
+	private ModelMapper modelMapper = new ModelMapper();
 	
 	/**
 	 * <p>
@@ -112,8 +116,8 @@ public class OperatingUnitController {
      */
     @ApiValidation
     @PostMapping("/user-add")
-    public SuccessResponse<User> addAccountAdmin(@RequestBody @Valid User user) {
-        operatingUnitService.addOperatingUnitAdmin(user);
+    public SuccessResponse<User> addAccountAdmin(@RequestBody @Valid UserDTO userDto) {
+        operatingUnitService.addOperatingUnitAdmin(modelMapper.map(userDto, User.class));
         Logger.logInfo("In Operating unit controller, adding Operating unit admin");
         return new SuccessResponse<>(SuccessCode.OU_ADMIN_SAVE, HttpStatus.CREATED);
     }
@@ -128,9 +132,9 @@ public class OperatingUnitController {
      */
     @ApiValidation
     @PutMapping("/update")
-    public SuccessResponse<Operatingunit> updateOperatingUnit(@RequestBody Operatingunit operatingUnit) {
+    public SuccessResponse<Operatingunit> updateOperatingUnit(@RequestBody OperatingUnitDTO operatingUnitDto) {
         Logger.logInfo("In Operating unit controller, updating Operating unit");
-        operatingUnitService.updateOperatingUnit(operatingUnit);
+        operatingUnitService.updateOperatingUnit(modelMapper.map(operatingUnitDto, Operatingunit.class));
         return new SuccessResponse<>(SuccessCode.OU_UPDATE, HttpStatus.OK);
     }
 
@@ -143,9 +147,9 @@ public class OperatingUnitController {
      * @return User - user entity
      */
     @PutMapping("/user-update")
-    public SuccessResponse<User> updateOperatingUnitAdmin(@RequestBody @Valid User user) {
+    public SuccessResponse<User> updateOperatingUnitAdmin(@RequestBody @Valid UserDTO userDto) {
         Logger.logInfo("In Operating unit controller, adding Operating unit admin");
-        operatingUnitService.updateOperatingUnitAdmin(user);
+        operatingUnitService.updateOperatingUnitAdmin(modelMapper.map(userDto, User.class));
         return new SuccessResponse<>(SuccessCode.OU_ADMIN_UPDATE, HttpStatus.OK);
     }
 
@@ -174,8 +178,8 @@ public class OperatingUnitController {
      * @return Operatingunit - operating unit entity
      */
     @PostMapping("/create")
-    public Operatingunit createOperatingUnit(@RequestBody @Valid Operatingunit operatingUnit) {
+    public Operatingunit createOperatingUnit(@RequestBody @Valid OperatingUnitDTO operatingUnitDto) {
         Logger.logInfo("In Operating unit controller, creating Operating unit");
-        return operatingUnitService.createOperatingUnit(operatingUnit);
+        return operatingUnitService.createOperatingUnit(modelMapper.map(operatingUnitDto, Operatingunit.class));
     }
 }

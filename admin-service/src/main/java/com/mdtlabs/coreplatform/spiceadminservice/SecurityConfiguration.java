@@ -35,12 +35,6 @@ import io.swagger.v3.oas.models.security.SecurityScheme;
 @EnableWebSecurity
 public class SecurityConfiguration {
 
-	@Autowired
-	private final AuthenticationFilter authenticationFilter;
-
-	public SecurityConfiguration(AuthenticationFilter authenticationFilter) {
-		this.authenticationFilter = authenticationFilter;
-	}
 
 	/**
 	 * This method is used to configure http request.
@@ -50,7 +44,7 @@ public class SecurityConfiguration {
 	 * @throws Exception - expception
 	 */
 	@Bean
-	public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+	public SecurityFilterChain filterChain(HttpSecurity http, AuthenticationFilter authenticationFilter) throws Exception {
 		http.cors().configurationSource(request -> {
             CorsConfiguration cors = new CorsConfiguration();
             cors.setAllowedMethods(Arrays.asList(HttpMethod.DELETE.name(), HttpMethod.GET.name(),

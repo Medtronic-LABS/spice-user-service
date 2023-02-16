@@ -26,12 +26,14 @@ import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.logger.Logger;
+import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountWorkflowDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
@@ -143,7 +145,7 @@ public class AccountServiceImpl implements AccountService {
         organization.setId(accountWorkflowDto.getTenantId());
         organization.setName(accountWorkflowDto.getName());
         userApiInterface.updateOrganization(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-            organization);
+            modelMapper.map(organization, OrganizationDTO.class));
         return accountRepository.save(existingAccount);
     }
 
@@ -325,7 +327,7 @@ public class AccountServiceImpl implements AccountService {
         role.setName(Constants.ROLE_ACCOUNT_ADMIN);
         user.setRoles(Set.of(role));
         ResponseEntity<User> response = userApiInterface.addAdminUser(CommonUtil.getAuthToken(),
-            UserSelectedTenantContextHolder.get(), user);
+            UserSelectedTenantContextHolder.get(), modelMapper.map(user, UserDTO.class));
         return response.getBody();
     }
 
@@ -335,7 +337,7 @@ public class AccountServiceImpl implements AccountService {
     public User updateAccountAdmin(User user) {
         Logger.logDebug(("Update the existing account user id: ").concat(user.getId().toString()));
         ResponseEntity<User> response = userApiInterface.updateAdminUser(CommonUtil.getAuthToken(),
-            UserSelectedTenantContextHolder.get(), user);
+            UserSelectedTenantContextHolder.get(), modelMapper.map(user, UserDTO.class));
         return response.getBody();
     }
 

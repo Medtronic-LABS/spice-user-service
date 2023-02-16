@@ -4,6 +4,7 @@ import java.util.List;
 
 import javax.validation.Valid;
 
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,10 +20,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
+import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitOrganizationDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
@@ -45,6 +48,8 @@ public class OrganizationController {
 
     @Autowired
     private OrganizationService organizationService;
+    
+    private ModelMapper modelMapper = new ModelMapper();
 
     /**
      * <p>
@@ -55,8 +60,9 @@ public class OrganizationController {
      * @return Organization - response of the updated organization
      */
     @PutMapping("/update")
-    public SuccessResponse<Organization> updateOrganization(@RequestBody Organization organization) {
-        Organization updatedOrganization = organizationService.updateOrganization(organization);
+    public SuccessResponse<Organization> updateOrganization(@RequestBody OrganizationDTO organizationDto) {
+        Organization updatedOrganization = organizationService
+                .updateOrganization(modelMapper.map(organizationDto, Organization.class));
         return new SuccessResponse<>(
                 (null == updatedOrganization) ? SuccessCode.ORGANIZATION_UPDATE_ERROR : SuccessCode.ORGANIZATION_UPDATE,
                 updatedOrganization, HttpStatus.OK);
@@ -86,8 +92,8 @@ public class OrganizationController {
      */
     @ApiValidation
     @PostMapping("/add-admin-user")
-    public ResponseEntity<User> addAdminUsers(@RequestBody User user) {
-        return ResponseEntity.ok().body(organizationService.addAdminUsers(user));
+    public ResponseEntity<User> addAdminUsers(@RequestBody UserDTO userDto) {
+        return ResponseEntity.ok().body(organizationService.addAdminUsers(modelMapper.map(userDto, User.class)));
     }
 
     /**
@@ -99,8 +105,8 @@ public class OrganizationController {
      * @return ResponseEntity(User) - User entity
      */
     @PutMapping("/update-admin-user")
-    public ResponseEntity<User> updateAdminUsers(@RequestBody User user) {
-        return ResponseEntity.ok().body(organizationService.updateAdminUsers(user));
+    public ResponseEntity<User> updateAdminUsers(@RequestBody UserDTO userDto) {
+        return ResponseEntity.ok().body(organizationService.updateAdminUsers(modelMapper.map(userDto, User.class)));
     }
 
     /**

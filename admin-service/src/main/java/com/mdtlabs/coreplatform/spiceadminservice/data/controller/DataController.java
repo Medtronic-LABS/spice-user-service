@@ -27,10 +27,12 @@ import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
 import com.mdtlabs.coreplatform.common.logger.Logger;
+import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.CountyDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SubCountyDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
@@ -91,10 +93,10 @@ public class DataController {
      * @return County entity.
      */
     @PostMapping("/county/create")
-    public SuccessResponse<County> addCounty(@Valid @RequestBody County county) {
+    public SuccessResponse<County> addCounty(@Valid @RequestBody CountyDTO countyDto) {
         Logger.logInfo("Adding a new country ");
-        dataService.addCounty(county);
-        return new SuccessResponse(SuccessCode.COUNTY_SAVE, HttpStatus.CREATED);
+        dataService.addCounty(modelMapper.map(countyDto, County.class));
+        return new SuccessResponse<>(SuccessCode.COUNTY_SAVE, HttpStatus.CREATED);
     }
 
     /**
@@ -108,7 +110,7 @@ public class DataController {
     @GetMapping("/county/get/{id}")
     public SuccessResponse<County> getCountyById(@PathVariable(value = Constants.ID) long id) {
         Logger.logInfo("Get a county by ID");
-        return new SuccessResponse(SuccessCode.GET_COUNTY, dataService.getCountyById(id), HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.GET_COUNTY, dataService.getCountyById(id), HttpStatus.OK);
     }
 
     /**
@@ -134,8 +136,8 @@ public class DataController {
      * @return Country Entity.
      */
     @PostMapping("/country/create")
-    public Country createCountry(@Valid @RequestBody Country country) {
-        return dataService.createCountry(country);
+    public Country createCountry(@Valid @RequestBody CountryDTO countryDto) {
+        return dataService.createCountry(modelMapper.map(countryDto, Country.class));
     }
 
     /**
@@ -148,9 +150,9 @@ public class DataController {
      */
     @ApiValidation
     @PutMapping("/country/update")
-    public SuccessResponse<Country> updateCountry(@Valid @RequestBody Country country) {
+    public SuccessResponse<Country> updateCountry(@Valid @RequestBody CountryDTO countryDto) {
         Logger.logInfo("Updates a Country");
-        dataService.updateCountry(country);
+        dataService.updateCountry(modelMapper.map(countryDto, Country.class));
         return new SuccessResponse<>(SuccessCode.COUNTRY_UPDATE, HttpStatus.OK);
     }
 
@@ -163,9 +165,9 @@ public class DataController {
      * @return subcounty - Entity.
      */
     @PostMapping("/subcounty")
-    public SuccessResponse<SubCountyDTO> createSubCounty(@Valid @RequestBody Subcounty subCounty) {
+    public SuccessResponse<SubCountyDTO> createSubCounty(@Valid @RequestBody SubCountyDTO subCountyDto) {
         Logger.logInfo("Creates a SubCounty based on Request");
-        dataService.createSubCounty(subCounty);
+        dataService.createSubCounty(modelMapper.map(subCountyDto, Subcounty.class));
         return new SuccessResponse<>(SuccessCode.SUBCOUNTY_SAVE, HttpStatus.OK);
     }
 
@@ -193,9 +195,9 @@ public class DataController {
      * @return subCounty Entity
      */
     @PutMapping("/subcounty")
-    public SuccessResponse<Subcounty> updateSubCountry(@Valid @RequestBody Subcounty subCounty) {
+    public SuccessResponse<Subcounty> updateSubCountry(@Valid @RequestBody SubCountyDTO subCountyDto) {
         Logger.logInfo("Updates a SUbCounty");
-        dataService.updateSubCounty(subCounty);
+        dataService.updateSubCounty(modelMapper.map(subCountyDto, Subcounty.class));
         return new SuccessResponse<>(SuccessCode.SUBCOUNTY_UPDATE, HttpStatus.OK);
     }
 
@@ -210,7 +212,7 @@ public class DataController {
     @GetMapping("/subcounty/{id}")
     public SuccessResponse<Subcounty> getSubCountyById(@PathVariable(value = Constants.ID) long subCountyId) {
         Logger.logInfo("Getting a list of County based on Country");
-        return new SuccessResponse(SuccessCode.GET_SUBCOUNTY, dataService.getSubCountyById(subCountyId),
+        return new SuccessResponse<>(SuccessCode.GET_SUBCOUNTY, dataService.getSubCountyById(subCountyId),
                 HttpStatus.OK);
     }
 
@@ -292,8 +294,8 @@ public class DataController {
      */
     @ApiValidation
     @PostMapping("/country/user-add")
-    public SuccessResponse<User> addRegionAdmin(@RequestBody @Valid User user) {
-        dataService.addRegionAdmin(user);
+    public SuccessResponse<User> addRegionAdmin(@RequestBody @Valid UserDTO userDto) {
+        dataService.addRegionAdmin(modelMapper.map(userDto, User.class));
         return new SuccessResponse<>(SuccessCode.REGION_ADMIN_SAVE, HttpStatus.CREATED);
     }
 
@@ -307,8 +309,8 @@ public class DataController {
      */
     @ApiValidation
     @PutMapping("/country/user-update")
-    public SuccessResponse<User> updateRegionAdmin(@RequestBody @Valid User user) {
-        dataService.updateRegionAdmin(user);
+    public SuccessResponse<User> updateRegionAdmin(@RequestBody @Valid UserDTO userDto) {
+        dataService.updateRegionAdmin(modelMapper.map(userDto, User.class));
         return new SuccessResponse<>(SuccessCode.REGION_ADMIN_UPDATE, HttpStatus.OK);
     }
 
@@ -353,9 +355,9 @@ public class DataController {
 	 * @return Boolean  Activation confirmation
 	 */
     @GetMapping("/country/deactivate/{id}")
-    public SuccessResponse deactivateRegion(@PathVariable Long id) {
+    public SuccessResponse<String> deactivateRegion(@PathVariable Long id) {
         dataService.activateOrDeactiveRegion(id, Constants.BOOLEAN_FALSE);
-        return new SuccessResponse(SuccessCode.DEACTIVATE_COUNTRY, HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.DEACTIVATE_COUNTRY, HttpStatus.OK);
     }
 	
 	/**

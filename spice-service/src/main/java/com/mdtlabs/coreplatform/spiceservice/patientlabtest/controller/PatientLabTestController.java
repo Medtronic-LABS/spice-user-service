@@ -118,7 +118,8 @@ public class PatientLabTestController {
         @Valid @RequestBody PatientLabTestResultRequestDTO requestData) {
         Logger.logDebug("In PatientLabTestController, create patient lab test result");
         patientLabTestService.createPatientLabTestResult(requestData);
-        return new SuccessResponse(SuccessCode.PATIENT_LABTEST_RESULT_SAVE, HttpStatus.CREATED);
+        return new SuccessResponse<>(SuccessCode.PATIENT_LABTEST_RESULT_SAVE,
+        	HttpStatus.CREATED);
     }
 
     /**

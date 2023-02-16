@@ -27,8 +27,11 @@ import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountWorkflowDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.CountryDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitOrganizationDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SiteDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
@@ -229,10 +232,10 @@ public class OrganizationServiceImpl implements OrganizationService {
         validateOrganization(organization);
         organization = addOrganization(organization);
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
-        Country country = modelMapper.map(countryDto, Country.class);
-        country.setTenantId(organization.getId());
+        CountryDTO countryDTO = modelMapper.map(countryDto, CountryDTO.class);
+        countryDTO.setTenantId(organization.getId());
         Country countryResponse = adminApiInterface
-                .createCountry(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), country).getBody();
+                .createCountry(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), countryDTO).getBody();
         if (!Objects.isNull(countryResponse)) {
             organization.setFormDataId(countryResponse.getId());
             List<User> users = modelMapper.map(countryDto.getUsers(), new TypeToken<List<User>>() {
@@ -280,10 +283,10 @@ public class OrganizationServiceImpl implements OrganizationService {
         validateOrganization(organization);
         organization = addOrganization(organization);
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
-        Operatingunit operatingunit = modelMapper.map(operatingUnitDto, Operatingunit.class);
-        operatingunit.setTenantId(organization.getId());
+        OperatingUnitDTO operatingunitDTO = modelMapper.map(operatingUnitDto, OperatingUnitDTO.class);
+        operatingunitDTO.setTenantId(organization.getId());
         Operatingunit operatingunitResponse = adminApiInterface.createOperatingUnit(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), operatingunit);
+                UserSelectedTenantContextHolder.get(), operatingunitDTO);
         if (!Objects.isNull(operatingunitResponse)) {
             organization.setFormDataId(operatingunitResponse.getId());
             List<User> users = modelMapper.map(operatingUnitDto.getUsers(), new TypeToken<List<User>>() {
@@ -304,11 +307,11 @@ public class OrganizationServiceImpl implements OrganizationService {
         validateOrganization(organization);
         organization = addOrganization(organization);
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
-        Site site = modelMapper.map(siteDto, Site.class);
-        site.setCulture(new Culture(siteDto.getCultureId()));
-        site.setTenantId(organization.getId());
+        SiteDTO siteDTO = modelMapper.map(siteDto, SiteDTO.class);
+        siteDTO.setCulture(new Culture(siteDto.getCultureId()));
+        siteDTO.setTenantId(organization.getId());
         Site siteResponse = adminApiInterface.createSite(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-                site);
+                siteDTO);
         if (!Objects.isNull(siteResponse)) {
             organization.setFormDataId(siteResponse.getId());
             addOrganizationUsers(siteDto.getUsers(), List.of(Constants.ROLE_OPERATING_UNIT_ADMIN), organization,
@@ -393,8 +396,7 @@ public class OrganizationServiceImpl implements OrganizationService {
                 if (!isSiteUser) {
                     user.setRoles(Set.of(role));
                 } else {
-                    siteUserRoles = roleService
-                            .getRolesByName(user.getRoles().stream().map(Role::getName).collect(Collectors.toList()));
+                    siteUserRoles = roleService.getRolesByName(user.getRoles().stream().map(Role::getName).toList());
                     user.setRoles(siteUserRoles);
                 }
                 users.add(user);

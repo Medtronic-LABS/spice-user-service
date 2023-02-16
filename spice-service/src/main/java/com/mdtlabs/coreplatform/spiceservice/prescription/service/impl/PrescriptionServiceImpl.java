@@ -3,6 +3,7 @@ package com.mdtlabs.coreplatform.spiceservice.prescription.service.impl;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -100,9 +101,10 @@ public class PrescriptionServiceImpl implements PrescriptionService {
 
     /**
      * {@inheritDoc}
+     * @throws IOException 
      */
     @Transactional
-    public void createOrUpdatePrescription(PrescriptionRequestDTO prescriptionRequestDto) {
+    public void createOrUpdatePrescription(PrescriptionRequestDTO prescriptionRequestDto) throws IOException {
         if (Objects.isNull(prescriptionRequestDto)) {
             throw new BadRequestException(1000);
         }
@@ -110,8 +112,6 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         String signature = uploadSignature(prescriptionRequestDto.getSignatureFile(),
             prescriptionRequestDto.getPatientTrackId(), prescriptionRequestDto.getPatientVisitId());
         List<PrescriptionDTO> prescriptionList = prescriptionRequestDto.getPrescriptionList();
-
-        // For other medication, medication id will be -1 in request.
         boolean isOtherPrescriptionPresent = prescriptionList.stream()
             .anyMatch(prescriptionDto -> prescriptionDto.getMedicationId() == Constants.MINUS_ONE);
 
@@ -390,8 +390,9 @@ public class PrescriptionServiceImpl implements PrescriptionService {
 
     /**
      * {@inheritDoc}
+     * @throws IOException 
      */
-    public String uploadSignature(MultipartFile file, Long patientTrackId, Long patientVisitId) {
+    public String uploadSignature(MultipartFile file, Long patientTrackId, Long patientVisitId) throws IOException {
         File fileObj = convertMultipartFileToFile(file);
         Instant instant = Instant.now();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(Constants.SIGNATURE_DATE_FORMAT)
@@ -402,7 +403,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
             .concat(Constants.PRESCRIPTION_FORMAT);
         s3Client.putObject(new PutObjectRequest(bucketName, fileName, fileObj));
         String url = s3Client.getUrl(bucketName, fileName).toString();
-        fileObj.delete();
+        Files.delete(fileObj.toPath());
         return url;
     }
 

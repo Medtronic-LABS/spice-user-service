@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.spiceservice.metadata.service.impl;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,13 +25,13 @@ public class DosageFormServiceImpl extends GenericServiceImpl<DosageForm> implem
 
     @Autowired
     private DosageFormRepository dosageFormRepository;
-
+    
     /**
      * {@inheritDoc}
      */
 	public List<DosageForm> findByIsDeletedFalseAndIsActiveTrue() {
 		if (Constants.DOSAGE_FORMS.isEmpty()) {
-			Constants.DOSAGE_FORMS = dosageFormRepository
+		    Constants.DOSAGE_FORMS = dosageFormRepository
 				.findByIsDeletedFalseAndIsActiveTrue();
 		}
 		return Constants.DOSAGE_FORMS;
@@ -41,7 +42,7 @@ public class DosageFormServiceImpl extends GenericServiceImpl<DosageForm> implem
      */
 	public List<DosageForm> getDosageFormNotOther() {
 		if (Constants.DOSAGE_FORMS.isEmpty()) {
-			Constants.DOSAGE_FORMS = dosageFormRepository
+		    Constants.DOSAGE_FORMS = dosageFormRepository
 				.findByIsDeletedFalseAndIsActiveTrue();
 		}
 		return Constants.DOSAGE_FORMS.stream().filter(obj -> !obj.getName().equals(Constants.OTHER)).toList();

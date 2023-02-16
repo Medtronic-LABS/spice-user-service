@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.spiceservice.metadata.service.impl;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,7 +26,7 @@ public class DosageFrequencyServiceImpl extends GenericServiceImpl<DosageFrequen
 
     @Autowired
     private DosageFrequencyRepository dosageFrequencyRepository;
-
+    
     /**
      * {@inheritDoc}
      */

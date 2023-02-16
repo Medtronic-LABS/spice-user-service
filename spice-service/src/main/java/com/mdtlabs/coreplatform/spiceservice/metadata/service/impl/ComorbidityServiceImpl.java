@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.spiceservice.metadata.service.impl;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,13 +25,13 @@ public class ComorbidityServiceImpl extends GenericServiceImpl<Comorbidity> impl
 
 	@Autowired
 	ComorbidityRepository comorbidityRepository;
-
+	
 	/**
      * {@inheritDoc}
      */
 	public List<Comorbidity> findByIsDeletedFalseAndIsActiveTrue() {
 		if (Constants.COMORBIDITIES.isEmpty()) {
-			Constants.COMORBIDITIES = comorbidityRepository.findByIsDeletedFalseAndIsActiveTrue();
+		    Constants.COMORBIDITIES = comorbidityRepository.findByIsDeletedFalseAndIsActiveTrue();
 		}
 		return Constants.COMORBIDITIES;
 	}
@@ -40,7 +41,7 @@ public class ComorbidityServiceImpl extends GenericServiceImpl<Comorbidity> impl
      */
 	public List<Comorbidity> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId) {
 		if (Constants.COMORBIDITIES.isEmpty()) {
-			Constants.COMORBIDITIES = comorbidityRepository.findByIsDeletedFalseAndIsActiveTrue();
+		    Constants.COMORBIDITIES = comorbidityRepository.findByIsDeletedFalseAndIsActiveTrue();
 		}
         return Constants.COMORBIDITIES.stream().filter(obj -> cultureId.equals(obj.getCultureId())).toList();	
 	}

@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.spiceservice.glucoselog.controller;
 
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
+import com.mdtlabs.coreplatform.common.model.dto.spice.GlucoseLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientGlucoseLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
@@ -32,6 +34,8 @@ public class GlucoseLogController {
 
     @Autowired
     private GlucoseLogService glucoseLogService;
+    
+    private ModelMapper modelMapper = new ModelMapper();
 
     /**
      * This method is used to add a new Glucose log.
@@ -40,7 +44,8 @@ public class GlucoseLogController {
      * @return GlucoseLog - entity.
      */
     @PostMapping("/create")
-    public SuccessResponse<GlucoseLog> addGlucoseLog(@RequestBody GlucoseLog glucoseLog) {
+    public SuccessResponse<GlucoseLog> addGlucoseLog(@RequestBody GlucoseLogDTO glucoseLogDto) {
+        GlucoseLog glucoseLog = modelMapper.map(glucoseLogDto, GlucoseLog.class);
     	glucoseLog.setLatest(Constants.BOOLEAN_TRUE);
     	glucoseLog.setType(Constants.MEDICAL_REVIEW);
         glucoseLogService.addGlucoseLog(glucoseLog, Constants.BOOLEAN_TRUE);

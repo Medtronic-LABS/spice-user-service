@@ -46,6 +46,9 @@ public class NutritionLifestyleServiceImpl extends GenericServiceImpl<NutritionL
 	    return nutritionLifestyleRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(ids);
 	}
 
+	/**
+     * {@inheritDoc}
+     */
 	public List<NutritionLifestyle> getNutritionLifestyles(Long cultureId) {
 		if (Constants.NUTRITION_LIFESTYLES.isEmpty()) {
 			Constants.NUTRITION_LIFESTYLES = nutritionLifestyleRepository

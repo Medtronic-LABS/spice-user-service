@@ -8,6 +8,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountWorkflowDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.CountryDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SiteDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
 import com.mdtlabs.coreplatform.common.model.entity.Operatingunit;
@@ -28,7 +31,7 @@ public interface AdminApiInterface {
 
     @PostMapping("/data/country/create")
     public ResponseEntity<Country> createCountry(@RequestHeader("Authorization") String token,
-            @RequestHeader("TenantId") Long tenantId, @RequestBody Country country);
+            @RequestHeader("TenantId") long tenantId, @RequestBody CountryDTO countryDto);
 
     @PostMapping("/account/create")
     public Account createAccount(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") Long tenantId,
@@ -36,9 +39,9 @@ public interface AdminApiInterface {
 
     @PostMapping("/operating-unit/create")
     public Operatingunit createOperatingUnit(@RequestHeader("Authorization") String token,
-            @RequestHeader("TenantId") Long tenantId, @RequestBody Operatingunit operatingunit);
+            @RequestHeader("TenantId") long tenantId, @RequestBody OperatingUnitDTO operatingunitDto);
 
     @PostMapping("/site/create")
-    public Site createSite(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") Long tenantId,
-            @RequestBody Site site);
+    public Site createSite(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") long tenantId,
+            @RequestBody SiteDTO siteDto);
 }

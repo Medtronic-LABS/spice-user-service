@@ -112,7 +112,7 @@ public class PatientNutritionLifestyleServiceImpl implements PatientNutritionLif
                         UserSelectedTenantContextHolder.get(), userIds)
                 .getBody();
         List<NutritionLifestyleResponseDTO> nutritionLifestyleList = new ArrayList<>();
-        if (!patientNutritionLifestyles.isEmpty()) {
+        if (!patientNutritionLifestyles.isEmpty() && Objects.nonNull(userMap)) {
         	nutritionLifestyleList = constructCreateNutritionDTO(patientNutritionLifestyles, userMap);
         }
         return nutritionLifestyleList;

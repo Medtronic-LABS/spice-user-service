@@ -2,6 +2,7 @@ package com.mdtlabs.coreplatform.spiceservice.assessment.controller;
 
 import javax.validation.Valid;
 
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
@@ -14,6 +15,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AssessmentDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AssessmentResponseDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.BpLogDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.GlucoseLogDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
 import com.mdtlabs.coreplatform.spiceservice.assessment.service.AssessmentService;
@@ -36,6 +39,8 @@ public class AssessmentController {
     
 	@Autowired
 	private AssessmentService assessmentService;
+	
+	private ModelMapper modelMapper = new ModelMapper();
 
 	/**
 	 * Creates new assessment for a patient.
@@ -58,9 +63,9 @@ public class AssessmentController {
 	 * @return Success Message
 	 */
 	@PostMapping("/bplog-create")
-	public SuccessResponse<String> createBpLogAssessment(@Valid @RequestBody BpLog bpLog) {
+	public SuccessResponse<String> createBpLogAssessment(@Valid @RequestBody BpLogDTO bpLogDto) {
 	    Logger.logInfo("In AssessmentController, creating bp log assessment information");
-		assessmentService.createAssessmentBpLog(bpLog);
+		assessmentService.createAssessmentBpLog(modelMapper.map(bpLogDto, BpLog.class));
 		return new SuccessResponse<>(SuccessCode.ASSESSMENT_BP_LOG_SAVE, HttpStatus.CREATED);
 
 	}
@@ -72,9 +77,9 @@ public class AssessmentController {
 	 * @return String - success response
 	 */
 	@PostMapping("/glucoselog-create")
-	public SuccessResponse<String> createGlucoseLogAssessment(@Valid @RequestBody GlucoseLog glucoseLog) {
+	public SuccessResponse<String> createGlucoseLogAssessment(@Valid @RequestBody GlucoseLogDTO glucoseLogDto) {
 	    Logger.logInfo("In AssessmentController, creating glucose log assessment information");
-		assessmentService.createAssessmentGlucoseLog(glucoseLog);
+		assessmentService.createAssessmentGlucoseLog(modelMapper.map(glucoseLogDto, GlucoseLog.class));
 		return new SuccessResponse<>(SuccessCode.ASSESSMENT_GLUCOSE_LOG_SAVE, HttpStatus.CREATED);
 
 	}

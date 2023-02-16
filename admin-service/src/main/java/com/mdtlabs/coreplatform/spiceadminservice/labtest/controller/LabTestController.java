@@ -8,6 +8,7 @@ import java.util.Set;
 
 import javax.validation.Valid;
 
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -48,6 +49,8 @@ public class LabTestController {
 
     @Autowired
     private LabTestService labTestService;
+    
+    private ModelMapper modelMapper = new ModelMapper();
 
     /**
      * <p>
@@ -59,9 +62,9 @@ public class LabTestController {
      */
     @ApiValidation
     @PostMapping("/create")
-    public SuccessResponse<LabTest> addLabTest(@Valid @RequestBody LabTest labTest) {
+    public SuccessResponse<LabTest> addLabTest(@Valid @RequestBody LabTestDTO labTestDto) {
         Logger.logInfo("In Labtest Controller, creating a new labtest");
-        labTestService.addLabTest(labTest);
+        labTestService.addLabTest(modelMapper.map(labTestDto, LabTest.class));
         return new SuccessResponse<>(SuccessCode.LABTEST_SAVE, HttpStatus.CREATED);
     }
 
@@ -126,9 +129,9 @@ public class LabTestController {
      */
     @ApiValidation
     @PatchMapping("/update")
-    public SuccessResponse<LabTest> updateLabTest(@Valid @RequestBody LabTest labTest) {
+    public SuccessResponse<LabTest> updateLabTest(@Valid @RequestBody LabTestDTO labTestDto) {
         Logger.logInfo("In Labtest Controller, updating labtest list");
-        labTestService.updateLabTest(labTest);
+        labTestService.updateLabTest(modelMapper.map(labTestDto, LabTest.class));
         return new SuccessResponse<>(SuccessCode.LABTEST_UPDATE, HttpStatus.OK);
     }
 
@@ -171,9 +174,9 @@ public class LabTestController {
      * @return Boolean - true or false
      */
     @GetMapping("/validate")
-    public SuccessResponse<Boolean> validateLabTest(@Valid @RequestBody LabTest labTest) {
+    public SuccessResponse<Boolean> validateLabTest(@Valid @RequestBody LabTestDTO labTestDto) {
         Logger.logInfo("In Labtest Controller, validating a labtest");
-        labTestService.validateLabTest((labTest));
+        labTestService.validateLabTest(modelMapper.map(labTestDto, LabTest.class));
         return new SuccessResponse<>(SuccessCode.LABTEST_VALIDATE, HttpStatus.OK);
     }
 

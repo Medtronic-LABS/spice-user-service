@@ -33,7 +33,9 @@ import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.logger.Logger;
+import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ParentOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
@@ -175,7 +177,7 @@ public class SiteServiceImpl implements SiteService {
         modelMapper.map(site, existingSite);
         Organization organization = new Organization(site.getTenantId(), site.getName());
         userApiInterface.updateOrganization(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-                organization);
+            modelMapper.map(organization, OrganizationDTO.class));
         return siteRepository.save(existingSite);
     }
 
@@ -283,8 +285,8 @@ public class SiteServiceImpl implements SiteService {
             role.setName(Constants.ROLE_RED_RISK_USER);
             user.getRoles().add(role);
         }
-        return userApiInterface.addAdminUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), user)
-                .getBody();
+        return userApiInterface.addAdminUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
+                modelMapper.map(user, UserDTO.class)).getBody();
     }
 
     /**

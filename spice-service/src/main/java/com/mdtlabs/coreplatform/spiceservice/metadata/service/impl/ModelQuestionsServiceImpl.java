@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.spiceservice.metadata.service.impl;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,12 +25,12 @@ public class ModelQuestionsServiceImpl extends GenericServiceImpl<ModelQuestions
 
     @Autowired
     private ModelQuestionsRepository modelQuestionsRepository;
-
+    
     /**
      * {@inheritDoc}
      */
     public List<ModelQuestions> getModelQuestions() {
-        if (Constants.MODEL_QUESTIONS.isEmpty()) {
+        if(Constants.MODEL_QUESTIONS.isEmpty()) {
             Constants.MODEL_QUESTIONS = modelQuestionsRepository.findByIsDeletedFalseAndIsActiveTrue();
         }
         return Constants.MODEL_QUESTIONS;

@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.spiceservice.prescription.controller;
 
+import java.io.IOException;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,7 +62,12 @@ public class PrescriptionController {
             PrescriptionRequestDTO prescriptionRequestDto = mapper.readValue(prescriptionRequest,
                     PrescriptionRequestDTO.class);
             prescriptionRequestDto.setSignatureFile(signatureFile);
-            prescriptionService.createOrUpdatePrescription(prescriptionRequestDto);
+            try {
+                prescriptionService.createOrUpdatePrescription(prescriptionRequestDto);
+            } catch (IOException iOException) {
+                Logger.logError(iOException);
+                throw new SpiceValidation(1513, iOException.getMessage());
+            }
         } catch (JsonMappingException mappingException) {
             Logger.logError(mappingException);
             throw new SpiceValidation(1513, mappingException.getMessage());
@@ -100,7 +106,7 @@ public class PrescriptionController {
             @RequestBody RequestDTO prescriptionListRequestDto) {
         PrescriptionHistoryResponse prescriptionList = prescriptionService
                 .listPrescriptionHistoryData(prescriptionListRequestDto);
-        return new SuccessResponse(SuccessCode.PRESCRIPTION_HISTORY_GET,
+        return new SuccessResponse<>(SuccessCode.PRESCRIPTION_HISTORY_GET,
                 prescriptionList, HttpStatus.OK);
     }
 

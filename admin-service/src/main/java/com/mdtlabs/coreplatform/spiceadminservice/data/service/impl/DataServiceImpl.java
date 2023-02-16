@@ -22,9 +22,11 @@ import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.BaseEntity;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
@@ -127,7 +129,7 @@ public class DataServiceImpl implements DataService {
         organization.setId(country.getTenantId());
         organization.setName(country.getName());
         userApiInterface.updateOrganization(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-                organization);
+                modelMapper.map(organization, OrganizationDTO.class));
         return countryRepository.save(country);
     }
 
@@ -351,7 +353,7 @@ public class DataServiceImpl implements DataService {
         role.setName(Constants.ROLE_REGION_ADMIN);
         user.setRoles(Set.of(role));
         ResponseEntity<User> response = userApiInterface.addAdminUser(CommonUtil.getAuthToken(),
-            UserSelectedTenantContextHolder.get(), user);
+            UserSelectedTenantContextHolder.get(), modelMapper.map(user, UserDTO.class));
         if (!Objects.isNull(response.getBody())) {
             user = response.getBody();
         }
@@ -363,7 +365,7 @@ public class DataServiceImpl implements DataService {
      */
     public User updateRegionAdmin(User user) {
         ResponseEntity<User> response = userApiInterface.updateAdminUser(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), user);
+                UserSelectedTenantContextHolder.get(), modelMapper.map(user, UserDTO.class));
         if (!Objects.isNull(response.getBody())) {
             user = response.getBody();
         }

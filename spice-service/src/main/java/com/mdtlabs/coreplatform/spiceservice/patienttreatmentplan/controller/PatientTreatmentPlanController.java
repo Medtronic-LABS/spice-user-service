@@ -2,6 +2,7 @@ package com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.controller;
 
 import javax.validation.Valid;
 
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.logger.Logger;
+import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTreatmentPlanDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessCode;
@@ -31,6 +33,8 @@ public class PatientTreatmentPlanController {
     
     @Autowired
     private PatientTreatmentPlanService treatmentPlanService;
+    
+    private ModelMapper modelMapper = new ModelMapper();
 
     /**
      * <p>
@@ -43,7 +47,7 @@ public class PatientTreatmentPlanController {
 	@PostMapping("/details")
 	public SuccessResponse<PatientTreatmentPlan> getPatientTreatmentPlan(@RequestBody RequestDTO request) {
 	    Logger.logDebug("In PatientTreatmentPlanController, get patient treatment plan");
-		return new SuccessResponse(SuccessCode.GET_TREATMENTPLAN,
+		return new SuccessResponse<>(SuccessCode.GET_TREATMENTPLAN,
 				treatmentPlanService.getPatientTreatmentPlanDetails(request.getPatientTrackId()), HttpStatus.OK);
 	}
 
@@ -57,9 +61,10 @@ public class PatientTreatmentPlanController {
 	*/
 	@PutMapping("/update")
 	public SuccessResponse<Boolean> updateTreatmentPlanData(@Valid @RequestBody
-		PatientTreatmentPlan patientTreatmentPlan) {
-	    Logger.logDebug("In PatientTreatmentPlanController, update patient treatment plan");
-        treatmentPlanService.updateTreatmentPlanData(patientTreatmentPlan);
-        return new SuccessResponse(SuccessCode.TREATMENTPLAN_UPDATE, HttpStatus.OK);
-	}
+    PatientTreatmentPlanDTO patientTreatmentPlanDto) {
+        Logger.logDebug("In PatientTreatmentPlanController, update patient treatment plan");
+        treatmentPlanService
+                .updateTreatmentPlanData(modelMapper.map(patientTreatmentPlanDto, PatientTreatmentPlan.class));
+        return new SuccessResponse<>(SuccessCode.TREATMENTPLAN_UPDATE, HttpStatus.OK);
+    }
 }

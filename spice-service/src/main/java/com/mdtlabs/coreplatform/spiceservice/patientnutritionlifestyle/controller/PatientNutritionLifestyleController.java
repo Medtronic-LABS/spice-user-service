@@ -2,6 +2,7 @@ package com.mdtlabs.coreplatform.spiceservice.patientnutritionlifestyle.controll
 
 import java.util.List;
 
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.PatientNutritionLifestyleDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientNutritionLifestyleRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientNutritionLifestyle;
@@ -33,6 +35,8 @@ public class PatientNutritionLifestyleController {
 
 	@Autowired
 	private PatientNutritionLifestyleService patientNutritionLifestyleService;
+	
+	private ModelMapper modelMapper = new ModelMapper();
 
 	/**
 	 * <p>
@@ -112,9 +116,10 @@ public class PatientNutritionLifestyleController {
 	 */
 	@PostMapping("/remove")
 	public SuccessResponse<PatientNutritionLifestyle> deletePatientNutritionLifestyle(
-			@RequestBody PatientNutritionLifestyle patientNutritionLifestyle) {
-		return new SuccessResponse<PatientNutritionLifestyle>(SuccessCode.PATIENT_NUTRITION_LIFESTYLE_DELETE,
-				patientNutritionLifestyleService.removePatientNutritionLifestyle(patientNutritionLifestyle),
-				HttpStatus.OK);
-	}
+            @RequestBody PatientNutritionLifestyleDTO patientNutritionLifestyleDto) {
+        return new SuccessResponse<PatientNutritionLifestyle>(SuccessCode.PATIENT_NUTRITION_LIFESTYLE_DELETE,
+                patientNutritionLifestyleService.removePatientNutritionLifestyle(
+                        modelMapper.map(patientNutritionLifestyleDto, PatientNutritionLifestyle.class)),
+                HttpStatus.OK);
+    }
 }

@@ -301,7 +301,7 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
             .addValue(Constants.INPUT_TENANT_ID, organization.getId());
         Long virtualId = jdbcCall.executeFunction(Long.class, in);
         Logger.logInfo("Virtual Id generated for the patient id " + enrolledPatient.getId() + " is " + virtualId);
-        if (Objects.isNull(virtualId) || Constants.MINUS_ONE == virtualId) {
+        if (Constants.MINUS_ONE == virtualId) {
             enrolledPatient.setDeleted(Constants.BOOLEAN_TRUE);
             patientRepository.save(enrolledPatient);
         }

@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.spiceservice.frequency.controller;
 
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.model.dto.spice.FrequencyDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Frequency;
 import com.mdtlabs.coreplatform.spiceservice.frequency.service.FrequencyService;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessCode;
@@ -28,6 +30,8 @@ public class FrequencyController {
 
     @Autowired
     private FrequencyService frequencyService;
+    
+    private ModelMapper modelMapper = new ModelMapper();
 
     /**
      * This method is used to add a new frequency.
@@ -36,9 +40,9 @@ public class FrequencyController {
      * @return Frequency Entity
      */
     @PostMapping
-    public SuccessResponse<Frequency> addFrequency(@RequestBody Frequency frequency) {
-        return new SuccessResponse<>(SuccessCode.FREQUENCY_SAVE, frequencyService.addFrequency(frequency),
-                HttpStatus.CREATED);
+    public SuccessResponse<Frequency> addFrequency(@RequestBody FrequencyDTO frequencyDto) {
+        return new SuccessResponse<>(SuccessCode.FREQUENCY_SAVE,
+                frequencyService.addFrequency(modelMapper.map(frequencyDto, Frequency.class)), HttpStatus.CREATED);
     }
 
     /**

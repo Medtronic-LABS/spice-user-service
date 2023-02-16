@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.spiceservice.prescription.service;
 
+import java.io.IOException;
 import java.util.Date;
 import java.util.List;
 
@@ -32,7 +33,7 @@ public interface PrescriptionService {
      *
      * @param prescriptionRequestDto - entity
      */
-    public void createOrUpdatePrescription(@Valid PrescriptionRequestDTO prescriptionRequestDto);
+    public void createOrUpdatePrescription(@Valid PrescriptionRequestDTO prescriptionRequestDto) throws IOException;
 
     /**
      * <p>

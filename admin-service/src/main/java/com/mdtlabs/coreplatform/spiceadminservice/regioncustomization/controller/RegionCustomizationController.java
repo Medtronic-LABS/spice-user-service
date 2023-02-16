@@ -5,6 +5,7 @@ import java.util.Map;
 
 import javax.validation.Valid;
 
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.RegionCustomizationDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RegionCustomization;
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
@@ -33,6 +35,8 @@ public class RegionCustomizationController {
 
     @Autowired
     private RegionCustomizationService regionCustomizationService;
+    
+    private ModelMapper modelMapper = new ModelMapper();
 
     /**
      * <p>
@@ -45,8 +49,9 @@ public class RegionCustomizationController {
     @ApiValidation
     @PostMapping("/create")
     public SuccessResponse<RegionCustomization> addCustomization(@Valid @RequestBody 
-    	RegionCustomization regionCustomization) {
-        regionCustomizationService.createCustomization(regionCustomization);
+    RegionCustomizationDTO regionCustomizationDto) {
+        regionCustomizationService
+                .createCustomization(modelMapper.map(regionCustomizationDto, RegionCustomization.class));
         return new SuccessResponse<>(SuccessCode.REGION_CUSTOMIZATION_SAVE, HttpStatus.OK);
     }
 
@@ -79,8 +84,9 @@ public class RegionCustomizationController {
     @ApiValidation
     @PutMapping("/update")
     public SuccessResponse<RegionCustomization> updateCustomization(@Valid @RequestBody 
-    	RegionCustomization regionCustomization) {
-        regionCustomizationService.updateCustomization(regionCustomization);
+    RegionCustomizationDTO regionCustomizationDto) {
+        regionCustomizationService
+                .updateCustomization(modelMapper.map(regionCustomizationDto, RegionCustomization.class));
         return new SuccessResponse<>(SuccessCode.REGION_CUSTOMIZATION_UPDATE, HttpStatus.OK);
     }
 

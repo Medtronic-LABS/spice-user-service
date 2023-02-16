@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.spiceservice.patienttracker.controller;
 
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ConfirmDiagnosisDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTrackerDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessResponse;
@@ -31,6 +33,8 @@ public class PatientTrackerController {
 
     @Autowired
     private PatientTrackerService patientTrackerService;
+    
+    private ModelMapper modelMapper = new ModelMapper();
 
     /**
      * <p>
@@ -41,8 +45,8 @@ public class PatientTrackerController {
      * @return PatientTracker Entity.
      */
     @PostMapping
-    public SuccessResponse<PatientTracker> addPatientTracker(@RequestBody PatientTracker patientTracker) {
-        patientTrackerService.addOrUpdatePatientTracker(patientTracker);
+    public SuccessResponse<PatientTracker> addPatientTracker(@RequestBody PatientTrackerDTO patientTrackerDto) {
+        patientTrackerService.addOrUpdatePatientTracker(modelMapper.map(patientTrackerDto, PatientTracker.class));
         return new SuccessResponse<>(SuccessCode.PATIENT_TRACKER_SAVE, HttpStatus.CREATED);
     }
 

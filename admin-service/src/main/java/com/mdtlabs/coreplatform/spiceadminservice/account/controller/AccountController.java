@@ -6,6 +6,7 @@ import java.util.Objects;
 
 import javax.validation.Valid;
 
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
 import com.mdtlabs.coreplatform.common.logger.Logger;
+import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountListDTO;
@@ -48,6 +50,8 @@ public class AccountController {
 
     @Autowired
     private AccountService accountService;
+    
+    private ModelMapper modelMapper = new ModelMapper();
 
     /**
      * <p>
@@ -231,9 +235,9 @@ public class AccountController {
      */
     @ApiValidation
     @PostMapping("/user-add")
-    public SuccessResponse<User> addAccountAdmin(@RequestBody @Valid User user) {
+    public SuccessResponse<User> addAccountAdmin(@RequestBody @Valid UserDTO userDto) {
         Logger.logInfo("In Account controller, creating an account admin");
-        user = accountService.createAccountAdmin(user);
+        User user = accountService.createAccountAdmin(modelMapper.map(userDto, User.class));
         return new SuccessResponse<>(SuccessCode.ACCOUNT_ADMIN_SAVE, HttpStatus.CREATED, user.getFirstName());
     }
 
@@ -247,9 +251,9 @@ public class AccountController {
      */
     @ApiValidation
     @PutMapping("/user-update")
-    public SuccessResponse<User> updateAccountAdmin(@RequestBody @Valid User user) {
+    public SuccessResponse<User> updateAccountAdmin(@RequestBody @Valid UserDTO userDto) {
         Logger.logInfo("In Account controller, updating an account admin");
-        user = accountService.updateAccountAdmin(user);
+        User user = accountService.updateAccountAdmin(modelMapper.map(userDto, User.class));
         return new SuccessResponse<>(SuccessCode.ACCOUNT_ADMIN_UPDATE, HttpStatus.OK, user.getFirstName());
     }
 

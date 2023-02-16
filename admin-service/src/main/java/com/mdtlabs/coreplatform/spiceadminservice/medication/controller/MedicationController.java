@@ -76,8 +76,8 @@ public class MedicationController {
      */
     @ApiValidation
     @PutMapping("/update")
-    public SuccessResponse<Medication> updateMedication(@Valid @RequestBody Medication medication) {
-        medicationService.updateMedication(medication);
+    public SuccessResponse<Medication> updateMedication(@Valid @RequestBody MedicationDTO medicationDto) {
+        medicationService.updateMedication(modelMapper.map(medicationDto, Medication.class));
         return new SuccessResponse<>(SuccessCode.MEDICATION_UPDATE, HttpStatus.OK);
     }
 
@@ -169,8 +169,8 @@ public class MedicationController {
      */
     @ApiValidation
     @PostMapping("/validate")
-    public SuccessResponse<Boolean> validateMedication(@RequestBody Medication medication) {
-        medicationService.validateMedication(medication);
+    public SuccessResponse<Boolean> validateMedication(@RequestBody MedicationDTO medicationDto) {
+        medicationService.validateMedication(modelMapper.map(medicationDto, Medication.class));
         return new SuccessResponse<>(SuccessCode.VALIDATE_MEDICATION, HttpStatus.OK);
     }
 

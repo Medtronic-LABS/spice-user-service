@@ -62,7 +62,7 @@ import com.mdtlabs.coreplatform.spiceservice.metadata.service.ComplaintsService;
 import com.mdtlabs.coreplatform.spiceservice.metadata.service.PhysicalExaminationService;
 import com.mdtlabs.coreplatform.spiceservice.patient.service.PatientService;
 import com.mdtlabs.coreplatform.spiceservice.patientlabtest.service.PatientLabTestService;
-import com.mdtlabs.coreplatform.spiceservice.patientnutritionlifestyle.service.PatientNutritionLifestyleService;
+    import com.mdtlabs.coreplatform.spiceservice.patientnutritionlifestyle.service.PatientNutritionLifestyleService;
 import com.mdtlabs.coreplatform.spiceservice.patienttracker.service.PatientTrackerService;
 import com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.service.PatientTreatmentPlanService;
 import com.mdtlabs.coreplatform.spiceservice.patientvisit.service.PatientVisitService;
@@ -219,65 +219,150 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
      */
     private void createPatientInitialEncounter(MedicalReviewDTO medicalReview, PatientTracker patientTracker) {
         Logger.logInfo("Creating patient initial encounter.");
-
         if (Constants.ENROLLED.equals(patientTracker.getPatientStatus())) {
             int comorbiditiesCount = Constants.ZERO;
             String diabetesDiagControlledType = Constants.EMPTY;
             String diabetesPatientType = Constants.EMPTY;
 
             PatientDiagnosis patientDiagnosis = new PatientDiagnosis();
-
             if (!Objects.isNull(medicalReview.getInitialMedicalReview().getComorbidities())) {
-                comorbiditiesCount = medicalReview.getInitialMedicalReview().getComorbidities().stream()
-                        .filter(comorbidity -> Objects.isNull(comorbidity.getOtherComorbidity())
-                                || comorbidity.getOtherComorbidity().isBlank())
-                        .collect(Collectors.toList()).size();
+                comorbiditiesCount = setComorbiditiesCount(medicalReview, comorbiditiesCount);
             }
 
             if (!Objects.isNull(medicalReview.getInitialMedicalReview().getDiagnosis())) {
-                diabetesDiagControlledType = Objects.isNull(
-                        medicalReview.getInitialMedicalReview().getDiagnosis().getDiabetesDiagControlledType())
-                                ? Constants.EMPTY
-                                : medicalReview.getInitialMedicalReview().getDiagnosis()
-                                        .getDiabetesDiagControlledType();
-                diabetesPatientType = Objects
-                        .isNull(medicalReview.getInitialMedicalReview().getDiagnosis().getDiabetesPatientType())
-                                ? Constants.EMPTY
-                                : medicalReview.getInitialMedicalReview().getDiagnosis().getDiabetesPatientType();
+                diabetesDiagControlledType = setDiabetesDiagControlledType(medicalReview);
+                diabetesPatientType = setDiabetesPatientType(medicalReview);
 
             } else {
                 patientDiagnosis = patientDiagnosisRepository.findByPatientTrackIdAndIsActiveAndIsDeleted(
                         patientTracker.getId(), Constants.BOOLEAN_TRUE, Constants.BOOLEAN_FALSE);
-                if (!Objects.isNull(patientDiagnosis.getDiabetesDiagControlledType())) {
-                    diabetesDiagControlledType = patientDiagnosis.getDiabetesDiagControlledType();
-                }
+                diabetesDiagControlledType = setDiabetesDiagControlledType(diabetesDiagControlledType, patientDiagnosis);
                 if (!Objects.isNull(patientDiagnosis.getDiabetesPatientType())) {
                     diabetesPatientType = patientDiagnosis.getDiabetesPatientType();
                 }
             }
             
-            String riskLevel = redRiskService.getPatientRiskLevel(patientTracker, patientDiagnosis,
-                    new RedRiskDTO(comorbiditiesCount, diabetesDiagControlledType, diabetesPatientType));
-
-            if (!StringUtils.isBlank(riskLevel)) {
-                patientTracker.setRiskLevel(riskLevel);
-            }
-            if (!Objects.isNull(medicalReview) && !Objects.isNull(medicalReview.getIsPregent())
-                    && (Objects.equals(Constants.BOOLEAN_TRUE, medicalReview.getIsPregent()))) {
-                Patient patient = new Patient();
-                try {
-                    patient = patientService.findById(patientTracker.getPatientId());
-                    patient = Objects.isNull(patient) ? new Patient() : patient;
-                    patient.setIsPregnant(medicalReview.getIsPregent());
-                    patientService.save(patient);
-                } catch (Exception e) {
-                    throw new SpiceValidation(1153);
-                }
-            }
+            setRiskLevel(patientTracker, comorbiditiesCount, diabetesDiagControlledType,
+                    diabetesPatientType, patientDiagnosis);
+            savePatient(medicalReview, patientTracker);
         }
         createInitialMedicalReview(medicalReview);
         patientTracker.setInitialReview(Constants.BOOLEAN_TRUE);
         patientTrackerService.addOrUpdatePatientTracker(patientTracker);
+    }
+
+    /**
+     * <p>
+     * Sets diabetes diag controlled type by patient diagnosis.
+     * </p>
+     *
+     * @param diabetesDiagControlledType - diabetes diag controlled type
+     * @param patientDiagnosis - entity
+     * @return String - type
+     */
+    private String setDiabetesDiagControlledType(String diabetesDiagControlledType, PatientDiagnosis patientDiagnosis) {
+        if (!Objects.isNull(patientDiagnosis.getDiabetesDiagControlledType())) {
+            diabetesDiagControlledType = patientDiagnosis.getDiabetesDiagControlledType();
+        }
+        return diabetesDiagControlledType;
+    }
+
+    /**
+     * <p>
+     * This method is used to save patient information.
+     * </p>
+     *
+     * @param medicalReview - medical review dto
+     * @param patientTracker - entity
+     */
+    private void savePatient(MedicalReviewDTO medicalReview, PatientTracker patientTracker) {
+        if (!Objects.isNull(medicalReview) && !Objects.isNull(medicalReview.getIsPregent())
+                && (Objects.equals(Constants.BOOLEAN_TRUE, medicalReview.getIsPregent()))) {
+            Patient patient = new Patient();
+            try {
+                patient = patientService.findById(patientTracker.getPatientId());
+                patient = Objects.isNull(patient) ? new Patient() : patient;
+                patient.setIsPregnant(medicalReview.getIsPregent());
+                patientService.save(patient);
+            } catch (Exception e) {
+                throw new SpiceValidation(1153);
+            }
+        }
+    }
+
+    /**
+     * <p>
+     * Sets risk level based on various values.
+     * </p>
+     *
+     * @param patientTracker - entity
+     * @param comorbiditiesCount - comorbidities count
+     * @param diabetesDiagControlledType - controlled type
+     * @param diabetesPatientType - patient type
+     * @param patientDiagnosis - entity
+     */
+    private void setRiskLevel(PatientTracker patientTracker, int comorbiditiesCount, String diabetesDiagControlledType,
+            String diabetesPatientType, PatientDiagnosis patientDiagnosis) {
+        String riskLevel = redRiskService.getPatientRiskLevel(patientTracker, patientDiagnosis,
+                new RedRiskDTO(comorbiditiesCount, diabetesDiagControlledType, diabetesPatientType));
+
+        if (!StringUtils.isBlank(riskLevel)) {
+            patientTracker.setRiskLevel(riskLevel);
+        }
+    }
+
+    /**
+     * <p>
+     * Sets diabetes patient type by medical review.
+     * </p>
+     *
+     * @param medicalReview - medical review dto
+     * @return String - patient type
+     */
+    private String setDiabetesPatientType(MedicalReviewDTO medicalReview) {
+        String diabetesPatientType;
+        diabetesPatientType = Objects
+                .isNull(medicalReview.getInitialMedicalReview().getDiagnosis().getDiabetesPatientType())
+                        ? Constants.EMPTY
+                        : medicalReview.getInitialMedicalReview().getDiagnosis().getDiabetesPatientType();
+        return diabetesPatientType;
+    }
+
+    /**
+     * <p>
+     * Sets diabetes patient type by medical review.
+     * </p>
+     *
+     * @param medicalReview - medical review dto
+     * @return String - patient type
+     */
+    private String setDiabetesDiagControlledType(MedicalReviewDTO medicalReview) {
+        String diabetesDiagControlledType;
+        diabetesDiagControlledType = Objects.isNull(
+                medicalReview.getInitialMedicalReview().getDiagnosis().getDiabetesDiagControlledType())
+                        ? Constants.EMPTY
+                        : medicalReview.getInitialMedicalReview().getDiagnosis()
+                                .getDiabetesDiagControlledType();
+        return diabetesDiagControlledType;
+    }
+
+    /**
+     * <p>
+     * Sets comorbidities count by medical review dto.
+     * </p>
+     * 
+     * @param medicalReview - medical review dto
+     * @param comorbiditiesCount - comorbidities count
+     * @return int - count
+     */
+    private int setComorbiditiesCount(MedicalReviewDTO medicalReview, int comorbiditiesCount) {
+        if (!Objects.isNull(medicalReview.getInitialMedicalReview().getComorbidities())) {
+            comorbiditiesCount = medicalReview.getInitialMedicalReview().getComorbidities().stream()
+                    .filter(comorbidity -> Objects.isNull(comorbidity.getOtherComorbidity())
+                            || comorbidity.getOtherComorbidity().isBlank())
+                    .toList().size();
+        }
+        return comorbiditiesCount;
     }
 
     /**
@@ -497,7 +582,7 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
         if (!medicalReviewListDto.isDetailedSummaryRequired() && patientVisit.isPrescription()) {
             medicalReviewResponse.setPrescriptions(getPrescriptionHistory(patientVisit).stream()
                     .map(prescription -> modelMapper.map(prescription, PrescriptionResponseDTO.class))
-                    .collect(Collectors.toList()));
+                    .toList());
         }
 
         medicalReviewResponse.setPatientReviewDates(visits);
@@ -578,7 +663,7 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
                     medicalReviewListDto.getPatientTrackId(), patientVisit.getId(), Constants.BOOLEAN_FALSE);
             medicalReviewResponse.setPrescriptions(prescriptions.stream()
                     .map(prescription -> modelMapper.map(prescription, PrescriptionResponseDTO.class))
-                    .collect(Collectors.toList()));
+                    .toList());
             medicalReviewResponse.setIsSigned(!prescriptions.isEmpty());
         }
         PatientTracker patientTracker = patientTrackerService

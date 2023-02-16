@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -231,7 +232,6 @@ public class StaticDataServiceImpl implements StaticDataService {
         response.setDosageForm(dosageFormService.getDosageFormNotOther());
         response.setUnits(unitRepository.findByNameNotLike(Constants.OTHER));
         response.setNutritionLifestyle(nutritionLifestyleService.getNutritionLifestyles(cultureId));
-                // nutritionLifestyleRepository.getNutritionLifestyleByCulture(cultureId));
         response.setSymptoms(symptomService.getSymptoms(cultureId));
         response.setMedicalCompliances(
             medicalComplianceService.getMedicalCompliances(cultureId));
@@ -318,43 +318,67 @@ public class StaticDataServiceImpl implements StaticDataService {
 	                && customization.getCategory().equals(Constants.INPUT_FORM)) {
 		            try {
 		                JSONObject json = new JSONObject(customization.getFormInput());
-		                JSONArray formLayoutArray = json.optJSONArray(Constants.FORM_LAYOUT);
-		                JSONArray updatedFormLayoutArray = new JSONArray();
-		                for (int i = 0; i < formLayoutArray.length(); i++) {        // List<Map<String,>>
-
-		                    JSONObject explrObject = formLayoutArray.getJSONObject(i);
-                            if (!(unselectedWorkflowNames.contains(explrObject.optString(Constants.ID, Constants.EMPTY))
-                                || unselectedWorkflowNames
-                                .contains(explrObject.optString(Constants.FAMILY, Constants.EMPTY)))) {
-                                updatedFormLayoutArray.put(explrObject);
-		                    }
-		                }
+		                JSONArray updatedFormLayoutArray = updateFormLayout(unselectedWorkflowNames, json);
 		                json.put(Constants.FORM_LAYOUT, updatedFormLayoutArray);
 		                customization.setFormInput(json.toString());
 		            } catch (Exception e) {
 		            	Logger.logError(" Error while contruct JSON object : " + e.getMessage());
 		            	throw new Validation(1001);
 		            }
-		        } else if (accountConsentFormTypes.keySet().contains(customization.getType().equalsIgnoreCase(Constants.SCREENING))) {
-                    customization.setFormInput(
-                        accountConsentFormTypes.get(customization.getType().equalsIgnoreCase(Constants.SCREENING))
-                    );
-                }
-		        if (customization.getType().equalsIgnoreCase(Constants.SCREENING)) {
-		            screening.put(customization.getCategory(), customization.getFormInput());
 		        }
-		        if (customization.getType().equalsIgnoreCase(Constants.ENROLLMENT)) {
-		            enrollment.put(customization.getCategory(), customization.getFormInput());
-		        }
-		        if (customization.getType().equalsIgnoreCase(Constants.ASSESSMENT)) {
-		            assessment.put(customization.getCategory(), customization.getFormInput());
-		        }
+		        setScreening(assessment, enrollment, screening, customization);
 		    }
 		}
 		response.setEnrollment(enrollment);
         response.setAssessment(assessment);
         response.setScreening(screening);
 	}
+
+    /**
+     * <p>
+     * Updates form layout based on json object.
+     * </p>
+     *
+     * @param unselectedWorkflowNames - list of names
+     * @param json - json object
+     * @return JSONArray - json array
+     */
+    private JSONArray updateFormLayout(List<String> unselectedWorkflowNames, JSONObject json) {
+        JSONArray formLayoutArray = json.optJSONArray(Constants.FORM_LAYOUT);
+        JSONArray updatedFormLayoutArray = new JSONArray();
+        for (int i = 0; i < formLayoutArray.length(); i++) {
+            JSONObject explrObject = formLayoutArray.getJSONObject(i);
+            if (!(unselectedWorkflowNames.contains(explrObject.optString(Constants.ID, Constants.EMPTY))
+                || unselectedWorkflowNames
+                .contains(explrObject.optString(Constants.FAMILY, Constants.EMPTY)))) {
+                updatedFormLayoutArray.put(explrObject);
+            }
+        }
+        return updatedFormLayoutArray;
+    }
+
+    /**
+     * <p>
+     * Sets screening map based on cusotmization.
+     * </p>
+     *
+     * @param assessment - assessment map
+     * @param enrollment - enrollment map
+     * @param screening - screening map
+     * @param customization - entity
+     */
+    private void setScreening(Map<String, String> assessment, Map<String, String> enrollment,
+            Map<String, String> screening, RegionCustomization customization) {
+        if (customization.getType().equalsIgnoreCase(Constants.SCREENING)) {
+            screening.put(customization.getCategory(), customization.getFormInput());
+        }
+        if (customization.getType().equalsIgnoreCase(Constants.ENROLLMENT)) {
+            enrollment.put(customization.getCategory(), customization.getFormInput());
+        }
+        if (customization.getType().equalsIgnoreCase(Constants.ASSESSMENT)) {
+            assessment.put(customization.getCategory(), customization.getFormInput());
+        }
+    }
 
     /**
      * <p>
@@ -395,10 +419,6 @@ public class StaticDataServiceImpl implements StaticDataService {
      * {@inheritDoc}
      */
     public MedicalReviewStaticDataDTO getMedicalReviewStaticData(Long cultureId) {
-        Long culture = cultureId;
-        if (null == culture) {
-    		culture = Long.parseLong("${app.culture-id}");
-    	}
         MedicalReviewStaticDataDTO response = new MedicalReviewStaticDataDTO();
         response.setComorbidity(comorbidityService.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(cultureId));
         response.setComplaints(complaintsService.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(cultureId));

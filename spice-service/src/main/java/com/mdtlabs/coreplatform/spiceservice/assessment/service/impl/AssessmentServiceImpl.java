@@ -160,7 +160,8 @@ public class AssessmentServiceImpl implements AssessmentService {
             addRedRiskNotification(patientTracker, assessmentDto.getBpLog().getId(), glucoseId, assessmentLogId);
         }
         constructPatientResponse(assessmentDto, response, patientTracker, bpLog, glucoseId, assessmentLogId);
-        constructPatientDetails(response, patientTracker, site, riskLevel, riskMessage);
+        constructPatientDetails(response, patientTracker, Objects.nonNull(site) ? site.getName() : null, riskLevel,
+                riskMessage);
         setPatientTracker(assessmentDto, patientTracker);
         patientTrackerService.addOrUpdatePatientTracker(patientTracker);
         response.setConfirmDiagnosis(patientTracker.getConfirmDiagnosis());
@@ -248,8 +249,8 @@ public class AssessmentServiceImpl implements AssessmentService {
      * @param riskLevel      - risk level
      * @param riskMessage    - risk message
      */
-    private void constructPatientDetails(AssessmentResponseDTO response, PatientTracker patientTracker, Site site,
-        String riskLevel, String riskMessage) {
+    private void constructPatientDetails(AssessmentResponseDTO response, PatientTracker patientTracker, String siteName,
+            String riskLevel, String riskMessage) {
         Logger.logInfo("In AssessmentServiceImpl, construct patient details");
         PatientDetailDTO patientDetails = new PatientDetailDTO();
         patientDetails.setFirstName(patientTracker.getFirstName());
@@ -260,7 +261,7 @@ public class AssessmentServiceImpl implements AssessmentService {
         patientDetails.setNationalId(patientTracker.getNationalId());
         patientDetails.setPatientStatus(patientTracker.getPatientStatus());
         patientDetails.setProgramId(patientTracker.getProgramId());
-        patientDetails.setSiteName(site.getName());
+        patientDetails.setSiteName(siteName);
         response.setRiskLevel(riskLevel);
         response.setRiskMessage(riskMessage);
         response.setPatientDetails(patientDetails);
@@ -590,7 +591,8 @@ public class AssessmentServiceImpl implements AssessmentService {
             bpLog.setRiskLevel(RED_RISK_LEVEL_LIST.contains(riskLevel) ? Constants.MODERATE : riskLevel);
             bpLog = bpLogService.addBpLog(bpLog, Constants.BOOLEAN_TRUE);
             if (Constants.HIGH.equals(riskLevel)) {
-                addRedRiskNotification(patientTracker, existingBpLog.getId(), null, null);
+                addRedRiskNotification(patientTracker, Objects.nonNull(existingBpLog) ? existingBpLog.getId() : null,
+                        null, null);
             }
         }
         return bpLog;
@@ -635,12 +637,14 @@ public class AssessmentServiceImpl implements AssessmentService {
         List<UserResponseDTO> users = userApiInterface.getUsersByRoleName(CommonUtil.getAuthToken(),
             UserSelectedTenantContextHolder.get(), Constants.ROLE_RED_RISK_USER).getBody();
         List<SmsDTO> smsDtos = new ArrayList<>();
-        users.stream().forEach(user -> {
-            if (user.getTenantId() == UserSelectedTenantContextHolder.get()) {
-                smsDtos.add(new SmsDTO(user.getCountryCode() + user.getPhoneNumber(), user.getUsername(),
-                    notification.getTenantId(), patientTracker.getPatientId(), notification.getId()));
-            }
-        });
+        if(Objects.nonNull(users) &&  users.isEmpty()) {
+            users.stream().forEach(user->{
+                if(user.getTenantId() == UserSelectedTenantContextHolder.get()) {
+                    smsDtos.add(new SmsDTO(user.getCountryCode() + user.getPhoneNumber(), user.getUsername(),
+                            notification.getTenantId(), patientTracker.getPatientId(), notification.getId()));
+                }
+            });
+        }
         notificationApiInterface.saveOutBoundSms(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
             smsDtos);
     }

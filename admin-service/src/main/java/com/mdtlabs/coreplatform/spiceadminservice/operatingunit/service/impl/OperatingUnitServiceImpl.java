@@ -23,10 +23,12 @@ import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.logger.Logger;
+import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitListDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ParentOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
@@ -126,16 +128,16 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
         Role role = new Role();
         role.setName(Constants.ROLE_OPERATING_UNIT_ADMIN);
         user.setRoles(Set.of(role));
-        return userApiInterface.addAdminUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), user)
-                .getBody();
+        return userApiInterface.addAdminUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
+                modelMapper.map(user, UserDTO.class)).getBody();
     }
 
     /**
      * {@inheritDoc}
      */
     public User updateOperatingUnitAdmin(User user) {
-        return userApiInterface.updateAdminUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), user)
-            .getBody();
+        return userApiInterface.updateAdminUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
+                modelMapper.map(user, UserDTO.class)).getBody();
     }
 
     /**
@@ -271,7 +273,7 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
             existingOperatingunit.setName(operatingunit.getName());
             Organization organization = new Organization(operatingunit.getTenantId(), operatingunit.getName());
             userApiInterface.updateOrganization(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-                organization);
+                    modelMapper.map(organization, OrganizationDTO.class));
         }
         return operatingUnitRepository.save(existingOperatingunit);
     }

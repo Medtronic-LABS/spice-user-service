@@ -6,6 +6,7 @@ import java.util.Map;
 
 import javax.validation.Valid;
 
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.AccountWorkflowDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
 import com.mdtlabs.coreplatform.spiceadminservice.accountworkflow.service.AccountWorkflowService;
@@ -39,6 +41,8 @@ public class AccountWorkflowController {
 
     @Autowired
     private AccountWorkflowService accountWorkflowService;
+    
+    private ModelMapper modelMapper = new ModelMapper();
 
     /**
      * <p>
@@ -50,9 +54,9 @@ public class AccountWorkflowController {
      */
     @ApiValidation
     @PostMapping("/create")
-    public SuccessResponse<AccountWorkflow> addAccountWorkflow(@Valid @RequestBody AccountWorkflow accountWorkflow) {
+    public SuccessResponse<AccountWorkflow> addAccountWorkflow(@Valid @RequestBody AccountWorkflowDTO accountWorkflowDto) {
         return new SuccessResponse<>(SuccessCode.ACCOUNT_WORKFLOW_SAVE, HttpStatus.CREATED,
-            accountWorkflowService.createAccountWorkflow(accountWorkflow).getName());
+            accountWorkflowService.createAccountWorkflow(modelMapper.map(accountWorkflowDto, AccountWorkflow.class)).getName());
     }
 
     /**
@@ -84,9 +88,9 @@ public class AccountWorkflowController {
      */
     @ApiValidation
     @PutMapping("/update")
-    public SuccessResponse<AccountWorkflow> updateAccountWorkflow(@RequestBody AccountWorkflow accountWorkflow) {
+    public SuccessResponse<AccountWorkflow> updateAccountWorkflow(@RequestBody AccountWorkflowDTO accountWorkflowDto) {
         return new SuccessResponse<>(SuccessCode.ACCOUNT_WORKFLOW_UPDATE, HttpStatus.OK,
-            accountWorkflowService.updateAccountWorkflow(accountWorkflow).getName());
+            accountWorkflowService.updateAccountWorkflow(modelMapper.map(accountWorkflowDto, AccountWorkflow.class)).getName());
     }
 
     /**

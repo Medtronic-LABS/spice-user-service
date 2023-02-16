@@ -67,7 +67,7 @@ public class MedicationServiceImpl implements MedicationService {
         if (!(existingMedication.getMedicationName()).equals(medication.getMedicationName())) {
             throw new DataNotAcceptableException(12015);
         }
-        if ((existingMedication.getCountryId()) != (medication.getCountryId())) {
+        if (!Objects.equals((existingMedication.getCountryId()), (medication.getCountryId()))) {
             throw new DataNotAcceptableException(12010);
         }
         mapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
@@ -95,7 +95,7 @@ public class MedicationServiceImpl implements MedicationService {
             && !Objects.equals(medication.getId(), medicationCountryDetail.getId())) {
             throw new DataConflictException(12009);
         }
-        return Objects.isNull(medicationCountryDetail) || (medication.getId() == medicationCountryDetail.getId());
+        return Objects.isNull(medicationCountryDetail) || (Objects.equals(medication.getId(), medicationCountryDetail.getId()));
     }
 
     /**

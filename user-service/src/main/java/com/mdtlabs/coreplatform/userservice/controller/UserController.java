@@ -84,13 +84,13 @@ public class UserController {
      * @return UserDTO - response of adding new user
      */
     @PostMapping
-    public SuccessResponse<UserDTO> addUser(@Valid @RequestBody User user) {
-        User addUser = userService.addUser(user);
+    public SuccessResponse<UserDTO> addUser(@Valid @RequestBody UserDTO requestUserDto) {
+        User addUser = userService.addUser(modelMapper.map(requestUserDto, User.class));
         if (null != addUser) {
             UserDTO userDto = modelMapper.map(addUser, UserDTO.class);
             return new SuccessResponse<>(SuccessCode.USER_SAVE, userDto, HttpStatus.OK);
         }
-        return new SuccessResponse<>(SuccessCode.USER_NOT_SAVED, user, HttpStatus.BAD_REQUEST);
+        return new SuccessResponse<>(SuccessCode.USER_NOT_SAVED, requestUserDto, HttpStatus.BAD_REQUEST);
     }
 
     /**
@@ -121,9 +121,10 @@ public class UserController {
      * @return User - response of the updated user
      */
     @PostMapping("/update")
-    public SuccessResponse<UserDTO> updateUser(@RequestBody User user) {
-        UserDTO userDto = modelMapper.map(userService.updateUser(user), UserDTO.class);
-        return new SuccessResponse<>(SuccessCode.USER_UPDATE, userDto, HttpStatus.OK);
+    public SuccessResponse<UserDTO> updateUser(@RequestBody UserDTO userDto) {
+        UserDTO updatedUserDto = modelMapper.map(userService.updateUser(modelMapper.map(userDto, User.class)),
+                UserDTO.class);
+        return new SuccessResponse<>(SuccessCode.USER_UPDATE, updatedUserDto, HttpStatus.OK);
     }
 
     /**

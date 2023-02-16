@@ -26,8 +26,6 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.ScreeningLog;
 @Component
 public class ScreeningMapper {
     
-    private ModelMapper modelMapper = new ModelMapper();
-    
     /**
      * Maps screening log values with respect to screening log dto.
      *

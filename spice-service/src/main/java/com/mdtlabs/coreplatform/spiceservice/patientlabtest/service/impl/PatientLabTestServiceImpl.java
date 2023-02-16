@@ -97,7 +97,7 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
         setOtherLabTest(requestData);
         Set<Long> uniqueLabTestIds = setUniqueLabTestId(requestData);
         List<LabTest> labtests = getLabTestsByIds(uniqueLabTestIds);
-        if (null == labtests && (uniqueLabTestIds.size() != labtests.size())) {
+        if (null == labtests || (uniqueLabTestIds.size() != labtests.size())) {
             throw new DataNotFoundException(1301);
         }
         PatientVisit patientVisit = patientVisitService.getPatientVisit(requestData.getPatientVisitId(),
@@ -255,7 +255,7 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
                     : null;
             response.setPatientLabtestDates(patientVisitList.stream()
                     .map(visit -> Map.of(FieldConstants.ID, visit.getId(), "visitDate", visit.getVisitDate()))
-                    .collect(Collectors.toList()));
+                    .toList());
         }
         return patientVisitId;
     }
@@ -344,9 +344,10 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
         SearchRequestDTO requestEntity = new SearchRequestDTO();
         requestEntity.setCountryId(countryId);
         requestEntity.setSearchTerm(searchTerm);
-        return adminApiInterface
+        LabTest labTest = adminApiInterface
                 .getLabTestByName(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), requestEntity)
-                .getBody().getId();
+                .getBody();
+        return Objects.nonNull(labTest) ? labTest.getId() : null;
     }
 
     /**

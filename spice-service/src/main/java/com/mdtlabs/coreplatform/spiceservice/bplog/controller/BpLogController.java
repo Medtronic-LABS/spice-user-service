@@ -2,6 +2,7 @@ package com.mdtlabs.coreplatform.spiceservice.bplog.controller;
 
 import javax.validation.Valid;
 
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
@@ -35,6 +36,8 @@ public class BpLogController {
 
     @Autowired
     private BpLogService bpLogService;
+    
+    private ModelMapper modelMapper = new ModelMapper();
 
     /**
      * Creates new Bp log information
@@ -43,8 +46,9 @@ public class BpLogController {
      * @return BpLog Entity
      */
 	@PostMapping("/create")
-    public SuccessResponse<BpLogDTO> addBpLog(@Valid @RequestBody BpLog bpLog) {
+    public SuccessResponse<BpLogDTO> addBpLog(@Valid @RequestBody BpLogDTO bpLogDto) {
         Logger.logDebug("In BpLogController, creating bp log information");
+        BpLog bpLog = modelMapper.map(bpLogDto, BpLog.class);
         bpLog.setLatest(Constants.BOOLEAN_TRUE);
         bpLog.setType(Constants.MEDICAL_REVIEW);
         BpLog bpLogResponse = bpLogService.addBpLog(bpLog, Constants.BOOLEAN_TRUE);

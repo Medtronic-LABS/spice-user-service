@@ -14,7 +14,9 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
@@ -36,15 +38,15 @@ public interface UserApiInterface {
 
     @PostMapping("/organization/add-admin-user")
     public ResponseEntity<User> addAdminUser(@RequestHeader("Authorization") String token,
-        @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId, @RequestBody User user);
+        @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId, @RequestBody UserDTO userDto);
 
     @PutMapping("/organization/update")
     public Organization updateOrganization(@RequestHeader("Authorization") String token,
-        @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody Organization organization);
+        @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody OrganizationDTO organizationDto);
 
     @PutMapping("/organization/update-admin-user")
     public ResponseEntity<User> updateAdminUser(@RequestHeader("Authorization") String token,
-        @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody User user);
+        @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody UserDTO userDto);
 
     @DeleteMapping("/organization/delete-admin-user")
     public ResponseEntity<Boolean> deleteAdminUser(@RequestHeader("Authorization") String token,

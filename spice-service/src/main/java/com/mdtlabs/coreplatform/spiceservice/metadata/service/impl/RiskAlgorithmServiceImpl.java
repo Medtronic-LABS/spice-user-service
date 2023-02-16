@@ -1,11 +1,14 @@
 package com.mdtlabs.coreplatform.spiceservice.metadata.service.impl;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.model.entity.spice.FormMetaUi;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RiskAlgorithm;
 import com.mdtlabs.coreplatform.spiceservice.metadata.repository.RiskAlgorithmRepository;
 import com.mdtlabs.coreplatform.spiceservice.metadata.service.RiskAlgorithmService;
@@ -39,11 +42,12 @@ public class RiskAlgorithmServiceImpl implements RiskAlgorithmService {
      * {@inheritDoc}
      */
     public RiskAlgorithm getRiskAlogorithms(Long countryId) {
-        if(Constants.RISK_ALGORITHMS.isEmpty()) {
+        if (Constants.RISK_ALGORITHMS.isEmpty()) {
             Constants.RISK_ALGORITHMS = riskAlgorithmRepository.findByIsDeletedFalseAndIsActiveTrue();
         }
-
-        return Constants.RISK_ALGORITHMS.stream().filter(obj -> countryId.equals(obj.getCountryId())).findFirst().get();
+        Optional<RiskAlgorithm> riskAlgorithmOptional = Constants.RISK_ALGORITHMS.stream()
+                .filter(obj -> countryId.equals(obj.getCountryId())).findFirst();
+        return riskAlgorithmOptional.isPresent() ? riskAlgorithmOptional.get() : null;
     }
 
 }

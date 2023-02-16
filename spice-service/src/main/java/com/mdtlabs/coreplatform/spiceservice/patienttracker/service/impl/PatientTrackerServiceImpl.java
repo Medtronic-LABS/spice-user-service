@@ -71,10 +71,6 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
         if (Objects.isNull(patientTracker)) {
             throw new BadRequestException(1000);
         }
-//        if (StringUtils.isNotBlank(patientTracker.getPhoneNumber())
-//                && !CommonUtil.validatePhoneNumber(patientTracker.getPhoneNumber())) {
-//            throw new BadRequestException(1254);
-//        }
         return patientTrackerRepository.save(patientTracker);
     }
 
@@ -144,48 +140,9 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
         List<Sort.Order> sorts = new ArrayList<>();
         PatientSortDTO patientSortDTO = patientRequestDTO.getPatientSort();
         if (!Objects.isNull(patientSortDTO)) {
-            if (!Objects.isNull(patientSortDTO.getIsRedRisk())) {
-                sorts.add((Objects.equals(Constants.BOOLEAN_TRUE, patientSortDTO.getIsRedRisk()))
-                    ? new Sort.Order(Sort.Direction.DESC, Constants.IS_RED_RISK_PATIENT)
-                    : new Sort.Order(Sort.Direction.ASC, Constants.IS_RED_RISK_PATIENT));
-            }
-
-            if (!Objects.isNull(patientSortDTO.getIsLatestAssessment())) {
-                sorts.add((Objects.equals(Constants.BOOLEAN_TRUE, patientSortDTO.getIsLatestAssessment()))
-                    ? new Sort.Order(Sort.Direction.DESC, Constants.LAST_ASSESSMENT_DATE)
-                    : new Sort.Order(Sort.Direction.ASC, Constants.LAST_ASSESSMENT_DATE));
-            }
-
-            if (!Objects.isNull(patientSortDTO.getIsMedicalReviewDueDate())) {
-                sorts.add((Objects.equals(Constants.BOOLEAN_TRUE, patientSortDTO.getIsMedicalReviewDueDate()))
-                    ? new Sort.Order(Sort.Direction.DESC, Constants.NEXT_MEDICAL_REVIEW_DATE)
-                    : new Sort.Order(Sort.Direction.ASC, Constants.NEXT_MEDICAL_REVIEW_DATE));
-            }
-
-            if (!Objects.isNull(patientSortDTO.getIsHighLowBp())) {
-                sorts.add((Objects.equals(Constants.BOOLEAN_TRUE, patientSortDTO.getIsHighLowBp()))
-                    ? new Sort.Order(Sort.Direction.DESC, Constants.AVG_SYSTOLIC)
-                    : new Sort.Order(Sort.Direction.ASC, Constants.AVG_SYSTOLIC));
-            }
-
-            if (!Objects.isNull(patientSortDTO.getIsHighLowBg())) {
-                sorts.add((Objects.equals(Constants.BOOLEAN_TRUE, patientSortDTO.getIsHighLowBg()))
-                    ? new Sort.Order(Sort.Direction.DESC, Constants.GLUCOSE_VALUE)
-                    : new Sort.Order(Sort.Direction.ASC, Constants.GLUCOSE_VALUE));
-            }
-
-            if (!Objects.isNull(patientSortDTO.getIsAssessmentDueDate())) {
-                sorts.add((Objects.equals(Constants.BOOLEAN_TRUE, patientSortDTO.getIsAssessmentDueDate()))
-                    ? new Sort.Order(Sort.Direction.DESC, Constants.NEXT_BP_ASSESSMENT_DATE)
-                    : new Sort.Order(Sort.Direction.ASC, Constants.NEXT_BP_ASSESSMENT_DATE));
-            }
-
-            if (!Objects.isNull(patientSortDTO.getIsUpdated())) {
-                sorts.add((Objects.equals(Constants.BOOLEAN_TRUE, patientSortDTO.getIsUpdated()))
-                    ? new Sort.Order(Sort.Direction.DESC, Constants.UPDATED_AT)
-                    : new Sort.Order(Sort.Direction.ASC, Constants.UPDATED_AT));
-            }
-
+            sortByRedRiskAndDueDates(sorts, patientSortDTO);
+            sortByBp(sorts, patientSortDTO);
+            sortByAssessment(sorts, patientSortDTO);
             if (!Objects.isNull(patientSortDTO.getIsCvdRisk())) {
                 sorts.add((Objects.equals(Constants.BOOLEAN_TRUE, patientSortDTO.getIsCvdRisk()))
                     ? new Sort.Order(Sort.Direction.DESC, Constants.CVD_RISK_SCORE)
@@ -198,6 +155,78 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
         }
 
         return Pagination.setPagination(patientRequestDTO.getSkip(), patientRequestDTO.getLimit(), sorts);
+    }
+
+    /**
+     * <p>
+     * Arranges by assessment values.
+     * </p>
+     *
+     * @param sorts - list of sort
+     * @param patientSortDTO - patient sort dto
+     */
+    private void sortByAssessment(List<Sort.Order> sorts, PatientSortDTO patientSortDTO) {
+        if (!Objects.isNull(patientSortDTO.getIsAssessmentDueDate())) {
+            sorts.add((Objects.equals(Constants.BOOLEAN_TRUE, patientSortDTO.getIsAssessmentDueDate()))
+                ? new Sort.Order(Sort.Direction.DESC, Constants.NEXT_BP_ASSESSMENT_DATE)
+                : new Sort.Order(Sort.Direction.ASC, Constants.NEXT_BP_ASSESSMENT_DATE));
+        }
+
+        if (!Objects.isNull(patientSortDTO.getIsUpdated())) {
+            sorts.add((Objects.equals(Constants.BOOLEAN_TRUE, patientSortDTO.getIsUpdated()))
+                ? new Sort.Order(Sort.Direction.DESC, Constants.UPDATED_AT)
+                : new Sort.Order(Sort.Direction.ASC, Constants.UPDATED_AT));
+        }
+    }
+
+    /**
+     * <p>
+     * Arranges with respect to bp values
+     * </p>
+     *
+     * @param sorts - list of sort
+     * @param patientSortDTO - patient sort dto
+     */
+    private void sortByBp(List<Sort.Order> sorts, PatientSortDTO patientSortDTO) {
+        if (!Objects.isNull(patientSortDTO.getIsHighLowBp())) {
+            sorts.add((Objects.equals(Constants.BOOLEAN_TRUE, patientSortDTO.getIsHighLowBp()))
+                ? new Sort.Order(Sort.Direction.DESC, Constants.AVG_SYSTOLIC)
+                : new Sort.Order(Sort.Direction.ASC, Constants.AVG_SYSTOLIC));
+        }
+
+        if (!Objects.isNull(patientSortDTO.getIsHighLowBg())) {
+            sorts.add((Objects.equals(Constants.BOOLEAN_TRUE, patientSortDTO.getIsHighLowBg()))
+                ? new Sort.Order(Sort.Direction.DESC, Constants.GLUCOSE_VALUE)
+                : new Sort.Order(Sort.Direction.ASC, Constants.GLUCOSE_VALUE));
+        }
+    }
+
+    /**
+     * <p>
+     * Arranges by red risk and due dates.
+     * </p>
+     *
+     * @param sorts - list of sort
+     * @param patientSortDTO - patient sort dto
+     */
+    private void sortByRedRiskAndDueDates(List<Sort.Order> sorts, PatientSortDTO patientSortDTO) {
+        if (!Objects.isNull(patientSortDTO.getIsRedRisk())) {
+            sorts.add((Objects.equals(Constants.BOOLEAN_TRUE, patientSortDTO.getIsRedRisk()))
+                ? new Sort.Order(Sort.Direction.DESC, Constants.IS_RED_RISK_PATIENT)
+                : new Sort.Order(Sort.Direction.ASC, Constants.IS_RED_RISK_PATIENT));
+        }
+
+        if (!Objects.isNull(patientSortDTO.getIsLatestAssessment())) {
+            sorts.add((Objects.equals(Constants.BOOLEAN_TRUE, patientSortDTO.getIsLatestAssessment()))
+                ? new Sort.Order(Sort.Direction.DESC, Constants.LAST_ASSESSMENT_DATE)
+                : new Sort.Order(Sort.Direction.ASC, Constants.LAST_ASSESSMENT_DATE));
+        }
+        
+        if (!Objects.isNull(patientSortDTO.getIsMedicalReviewDueDate())) {
+            sorts.add((Objects.equals(Constants.BOOLEAN_TRUE, patientSortDTO.getIsMedicalReviewDueDate()))
+                    ? new Sort.Order(Sort.Direction.DESC, Constants.NEXT_MEDICAL_REVIEW_DATE)
+                            : new Sort.Order(Sort.Direction.ASC, Constants.NEXT_MEDICAL_REVIEW_DATE));
+        }
     }
 
     /**
@@ -420,7 +449,6 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
      */
     private List<MyPatientListDTO> constructMyPatientList(Page<PatientTracker> patientTrackerList) {
         modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
-        // return patientTrackerList.stream().map(patient -> new ModelMapper().map(patient, MyPatientListDTO.class)).collect(Collectors.toList());
         return modelMapper.map(patientTrackerList.stream().toList(), new TypeToken<List<MyPatientListDTO>>() {
         }.getType());
     }

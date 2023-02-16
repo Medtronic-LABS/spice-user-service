@@ -5,6 +5,7 @@ import java.util.Map;
 
 import javax.validation.Valid;
 
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
 import com.mdtlabs.coreplatform.common.logger.Logger;
+import com.mdtlabs.coreplatform.common.model.dto.spice.AccountCustomizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountCustomization;
 import com.mdtlabs.coreplatform.spiceadminservice.accountcustomization.service.AccountCustomizationService;
@@ -36,6 +38,8 @@ public class AccountCustomizationController {
 
     @Autowired
     private AccountCustomizationService accountCustomizationService;
+    
+    private ModelMapper modelMapper = new ModelMapper();
 
     /**
      * <p>
@@ -48,9 +52,10 @@ public class AccountCustomizationController {
     @ApiValidation
     @PostMapping("/create")
     public SuccessResponse<AccountCustomization> addCustomization(
-        @Valid @RequestBody AccountCustomization accountCustomization) {
+            @Valid @RequestBody AccountCustomizationDTO accountCustomizationDto) {
         Logger.logInfo("In AccountCustomization controller, Adding an account customization");
-        accountCustomizationService.createAccountCustomization(accountCustomization);
+        accountCustomizationService
+                .createAccountCustomization(modelMapper.map(accountCustomizationDto, AccountCustomization.class));
         return new SuccessResponse<>(SuccessCode.ACCOUNT_CUSTOMIZATION_SAVE, HttpStatus.CREATED);
     }
 
@@ -84,9 +89,10 @@ public class AccountCustomizationController {
     @ApiValidation
     @PutMapping("/update")
     public SuccessResponse<AccountCustomization> updateCustomization(
-        @Valid @RequestBody AccountCustomization accountCustomization) {
+            @Valid @RequestBody AccountCustomizationDTO accountCustomizationDto) {
         Logger.logInfo("In AccountCustomization contoller, updating an account customization");
-        accountCustomizationService.updateCustomization(accountCustomization);
+        accountCustomizationService
+                .updateCustomization(modelMapper.map(accountCustomizationDto, AccountCustomization.class));
         return new SuccessResponse<>(SuccessCode.ACCOUNT_CUSTOMIZATION_UPDATE, HttpStatus.OK);
     }
 
@@ -100,7 +106,7 @@ public class AccountCustomizationController {
      */
     @ApiValidation
     @PutMapping("/remove")
-    public SuccessResponse removeCustomization(@RequestBody Map<String, Object> requestData) {
+    public SuccessResponse<String> removeCustomization(@RequestBody Map<String, Object> requestData) {
         Logger.logInfo("In AccountCustomization contoller, removing an account customization");
         accountCustomizationService.removeCustomization(requestData);
         return new SuccessResponse<>(SuccessCode.ACCOUNT_CUSTOMIZATION_DELETE, HttpStatus.OK);

@@ -3,6 +3,7 @@ package com.mdtlabs.coreplatform.userservice.controller;
 import java.util.List;
 import java.util.Set;
 
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -18,6 +19,7 @@ import com.mdtlabs.coreplatform.userservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.common.FieldConstants;
+import com.mdtlabs.coreplatform.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
 import com.mdtlabs.coreplatform.common.Constants;
 
@@ -35,6 +37,8 @@ public class RoleController {
 
 	@Autowired
 	private RoleService roleService;
+	
+	private ModelMapper modelMapper = new ModelMapper();
 
 	/**
 	 * <p>
@@ -45,8 +49,8 @@ public class RoleController {
 	 * @return Role - response of adding the role
 	 */
 	@PostMapping
-	public SuccessResponse<Role> addRole(@RequestBody Role role) {
-		Role newRole = roleService.addRole(role);
+	public SuccessResponse<Role> addRole(@RequestBody RoleDTO roleDto) {
+		Role newRole = roleService.addRole(modelMapper.map(roleDto, Role.class));
 		return new SuccessResponse<>((null == newRole) 
 			? SuccessCode.ROLE_SAVE_ERROR : SuccessCode.ROLE_SAVE, newRole, HttpStatus.OK);
 	}
@@ -74,8 +78,8 @@ public class RoleController {
 	 * @return Role - response of the updated role
 	 */
 	@PutMapping
-	public SuccessResponse<Role> updateRole(@RequestBody Role role) {
-		Role updatedRole = roleService.updateRole(role);
+	public SuccessResponse<Role> updateRole(@RequestBody RoleDTO roleDto) {
+		Role updatedRole = roleService.updateRole(modelMapper.map(roleDto, Role.class));
 		return new SuccessResponse<>((null == updatedRole) 
 			? SuccessCode.ROLE_UPDATE_ERROR : SuccessCode.ROLE_UPDATE, updatedRole, HttpStatus.OK);
 	}

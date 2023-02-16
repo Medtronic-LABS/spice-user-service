@@ -5,6 +5,7 @@ import java.util.Map;
 
 import javax.validation.Valid;
 
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +24,7 @@ import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SiteDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
@@ -47,6 +49,8 @@ public class SiteController {
 
     @Autowired
     private SiteService siteService;
+    
+    private ModelMapper modelMapper = new ModelMapper();
 
     /**
      * <p>
@@ -57,8 +61,8 @@ public class SiteController {
      * @return Site entity
      */
     @PostMapping("/create")
-    public Site addSite(@RequestBody Site site) {
-        return siteService.addSite(site);
+    public Site addSite(@RequestBody SiteDTO siteDto) {
+        return siteService.addSite(modelMapper.map(siteDto, Site.class));
     }
 
     /**
@@ -71,8 +75,9 @@ public class SiteController {
      */
     @ApiValidation
     @PutMapping("/update")
-    public SuccessResponse<Site> updateSite(@Valid @RequestBody Site site) {
-        return new SuccessResponse<>(SuccessCode.SITE_UPDATE, siteService.updateSite(site), HttpStatus.OK);
+    public SuccessResponse<Site> updateSite(@Valid @RequestBody SiteDTO siteDto) {
+        return new SuccessResponse<>(SuccessCode.SITE_UPDATE,
+                siteService.updateSite(modelMapper.map(siteDto, Site.class)), HttpStatus.OK);
     }
 
     /**

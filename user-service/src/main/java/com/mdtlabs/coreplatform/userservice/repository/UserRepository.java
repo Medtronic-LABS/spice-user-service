@@ -27,6 +27,8 @@ import com.mdtlabs.coreplatform.common.model.entity.User;
  */
 @Repository
 public interface UserRepository extends JpaRepository<User, Long>, PagingAndSortingRepository<User, Long> {
+    
+    public static final String SEARCH_TERM_CHECK = "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";
 
     public static final String GET_ALL_USERS = "select user from User as user where user.isActive =:status";
 
@@ -56,19 +58,19 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 
 	public static final String GET_USERS_BY_ROLENAME = "select user from User as user join user.roles as role where role.name=:roleName and user.isActive=true";
 
-	public static final String GET_LOCKED_USERS = "select user from User user "
-			+ "join user.organizations as org where org.id in (:tenantIds)  AND user.isBlocked = true AND user.isDeleted = false "
-			+ "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";
+    public static final String GET_LOCKED_USERS = "select user from User user "
+            + "join user.organizations as org where org.id in (:tenantIds)  AND user.isBlocked = true AND user.isDeleted = false "
+            + SEARCH_TERM_CHECK;
 
-	public static final String GET_BLOCKED_USERS = "select user from User user where user.isBlocked = true AND user.isDeleted = false "
-			+ "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";
+    public static final String GET_BLOCKED_USERS = "select user from User user where user.isBlocked = true AND user.isDeleted = false "
+            + SEARCH_TERM_CHECK;
 
-	public static final String GET_LOCKED_USERS_COUNT = "select count(user.id) from User user "
-			+ "join user.organizations as org where org.id in (:tenantIds)  AND user.isBlocked = true AND user.isDeleted = false "
-			+ "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";
+    public static final String GET_LOCKED_USERS_COUNT = "select count(user.id) from User user "
+            + "join user.organizations as org where org.id in (:tenantIds)  AND user.isBlocked = true AND user.isDeleted = false "
+            + SEARCH_TERM_CHECK;
 
-	public static final String GET_BLOCKED_USERS_COUNT = "select count(user.id) from User user where user.isBlocked = true AND user.isDeleted = false "
-			+ "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";
+    public static final String GET_BLOCKED_USERS_COUNT = "select count(user.id) from User user where user.isBlocked = true AND user.isDeleted = false "
+            + SEARCH_TERM_CHECK;
 	
 	public static final String SEARCH_SUPER_ADMIN_USERS = "select user from User as user join user.roles as role"
 			+ " WHERE role.id=:roleId AND user.isActive=true AND user.isDeleted=false "
@@ -76,12 +78,11 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 			+ " OR (lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
 			+ " OR (lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')))) ";
 
-	public static final String SEARCH_SUPER_ADMIN_USERS_COUNT = "select count(user.id) from User as user join user.roles as role"
-			+ " WHERE role.id=:roleId AND user.isActive=true"
-			+ " AND ((:searchTerm is null) OR ((lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
-			+ " OR (lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
-			+ " OR (lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')))) "
-			+ "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";
+    public static final String SEARCH_SUPER_ADMIN_USERS_COUNT = "select count(user.id) from User as user join user.roles as role"
+            + " WHERE role.id=:roleId AND user.isActive=true"
+            + " AND ((:searchTerm is null) OR ((lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
+            + " OR (lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
+            + " OR (lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')))) " + SEARCH_TERM_CHECK;
 
 	public static final String GET_USERS_BY_ROLE_IDS = "Select user from User user join user.roles as role join user.organizations as org where org.id=:tenantId AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) AND role.id in :roleIds AND user.isDeleted=false";
 

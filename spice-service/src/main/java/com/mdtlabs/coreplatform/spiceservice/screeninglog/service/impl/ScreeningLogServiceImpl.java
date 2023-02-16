@@ -409,6 +409,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public ScreeningLog addOldScreeningLog(OldScreeningLogDTO screeningLogDto) {
         Logger.logInfo("Adding old screening log information");
         if (Objects.isNull(screeningLogDto)) {

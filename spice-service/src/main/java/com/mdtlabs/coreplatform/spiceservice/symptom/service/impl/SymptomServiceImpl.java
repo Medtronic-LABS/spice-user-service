@@ -32,7 +32,7 @@ public class SymptomServiceImpl extends GenericServiceImpl<Symptom> implements S
 	 */
 	public List<Symptom> getSymptoms() {
 		if (Constants.SYMPTOMS.isEmpty()) {
-			Constants.SYMPTOMS = symptomRepository.findByIsDeletedFalseAndIsActiveTrue();
+		    Constants.SYMPTOMS = symptomRepository.findByIsDeletedFalseAndIsActiveTrue();
 		}
 		return Constants.SYMPTOMS;
 	}
@@ -42,7 +42,7 @@ public class SymptomServiceImpl extends GenericServiceImpl<Symptom> implements S
 	 */
 	public List<Symptom> getSymptoms(Long cultureId) {
 		if (Constants.SYMPTOMS.isEmpty()) {
-			Constants.SYMPTOMS = symptomRepository.findByIsDeletedFalseAndIsActiveTrue();
+		    Constants.SYMPTOMS = symptomRepository.findByIsDeletedFalseAndIsActiveTrue();
 		}
 		return Constants.SYMPTOMS.stream().filter(obj -> cultureId.equals(obj.getCultureId())).toList();
 	}

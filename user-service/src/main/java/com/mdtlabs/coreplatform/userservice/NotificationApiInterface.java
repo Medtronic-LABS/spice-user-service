@@ -9,8 +9,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OutBoundEmailDTO;
 import com.mdtlabs.coreplatform.common.model.entity.EmailTemplate;
-import com.mdtlabs.coreplatform.common.model.entity.OutBoundEmail;
 
 /**
  * <p>
@@ -28,6 +28,6 @@ public interface NotificationApiInterface {
 
     @PostMapping("/email/create")
     public ResponseEntity<Boolean> createOutBoundEmail(@RequestHeader("Authorization") String token,
-        @RequestHeader("TenantId") Long tenantId, @RequestBody OutBoundEmail email);
-
+            @RequestHeader("TenantId") long tenantId, @RequestBody OutBoundEmailDTO emailDto);
+    
 }

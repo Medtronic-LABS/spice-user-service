@@ -26,9 +26,11 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 @Repository
 public interface PatientTrackerRepository extends JpaRepository<PatientTracker, Long> {
     
+    public static final String FROM_PATIENT_TRACKER = "FROM PatientTracker as pTracker";
+    
     public static final String GET_PATIENT_TRACKER = "from PatientTracker as tracker where tracker.id=:id and tracker.patientStatus=:status and tracker.tenantId=:tenantId and tracker.isDeleted=false";
     
-    public static final String GET_MY_PATIENTS_LIST = "FROM PatientTracker as pTracker"
+    public static final String GET_MY_PATIENTS_LIST = FROM_PATIENT_TRACKER
         + "  WHERE (:nextMedicalReviewStartDate IS null OR pTracker.nextMedicalReviewDate >= CAST(:nextMedicalReviewStartDate AS date))"
         + "  AND (:nextMedicalReviewEndDate IS null OR pTracker.nextMedicalReviewDate <= CAST(:nextMedicalReviewEndDate AS date))"
         + "  AND (:lastAssessmentStartDate IS null OR pTracker.nextBpAssessmentDate >= CAST(:lastAssessmentStartDate AS date))"
@@ -43,7 +45,7 @@ public interface PatientTrackerRepository extends JpaRepository<PatientTracker, 
         + "  AND (:patientStatusNotEnrolled IS null OR pTracker.patientStatus != :patientStatusNotEnrolled)"
         + " AND pTracker.isDeleted=false AND pTracker.tenantId=:tenantId";
        
-    public static final String SEARCH_PATIENTS = "FROM PatientTracker as pTracker"
+    public static final String SEARCH_PATIENTS = FROM_PATIENT_TRACKER
         + " WHERE (:tenantId IS null OR pTracker.tenantId = :tenantId) "
         + " AND (:operatingUnitId IS null OR pTracker.operatingUnitId = :operatingUnitId)"
         + " AND (:nextMedicalReviewStartDate IS null OR pTracker.nextMedicalReviewDate >= CAST(:nextMedicalReviewStartDate AS date))"
@@ -61,7 +63,7 @@ public interface PatientTrackerRepository extends JpaRepository<PatientTracker, 
         + " AND ((:programId IS null AND lower(pTracker.nationalId) = :nationalId)"
         + " OR (:programId IS NOT null AND (pTracker.programId = :programId OR pTracker.nationalId = :nationalId)))";
     
-    public static final String ADVANCE_SEARCH_PATIENTS = "FROM PatientTracker as pTracker"
+    public static final String ADVANCE_SEARCH_PATIENTS = FROM_PATIENT_TRACKER
         + " WHERE (:firstName IS null OR lower(pTracker.firstName) LIKE CONCAT(lower(:firstName), '%'))"
         + " AND (:lastName IS null OR lower(pTracker.lastName) LIKE CONCAT(lower(:lastName), '%'))"
         + " AND (:phoneNumber IS null OR pTracker.phoneNumber = :phoneNumber)"

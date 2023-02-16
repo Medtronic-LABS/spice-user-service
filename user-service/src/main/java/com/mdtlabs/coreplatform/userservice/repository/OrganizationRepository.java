@@ -26,22 +26,21 @@ import com.mdtlabs.coreplatform.common.model.entity.Organization;
 public interface OrganizationRepository
 	extends JpaRepository<Organization, Long>, PagingAndSortingRepository<Organization, Long> {
 
-	public static final String GET_ALL_ORGANIZATIONS = "select organization from Organization "
-		+ "as organization where organization.isActive =:status ";
-	
-	public static final String GET_ORGANIZATIONS_BY_IDS = "select organization from Organization"
-		+ " as organization where organization.id in (:organizationIds)";
-	
-	public static final String GET_ORGANIZATION_BY_ID = "select organization from Organization "
-		+ "as organization where organization.id =:id ";
-	
-	public static final String GET_ORGANIZATION_BY_NAME = "select organization from Organization "
-		+ "as organization where organization.name =:name ";
-		
-	public static final String GET_CHILD_ORG_COUNT = "select count(o2) as siteCount,(select count(id) "
-		+ "from organization o where o.parent_organization_id = :tenantId) as OUCount from "
-		+ "organization o2 where o2.parent_organization_id in (select id from organization"
-		+ " o where o.parent_organization_id = :tenantId)";
+    public static final String GET_ORGANIZATION = "select organization from Organization  as organization ";
+
+    public static final String GET_ALL_ORGANIZATIONS = GET_ORGANIZATION + "where organization.isActive =:status ";
+
+    public static final String GET_ORGANIZATIONS_BY_IDS = GET_ORGANIZATION
+            + "where organization.id in (:organizationIds)";
+
+    public static final String GET_ORGANIZATION_BY_ID = GET_ORGANIZATION + "where organization.id =:id ";
+
+    public static final String GET_ORGANIZATION_BY_NAME = GET_ORGANIZATION + "where organization.name =:name ";
+
+    public static final String GET_CHILD_ORG_COUNT = "select count(o2) as siteCount,(select count(id) "
+            + "from organization o where o.parent_organization_id = :tenantId) as OUCount from "
+            + "organization o2 where o2.parent_organization_id in (select id from organization"
+            + " o where o.parent_organization_id = :tenantId)";
 	
 	/**
 	 * <p>

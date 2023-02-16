@@ -39,7 +39,8 @@ public class MentalHealthController {
      * @return MentalHealth Entity.
      */
     @PostMapping("/create")
-    public SuccessResponse<MentalHealthDTO> createMentalHealth(@RequestBody MentalHealth mentalHealth) {
+    public SuccessResponse<MentalHealthDTO> createMentalHealth(@RequestBody MentalHealthDTO mentalHealthDto) {
+        MentalHealth mentalHealth = mapper.map(mentalHealthDto, MentalHealth.class);
         mentalHealth = mentalHealthService.createOrUpdateMentalHealth(mentalHealth);
         MentalHealthDTO mentalHealthResponse = null;
         if (!Objects.isNull(mentalHealth)) {
@@ -55,7 +56,8 @@ public class MentalHealthController {
      * @return MentalHealth Entity.
      */
     @PostMapping("/update")
-    public SuccessResponse<MentalHealthDTO> updateMentalHealth(@RequestBody MentalHealth mentalHealth) {
+    public SuccessResponse<MentalHealthDTO> updateMentalHealth(@RequestBody MentalHealthDTO mentalHealthDto) {
+        MentalHealth mentalHealth = mapper.map(mentalHealthDto, MentalHealth.class);
         mentalHealth = mentalHealthService.createOrUpdateMentalHealth(mentalHealth);
         MentalHealthDTO mentalHealthResponse = null;
         if (!Objects.isNull(mentalHealth)) {

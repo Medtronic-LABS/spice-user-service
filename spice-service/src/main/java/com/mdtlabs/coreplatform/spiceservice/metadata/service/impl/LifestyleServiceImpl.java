@@ -31,7 +31,7 @@ public class LifestyleServiceImpl extends GenericServiceImpl<Lifestyle> implemen
      */
 	public List<Lifestyle> findByIsDeletedFalseAndIsActiveTrue() {
 		if(Constants.LIFESTYLES.isEmpty())
-			Constants.LIFESTYLES = lifestyleRepository.findByIsDeletedFalseAndIsActiveTrue();
+		    Constants.LIFESTYLES = lifestyleRepository.findByIsDeletedFalseAndIsActiveTrue();
 		return Constants.LIFESTYLES;
 	}
 	
@@ -40,7 +40,7 @@ public class LifestyleServiceImpl extends GenericServiceImpl<Lifestyle> implemen
      */
 	public List<Lifestyle> getLifestylesByIds(List<Long> ids) {
 		if (Constants.LIFESTYLES.isEmpty()) {
-			Constants.LIFESTYLES = findByIsDeletedFalseAndIsActiveTrue();
+		    Constants.LIFESTYLES = findByIsDeletedFalseAndIsActiveTrue();
 		}
 		return Constants.LIFESTYLES.stream().filter(lifestyle -> ids.contains(lifestyle.getId())).toList();
 	}
@@ -50,7 +50,7 @@ public class LifestyleServiceImpl extends GenericServiceImpl<Lifestyle> implemen
      */
 	public List<Lifestyle> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId) {
 		if (Constants.LIFESTYLES.isEmpty()) {
-			Constants.LIFESTYLES = findByIsDeletedFalseAndIsActiveTrue();
+		    Constants.LIFESTYLES = findByIsDeletedFalseAndIsActiveTrue();
 		} 
 		return Constants.LIFESTYLES.stream().filter(lifestyle -> cultureId.equals(lifestyle.getCultureId())).toList();
 	}

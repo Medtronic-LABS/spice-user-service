@@ -51,6 +51,7 @@ import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.EmailDTO;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OutBoundEmailDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PaginateDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
@@ -393,8 +394,9 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * @param emailDto       - email entity
      */
     private void createOutBoundEmail(EmailDTO emailDto) {
-        OutBoundEmail outBoundEmail = modelMapper.map(emailDto, OutBoundEmail.class);
-        ResponseEntity<Boolean> emailResponse = notificationApiInterface.createOutBoundEmail(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), outBoundEmail);
+        OutBoundEmailDTO outBoundEmailDto = modelMapper.map(emailDto, OutBoundEmailDTO.class);
+        ResponseEntity<Boolean> emailResponse = notificationApiInterface.createOutBoundEmail(CommonUtil.getAuthToken(),
+                UserSelectedTenantContextHolder.get(), outBoundEmailDto);
         if (!emailResponse.getBody()) {
             throw new SpiceValidation(3011);
         }
@@ -642,13 +644,14 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     public ResponseListDTO searchUser(SearchRequestDTO requestDTO) {
         Organization organization = organizationService.getOrganizationById(requestDTO.getTenantId());
         Page<User> users = null;
-        List<Long> tenantIds = new ArrayList<>();
         Map<String, List<Long>> childIds;
         ResponseListDTO response = new ResponseListDTO();
         if (!Objects.isNull(organization)) {
             childIds = organizationService.getChildOrganizations(requestDTO.getTenantId(), organization.getFormName());
-            tenantIds = childIds.values().stream().flatMap(List::stream).collect(Collectors.toList());
-            tenantIds.add(requestDTO.getTenantId());
+            List<Long> tenantIds = childIds.values().stream().flatMap(List::stream).collect(Collectors.toList());
+            if(!tenantIds.isEmpty()) {
+                tenantIds.add(requestDTO.getTenantId());
+            }
             Pageable pageable = Pagination.setPagination(requestDTO.getSkip(), requestDTO.getLimit(), Constants.UPDATED_AT,
                     Constants.BOOLEAN_FALSE);
             users = userRepository.searchUsersByTenantIds(tenantIds, requestDTO.getSearchTerm().strip(),
@@ -682,11 +685,8 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * {@inheritDoc}
      */
     public Map<String, Object> verifySetPassword(String token) {
-        User user = validateToken(token);
+        validateToken(token);
         Boolean isPasswordSet = Constants.BOOLEAN_FALSE;
-        if (Objects.isNull(user)) {
-            isPasswordSet = Constants.BOOLEAN_TRUE;
-        }
         return Map.of(Constants.IS_PASSWORD_SET, isPasswordSet);
     }
 

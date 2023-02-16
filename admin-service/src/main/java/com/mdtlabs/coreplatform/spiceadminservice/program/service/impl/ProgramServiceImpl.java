@@ -150,9 +150,10 @@ public class ProgramServiceImpl implements ProgramService {
             ? mapper.map(programs.stream().toList(), new TypeToken<List<ProgramListDTO>>() {
             }.getType())
             : null;
+        long totalElements = Objects.nonNull(programs)? programs.getTotalElements() : Constants.ZERO;   
         totalCount = requestDTO.getSearchTerm().isBlank()
             ? programRepository.countByCountryIdAndTenantId(requestDTO.getCountryId(), requestDTO.getTenantId())
-            : programs.getTotalElements();
+            : totalElements;
 
         return Map.of(Constants.COUNT, totalCount, Constants.DATA, programDtos);
     }
