@@ -194,7 +194,7 @@ public class UserController {
     @GetMapping(value="/forgot-password/{username}", produces = "application/json")
     public SuccessResponse<String> forgotPasswordValidation(
             @PathVariable(FieldConstants.USERNAME) String username) {
-        Boolean response = userService.forgotPassword(username, new User(), Constants.BOOLEAN_FALSE);
+        Boolean response = userService.forgotPassword(username, null, Constants.BOOLEAN_FALSE);
         return Boolean.TRUE.equals(response)
                 ? new SuccessResponse<>(SuccessCode.SEND_EMAIL_USING_SMTP, response, HttpStatus.OK)
                 : new SuccessResponse<>(SuccessCode.FORGOT_LIMIT_EXCEEDED, response, HttpStatus.OK);

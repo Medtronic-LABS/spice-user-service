@@ -29,33 +29,4 @@ import com.mdtlabs.coreplatform.spiceservice.symptom.service.SymptomService;
 @Validated
 public class SymptomController {
 
-	@Autowired
-	private SymptomService symptomService;
-
-	/**
-	 * <p>
-	 * Gets all symptoms.
-	 * </p>
-	 * 
-	 * @return List of Symptom entity
-	 */
-	@GetMapping(value = "/list")
-	public SuccessResponse<List<Symptom>> getAllSymptoms() {
-		List<Symptom> symptomList = symptomService.getAllSymptoms();
-		return new SuccessResponse<List<Symptom>>(SuccessCode.GET_SYMPTOMS, symptomList, HttpStatus.OK);
-	}
-
-	/**
-	 * <p>
-	 * This method is used to add a new Symptom.
-	 *</p>
-	 *
-	 * @param symptom - entity
-	 * @return Symptom Entity.
-	 */
-	@PostMapping
-	public SuccessResponse<Symptom> addSymptom(@RequestBody Symptom symptom) {
-		return new SuccessResponse<Symptom>(SuccessCode.SYMPTOM_SAVE, symptomService.addSymptom(symptom),
-			HttpStatus.CREATED);
-	}
 }

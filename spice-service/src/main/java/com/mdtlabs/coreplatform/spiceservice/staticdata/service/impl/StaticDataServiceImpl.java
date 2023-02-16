@@ -41,26 +41,26 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.ModelQuestions;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RegionCustomization;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.spiceservice.AdminApiInterface;
-import com.mdtlabs.coreplatform.spiceservice.common.repository.NutritionLifestyleRepository;
 import com.mdtlabs.coreplatform.spiceservice.frequency.service.FrequencyService;
-import com.mdtlabs.coreplatform.spiceservice.metadata.repository.DiagnosisRepository;
-import com.mdtlabs.coreplatform.spiceservice.metadata.repository.DosageFormRepository;
-import com.mdtlabs.coreplatform.spiceservice.metadata.repository.DosageFrequencyRepository;
-import com.mdtlabs.coreplatform.spiceservice.metadata.repository.FormMetaRepository;
-import com.mdtlabs.coreplatform.spiceservice.metadata.repository.MedicalComplianceRepository;
-import com.mdtlabs.coreplatform.spiceservice.metadata.repository.ModelQuestionsRepository;
-import com.mdtlabs.coreplatform.spiceservice.metadata.repository.ReasonRepository;
-import com.mdtlabs.coreplatform.spiceservice.metadata.repository.RiskAlgorithmRepository;
-import com.mdtlabs.coreplatform.spiceservice.metadata.repository.SideMenuRepository;
 import com.mdtlabs.coreplatform.spiceservice.metadata.repository.UnitRepository;
 import com.mdtlabs.coreplatform.spiceservice.metadata.service.ComorbidityService;
 import com.mdtlabs.coreplatform.spiceservice.metadata.service.ComplaintsService;
 import com.mdtlabs.coreplatform.spiceservice.metadata.service.ComplicationService;
 import com.mdtlabs.coreplatform.spiceservice.metadata.service.CurrentMedicationService;
+import com.mdtlabs.coreplatform.spiceservice.metadata.service.DiagnosisService;
+import com.mdtlabs.coreplatform.spiceservice.metadata.service.DosageFormService;
+import com.mdtlabs.coreplatform.spiceservice.metadata.service.DosageFrequencyService;
+import com.mdtlabs.coreplatform.spiceservice.metadata.service.FormMetaService;
 import com.mdtlabs.coreplatform.spiceservice.metadata.service.LifestyleService;
+import com.mdtlabs.coreplatform.spiceservice.metadata.service.MedicalComplianceService;
+import com.mdtlabs.coreplatform.spiceservice.metadata.service.ModelQuestionsService;
+import com.mdtlabs.coreplatform.spiceservice.metadata.service.NutritionLifestyleService;
 import com.mdtlabs.coreplatform.spiceservice.metadata.service.PhysicalExaminationService;
+import com.mdtlabs.coreplatform.spiceservice.metadata.service.ReasonService;
+import com.mdtlabs.coreplatform.spiceservice.metadata.service.RiskAlgorithmService;
+import com.mdtlabs.coreplatform.spiceservice.metadata.service.SideMenuService;
 import com.mdtlabs.coreplatform.spiceservice.staticdata.service.StaticDataService;
-import com.mdtlabs.coreplatform.spiceservice.symptom.repository.SymptomRepository;
+import com.mdtlabs.coreplatform.spiceservice.symptom.service.SymptomService;
 
 /**
  * <p>
@@ -89,16 +89,16 @@ public class StaticDataServiceImpl implements StaticDataService {
 	private CurrentMedicationService currentMedicationService;
 	
 	@Autowired
-	private DiagnosisRepository diagnosisRepository;
+	private DiagnosisService diagnosisService;
 	
 	@Autowired
-	private DosageFormRepository dosageFormRepository;
+	private DosageFormService dosageFormService;
 	
 	@Autowired
-	private DosageFrequencyRepository dosageFrequencyRepository;
+	private DosageFrequencyService dosageFrequencyService;
 	
 	@Autowired
-	private FormMetaRepository formMetaRepository;
+	private FormMetaService formMetaService;
 	
 	@Autowired
 	private FrequencyService frequencyService;
@@ -107,30 +107,30 @@ public class StaticDataServiceImpl implements StaticDataService {
 	private LifestyleService lifestyleService;
 	
 	@Autowired
-	private MedicalComplianceRepository medicalComplianceRepository;
+	private MedicalComplianceService medicalComplianceService;
 	
 	private ModelMapper mapper = new ModelMapper();
 	
 	@Autowired
-	private ModelQuestionsRepository modelQuestionsRepository;
+	private ModelQuestionsService modelQuestionsService;
 	
 	@Autowired
-	private NutritionLifestyleRepository nutritionLifestyleRepository;
+	private NutritionLifestyleService nutritionLifestyleService;
 	
 	@Autowired
 	private PhysicalExaminationService physicalExaminationService;
 	
 	@Autowired
-	private ReasonRepository reasonRepository;
+	private ReasonService reasonService;
 	
 	@Autowired
-	private RiskAlgorithmRepository riskAlgorithmRepository;
+	private RiskAlgorithmService riskAlgorithmService;
 	
 	@Autowired
-	private SideMenuRepository sideMenuRepository;
+	private SideMenuService sideMenuService;
 	
 	@Autowired
-	private SymptomRepository symptomRepository;
+	private SymptomService symptomService;
 	
 	@Autowired
 	private UnitRepository unitRepository;
@@ -163,7 +163,7 @@ public class StaticDataServiceImpl implements StaticDataService {
         }
         List<Long> siteIds = sites.stream().map(Site::getId).toList();
         response.setPrograms(adminApiInterface.getPrograms(token, tenantId, siteIds));
-        response.setMenus(sideMenuRepository.findByRoleNameIn(userRoles));
+        response.setMenus(sideMenuService.getSideMenus(userRoles));
         response.setClinicalWorkflow(clinicalWorkflowResponse);
         response.setAccountId(account.getId());
         response.setOperatingUnitId(sites.get(0).getOperatingUnit().getId());
@@ -227,22 +227,21 @@ public class StaticDataServiceImpl implements StaticDataService {
      * @param countryId user country id
      */
     private void setMetaData(StaticDataDTO response, long countryId, String token, long tenantId, long cultureId) {
-        response.setDosageForm(dosageFormRepository.findByNameNotLike(Constants.OTHER));
+        response.setDosageForm(dosageFormService.getDosageFormNotOther());
         response.setUnits(unitRepository.findByNameNotLike(Constants.OTHER));
-        response.setNutritionLifestyle(nutritionLifestyleRepository.getNutritionLifestyleByCulture(cultureId));
-        response.setSymptoms(symptomRepository.getSymptomsByCulture(cultureId));
-        response.setMedicalCompliances(medicalComplianceRepository.getMedicalComplianceByCulture(cultureId));
-        response.setDiagnosis(diagnosisRepository.findAll(Sort.by(Sort.Direction.ASC, Constants.DISPLAY_ORDER)));
-        response.setCvdRiskAlgorithms(
-            (riskAlgorithmRepository.findByCountryId(countryId, Sort.by(Sort.Direction.ASC, Constants.COUNTRY_ID)))
-            .get(0).getRiskAlgorithm());
-        response.setReasons(reasonRepository.getReasonByCulture(cultureId));
+        response.setNutritionLifestyle(nutritionLifestyleService.getNutritionLifestyles(cultureId));
+                // nutritionLifestyleRepository.getNutritionLifestyleByCulture(cultureId));
+        response.setSymptoms(symptomService.getSymptoms(cultureId));
+        response.setMedicalCompliances(
+                medicalComplianceService.getMedicalCompliances(cultureId));
+        response.setDiagnosis(diagnosisService.getDiagnosis(Sort.by(Sort.Direction.ASC, Constants.DISPLAY_ORDER)));
+        response.setCvdRiskAlgorithms(riskAlgorithmService.getRiskAlogorithms(countryId).getRiskAlgorithm());
+        response.setReasons(reasonService.getReasons(cultureId));
         response.setCountries(List.of(adminApiInterface.getCountryById(token, tenantId, countryId)));
         response.setCounties(adminApiInterface.getAllCountyByCountryId(token, tenantId, countryId));
         response.setSubcounties(adminApiInterface.getAllSubCountyByCountryId(token, tenantId, countryId));
         response.setMentalHealth(getMentalHealthStaticData(countryId, cultureId));
-        response.setDosageFrequency(
-            dosageFrequencyRepository.findAll(Sort.by(Sort.Direction.ASC, Constants.DISPLAY_ORDER)));
+        response.setDosageFrequency(dosageFrequencyService.getDosageFrequency(Sort.by(Sort.Direction.ASC, Constants.DISPLAY_ORDER)));
     }
 
     /**
@@ -356,11 +355,10 @@ public class StaticDataServiceImpl implements StaticDataService {
      * @param countryId country ID of the user.
      * @return Collection on mental health meta data.
      */
-    public List<Map<String, String>> getMentalHealthStaticData(Long countryId, Long cultureId) {
-        List<ModelQuestions> modelQuestions = modelQuestionsRepository
-            .findByCountryIdAndCultureIdAndIsDeleted(countryId, cultureId, false);
+    public List<Map<String, String>> getMentalHealthStaticData(Long countryId,Long cultureId) {
+        List<ModelQuestions> modelQuestions = modelQuestionsService.getModelQuestions(cultureId, countryId);
         if (Objects.isNull(modelQuestions) || modelQuestions.isEmpty()) {
-            modelQuestions = modelQuestionsRepository.findByIsDefaultAndIsDeleted(true, false);
+            modelQuestions = modelQuestionsService.getModelQuestionsByIsDefault();
         }
         Map<String, List<ModelQuestions>> questions = new HashMap<>();
         for (ModelQuestions question : modelQuestions) {
@@ -415,7 +413,7 @@ public class StaticDataServiceImpl implements StaticDataService {
      * {@inheritDoc}
      */
     public MetaFormDTO getMetaFormData(String form) {
-        FormMetaUi obj = formMetaRepository.findByFormNameAndIsDeletedFalse(form);
+    FormMetaUi obj = formMetaService.getMetaForms(form);
         if (null == obj) {
             return null;
         }

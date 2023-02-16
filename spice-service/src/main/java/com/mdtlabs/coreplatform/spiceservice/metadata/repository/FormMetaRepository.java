@@ -17,6 +17,6 @@ import com.mdtlabs.coreplatform.common.repository.GenericRepository;
 @Repository
 public interface FormMetaRepository extends GenericRepository<FormMetaUi> {
 
-	FormMetaUi findByFormNameAndIsDeletedFalse(String formName);
+	List<FormMetaUi> findByIsDeletedFalseAndIsActiveTrue();
 
 }

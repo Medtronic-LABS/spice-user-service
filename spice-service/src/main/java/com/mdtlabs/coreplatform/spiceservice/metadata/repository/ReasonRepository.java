@@ -31,4 +31,14 @@ public interface ReasonRepository extends GenericRepository<Reason> {
 	 */
     @Query(value = GET_REASON_BY_CULTURE)
     List<Reason> getReasonByCulture(long cultureId);
+
+    /**
+     * <p>
+	 * Gets list of Reason entities based on isDefault and isDeleted.
+     * </p>
+	 *
+	 * @return List of Reason entities
+	 */
+    public List<Reason> findByIsDeletedFalseAndIsActiveTrue();
+
 }

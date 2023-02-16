@@ -129,7 +129,7 @@ public class RiskAlgorithm {
         Map<String, List<Long>> symptomsCategories = Map.of(Constants.CATEGORY_TWO, new ArrayList<>(),
                 Constants.CATEGORY_THREE, new ArrayList<>(), Constants.CATEGORY_FOUR, new ArrayList<>(),
                 Constants.CATEGORY_FIVE, new ArrayList<>());
-        List<Symptom> symptoms = symptomService.getAllSymptoms();
+        List<Symptom> symptoms = symptomService.getSymptoms();
         for (Symptom symptom : symptoms) {
             if (!Constants.OTHER.equals(symptom.getName())) {
                 if (!Objects.isNull(symptom.getCategories())

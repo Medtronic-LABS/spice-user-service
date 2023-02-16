@@ -46,8 +46,6 @@ import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
 @Validated
 public class MedicationController {
 
-    private static final List<String> noDataList = Arrays.asList(Constants.NO_DATA_FOUND);
-
     @Autowired
     private MedicationService medicationService;
 
@@ -151,10 +149,10 @@ public class MedicationController {
         if (!medications.isEmpty()) {
             List<MedicationDTO> medicationDtos = modelMapper.map(medications, new TypeToken<List<MedicationDTO>>() {
             }.getType());
-            return new SuccessResponse<List<MedicationDTO>>(SuccessCode.GET_MEDICATIONS, medicationDtos, medicationDtos.size(),
+            return new SuccessResponse(SuccessCode.GET_MEDICATIONS, medicationDtos, medicationDtos.size(),
                     HttpStatus.OK);
         }
-        return new SuccessResponse<List<MedicationDTO>>(SuccessCode.GET_MEDICATIONS, noDataList, 0, HttpStatus.OK);
+        return new SuccessResponse(SuccessCode.GET_MEDICATIONS, Constants.NO_DATA_LIST , 0, HttpStatus.OK);
     }
 
     /**

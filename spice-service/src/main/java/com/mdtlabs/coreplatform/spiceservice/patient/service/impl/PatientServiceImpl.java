@@ -261,7 +261,7 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
         Patient enrolledPatient = patientRepository.save(patient);
         Long virtualId = updateVirtualId(enrolledPatient);
         Site site = adminApiInterface.getSiteById(CommonUtil.getAuthToken(),
-            UserSelectedTenantContextHolder.get(), enrolledPatient.getTenantId()).getBody();
+            UserSelectedTenantContextHolder.get(), enrolledPatient.getSiteId()).getBody();
         if (Objects.isNull(site)) {
             throw new DataNotAcceptableException(9006);
         }
@@ -312,7 +312,7 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
      * <p>
      * To set risk level for patient tracker update during enrollment.
      * </p>
-     *
+     * 
      * @param data - enrollment request data
      * @param patientTracker - patient Tracker object
      * @param patientDiagnosis - Patient Diagnosis details

@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.spiceservice.common.repository;
 
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.stereotype.Repository;
 
@@ -39,4 +40,13 @@ public interface ComplaintsRepository extends GenericRepository<Complaints> {
 	 * @return List of Complaints
 	 */
 	public List<Complaints> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId);
+
+	/**
+	 * <p>
+	 * This method used to get the list of compliants.
+	 * </p>
+	 * @param ids
+	 * @return
+	 */
+	public Set<Complaints> findByIdInAndIsDeletedFalseAndIsActiveTrue(Set<Long> ids);
 }

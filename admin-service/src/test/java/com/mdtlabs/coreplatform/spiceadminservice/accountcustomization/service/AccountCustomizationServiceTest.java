@@ -140,10 +140,11 @@ public class AccountCustomizationServiceTest {
         Long countryId = Long.parseLong(requestData.get(Constants.COUNTRY_ID).toString());
         List<String> screenTypes = (List<String>) requestData.get(TestConstants.SCREEN_TYPES);
         List<String> categories = (List<String>) requestData.get(TestConstants.CATEGORY);
+        List<AccountCustomization> accountCustomizationList = TestDataProvider.getAccountCustomizations();
 
         //when
         when(accountCustomizationRepository.findByCountryIdAndCategoryInAndTypeIn(countryId, categories, screenTypes))
-                .thenReturn(TestDataProvider.getAccountCustomizations());
+                .thenReturn(accountCustomizationList);
 
         //then
         List<AccountCustomization> accountCustomizations = accountCustomizationService

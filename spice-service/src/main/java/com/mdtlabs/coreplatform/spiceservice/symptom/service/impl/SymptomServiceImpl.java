@@ -3,8 +3,10 @@ package com.mdtlabs.coreplatform.spiceservice.symptom.service.impl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Symptom;
+import com.mdtlabs.coreplatform.common.service.Impl.GenericServiceImpl;
 import com.mdtlabs.coreplatform.spiceservice.symptom.repository.SymptomRepository;
 import com.mdtlabs.coreplatform.spiceservice.symptom.service.SymptomService;
 
@@ -20,31 +22,28 @@ import java.util.List;
  * @author VigneshKumar created on Jun 30, 2022
  */
 @Service
-public class SymptomServiceImpl implements SymptomService {
+public class SymptomServiceImpl extends GenericServiceImpl<Symptom> implements SymptomService {
 
 	@Autowired
 	private SymptomRepository symptomRepository;
 	
-	private List<Symptom> symptoms = new ArrayList<>();
-
 	/**
 	 * {@inheritDoc}
 	 */
-	public List<Symptom> getAllSymptoms() {
-		if (symptoms.isEmpty()) {
-			symptoms = symptomRepository.findAll();
+	public List<Symptom> getSymptoms() {
+		if (Constants.SYMPTOMS.isEmpty()) {
+			Constants.SYMPTOMS = symptomRepository.findByIsDeletedFalseAndIsActiveTrue();
 		}
-		return symptoms;
+		return Constants.SYMPTOMS;
 	}
 
 	/**
 	 * {@inheritDoc}
 	 */
-	public Symptom addSymptom(Symptom symptom) {
-		if (null == symptom) {
-			throw new BadRequestException(1000);
+	public List<Symptom> getSymptoms(Long cultureId) {
+		if (Constants.SYMPTOMS.isEmpty()) {
+			Constants.SYMPTOMS = symptomRepository.findByIsDeletedFalseAndIsActiveTrue();
 		}
-		symptoms.clear();
-		return symptomRepository.save(symptom);
+		return Constants.SYMPTOMS.stream().filter(obj -> cultureId.equals(obj.getCultureId())).toList();
 	}
 }

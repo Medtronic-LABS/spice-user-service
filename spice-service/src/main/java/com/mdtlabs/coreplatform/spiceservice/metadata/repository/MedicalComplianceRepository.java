@@ -30,4 +30,14 @@ public interface MedicalComplianceRepository extends GenericRepository<MedicalCo
 	 */
     @Query(value = GET_MEDICAL_COMPLIANCE_BY_CULTURE)
     List<MedicalCompliance> getMedicalComplianceByCulture(Long cultureId);
+
+	/**
+	 * <p>
+	 * Gets list of MedicalCompliance entities.
+	 * </p>
+	 *
+	 * @return MedicalCompliance entities List
+	 */
+    public List<MedicalCompliance> findByIsDeletedFalseAndIsActiveTrue();
+
 }

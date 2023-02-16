@@ -53,12 +53,6 @@ public class PatientMapper {
             patient.setInsuranceId(bioData.getInsuranceId());
             patient.setProgramId(bioData.getProgramId());
             patient.setInitial(bioData.getInitial());
-            patient.setSiteId(data.getSiteId());
-            patient.setTenantId(data.getTenantId());
-            patient.setRegularSmoker(data.getIsRegularSmoker());
-            patient.setDateOfBirth(data.getDateOfBirth());
-            patient.setAge(data.getAge());
-            patient.setIsPregnant(data.getIsPregnant());
         }
         patient.setSiteId(data.getSiteId());
         patient.setTenantId(data.getTenantId());

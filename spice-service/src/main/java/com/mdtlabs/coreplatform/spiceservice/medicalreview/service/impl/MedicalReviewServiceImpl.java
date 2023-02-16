@@ -225,36 +225,36 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
             String diabetesPatientType = Constants.EMPTY;
 
             PatientDiagnosis patientDiagnosis = new PatientDiagnosis();
-            if (!Objects.isNull(medicalReview) && !Objects.isNull(medicalReview.getInitialMedicalReview())) {
-                if (!Objects.isNull(medicalReview.getInitialMedicalReview().getComorbidities())) {
-                    comorbiditiesCount = medicalReview.getInitialMedicalReview().getComorbidities().stream()
-                            .filter(comorbidity -> Objects.isNull(comorbidity.getOtherComorbidity())
-                                    || comorbidity.getOtherComorbidity().isBlank())
-                            .toList().size();
+
+            if (!Objects.isNull(medicalReview.getInitialMedicalReview().getComorbidities())) {
+                comorbiditiesCount = medicalReview.getInitialMedicalReview().getComorbidities().stream()
+                        .filter(comorbidity -> Objects.isNull(comorbidity.getOtherComorbidity())
+                                || comorbidity.getOtherComorbidity().isBlank())
+                        .collect(Collectors.toList()).size();
+            }
+
+            if (!Objects.isNull(medicalReview.getInitialMedicalReview().getDiagnosis())) {
+                diabetesDiagControlledType = Objects.isNull(
+                        medicalReview.getInitialMedicalReview().getDiagnosis().getDiabetesDiagControlledType())
+                                ? Constants.EMPTY
+                                : medicalReview.getInitialMedicalReview().getDiagnosis()
+                                        .getDiabetesDiagControlledType();
+                diabetesPatientType = Objects
+                        .isNull(medicalReview.getInitialMedicalReview().getDiagnosis().getDiabetesPatientType())
+                                ? Constants.EMPTY
+                                : medicalReview.getInitialMedicalReview().getDiagnosis().getDiabetesPatientType();
+
+            } else {
+                patientDiagnosis = patientDiagnosisRepository.findByPatientTrackIdAndIsActiveAndIsDeleted(
+                        patientTracker.getId(), Constants.BOOLEAN_TRUE, Constants.BOOLEAN_FALSE);
+                if (!Objects.isNull(patientDiagnosis.getDiabetesDiagControlledType())) {
+                    diabetesDiagControlledType = patientDiagnosis.getDiabetesDiagControlledType();
                 }
-
-                if (!Objects.isNull(medicalReview.getInitialMedicalReview().getDiagnosis())) {
-                    diabetesDiagControlledType = Objects.isNull(
-                            medicalReview.getInitialMedicalReview().getDiagnosis().getDiabetesDiagControlledType())
-                                    ? Constants.EMPTY
-                                    : medicalReview.getInitialMedicalReview().getDiagnosis()
-                                            .getDiabetesDiagControlledType();
-                    diabetesPatientType = Objects
-                            .isNull(medicalReview.getInitialMedicalReview().getDiagnosis().getDiabetesPatientType())
-                                    ? Constants.EMPTY
-                                    : medicalReview.getInitialMedicalReview().getDiagnosis().getDiabetesPatientType();
-
-                } else {
-                    patientDiagnosis = patientDiagnosisRepository.findByPatientTrackIdAndIsActiveAndIsDeleted(
-                            patientTracker.getId(), Constants.BOOLEAN_TRUE, Constants.BOOLEAN_FALSE);
-                    if (!Objects.isNull(patientDiagnosis.getDiabetesDiagControlledType())) {
-                        diabetesDiagControlledType = patientDiagnosis.getDiabetesDiagControlledType();
-                    }
-                    if (!Objects.isNull(patientDiagnosis.getDiabetesPatientType())) {
-                        diabetesPatientType = patientDiagnosis.getDiabetesPatientType();
-                    }
+                if (!Objects.isNull(patientDiagnosis.getDiabetesPatientType())) {
+                    diabetesPatientType = patientDiagnosis.getDiabetesPatientType();
                 }
             }
+            
             String riskLevel = redRiskService.getPatientRiskLevel(patientTracker, patientDiagnosis,
                     new RedRiskDTO(comorbiditiesCount, diabetesDiagControlledType, diabetesPatientType));
 

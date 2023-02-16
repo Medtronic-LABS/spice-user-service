@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Comorbidity;
 import com.mdtlabs.coreplatform.common.service.Impl.GenericServiceImpl;
 import com.mdtlabs.coreplatform.spiceservice.metadata.repository.ComorbidityRepository;
@@ -20,6 +21,7 @@ import com.mdtlabs.coreplatform.spiceservice.metadata.service.ComorbidityService
  */
 @Service
 public class ComorbidityServiceImpl extends GenericServiceImpl<Comorbidity> implements ComorbidityService {
+
 	@Autowired
 	ComorbidityRepository comorbidityRepository;
 
@@ -27,15 +29,20 @@ public class ComorbidityServiceImpl extends GenericServiceImpl<Comorbidity> impl
      * {@inheritDoc}
      */
 	public List<Comorbidity> findByIsDeletedFalseAndIsActiveTrue() {
-		return comorbidityRepository.findByIsDeletedFalseAndIsActiveTrue();
-
+		if (Constants.COMORBIDITIES.isEmpty()) {
+			Constants.COMORBIDITIES = comorbidityRepository.findByIsDeletedFalseAndIsActiveTrue();
+		}
+		return Constants.COMORBIDITIES;
 	}
 	
     /**
      * {@inheritDoc}
      */
 	public List<Comorbidity> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId) {
-		return comorbidityRepository.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(cultureId);
+		if (Constants.COMORBIDITIES.isEmpty()) {
+			Constants.COMORBIDITIES = comorbidityRepository.findByIsDeletedFalseAndIsActiveTrue();
+		}
+        return Constants.COMORBIDITIES.stream().filter(obj -> cultureId.equals(obj.getCultureId())).toList();	
 	}
 
 }

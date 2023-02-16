@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.common.model.entity.spice.Symptom;
+import com.mdtlabs.coreplatform.common.repository.GenericRepository;
 
 /**
  * <p>
@@ -19,7 +20,8 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.Symptom;
  * @author VigneshKumar created on Jun 20, 2022
  */
 @Repository
-public interface SymptomRepository extends JpaRepository<Symptom, Long> {
+public interface SymptomRepository extends GenericRepository<Symptom> {
+	
 	public static final String GET_ALL_SYMPTOMS = " select symptoms from Symptom symptoms Order "
 		+ "by symptoms.displayOrder DESC";
 
@@ -45,4 +47,7 @@ public interface SymptomRepository extends JpaRepository<Symptom, Long> {
 	 */
 	@Query(value = GET_SYMPTOMS_BY_CULTURE)
 	List<Symptom> getSymptomsByCulture(Long cultureId);
+
+    public List<Symptom> findByIsDeletedFalseAndIsActiveTrue();
+
 }

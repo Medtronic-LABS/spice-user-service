@@ -317,6 +317,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
             patientTracker.setGlucoseUnit(screeningLog.getGlucoseLog().getGlucoseUnit());
             patientTracker.setGlucoseType(screeningLog.getGlucoseLog().getGlucoseType());
         }
+        patientTracker.setLastAssessmentDate(new Date());
     }
 
     /**
@@ -412,7 +413,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
             glucoseLogData.setGlucoseValue(Float.parseFloat(glucoseLogDataOld.get(FieldConstants.GLUCOSE_VALUE).toString()));
         }
         glucoseLogData.setGlucoseType(glucoseLogDataOld.get(Constants.GLUCOSE_TYPE).toString());
-        DateFormat df = new SimpleDateFormat(Constants.DATE_FORMAT_TIMEZONE);
+        DateFormat df = new SimpleDateFormat(Constants.DATE_FORMAT_OLD_SCREENING_LOG);
         Date result;
         try {
             result = df.parse(glucoseLogDataOld.get(Constants.GLUCOSE_DATE_TIME).toString());

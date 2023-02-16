@@ -41,16 +41,16 @@ public class PhysicalExaminationServiceImpl implements PhysicalExaminationServic
      * {@inheritDoc}
      */
 	public Set<PhysicalExamination> getPhysicalExaminationByIds(Set<Long> ids) {
-		if (Constants.PHYSICALEXAMINATIONS.isEmpty()) {
-			Constants.PHYSICALEXAMINATIONS = findByIsDeletedFalseAndIsActiveTrue();
-		}
-	    return Constants.PHYSICALEXAMINATIONS.stream().filter(pe -> ids.contains(pe.getId())).collect(Collectors.toSet());
+	    return physicalExaminationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(ids);
 	}
 
     /**
      * {@inheritDoc}
      */
     public List<PhysicalExamination> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId) {
-        return physicalExaminationRepository.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(cultureId);
+        if (Constants.PHYSICALEXAMINATIONS.isEmpty()) {
+			Constants.PHYSICALEXAMINATIONS = physicalExaminationRepository.findByIsDeletedFalseAndIsActiveTrue();
+		}
+        return Constants.PHYSICALEXAMINATIONS.stream().filter(phyExam -> cultureId.equals(phyExam.getCultureId())).toList();
     }
 }

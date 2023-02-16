@@ -22,8 +22,14 @@ public interface SideMenuRepository extends GenericRepository<SideMenu> {
 	 *
 	 * @param userRoles list of user role names
 	 * @return List of SideMenu entity.
-	 * @author Niraimathi S
 	 */
 	List<SideMenu> findByRoleNameIn(List<String> userRoles);
+
+	/**
+	 * Gets Lisit of side menus.
+	 *
+	 * @return List of SideMenu entity.
+	 */
+	List<SideMenu> findByIsDeletedFalseAndIsActiveTrue();
 
 }

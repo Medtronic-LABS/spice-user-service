@@ -1,12 +1,14 @@
 package com.mdtlabs.coreplatform.spiceservice.common.repository;
 
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.common.model.entity.spice.NutritionLifestyle;
+import com.mdtlabs.coreplatform.common.repository.GenericRepository;
 
 /**
  * <p>
@@ -20,7 +22,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.NutritionLifestyle;
  * @author Karthick Murugesan
  */
 @Repository
-public interface NutritionLifestyleRepository extends JpaRepository<NutritionLifestyle, Long> {
+public interface NutritionLifestyleRepository extends GenericRepository<NutritionLifestyle> {
     
 	public static final String GET_NUTRITION_LIFESTYLE_BY_CULTURE = " select nutritionLifestyle from NutritionLifestyle nutritionLifestyle where nutritionLifestyle.cultureId = :cultureId Order "
             + "by nutritionLifestyle.displayOrder ASC";
@@ -44,4 +46,15 @@ public interface NutritionLifestyleRepository extends JpaRepository<NutritionLif
 	 */
 	@Query(value = GET_NUTRITION_LIFESTYLE_BY_CULTURE)
     public List<NutritionLifestyle> getNutritionLifestyleByCulture(Long cultureId);
+
+	/**
+	 * <p>
+	 * This method used to get the list of lifestyle.
+	 * </p>
+	 *
+	 * @Param ids
+	 * @return Set of NutritionLifestyle
+	 */
+	public Set<NutritionLifestyle> findByIdInAndIsDeletedFalseAndIsActiveTrue(Set<Long> ids);
+
 }

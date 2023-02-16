@@ -3,6 +3,7 @@ package com.mdtlabs.coreplatform.spiceservice.symptom.service;
 import java.util.List;
 
 import com.mdtlabs.coreplatform.common.model.entity.spice.Symptom;
+import com.mdtlabs.coreplatform.common.service.GenericService;
 
 /**
  * <p>
@@ -12,7 +13,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.Symptom;
  *
  * @author VigneshKumar created on Jun 30, 2022
  */
-public interface SymptomService {
+public interface SymptomService extends GenericService<Symptom> {
 
 	/**
 	 * <p>
@@ -21,16 +22,8 @@ public interface SymptomService {
 	 * 
 	 * @return List of Symptom Entity
 	 */
-	public List<Symptom> getAllSymptoms();
+	public List<Symptom> getSymptoms();
 
-	/**
-	 * <p>
-	 * This method adds a symptom.
-	 * </p>
-	 *
-	 * @param symptom - entity
-	 * @return Symptom Entity
-	 */
-	public Symptom addSymptom(Symptom symptom);
+	public List<Symptom> getSymptoms(Long cultureId);
 
 }

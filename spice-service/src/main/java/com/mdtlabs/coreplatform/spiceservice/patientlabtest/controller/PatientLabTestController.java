@@ -130,7 +130,7 @@ public class PatientLabTestController {
      * @param requestData - Request data
      * @return SuccessResponse containing success message
      */
-    @GetMapping("/result/details")
+    @PostMapping("/result/details")
     public SuccessResponse<String> getPatientLabTestResults(@RequestBody PatientLabTestResultRequestDTO requestData) {
         Logger.logDebug("In PatientLabTestController, get patient lab test results");
         return new SuccessResponse<>(SuccessCode.GOT_PATIENT_LABTEST_RESULTS,

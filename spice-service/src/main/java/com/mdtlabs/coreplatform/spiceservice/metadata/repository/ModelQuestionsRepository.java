@@ -43,4 +43,7 @@ public interface ModelQuestionsRepository extends GenericRepository<ModelQuestio
 	 * @return List of ModelQuestions entities
 	 */
 	public List<ModelQuestions> findByCountryIdAndCultureIdAndIsDeleted(Long countryId, Long cultureId, boolean isDeleted);
+
+    public List<ModelQuestions> findByIsDeletedFalseAndIsActiveTrue();
+
 }

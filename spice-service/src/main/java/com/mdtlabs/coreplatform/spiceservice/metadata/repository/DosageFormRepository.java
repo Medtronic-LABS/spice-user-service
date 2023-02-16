@@ -25,4 +25,12 @@ public interface DosageFormRepository extends GenericRepository<DosageForm> {
 	 */
 	List<DosageForm> findByNameNotLike(String name);
 
+
+	/**
+	 * Gets list of Dosage form entities except "Other" dosageform.
+	 *
+	 * @return List of DosageForm entities
+	 */
+	List<DosageForm> findByIsDeletedFalseAndIsActiveTrue();
+
 }
