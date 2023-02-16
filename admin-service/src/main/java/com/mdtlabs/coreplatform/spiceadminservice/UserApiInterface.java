@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 
@@ -30,40 +31,40 @@ import com.mdtlabs.coreplatform.common.model.entity.User;
 public interface UserApiInterface {
 
     @PostMapping("/user/get-by-tenants")
-    public List<User> getUsersByTenantIds(@RequestHeader("Authorization") String token,
-            @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody List<Long> tenantIds);
+    public List<UserOrganizationDTO> getUsersByTenantIds(@RequestHeader("Authorization") String token,
+        @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody List<Long> tenantIds);
 
     @PostMapping("/organization/add-admin-user")
     public ResponseEntity<User> addAdminUser(@RequestHeader("Authorization") String token,
-            @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId, @RequestBody User user);
+        @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId, @RequestBody User user);
 
     @PutMapping("/organization/update")
     public Organization updateOrganization(@RequestHeader("Authorization") String token,
-            @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody Organization organization);
+        @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody Organization organization);
 
     @PutMapping("/organization/update-admin-user")
     public ResponseEntity<User> updateAdminUser(@RequestHeader("Authorization") String token,
-            @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody User user);
+        @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody User user);
 
     @DeleteMapping("/organization/delete-admin-user")
     public ResponseEntity<Boolean> deleteAdminUser(@RequestHeader("Authorization") String token,
-            @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody CommonRequestDTO requestDto);
+        @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody CommonRequestDTO requestDto);
 
     @GetMapping("/organization/details/{id}")
     public ResponseEntity<Organization> getOrganizationById(@RequestHeader("Authorization") String token,
-            @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @PathVariable("id") Long id);
+        @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @PathVariable("id") Long id);
 
     @PostMapping("/organization/activate-deactivate")
     public Boolean activateOrDeactivateOrg(@RequestHeader("Authorization") String token,
-            @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody List<Long> tenantIds,
-            @RequestParam Boolean isActive);
+        @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody List<Long> tenantIds,
+        @RequestParam Boolean isActive);
 
     @PostMapping("/user/update-active-status")
     public void activateOrDeactivateUser(@RequestHeader("Authorization") String token,
-            @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody List<Long> tenantIds,
-            @RequestParam("isActive") boolean isActive);
+        @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody List<Long> tenantIds,
+        @RequestParam("isActive") boolean isActive);
 
     @PutMapping("/organization/update-site-user")
     public ResponseEntity<User> updateSiteUser(@RequestHeader("Authorization") String token,
-            @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody SiteUserDTO user);
+        @RequestHeader(Constants.HEADER_TENANT_ID) Long userTenantId, @RequestBody SiteUserDTO user);
 }

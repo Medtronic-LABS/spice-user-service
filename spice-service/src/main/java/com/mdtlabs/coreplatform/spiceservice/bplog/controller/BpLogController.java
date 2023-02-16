@@ -2,8 +2,6 @@ package com.mdtlabs.coreplatform.spiceservice.bplog.controller;
 
 import javax.validation.Valid;
 
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
@@ -13,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.BpLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientBpLogsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
@@ -37,8 +36,6 @@ public class BpLogController {
     @Autowired
     private BpLogService bpLogService;
 
-    private Logger logger = LogManager.getLogger(BpLogController.class);
-
     /**
      * Creates new Bp log information
      *
@@ -47,11 +44,11 @@ public class BpLogController {
      */
 	@PostMapping("/create")
     public SuccessResponse<BpLogDTO> addBpLog(@Valid @RequestBody BpLog bpLog) {
-        logger.debug("In BpLogController, creating bp log information");
+        Logger.logDebug("In BpLogController, creating bp log information");
         bpLog.setLatest(Constants.BOOLEAN_TRUE);
         bpLog.setType(Constants.MEDICAL_REVIEW);
         BpLog bpLogResponse = bpLogService.addBpLog(bpLog, Constants.BOOLEAN_TRUE);
-        return new SuccessResponse<BpLogDTO>(SuccessCode.BP_LOG_SAVE,
+        return new SuccessResponse<>(SuccessCode.BP_LOG_SAVE,
                 new BpLogDTO(bpLogResponse.getAvgSystolic(), bpLogResponse.getAvgDiastolic(), bpLogResponse.getBmi()),
                 HttpStatus.CREATED);
     }
@@ -65,8 +62,8 @@ public class BpLogController {
     @PostMapping("/list")
     public SuccessResponse<PatientBpLogsDTO> getBpLogsByPatientTrackId(
             @RequestBody RequestDTO patientBpLogsRequestDto) {
-        logger.debug("In BpLogController, fetching bp logs by patient track id information");
-        return new SuccessResponse<PatientBpLogsDTO>(SuccessCode.GET_BP_LOG_LIST,
+        Logger.logDebug("In BpLogController, fetching bp logs by patient track id information");
+        return new SuccessResponse<>(SuccessCode.GET_BP_LOG_LIST,
                 bpLogService.getPatientBpLogsWithSymptoms(patientBpLogsRequestDto), HttpStatus.OK);
     }
 }

@@ -86,12 +86,6 @@ public class SiteServiceImpl implements SiteService {
         if (Objects.isNull(site)) {
             throw new BadRequestException(1003);
         }
-        if (!Objects.isNull(site.getEmail()) && !CommonUtil.validateEmail(site.getEmail())) {
-            throw new BadRequestException(00001);
-        }
-        if (!CommonUtil.validatePhoneNumber(site.getPhoneNumber())) {
-            throw new BadRequestException(00002);
-        }
     }
 
     /**

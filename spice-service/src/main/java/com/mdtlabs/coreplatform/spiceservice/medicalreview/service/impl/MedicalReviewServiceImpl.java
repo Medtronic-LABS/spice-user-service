@@ -11,6 +11,7 @@ import org.apache.commons.lang.StringUtils;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
@@ -67,8 +68,10 @@ import com.mdtlabs.coreplatform.spiceservice.patientvisit.service.PatientVisitSe
 import com.mdtlabs.coreplatform.spiceservice.prescription.service.PrescriptionService;
 
 /**
+ * <p>
  * This class implements the medical review service interface and contains
  * actual business logic to perform operations on medical review entity.
+ * </p>
  *
  * @author Karthick Murugesan created on Feb 06,2023
  */
@@ -137,6 +140,7 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public void addMedicalReview(MedicalReviewDTO medicalReviewDto) {
         Logger.logInfo("Adding medical review.");
 
@@ -160,7 +164,9 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
     }
 
     /**
+     * <p>
      * Creates continuous medical review for given patient.
+     * </p>
      *
      * @param medicalReviewDto medicalReviewDTO request date
      * @param patientTracker   PatientTracker
@@ -203,7 +209,9 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
     }
 
     /**
+     * <p>
      * Creates a patient initial encounter from given patient.
+     * </p>
      *
      * @param medicalReview  MedicalReview Request Data
      * @param patientTracker PatientTracker
@@ -222,7 +230,7 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
                     comorbiditiesCount = medicalReview.getInitialMedicalReview().getComorbidities().stream()
                             .filter(comorbidity -> Objects.isNull(comorbidity.getOtherComorbidity())
                                     || comorbidity.getOtherComorbidity().isBlank())
-                            .collect(Collectors.toList()).size();
+                            .toList().size();
                 }
 
                 if (!Objects.isNull(medicalReview.getInitialMedicalReview().getDiagnosis())) {
@@ -272,7 +280,9 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
     }
 
     /**
+     * <p>
      * Creates initial medical review.
+     * </p>
      *
      * @param medicalReview MedicalReview Request Data
      */
@@ -314,7 +324,9 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
     }
 
     /**
+     * <p>
      * Create patient life style for given track id and visit id.
+     * </p>
      *
      * @param lifestyles     set of lifestyleDTO
      * @param patientTrackId patientTrackId
@@ -332,7 +344,9 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
     }
 
     /**
+     * <p>
      * Create Patient comorbidities for given track id and visit id.
+     * </p>
      *
      * @param comorbidities  set of ComorbidityDTO
      * @param patientTrackId patientTrackId
@@ -350,7 +364,9 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
     }
 
     /**
+     * <p>
      * Create PatientComplication for given track id and visit id.
+     * </p>
      *
      * @param complications  set of ComplicationDTO
      * @param patientTrackId patientTrackId
@@ -368,7 +384,9 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
     }
 
     /**
+     * <p>
      * Create PatientCurrentMedication for given track id and visit id.
+     * </p>
      *
      * @param currentMedication CurrentMedicationDetailsDTO
      * @param patientTrackId    patientTrackId
@@ -485,7 +503,9 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
     }
 
     /**
+     * <p>
      * This method constructs the medical review response.
+     * </p>
      *
      * @param patientMedicalReviews
      * @return list of PatientMedicalReviewDTO
@@ -510,8 +530,10 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
     }
 
     /**
+     * <p>
      * Gets a prescription history by patient visit.
-     * 
+     * </p>
+     *
      * @param patientVisit
      * @return list of PrescriptionHistory
      */
@@ -537,7 +559,9 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
     }
 
     /**
+     * <p>
      * Constructs MedicalReviewResponseDTO for detailed summary.
+     * </p>
      *
      * @param patientVisit
      * @param medicalReviewListDto
@@ -579,7 +603,9 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
     }
 
     /**
+     * <p>
      * Updates patient tracker for medical review.
+     * </p>
      *
      * @param patientTracker - Patient track Id
      * @param patientMedicalReview - Patient medical review details

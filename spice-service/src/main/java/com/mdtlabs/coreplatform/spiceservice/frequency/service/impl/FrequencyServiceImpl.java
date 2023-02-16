@@ -1,6 +1,5 @@
 package com.mdtlabs.coreplatform.spiceservice.frequency.service.impl;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -9,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
+import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Frequency;
 import com.mdtlabs.coreplatform.spiceservice.frequency.repository.FrequencyRepository;
 import com.mdtlabs.coreplatform.spiceservice.frequency.service.FrequencyService;
@@ -45,7 +45,8 @@ public class FrequencyServiceImpl implements FrequencyService {
 		if (Constants.FREQUENCY_LIST.isEmpty()) {
 			Constants.FREQUENCY_LIST = findByIsDeletedFalseAndIsActiveTrue();
 		}
-		return Constants.FREQUENCY_LIST.stream().filter(frequency -> frequency.getId().equals(id)).findFirst().get();
+        return Constants.FREQUENCY_LIST.stream().filter(frequency -> frequency.getId().equals(id)).findFirst()
+                .orElseThrow(() -> new DataNotFoundException(1652));
 	}
 
 	/**
@@ -55,8 +56,8 @@ public class FrequencyServiceImpl implements FrequencyService {
 		if (Constants.FREQUENCY_LIST.isEmpty()) {
 			Constants.FREQUENCY_LIST = findByIsDeletedFalseAndIsActiveTrue();
 		}
-		return Constants.FREQUENCY_LIST.stream().filter(frequency -> 
-			frequency.getName().equals(name) && frequency.getType().equals(type)).findFirst().get();
+        return Constants.FREQUENCY_LIST.stream().filter(
+                frequency -> frequency.getName().equals(name) && frequency.getType().equals(type)).findFirst().orElseThrow(() -> new DataNotFoundException(1653));
 	}
 
 	/**

@@ -85,7 +85,6 @@ public class AccountServiceImpl implements AccountService {
     /**
      * {@inheritDoc}
      */
-    @Transactional
     public Account createAccount(AccountWorkflowDTO accountDto) {
         Logger.logInfo("Creating account details with given data");
         if (Objects.isNull(accountDto)) {
@@ -114,10 +113,10 @@ public class AccountServiceImpl implements AccountService {
 
     /**
      * <p>
-     * Gets list of account workflows based on workflow Ids.
+     * Gets list of account workflows based on workflow Id's.
      * </p>
      *
-     * @param workflowIds {@link List} List of workflow Ids
+     * @param workflowIds {@link List} List of workflow Id's
      * @return {@link List} List of AccountWorkflow entity
      */
     private List<AccountWorkflow> getAccountWorkflows(List<Long> workflowIds) {
@@ -132,12 +131,12 @@ public class AccountServiceImpl implements AccountService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public Account updateAccount(AccountWorkflowDTO accountWorkflowDto) {
         Logger.logInfo("Updating account with the given details");
         Account existingAccount = validateAccount(accountWorkflowDto);
         modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
         modelMapper.map(accountWorkflowDto, existingAccount);
-        existingAccount.setCountry(new Country(accountWorkflowDto.getCountryId()));
         existingAccount.setClinicalWorkflows(getAccountWorkflows(accountWorkflowDto.getClinicalWorkflow()));
         existingAccount.setCustomizedWorkflows(
             getAccountWorkflows(new ArrayList<>(accountWorkflowDto.getCustomizedWorkflow())));
@@ -210,10 +209,8 @@ public class AccountServiceImpl implements AccountService {
         }
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
         AccountDetailsDTO accountDetailsDto = modelMapper.map(account, AccountDetailsDTO.class);
-        List<User> users = userApiInterface.getUsersByTenantIds(CommonUtil.getAuthToken(),
-            UserSelectedTenantContextHolder.get(), List.of(account.getTenantId()));
-        accountDetailsDto.setUsers(modelMapper.map(users, new TypeToken<List<UserOrganizationDTO>>() {
-        }.getType()));
+        accountDetailsDto.setUsers(userApiInterface.getUsersByTenantIds(CommonUtil.getAuthToken(),
+            UserSelectedTenantContextHolder.get(), List.of(account.getTenantId())));
         CountryDTO countryDto = modelMapper.map(account.getCountry(), CountryDTO.class);
         accountDetailsDto.setCountry(countryDto);
         accountDetailsDto.setCountryCode(countryDto.getCountryCode());
@@ -393,6 +390,7 @@ public class AccountServiceImpl implements AccountService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public Boolean activateOrDeactivateAccount(RequestDTO requestDto) {
         String status = Boolean.TRUE.equals(requestDto.getIsActive()) ? Constants.ACTIVATE : Constants.DEACTIVATE;
         Logger.logDebug(status.concat(" the account org id: ").concat(requestDto.getTenantId().toString()));

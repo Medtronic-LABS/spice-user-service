@@ -10,13 +10,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.TimeZone;
 
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.json.simple.JSONObject;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
@@ -24,6 +23,8 @@ import com.mdtlabs.coreplatform.common.UnitConstants;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
+import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.BioDataDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.BioMetricsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.GlucoseLogDTO;
@@ -82,8 +83,6 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
     @Autowired
     private GlucoseLogService glucoseLogService;
 
-    private Logger logger = LogManager.getLogger(ScreeningLogServiceImpl.class);
-
     @Autowired
     private MentalHealthService mentalHealthService;
 
@@ -101,8 +100,9 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public ScreeningLog addScreeningLog(ScreeningLogDTO screeningLogDto) {
-        logger.info("Creating new screening information");
+        Logger.logInfo("Creating new screening information");
         validateScreeningLogDto(screeningLogDto);
         Site site = validateScreeningLog(screeningLogDto);
         ScreeningLog screeningLogData = constructScreeningLogData(screeningLogDto, site);
@@ -151,7 +151,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
      */
     private void validateScreeningLogDto(ScreeningLogDTO screeningLogDto) {
         if (Objects.isNull(screeningLogDto)) {
-            logger.error("Request should not be empty");
+            Logger.logError("Request should not be empty");
             throw new BadRequestException(1000);
         }
         if (UnitConstants.IMPERIAL.equalsIgnoreCase(screeningLogDto.getUnitMeasurement())) {
@@ -170,7 +170,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
      * @return PatientTracker - entity
      */
     private ScreeningLog constructScreeningLogData(ScreeningLogDTO screeningLogDto, Site site) {
-        logger.info("Constructing screening log information");
+        Logger.logInfo("Constructing screening log information");
         ScreeningLog screeningLog = new ScreeningLog();
         setScreeningLog(screeningLogDto, screeningLog);
         screeningMapper.mapScreeningLog(screeningLogDto, screeningLog, site);
@@ -184,7 +184,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
      * @param screeningLog    - screening log
      */
     private void setScreeningLog(ScreeningLogDTO screeningLogDto, ScreeningLog screeningLog) {
-        logger.info("Adding screening log information");
+        Logger.logInfo("Adding screening log information");
         if (!Objects.isNull(screeningLogDto.getBioMetrics())) {
             screeningMapper.mapBiometricsData(screeningLog, screeningLogDto.getBioMetrics());
         }
@@ -203,7 +203,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
      * {@inheritDoc}
      */
     public BpLog createBpLog(ScreeningLogDTO screeningLogDto, PatientTracker patientTracker) {
-        logger.info("Creating BP log information");
+        Logger.logInfo("Creating BP log information");
         BpLog bpLog = screeningLogDto.getBpLog();
         modelMapper.map(screeningLogDto.getBioMetrics(), BpLog.class);
         bpLog.setType(Constants.SCREENING);
@@ -216,7 +216,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
      * {@inheritDoc}
      */
     public GlucoseLog createGlucoseLog(ScreeningLogDTO screeningLogDto, PatientTracker patientTracker) {
-        logger.info("Creating glucose log information");
+        Logger.logInfo("Creating glucose log information");
         GlucoseLog glucoseLog = screeningLogDto.getGlucoseLog();
         glucoseLog.setPatientTrackId(patientTracker.getId());
         glucoseLog.setType(Constants.SCREENING);
@@ -231,18 +231,18 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
      * @return Site - entity
      */
     private Site validateScreeningLog(ScreeningLogDTO screeningLog) {
-        logger.info("Validating screening log information");
+        Logger.logInfo("Validating screening log information");
 
         if (Objects.isNull(screeningLog.getBpLog().getBpLogDetails())
                 || Constants.TWO > screeningLog.getBpLog().getBpLogDetails().size()) {
-            logger.error("Should have minimum two BpLog details");
+            Logger.logError("Should have minimum two BpLog details");
             throw new BadRequestException(8001);
         }
         Site site = apiInterface
                 .getSiteById(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), screeningLog.getSiteId())
                 .getBody();
         if (Objects.isNull(site)) {
-            logger.error("Site is invalid");
+            Logger.logError("Site is invalid");
             throw new DataNotAcceptableException(9006);
         }
         return site;
@@ -255,8 +255,9 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
      * @param screeningLog - entity
      * @return PatientTracker - entity
      */
+    @Transactional
     public PatientTracker createPatientTracker(ScreeningLogDTO screeningLog, Site site) {
-        logger.info("Creating new patient tracker information");
+        Logger.logInfo("Creating new patient tracker information");
         PatientTracker patientTracker = null;
         PatientTracker existingPatientTracker = patientTrackerService.findByNationalIdIgnoreCase(screeningLog.getBioData().getNationalId());
         if (!Objects.isNull(existingPatientTracker)) {
@@ -269,7 +270,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
             }
             if (!Objects.isNull(existingPatientTracker.getScreeningLogId())) {
                 ScreeningLog screeningInfo = screeningLogRepository.findById(existingPatientTracker.getScreeningLogId())
-                        .get();
+                        .orElseThrow(() -> new DataNotFoundException(9007));
                 screeningInfo.setIsLatest(Constants.BOOLEAN_FALSE);
                 screeningLogRepository.save(screeningInfo);
                 
@@ -285,7 +286,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
      */
     public PatientTracker constructPatientTracker(PatientTracker patientTracker, ScreeningLogDTO screeningLog,
             Site site) {
-        logger.info("Constructing patient tracker information");
+        Logger.logInfo("Constructing patient tracker information");
         screeningMapper.mapPatientTracker(patientTracker, screeningLog, site);
         updateBpAndGlucoseValues(patientTracker, screeningLog);
         patientTracker.setScreeningReferral(screeningLog.getIsReferAssessment());
@@ -304,7 +305,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
      * {@inheritDoc}
      */
     public void updateBpAndGlucoseValues(PatientTracker patientTracker, ScreeningLogDTO screeningLog) {
-        logger.info("Updating BP and glucose values");
+        Logger.logInfo("Updating BP and glucose values");
         patientTracker.setAvgDiastolic(screeningLog.getBpLog().getAvgDiastolic());
         patientTracker.setAvgSystolic(screeningLog.getBpLog().getAvgSystolic());
         patientTracker.setAvgPulse(screeningLog.getBpLog().getAvgPulse());
@@ -322,7 +323,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
      * {@inheritDoc}
      */
     public ScreeningLog getByPatientTrackIdAndIsLatest(long id, boolean isLatest) {
-        logger.info("Fetching screening log information with patient track id and is latest flag");
+        Logger.logInfo("Fetching screening log information with patient track id and is latest flag");
         return screeningLogRepository.findByIdAndIsDeletedAndIsLatest(id, Constants.BOOLEAN_FALSE, isLatest);
     }
 
@@ -330,7 +331,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
      * {@inheritDoc}
      */
     public ScreeningLog getByIdAndIsLatest(long screeningId) {
-        logger.info("Fetching screening log information");
+        Logger.logInfo("Fetching screening log information");
         return screeningLogRepository.findByIdAndIsDeletedFalseAndIsLatestTrue(screeningId);
     }
 
@@ -338,13 +339,13 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
      * {@inheritDoc}
      */
     public ScreeningResponseDTO getScreeningDetails(RequestDTO screeningRequestDto) {
-        logger.info("Fetching screening log information");
+        Logger.logInfo("Fetching screening log information");
         if (Objects.isNull(screeningRequestDto.getPatientTrackId())) {
-            logger.error("Patient Tracker Id is Empty");
+            Logger.logError("Patient Tracker Id is Empty");
             throw new DataNotAcceptableException(1256);
         }
         if (Objects.isNull(screeningRequestDto.getScreeningId())) {
-            logger.error("Screening id is empty");
+            Logger.logError("Screening id is empty");
             throw new DataNotAcceptableException(9005);
         }
         ScreeningLog screeningLog = screeningLogRepository
@@ -368,7 +369,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
      */
     private void setBpLogAndGlucoseLog(ScreeningResponseDTO screeningResponse, GlucoseLog latestGlucoseLog,
             BpLog latestBpLog) {
-        logger.info("Constructing bp log and glucose log information");
+        Logger.logInfo("Constructing bp log and glucose log information");
         if (!Objects.isNull(latestBpLog)) {
             screeningResponse.setHeight(latestBpLog.getHeight());
             screeningResponse.setRegularSmoker(latestBpLog.isRegularSmoker());
@@ -387,9 +388,9 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
      * {@inheritDoc}
      */
     public ScreeningLog addOldScreeningLog(OldScreeningLogDTO screeningLogDto) {
-        logger.info("Adding old screening log information");
+        Logger.logInfo("Adding old screening log information");
         if (Objects.isNull(screeningLogDto)) {
-            logger.error("Old screening log dto is empty");
+            Logger.logError("Old screening log dto is empty");
             throw new BadRequestException(1000);
         }
         return addScreeningLog(constructOldScreeningLogData(screeningLogDto));
@@ -402,7 +403,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
      * @return ScreeningLogDTO - screening log dto
      */
     private ScreeningLogDTO constructOldScreeningLogData(OldScreeningLogDTO screeningLogDto) {
-        logger.info("Constructing old screening log information");
+        Logger.logInfo("Constructing old screening log information");
         BioDataDTO bioData = new BioDataDTO();
         setBioDataOld(screeningLogDto, bioData);
         GlucoseLog glucoseLogData = new GlucoseLog();
@@ -419,7 +420,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
             sdf.setTimeZone(TimeZone.getTimeZone(Constants.GMT));
             glucoseLogData.setGlucoseDateTime(result);
         } catch (ParseException e) {
-            logger.error(e);
+            Logger.logError(e);
         }
         glucoseLogData.setGlucoseUnit(glucoseLogDataOld.get(Constants.BLOOD_GLUCOSE_UNIT).toString());
         ScreeningLogDTO constructedScreeningLogDto = new ScreeningLogDTO();
@@ -441,7 +442,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
      * @return BpLog - entity
      */
     private BpLog setBpLogData(OldScreeningLogDTO screeningLogDto) {
-        logger.info("Constructing bp log information");
+        Logger.logInfo("Constructing bp log information");
         BpLog bpLogData = new BpLog();
         JSONObject bpLogDataOld = new JSONObject(screeningLogDto.getBp_log());
         bpLogData.setAvgSystolic((int) Math.round(Double.valueOf(bpLogDataOld.get(FieldConstants.AVG_SYSTOLIC).toString())));
@@ -459,7 +460,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
      * @param bioData         - entity
      */
     private void setBioDataOld(OldScreeningLogDTO screeningLogDto, BioDataDTO bioData) {
-        logger.info("Constructing old bio data information");
+        Logger.logInfo("Constructing old bio data information");
         JSONObject bioDataOld = screeningLogDto.getBio_data();
         bioData.setNationalId(bioDataOld.get(Constants.NATIONAL_ID).toString());
         bioData.setPhoneNumberCategory(bioDataOld.get(Constants.PHONE_NUMBER_CATEGORY).toString());
@@ -486,7 +487,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
     private void constructScreeningLogDto(OldScreeningLogDTO screeningLogDto,
             ScreeningLogDTO constructedScreeningLogDto, BioDataDTO bioData, BpLog bpLogData,
             GlucoseLog glucoseLogData) {
-        logger.info("Constructing screening log dto information");
+        Logger.logInfo("Constructing screening log dto information");
         constructPhq4Data(screeningLogDto, constructedScreeningLogDto);
         BioMetricsDTO bioMetrics = new BioMetricsDTO();
         JSONObject bioMetricsOld = new JSONObject(screeningLogDto.getBio_metrics());
@@ -517,7 +518,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
      */
     private void constructCustomizedWorkflow(OldScreeningLogDTO screeningLogDto,
             ScreeningLogDTO constructedScreeningLogDto) {
-        logger.info("Constructing customized workflow information");
+        Logger.logInfo("Constructing customized workflow information");
         if (null != screeningLogDto.getCustomized_workflows()) {
             List<Map<String, Object>> workFlow = new ArrayList<>();
             List<Map<String, Object>> workFlowOld = screeningLogDto.getCustomized_workflows();
@@ -540,7 +541,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
      * @param constructedScreeningLogDto - entity
      */
     private void constructPhq4Data(OldScreeningLogDTO screeningLogDto, ScreeningLogDTO constructedScreeningLogDto) {
-        logger.info("Constructing phq4 information");
+        Logger.logInfo("Constructing phq4 information");
         if (null != screeningLogDto.getPhq4()) {
             MentalHealth phq4Data = new MentalHealth();
             OldPhq4DTO phq4DataOld = screeningLogDto.getPhq4();

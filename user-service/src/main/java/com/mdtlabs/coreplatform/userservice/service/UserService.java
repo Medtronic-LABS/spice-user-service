@@ -11,6 +11,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 
 /**
@@ -117,7 +118,7 @@ public interface UserService {
      * @param tenantIds - list of organization ids.
      * @return List of users.
      */
-    List<User> getUsersByTenantIds(List<Long> tenantIds);
+    List<UserOrganizationDTO> getUsersByTenantIds(List<Long> tenantIds);
 
     /**
      * <p>
@@ -169,7 +170,7 @@ public interface UserService {
      * @param email user name
      * @return User entity.
      */
-    UserDTO validateUser(Map<String, String> email);
+    UserDTO validateUser(RequestDTO requestDto);
 
     /**
      * <p>

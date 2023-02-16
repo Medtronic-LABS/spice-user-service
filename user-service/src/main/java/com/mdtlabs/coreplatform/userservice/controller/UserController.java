@@ -227,7 +227,7 @@ public class UserController {
      * @return List(User) - list of user
      */
     @PostMapping("/get-by-tenants")
-    public List<User> getUsersByTenantIds(@RequestBody List<Long> tenantIds) {
+    public List<UserOrganizationDTO> getUsersByTenantIds(@RequestBody List<Long> tenantIds) {
         return userService.getUsersByTenantIds(tenantIds);
     }
 
@@ -252,8 +252,8 @@ public class UserController {
      * @return User entity.
      */
     @PostMapping("/validate-user")
-    public SuccessResponse<UserDTO> validateUser(@RequestBody Map<String, String> email) {
-        return new SuccessResponse<>(SuccessCode.GET_USER, userService.validateUser(email), HttpStatus.OK);
+    public SuccessResponse<UserDTO> validateUser(@RequestBody RequestDTO requestDto) {
+        return new SuccessResponse<>(SuccessCode.GET_USER, userService.validateUser(requestDto), HttpStatus.OK);
     }
 
     /**

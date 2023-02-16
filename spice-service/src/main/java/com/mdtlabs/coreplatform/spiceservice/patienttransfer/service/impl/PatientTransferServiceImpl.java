@@ -14,33 +14,8 @@ import org.springframework.jdbc.core.namedparam.SqlParameterSource;
 import org.springframework.jdbc.core.simple.SimpleJdbcCall;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import io.netty.util.Constant;
-
-import com.mdtlabs.coreplatform.spiceservice.bplog.repository.BpLogRepository;
-import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientComorbidityRepository;
-import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientComplicationRepository;
-import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientCurrentMedicationRepository;
-import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientDiagnosisRepository;
-import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientLifestyleRepository;
-import com.mdtlabs.coreplatform.spiceservice.common.repository.RedRiskNotificationRepository;
-import com.mdtlabs.coreplatform.spiceservice.customizedmodules.repository.CustomizedModuleRepository;
-import com.mdtlabs.coreplatform.spiceservice.glucoselog.repository.GlucoseLogRepository;
-import com.mdtlabs.coreplatform.spiceservice.mentalhealth.repository.MentalHealthRepository;
-import com.mdtlabs.coreplatform.spiceservice.patient.repository.PatientPregnancyDetailsRepository;
-import com.mdtlabs.coreplatform.spiceservice.patient.repository.PatientRepository;
-import com.mdtlabs.coreplatform.spiceservice.patientlabtest.repository.PatientLabTestRepository;
-import com.mdtlabs.coreplatform.spiceservice.patientlabtest.repository.PatientLabTestResultRepository;
-import com.mdtlabs.coreplatform.spiceservice.patientmedicalcompliance.repository.PatientMedicalComplianceRepository;
-import com.mdtlabs.coreplatform.spiceservice.patientnutritionlifestyle.repository.PatientNutritionLifestyleRepository;
-import com.mdtlabs.coreplatform.spiceservice.patientsymptom.repository.PatientSymptomRepository;
-import com.mdtlabs.coreplatform.spiceservice.patienttracker.repository.PatientTrackerRepository;
-import com.mdtlabs.coreplatform.spiceservice.patienttransfer.repository.PatientTransferRepository;
-import com.mdtlabs.coreplatform.spiceservice.patienttransfer.service.PatientTransferService;
-import com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.repository.PatientTreatmentPlanRepository;
-import com.mdtlabs.coreplatform.spiceservice.patientvisit.repository.PatientVisitRepository;
-import com.mdtlabs.coreplatform.spiceservice.prescription.repository.PrescriptionHistoryRepository;
-import com.mdtlabs.coreplatform.spiceservice.prescription.repository.PrescriptionRepository;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.ErrorConstants;
 import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
@@ -75,6 +50,30 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.Prescription;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PrescriptionHistory;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RedRiskNotification;
 import com.mdtlabs.coreplatform.common.model.enumeration.spice.PatientTransferStatus;
+import com.mdtlabs.coreplatform.spiceservice.bplog.repository.BpLogRepository;
+import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientComorbidityRepository;
+import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientComplicationRepository;
+import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientCurrentMedicationRepository;
+import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientDiagnosisRepository;
+import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientLifestyleRepository;
+import com.mdtlabs.coreplatform.spiceservice.common.repository.RedRiskNotificationRepository;
+import com.mdtlabs.coreplatform.spiceservice.customizedmodules.repository.CustomizedModuleRepository;
+import com.mdtlabs.coreplatform.spiceservice.glucoselog.repository.GlucoseLogRepository;
+import com.mdtlabs.coreplatform.spiceservice.mentalhealth.repository.MentalHealthRepository;
+import com.mdtlabs.coreplatform.spiceservice.patient.repository.PatientPregnancyDetailsRepository;
+import com.mdtlabs.coreplatform.spiceservice.patient.repository.PatientRepository;
+import com.mdtlabs.coreplatform.spiceservice.patientlabtest.repository.PatientLabTestRepository;
+import com.mdtlabs.coreplatform.spiceservice.patientlabtest.repository.PatientLabTestResultRepository;
+import com.mdtlabs.coreplatform.spiceservice.patientmedicalcompliance.repository.PatientMedicalComplianceRepository;
+import com.mdtlabs.coreplatform.spiceservice.patientnutritionlifestyle.repository.PatientNutritionLifestyleRepository;
+import com.mdtlabs.coreplatform.spiceservice.patientsymptom.repository.PatientSymptomRepository;
+import com.mdtlabs.coreplatform.spiceservice.patienttracker.repository.PatientTrackerRepository;
+import com.mdtlabs.coreplatform.spiceservice.patienttransfer.repository.PatientTransferRepository;
+import com.mdtlabs.coreplatform.spiceservice.patienttransfer.service.PatientTransferService;
+import com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.repository.PatientTreatmentPlanRepository;
+import com.mdtlabs.coreplatform.spiceservice.patientvisit.repository.PatientVisitRepository;
+import com.mdtlabs.coreplatform.spiceservice.prescription.repository.PrescriptionHistoryRepository;
+import com.mdtlabs.coreplatform.spiceservice.prescription.repository.PrescriptionRepository;
 
 @Service
 public class PatientTransferServiceImpl implements PatientTransferService {
@@ -309,8 +308,8 @@ public class PatientTransferServiceImpl implements PatientTransferService {
      */
     private Map<String, Object> getPopulatedSite(PatientTransfer patientTransfer, boolean isOldSite) {
       Map<String, Object> data = new HashMap<>();
-      data.put("id", isOldSite ? patientTransfer.getOldSite().getId() : patientTransfer.getTransferSite().getId());
-      data.put("name", isOldSite ? patientTransfer.getOldSite().getName() : patientTransfer.getTransferSite().getName());
+      data.put(Constants.ID, isOldSite ? patientTransfer.getOldSite().getId() : patientTransfer.getTransferSite().getId());
+      data.put(Constants.NAME, isOldSite ? patientTransfer.getOldSite().getName() : patientTransfer.getTransferSite().getName());
       return data;
     }
 
@@ -318,6 +317,7 @@ public class PatientTransferServiceImpl implements PatientTransferService {
      * {@inheritDoc}
      */
     @Override
+    @Transactional
     public void updatePatientTransfer(PatientTransferUpdateRequestDTO patientTransferDto) {
       PatientTransfer patientTransfer = patientTransferRepository.findByIdAndIsDeleted(patientTransferDto.getId(), false);
       if (Objects.isNull(patientTransfer)) {
@@ -413,7 +413,7 @@ public class PatientTransferServiceImpl implements PatientTransferService {
     }
 
     /**
-     * This method is used to increment virtualid
+     * This method is used to increment virtual id
      *
      * @param patientTransfer
      */

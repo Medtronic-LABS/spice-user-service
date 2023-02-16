@@ -10,7 +10,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RegionCustomization;
 import com.mdtlabs.coreplatform.spiceadminservice.regioncustomization.repository.RegionCustomizationRepository;
@@ -44,8 +46,8 @@ public class RegionCustomizationServiceImpl implements RegionCustomizationServic
      */
     public RegionCustomization getCustomization(CustomizationRequestDTO customizationRequestDto) {
         List<RegionCustomization> regionCustomization = regionCustomizationRepository.findByCountryIdAndCategoryAndType(
-                customizationRequestDto.getCountryId(), customizationRequestDto.getCategory(),
-                customizationRequestDto.getType(), Constants.BOOLEAN_FALSE);
+            customizationRequestDto.getCountryId(), customizationRequestDto.getCategory(),
+            customizationRequestDto.getType(), Constants.BOOLEAN_FALSE);
         if (Objects.isNull(regionCustomization) || regionCustomization.isEmpty()) {
             throw new DataNotFoundException(2251);
         }
@@ -70,9 +72,10 @@ public class RegionCustomizationServiceImpl implements RegionCustomizationServic
      * {@inheritDoc}
      */
     public List<RegionCustomization> getRegionCustomizations(Map<String, Object> requestData) {
+        Long countryId = UserContextHolder.getUserDto().getCountry().getId();
         List<String> regionCustomizationTypes = (List<String>) requestData.get(Constants.REGION_CUSTOMIZATION_TYPES);
         List<String> regionConsentFormTypes = (List<String>) requestData.get(Constants.REGION_CONSENT_FORM_TYPES);
-        return regionCustomizationRepository.findByCategoryInAndTypeIn(regionConsentFormTypes,
-                regionCustomizationTypes);
+        return regionCustomizationRepository.findByCategoryInAndTypeInAndCountryId(regionConsentFormTypes,
+                regionCustomizationTypes, countryId);
     }
 }

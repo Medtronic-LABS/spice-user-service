@@ -9,6 +9,7 @@ import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.spice.BioDataDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.EnrollmentRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientDetailDTO;
+import com.mdtlabs.coreplatform.common.model.entity.Site;
 import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Patient;
@@ -97,7 +98,7 @@ public class PatientMapper {
      * @return PatientTracker - PatientTracker Entity
      */
     public PatientTracker setPatientTracker(Patient enrolledPatient, EnrollmentRequestDTO requestData,
-        PatientTracker patientTracker) {
+        PatientTracker patientTracker, Site site) {
         patientTracker.setNationalId(enrolledPatient.getNationalId());
         patientTracker.setFirstName(enrolledPatient.getFirstName());
         patientTracker.setLastName(enrolledPatient.getLastName());
@@ -123,6 +124,8 @@ public class PatientMapper {
         patientTracker.setCvdRiskLevel(requestData.getCvdRiskLevel());
         patientTracker.setCvdRiskScore(requestData.getCvdRiskScore());
         patientTracker.setIsScreening(!Objects.isNull(patientTracker.getScreeningLogId()));
+        patientTracker.setAccountId(site.getAccountId());
+        patientTracker.setOperatingUnitId(site.getOperatingUnit().getId());
         if (!Objects.isNull(requestData.getGlucoseLog())) {
             patientTracker.setGlucoseValue(requestData.getGlucoseLog().getGlucoseValue());
             patientTracker.setGlucoseUnit(requestData.getGlucoseLog().getGlucoseUnit());
