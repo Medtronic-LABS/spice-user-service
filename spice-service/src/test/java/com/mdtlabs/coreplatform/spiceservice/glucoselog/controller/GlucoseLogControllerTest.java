@@ -1,0 +1,92 @@
+package com.mdtlabs.coreplatform.spiceservice.glucoselog.controller;
+
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+
+import static org.mockito.Mockito.when;
+
+import com.mdtlabs.coreplatform.common.model.dto.spice.PatientGlucoseLogDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
+import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
+import com.mdtlabs.coreplatform.spiceservice.glucoselog.service.GlucoseLogService;
+import com.mdtlabs.coreplatform.spiceservice.message.SuccessResponse;
+import com.mdtlabs.coreplatform.spiceservice.util.TestDataProvider;
+
+/**
+ * <p>
+ *  GlucoseLogControllerTest class used to test all possible positive
+ *  and negative cases for all methods and conditions used in GlucoseLogController class.
+ * </p>
+ *
+ * @author Jaganathan created on Jan 30, 2023
+ */
+@ExtendWith(MockitoExtension.class)
+public class GlucoseLogControllerTest {
+
+    @InjectMocks
+    private GlucoseLogController glucoseLogController;
+    @Mock
+    private GlucoseLogService glucoseLogService;
+    private RequestDTO bpLogRequestDTO = TestDataProvider.getRequestDto();
+    private PatientGlucoseLogDTO patientGlucoseLogDTO = TestDataProvider.getPatientGlucoseLogDTO();
+    private GlucoseLog glucoseLog = TestDataProvider.getGlucoseLog();
+
+    @Test
+    @DisplayName("GlucoseLogCreate test")
+    void addGlucoseLog() {
+        //given
+        SuccessResponse<GlucoseLog> glucoseLogSuccessResponse;
+        //when
+        when(glucoseLogService.addGlucoseLog(glucoseLog, true)).thenReturn(glucoseLog);
+        //then
+        glucoseLogSuccessResponse = glucoseLogController.addGlucoseLog(glucoseLog);
+        Assertions.assertEquals(HttpStatus.CREATED, glucoseLogSuccessResponse.getStatusCode(),
+                "SuccessCode Should be Same");
+        Assertions.assertEquals(glucoseLogService.addGlucoseLog(glucoseLog, true).isLatest(),
+                glucoseLog.isLatest(), "GlucoseLog IsLatest Should be Same");
+        Assertions.assertEquals(glucoseLogService.addGlucoseLog(glucoseLog, true).getType(),
+                glucoseLog.getType(), "Glucose Type Should be Same");
+    }
+
+    @Test
+    @DisplayName("GetGlucoseLog Test")
+    void getGlucoseLogById() {
+        //given
+        SuccessResponse<GlucoseLog> glucoseLogSuccessResponse;
+        long id = 1l;
+        //when
+        when(glucoseLogService.getGlucoseLogById(id)).thenReturn(glucoseLog);
+        //then
+        glucoseLogSuccessResponse = glucoseLogController.getGlucoseLogById(id);
+        Assertions.assertEquals(glucoseLogService.getGlucoseLogById(id).getGlucoseLogId(),
+                glucoseLog.getGlucoseLogId(), "Please Enter Valid Id");
+        Assertions.assertEquals(HttpStatus.OK, glucoseLogSuccessResponse.getStatusCode(),
+                "SuccessCode Should be Same");
+        Assertions.assertNotEquals(glucoseLogService.getGlucoseLogById(0),
+                glucoseLog, "Id Should Not be Valid");
+    }
+
+    @Test
+    @DisplayName("BpLogsByPatientTrackId Test")
+    void getBpLogsPatientTrackId() {
+        //given
+        SuccessResponse<PatientGlucoseLogDTO> patientGlucoseLogDTOSuccessResponse;
+        //when
+        when(glucoseLogService.getPatientGlucoseLogsWithSymptoms(bpLogRequestDTO)).thenReturn(patientGlucoseLogDTO);
+        //then
+        patientGlucoseLogDTOSuccessResponse = glucoseLogController.getBpLogsByPatientTrackId(bpLogRequestDTO);
+        Assertions.assertEquals(HttpStatus.OK, patientGlucoseLogDTOSuccessResponse.getStatusCode(),
+                 "SuccessCode Should be Same");
+        Assertions.assertEquals((glucoseLogService.getPatientGlucoseLogsWithSymptoms(bpLogRequestDTO))
+                .getLatestGlucoseLog(), patientGlucoseLogDTO.getLatestGlucoseLog(),
+                "GlucoseLog Object should be same");
+        Assertions.assertEquals(true, glucoseLogService.getPatientGlucoseLogsWithSymptoms(bpLogRequestDTO)
+                .getLatestGlucoseLog().isLatest(), "BpLog IsLatest Should be true ");
+    }
+}

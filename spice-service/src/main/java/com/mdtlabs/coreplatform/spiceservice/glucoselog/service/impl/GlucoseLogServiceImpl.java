@@ -6,6 +6,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -119,12 +120,8 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
      * {@inheritDoc}
      */
     public GlucoseLog getGlucoseLogById(long glucoseLogId) {
-        GlucoseLog glucoseLog = glucoseLogRepository.findById(glucoseLogId)
-                .orElseThrow(() -> new DataNotFoundException(7004));
-        if (Objects.isNull(glucoseLog)) {
-            throw new DataNotFoundException(7004);
-        }
-        return glucoseLog;
+        Optional<GlucoseLog> glucoseLog = glucoseLogRepository.findById(glucoseLogId);
+        return glucoseLog.orElseThrow(()->new DataNotFoundException(7004));
     }
 
     /**
