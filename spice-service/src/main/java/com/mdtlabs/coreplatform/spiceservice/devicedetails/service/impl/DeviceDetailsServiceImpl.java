@@ -9,10 +9,10 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.entity.DeviceDetails;
-import com.mdtlabs.coreplatform.common.model.entity.Site;
 import com.mdtlabs.coreplatform.spiceservice.devicedetails.repository.DeviceDetailsRepository;
 import com.mdtlabs.coreplatform.spiceservice.devicedetails.service.DeviceDetailsService;
 
@@ -48,7 +48,7 @@ public class DeviceDetailsServiceImpl implements DeviceDetailsService {
             deviceDetails.setLastLoggedIn(new Date());
             response = deviceDetailsRepository.save(deviceDetails);
         }
-        return Map.of("id", response.getId());
+        return Map.of(Constants.ID, response.getId());
     }
     
     /**

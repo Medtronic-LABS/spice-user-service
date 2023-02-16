@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
@@ -57,6 +58,7 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
 	public GlucoseLog addGlucoseLog(GlucoseLog glucoseLog, boolean isPatientTrackerUpdate) {
 
 		if (Objects.isNull(glucoseLog)) {
@@ -117,7 +119,8 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
      * {@inheritDoc}
      */
     public GlucoseLog getGlucoseLogById(long glucoseLogId) {
-        GlucoseLog glucoseLog = glucoseLogRepository.findById(glucoseLogId).get();
+        GlucoseLog glucoseLog = glucoseLogRepository.findById(glucoseLogId)
+                .orElseThrow(() -> new DataNotFoundException(7004));
         if (Objects.isNull(glucoseLog)) {
             throw new DataNotFoundException(7004);
         }
@@ -165,7 +168,7 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
                 .getSymptomsByPatientTracker(requestData.getPatientTrackId());
             List<String> names = patientSymptoms.stream()
                 .map(symptom -> !Objects.isNull(symptom.getOtherSymptom()) ? symptom.getOtherSymptom()
-                : symptom.getName()).collect(Collectors.toList());
+                : symptom.getName()).toList();
             glucoseLogsDto.getLatestGlucoseLog().setSymptomList(names);
         }
         setGlucoseLogList(requestData, glucoseLogs, glucoseLogsDto);

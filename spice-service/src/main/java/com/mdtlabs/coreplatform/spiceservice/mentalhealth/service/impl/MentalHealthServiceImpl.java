@@ -6,6 +6,7 @@ import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
@@ -24,8 +25,10 @@ import com.mdtlabs.coreplatform.spiceservice.mentalhealth.service.MentalHealthSe
 import com.mdtlabs.coreplatform.spiceservice.patienttracker.service.PatientTrackerService;
 
 /**
+ * <p>
  * This class implements the mental health service class and contains business
  * logic for the operations of mental health entity.
+ * </p>
  *
  * @author Karthick Murugesan created on Feb 07, 2023
  */
@@ -46,6 +49,7 @@ public class MentalHealthServiceImpl implements MentalHealthService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public MentalHealth createOrUpdateMentalHealth(MentalHealth mentalHealth) {
         if (Objects.isNull(mentalHealth.getPatientTrackId())) {
             throw new BadRequestException(1256);

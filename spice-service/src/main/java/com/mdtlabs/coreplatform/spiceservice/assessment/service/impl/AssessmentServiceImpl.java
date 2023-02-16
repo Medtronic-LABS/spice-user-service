@@ -15,6 +15,7 @@ import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.mdtlabs.coreplatform.AuthenticationFilter;
 import com.mdtlabs.coreplatform.common.Constants;
@@ -127,6 +128,7 @@ public class AssessmentServiceImpl implements AssessmentService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public AssessmentResponseDTO createAssessment(AssessmentDTO assessmentDto) {
         Logger.logInfo("In AssessmentServiceImpl, creating assessment information");
         if (Objects.isNull(assessmentDto)) {
@@ -559,6 +561,7 @@ public class AssessmentServiceImpl implements AssessmentService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public BpLog createAssessmentBpLog(BpLog bpLog) {
         Logger.logInfo("In AssessmentServiceImpl, creating assessment bp log information");
         validateBpLog(bpLog);
@@ -646,6 +649,7 @@ public class AssessmentServiceImpl implements AssessmentService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public GlucoseLog createAssessmentGlucoseLog(GlucoseLog glucoseLog) {
         Logger.logInfo("In AssessmentServiceImpl, creating assessment glucose log information");
         if (Objects.isNull(glucoseLog)) {

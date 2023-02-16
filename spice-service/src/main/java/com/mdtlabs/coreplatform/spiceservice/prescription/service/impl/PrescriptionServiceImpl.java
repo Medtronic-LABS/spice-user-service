@@ -20,6 +20,7 @@ import org.modelmapper.TypeToken;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -99,6 +100,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public void createOrUpdatePrescription(PrescriptionRequestDTO prescriptionRequestDto) {
         if (Objects.isNull(prescriptionRequestDto)) {
             throw new BadRequestException(1000);
@@ -274,6 +276,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public void removePrescription(RequestDTO prescriptionListRequestDto) {
         if (Objects.isNull(prescriptionListRequestDto.getPatientVisitId())) {
             throw new DataNotAcceptableException(1508);
@@ -311,6 +314,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public List<Prescription> updateFillPrescription(FillPrescriptionRequestDTO fillPrescriptionRequestDto) {
         if (Objects.isNull(fillPrescriptionRequestDto.getPatientTrackId())
                 || Objects.isNull(fillPrescriptionRequestDto.getPatientVisitId())) {

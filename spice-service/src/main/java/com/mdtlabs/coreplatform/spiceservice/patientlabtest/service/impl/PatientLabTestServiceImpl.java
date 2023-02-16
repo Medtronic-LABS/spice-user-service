@@ -3,7 +3,6 @@ package com.mdtlabs.coreplatform.spiceservice.patientlabtest.service.impl;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +12,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
@@ -90,6 +90,7 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public List<PatientLabTest> createPatientLabTest(PatientLabTestRequestDTO requestData) {
         Logger.logDebug("In PatientLabTestServiceImpl, create patient lab test");
         validateRequestData(requestData);
@@ -109,10 +110,12 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     }
 
     /**
+     * <p>
      * Sets unique lab test id with patient lab test request.
+     * </p>
      *
      * @param requestData - patient lab test request dto
-     * @return Set - set of lab test ids
+     * @return Set - set of lab test id's
      */
     private Set<Long> setUniqueLabTestId(PatientLabTestRequestDTO requestData) {
         Logger.logDebug("In PatientLabTestServiceImpl, set unique lab test id");
@@ -135,7 +138,9 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     }
 
     /**
+     * <p>
      * Sets other lab test information.
+     * </p>
      *
      * @param requestData - patient lab test request dto
      */
@@ -179,7 +184,9 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     }
 
     /**
+     * <p>
      * Adds lab test response to lab test dto.
+     * </p>
      *
      * @param labTests - list of patient lab test
      * @param userMap - user map
@@ -204,7 +211,9 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     }
 
     /**
+     * <p>
      * Constructs lab tests values based on patient visit id.
+     * </p>
      *
      * @param requestData - get request dto
      * @param patientVisitId - patient visit id
@@ -225,7 +234,9 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     }
 
     /**
+     * <p>
      * Sets patient lab test dates based on patient visit id.
+     * </p>
      *
      * @param requestData - get request dto
      * @param patientVisitId - patient visit id
@@ -252,6 +263,7 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public boolean removePatientLabTest(GetRequestDTO requestData) {
         Logger.logDebug("In PatientLabTestServiceImpl, remove patient lab test");
         PatientLabTest patientLabTest = null;
@@ -303,7 +315,9 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     }
 
     /**
+     * <p>
      * Gets other Lab test from the database based on countryId.
+     * </p>
      *
      * @param data - patient lab test request dto
      * @return Long - lab test
@@ -317,8 +331,10 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     }
 
     /**
+     * <p>
      * Retrieves a lab Test entity based on its name and country id from admin
      * service through an API call.
+     * </p>
      *
      * @param searchTerm - search term
      * @param countryId  - country id
@@ -334,8 +350,10 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     }
 
     /**
+     * <p>
      * Retrieves a list of LabTest entities based on a list of labTestIds from Admin
      * service through an API call.
+     * </p>
      *
      * @param labTestIds - set of lab test id
      * @return List - list of lab test entities
@@ -348,7 +366,9 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     }
 
     /**
+     * <p>
      * Validates the request date to check null.
+     * </p>
      *
      * @param requestData - patient lab test request dto
      */
@@ -364,6 +384,7 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public List<PatientLabTestResult> createPatientLabTestResult(PatientLabTestResultRequestDTO requestData) {
         Logger.logDebug("In PatientLabTestServiceImpl, create patient lab test result list");
         validateRequestData(requestData);
@@ -391,7 +412,9 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     }
 
     /**
+     * <p>
      * Validates patient lab test result request dto values.
+     * </p>
      *
      * @param requestData - patient lab test result request dto
      */
@@ -406,7 +429,9 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     }
 
     /**
+     * <p>
      * This method is used to construct PatientLabTestResult Data.
+     * </p>
      *
      * @param requestData    - patient lab test result request dto
      * @param patientLabTest - entity
@@ -428,7 +453,9 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     }
 
     /**
+     * <p>
      * Validates the request data for PatientLabTestResult.
+     * </p>
      *
      * @param requestData - patient lab test result request dto
      */
@@ -445,7 +472,9 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     }
 
     /**
+     * <p>
      * This method gets labtestResults using labtestId.
+     * </p>
      *
      * @param labTestId - lab test Id
      * @return List - list of lab test result id
@@ -483,8 +512,10 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     }
 
     /**
+     * <p>
      * Updates the isLabTestReferred field if a labtest referred to a patient in
      * PatientTracker.
+     * </p>
      *
      * @param patientTrackId    - patient tracker id
      * @param tenantId          - tenantId

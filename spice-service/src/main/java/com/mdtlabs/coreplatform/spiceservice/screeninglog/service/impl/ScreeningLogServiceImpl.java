@@ -15,6 +15,7 @@ import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
@@ -99,6 +100,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public ScreeningLog addScreeningLog(ScreeningLogDTO screeningLogDto) {
         Logger.logInfo("Creating new screening information");
         validateScreeningLogDto(screeningLogDto);
@@ -253,6 +255,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
      * @param screeningLog - entity
      * @return PatientTracker - entity
      */
+    @Transactional
     public PatientTracker createPatientTracker(ScreeningLogDTO screeningLog, Site site) {
         Logger.logInfo("Creating new patient tracker information");
         PatientTracker patientTracker = null;

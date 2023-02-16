@@ -9,6 +9,7 @@ import java.util.Objects;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
@@ -57,6 +58,7 @@ public class BpLogServiceImpl implements BpLogService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public BpLog addBpLog(BpLog bpLog, boolean isPatientTrackerUpdate) {
         Logger.logInfo("In BpLogServiceImpl, create new bp log information");
         bpLog = validationCheck(bpLog);
