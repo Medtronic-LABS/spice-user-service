@@ -195,30 +195,30 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
      * @return treatment plan response
      */
     public List<Map<String, String>> constructTreatmentPlanResponse(String[] frequencyLabels,
-            List<Frequency> frequencies) {
+        List<Frequency> frequencies) {
         Logger.logDebug("In PatientTreatmentPlanServiceImpl, construct patient treatment plan response");
         List<Map<String, String>> responseList = new ArrayList<>();
         if (frequencyLabels.length == frequencies.size()) {
             for (Frequency frequency : frequencies) {
                 Map<String, String> responseAsMap = new HashMap<>();
                 switch (frequency.getType()) {
-                case Constants.FREQUENCY_MEDICAL_REVIEW:
-                    responseAsMap.put(Constants.LABEL, Constants.MEDICAL_REVIEW_FREQUENCY);
-                    responseAsMap.put(Constants.VALUE, frequency.getName());
-                    responseList.add(responseAsMap);
-                    break;
-                case Constants.FREQUENCY_BP_CHECK:
-                    responseAsMap.put(Constants.LABEL, Constants.BP_CHECK_FREQUENCY);
-                    responseAsMap.put(Constants.VALUE, frequency.getName());
-                    responseList.add(responseAsMap);
-                    break;
-                case Constants.FREQUENCY_BG_CHECK:
-                    responseAsMap.put(Constants.LABEL, Constants.BG_CHECK_FREQUENCY);
-                    responseAsMap.put(Constants.VALUE, Constants.BG_PROVISIONAL_FREQUENCY_NAME);
-                    responseList.add(responseAsMap);
-                    break;
-                default:
-                    break;
+                    case Constants.FREQUENCY_MEDICAL_REVIEW:
+                        responseAsMap.put(Constants.LABEL, Constants.MEDICAL_REVIEW_FREQUENCY);
+                        responseAsMap.put(Constants.VALUE, frequency.getName());
+                        responseList.add(responseAsMap);
+                        break;
+                    case Constants.FREQUENCY_BP_CHECK:
+                        responseAsMap.put(Constants.LABEL, Constants.BP_CHECK_FREQUENCY);
+                        responseAsMap.put(Constants.VALUE, frequency.getName());
+                        responseList.add(responseAsMap);
+                        break;
+                    case Constants.FREQUENCY_BG_CHECK:
+                        responseAsMap.put(Constants.LABEL, Constants.BG_CHECK_FREQUENCY);
+                        responseAsMap.put(Constants.VALUE, Constants.BG_PROVISIONAL_FREQUENCY_NAME);
+                        responseList.add(responseAsMap);
+                        break;
+                    default:
+                        break;
                 }
             }
         }

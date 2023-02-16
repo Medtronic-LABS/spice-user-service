@@ -170,7 +170,7 @@ public interface UserService {
      * @param email user name
      * @return User entity.
      */
-    UserDTO validateUser(Map<String, String> email);
+    UserDTO validateUser(RequestDTO requestDto);
 
     /**
      * <p>

@@ -137,7 +137,6 @@ public class AccountServiceImpl implements AccountService {
         Account existingAccount = validateAccount(accountWorkflowDto);
         modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
         modelMapper.map(accountWorkflowDto, existingAccount);
-        existingAccount.setCountry(new Country(accountWorkflowDto.getCountryId()));
         existingAccount.setClinicalWorkflows(getAccountWorkflows(accountWorkflowDto.getClinicalWorkflow()));
         existingAccount.setCustomizedWorkflows(
             getAccountWorkflows(new ArrayList<>(accountWorkflowDto.getCustomizedWorkflow())));

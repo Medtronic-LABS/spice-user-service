@@ -252,8 +252,8 @@ public class UserController {
      * @return User entity.
      */
     @PostMapping("/validate-user")
-    public SuccessResponse<UserDTO> validateUser(@RequestBody Map<String, String> email) {
-        return new SuccessResponse<>(SuccessCode.GET_USER, userService.validateUser(email), HttpStatus.OK);
+    public SuccessResponse<UserDTO> validateUser(@RequestBody RequestDTO requestDto) {
+        return new SuccessResponse<>(SuccessCode.GET_USER, userService.validateUser(requestDto), HttpStatus.OK);
     }
 
     /**

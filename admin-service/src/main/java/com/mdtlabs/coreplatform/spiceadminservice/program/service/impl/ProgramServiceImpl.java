@@ -80,8 +80,8 @@ public class ProgramServiceImpl implements ProgramService {
 	/**
 	 * {@inheritDoc}
 	 */
-	public boolean removeProgram(CommonRequestDTO requestDTO) {
-		Program program = getProgramById(requestDTO.getId(), requestDTO.getTenantId(), Boolean.FALSE);
+	public boolean removeProgram(CommonRequestDTO requestDto) {
+		Program program = getProgramById(requestDto.getId(), requestDto.getTenantId(), Boolean.FALSE);
 		program.setDeleted(true);
 		return !Objects.isNull(programRepository.save(program));
 	}
@@ -89,19 +89,19 @@ public class ProgramServiceImpl implements ProgramService {
 	/**
      * {@inheritDoc}
      */
-    public ProgramDetailsDTO getProgramDetails(CommonRequestDTO requestDTO) {
-        if (Objects.isNull(requestDTO.getId()) || Objects.isNull(requestDTO.getTenantId())) {
+	public ProgramDetailsDTO getProgramDetails(CommonRequestDTO requestDto) {
+        if (Objects.isNull(requestDto.getId()) || Objects.isNull(requestDto.getTenantId())) {
             throw new DataNotAcceptableException(12012);
         }
-        Program program = getProgramById(requestDTO.getId(), requestDTO.getTenantId(), Boolean.FALSE);      
+        Program program = getProgramById(requestDto.getId(), requestDto.getTenantId(), Boolean.FALSE);      
           
-        return !Objects.isNull(program) ? mapper.map(program, ProgramDetailsDTO.class) : null;
+        return mapper.map(program, ProgramDetailsDTO.class);
     }
 	
 	/**
 	 * {@inheritDoc}
 	 */
-    public Program updateProgram(ProgramRequestDTO updatedProgram) {
+	public Program updateProgram(ProgramRequestDTO updatedProgram) {
         if (Objects.isNull(updatedProgram)) {
             throw new BadRequestException(12001);
         }

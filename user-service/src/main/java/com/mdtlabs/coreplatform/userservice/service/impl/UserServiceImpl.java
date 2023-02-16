@@ -502,26 +502,19 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     /**
      * {@inheritDoc}
      */
-    public UserDTO validateUser(Map<String, String> requestData) {
-        String email = requestData.get(Constants.EMAIL);
-        if (email.isBlank()) {
+    public UserDTO validateUser(RequestDTO requestData) {
+        if (requestData.getEmail().isBlank()) {
             throw new DataNotAcceptableException(5003);
         }
-        Long parentOrganizationId = null;
-        if (!Objects.isNull(requestData.get(Constants.PARENT_ORGANIZATION_ID))) {
-            parentOrganizationId = Long.parseLong((requestData.get(Constants.PARENT_ORGANIZATION_ID)));
-        }
-        User user = userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(email);
+        User user = userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail());
         UserDTO userDTO = null;
         if (!Objects.isNull(user)) {
-            if (!Objects.isNull(requestData.get(Constants.PARENT_ORGANIZATION_ID))) {
-                Long ignoreTenantId = Long.parseLong((requestData.get(Constants.IGNORE_TENANT)));
-                if (user.getOrganizations().stream().map(Organization::getId).toList().contains(ignoreTenantId)) {
-                    throw new DataConflictException(1103);
-                }
+            if (!Objects.isNull(requestData.getParentOrganizationId()) && (user.getOrganizations().stream()
+                .map(Organization::getId).toList().contains(requestData.getIgnoreTenantId()))) {
+                throw new DataConflictException(1103);
             }
-            if (!Objects.isNull(parentOrganizationId)) {
-                organizationService.validateParentOrganization(parentOrganizationId,user);
+            if (!Objects.isNull(requestData.getParentOrganizationId())) {
+                organizationService.validateParentOrganization(requestData.getParentOrganizationId(), user);
             }
             userDTO = modelMapper.map(user, UserDTO.class);
         }
@@ -829,7 +822,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     public void addUsers(List<User> users, List<String> newUsernames) {
         List<User> userResponse = userRepository.saveAll(users);
         for (User user : userResponse) {
-            if (!Objects.isNull(newUsernames) && !newUsernames.contains(user.getUsername())) {
+            if (!Objects.isNull(newUsernames) && newUsernames.contains(user.getUsername())) {
                 forgotPassword(user.getUsername(), user, Boolean.TRUE);
             }
         }
