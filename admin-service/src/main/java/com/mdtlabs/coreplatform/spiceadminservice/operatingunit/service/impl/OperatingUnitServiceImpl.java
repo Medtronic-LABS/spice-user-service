@@ -194,6 +194,7 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public void activateOrDeactivateOperatingUnit(Long id, boolean isActive) {
         Operatingunit operatingunit = operatingUnitRepository.findByIdAndIsDeletedFalseAndIsActive(id, isActive);
         if (Objects.isNull(operatingunit)) {
@@ -235,7 +236,6 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
     /**
      * {@inheritDoc}
      */
-    @Transactional
     public Operatingunit createOperatingUnit(Operatingunit operatingUnit) {
         Operatingunit existingOperatingUnit = operatingUnitRepository
             .findByNameIgnoreCaseAndIsDeletedFalse(operatingUnit.getName().strip());
@@ -250,6 +250,7 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public Operatingunit updateOperatingUnit(Operatingunit operatingunit) {
         Operatingunit existingOperatingunit = operatingUnitRepository
             .findByIdAndIsDeletedFalseAndIsActive(operatingunit.getId(), Constants.BOOLEAN_TRUE);

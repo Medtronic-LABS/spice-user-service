@@ -102,7 +102,7 @@ public class AccountWorkflowServiceImpl implements AccountWorkflowService {
      * {@inheritDoc}
      */
     public boolean removeAccountWorkflowById(long id) {
-        if (0 == id) {
+        if (Constants.ZERO == id) {
             throw new DataNotAcceptableException(1003);
         }
         AccountWorkflow existingAccountWorkflow = accountWorkflowRepository.findByIdAndIsDeletedFalse(id);

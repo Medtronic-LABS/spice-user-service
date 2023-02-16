@@ -85,7 +85,6 @@ public class AccountServiceImpl implements AccountService {
     /**
      * {@inheritDoc}
      */
-    @Transactional
     public Account createAccount(AccountWorkflowDTO accountDto) {
         Logger.logInfo("Creating account details with given data");
         if (Objects.isNull(accountDto)) {
@@ -114,10 +113,10 @@ public class AccountServiceImpl implements AccountService {
 
     /**
      * <p>
-     * Gets list of account workflows based on workflow Ids.
+     * Gets list of account workflows based on workflow Id's.
      * </p>
      *
-     * @param workflowIds {@link List} List of workflow Ids
+     * @param workflowIds {@link List} List of workflow Id's
      * @return {@link List} List of AccountWorkflow entity
      */
     private List<AccountWorkflow> getAccountWorkflows(List<Long> workflowIds) {
@@ -132,6 +131,7 @@ public class AccountServiceImpl implements AccountService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public Account updateAccount(AccountWorkflowDTO accountWorkflowDto) {
         Logger.logInfo("Updating account with the given details");
         Account existingAccount = validateAccount(accountWorkflowDto);
@@ -391,6 +391,7 @@ public class AccountServiceImpl implements AccountService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public Boolean activateOrDeactivateAccount(RequestDTO requestDto) {
         String status = Boolean.TRUE.equals(requestDto.getIsActive()) ? Constants.ACTIVATE : Constants.DEACTIVATE;
         Logger.logDebug(status.concat(" the account org id: ").concat(requestDto.getTenantId().toString()));

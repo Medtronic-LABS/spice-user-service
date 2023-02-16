@@ -14,6 +14,7 @@ import org.modelmapper.ModelMapper;
 import org.modelmapper.convention.MatchingStrategies;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.google.common.reflect.TypeToken;
 import com.mdtlabs.coreplatform.common.Constants;
@@ -222,6 +223,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public void createCountry(CountryOrganizationDTO countryDTO) {
         Organization organization = new Organization(Constants.COUNTRY, countryDTO.getName(), null, null);
         validateOrganization(organization);
@@ -246,6 +248,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public void createAccount(AccountOrganizationDTO accountDTO) {
         Organization organization = new Organization(Constants.ACCOUNT, accountDTO.getName(),
                 accountDTO.getParentOrganizationId(), null);
@@ -270,6 +273,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public void createOU(OperatingUnitOrganizationDTO operatingUnitDTO) {
         Organization organization = new Organization(Constants.OPERATING_UNIT, operatingUnitDTO.getName(),
                 operatingUnitDTO.getParentOrganizationId(), operatingUnitDTO.getParentOrganizationId());
@@ -293,6 +297,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public void createSite(SiteOrganizationDTO siteDto) {
         Organization organization = new Organization(Constants.SITE, siteDto.getName(),
                 siteDto.getParentOrganizationId(), siteDto.getParentOrganizationId());
@@ -336,7 +341,6 @@ public class OrganizationServiceImpl implements OrganizationService {
      * @param organization
      * @param isSiteUser
      */
-    @org.springframework.transaction.annotation.Transactional
     private void addOrganizationUsers(List<User> organizationUsers, List<String> roles, Organization organization,
             Boolean isSiteUser) {
         if (Objects.isNull(organizationUsers) || organizationUsers.isEmpty()) {

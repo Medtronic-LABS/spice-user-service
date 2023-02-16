@@ -47,8 +47,10 @@ import com.mdtlabs.coreplatform.spiceadminservice.operatingunit.service.Operatin
 import com.mdtlabs.coreplatform.spiceadminservice.site.service.SiteService;
 
 /**
+ * <p>
  * This class is responsible for performing operations on Country, county and
  * sub-county entities.
+ * </p>
  *
  * @author Niraimathi S created on feb 09, 2023
  */
@@ -98,6 +100,7 @@ public class DataServiceImpl implements DataService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public Country updateCountry(Country country) {
         if (Objects.isNull(country)) {
             throw new BadRequestException(12006);
@@ -393,6 +396,7 @@ public class DataServiceImpl implements DataService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public boolean activateOrDeactiveRegion(Long tenantId, Boolean isActive) {
         Country country = countryRepository.findByTenantIdAndIsDeletedFalseAndIsActive(tenantId, !isActive);
         if (Objects.isNull(country)) {
