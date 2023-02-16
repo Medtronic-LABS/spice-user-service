@@ -8,19 +8,24 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.internal.InheritingConfiguration;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
+import com.mdtlabs.coreplatform.common.model.entity.Country;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RegionCustomization;
 import com.mdtlabs.coreplatform.spiceadminservice.regioncustomization.repository.RegionCustomizationRepository;
 import com.mdtlabs.coreplatform.spiceadminservice.regioncustomization.service.impl.RegionCustomizationServiceImpl;
@@ -116,14 +121,17 @@ public class RegionCustomizationServiceTest {
         //given
         Map<String, Object> requestData = Map.of(Constants.REGION_CUSTOMIZATION_TYPES, List.of(Constants.SCREENING),
                 Constants.REGION_CONSENT_FORM_TYPES, List.of(TestConstants.SCREENING_FORM));
-
+        UserDTO userDto = new UserDTO();
+        userDto.setCountry(new Country(TestConstants.ONE));
         RegionCustomization regionCustomization = TestDataProvider.getRegionCustomization();
         RegionCustomization secondRegionCustomization = TestDataProvider.getRegionCustomization();
         List<RegionCustomization> regionCustomizations = List.of(regionCustomization, secondRegionCustomization);
+        MockedStatic<UserContextHolder> userContextHolder = mockStatic(UserContextHolder.class);
 
         //when
-        when(regionCustomizationRepository.findByCategoryInAndTypeIn(List.of(TestConstants.SCREENING_FORM),
-                List.of(Constants.SCREENING))).thenReturn(regionCustomizations);
+        userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userDto);
+        when(regionCustomizationRepository.findByCategoryInAndTypeInAndCountryId(List.of(TestConstants.SCREENING_FORM),
+                List.of(Constants.SCREENING), TestConstants.ONE)).thenReturn(regionCustomizations);
 
         //then
         List<RegionCustomization> actualRegionCustomizations = regionCustomizationService
