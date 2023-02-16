@@ -68,7 +68,7 @@ public class SiteController {
      * @return Site entity
      */
     @PutMapping("/update")
-    public SuccessResponse<Site> updateSite(@RequestBody Site site) {
+    public SuccessResponse<Site> updateSite(@Valid @RequestBody Site site) {
         return new SuccessResponse<>(SuccessCode.SITE_UPDATE, siteService.updateSite(site), HttpStatus.OK);
     }
 

@@ -210,10 +210,8 @@ public class AccountServiceImpl implements AccountService {
         }
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
         AccountDetailsDTO accountDetailsDto = modelMapper.map(account, AccountDetailsDTO.class);
-        List<User> users = userApiInterface.getUsersByTenantIds(CommonUtil.getAuthToken(),
-            UserSelectedTenantContextHolder.get(), List.of(account.getTenantId()));
-        accountDetailsDto.setUsers(modelMapper.map(users, new TypeToken<List<UserOrganizationDTO>>() {
-        }.getType()));
+        accountDetailsDto.setUsers(userApiInterface.getUsersByTenantIds(CommonUtil.getAuthToken(),
+            UserSelectedTenantContextHolder.get(), List.of(account.getTenantId())));
         CountryDTO countryDto = modelMapper.map(account.getCountry(), CountryDTO.class);
         accountDetailsDto.setCountry(countryDto);
         accountDetailsDto.setCountryCode(countryDto.getCountryCode());

@@ -224,12 +224,8 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
         }
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
         OperatingUnitDetailsDTO ouDto = modelMapper.map(operatingunit, OperatingUnitDetailsDTO.class);
-        List<User> users = userApiInterface.getUsersByTenantIds(CommonUtil.getAuthToken(),
-            UserSelectedTenantContextHolder.get(), List.of(operatingunit.getTenantId()));
-        if (!Objects.isNull(users) && !users.isEmpty()) {
-            ouDto.setUsers(modelMapper.map(users, new TypeToken<List<UserOrganizationDTO>>() {
-            }.getType()));
-        }
+        ouDto.setUsers(userApiInterface.getUsersByTenantIds(CommonUtil.getAuthToken(),
+            UserSelectedTenantContextHolder.get(), List.of(operatingunit.getTenantId())));
         if (!Objects.isNull(operatingunit.getAccount().getId())) {
             ouDto.setAccount(modelMapper.map(operatingunit.getAccount(), ParentOrganizationDTO.class));
         }

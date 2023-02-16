@@ -197,12 +197,8 @@ public class DataServiceImpl implements DataService {
         }
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
         CountryOrganizationDTO countryOrganizationDto = modelMapper.map(country, CountryOrganizationDTO.class);
-        List<User> users = userApiInterface.getUsersByTenantIds(CommonUtil.getAuthToken(),
-            UserSelectedTenantContextHolder.get(), List.of(country.getTenantId()));
-        if (!Objects.isNull(users)) {
-            countryOrganizationDto.setUsers(modelMapper.map(users, new TypeToken<List<UserOrganizationDTO>>() {
-            }.getType()));
-        }
+        countryOrganizationDto.setUsers(userApiInterface.getUsersByTenantIds(CommonUtil.getAuthToken(),
+            UserSelectedTenantContextHolder.get(), List.of(country.getTenantId())));
         return countryOrganizationDto;
     }
 

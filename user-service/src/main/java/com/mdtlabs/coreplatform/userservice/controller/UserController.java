@@ -227,7 +227,7 @@ public class UserController {
      * @return List(User) - list of user
      */
     @PostMapping("/get-by-tenants")
-    public List<User> getUsersByTenantIds(@RequestBody List<Long> tenantIds) {
+    public List<UserOrganizationDTO> getUsersByTenantIds(@RequestBody List<Long> tenantIds) {
         return userService.getUsersByTenantIds(tenantIds);
     }
 

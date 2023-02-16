@@ -143,7 +143,7 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
      * @return Treatment plan response
      */
     public List<Map<String, String>> updateNextFollowupDetails(PatientTreatmentPlan treatmentPlan,
-            List<Frequency> frequencyList, PatientTracker patientTracker) {
+        List<Frequency> frequencyList, PatientTracker patientTracker) {
         Logger.logDebug("In PatientTreatmentPlanServiceImpl, updates next follow up details");
         Map<String, Frequency> frequencyMap = new HashMap<>();
         if (!frequencyList.isEmpty()) {
@@ -169,6 +169,7 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
                         frequencyMap.get(Constants.BG_PROVISIONAL_FREQUENCY_NAME).getDuration()));
             }
         }
+        patientTracker.setLastAssessmentDate(new Date());
         String[] frequencyNames = { Constants.FREQUENCY_MEDICAL_REVIEW, Constants.FREQUENCY_BP_CHECK,
                 Constants.FREQUENCY_BG_CHECK };
         return constructTreatmentPlanResponse(frequencyNames, frequencyList);

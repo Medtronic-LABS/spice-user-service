@@ -223,8 +223,14 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     /**
      * {@inheritDoc}
      */
-    public List<User> getUsersByTenantIds(List<Long> tenantIds) {
-        return userRepository.findUsersByTenantIds(tenantIds);
+    public List<UserOrganizationDTO> getUsersByTenantIds(List<Long> tenantIds) {
+        List<User> users = userRepository.findUsersByTenantIds(tenantIds);
+        List<UserOrganizationDTO> userDtos = null;
+        if (!Objects.isNull(users)) {
+            userDtos = modelMapper.map(users, new TypeToken<List<UserOrganizationDTO>>() {
+            }.getType());
+        }
+        return userDtos;
     }
 
     /**
