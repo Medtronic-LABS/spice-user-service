@@ -42,11 +42,11 @@ public interface MedicationRepository extends JpaRepository<Medication, Long> {
 		+ " AND (:brandId is null or medication.brandId=:brandId) AND (:dosageFormId is null "
 		+ " or medication.dosageFormId=:dosageFormId)";
 	public static final String GET_OTHER_MEDICATION = "select * from medication_country_detail as medication "
-		+ "where medication.country_id = :countryId AND lower(medication.brand_name) "
-		+ "LIKE CONCAT(lower(:brandName),'%') AND lower(medication.medication_name) "
-		+ "LIKE CONCAT(lower(:medicationName),'%') AND lower(medication.classification_name) "
-		+ "LIKE CONCAT(lower(:classificationName),'%') AND lower(medication.dosage_form_name) "
-		+ "LIKE CONCAT(:dosageFormName,'%') limit 1";
+		+ "where medication.country_id = :countryId AND"
+		+ " medication.brand_name = :brandName AND" 
+		+ " medication.medication_name = :medicationName AND"
+		+ " medication.classification_name = :classificationName AND"
+		+ " medication.dosage_form_name = :dosageFormName limit 1";
 
 	/**
 	 * <p>
