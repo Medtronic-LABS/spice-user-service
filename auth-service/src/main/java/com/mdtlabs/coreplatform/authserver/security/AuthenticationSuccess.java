@@ -115,7 +115,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                     ObjectWriter objectWriter = new ObjectMapper().writer().withDefaultPrettyPrinter();
                     String json = objectWriter.writeValueAsString(user);
                     response.getWriter().write(json);
-                    responseHeaderUser(response, user);
+                    responseHeaderUser(response, user, client);
                 } else {
                     response.getWriter().write(ErrorConstants.INVALID_USER_ERROR);
                 }
@@ -159,7 +159,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
      * @param maxRole  - role of the corresponding user being passed
      * @return AuthUserDTO - user information
      */
-    private void responseHeaderUser(HttpServletResponse response, AuthUserDTO user) {
+    private void responseHeaderUser(HttpServletResponse response, AuthUserDTO user, String client) {
         // init();
         List<String> roles = user.getRoles().stream().map(RoleDTO::getName).collect(Collectors.toList());
         user.setIsSuperUser(roles.contains(Constants.ROLE_SUPER_USER));
@@ -170,7 +170,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
         } catch (JOSEException execption) {
             Logger.logError(ErrorConstants.ERROR_JWE_TOKEN, execption);
         }
-        createUserToken(user.getId(), authToken);
+        createUserToken(authToken, client);
         response.setHeader(Constants.AUTHORIZATION, authToken);
         response.setHeader(Constants.HEADER_TENANT_ID, String.valueOf(user.getTenantId()));
     }
@@ -219,10 +219,10 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
      * @param userId   - id of the user
      * @param jwtToken - jwt token of the logged in user
      */
-    private void createUserToken(long userId, String jwtToken) {
+    private void createUserToken(String jwtToken, String client) {
         AuthUserDTO user = getLoggedInUser();
         userTokenService.saveUserToken(jwtToken.substring(Constants.BEARER.length(), jwtToken.length()),
-                user.getUsername());
+                user.getUsername(), client, user.getId());
     }
 
     /**
