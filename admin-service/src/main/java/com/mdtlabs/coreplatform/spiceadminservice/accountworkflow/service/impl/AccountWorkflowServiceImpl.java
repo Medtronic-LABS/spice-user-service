@@ -17,7 +17,9 @@ import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
+import com.mdtlabs.coreplatform.common.model.entity.Account;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
+import com.mdtlabs.coreplatform.common.repository.DataRepository;
 import com.mdtlabs.coreplatform.common.util.Pagination;
 import com.mdtlabs.coreplatform.spiceadminservice.accountworkflow.repository.AccountWorkflowRepository;
 import com.mdtlabs.coreplatform.spiceadminservice.accountworkflow.service.AccountWorkflowService;
@@ -36,6 +38,10 @@ public class AccountWorkflowServiceImpl implements AccountWorkflowService {
     @Autowired
     private AccountWorkflowRepository accountWorkflowRepository;
 
+    @Autowired
+    private DataRepository dataRepository;
+
+    
     /**
      * {@inheritDoc}
      */
@@ -46,10 +52,11 @@ public class AccountWorkflowServiceImpl implements AccountWorkflowService {
             throw new BadRequestException(2202, accountWorkflow.getName());
         }
         if (accountWorkflowRepository.existsByNameIgnoreCaseAndCountryIdAndIsDeletedFalse(accountWorkflow.getName(),
-                accountWorkflow.getCountryId())) {
+            accountWorkflow.getCountryId())) {
             throw new DataConflictException(2201, accountWorkflow.getName());
         }
-        accountWorkflow.setWorkflow(accountWorkflow.getName().toLowerCase().replaceAll(Constants.SPACE, Constants.UNDER_SCORE));
+        accountWorkflow
+            .setWorkflow(accountWorkflow.getName().toLowerCase().replaceAll(Constants.SPACE, Constants.UNDER_SCORE));
         accountWorkflow.setModuleType(FieldConstants.CUSTOMIZED);
         return accountWorkflowRepository.save(accountWorkflow);
     }
@@ -63,13 +70,14 @@ public class AccountWorkflowServiceImpl implements AccountWorkflowService {
         }
         Map<String, Object> responses = new HashMap<>();
         Pageable pageable = Pagination.setPagination(searchRequestDto.getSkip(), searchRequestDto.getLimit(),
-                Constants.IS_DEFAULT, false);
+            Constants.IS_DEFAULT, false);
         String formattedSearchTerm = null;
         if (!Objects.isNull(searchRequestDto.getSearchTerm()) && 0 < searchRequestDto.getSearchTerm().length()) {
-            formattedSearchTerm = searchRequestDto.getSearchTerm().replaceAll(Constants.REGEX_SEARCH_PATTERN, Constants.EMPTY);
+            formattedSearchTerm = searchRequestDto.getSearchTerm().replaceAll(Constants.REGEX_SEARCH_PATTERN,
+                Constants.EMPTY);
         }
         Page<AccountWorkflow> accountWorkflows = accountWorkflowRepository
-                .getAccountWorkflowsWithPagination(searchRequestDto.getCountryId(), formattedSearchTerm, pageable);
+            .getAccountWorkflowsWithPagination(searchRequestDto.getCountryId(), formattedSearchTerm, pageable);
         int accountWorkflowCount = (int) accountWorkflows.getTotalElements();
         responses.put(Constants.DATA, accountWorkflows.stream().toList());
         responses.put(Constants.COUNT, accountWorkflowCount);
@@ -84,12 +92,12 @@ public class AccountWorkflowServiceImpl implements AccountWorkflowService {
             throw new BadRequestException(1003);
         }
         boolean isNullOrEmpty = accountWorkflow.getViewScreens().stream()
-                .anyMatch(screen -> (Objects.isNull(screen) || screen.isBlank()));
+            .anyMatch(screen -> (Objects.isNull(screen) || screen.isBlank()));
         if (isNullOrEmpty) {
             throw new BadRequestException(2202, accountWorkflow.getName());
         }
         AccountWorkflow existingAccountWorkflow = accountWorkflowRepository
-                .findByIdAndIsDeletedFalse(accountWorkflow.getId());
+            .findByIdAndIsDeletedFalse(accountWorkflow.getId());
         if (Objects.isNull(existingAccountWorkflow)) {
             throw new DataNotFoundException(2203);
         }
@@ -105,6 +113,11 @@ public class AccountWorkflowServiceImpl implements AccountWorkflowService {
         if (Constants.ZERO == id) {
             throw new DataNotAcceptableException(1003);
         }
+        List<Account> accounts = dataRepository.getAccountByCustomizedWorkflowIds(id);
+        if (!Objects.isNull(accounts) && !accounts.isEmpty()) {
+            throw new BadRequestException(2204);
+        }
+        
         AccountWorkflow existingAccountWorkflow = accountWorkflowRepository.findByIdAndIsDeletedFalse(id);
         if (Objects.isNull(existingAccountWorkflow)) {
             throw new DataNotFoundException(2203);
