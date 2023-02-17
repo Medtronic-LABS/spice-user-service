@@ -121,7 +121,9 @@ public class AccountControllerTest {
         when(accountService.activateOrDeactivateAccount(requestDTO)).thenReturn(true);
 
         //then
-        SuccessResponse account = accountController.activateAccountById(1);
+        
+        requestDTO.setTenantId(1L);
+        SuccessResponse account = accountController.activateAccountById(requestDTO);
         assertTrue(accountService.activateOrDeactivateAccount(requestDTO).booleanValue());
         assertNotNull(account);
         assertEquals(HttpStatus.OK, account.getStatusCode());
@@ -136,7 +138,8 @@ public class AccountControllerTest {
         when(accountService.activateOrDeactivateAccount(requestDTO)).thenReturn(true);
 
         //then
-        SuccessResponse account = accountController.deactivateAccountById(1L, requestDTO);
+        requestDTO.setTenantId(1L);
+        SuccessResponse account = accountController.deactivateAccountById(requestDTO);
         assertNotNull(account);
         assertEquals(HttpStatus.OK, account.getStatusCode());
     }

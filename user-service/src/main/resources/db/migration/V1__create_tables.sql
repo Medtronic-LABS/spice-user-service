@@ -841,6 +841,7 @@ CREATE TABLE lifestyle (
   is_active BOOLEAN DEFAULT true,
   is_deleted BOOLEAN DEFAULT false,
   culture_value VARCHAR,
+  culture_value_answers jsonb,
   culture_id BIGINT, FOREIGN KEY (culture_id) REFERENCES culture(id)
 );
 
@@ -1422,7 +1423,7 @@ create table model_questions (
     questions VARCHAR,
     display_order int,
     is_default BOOLEAN,
-    is_mandadory BOOLEAN,
+    is_mandatory BOOLEAN,
     "type" VARCHAR,
     country_id BIGINT, FOREIGN KEY(country_id) REFERENCES country(id),
     ref_id BIGINT,

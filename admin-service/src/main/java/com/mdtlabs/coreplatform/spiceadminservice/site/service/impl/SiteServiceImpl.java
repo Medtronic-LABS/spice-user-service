@@ -126,6 +126,7 @@ public class SiteServiceImpl implements SiteService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public Site updateSite(Site site) {
         validateSite(site);
         Site existingSite = siteRepository.findByIdAndIsDeletedFalse(site.getId());

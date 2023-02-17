@@ -100,14 +100,14 @@ public class AccountController {
      * @param id Account id to activate deactivated account
      * @return {@link SuccessResponse}
      */
-    @PutMapping("/activate/{id}")
-    public SuccessResponse activateAccountById(@PathVariable(Constants.ID) long id) {
+    @PutMapping("/activate")
+    public SuccessResponse<String> activateAccountById(@RequestBody RequestDTO requestDTO) {
         Logger.logInfo("In Account controller, activating an account organization");
         RequestDTO requestDto = new RequestDTO();
         requestDto.setIsActive(true);
-        requestDto.setTenantId(id);
+        requestDto.setTenantId(requestDTO.getTenantId());
         accountService.activateOrDeactivateAccount(requestDto);
-        return new SuccessResponse(SuccessCode.ACCOUNT_ACTIVATE, HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.ACCOUNT_ACTIVATE, HttpStatus.OK);
     }
 
     /**
@@ -118,13 +118,13 @@ public class AccountController {
      * @param id Account id to deactivate an active account
      * @return {@link SuccessResponse}
      */
-    @PostMapping("/deactivate/{id}")
-    public SuccessResponse deactivateAccountById(@PathVariable(Constants.ID) long id, @RequestBody RequestDTO requestDTO) {
+    @PutMapping("/deactivate")
+    public SuccessResponse<String> deactivateAccountById( @RequestBody RequestDTO requestDTO) {
         Logger.logInfo("In Account controller, deactivating an account organization");
         requestDTO.setIsActive(false);
-        requestDTO.setTenantId(id);
+        requestDTO.setTenantId(requestDTO.getTenantId());
         accountService.activateOrDeactivateAccount(requestDTO);
-        return new SuccessResponse(SuccessCode.ACCOUNT_DEACTIVATE, HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.ACCOUNT_DEACTIVATE, HttpStatus.OK);
     }
 
     /**
