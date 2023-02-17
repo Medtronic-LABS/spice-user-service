@@ -220,7 +220,7 @@ public class AccountController {
      * @param user {@link User} Account admin user details
      * @return {@link SuccessResponse} User entity
      */
-    @PostMapping("/add-user")
+    @PostMapping("/user-add")
     public SuccessResponse<User> addAccountAdmin(@RequestBody @Valid User user) {
         Logger.logInfo("In Account controller, creating an account admin");
         user = accountService.createAccountAdmin(user);
@@ -235,7 +235,7 @@ public class AccountController {
      * @param user {@link User} Updated user details
      * @return {@link SuccessResponse} User entity
      */
-    @PutMapping("/update-user")
+    @PutMapping("/user-update")
     public SuccessResponse<User> updateAccountAdmin(@RequestBody @Valid User user) {
         Logger.logInfo("In Account controller, updating an account admin");
         user = accountService.updateAccountAdmin(user);
@@ -250,7 +250,7 @@ public class AccountController {
      * @param commonRequestDto {@link CommonRequestDTO} Request data containing user id and tenantId
      * @return {@link SuccessResponse} User entity
      */
-    @DeleteMapping("/remove-user")
+    @DeleteMapping("/user-remove")
     public SuccessResponse<User> deleteAccountAdmin(@RequestBody CommonRequestDTO commonRequestDto) {
         Logger.logInfo("In Account controller, removing an account admin");
         accountService.deleteAccountAdmin(commonRequestDto);

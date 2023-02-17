@@ -106,7 +106,7 @@ public class OperatingUnitController {
      * @param user - operating unit admin user details
      * @return User - User entity
      */
-    @PostMapping("/add-user")
+    @PostMapping("/user-add")
     public SuccessResponse<User> addAccountAdmin(@RequestBody @Valid User user) {
         operatingUnitService.addOperatingUnitAdmin(user);
         Logger.logInfo("In Operating unit controller, adding Operating unit admin");
@@ -121,7 +121,7 @@ public class OperatingUnitController {
      * @param operatingUnit - OU details to update
      * @return Operatingunit entity
      */
-    @PostMapping("/update")
+    @PutMapping("/update")
     public SuccessResponse<Operatingunit> updateOperatingUnit(@RequestBody Operatingunit operatingUnit) {
         Logger.logInfo("In Operating unit controller, updating Operating unit");
         operatingUnitService.updateOperatingUnit(operatingUnit);
@@ -136,7 +136,7 @@ public class OperatingUnitController {
      * @param user - updated user details
      * @return User - user entity
      */
-    @PutMapping("/update-user")
+    @PutMapping("/user-update")
     public SuccessResponse<User> updateOperatingUnitAdmin(@RequestBody @Valid User user) {
         Logger.logInfo("In Operating unit controller, adding Operating unit admin");
         operatingUnitService.updateOperatingUnitAdmin(user);
@@ -151,7 +151,7 @@ public class OperatingUnitController {
      * @param commonRequestDTO - request data containing user id and tenantId.
      * @return Boolean
      */
-    @DeleteMapping("/remove-user")
+    @DeleteMapping("/user-remove")
     public SuccessResponse<User> deleteOperatingUnitAdmin(@RequestBody CommonRequestDTO commonRequestDTO) {
         Logger.logInfo("In Operating unit controller, removing Operating unit admin");
         operatingUnitService.deleteOperatingUnitAdmin(commonRequestDTO);

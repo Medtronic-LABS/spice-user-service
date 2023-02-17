@@ -287,7 +287,7 @@ public class DataController {
      * @param user - user details
      * @return User - user entity.
      */
-    @PostMapping("/country/add-user")
+    @PostMapping("/country/user-add")
     public SuccessResponse<User> addRegionAdmin(@RequestBody @Valid User user) {
         dataService.addRegionAdmin(user);
         return new SuccessResponse<>(SuccessCode.REGION_ADMIN_SAVE, HttpStatus.CREATED);
@@ -301,7 +301,7 @@ public class DataController {
      * @param user - updated user details
      * @return User - User entity
      */
-    @PutMapping("/country/update-user")
+    @PutMapping("/country/user-update")
     public SuccessResponse<User> updateRegionAdmin(@RequestBody @Valid User user) {
         dataService.updateRegionAdmin(user);
         return new SuccessResponse<>(SuccessCode.REGION_ADMIN_UPDATE, HttpStatus.OK);
@@ -315,7 +315,7 @@ public class DataController {
      * @param requestDto - request data containing user Id and tenantId.
      * @return User - user entity
      */
-    @DeleteMapping("/country/remove-user")
+    @DeleteMapping("/country/user-remove")
     public SuccessResponse<User> removeRegionAdmin(@RequestBody CommonRequestDTO requestDto) {
         dataService.deleteRegionAdmin(requestDto);
         return new SuccessResponse<>(SuccessCode.REGION_ADMIN_DELETE, HttpStatus.OK);

@@ -164,4 +164,17 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
      * @return boolean - true or false
      */
     public boolean existsByNameIgnoreCaseAndIsDeletedFalse(String name);
+    
+    /**
+     * <p>
+     * Check if a Account exists by name while update.
+     * </p>
+     *
+     * @param name
+     * @param id
+     * @return boolean - true or false
+     */
+    public boolean existsByNameIgnoreCaseAndIsDeletedFalseAndIdNot(String name, Long id);
+    
+   
 }

@@ -163,6 +163,12 @@ public class AccountServiceImpl implements AccountService {
             Logger.logError(("No Account found for this ID : ").concat(accountWorkflowDto.getId().toString()));
             throw new DataNotFoundException(2102);
         }
+        
+        boolean exists = accountRepository.existsByNameIgnoreCaseAndIsDeletedFalseAndIdNot(accountWorkflowDto.getName(), accountWorkflowDto.getId());
+        if(exists) {
+            Logger.logError(accountWorkflowDto.getName().strip() + " name already exists.");
+            throw new DataConflictException(2101, accountWorkflowDto.getName().strip());
+        }
         if (!Objects.isNull(accountWorkflowDto.getClinicalWorkflow())) {
             if (accountWorkflowDto.getClinicalWorkflow().isEmpty()) {
                 Logger.logError(accountWorkflowDto.getName().concat("'s Clinical workflows should not be empty."));

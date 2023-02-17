@@ -260,6 +260,11 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
             throw new DataNotFoundException(29010, operatingunit.getId().toString());
         }
         if (!Objects.isNull(operatingunit.getName())) {
+            boolean exists = operatingUnitRepository.existsByNameIgnoreCaseAndIsDeletedFalseAndIdNot(operatingunit.getName(), operatingunit.getId());
+            if(exists) {
+                Logger.logError(operatingunit.getName() + " already exist(s) in the regional database");
+                throw new DataConflictException(29011, operatingunit.getName());
+            }
             existingOperatingunit.setName(operatingunit.getName());
             Organization organization = new Organization(operatingunit.getTenantId(), operatingunit.getName());
             userApiInterface.updateOrganization(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),

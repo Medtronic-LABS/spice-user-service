@@ -134,7 +134,7 @@ public class SiteController {
      * @param user - account admin user details
      * @return User - User entity
      */
-    @PostMapping("/add-user")
+    @PostMapping("/user-add")
     public SuccessResponse<User> addAccountAdmin(@RequestBody @Valid SiteUserDTO user) {
         siteService.addSiteAdmin(user);
         return new SuccessResponse<>(SuccessCode.SITE_ADMIN_SAVE, HttpStatus.CREATED);
@@ -161,7 +161,7 @@ public class SiteController {
      * @param user - updated user details
      * @return User - user entity
      */
-    @PutMapping("/update-user")
+    @PutMapping("/user-update")
     public SuccessResponse<User> updateAccountAdmin(@RequestBody @Valid SiteUserDTO user) {
         siteService.updateSiteAdmin(user);
         return new SuccessResponse<>(SuccessCode.SITE_ADMIN_UPDATE, HttpStatus.OK);
@@ -175,7 +175,7 @@ public class SiteController {
      * @param requestDto - request data containing user id and tenantId.
      * @return Boolean
      */
-    @DeleteMapping("/remove-user")
+    @DeleteMapping("/user-remove")
     public SuccessResponse<User> deleteAccountAdmin(@RequestBody CommonRequestDTO requestDto) {
         siteService.deleteSiteAdmin(requestDto);
         return new SuccessResponse<>(SuccessCode.SITE_ADMIN_REMOVE, HttpStatus.OK);

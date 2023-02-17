@@ -231,4 +231,25 @@ public interface SiteRepository extends JpaRepository<Site, Long> {
     @Query(value = GET_SITES_BY_COUNTRY_TENANT)
     List<Site> getSiteByCountryAndTenant(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm, Long tenantId,
         @Param(Constants.COUNTRY_ID) Long countryId);
+    
+    /**
+     * <p>
+     * Checks, if the site name is already exists.
+     * </p>
+     *
+     * @param name
+     * @return boolean - true or false
+     */
+    public boolean existsByNameIgnoreCaseAndIsDeletedFalse(String name);
+    
+    /**
+     * <p>
+     * Checks, if the site name is already exists while update.
+     * </p>
+     *
+     * @param name
+     * @param id
+     * @return boolean - true or false
+     */
+    public boolean existsByNameIgnoreCaseAndIsDeletedFalseAndIdNot(String name, Long id);
 }

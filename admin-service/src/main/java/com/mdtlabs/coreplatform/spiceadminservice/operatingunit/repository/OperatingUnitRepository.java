@@ -170,4 +170,15 @@ public interface OperatingUnitRepository extends JpaRepository<Operatingunit, Lo
     @Query(value = COUNT_ON_ACCOUNT_ID)
     List<Map<String, Object>> getOperatingUnitCountByAccountIds(@Param(Constants.ACCOUNT_IDS) List<Long> accountIds,
         @Param(Constants.IS_ACTIVE) Boolean isActive);
+    
+    /**
+     * <p>
+     * Check, if the operating unit name already exists while update.
+     * </p>
+     *
+     * @param name
+     * @param id
+     * @return boolean - true or false
+     */
+    boolean existsByNameIgnoreCaseAndIsDeletedFalseAndIdNot(String name, Long id);
 }

@@ -20,8 +20,10 @@ import com.google.common.reflect.TypeToken;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
+import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ParentOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
@@ -85,6 +87,17 @@ public class SiteServiceImpl implements SiteService {
     private void validateSite(Site site) {
         if (Objects.isNull(site)) {
             throw new BadRequestException(1003);
+        }
+        boolean exists = false;
+        if(Objects.isNull(site.getId()) || Constants.ZERO == site.getId()) {
+            exists = siteRepository.existsByNameIgnoreCaseAndIsDeletedFalse(site.getName());
+        }else {
+           exists = siteRepository.existsByNameIgnoreCaseAndIsDeletedFalseAndIdNot(site.getName(), site.getId());
+        }
+        
+        if(exists) {
+            Logger.logError(site.getName() + " already exist(s)");
+            throw new DataConflictException(27006, site.getName());
         }
     }
 
