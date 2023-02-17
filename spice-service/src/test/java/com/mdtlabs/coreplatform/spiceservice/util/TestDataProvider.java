@@ -163,8 +163,8 @@ public class TestDataProvider {
         bpLog.setPatientTrackId(1l);
         bpLog.setRiskLevel(Constants.CVD_RISK_MEDIUM);
         bpLog.setRegularSmoker(true);
-        bpLog.setBmi(32.3f);
-        bpLog.setWeight(78f);
+        bpLog.setBmi(32.3d);
+        bpLog.setWeight(78d);
         return bpLog;
     }
 
@@ -538,10 +538,10 @@ public class TestDataProvider {
     public static BioMetricsDTO getBioMetricDTO() {
         BioMetricsDTO bioMetricsDTO = new BioMetricsDTO();
         bioMetricsDTO.setGender(Constants.GENDER_MALE);
-        bioMetricsDTO.setWeight(200f);
+        bioMetricsDTO.setWeight(200d);
         bioMetricsDTO.setAge(33);
-        bioMetricsDTO.setHeight(77f);
-        bioMetricsDTO.setBmi(32.28f);
+        bioMetricsDTO.setHeight(77d);
+        bioMetricsDTO.setBmi(32.28d);
         return bioMetricsDTO;
     }
 
@@ -611,8 +611,8 @@ public class TestDataProvider {
         patientTracker.setPatientId(1l);
         patientTracker.setAvgSystolic(80);
         patientTracker.setAvgDiastolic(50);
-        patientTracker.setWeight(65f);
-        patientTracker.setBmi(32.2f);
+        patientTracker.setWeight(65d);
+        patientTracker.setBmi(32.2d);
         patientTracker.setPatientStatus(Constants.PATIENT_STATUS_ENROLLED);
         patientTracker.setGender(Constants.GENDER_MALE);
         patientTracker.setCvdRiskLevel(Constants.CVD_RISK_MEDIUM);
@@ -737,7 +737,7 @@ public class TestDataProvider {
     public static RiskAlgorithmDTO getRiskAlgorithmDto() {
         RiskAlgorithmDTO algorithmDTO = new RiskAlgorithmDTO();
         algorithmDTO.setRiskLevel(Constants.CVD_RISK_MEDIUM);
-        algorithmDTO.setGlucoseValue(32.3f);
+        algorithmDTO.setGlucoseValue(32.3d);
         algorithmDTO.setIsPregnant(true);
         algorithmDTO.setAvgSystolic(50);
         algorithmDTO.setAvgDiastolic(80);
