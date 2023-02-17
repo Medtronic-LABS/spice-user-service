@@ -1,5 +1,38 @@
 package com.mdtlabs.coreplatform.spiceadminservice.account.controller;
 
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
+
+import javax.validation.ConstraintViolation;
+import javax.validation.Validation;
+import javax.validation.Validator;
+import javax.validation.ValidatorFactory;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+import org.springframework.http.HttpStatus;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountDetailsDTO;
@@ -16,37 +49,6 @@ import com.mdtlabs.coreplatform.spiceadminservice.account.service.AccountService
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestConstants;
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.NullSource;
-import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.mockito.junit.jupiter.MockitoSettings;
-import org.mockito.quality.Strictness;
-import org.springframework.http.HttpStatus;
-
-import javax.validation.ConstraintViolation;
-import javax.validation.Validation;
-import javax.validation.Validator;
-import javax.validation.ValidatorFactory;
-import java.util.Collections;
-import java.util.List;
-import java.util.Set;
-import java.util.stream.Stream;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.atLeastOnce;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 /**
  * <p>
@@ -70,13 +72,12 @@ public class AccountControllerTest {
     @ParameterizedTest
     @MethodSource("getAccountWorkflowData")
     public void validateAccountWorkflowDTO(String accountName, Long countryId, List<Long> clinicalWorkflows,
-                                           List<Long> customizedWorkflows, int violationSize) {
+                                           int violationSize) {
         validate();
         AccountWorkflowDTO accountWorkflowDTO = new AccountWorkflowDTO();
         accountWorkflowDTO.setName(accountName);
         accountWorkflowDTO.setCountryId(countryId);
         accountWorkflowDTO.setClinicalWorkflow(clinicalWorkflows);
-        accountWorkflowDTO.setCustomizedWorkflow(customizedWorkflows);
         Set<ConstraintViolation<AccountWorkflowDTO>> violations = validator.validate(accountWorkflowDTO);
         assertThat(violations).hasSize(violationSize);
     }
@@ -357,14 +358,14 @@ public class AccountControllerTest {
     private static Stream<Arguments> getAccountWorkflowData() {
         return Stream.of(
                 Arguments.of(TestConstants.ACCOUNT_NAME, TestConstants.ONE, List.of(TestConstants.ONE,
-                        TestConstants.TWO), List.of(Constants.THREE, TestConstants.FOUR), 0),
-                Arguments.of(TestConstants.ACCOUNT_NAME, null, null, null, 3),
+                        TestConstants.TWO), 0),
+                Arguments.of(TestConstants.ACCOUNT_NAME, null, null, 2),
                 Arguments.of(null, TestConstants.ONE, List.of(TestConstants.ONE, TestConstants.TWO),
-                        List.of(Constants.THREE, TestConstants.FOUR), Constants.ONE),
-                Arguments.of(null, null, null, null, Constants.FOUR),
-                Arguments.of(Constants.EMPTY, TestConstants.ONE, null, null, Constants.NUMBER_THREE),
+                        Constants.ONE),
+                Arguments.of(null, null, null, Constants.NUMBER_THREE),
+                Arguments.of(Constants.EMPTY, TestConstants.ONE, null, Constants.TWO),
                 Arguments.of(Constants.SPACE, TestConstants.ONE,
-                        List.of(Constants.EMPTY), null, Constants.TWO)
+                        List.of(Constants.EMPTY), Constants.ONE)
         );
     }
 
