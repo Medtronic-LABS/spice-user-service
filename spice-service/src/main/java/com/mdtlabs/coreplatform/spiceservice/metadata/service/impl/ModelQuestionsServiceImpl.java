@@ -29,42 +29,35 @@ public class ModelQuestionsServiceImpl extends GenericServiceImpl<ModelQuestions
      * {@inheritDoc}
      */
     public List<ModelQuestions> getModelQuestions() {
-        if(Constants.MODEL_QUESTIONS.isEmpty()) {
+        if (Constants.MODEL_QUESTIONS.isEmpty()) {
             Constants.MODEL_QUESTIONS = modelQuestionsRepository.findByIsDeletedFalseAndIsActiveTrue();
         }
         return Constants.MODEL_QUESTIONS;
+    }
+    
+    /**
+     * {@inheritDoc}
+     */
+    public List<ModelQuestions> getModelQuestions(Long cultureId, Long countryId) {
+        return modelQuestionsRepository.findByCountryIdAndCultureIdAndIsDeleted(countryId, cultureId, Boolean.FALSE);
+    }
+    
+    /**
+     * {@inheritDoc}
+     */
+    public List<ModelQuestions> getModelQuestions(Long countryId) {
+        if (Constants.MODEL_QUESTIONS.isEmpty()) {
+            Constants.MODEL_QUESTIONS = modelQuestionsRepository.findByIsDeletedFalseAndIsActiveTrue();
+        }
+        
+        return Constants.MODEL_QUESTIONS.stream().filter(obj -> countryId.equals(obj.getCountryId())).toList();
     }
 
     /**
      * {@inheritDoc}
      */
     public List<ModelQuestions> getModelQuestionsByIsDefault() {
-        if(Constants.MODEL_QUESTIONS.isEmpty()) {
-            Constants.MODEL_QUESTIONS = modelQuestionsRepository.findByIsDeletedFalseAndIsActiveTrue();
-        }
-
-        return Constants.MODEL_QUESTIONS.stream().filter(obj -> obj.isDefault()).toList();
-    }
-   
-    /**
-     * {@inheritDoc}
-     */
-    public List<ModelQuestions> getModelQuestions(Long cultureId, Long countryId) {
-        if(Constants.MODEL_QUESTIONS.isEmpty()) {
-            Constants.MODEL_QUESTIONS = modelQuestionsRepository.findByIsDeletedFalseAndIsActiveTrue();
-        }
-
-        return Constants.MODEL_QUESTIONS.stream().filter(obj -> cultureId.equals(obj.getCultureId()) && countryId.equals(obj.getCountryId())).toList();
+        return modelQuestionsRepository.findByIsDefaultAndIsDeleted(Boolean.TRUE, Boolean.FALSE);
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    public List<ModelQuestions> getModelQuestions(Long countryId) {
-        if(Constants.MODEL_QUESTIONS.isEmpty()) {
-            Constants.MODEL_QUESTIONS = modelQuestionsRepository.findByIsDeletedFalseAndIsActiveTrue();
-        }
-
-        return Constants.MODEL_QUESTIONS.stream().filter(obj -> countryId.equals(obj.getCountryId())).toList();
-    }
 }

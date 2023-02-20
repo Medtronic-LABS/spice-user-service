@@ -97,7 +97,7 @@ public class AccountController {
      *   To activate the account by its id.
      * </p>
      *
-     * @param id Account id to activate deactivated account
+     * @param requestDTO - Account id to activate deactivated account
      * @return {@link SuccessResponse}
      */
     @PutMapping("/activate")
@@ -115,7 +115,7 @@ public class AccountController {
      *   To de-activate the account by its id.
      * </p>
      *
-     * @param id Account id to deactivate an active account
+     * @param requestDTO - Account id to deactivate an active account
      * @return {@link SuccessResponse}
      */
     @PutMapping("/deactivate")

@@ -55,6 +55,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.PaginateDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.common.model.entity.EmailTemplate;
@@ -642,8 +643,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
                     requestDTO.getUserType(), pageable);
         }
         if (!Objects.isNull(users) && !users.isEmpty()) {
-            response.setData(modelMapper.map(users.stream().toList(), new TypeToken<List<UserDTO>>() {
-            }.getType()));
+            response.setData(modelMapper.map(users.stream().toList(), new TypeToken<List<UserListDTO>>(){}.getType()));
             response.setTotalCount(users.getTotalElements());
         }
         return response;
@@ -863,11 +863,10 @@ public class UserServiceImpl implements UserService, UserDetailsService {
                         : requestDto.getRoleNames() ;
     	Set<Role> siteUserRoles = roleService
                 .getRolesByName(roleNames);
-    	List<Long> roleIds = new ArrayList<Long>();
+    	List<Long> roleIds = new ArrayList<>();
     	for(Role role: siteUserRoles) {
     		roleIds.add(role.getId());
     	}
-    	List<User> users = userRepository.findUsersByRoleIdS(roleIds, requestDto.getTenantId(), requestDto.getSearchTerm());
-		return users;
+    	return userRepository.findUsersByRoleIdS(roleIds, requestDto.getTenantId(), requestDto.getSearchTerm());
     }
 }

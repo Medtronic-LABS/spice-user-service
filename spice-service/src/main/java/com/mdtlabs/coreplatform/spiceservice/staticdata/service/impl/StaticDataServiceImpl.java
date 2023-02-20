@@ -233,7 +233,7 @@ public class StaticDataServiceImpl implements StaticDataService {
                 // nutritionLifestyleRepository.getNutritionLifestyleByCulture(cultureId));
         response.setSymptoms(symptomService.getSymptoms(cultureId));
         response.setMedicalCompliances(
-                medicalComplianceService.getMedicalCompliances(cultureId));
+            medicalComplianceService.getMedicalCompliances(cultureId));
         response.setDiagnosis(diagnosisService.getDiagnosis(Sort.by(Sort.Direction.ASC, Constants.DISPLAY_ORDER)));
         response.setCvdRiskAlgorithms(riskAlgorithmService.getRiskAlogorithms(countryId).getRiskAlgorithm());
         response.setReasons(reasonService.getReasons(cultureId));
@@ -241,7 +241,8 @@ public class StaticDataServiceImpl implements StaticDataService {
         response.setCounties(adminApiInterface.getAllCountyByCountryId(token, tenantId, countryId));
         response.setSubcounties(adminApiInterface.getAllSubCountyByCountryId(token, tenantId, countryId));
         response.setMentalHealth(getMentalHealthStaticData(countryId, cultureId));
-        response.setDosageFrequency(dosageFrequencyService.getDosageFrequency(Sort.by(Sort.Direction.ASC, Constants.DISPLAY_ORDER)));
+        response.setDosageFrequency(
+            dosageFrequencyService.getDosageFrequency(Sort.by(Sort.Direction.ASC, Constants.DISPLAY_ORDER)));
     }
 
     /**
@@ -355,7 +356,7 @@ public class StaticDataServiceImpl implements StaticDataService {
      * @param countryId country ID of the user.
      * @return Collection on mental health meta data.
      */
-    public List<Map<String, String>> getMentalHealthStaticData(Long countryId,Long cultureId) {
+    public List<Map<String, String>> getMentalHealthStaticData(Long countryId, Long cultureId) {
         List<ModelQuestions> modelQuestions = modelQuestionsService.getModelQuestions(cultureId, countryId);
         if (Objects.isNull(modelQuestions) || modelQuestions.isEmpty()) {
             modelQuestions = modelQuestionsService.getModelQuestionsByIsDefault();
@@ -413,7 +414,7 @@ public class StaticDataServiceImpl implements StaticDataService {
      * {@inheritDoc}
      */
     public MetaFormDTO getMetaFormData(String form) {
-    FormMetaUi obj = formMetaService.getMetaForms(form);
+        FormMetaUi obj = formMetaService.getMetaForms(form);
         if (null == obj) {
             return null;
         }

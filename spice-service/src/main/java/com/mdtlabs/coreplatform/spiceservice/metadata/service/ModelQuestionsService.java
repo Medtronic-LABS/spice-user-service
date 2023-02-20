@@ -16,24 +16,30 @@ import com.mdtlabs.coreplatform.common.service.GenericService;
 public interface ModelQuestionsService extends GenericService<ModelQuestions> {
 
     /**
-     * Gets a all model questions
-     * 
+     * <p>
+     * Gets a all model questions.
+     * </p>
+     *
      * @return List of Model Questions
      */
     public List<ModelQuestions> getModelQuestions();
     
     /**
-     * Gets a all model questions
-     * 
+     * <p>
+     * Gets a all model questions.
+     * </p>
+     *
      * @return List of Model Questions
      */
     public List<ModelQuestions> getModelQuestionsByIsDefault();
 
     /**
-     * Gets a all model questions
+     * <p>
+     * Gets a all model questions.
+     * </p>
      * 
-     * @param cultureId
-     * @param countryId
+     * @param cultureId - culture Id
+     * @param countryId - 
      * @return List of Model Questions
      */
     public List<ModelQuestions> getModelQuestions(Long cultureId, Long countryId);

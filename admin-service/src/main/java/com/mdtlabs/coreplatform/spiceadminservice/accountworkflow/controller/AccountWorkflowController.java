@@ -48,8 +48,8 @@ public class AccountWorkflowController {
      */
     @PostMapping("/create")
     public SuccessResponse<AccountWorkflow> addAccountWorkflow(@Valid @RequestBody AccountWorkflow accountWorkflow) {
-        accountWorkflowService.createAccountWorkflow(accountWorkflow);
-        return new SuccessResponse<>(SuccessCode.ACCOUNT_WORKFLOW_SAVE, HttpStatus.CREATED, accountWorkflow.getName());
+        return new SuccessResponse<>(SuccessCode.ACCOUNT_WORKFLOW_SAVE, HttpStatus.CREATED,
+            accountWorkflowService.createAccountWorkflow(accountWorkflow).getName());
     }
 
     /**
@@ -64,9 +64,9 @@ public class AccountWorkflowController {
     public SuccessResponse<AccountWorkflow> getAccountWorkflows(@RequestBody SearchRequestDTO searchRequestDto) {
         Map<String, Object> accountWorkFlowDetails = accountWorkflowService.getAccountWorkflows(searchRequestDto);
         List<AccountWorkflow> accountWorkflows = accountWorkFlowDetails.containsKey(Constants.DATA)
-                ? (List<AccountWorkflow>) accountWorkFlowDetails.get(Constants.DATA) : new ArrayList<>();
+            ? (List<AccountWorkflow>) accountWorkFlowDetails.get(Constants.DATA) : new ArrayList<>();
         long totalAccountWorkflowCount = accountWorkFlowDetails.containsKey(Constants.COUNT)
-                ? Long.parseLong(accountWorkFlowDetails.get(Constants.COUNT).toString()) : 0;
+            ? Long.parseLong(accountWorkFlowDetails.get(Constants.COUNT).toString()) : 0;
         return new SuccessResponse<AccountWorkflow>(SuccessCode.GET_ACCOUNT_WORKFLOW, accountWorkflows, 
         		totalAccountWorkflowCount, HttpStatus.OK);
     }
@@ -81,8 +81,8 @@ public class AccountWorkflowController {
      */
     @PutMapping("/update")
     public SuccessResponse<AccountWorkflow> updateAccountWorkflow(@RequestBody AccountWorkflow accountWorkflow) {
-        accountWorkflowService.updateAccountWorkflow(accountWorkflow);
-        return new SuccessResponse<>(SuccessCode.ACCOUNT_WORKFLOW_UPDATE, HttpStatus.OK, accountWorkflow.getName());
+        return new SuccessResponse<>(SuccessCode.ACCOUNT_WORKFLOW_UPDATE, HttpStatus.OK,
+            accountWorkflowService.updateAccountWorkflow(accountWorkflow).getName());
     }
 
     /**
@@ -92,7 +92,7 @@ public class AccountWorkflowController {
      *
      * @return {@link AccountWorkflow} AccountWorkflow entity
      */
-	@GetMapping("/get-by-ref-id/{refId}")
+    @GetMapping("/get-by-ref-id/{refId}")
 	public AccountWorkflow getAccountWorkFlowByRefId(@PathVariable(Constants.REF_ID) String refId) {
 		return accountWorkflowService.getAccountWorkFlowByRefId(refId);
 	}

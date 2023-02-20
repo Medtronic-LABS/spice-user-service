@@ -627,23 +627,23 @@ public class AssessmentServiceImpl implements AssessmentService {
      * @param assessmentLogId - assessment log id
      */
     public void addRedRiskNotification(PatientTracker patientTracker, Long bpLogId, Long glucoseId,
-            Long assessmentLogId) {
+        Long assessmentLogId) {
         Logger.logInfo("In AssessmentServiceImpl, adding red risk notification information");
         patientTracker.setRedRiskPatient(Constants.BOOLEAN_TRUE);
 
         RedRiskNotification notification = createRedRiskNotification(patientTracker, bpLogId, glucoseId,
-                assessmentLogId);
+            assessmentLogId);
         List<UserDTO> users = userApiInterface.getUsersByRoleName(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), Constants.ROLE_RED_RISK_USER).getBody();
+            UserSelectedTenantContextHolder.get(), Constants.ROLE_RED_RISK_USER).getBody();
         List<SmsDTO> smsDtos = new ArrayList<>();
-        users.stream().forEach(user->{
-            if(user.getTenantId() == UserSelectedTenantContextHolder.get()) {
+        users.stream().forEach(user -> {
+            if (user.getTenantId() == UserSelectedTenantContextHolder.get()) {
                 smsDtos.add(new SmsDTO(user.getCountryCode() + user.getPhoneNumber(), user.getUsername(),
-                        notification.getTenantId(), patientTracker.getPatientId(), notification.getId()));
+                    notification.getTenantId(), patientTracker.getPatientId(), notification.getId()));
             }
         });
         notificationApiInterface.saveOutBoundSms(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-                smsDtos);
+            smsDtos);
     }
 
     /**
