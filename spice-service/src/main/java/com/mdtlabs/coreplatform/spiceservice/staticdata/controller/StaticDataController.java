@@ -37,7 +37,7 @@ public class StaticDataController {
 	 *
 	 * @return StaticDataDTO containing required data.
 	 */
-	@GetMapping()
+	@GetMapping
 	public SuccessResponse<StaticDataDTO> getStaticData() {
 		return new SuccessResponse<>(SuccessCode.GET_STATIC_DATA, staticDataService.getStaticData(),
 			HttpStatus.OK);

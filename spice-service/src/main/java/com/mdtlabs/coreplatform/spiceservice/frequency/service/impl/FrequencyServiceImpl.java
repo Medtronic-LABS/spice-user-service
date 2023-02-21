@@ -57,7 +57,7 @@ public class FrequencyServiceImpl implements FrequencyService {
 			Constants.FREQUENCY_LIST = findByIsDeletedFalseAndIsActiveTrue();
 		}
         return Constants.FREQUENCY_LIST.stream().filter(
-                frequency -> frequency.getName().equals(name) && frequency.getType().equals(type)).findFirst().orElseThrow(() -> new DataNotFoundException(1653));
+                frequency -> frequency.getName().equals(name) && frequency.getType().equals(type)).findFirst().orElse(null);
 	}
 
 	/**

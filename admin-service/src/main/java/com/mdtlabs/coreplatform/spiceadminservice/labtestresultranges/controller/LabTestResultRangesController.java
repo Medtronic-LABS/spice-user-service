@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
+import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultRangeDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultRangeRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResultRange;
@@ -52,6 +54,7 @@ public class LabTestResultRangesController {
      * @param labTestResultRangeRequestDto entity
      * @return List of added LabTestResultRange
      */
+    @ApiValidation
     @PostMapping("/create")
     public SuccessResponse<List<LabTestResultRange>> addLabTestResultRanges(
         @Valid @RequestBody LabTestResultRangeRequestDTO labTestResultRangeRequestDto) {
@@ -67,6 +70,7 @@ public class LabTestResultRangesController {
      * @param labTestResultRangeRequestDto entity
      * @return List of updated LabTestResultRange
      */
+    @ApiValidation
     @PutMapping("/update")
     public SuccessResponse<List<LabTestResultRange>> updateLabTestResultRanges(
         @Valid @RequestBody LabTestResultRangeRequestDTO labTestResultRangeRequestDto) {
@@ -82,9 +86,10 @@ public class LabTestResultRangesController {
      * @param id - lab test result id
      * @return boolean - true or false
      */
-    @PutMapping("/remove/{id}")
-    public SuccessResponse<Boolean> removeLabTestResultRanges(@PathVariable long id) {
-        labTestResultRangesService.removeLabTestResultRange(id);
+    @ApiValidation
+    @PutMapping("/remove")
+    public SuccessResponse<Boolean> removeLabTestResultRanges(CommonRequestDTO request) {
+        labTestResultRangesService.removeLabTestResultRange(request.getId());
         return new SuccessResponse<>(SuccessCode.LAB_TEST_RESULT_RANGE_DELETE, HttpStatus.OK);
     }
 

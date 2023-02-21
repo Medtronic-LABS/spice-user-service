@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
+import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
 import com.mdtlabs.coreplatform.spiceadminservice.accountworkflow.service.AccountWorkflowService;
@@ -46,6 +48,7 @@ public class AccountWorkflowController {
      * @param accountWorkflow {@link AccountWorkflow} AccountWorkflow entity
      * @return {@link SuccessResponse AccountWorkflow} AccountWorkflow entity
      */
+    @ApiValidation
     @PostMapping("/create")
     public SuccessResponse<AccountWorkflow> addAccountWorkflow(@Valid @RequestBody AccountWorkflow accountWorkflow) {
         return new SuccessResponse<>(SuccessCode.ACCOUNT_WORKFLOW_SAVE, HttpStatus.CREATED,
@@ -60,6 +63,7 @@ public class AccountWorkflowController {
      * @param searchRequestDto {@link SearchRequestDTO} Search request dto
      * @return {@link SuccessResponse AccountWorkflow} Account workflow entity
      */
+    @ApiValidation
     @PostMapping("/list")
     public SuccessResponse<AccountWorkflow> getAccountWorkflows(@RequestBody SearchRequestDTO searchRequestDto) {
         Map<String, Object> accountWorkFlowDetails = accountWorkflowService.getAccountWorkflows(searchRequestDto);
@@ -79,6 +83,7 @@ public class AccountWorkflowController {
      * @param accountWorkflow {@link AccountWorkflow} Account workflow
      * @return {@link SuccessResponse AccountWorkflow} Account workflow Entity
      */
+    @ApiValidation
     @PutMapping("/update")
     public SuccessResponse<AccountWorkflow> updateAccountWorkflow(@RequestBody AccountWorkflow accountWorkflow) {
         return new SuccessResponse<>(SuccessCode.ACCOUNT_WORKFLOW_UPDATE, HttpStatus.OK,
@@ -105,9 +110,10 @@ public class AccountWorkflowController {
      * @param id Workflow id
      * @return {@link SuccessResponse AccountWorkflow} AccountWorkflow entity
      */
-    @PutMapping("/remove/{id}")
-    public SuccessResponse<AccountWorkflow> deleteAccountWorkflowById(@PathVariable("id") long id) {
-        accountWorkflowService.removeAccountWorkflowById(id);
+    @ApiValidation
+    @PutMapping("/remove")
+    public SuccessResponse<AccountWorkflow> deleteAccountWorkflowById(CommonRequestDTO request) {
+        accountWorkflowService.removeAccountWorkflowById(request.getId());
         return new SuccessResponse<>(SuccessCode.ACCOUNT_WORKFLOW_DELETE, HttpStatus.OK);
     }
 

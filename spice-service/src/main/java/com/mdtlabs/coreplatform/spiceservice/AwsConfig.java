@@ -36,9 +36,10 @@ public class AwsConfig {
 	 */
 	@Bean
 	public AmazonS3 generateS3client() {
-		AWSCredentials credentials = new BasicAWSCredentials(accessKey, secretKey);
-		return AmazonS3ClientBuilder.standard().withCredentials(new AWSStaticCredentialsProvider(credentials))
-			.withRegion(region).build();
+		// AWSCredentials credentials = new BasicAWSCredentials(accessKey, secretKey);
+		// return AmazonS3ClientBuilder.standard().withCredentials(new AWSStaticCredentialsProvider(credentials))
+		// 	.withRegion(region).build();
+		return AmazonS3ClientBuilder.standard().withRegion(region).build();
 	}
 
 }

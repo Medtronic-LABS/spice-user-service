@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
+import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryDTO;
@@ -145,6 +146,7 @@ public class DataController {
      * @param country - country entity
      * @return country - Entity
      */
+    @ApiValidation
     @PutMapping("/country/update")
     public SuccessResponse<Country> updateCountry(@Valid @RequestBody Country country) {
         Logger.logInfo("Updates a Country");
@@ -175,11 +177,12 @@ public class DataController {
      * @param countryId - country id
      * @return Country Entity
      */
-    @GetMapping("/country/details/{id}")
-    public SuccessResponse<CountryOrganizationDTO> getCountryById(@PathVariable(value = Constants.ID) long countryId) {
+    @ApiValidation
+    @PostMapping("/country/details")
+    public SuccessResponse<CountryOrganizationDTO> getCountryById(@RequestBody CommonRequestDTO request) {
         Logger.logInfo("Getting a Country details by on ID");
         return new SuccessResponse<>(SuccessCode.GET_COUNTRY,
-                dataService.getCountryById(countryId), HttpStatus.OK);
+                dataService.getCountryById(request.getId()), HttpStatus.OK);
     }
 
     /**
@@ -287,6 +290,7 @@ public class DataController {
      * @param user - user details
      * @return User - user entity.
      */
+    @ApiValidation
     @PostMapping("/country/user-add")
     public SuccessResponse<User> addRegionAdmin(@RequestBody @Valid User user) {
         dataService.addRegionAdmin(user);
@@ -301,6 +305,7 @@ public class DataController {
      * @param user - updated user details
      * @return User - User entity
      */
+    @ApiValidation
     @PutMapping("/country/user-update")
     public SuccessResponse<User> updateRegionAdmin(@RequestBody @Valid User user) {
         dataService.updateRegionAdmin(user);
@@ -315,6 +320,7 @@ public class DataController {
      * @param requestDto - request data containing user Id and tenantId.
      * @return User - user entity
      */
+    @ApiValidation
     @DeleteMapping("/country/user-remove")
     public SuccessResponse<User> removeRegionAdmin(@RequestBody CommonRequestDTO requestDto) {
         dataService.deleteRegionAdmin(requestDto);
@@ -330,6 +336,7 @@ public class DataController {
      * @param isActive - true or false
      * @return List - list of country
      */
+    @ApiValidation
     @GetMapping("/countries")
     public SuccessResponse<List<Country>> getCountries(@RequestParam Boolean isActive) {
         Logger.logInfo("Getting All Country Details");

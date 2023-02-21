@@ -355,8 +355,11 @@ public class AccountServiceImpl implements AccountService {
     public ResponseListDTO getAccounts(SearchRequestDTO searchRequestDto) {
         Logger.logDebug(("Get account list by passing tenant_id - ").concat(searchRequestDto.getTenantId().toString()));
         String searchTerm = searchRequestDto.getSearchTerm();
-        Pageable pageable = Pagination.setPagination(searchRequestDto.getSkip(), searchRequestDto.getLimit(),
-            Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
+        Pageable pageable = null;
+        if (0 < searchRequestDto.getLimit()) {
+            pageable = Pagination.setPagination(searchRequestDto.getSkip(), searchRequestDto.getLimit(),
+                Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
+        }
         searchTerm = (!Objects.isNull(searchTerm)) ? searchTerm.replaceAll(Constants.SEARCH_TERM, Constants.EMPTY)
             : Constants.EMPTY;
         Organization organization = userApiInterface.getOrganizationById(CommonUtil.getAuthToken(),

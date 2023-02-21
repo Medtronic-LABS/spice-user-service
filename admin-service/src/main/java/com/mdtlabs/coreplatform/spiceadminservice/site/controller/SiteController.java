@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
@@ -67,6 +68,7 @@ public class SiteController {
      * @param site entity
      * @return Site entity
      */
+    @ApiValidation
     @PutMapping("/update")
     public SuccessResponse<Site> updateSite(@Valid @RequestBody Site site) {
         return new SuccessResponse<>(SuccessCode.SITE_UPDATE, siteService.updateSite(site), HttpStatus.OK);
@@ -81,6 +83,7 @@ public class SiteController {
      *                   etc.,
      * @return List(Site) - List of site Entities
      */
+    @ApiValidation
     @PostMapping("/list")
     public SuccessResponse<List<SiteListDTO>> getSiteList(@RequestBody RequestDTO requestDto) {
         ResponseListDTO response = siteService.getSites(requestDto);
@@ -95,7 +98,7 @@ public class SiteController {
      * @param operatingUnitId operating unit Id
      * @return List of Site Entities
      */
-    @GetMapping(value = "/get-by-ou-id/{operatingUnitId}")
+    @GetMapping("/get-by-ou-id/{operatingUnitId}")
     public List<Site> getSitesByOperatingUnitId(@PathVariable(Constants.OPERATING_UNIT_ID) Long operatingUnitId) {
         return siteService.getSitesByOperatingUnitId(operatingUnitId);
     }
@@ -108,7 +111,7 @@ public class SiteController {
      * @param refId - refId of Site
      * @return Site - site entity
      */
-    @GetMapping(value = "/get-by-refid/{refId}")
+    @GetMapping("/get-by-refid/{refId}")
     public Site getSiteByRefId(@PathVariable(Constants.REF_ID) String refId) {
         return siteService.getSiteByRefId(refId);
     }
@@ -121,7 +124,8 @@ public class SiteController {
      * @param requestDto - rquest data containing id and tenantID
      * @return SiteDetailsDTO - site details
      */
-    @PostMapping(value = "/details")
+    @ApiValidation
+    @PostMapping("/details")
     public SuccessResponse<SiteDetailsDTO> getSiteDetails(@RequestBody CommonRequestDTO requestDto) {
         return new SuccessResponse<>(SuccessCode.GET_SITE, siteService.getSiteDetails(requestDto), HttpStatus.OK);
     }
@@ -134,6 +138,7 @@ public class SiteController {
      * @param user - account admin user details
      * @return User - User entity
      */
+    @ApiValidation
     @PostMapping("/user-add")
     public SuccessResponse<User> addAccountAdmin(@RequestBody @Valid SiteUserDTO user) {
         siteService.addSiteAdmin(user);
@@ -161,6 +166,7 @@ public class SiteController {
      * @param user - updated user details
      * @return User - user entity
      */
+    @ApiValidation
     @PutMapping("/user-update")
     public SuccessResponse<User> updateAccountAdmin(@RequestBody @Valid SiteUserDTO user) {
         siteService.updateSiteAdmin(user);
@@ -175,6 +181,7 @@ public class SiteController {
      * @param requestDto - request data containing user id and tenantId.
      * @return Boolean
      */
+    @ApiValidation
     @DeleteMapping("/user-remove")
     public SuccessResponse<User> deleteAccountAdmin(@RequestBody CommonRequestDTO requestDto) {
         siteService.deleteSiteAdmin(requestDto);
@@ -189,7 +196,7 @@ public class SiteController {
      * @param tenants list if tenant IDs
      * @return List of Site Entities
      */
-    @PostMapping(value = "/get-sites-by-tenants")
+    @PostMapping("/get-sites-by-tenants")
     public List<Site> getSitesByTenantIds(@RequestBody List<Long> tenants) {
         return siteService.getSitesByTenantIds(tenants);
     }

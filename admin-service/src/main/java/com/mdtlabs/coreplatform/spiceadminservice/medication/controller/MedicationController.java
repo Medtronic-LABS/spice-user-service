@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.model.dto.spice.MedicationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OtherMedicationDTO;
@@ -58,6 +59,7 @@ public class MedicationController {
      * @param medications List of medication
      * @return List of medication entities
      */
+    @ApiValidation
     @PostMapping("/create")
     public SuccessResponse<List<MedicationDTO>> addMedication(@Valid @RequestBody List<Medication> medications) {
         medicationService.addMedication(medications);
@@ -72,6 +74,7 @@ public class MedicationController {
      * @param medication entity
      * @return Medication Entity
      */
+    @ApiValidation
     @PutMapping("/update")
     public SuccessResponse<Medication> updateMedication(@Valid @RequestBody Medication medication) {
         medicationService.updateMedication(medication);
@@ -101,6 +104,7 @@ public class MedicationController {
      * @param requestObject - request dto
      * @return List of Medication Entity
      */
+    @ApiValidation
     @PostMapping("/list")
     public SuccessResponse<List<MedicationDTO>> getAllMedications(@RequestBody RequestDTO requestObject) {
         Map<String, Object> medications = medicationService.getAllMedications(requestObject);
@@ -128,6 +132,7 @@ public class MedicationController {
      * @param requestDto - request dto
      * @return Boolean - true or false
      */
+    @ApiValidation
     @DeleteMapping("/remove")
     public SuccessResponse<Boolean> deleteMedicationById(@RequestBody RequestDTO requestDto) {
         medicationService.deleteMedicationById(requestDto);
@@ -162,6 +167,7 @@ public class MedicationController {
      * @param medication - entity
      * @return boolean based on validation
      */
+    @ApiValidation
     @PostMapping("/validate")
     public SuccessResponse<Boolean> validateMedication(@RequestBody Medication medication) {
         medicationService.validateMedication(medication);

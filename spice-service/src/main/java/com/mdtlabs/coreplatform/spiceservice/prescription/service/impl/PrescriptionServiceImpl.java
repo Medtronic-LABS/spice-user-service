@@ -106,9 +106,9 @@ public class PrescriptionServiceImpl implements PrescriptionService {
             throw new BadRequestException(1000);
         }
 
-        // String signature = uploadSignature(prescriptionRequestDto.getSignatureFile(),
-        // prescriptionRequestDto.getPatientTrackId(),
-        // prescriptionRequestDto.getPatientVisitId());
+        String signature = uploadSignature(prescriptionRequestDto.getSignatureFile(),
+        prescriptionRequestDto.getPatientTrackId(),
+        prescriptionRequestDto.getPatientVisitId());
 
         List<PrescriptionDTO> prescriptionList = prescriptionRequestDto.getPrescriptionList();
 
@@ -117,7 +117,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                 .anyMatch(prescriptionDto -> prescriptionDto.getMedicationId() == Constants.MINUS_ONE);
 
         OtherMedicationDTO otherMedication = isOtherPrescriptionPresent ? getOtherMedication() : null;
-        constructAndSavePrescriptionList(prescriptionList, prescriptionRequestDto, otherMedication); 
+        constructAndSavePrescriptionList(prescriptionList, prescriptionRequestDto, otherMedication, signature); 
     }
 
     /**
@@ -448,7 +448,8 @@ public class PrescriptionServiceImpl implements PrescriptionService {
      * @param prescriptionRequestDto
      * @param otherMedication
      */
-    private void constructAndSavePrescriptionList(List<PrescriptionDTO> prescriptionList, PrescriptionRequestDTO prescriptionRequestDto, OtherMedicationDTO otherMedication) {
+    private void constructAndSavePrescriptionList(List<PrescriptionDTO> prescriptionList, PrescriptionRequestDTO prescriptionRequestDto, 
+                OtherMedicationDTO otherMedication, String signature) {
         modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull())
         .setFullTypeMatchingRequired(true);
         List<Prescription> prescriptionListToCreate = new ArrayList<>();
@@ -464,8 +465,8 @@ public class PrescriptionServiceImpl implements PrescriptionService {
            
             modelMapper.map(prescriptionRequestDto, prescription);
             modelMapper.map(prescriptionDto, prescription);
-            // prescription.setSignature(signature);
-            prescription.setSignature(Constants.EMPTY);
+            prescription.setSignature(signature);
+            // prescription.setSignature(Constants.EMPTY);
             if (prescriptionDto.getMedicationName().equalsIgnoreCase(Constants.OTHER)) {
                 prescription.setMedicationId(otherMedication.getId());
                 prescription.setBrandName(otherMedication.getBrandName());

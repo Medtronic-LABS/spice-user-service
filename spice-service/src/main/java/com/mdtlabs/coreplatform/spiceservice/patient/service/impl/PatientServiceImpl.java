@@ -247,8 +247,8 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
     @Transactional
     public EnrollmentResponseDTO createPatient(EnrollmentRequestDTO data) {
         Logger.logDebug(("Creating patient details. National Id: ").concat(data.getBioData().getNationalId()));
-        PatientTracker existingPatientTracker = (!Objects.isNull(data.getPatientTrackerId()))
-            ? patientTrackerService.getPatientTrackerById(data.getPatientTrackerId())
+        PatientTracker existingPatientTracker = (!Objects.isNull(data.getPatientTrackId()))
+            ? patientTrackerService.getPatientTrackerById(data.getPatientTrackId())
             : patientTrackerService.findByNationalIdIgnoreCase(data.getBioData().getNationalId());
         if (!Objects.isNull(existingPatientTracker)
             && existingPatientTracker.getPatientStatus().equals(Constants.ENROLLED)) {

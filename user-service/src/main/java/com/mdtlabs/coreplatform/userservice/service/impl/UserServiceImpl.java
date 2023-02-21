@@ -496,7 +496,11 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         }
 
         existingUser.getOrganizations().removeIf(organization -> Objects.equals(organization.getId(), tenantId));
-        existingUser.setDeleted(Constants.BOOLEAN_TRUE);
+        if (existingUser.getOrganizations().isEmpty()) {
+            existingUser.setDeleted(Constants.BOOLEAN_TRUE);
+        } else {
+            existingUser.setTenantId(existingUser.getOrganizations().stream().findFirst().get().getId());
+        }
         userRepository.save(existingUser);
         return true;
     }

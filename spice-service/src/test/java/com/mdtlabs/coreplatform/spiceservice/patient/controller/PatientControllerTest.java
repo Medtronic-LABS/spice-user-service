@@ -92,7 +92,7 @@ public class PatientControllerTest {
                 enrollmentResponse.getStatusCode(),"SuccessStatus Code Should be Same");
         assertEquals(enrollmentResponseDTO.getBpLog(),
                 patientService.createPatient(enrollmentRequestDTO).getBpLog());
-        assertEquals(enrollmentRequestDTO.getPatientTrackerId(),
+        assertEquals(enrollmentRequestDTO.getPatientTrackId(),
                 patientService.createPatient(enrollmentRequestDTO).getEnrollment().getPatientTrackId());
     }
 

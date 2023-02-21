@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
@@ -83,6 +84,7 @@ public class OrganizationController {
      * @param user - user details.
      * @return ResponseEntity(User) - User entity
      */
+    @ApiValidation
     @PostMapping("/add-admin-user")
     public ResponseEntity<User> addAdminUsers(@RequestBody User user) {
         return ResponseEntity.ok().body(organizationService.addAdminUsers(user));
@@ -123,6 +125,7 @@ public class OrganizationController {
      * @param isActive - active status
      * @return Map(String,List) - Collection of child organization Ids
      */
+    @ApiValidation
     @PostMapping("/activate-deactivate")
     public Boolean activateOrDeactivateOrganization(@RequestBody List<Long> tenantIds, @RequestParam Boolean isActive) {
         return organizationService.activateOrDeactivateOrganization(tenantIds, isActive);
@@ -152,6 +155,7 @@ public class OrganizationController {
      * @param AccountOrganizationDTO - account details
      * @return AccountOrganizationDTO - response of adding account organization
      */
+    @ApiValidation
     @PostMapping("/create-account")
     public SuccessResponse<AccountOrganizationDTO> createAccount(
             @Valid @RequestBody AccountOrganizationDTO accountOrganizationDTO) {
@@ -168,6 +172,7 @@ public class OrganizationController {
      * @return OperatingUnitOrganizationDTO - response of adding country
      *         organization
      */
+    @ApiValidation
     @PostMapping("/create-operating-unit")
     public SuccessResponse<OperatingUnitOrganizationDTO> createOperatingUnit(
             @Valid @RequestBody OperatingUnitOrganizationDTO operatingUnitOrganizationDTO) {
@@ -183,6 +188,7 @@ public class OrganizationController {
      * @param SiteOrganizationDTO - site details
      * @return SiteOrganizationDTO - response of adding site organization
      */
+    @ApiValidation
     @PostMapping("/create-site")
     public SuccessResponse<SiteOrganizationDTO> createSite(@Valid @RequestBody SiteOrganizationDTO siteDto) {
         organizationService.createSite(siteDto);

@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RegionCustomization;
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessCode;
@@ -41,6 +42,7 @@ public class RegionCustomizationController {
      * @param regionCustomization {@link RegionCustomization} Region customization entity
      * @return {@link SuccessResponse RegionCustomization} RegionCustomization entity
      */
+    @ApiValidation
     @PostMapping("/create")
     public SuccessResponse<RegionCustomization> addCustomization(@Valid @RequestBody 
     	RegionCustomization regionCustomization) {
@@ -57,6 +59,7 @@ public class RegionCustomizationController {
      * @param customizationRequestDto {@link CustomizationRequestDTO} Customization request dto
      * @return {@link SuccessResponse RegionCustomization} RegionCustomization entity
      */
+    @ApiValidation
     @PostMapping("/details")
     public SuccessResponse<RegionCustomization> getCustomization(@Valid @RequestBody 
     	CustomizationRequestDTO customizationRequestDto) {
@@ -73,6 +76,7 @@ public class RegionCustomizationController {
      * @param regionCustomization {@link RegionCustomization}  Region customization entity
      * @return {@link SuccessResponse RegionCustomization} Region customization entity
      */
+    @ApiValidation
     @PutMapping("/update")
     public SuccessResponse<RegionCustomization> updateCustomization(@Valid @RequestBody 
     	RegionCustomization regionCustomization) {

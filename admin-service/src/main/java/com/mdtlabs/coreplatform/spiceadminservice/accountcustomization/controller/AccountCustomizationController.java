@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountCustomization;
@@ -44,6 +45,7 @@ public class AccountCustomizationController {
      * @param accountCustomization {@link AccountCustomization} Account customization entity
      * @return {@link SuccessResponse} Account customization entity
      */
+    @ApiValidation
     @PostMapping("/create")
     public SuccessResponse<AccountCustomization> addCustomization(
         @Valid @RequestBody AccountCustomization accountCustomization) {
@@ -61,6 +63,7 @@ public class AccountCustomizationController {
      * @param customizationRequestDto {@link CustomizationRequestDTO} Customization request dto
      * @return {@link SuccessResponse} AccountCustomization entity
      */
+    @ApiValidation
     @PostMapping("/details")
     public SuccessResponse<AccountCustomization> getCustomization(
         @RequestBody CustomizationRequestDTO customizationRequestDto) {
@@ -78,6 +81,7 @@ public class AccountCustomizationController {
      * @param accountCustomization {@link AccountCustomization} AccountCustomization entity
      * @return {@link SuccessResponse} AccountCustomization entity
      */
+    @ApiValidation
     @PutMapping("/update")
     public SuccessResponse<AccountCustomization> updateCustomization(
         @Valid @RequestBody AccountCustomization accountCustomization) {
@@ -94,6 +98,7 @@ public class AccountCustomizationController {
      * @param requestData {@link Map} Requested data
      * @return {@link SuccessResponse} Boolean True or false
      */
+    @ApiValidation
     @PutMapping("/remove")
     public SuccessResponse removeCustomization(@RequestBody Map<String, Object> requestData) {
         Logger.logInfo("In AccountCustomization contoller, removing an account customization");

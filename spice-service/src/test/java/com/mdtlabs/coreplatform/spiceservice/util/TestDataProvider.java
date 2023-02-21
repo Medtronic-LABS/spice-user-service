@@ -313,7 +313,7 @@ public class TestDataProvider {
         enrollmentRequestDTO.setIsRegularSmoker(true);
         enrollmentRequestDTO.setBpLog(getBpLog());
         enrollmentRequestDTO.setSiteId(1l);
-        enrollmentRequestDTO.setPatientTrackerId(1l);
+        enrollmentRequestDTO.setPatientTrackId(1l);
 
         return enrollmentRequestDTO;
     }

@@ -69,13 +69,13 @@ cloud:
       access-key: ${ACCESS-KEY:REMOVED}
       secret-key: ${SECRET-KEY:REMOVED}
     region:
-      static: ap-south-1
+      static: us-east-1
     stack:
       auto: false
 
 application:
   bucket:
-    name: spice-testing
+    name: spice-dev-testing
     
 
 spicelog: 

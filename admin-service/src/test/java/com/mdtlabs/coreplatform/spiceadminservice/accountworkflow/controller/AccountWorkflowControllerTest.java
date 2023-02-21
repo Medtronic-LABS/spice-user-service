@@ -27,6 +27,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
 import com.mdtlabs.coreplatform.spiceadminservice.accountworkflow.service.AccountWorkflowService;
@@ -112,10 +113,10 @@ public class AccountWorkflowControllerTest {
     @Test
     public void testRemoveAccountWorkflowById() {
         //when
-        when(accountWorkflowService.removeAccountWorkflowById(1)).thenReturn(true);
-
+        when(accountWorkflowService.removeAccountWorkflowById(1l)).thenReturn(true);
+        CommonRequestDTO request = TestDataProvider.getCommonRequestDTO(1l, 1l);
         //then
-        SuccessResponse<AccountWorkflow> actualAccountWorkflow = accountWorkflowController.deleteAccountWorkflowById(1);
+        SuccessResponse<AccountWorkflow> actualAccountWorkflow = accountWorkflowController.deleteAccountWorkflowById(request);
         assertNotNull(actualAccountWorkflow);
         assertEquals(HttpStatus.OK, actualAccountWorkflow.getStatusCode());
     }
