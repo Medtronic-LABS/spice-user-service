@@ -467,7 +467,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
             modelMapper.map(prescriptionDto, prescription);
             prescription.setSignature(signature);
             // prescription.setSignature(Constants.EMPTY);
-            if (prescriptionDto.getMedicationName().equalsIgnoreCase(Constants.OTHER)) {
+            if (prescriptionDto.getMedicationId() == Constants.MINUS_ONE) {
                 prescription.setMedicationId(otherMedication.getId());
                 prescription.setBrandName(otherMedication.getBrandName());
                 prescription.setClassificationName(otherMedication.getClassificationName());
