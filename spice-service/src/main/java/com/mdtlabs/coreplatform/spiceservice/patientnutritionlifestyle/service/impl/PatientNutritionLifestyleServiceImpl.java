@@ -89,11 +89,18 @@ public class PatientNutritionLifestyleServiceImpl implements PatientNutritionLif
         if (Objects.isNull(request.getPatientTrackId())) {
             throw new DataNotAcceptableException(1256);
         }
+        
         Set<Long> userIds = new HashSet<>();
+        Boolean isNutritionHistoryRequired = null;
+        Boolean isNutritionist = null;
+        if (request.isNutritionHistoryRequired()) {
+            isNutritionHistoryRequired = true;
+        } else if (request.isNutritionist()) {
+            isNutritionist = true;
+        }
         List<PatientNutritionLifestyle> patientNutritionLifestyles = patientNutritionLifestyleRepository
                 .getPatientNutritionLifestyles(request.getPatientTrackId(), request.getTenantId(),
-                		request.isNutritionHistoryRequired() ? Boolean.TRUE : null, 
-                				request.isNutritionist() ? Boolean.TRUE : null, null);
+                        isNutritionHistoryRequired, isNutritionist, null);
 
         patientNutritionLifestyles.stream().forEach(nutritionLifestyle -> Collections.addAll(userIds,
                 nutritionLifestyle.getAssessedBy(), nutritionLifestyle.getReferredBy()));
