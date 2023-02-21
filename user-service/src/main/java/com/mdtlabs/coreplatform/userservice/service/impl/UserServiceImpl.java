@@ -306,7 +306,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * {@inheritDoc}
      */
     public void sendEmail(User user, String jweToken, boolean isFromCreation) {
-        try {         
+        try {      
             ResponseEntity<EmailTemplate> emailTemplateResponse = notificationApiInterface.getEmailTemplate(
                     CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
                     (isFromCreation ? Constants.NEW_USER_CREATION : Constants.FORGOT_PASSWORD_USER));

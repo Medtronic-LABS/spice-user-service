@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RequestHeader;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserListDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserResponseDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
 
 /**
@@ -34,7 +36,7 @@ public interface UserApiInterface {
         @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId, @RequestBody Set<Long> ids);
 
     @PostMapping("/user/get-by-rolename")
-    public ResponseEntity<List<UserDTO>> getUsersByRoleName(@RequestHeader("Authorization") String authToken,
+    public ResponseEntity<List<UserResponseDTO>> getUsersByRoleName(@RequestHeader("Authorization") String authToken,
         @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId, @RequestBody String roleName);
 
     @GetMapping(value = "/organization/details/{formDataId}/{formName}")

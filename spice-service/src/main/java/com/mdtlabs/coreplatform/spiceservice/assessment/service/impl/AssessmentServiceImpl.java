@@ -36,6 +36,8 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.MentalHealthDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientDetailDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RiskAlgorithmDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SymptomDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserListDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserResponseDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Site;
 import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
@@ -633,7 +635,7 @@ public class AssessmentServiceImpl implements AssessmentService {
 
         RedRiskNotification notification = createRedRiskNotification(patientTracker, bpLogId, glucoseId,
             assessmentLogId);
-        List<UserDTO> users = userApiInterface.getUsersByRoleName(CommonUtil.getAuthToken(),
+        List<UserResponseDTO> users = userApiInterface.getUsersByRoleName(CommonUtil.getAuthToken(),
             UserSelectedTenantContextHolder.get(), Constants.ROLE_RED_RISK_USER).getBody();
         List<SmsDTO> smsDtos = new ArrayList<>();
         users.stream().forEach(user -> {

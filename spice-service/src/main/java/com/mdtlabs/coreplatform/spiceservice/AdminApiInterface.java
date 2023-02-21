@@ -38,73 +38,73 @@ public interface AdminApiInterface {
 
     @GetMapping("/medication/other-medication/{countryId}")
     public ResponseEntity<OtherMedicationDTO> getOtherMedication(@RequestHeader("Authorization") String token,
-        @RequestHeader("TenantId") long tenantId, @PathVariable long countryId);
+        @RequestHeader("TenantId") Long tenantId, @PathVariable long countryId);
 
     @PostMapping("/labtest/patient-labtest/get-by-name")
     public ResponseEntity<LabTest> getLabTestByName(@RequestHeader("Authorization") String token,
-        @RequestHeader("TenantId") long tenantId, @RequestBody SearchRequestDTO searchRequestDto);
+        @RequestHeader("TenantId") Long tenantId, @RequestBody SearchRequestDTO searchRequestDto);
 
     @PostMapping("/labtest/patient-labtest/get-list-by-ids")
     public ResponseEntity<List<LabTest>> getLabTestsByIds(@RequestHeader("Authorization") String token,
-        @RequestHeader("TenantId") long tenantId, @RequestBody Set<Long> labTestIds);
+        @RequestHeader("TenantId") Long tenantId, @RequestBody Set<Long> labTestIds);
 
     @GetMapping("/data/get-country/{id}")
     public Country getCountryById(@RequestHeader("Authorization") String token,
-        @RequestHeader("TenantId") long tenantId, @PathVariable(value = "id") long id);
+        @RequestHeader("TenantId") Long tenantId, @PathVariable(value = "id") long id);
 
     @GetMapping(value = "/data/county-list/{id}")
     public List<County> getAllCountyByCountryId(@RequestHeader("Authorization") String token,
-        @RequestHeader("TenantId") long tenantId, @PathVariable(value = "id") long id);
+        @RequestHeader("TenantId") Long tenantId, @PathVariable(value = "id") long id);
 
     @GetMapping(value = "/data/subcounty-list/{id}")
     public List<Subcounty> getAllSubCountyByCountryId(@RequestHeader("Authorization") String token,
-        @RequestHeader("TenantId") long tenantId, @PathVariable(value = "id") long id);
+        @RequestHeader("TenantId") Long tenantId, @PathVariable(value = "id") long id);
 
     @PostMapping(value = "/site/get-sites-by-tenants")
     public List<Site> getSitesByTenantIds(@RequestHeader("Authorization") String token,
-        @RequestHeader("TenantId") long tenantId, @RequestBody List<Long> tenants);
+        @RequestHeader("TenantId") Long tenantId, @RequestBody List<Long> tenants);
 
     @GetMapping("/account/get-account/{id}")
     public Account getAccountById(@RequestHeader("Authorization") String token,
-        @RequestHeader("TenantId") long tenantId, @PathVariable(value = "id") long id);
+        @RequestHeader("TenantId") Long tenantId, @PathVariable(value = "id") long id);
 
     @PostMapping("/clinical-workflow/get-all-workflows")
     public List<AccountWorkflow> getAllAccountWorkFlows(@RequestHeader("Authorization") String token,
-        @RequestHeader("TenantId") long tenantId);
+        @RequestHeader("TenantId") Long tenantId);
 
     @PostMapping("/account-customization/static-data/get-list")
     public List<AccountCustomization> getAccountCustomization(@RequestHeader("Authorization") String token,
-        @RequestHeader("TenantId") long tenantId, @RequestBody Map<String, Object> requestData);
+        @RequestHeader("TenantId") Long tenantId, @RequestBody Map<String, Object> requestData);
 
     @PostMapping("/region-customization/static-data/get-list")
     public List<RegionCustomization> getRegionCustomizations(@RequestHeader("Authorization") String token,
-        @RequestHeader("TenantId") long tenantId, Map<String, Object> requestData);
+        @RequestHeader("TenantId") Long tenantId, Map<String, Object> requestData);
 
     @GetMapping("/site/get-by-ou-id/{operatingUnitId}")
     public List<Site> getSitesByOperatingUnitId(@RequestHeader("Authorization") String token,
-        @RequestHeader("TenantId") long tenantId, @PathVariable(value = "operatingUnitId") Long operatingUnitId);
+        @RequestHeader("TenantId") Long tenantId, @PathVariable(value = "operatingUnitId") Long operatingUnitId);
 
     @PostMapping("/program/get-by-site-ids")
     public List<Program> getPrograms(@RequestHeader("Authorization") String token,
-        @RequestHeader("TenantId") long tenantId, @RequestBody List<Long> siteIds);
+        @RequestHeader("TenantId") Long tenantId, @RequestBody List<Long> siteIds);
 
     @GetMapping(value = "/site/get-by-id/{siteId}")
     public ResponseEntity<Site> getSiteById(@RequestHeader("Authorization") String token,
-        @RequestHeader("TenantId") long tenantId, @PathVariable("siteId") Long siteId);
+        @RequestHeader("TenantId") Long tenantId, @PathVariable("siteId") Long siteId);
 
     @PostMapping(value = "/labtest/search")
     public List<LabTest> getLabtest(@RequestHeader("Authorization") String token,
-        @RequestHeader("TenantId") long tenantId, @RequestBody RequestDTO request);
+        @RequestHeader("TenantId") Long tenantId, @RequestBody RequestDTO request);
 
     @GetMapping(value = "/labtest/labtest-result/{id}")
     public List<LabTestResult> getLabtestResults(@RequestHeader("Authorization") String token,
-        @RequestHeader("TenantId") long tenantId, @PathVariable(value = "id") Long id);
+        @RequestHeader("TenantId") Long tenantId, @PathVariable(value = "id") Long id);
 
     @GetMapping(value = "/site/get-by-refid/{refId}")
-    public Site getSiteByRefId(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") long tenantId,
+    public Site getSiteByRefId(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") Long tenantId,
         @PathVariable("refId") String refId);
 
     @GetMapping(value = "/clinical-workflow/get-by-ref-id/{refId}")
     public AccountWorkflow getWorkflowByRefId(@RequestHeader("Authorization") String token,
-        @RequestHeader("TenantId") long tenantId, @PathVariable("refId") String refId);
+        @RequestHeader("TenantId") Long tenantId, @PathVariable("refId") String refId);
 }

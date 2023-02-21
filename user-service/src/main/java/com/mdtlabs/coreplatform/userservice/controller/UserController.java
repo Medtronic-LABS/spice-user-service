@@ -38,6 +38,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserResponseDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
@@ -427,11 +428,11 @@ public class UserController {
      * @return List of UserDTO entity
      */
     @PostMapping("/get-by-rolename")
-    public ResponseEntity<List<UserDTO>> getUserByRoleName(@RequestBody String roleName) {
-        List<UserDTO> userDTOS = new ArrayList<>();
+    public ResponseEntity<List<UserResponseDTO>> getUserByRoleName(@RequestBody String roleName) {
+        List<UserResponseDTO> userDTOS = new ArrayList<>();
         List<User> users = userService.getUserByRoleName(roleName);
         if (!Objects.isNull(users) && !users.isEmpty()) {
-            userDTOS = modelMapper.map(users, new TypeToken<List<UserDTO>>() {
+            userDTOS = modelMapper.map(users, new TypeToken<List<UserResponseDTO>>() {
             }.getType());
         }
         return ResponseEntity.ok().body(userDTOS);

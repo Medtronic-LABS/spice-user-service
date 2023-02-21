@@ -28,17 +28,17 @@ public interface AdminApiInterface {
 
     @PostMapping("/data/country/create")
     public ResponseEntity<Country> createCountry(@RequestHeader("Authorization") String token,
-            @RequestHeader("TenantId") long tenantId, @RequestBody Country country);
+            @RequestHeader("TenantId") Long tenantId, @RequestBody Country country);
 
     @PostMapping("/account/create")
-    public Account createAccount(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") long tenantId,
+    public Account createAccount(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") Long tenantId,
             @RequestBody AccountWorkflowDTO account);
 
     @PostMapping("/operating-unit/create")
     public Operatingunit createOperatingUnit(@RequestHeader("Authorization") String token,
-            @RequestHeader("TenantId") long tenantId, @RequestBody Operatingunit operatingunit);
+            @RequestHeader("TenantId") Long tenantId, @RequestBody Operatingunit operatingunit);
 
     @PostMapping("/site/create")
-    public Site createSite(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") long tenantId,
+    public Site createSite(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") Long tenantId,
             @RequestBody Site site);
 }

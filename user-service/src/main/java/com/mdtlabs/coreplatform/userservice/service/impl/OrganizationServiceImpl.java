@@ -224,18 +224,18 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     @Transactional
-    public void createCountry(CountryOrganizationDTO countryDTO) {
-        Organization organization = new Organization(Constants.COUNTRY, countryDTO.getName(), null, null);
+    public void createCountry(CountryOrganizationDTO countryDto) {
+        Organization organization = new Organization(Constants.COUNTRY, countryDto.getName(), null, null);
         validateOrganization(organization);
         organization = addOrganization(organization);
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
-        Country country = modelMapper.map(countryDTO, Country.class);
+        Country country = modelMapper.map(countryDto, Country.class);
         country.setTenantId(organization.getId());
         Country countryResponse = adminApiInterface
                 .createCountry(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), country).getBody();
         if (!Objects.isNull(countryResponse)) {
             organization.setFormDataId(countryResponse.getId());
-            List<User> users = modelMapper.map(countryDTO.getUsers(), new TypeToken<List<User>>() {
+            List<User> users = modelMapper.map(countryDto.getUsers(), new TypeToken<List<User>>() {
             }.getType());
             for (User user : users) {
                 user.setCountry(countryResponse);
@@ -249,21 +249,21 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     @Transactional
-    public void createAccount(AccountOrganizationDTO accountDTO) {
-        Organization organization = new Organization(Constants.ACCOUNT, accountDTO.getName(),
-                accountDTO.getParentOrganizationId(), null);
+    public void createAccount(AccountOrganizationDTO accountDto) {
+        Organization organization = new Organization(Constants.ACCOUNT, accountDto.getName(),
+                accountDto.getParentOrganizationId(), accountDto.getParentOrganizationId());
         validateOrganization(organization);
         organization = addOrganization(organization);
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
-        AccountWorkflowDTO account = modelMapper.map(accountDTO, AccountWorkflowDTO.class);
+        AccountWorkflowDTO account = modelMapper.map(accountDto, AccountWorkflowDTO.class);
         account.setTenantId(organization.getId());
-        account.setClinicalWorkflow(accountDTO.getClinicalWorkflow());
-        account.setCustomizedWorkflow(accountDTO.getCustomizedWorkflow());
+        account.setClinicalWorkflow(accountDto.getClinicalWorkflow());
+        account.setCustomizedWorkflow(accountDto.getCustomizedWorkflow());
         Account accountResponse = adminApiInterface.createAccount(CommonUtil.getAuthToken(),
                 UserSelectedTenantContextHolder.get(), account);
         if (!Objects.isNull(accountResponse)) {
             organization.setFormDataId(accountResponse.getId());
-            List<User> users = modelMapper.map(accountDTO.getUsers(), new TypeToken<List<User>>() {
+            List<User> users = modelMapper.map(accountDto.getUsers(), new TypeToken<List<User>>() {
             }.getType());
             addOrganizationUsers(users, List.of(Constants.ROLE_ACCOUNT_ADMIN), organization, Constants.BOOLEAN_FALSE);
             addOrganization(organization);
@@ -274,19 +274,19 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     @Transactional
-    public void createOU(OperatingUnitOrganizationDTO operatingUnitDTO) {
-        Organization organization = new Organization(Constants.OPERATING_UNIT, operatingUnitDTO.getName(),
-                operatingUnitDTO.getParentOrganizationId(), operatingUnitDTO.getParentOrganizationId());
+    public void createOU(OperatingUnitOrganizationDTO operatingUnitDto) {
+        Organization organization = new Organization(Constants.OPERATING_UNIT, operatingUnitDto.getName(),
+                operatingUnitDto.getParentOrganizationId(), operatingUnitDto.getParentOrganizationId());
         validateOrganization(organization);
         organization = addOrganization(organization);
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
-        Operatingunit operatingunit = modelMapper.map(operatingUnitDTO, Operatingunit.class);
+        Operatingunit operatingunit = modelMapper.map(operatingUnitDto, Operatingunit.class);
         operatingunit.setTenantId(organization.getId());
         Operatingunit operatingunitResponse = adminApiInterface.createOperatingUnit(CommonUtil.getAuthToken(),
                 UserSelectedTenantContextHolder.get(), operatingunit);
         if (!Objects.isNull(operatingunitResponse)) {
             organization.setFormDataId(operatingunitResponse.getId());
-            List<User> users = modelMapper.map(operatingUnitDTO.getUsers(), new TypeToken<List<User>>() {
+            List<User> users = modelMapper.map(operatingUnitDto.getUsers(), new TypeToken<List<User>>() {
             }.getType());
             addOrganizationUsers(users, List.of(Constants.ROLE_OPERATING_UNIT_ADMIN), organization,
                     Constants.BOOLEAN_FALSE);
