@@ -120,16 +120,16 @@ public class AccountController {
      *   To de-activate the account by its id.
      * </p>
      *
-     * @param requestDTO - Account id to deactivate an active account
+     * @param requestDto - Account id to deactivate an active account
      * @return {@link SuccessResponse}
      */
     @ApiValidation
     @PutMapping("/deactivate")
-    public SuccessResponse<String> deactivateAccountById( @RequestBody RequestDTO requestDTO) {
+    public SuccessResponse<String> deactivateAccountById(@RequestBody RequestDTO requestDto) {
         Logger.logInfo("In Account controller, deactivating an account organization");
-        requestDTO.setIsActive(false);
-        requestDTO.setTenantId(requestDTO.getTenantId());
-        accountService.activateOrDeactivateAccount(requestDTO);
+        requestDto.setIsActive(false);
+        requestDto.setTenantId(requestDto.getTenantId());
+        accountService.activateOrDeactivateAccount(requestDto);
         return new SuccessResponse<>(SuccessCode.ACCOUNT_DEACTIVATE, HttpStatus.OK);
     }
 

@@ -172,7 +172,7 @@ public class PatientMapper {
         patientDetailDto.setNationalId(patient.getNationalId());
         patientDetailDto.setEnrollmentDate(patient.getCreatedAt());
         patientDetailDto.setProgramId(patient.getProgramId());
-        patientDetailDto.setVirutualId(virtualId);
+        patientDetailDto.setVirtualId(virtualId);
         return patientDetailDto;
     }
 }

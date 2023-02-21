@@ -125,7 +125,6 @@ public class OrganizationController {
      * @param isActive - active status
      * @return Map(String,List) - Collection of child organization Ids
      */
-    @ApiValidation
     @PostMapping("/activate-deactivate")
     public Boolean activateOrDeactivateOrganization(@RequestBody List<Long> tenantIds, @RequestParam Boolean isActive) {
         return organizationService.activateOrDeactivateOrganization(tenantIds, isActive);

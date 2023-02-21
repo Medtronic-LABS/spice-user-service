@@ -63,7 +63,6 @@ public class AccountWorkflowController {
      * @param searchRequestDto {@link SearchRequestDTO} Search request dto
      * @return {@link SuccessResponse AccountWorkflow} Account workflow entity
      */
-    @ApiValidation
     @PostMapping("/list")
     public SuccessResponse<AccountWorkflow> getAccountWorkflows(@RequestBody SearchRequestDTO searchRequestDto) {
         Map<String, Object> accountWorkFlowDetails = accountWorkflowService.getAccountWorkflows(searchRequestDto);
@@ -112,7 +111,7 @@ public class AccountWorkflowController {
      */
     @ApiValidation
     @PutMapping("/remove")
-    public SuccessResponse<AccountWorkflow> deleteAccountWorkflowById(CommonRequestDTO request) {
+    public SuccessResponse<AccountWorkflow> deleteAccountWorkflowById(@RequestBody CommonRequestDTO request) {
         accountWorkflowService.removeAccountWorkflowById(request.getId());
         return new SuccessResponse<>(SuccessCode.ACCOUNT_WORKFLOW_DELETE, HttpStatus.OK);
     }
