@@ -59,17 +59,20 @@ public class ScreeningMapper {
         screeningLog.setCountyId(site.getCountyId());
         screeningLog.setSubCountyId(site.getSubCountyId());
         screeningLog.setTenantId(site.getTenantId());
+        screeningLog.setIsBeforeDiabetesDiagnosis(screeningLogDto.getGlucoseLog().getIsBeforeDiabetesDiagnosis());
         return screeningLog;
     }
     
     /**
-     * Maps the screening log value with respect to screening log dto
+     * <p>
+     * Maps the screening log value with respect to screening log dto.
+     * </p>
      *
      * @param screeningLogDto - screening log dto
-     * @param screeningLog- entity
+     * @param screeningLog - entity
      * @return ScreeningLog - entity
      */
-    public ScreeningLog screeningLogMapper(ScreeningLogDTO screeningLogDto, ScreeningLog screeningLog){
+    public ScreeningLog screeningLogMapper(ScreeningLogDTO screeningLogDto, ScreeningLog screeningLog) {
         screeningLog.setNationalId(screeningLogDto.getBioData().getNationalId());
         screeningLog.setPhoneNumber(screeningLogDto.getBioData().getPhoneNumber());
         screeningLog.setLastName(screeningLogDto.getBioData().getLastName());
@@ -93,7 +96,7 @@ public class ScreeningMapper {
      * @return PatientTracker - entity
      */
     public PatientTracker mapPatientTracker(PatientTracker patientTracker, ScreeningLogDTO screeningLog,
-            Site site){
+        Site site) {
         patientTracker.setNationalId(screeningLog.getBioData().getNationalId());
         patientTracker.setFirstName(screeningLog.getBioData().getFirstName());
         patientTracker.setLastName(screeningLog.getBioData().getLastName());
@@ -107,7 +110,7 @@ public class ScreeningMapper {
         patientTracker.setTenantId(site.getTenantId());
         patientTracker.setAge(screeningLog.getBioMetrics().getAge());
         patientTracker.setGender(screeningLog.getBioMetrics().getGender());
-        patientTracker.setRegularSmoker(screeningLog.getBioMetrics().isRegularSmoker());
+        patientTracker.setIsRegularSmoker(screeningLog.getBioMetrics().getIsRegularSmoker());
         patientTracker.setHeight(screeningLog.getBioMetrics().getHeight());
         patientTracker.setWeight(screeningLog.getBioMetrics().getWeight());
         patientTracker.setBmi(screeningLog.getBioMetrics().getBmi());
@@ -122,7 +125,7 @@ public class ScreeningMapper {
      * @param constructedScreeningLogDto - screening log dto
      */
     public void constructScreeningLogDto(OldScreeningLogDTO screeningLogDto,
-            ScreeningLogDTO constructedScreeningLogDto){
+        ScreeningLogDTO constructedScreeningLogDto) {
         constructedScreeningLogDto.setCategory(screeningLogDto.getCategory());
         constructedScreeningLogDto.setDateOfBirth(screeningLogDto.getDate_of_birth());
         constructedScreeningLogDto.setLongitude(screeningLogDto.getLongitude());
@@ -137,8 +140,10 @@ public class ScreeningMapper {
     }
 
     /**
-     * Maps the screeninglog data from bio metrics
-     * 
+     * <p>
+     * Maps the screeninglog data from bio metrics.
+     * </p>
+     *
      * @param screeningLog screening log entity
      * @param biometrics  BioMetricsDTO
      */
@@ -148,15 +153,17 @@ public class ScreeningMapper {
         screeningLog.setPhysicallyActive(biometrics.getIsphysicallyActive());
         screeningLog.setAge(biometrics.getAge());
         screeningLog.setHeight(biometrics.getHeight());
-        screeningLog.setRegularSmoker(biometrics.isRegularSmoker());
+        screeningLog.setIsRegularSmoker(biometrics.getIsRegularSmoker());
         screeningLog.setIsFamilyDiabetesHistory(biometrics.isFamilyDiabetesHistory());
         screeningLog.setBmi(biometrics.getBmi());
         screeningLog.setBeforeGestationalDiabetes(biometrics.isBeforeGestationalDiabetes());
     }
 
     /**
-     * Maps the screeninglog data from bplog 
-     * 
+     * <p>
+     * Maps the screeninglog data from bplog.
+     * </p>
+     *
      * @param screeningLog screeninglog entity
      * @param bplog  bplog entity
      */
@@ -171,18 +178,20 @@ public class ScreeningMapper {
     }
 
     /**
-     * Maps the screeninglog data from glucoselog 
-     * 
+     * <p>
+     * Maps the screeninglog data from glucoselog.
+     * </p>
+     *
      * @param screeningLog screeninglog entity
      * @param glucoseLog  glucoseLog entity
      */
     public void mapGlucoseLog(ScreeningLog screeningLog, GlucoseLog glucoseLog) {
-        screeningLog.setIsBeforeDiabeticDiagnosis(glucoseLog.getIsBeforeDiabeticDiagnosis());
-            screeningLog.setGlucoseDateTime(glucoseLog.getGlucoseDateTime());
-            screeningLog.setLastMealTime(glucoseLog.getLastMealTime());
-            screeningLog.setGlucoseType(glucoseLog.getGlucoseType());
-            screeningLog.setGlucoseUnit(glucoseLog.getGlucoseUnit());
-            screeningLog.setGlucoseValue(glucoseLog.getGlucoseValue());
+        screeningLog.setIsBeforeDiabetesDiagnosis(glucoseLog.getIsBeforeDiabetesDiagnosis());
+        screeningLog.setGlucoseDateTime(glucoseLog.getGlucoseDateTime());
+        screeningLog.setLastMealTime(glucoseLog.getLastMealTime());
+        screeningLog.setGlucoseType(glucoseLog.getGlucoseType());
+        screeningLog.setGlucoseUnit(glucoseLog.getGlucoseUnit());
+        screeningLog.setGlucoseValue(glucoseLog.getGlucoseValue());
     }
     
 }

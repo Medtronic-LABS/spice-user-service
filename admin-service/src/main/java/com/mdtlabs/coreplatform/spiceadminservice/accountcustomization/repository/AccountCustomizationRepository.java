@@ -29,7 +29,7 @@ public interface AccountCustomizationRepository extends JpaRepository<AccountCus
         + " AND (:category IS NULL OR accountcustomization.category = :category)"
         + " AND (:type IS NULL OR upper(accountcustomization.type) = upper(:type))"
         + " AND (:clinicalWorkflowId IS NULL OR clinical_workflow_id = :clinicalWorkflowId) "
-        + " AND accountcustomization.isDeleted= :isDeleted";
+        + " AND accountcustomization.isDeleted= :isDeleted AND accountcustomization.tenantId=:tenantId";
 
     /**
      * <p>
@@ -59,7 +59,7 @@ public interface AccountCustomizationRepository extends JpaRepository<AccountCus
     public List<AccountCustomization> getAccountCustomization(@Param(Constants.COUNTRY_ID) Long countryId,
         @Param(Constants.ACCOUNT_ID) Long accountId, @Param(FieldConstants.CATEGORY) String category,
         @Param(Constants.TYPE) String type, @Param(Constants.CLINICAL_WORKFLOW_ID) Long clinicalWorkflowId,
-        @Param(Constants.IS_DELETED) boolean isDeleted);
+        @Param(Constants.IS_DELETED) boolean isDeleted, @Param(Constants.TENANT_PARAMETER_NAME) Long tenanatId);
 
     /**
      * <p>

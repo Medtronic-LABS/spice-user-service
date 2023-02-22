@@ -294,7 +294,7 @@ public class RiskAlgorithm {
             riskFactorCount++;
         }
 
-        if (Boolean.TRUE.equals(patientTracker.isRegularSmoker())) {
+        if (Boolean.TRUE.equals(patientTracker.getIsRegularSmoker())) {
             riskFactorCount++;
         }
 

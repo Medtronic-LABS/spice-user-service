@@ -56,7 +56,7 @@ public class PatientMapper {
         }
         patient.setSiteId(data.getSiteId());
         patient.setTenantId(data.getTenantId());
-        patient.setRegularSmoker(data.getIsRegularSmoker());
+        patient.setIsRegularSmoker(data.getIsRegularSmoker());
         patient.setDateOfBirth(data.getDateOfBirth());
         patient.setAge(data.getAge());
         patient.setIsPregnant(data.getIsPregnant());
@@ -77,7 +77,7 @@ public class PatientMapper {
         }
         bpLog.setCvdRiskLevel(data.getCvdRiskLevel());
         bpLog.setCvdRiskScore(data.getCvdRiskScore());
-        bpLog.setRegularSmoker(data.getIsRegularSmoker());
+        bpLog.setIsRegularSmoker(data.getIsRegularSmoker());
         bpLog.setType(Constants.ENROLLMENT);
         bpLog.setLatest(Constants.BOOLEAN_TRUE);
         return bpLog;
@@ -98,7 +98,7 @@ public class PatientMapper {
         patientTracker.setLastName(enrolledPatient.getLastName());
         patientTracker.setAge(enrolledPatient.getAge());
         patientTracker.setGender(enrolledPatient.getGender());
-        patientTracker.setRegularSmoker(enrolledPatient.isRegularSmoker());
+        patientTracker.setIsRegularSmoker(enrolledPatient.getIsRegularSmoker());
         patientTracker.setPhoneNumber(enrolledPatient.getPhoneNumber());
         patientTracker.setPatientId(enrolledPatient.getId());
         patientTracker.setPatientStatus(Constants.ENROLLED);

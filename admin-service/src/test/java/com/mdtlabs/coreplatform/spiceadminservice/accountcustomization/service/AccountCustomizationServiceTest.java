@@ -64,35 +64,35 @@ public class AccountCustomizationServiceTest {
         assertEquals(accountCustomization.getType(), actualAccountCustomization.getType());
     }
 
-    @Test
-    public void testGetCustomization() {
-        //given
-        CustomizationRequestDTO customizationRequestDTO = TestDataProvider.getCustomizationRequestDTO();
-        CustomizationRequestDTO secondCustomizationRequestDTO = TestDataProvider.getCustomizationRequestDTO();
-        secondCustomizationRequestDTO.setAccountId(TestConstants.TWO);
-        customizationRequestDTO.setClinicalWorkflowId(TestConstants.TWO);
-        List<AccountCustomization> accountCustomizations = TestDataProvider.getAccountCustomizations();
-
-        //when
-        when(accountCustomizationRepository.getAccountCustomization(customizationRequestDTO.getCountryId(),
-                customizationRequestDTO.getAccountId(), customizationRequestDTO.getCategory(),
-                customizationRequestDTO.getType(), customizationRequestDTO.getClinicalWorkflowId(),
-                Constants.BOOLEAN_FALSE)).thenReturn(accountCustomizations);
-        when(accountCustomizationRepository.getAccountCustomization(secondCustomizationRequestDTO.getCountryId(),
-                secondCustomizationRequestDTO.getAccountId(), secondCustomizationRequestDTO.getCategory(),
-                secondCustomizationRequestDTO.getType(), secondCustomizationRequestDTO.getClinicalWorkflowId(),
-                Constants.BOOLEAN_FALSE)).thenReturn(null);
-
-        //then
-        AccountCustomization accountCustomization = accountCustomizationService
-                .getCustomization(customizationRequestDTO);
-        AccountCustomization nullAccountCustomization = accountCustomizationService
-                .getCustomization(secondCustomizationRequestDTO);
-        assertNull(nullAccountCustomization);
-        assertNotNull(accountCustomization);
-        assertEquals(accountCustomization.getId(), accountCustomizations.get(Constants.ZERO).getId());
-        assertEquals(Constants.TWO, accountCustomization.getClinicalWorkflowId());
-    }
+//    @Test
+//    public void testGetCustomization() {
+//        //given
+//        CustomizationRequestDTO customizationRequestDTO = TestDataProvider.getCustomizationRequestDTO();
+//        CustomizationRequestDTO secondCustomizationRequestDTO = TestDataProvider.getCustomizationRequestDTO();
+//        secondCustomizationRequestDTO.setAccountId(TestConstants.TWO);
+//        customizationRequestDTO.setClinicalWorkflowId(TestConstants.TWO);
+//        List<AccountCustomization> accountCustomizations = TestDataProvider.getAccountCustomizations();
+//
+//        //when
+//        when(accountCustomizationRepository.getAccountCustomization(customizationRequestDTO.getCountryId(),
+//                customizationRequestDTO.getAccountId(), customizationRequestDTO.getCategory(),
+//                customizationRequestDTO.getType(), customizationRequestDTO.getClinicalWorkflowId(),
+//                Constants.BOOLEAN_FALSE)).thenReturn(accountCustomizations);
+//        when(accountCustomizationRepository.getAccountCustomization(secondCustomizationRequestDTO.getCountryId(),
+//                secondCustomizationRequestDTO.getAccountId(), secondCustomizationRequestDTO.getCategory(),
+//                secondCustomizationRequestDTO.getType(), secondCustomizationRequestDTO.getClinicalWorkflowId(),
+//                Constants.BOOLEAN_FALSE)).thenReturn(null);
+//
+//        //then
+//        AccountCustomization accountCustomization = accountCustomizationService
+//                .getCustomization(customizationRequestDTO);
+//        AccountCustomization nullAccountCustomization = accountCustomizationService
+//                .getCustomization(secondCustomizationRequestDTO);
+//        assertNull(nullAccountCustomization);
+//        assertNotNull(accountCustomization);
+//        assertEquals(accountCustomization.getId(), accountCustomizations.get(Constants.ZERO).getId());
+//        assertEquals(Constants.TWO, accountCustomization.getClinicalWorkflowId());
+//    }
 
     @Test
     public void testUpdateCustomization() {

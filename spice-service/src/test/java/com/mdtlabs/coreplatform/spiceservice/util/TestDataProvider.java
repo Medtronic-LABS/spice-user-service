@@ -162,7 +162,7 @@ public class TestDataProvider {
         BpLog bpLog = getBpLog(80, 50, List.of(), 0);
         bpLog.setPatientTrackId(1l);
         bpLog.setRiskLevel(Constants.CVD_RISK_MEDIUM);
-        bpLog.setRegularSmoker(true);
+        bpLog.setIsRegularSmoker(true);
         bpLog.setBmi(32.3d);
         bpLog.setWeight(78d);
         return bpLog;
@@ -193,7 +193,7 @@ public class TestDataProvider {
         glucoseLog.setType(Constants.MEDICAL_REVIEW);
         glucoseLog.setLatest(true);
         glucoseLog.setAssessmentTenantId(4l);
-        glucoseLog.setIsBeforeDiabeticDiagnosis(false);
+        glucoseLog.setIsBeforeDiabetesDiagnosis(false);
         return glucoseLog;
     }
 
@@ -623,7 +623,7 @@ public class TestDataProvider {
         patientTracker.setSiteId(1l);
         patientTracker.setNationalId("123qwe456");
         patientTracker.setAge(33);
-        patientTracker.setRegularSmoker(Constants.BOOLEAN_FALSE);
+        patientTracker.setIsRegularSmoker(Constants.BOOLEAN_FALSE);
         return patientTracker;
     }
 

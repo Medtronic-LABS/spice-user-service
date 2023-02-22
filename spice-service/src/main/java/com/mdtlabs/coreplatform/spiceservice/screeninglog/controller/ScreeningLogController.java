@@ -42,7 +42,7 @@ public class ScreeningLogController {
      */
     @PostMapping("/create")
     public SuccessResponse<ScreeningLog> addScreeningLog(
-            @Validated(ScreeningInfo.class) @RequestBody ScreeningLogDTO screeningLog) {
+        @Validated(ScreeningInfo.class) @RequestBody ScreeningLogDTO screeningLog) {
         Logger.logInfo("In ScreeningLogController, adding screening information");
         screeningLogService.addScreeningLog(screeningLog);
         return new SuccessResponse<>(SuccessCode.SCREENING_LOG_SAVE, HttpStatus.CREATED);

@@ -56,9 +56,10 @@ public class AccountCustomizationServiceImpl implements AccountCustomizationServ
             throw new DataNotAcceptableException(1003);
         }
         List<AccountCustomization> accountCustomizations = accountCustomizationRepository.getAccountCustomization(
-            customizationRequestDto.getCountryId(), customizationRequestDto.getAccountId(),
+            customizationRequestDto.getCountryId(), customizationRequestDto.getAccountId(), 
             customizationRequestDto.getCategory(), customizationRequestDto.getType(),
-            customizationRequestDto.getClinicalWorkflowId(), Constants.BOOLEAN_FALSE);
+            customizationRequestDto.getClinicalWorkflowId(), Constants.BOOLEAN_FALSE,
+            customizationRequestDto.getTenantId());
         return Objects.isNull(accountCustomizations) || accountCustomizations.isEmpty() ? null
             : accountCustomizations.get(Constants.ZERO);
     }

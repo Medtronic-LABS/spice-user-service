@@ -454,7 +454,7 @@ CREATE TABLE screening_log (
   glucose_unit VARCHAR,
   last_meal_time TIMESTAMP,
   glucose_date_time TIMESTAMP,
-  is_before_diabetic_diagnosis BOOLEAN,
+  is_before_diabetes_diagnosis BOOLEAN,
   phq4_score INT,
   phq4_risk_level VARCHAR,
   cvd_risk_level VARCHAR,

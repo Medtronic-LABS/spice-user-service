@@ -449,7 +449,7 @@ public class AssessmentServiceImpl implements AssessmentService {
         BpLog bpLog = assessmentDTO.getBpLog();
         bpLog.setCvdRiskScore(assessmentDTO.getCvdRiskScore());
         bpLog.setCvdRiskLevel(assessmentDTO.getCvdRiskLevel());
-        bpLog.setRegularSmoker(assessmentDTO.getIsRegularSmoker());
+        bpLog.setIsRegularSmoker(assessmentDTO.getIsRegularSmoker());
         bpLog.setType(Constants.ASSESSMENT);
         bpLog.setPatientTrackId(assessmentDTO.getPatientTrackId());
         bpLog.setRiskLevel(riskLevel);
@@ -520,6 +520,7 @@ public class AssessmentServiceImpl implements AssessmentService {
                 patientSymptom.setGlucoseLogId(glucoseLogId);
             }
             if (Constants.OTHER.equals(symptom.getType())) {
+                patientSymptom.setOtherSymptom(symptom.getOtherSymptom());
                 patientSymptom.setBpLogId(bpLogId);
                 if (!Objects.isNull(glucoseLogId)) {
                     patientSymptom.setGlucoseLogId(glucoseLogId);
@@ -611,7 +612,7 @@ public class AssessmentServiceImpl implements AssessmentService {
         }
 
         if (Objects.isNull(bpLog.getAvgDiastolic()) || Objects.isNull(bpLog.getAvgSystolic())
-                || Objects.isNull(bpLog.isRegularSmoker())) {
+                || Objects.isNull(bpLog.getIsRegularSmoker())) {
             throw new DataNotAcceptableException(8002);
         }
 

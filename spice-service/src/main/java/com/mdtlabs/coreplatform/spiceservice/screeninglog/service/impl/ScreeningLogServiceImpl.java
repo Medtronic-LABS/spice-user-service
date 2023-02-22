@@ -259,7 +259,8 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
     public PatientTracker createPatientTracker(ScreeningLogDTO screeningLog, Site site) {
         Logger.logInfo("Creating new patient tracker information");
         PatientTracker patientTracker = null;
-        PatientTracker existingPatientTracker = patientTrackerService.findByNationalIdIgnoreCase(screeningLog.getBioData().getNationalId());
+        PatientTracker existingPatientTracker = patientTrackerService
+            .findByNationalIdIgnoreCase(screeningLog.getBioData().getNationalId());
         if (!Objects.isNull(existingPatientTracker)) {
             if (existingPatientTracker.getPatientStatus().equals(Constants.ENROLLED)) {
                 existingPatientTracker.setTenantId(site.getTenantId());
@@ -373,7 +374,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
         Logger.logInfo("Constructing bp log and glucose log information");
         if (!Objects.isNull(latestBpLog)) {
             screeningResponse.setHeight(latestBpLog.getHeight());
-            screeningResponse.setRegularSmoker(latestBpLog.isRegularSmoker());
+            screeningResponse.setIsRegularSmoker(latestBpLog.getIsRegularSmoker());
             screeningResponse.setWeight(latestBpLog.getWeight());
             screeningResponse.setBpLogDetails(latestBpLog.getBpLogDetails());
             screeningResponse.setBpLogId(latestBpLog.getId());
@@ -494,7 +495,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
         JSONObject bioMetricsOld = new JSONObject(screeningLogDto.getBio_metrics());
         bioMetrics.setAge((int) Math.round(Double.valueOf(bioMetricsOld.get(Constants.AGE).toString())));
 
-        bioMetrics.setRegularSmoker(Boolean.parseBoolean(bioMetricsOld.get(Constants.IS_REGULAR_SMOKER).toString()));
+        bioMetrics.setIsRegularSmoker(Boolean.parseBoolean(bioMetricsOld.get(Constants.IS_REGULAR_SMOKER).toString()));
         bioMetrics.setGender(bioMetricsOld.get(Constants.GENDER).toString());
         if (null != bioMetricsOld.get(Constants.HEIGHT)) {
             bioMetrics.setHeight(Double.parseDouble(bioMetricsOld.get(Constants.HEIGHT).toString()));
