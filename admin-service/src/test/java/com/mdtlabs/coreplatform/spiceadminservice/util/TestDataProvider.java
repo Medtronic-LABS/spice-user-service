@@ -131,6 +131,7 @@ public class TestDataProvider {
         customizationRequestDTO.setType(Constants.SCREENING);
         customizationRequestDTO.setCategory(Constants.CONSENT_FORM);
         customizationRequestDTO.setAccountId(TestConstants.ONE);
+        customizationRequestDTO.setTenantId(TestConstants.ONE);
         return customizationRequestDTO;
     }
 

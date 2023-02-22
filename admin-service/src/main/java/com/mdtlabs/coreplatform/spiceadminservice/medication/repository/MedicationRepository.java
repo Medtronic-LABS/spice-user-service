@@ -26,27 +26,27 @@ public interface MedicationRepository extends JpaRepository<Medication, Long> {
 
 	public static final String GET_ALL_MEDICATIONS = "select * from medication_country_detail "
 		+ "as medication where (:countryId is null or medication.country_id=:countryId) "
-		+ "and medication.tenant_id=:tenantId and medication.is_deleted=false "
+		+ "and medication.tenant_id=:tenantId and medication.is_deleted=false AND medication.isActive=true "
 		+ "and (:searchTerm is null or lower(medication.medication_name) LIKE "
 		+ "CONCAT('%',lower(:searchTerm),'%'))";
 
 	public static final String GET_MEDICATION_BY_MEDICATION_NAME = "select medication from Medication "
 		+ "as medication where lower(medication.medicationName) LIKE CONCAT('%',lower(:searchTerm),'%') "
-		+ " AND medication.countryId=:countryId AND medication.isDeleted=false"
+		+ " AND medication.countryId=:countryId AND medication.isDeleted=false AND medication.isActive=true"
 		+ " ORDER BY medication.medicationName ASC,medication.updatedAt DESC";
 
 	public static final String GET_MEDICATION_BY_MANDATORY_FIELDS = "select medication from Medication "
 		+ "as medication where (:countryId is null or medication.countryId=:countryId)"
 		+ " AND (:medicationName is null or medication.medicationName=:medicationName) "
 		+ " AND (:classificationId is null or medication.classificationId=:classificationId)"
-		+ " AND (:brandId is null or medication.brandId=:brandId) AND (:dosageFormId is null "
-		+ " or medication.dosageFormId=:dosageFormId)";
-	public static final String GET_OTHER_MEDICATION = "select * from medication_country_detail as medication "
-		+ "where medication.country_id = :countryId AND"
-		+ " medication.brand_name = :brandName AND" 
-		+ " medication.medication_name = :medicationName AND"
-		+ " medication.classification_name = :classificationName AND"
-		+ " medication.dosage_form_name = :dosageFormName limit 1";
+		+ " AND (:brandId is null or medication.brandId=:brandId) AND (:dosageFormId is null or "
+		+ " medication.dosageFormId=:dosageFormId) AND medication.isDeleted=false AND medication.isActive=true";
+	
+    public static final String GET_OTHER_MEDICATION = "select * from medication_country_detail as medication "
+        + "where medication.country_id = :countryId AND medication.brand_name = :brandName AND"
+        + " medication.medication_name = :medicationName AND medication.classification_name = :classificationName "
+        + " AND medication.dosage_form_name = :dosageFormName AND medication.isDeleted=false AND "
+        + "medication.isActive=true limit 1";
 
 	/**
 	 * <p>
@@ -90,7 +90,7 @@ public interface MedicationRepository extends JpaRepository<Medication, Long> {
 	 * @return List of medication entities
 	 */
 	@Query(value = GET_MEDICATION_BY_MEDICATION_NAME)
-	public List<Medication> searchMedications(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
+    public List<Medication> searchMedications(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
 		@Param(Constants.COUNTRY_ID) Long countryId);
 
 	/**
@@ -102,7 +102,8 @@ public interface MedicationRepository extends JpaRepository<Medication, Long> {
 	 * @param isDeleted - true or false
 	 * @return Medication entity.
 	 */
-	public Medication getMedicationByIdAndIsDeletedAndTenantId(Long id, boolean isDeleted, Long tenantId);
+    public Medication getMedicationByIdAndIsDeletedAndTenantIdAndIsActiveTrue(Long id, boolean isDeleted,
+        Long tenantId);
 
 	/**
 	 * <p>

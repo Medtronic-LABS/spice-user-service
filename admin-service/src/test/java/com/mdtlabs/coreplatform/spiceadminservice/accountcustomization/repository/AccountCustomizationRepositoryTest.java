@@ -54,16 +54,16 @@ public class AccountCustomizationRepositoryTest {
         assertEquals(accountCustomizations.size(), actualAccountCustomizations.size());
     }
 
-//    @Test
-//    public void testGetAccountCustomization() {
-//        //given
-//        List<AccountCustomization> accountCustomizations = TestDataProvider.getAccountCustomizations();
-//
-//        //when
-//        when(accountCustomizationRepository.getAccountCustomization(TestConstants.ONE, TestConstants.ONE, Constants.CONSENT_FORM, Constants.SCREENING, Constants.THREE, Constants.BOOLEAN_FALSE)).thenReturn(accountCustomizations);
-//
-//        //then
-//        List<AccountCustomization> actualAccountCustomizations = accountCustomizationRepository.getAccountCustomization(TestConstants.ONE, TestConstants.ONE, Constants.CONSENT_FORM, Constants.SCREENING, Constants.THREE, Constants.BOOLEAN_FALSE);
-//        assertEquals(accountCustomizations.size(), actualAccountCustomizations.size());
-//    }
+    @Test
+    public void testGetAccountCustomization() {
+        //given
+        List<AccountCustomization> accountCustomizations = TestDataProvider.getAccountCustomizations();
+
+        //when
+        when(accountCustomizationRepository.getAccountCustomization(TestConstants.ONE, TestConstants.ONE, Constants.CONSENT_FORM, Constants.SCREENING, Constants.THREE, Constants.BOOLEAN_FALSE, TestConstants.ONE)).thenReturn(accountCustomizations);
+
+        //then
+        List<AccountCustomization> actualAccountCustomizations = accountCustomizationRepository.getAccountCustomization(TestConstants.ONE, TestConstants.ONE, Constants.CONSENT_FORM, Constants.SCREENING, Constants.THREE, Constants.BOOLEAN_FALSE, TestConstants.ONE);
+        assertEquals(accountCustomizations.size(), actualAccountCustomizations.size());
+    }
 }

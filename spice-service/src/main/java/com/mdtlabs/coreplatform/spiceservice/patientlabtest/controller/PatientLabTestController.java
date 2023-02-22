@@ -1,5 +1,10 @@
 package com.mdtlabs.coreplatform.spiceservice.patientlabtest.controller;
 
+import java.util.List;
+import java.util.Map;
+
+import javax.validation.Valid;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
@@ -22,11 +27,6 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTestResult;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.spiceservice.patientlabtest.service.PatientLabTestService;
-
-import java.util.List;
-import java.util.Map;
-
-import javax.validation.Valid;
 
 /**
  * <p>
@@ -98,7 +98,7 @@ public class PatientLabTestController {
      * @param requestData - get request dto
      * @return String - success response
      */
-    @GetMapping("/review")
+    @PostMapping("/review")
     public SuccessResponse<String> reviewPatientLabTest(@RequestBody GetRequestDTO requestData) {
         Logger.logDebug("In PatientLabTestController, review patient lab test");
         patientLabTestService.reviewPatientLabTest(requestData);
@@ -118,8 +118,7 @@ public class PatientLabTestController {
         @Valid @RequestBody PatientLabTestResultRequestDTO requestData) {
         Logger.logDebug("In PatientLabTestController, create patient lab test result");
         patientLabTestService.createPatientLabTestResult(requestData);
-        return new SuccessResponse(SuccessCode.PATIENT_LABTEST_RESULT_SAVE,
-        	HttpStatus.CREATED);
+        return new SuccessResponse(SuccessCode.PATIENT_LABTEST_RESULT_SAVE, HttpStatus.CREATED);
     }
 
     /**

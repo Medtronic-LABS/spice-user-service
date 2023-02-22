@@ -1,9 +1,12 @@
 package com.mdtlabs.coreplatform.spiceadminservice.medication.service.impl;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
@@ -29,7 +32,7 @@ import com.mdtlabs.coreplatform.spiceadminservice.medication.service.MedicationS
  * This class implements the MedicationService interface and contains actual
  * business logic to perform operations on medication entities.
  * </p>
- * 
+ *
  * @author Niraimathi created on Jun 30, 2022
  */
 @Service
@@ -44,7 +47,12 @@ public class MedicationServiceImpl implements MedicationService {
      * {@inheritDoc}
      */
     public List<Medication> addMedication(List<Medication> medications) {
-        return medicationRepository.saveAll(medications);
+        Set<Medication> medicationSet = new HashSet<>(medications);
+        if (medications.size() != medicationSet.size()) {
+            throw new DataNotAcceptableException(12013);
+        }
+        
+        return medicationRepository.saveAll(medicationSet);
     }
 
     /**
@@ -52,8 +60,8 @@ public class MedicationServiceImpl implements MedicationService {
      */
     public Medication updateMedication(Medication medication) {
         validateMedication(medication);
-        Medication existingMedication = medicationRepository
-            .getMedicationByIdAndIsDeletedAndTenantId(medication.getId(), false, medication.getTenantId());
+        Medication existingMedication = medicationRepository.getMedicationByIdAndIsDeletedAndTenantIdAndIsActiveTrue(
+            medication.getId(), false, medication.getTenantId());
 
         if (Objects.isNull(existingMedication)) {
             throw new DataNotFoundException(12008);
@@ -75,17 +83,18 @@ public class MedicationServiceImpl implements MedicationService {
      * {@inheritDoc}
      */
     public Boolean validateMedication(Medication medication) {
-
         if (Objects.isNull(medication.getClassificationId()) && Objects.isNull(medication.getBrandId())
-                && Objects.isNull(medication.getDosageFormId()) && Objects.isNull(medication.getMedicationName())
-                && Objects.isNull(medication.getCountryId())) {
+            && Objects.isNull(medication.getDosageFormId()) && Objects.isNull(medication.getMedicationName())
+            && Objects.isNull(medication.getCountryId())) {
             throw new DataNotAcceptableException(12007);
         }
 
         Medication medicationCountryDetail = medicationRepository.getMedicationByFields(
-                medication.getClassificationId(), medication.getBrandId(), medication.getDosageFormId(),
-                medication.getCountryId(), medication.getMedicationName());
-        if (!Objects.isNull(medicationCountryDetail) && !Objects.equals(medication.getId(), medicationCountryDetail.getId())) {
+            medication.getClassificationId(), medication.getBrandId(), medication.getDosageFormId(),
+            medication.getCountryId(), medication.getMedicationName());
+        
+        if (!Objects.isNull(medicationCountryDetail)
+            && !Objects.equals(medication.getId(), medicationCountryDetail.getId())) {
             throw new DataConflictException(12009);
         }
         return Objects.isNull(medicationCountryDetail) || (medication.getId() == medicationCountryDetail.getId());
@@ -96,7 +105,7 @@ public class MedicationServiceImpl implements MedicationService {
      */
     public Medication getMedicationById(RequestDTO requestDto) {
         Medication medication = medicationRepository.findByIdAndIsDeletedFalseAndTenantId(requestDto.getId(),
-                requestDto.getTenantId());
+            requestDto.getTenantId());
         if (Objects.isNull(medication)) {
             throw new DataNotFoundException();
         }
@@ -126,11 +135,11 @@ public class MedicationServiceImpl implements MedicationService {
     /**
      * {@inheritDoc}
      */
-    public Boolean deleteMedicationById(RequestDTO requestDTO) {
-        if (Objects.isNull(requestDTO.getId()) || Objects.isNull(requestDTO.getTenantId())) {
+    public Boolean deleteMedicationById(RequestDTO requestDto) {
+        if (Objects.isNull(requestDto.getId()) || Objects.isNull(requestDto.getTenantId())) {
             throw new DataNotAcceptableException(12012);
         }
-        Medication medication = getMedicationById(requestDTO);
+        Medication medication = getMedicationById(requestDto);
         medication.setDeleted(Constants.BOOLEAN_TRUE);
         return (null != medicationRepository.save(medication));
     }
