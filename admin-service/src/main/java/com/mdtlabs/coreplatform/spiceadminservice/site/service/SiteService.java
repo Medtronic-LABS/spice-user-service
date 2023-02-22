@@ -207,4 +207,24 @@ public interface SiteService {
      * @return List - list of site
      */
     public List<Map<String, Object>> getSiteCountByCountryIds(List<Long> countryIds, Boolean isActive);
+
+    /**
+     * <p>
+     * Gets cities based on searchTerm.
+     * </p>
+     *
+     * @param requestDto - searchTerm for get site.
+     * @return List(Map) - List of cities
+     */ 
+    public List<Map<String, String>> getCitiesList(RequestDTO requestDto);
+
+      /**
+     * <p>
+     * Gets get CityCoordinates based on locationId.
+     * </p>
+     *
+     * @param requestDto - locationId for get Coordinates.
+     * @return Map - Location Details
+     */ 
+    public Map<String, Object> getCityCoordinates(RequestDTO requestDto);
 }

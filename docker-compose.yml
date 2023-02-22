@@ -109,6 +109,9 @@ services:
       - REDIS_HOST=${REDIS_HOST}
       - REDIS_PORT=${REDIS_PORT}
       - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - HERE_MAP_API_KEY=${HERE_MAP_API_KEY}
+      - IS_CLOUD=${IS_CLOUD}
+      - API_KEY_PATH=${API_KEY_PATH}
     networks:
       - spice-app-db-network
 

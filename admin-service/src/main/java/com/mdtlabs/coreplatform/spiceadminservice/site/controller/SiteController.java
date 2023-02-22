@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.spiceadminservice.site.controller;
 
 import java.util.List;
+import java.util.Map;
 
 import javax.validation.Valid;
 
@@ -72,6 +73,36 @@ public class SiteController {
     @PutMapping("/update")
     public SuccessResponse<Site> updateSite(@Valid @RequestBody Site site) {
         return new SuccessResponse<>(SuccessCode.SITE_UPDATE, siteService.updateSite(site), HttpStatus.OK);
+    }
+
+    /**
+     * <p>
+     * Get site list of cities based on searchTerm.
+     * </p>
+     *
+     * @param requestDto - request data containing search term, pagination details,
+     *                   etc.,
+     * @return List(Map) - List of cities
+     */
+    @ApiValidation
+    @PostMapping("/list-cities")
+    public List<Map<String, String>> getCitiesList(@RequestBody RequestDTO requestDto) {
+        return siteService.getCitiesList(requestDto);
+    }
+
+    /**
+     * <p>
+     * Get site list of getCityCoordinates based on locationId.
+     * </p>
+     *
+     * @param requestDto - request data containing search term, pagination details,
+     *                   etc.,
+     * @return Map - location detatils
+     */
+    @ApiValidation
+    @PostMapping("/get-city-coordinates")
+    public Map<String, Object> getCityCoordinates(@RequestBody RequestDTO requestDto) {
+        return siteService.getCityCoordinates(requestDto);
     }
 
     /**
