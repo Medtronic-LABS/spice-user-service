@@ -445,10 +445,14 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
             if (!diagnosisList.isEmpty()) {
                 patientTracker.setIsConfirmDiagnosis(Constants.BOOLEAN_TRUE);
             }
+            patientTracker.setConfirmDiagnosis(diagnosisList);
             patientTracker.setIsHtnDiagnosis(data.getPatientStatus().getIsHtnDiagnosis());
             patientTracker.setIsDiabetesDiagnosis(data.getPatientStatus().getIsDiabetesDiagnosis());
-            patientDiagnosis.setIsHtnDiagnosis(data.getPatientStatus().getIsHtnDiagnosis());
-            patientDiagnosis.setIsDiabetesDiagnosis(data.getPatientStatus().getIsDiabetesDiagnosis());
+            
+            patientDiagnosis = patientMapper.setPatientDiagnosis(data.getPatientStatus());
+            patientDiagnosis.setPatientTrackId(patientTracker.getId());
+            patientDiagnosis.setTenantId(UserSelectedTenantContextHolder.get());
+            patientDiagnosis = patientDiagnosisRepository.save(patientDiagnosis);
         }
         return patientDiagnosis;
     }
@@ -783,7 +787,6 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
             previousOtherDiagnosis = patientTracker.getConfirmDiagnosis().stream()
                 .filter(diagnosis -> !overallDiagnosis.contains(diagnosis)).toList();
         }
-        
         if (!Objects.isNull(diagnosisDto.getDiabetesDiagnosis())) {
             diagnosisList.add(diagnosisDto.getDiabetesDiagnosis());
         } else if (!Objects.isNull(patientTracker.getConfirmDiagnosis())) {

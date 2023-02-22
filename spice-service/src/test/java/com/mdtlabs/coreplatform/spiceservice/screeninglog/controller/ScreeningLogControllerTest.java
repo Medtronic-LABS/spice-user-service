@@ -42,6 +42,7 @@ public class ScreeningLogControllerTest {
     private ScreeningResponseDTO screeningResponseDTO = TestDataProvider.getScreeningResponseDTO();
     private OldScreeningLogDTO oldScreeningLogDTO = TestDataProvider.getOldScreeningLogDto();
     private SuccessResponse<ScreeningLog> screeningLogSuccessResponse;
+    private SuccessResponse<ScreeningResponseDTO> screeningResponseSuccessResponse;
 
     @Test
     @DisplayName("AddScreeningLog Test")
@@ -62,10 +63,10 @@ public class ScreeningLogControllerTest {
         //when
         when(screeningLogService.getScreeningDetails(requestDTO)).thenReturn(screeningResponseDTO);
         //then
-        screeningLogSuccessResponse = screeningLogController.getScreeningLogById(requestDTO);
+        screeningResponseSuccessResponse = screeningLogController.getScreeningLogById(requestDTO);
         Assertions.assertEquals(requestDTO.getSiteId(),
                 screeningLogService.getScreeningDetails(requestDTO).getSiteId());
-        Assertions.assertEquals(HttpStatus.OK, screeningLogSuccessResponse.getStatusCode());
+        Assertions.assertEquals(HttpStatus.OK, screeningResponseSuccessResponse.getStatusCode());
         Assertions.assertEquals(requestDTO.getTenantId(),
                 screeningLogService.getScreeningDetails(requestDTO).getTenantId());
 

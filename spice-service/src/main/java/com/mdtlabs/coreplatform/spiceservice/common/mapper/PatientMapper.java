@@ -7,12 +7,14 @@ import org.springframework.stereotype.Component;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.spice.BioDataDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.DiagnosisDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.EnrollmentRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientDetailDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Site;
 import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Patient;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientDiagnosis;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 
 /**
@@ -174,5 +176,26 @@ public class PatientMapper {
         patientDetailDto.setProgramId(patient.getProgramId());
         patientDetailDto.setVirtualId(virtualId);
         return patientDetailDto;
+    }
+    
+    /**
+     * <p>
+     * Maps the Patient Diagnosis from diagnosis DTO.
+     * </p>
+     *
+     * @param diagnosisDto
+     * @return PatientDiagnosis
+     */
+    public PatientDiagnosis setPatientDiagnosis(DiagnosisDTO diagnosisDto) {
+        PatientDiagnosis patientDiagnosis = new PatientDiagnosis();
+        patientDiagnosis.setDiabetesDiagControlledType(diagnosisDto.getDiabetesDiagControlledType());
+        patientDiagnosis.setDiabetesDiagnosis(diagnosisDto.getDiabetesDiagnosis());
+        patientDiagnosis.setDiabetesPatientType(diagnosisDto.getDiabetesPatientType());
+        patientDiagnosis.setDiabetesYearOfDiagnosis(diagnosisDto.getDiabetesYearOfDiagnosis());
+        patientDiagnosis.setHtnPatientType(diagnosisDto.getHtnPatientType());
+        patientDiagnosis.setHtnYearOfDiagnosis(diagnosisDto.getHtnYearOfDiagnosis());
+        patientDiagnosis.setIsDiabetesDiagnosis(diagnosisDto.getIsDiabetesDiagnosis());
+        patientDiagnosis.setIsHtnDiagnosis(diagnosisDto.getIsHtnDiagnosis());
+        return patientDiagnosis;
     }
 }

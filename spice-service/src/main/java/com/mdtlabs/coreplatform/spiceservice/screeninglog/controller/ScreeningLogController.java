@@ -12,6 +12,7 @@ import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OldScreeningLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ScreeningLogDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ScreeningResponseDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.ScreeningLog;
 import com.mdtlabs.coreplatform.common.util.spice.ScreeningInfo;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessCode;
@@ -56,7 +57,7 @@ public class ScreeningLogController {
      * @return ScreeningLog Entity
      */
     @PostMapping("/details")
-    public SuccessResponse<ScreeningLog> getScreeningLogById(@RequestBody RequestDTO requestDto) {
+    public SuccessResponse<ScreeningResponseDTO> getScreeningLogById(@RequestBody RequestDTO requestDto) {
         Logger.logInfo("In ScreeningLogController, fetching screening information");
         return new SuccessResponse<>(SuccessCode.GET_SCREENING_LOG,
                 screeningLogService.getScreeningDetails(requestDto), HttpStatus.OK);

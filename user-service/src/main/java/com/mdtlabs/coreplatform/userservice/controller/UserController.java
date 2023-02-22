@@ -517,7 +517,7 @@ public class UserController {
     @PostMapping("/super-admin/create")
     public SuccessResponse<String> createSuperAdminUser(@Validated(UserInfo.class) @RequestBody List<User> usersList) {
         userService.createSuperAdmin(usersList);
-        return new SuccessResponse<>(SuccessCode.CREATE_SUPER_ADMIN_USER, HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.CREATE_SUPER_ADMIN_USER, HttpStatus.CREATED);
     }
     
     /**

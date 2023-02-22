@@ -7,11 +7,9 @@ import java.security.spec.X509EncodedKeySpec;
 import java.time.ZonedDateTime;
 import java.util.Date;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import javax.annotation.PostConstruct;
 import javax.servlet.http.HttpServletRequest;
@@ -40,6 +38,7 @@ import com.mdtlabs.coreplatform.common.model.dto.AuthUserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
+import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.common.service.UserTokenService;
 import com.nimbusds.jose.EncryptionMethod;
 import com.nimbusds.jose.JOSEException;
@@ -161,8 +160,6 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
      */
     private void responseHeaderUser(HttpServletResponse response, AuthUserDTO user, String client) {
         // init();
-        List<String> roles = user.getRoles().stream().map(RoleDTO::getName).collect(Collectors.toList());
-        user.setIsSuperUser(roles.contains(Constants.ROLE_SUPER_USER));
         Map<String, Object> userInfo = new ObjectMapper().convertValue(user, Map.class);
         String authToken = null;
         try {
@@ -238,8 +235,15 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
         if (SecurityContextHolder.getContext().getAuthentication().getPrincipal().equals(Constants.ANONYMOUS_USER)) {
             return null;
         }
-        return new ModelMapper().map(SecurityContextHolder.getContext().getAuthentication().getPrincipal(),
-                AuthUserDTO.class);
+        Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        AuthUserDTO authUserDTO;
+        authUserDTO = new ModelMapper().map(SecurityContextHolder.getContext().getAuthentication().getPrincipal(),
+              AuthUserDTO.class);
+        User user = (User) principal;
+        authUserDTO.setIsSuperUser(user.getRoles().stream().anyMatch(role -> role.getName().equalsIgnoreCase(Constants.ROLE_SUPER_USER)));
+//        return new ModelMapper().map(SecurityContextHolder.getContext().getAuthentication().getPrincipal(),
+//                AuthUserDTO.class);
+        return authUserDTO;
     }
 
 }
