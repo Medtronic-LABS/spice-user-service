@@ -205,7 +205,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
     public BpLog createBpLog(ScreeningLogDTO screeningLogDto, PatientTracker patientTracker) {
         Logger.logInfo("Creating BP log information");
         BpLog bpLog = screeningLogDto.getBpLog();
-        modelMapper.map(screeningLogDto.getBioMetrics(), BpLog.class);
+        modelMapper.map(screeningLogDto.getBioMetrics(), bpLog);
         bpLog.setType(Constants.SCREENING);
         bpLog.setPatientTrackId(patientTracker.getId());
         bpLog.setLatest(Constants.BOOLEAN_TRUE);
@@ -255,7 +255,6 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
      * @param screeningLog - entity
      * @return PatientTracker - entity
      */
-    @Transactional
     public PatientTracker createPatientTracker(ScreeningLogDTO screeningLog, Site site) {
         Logger.logInfo("Creating new patient tracker information");
         PatientTracker patientTracker = null;
@@ -274,7 +273,6 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
                         .orElseThrow(() -> new DataNotFoundException(9007));
                 screeningInfo.setIsLatest(Constants.BOOLEAN_FALSE);
                 screeningLogRepository.save(screeningInfo);
-                
             }
         } else {
             patientTracker = constructPatientTracker(new PatientTracker(), screeningLog, site);

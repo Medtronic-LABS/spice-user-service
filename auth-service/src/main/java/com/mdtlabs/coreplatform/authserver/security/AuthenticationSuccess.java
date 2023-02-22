@@ -241,8 +241,6 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
               AuthUserDTO.class);
         User user = (User) principal;
         authUserDTO.setIsSuperUser(user.getRoles().stream().anyMatch(role -> role.getName().equalsIgnoreCase(Constants.ROLE_SUPER_USER)));
-//        return new ModelMapper().map(SecurityContextHolder.getContext().getAuthentication().getPrincipal(),
-//                AuthUserDTO.class);
         return authUserDTO;
     }
 

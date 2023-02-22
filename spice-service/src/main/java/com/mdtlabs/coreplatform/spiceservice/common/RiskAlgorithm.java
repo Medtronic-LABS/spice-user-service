@@ -298,7 +298,7 @@ public class RiskAlgorithm {
             riskFactorCount++;
         }
 
-        if (patientTracker.getGlucoseType().equals(Constants.FBS) && patientTracker.getGlucoseValue() >= 5.6
+        if (!Objects.isNull(patientTracker.getGlucoseType()) && patientTracker.getGlucoseType().equals(Constants.FBS) && patientTracker.getGlucoseValue() >= 5.6
                 && patientTracker.getGlucoseValue() <= 6.9) {
             riskFactorCount++;
         }

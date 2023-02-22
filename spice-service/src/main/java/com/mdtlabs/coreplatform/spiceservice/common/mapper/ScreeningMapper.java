@@ -114,7 +114,7 @@ public class ScreeningMapper {
         patientTracker.setHeight(screeningLog.getBioMetrics().getHeight());
         patientTracker.setWeight(screeningLog.getBioMetrics().getWeight());
         patientTracker.setBmi(screeningLog.getBioMetrics().getBmi());
-        patientTracker.setIsScreening(Constants.BOOLEAN_FALSE);
+        patientTracker.setIsScreening(Constants.BOOLEAN_TRUE);
         return patientTracker;
     }
     
