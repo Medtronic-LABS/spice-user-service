@@ -119,10 +119,12 @@ public class RegionCustomizationServiceTest {
     @Test
     public void testGetRegionCustomizations() {
         //given
-        Map<String, Object> requestData = Map.of(Constants.REGION_CUSTOMIZATION_TYPES, List.of(Constants.SCREENING),
-                Constants.REGION_CONSENT_FORM_TYPES, List.of(TestConstants.SCREENING_FORM));
+        // Map<String, Object> requestData = Map.of(Constants.REGION_CUSTOMIZATION_TYPES, List.of(Constants.SCREENING),
+        //         Constants.REGION_CONSENT_FORM_TYPES, List.of(TestConstants.SCREENING_FORM));
         UserDTO userDto = new UserDTO();
-        userDto.setCountry(new Country(TestConstants.ONE));
+        Country country = new Country();
+        country.setId(1l);
+        userDto.setCountry(country);
         RegionCustomization regionCustomization = TestDataProvider.getRegionCustomization();
         RegionCustomization secondRegionCustomization = TestDataProvider.getRegionCustomization();
         List<RegionCustomization> regionCustomizations = List.of(regionCustomization, secondRegionCustomization);
@@ -130,12 +132,11 @@ public class RegionCustomizationServiceTest {
 
         //when
         userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userDto);
-        when(regionCustomizationRepository.findByCategoryInAndTypeInAndCountryId(List.of(TestConstants.SCREENING_FORM),
-                List.of(Constants.SCREENING), TestConstants.ONE)).thenReturn(regionCustomizations);
+        when(regionCustomizationRepository.findByCountryId(TestConstants.ONE)).thenReturn(regionCustomizations);
 
         //then
         List<RegionCustomization> actualRegionCustomizations = regionCustomizationService
-                .getRegionCustomizations(requestData);
+                .getRegionCustomizations();
         assertNotNull(actualRegionCustomizations);
         assertEquals(regionCustomizations.size(), actualRegionCustomizations.size());
         assertEquals(regionCustomizations.contains(regionCustomization),

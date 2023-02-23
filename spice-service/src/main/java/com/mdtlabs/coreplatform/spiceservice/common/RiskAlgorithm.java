@@ -326,7 +326,7 @@ public class RiskAlgorithm {
         } else if ((patientTracker.getAvgSystolic() >= 160 && patientTracker.getAvgSystolic() <= 179)
                 || (patientTracker.getAvgDiastolic() >= 100 && patientTracker.getAvgDiastolic() <= 109)) {
             if (riskFactorsCount > 0 || Objects.equals(redRiskDto.getDiabetesDiagControlledType(), Constants.DIABETES_WELL_CONTROLLED)
-                    || redRiskDto.getDiabetesDiagControlledType().equals(Constants.PRE_DIABETES)) {
+                    || (!Objects.isNull(redRiskDto.getDiabetesDiagControlledType()) && redRiskDto.getDiabetesDiagControlledType().equals(Constants.PRE_DIABETES))) {
                 riskLevel = Constants.HIGH;
             } else {
                 riskLevel = Constants.MODERATE;
@@ -334,17 +334,17 @@ public class RiskAlgorithm {
         } else if ((patientTracker.getAvgSystolic() >= 140 && patientTracker.getAvgSystolic() <= 159)
                 || (patientTracker.getAvgDiastolic() >= 90 && patientTracker.getAvgDiastolic() <= 99)) {
             if (riskFactorsCount >= 3
-                    || redRiskDto.getDiabetesDiagControlledType().equals(Constants.DIABETES_WELL_CONTROLLED)) {
+                    || (!Objects.isNull(redRiskDto.getDiabetesDiagControlledType()) && redRiskDto.getDiabetesDiagControlledType().equals(Constants.DIABETES_WELL_CONTROLLED))) {
                 riskLevel = Constants.HIGH;
             } else if ((riskFactorsCount > 0 && riskFactorsCount <= 2)
-                    || redRiskDto.getDiabetesDiagControlledType().equals(Constants.PRE_DIABETES)) {
+                    || (!Objects.isNull(redRiskDto.getDiabetesDiagControlledType()) && redRiskDto.getDiabetesDiagControlledType().equals(Constants.PRE_DIABETES))) {
                 riskLevel = Constants.MODERATE;
             } else {
                 riskLevel = Constants.LOW;
             }
         } else if (patientTracker.getAvgSystolic() <= 139 || patientTracker.getAvgSystolic() <= 89) {
             if (riskFactorsCount >= 3
-                    || redRiskDto.getDiabetesDiagControlledType().equals(Constants.DIABETES_WELL_CONTROLLED)) {
+                    || (!Objects.isNull(redRiskDto.getDiabetesDiagControlledType()) && redRiskDto.getDiabetesDiagControlledType().equals(Constants.DIABETES_WELL_CONTROLLED))) {
                 riskLevel = Constants.MODERATE;
             } else {
                 riskLevel = Constants.LOW;

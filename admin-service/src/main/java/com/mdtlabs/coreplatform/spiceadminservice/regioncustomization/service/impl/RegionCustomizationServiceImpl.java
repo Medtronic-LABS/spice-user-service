@@ -71,11 +71,8 @@ public class RegionCustomizationServiceImpl implements RegionCustomizationServic
     /**
      * {@inheritDoc}
      */
-    public List<RegionCustomization> getRegionCustomizations(Map<String, Object> requestData) {
+    public List<RegionCustomization> getRegionCustomizations() {
         Long countryId = UserContextHolder.getUserDto().getCountry().getId();
-        List<String> regionCustomizationTypes = (List<String>) requestData.get(Constants.REGION_CUSTOMIZATION_TYPES);
-        List<String> regionConsentFormTypes = (List<String>) requestData.get(Constants.REGION_CONSENT_FORM_TYPES);
-        return regionCustomizationRepository.findByCategoryInAndTypeInAndCountryId(regionConsentFormTypes,
-                regionCustomizationTypes, countryId);
+        return regionCustomizationRepository.findByCountryId(countryId);
     }
 }
