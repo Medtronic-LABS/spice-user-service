@@ -66,6 +66,7 @@ import com.mdtlabs.coreplatform.common.model.entity.Role;
 import com.mdtlabs.coreplatform.common.model.entity.Timezone;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.common.repository.TimezoneRepository;
+import com.mdtlabs.coreplatform.common.service.UserTokenService;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.common.util.DateUtil;
 import com.mdtlabs.coreplatform.common.util.Pagination;
@@ -113,6 +114,9 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
     @Autowired
     private UserRepository userRepository;
+    
+    @Autowired
+    private UserTokenService userTokenService;
     
     @Value("${app.email-app-url}")
     private String appUrl;
@@ -199,8 +203,10 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             if (null != user) {
                 user.setActive(Boolean.FALSE);
                 user.setDeleted(Boolean.TRUE);
+                user.setOrganizations(null);
                 user.setUpdatedBy(userDto.getId());
                 userRepository.save(user);
+                userTokenService.deleteUserTokenByUserName(user.getUsername(), user.getId());
                 return Boolean.TRUE;
             }
             return  Boolean.FALSE;
@@ -497,6 +503,8 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
         existingUser.getOrganizations().removeIf(organization -> Objects.equals(organization.getId(), tenantId));
         if (existingUser.getOrganizations().isEmpty()) {
+            userTokenService.deleteUserTokenByUserName(existingUser.getUsername(),
+                existingUser.getId());
             existingUser.setDeleted(Constants.BOOLEAN_TRUE);
         } else {
             existingUser.setTenantId(existingUser.getOrganizations().stream().findFirst().get().getId());

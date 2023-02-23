@@ -31,7 +31,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
     public static final String GET_ALL_USERS = "select user from User as user where user.isActive =:status";
 
 	public static final String GET_USER_BY_ID = "select user from User as user where"
-			+ " user.id =:userId and user.isActive =:status";
+			+ " user.id =:userId and user.isActive =:status and user.isDeleted=false";
 	
 	public static final String GET_USER_BY_USERNAME = "select user from User as user "
 			+ "where user.username =:username and user.isActive =:status and user.isDeleted=false";

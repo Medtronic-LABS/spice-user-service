@@ -134,9 +134,9 @@ public class UserController {
      * @param userId - id of the user
      * @return boolean - count response of the deleted user
      */
-    @PutMapping("/delete/{id}")
-    public SuccessResponse<Boolean> deleteUserById(@PathVariable(Constants.ID) long userId) {
-        return new SuccessResponse<>(SuccessCode.USER_DELETE, userService.deleteUserById(userId), HttpStatus.OK);
+    @PutMapping("/delete")
+    public SuccessResponse<Boolean> deleteUserById(@RequestBody CommonRequestDTO requestDto) {
+        return new SuccessResponse<>(SuccessCode.USER_DELETE, userService.deleteUserById(requestDto.getId()), HttpStatus.OK);
     }
 
     /**
