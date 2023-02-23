@@ -1015,7 +1015,7 @@ CREATE TABLE medication_country_detail (
   status BOOLEAN,
   display_order INT,
   classification_name VARCHAR,
-  medication_name VARCHAR,
+  medication_name citext,
   classification_id BIGINT, FOREIGN KEY (classification_id) REFERENCES classification(id),
   brand_name VARCHAR,
   brand_id BIGINT, FOREIGN KEY (brand_id) REFERENCES brand(id),
@@ -1029,7 +1029,8 @@ CREATE TABLE medication_country_detail (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   is_active BOOLEAN DEFAULT true,
-  is_deleted BOOLEAN DEFAULT false
+  is_deleted BOOLEAN DEFAULT false,
+  CONSTRAINT  medication_unique_key UNIQUE (medication_name, country_id, classification_id, brand_id, dosage_form_id)
 );
 
 CREATE TABLE frequency (
