@@ -76,7 +76,7 @@ public class FrequencyServiceImpl implements FrequencyService {
      */
 	public List<Frequency> findByIsDeletedFalseAndIsActiveTrue() {
 		if (Constants.FREQUENCY_LIST.isEmpty()) {
-			Constants.FREQUENCY_LIST =  frequencyRepository.findByIsDeletedFalseAndIsActiveTrue();
+			Constants.FREQUENCY_LIST =  frequencyRepository.findByIsDeletedFalseAndIsActiveTrueOrderByDisplayOrderAsc();
 		}
 		return Constants.FREQUENCY_LIST;
 	}

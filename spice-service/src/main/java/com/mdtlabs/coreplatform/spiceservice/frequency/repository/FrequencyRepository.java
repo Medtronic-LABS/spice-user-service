@@ -21,7 +21,7 @@ public interface FrequencyRepository extends JpaRepository<Frequency, Long> {
 	 *
 	 * @return List of Frequency
 	 */
-	List<Frequency> findByIsDeletedFalseAndIsActiveTrue();
+	List<Frequency> findByIsDeletedFalseAndIsActiveTrueOrderByDisplayOrderAsc();
 
 	/**
 	 * <p>
