@@ -178,13 +178,11 @@ public class AssessmentServiceImpl implements AssessmentService {
         if (StringUtils.equals(UnitConstants.IMPERIAL, assessmentDto.getUnitMeasurement())) {
             SpiceUtil.convertBpLogUnits(assessmentDto.getBpLog(), UnitConstants.METRIC);
         }
-        PatientTracker patientTracker = new PatientTracker();
-        if (Objects.isNull(assessmentDto.getPatientTrackId())) {
-            constructPatientTracker(patientTracker, assessmentDto);
-            patientTracker = patientTrackerService.addOrUpdatePatientTracker(patientTracker);
-        } else {
-            patientTracker = patientTrackerService.getPatientTrackerById(assessmentDto.getPatientTrackId());
+        PatientTracker patientTracker = patientTrackerService.getPatientTrackerById(assessmentDto.getPatientTrackId());
+        if (Objects.isNull(patientTracker)) {
+            throw new DataNotFoundException(1252);
         }
+        constructPatientTracker(patientTracker, assessmentDto);
         return patientTracker;
     }
 

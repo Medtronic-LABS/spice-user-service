@@ -78,7 +78,7 @@ public interface AdminApiInterface {
 
     @PostMapping("/region-customization/static-data/get-list")
     public List<RegionCustomization> getRegionCustomizations(@RequestHeader("Authorization") String token,
-        @RequestHeader("TenantId") Long tenantId, Map<String, Object> requestData);
+        @RequestHeader("TenantId") long tenantId);
 
     @GetMapping("/site/get-by-ou-id/{operatingUnitId}")
     public List<Site> getSitesByOperatingUnitId(@RequestHeader("Authorization") String token,

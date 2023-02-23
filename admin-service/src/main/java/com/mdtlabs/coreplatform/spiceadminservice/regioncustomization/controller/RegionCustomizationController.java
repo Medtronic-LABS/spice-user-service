@@ -93,7 +93,7 @@ public class RegionCustomizationController {
      * @return {@link List} List of RegionCustomizations
      */
     @PostMapping("/static-data/get-list")
-    public List<RegionCustomization> getRegionCustomizations(@RequestBody Map<String, Object> requestData) {
-        return regionCustomizationService.getRegionCustomizations(requestData);
+    public List<RegionCustomization> getRegionCustomizations() {
+        return regionCustomizationService.getRegionCustomizations();
     }
 }

@@ -32,6 +32,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.MetaFormDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.StaticDataDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
+import com.mdtlabs.coreplatform.common.model.entity.BaseEntity;
 import com.mdtlabs.coreplatform.common.model.entity.Site;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountCustomization;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
@@ -143,15 +144,15 @@ public class StaticDataServiceImpl implements StaticDataService {
         Long tenantId = UserSelectedTenantContextHolder.get();
         List<Site> sites = adminApiInterface.getSitesByTenantIds(token, tenantId, UserTenantsContextHolder.get());
         Account account = adminApiInterface.getAccountById(token, tenantId, sites.get(0).getAccountId());
-        List<AccountWorkflow> customizedWorkflows = account.getCustomizedWorkflows();
+        List<Long> customizedWorkflows = account.getCustomizedWorkflows().stream().map(BaseEntity::getId).toList();
         Map<String, Boolean> clinicalWorkflowResponse = new HashMap<>();
         for (AccountWorkflow accountWorkflow : account.getClinicalWorkflows()) {
             clinicalWorkflowResponse.put(accountWorkflow.getWorkflow(), true);
         }
         StaticDataDTO response = new StaticDataDTO();
-        if (!Objects.isNull(customizedWorkflows) && !customizedWorkflows.isEmpty()) {
-        	response.setCustomizedWorkflow(new HashMap<>());
-        }
+        // if (!Objects.isNull(customizedWorkflows) && !customizedWorkflows.isEmpty()) {
+        // 	response.setCustomizedWorkflow(new HashMap<>());
+        // }
         UserDTO userDto = UserContextHolder.getUserDto();
         List<String> userRoles = userDto.getRoles().stream().map(RoleDTO::getName).toList();
         List<AccountWorkflow> workflows = adminApiInterface.getAllAccountWorkFlows(token, tenantId);
@@ -175,7 +176,7 @@ public class StaticDataServiceImpl implements StaticDataService {
         setMetaData(response, userDto.getCountry().getId(), token, tenantId, 
             !Objects.isNull(defaultSite) && !Objects.isNull(defaultSite.getCulture()) ? defaultSite.getCulture().getId()
             : null);
-        getAccountCustomization(userDto.getCountry().getId(), response, token, tenantId, unselectedWorkflowNames);
+        getAccountCustomization(defaultSite, response, token, tenantId, unselectedWorkflowNames, customizedWorkflows);
         return response;
     }
 
@@ -254,38 +255,32 @@ public class StaticDataServiceImpl implements StaticDataService {
      * @param response  object containing meta data.
      * @return List - list of account customization entity
      */
-    private List<AccountCustomization> getAccountCustomization(Long countryId, StaticDataDTO response, String token,
-        long tenantId, List<String> unselectedWorkflowNames) {
+    private List<AccountCustomization> getAccountCustomization(Site defaultSite, StaticDataDTO response, String token,
+        long tenantId, List<String> unselectedWorkflowNames, List<Long> customizdWorkflows) {
         List<String> screenTypes = new ArrayList<>(Arrays.asList(Constants.WORKFLOW_ENROLLMENT,
             Constants.WORKFLOW_SCREENING, Constants.WORKFLOW_ASSESSMENT, Constants.MODULE));
         List<String> category = List.of(Constants.INPUT_FORM, Constants.CONSENT_FORM);
         List<AccountCustomization> accountCustomizations = adminApiInterface.getAccountCustomization(token, tenantId,
-            Map.of(Constants.SCREEN_TYPES, screenTypes, Constants.CATEGORY, category, Constants.COUNTRY_ID, countryId));
+            Map.of(Constants.SCREEN_TYPES, screenTypes, Constants.CATEGORY, category, Constants.COUNTRY_ID, defaultSite.getCountryId()));
         List<AccountCustomization> accountConsentForms = new ArrayList<>();
+        List<AccountCustomization> customizedModules = new ArrayList<>();
         if (null != accountCustomizations && !accountCustomizations.isEmpty()) {
-            accountConsentForms = accountCustomizations.stream().filter(form -> (form != null
-                && Objects.equals(form.getAccountId(), countryId) && form.getCategory().equals(Constants.CONSENT_FORM)))
-                .toList();
-            accountCustomizations.stream()
-                    .filter(form -> (form != null && form.getCategory().equals(Constants.MODULE))).toList();
+            accountConsentForms = accountCustomizations.stream().filter(
+                customization -> !Objects.isNull(customization.getAccountId()) &&
+                customization.getAccountId().equals(defaultSite.getAccountId()) &&
+                customization.getCategory().equals("Consent_form")
+            ).toList();
+            customizedModules = accountCustomizations.stream()
+                    .filter(form -> (form.getCategory().equals(Constants.MODULE)) && customizdWorkflows.contains(form.getClinicalWorkflowId()) ).toList();
         }
-        if (!accountConsentForms.isEmpty()) {
-            List<String> accountConsentFormTypes = accountConsentForms.stream().map(AccountCustomization::getType)
-                .toList();
-            accountConsentForms.stream().map(data -> {
-                return new CustomizationDTO(data.getType(), data.getCategory(), data.getFormInput(),
-                        data.getCountryId(), data.getTenantId());
-            });
-            screenTypes.remove(Constants.MODULE);
-            screenTypes.removeAll(accountConsentFormTypes);
-        }
+        response.setCustomizedWorkflow(customizedModules);
         List<String> regionCustomizationTypes = new ArrayList<>(screenTypes);
         List<String> regionConsentFormTypes = screenTypes;
         Map<String, Object> requestData = Map.of(Constants.REGION_CUSTOMIZATION_TYPES, regionCustomizationTypes,
             Constants.REGION_CONSENT_FORM_TYPES, category);
         
         if (!regionConsentFormTypes.isEmpty()) {
-            constructRegionCustomization(token, tenantId, unselectedWorkflowNames, requestData, response);
+            constructRegionCustomization(token, tenantId, unselectedWorkflowNames, requestData, response, accountConsentForms);
         }
         return accountCustomizations;
     }
@@ -302,9 +297,18 @@ public class StaticDataServiceImpl implements StaticDataService {
 	 * @param response - static data response
 	 */
 	private void constructRegionCustomization(String token, long tenantId, List<String> unselectedWorkflowNames,
-		Map<String, Object> requestData, StaticDataDTO response) {
-        List<RegionCustomization> regionCustomizations = adminApiInterface.getRegionCustomizations(token, tenantId,
-            requestData);
+		Map<String, Object> requestData, StaticDataDTO response, List<AccountCustomization> accountConsentForms) {
+        List<RegionCustomization> regionCustomizations = adminApiInterface.getRegionCustomizations(token, tenantId);
+        Map<String, String> accountConsentFormTypes = new HashMap<>();
+        if (!accountConsentForms.isEmpty()) {
+            accountConsentForms.stream().forEach( consentForms ->
+                accountConsentFormTypes.put(consentForms.getType(), consentForms.getFormInput())
+            );
+            accountConsentForms.stream().map(data -> {
+                return new CustomizationDTO(data.getType(), data.getCategory(), data.getFormInput(),
+                        data.getCountryId(), data.getTenantId());
+            });
+        }
 		Map<String, String> assessment = new HashMap<>();
 		Map<String, String> enrollment = new HashMap<>();
 		Map<String, String> screening = new HashMap<>();
@@ -316,7 +320,8 @@ public class StaticDataServiceImpl implements StaticDataService {
 		                JSONObject json = new JSONObject(customization.getFormInput());
 		                JSONArray formLayoutArray = json.optJSONArray(Constants.FORM_LAYOUT);
 		                JSONArray updatedFormLayoutArray = new JSONArray();
-		                for (int i = 0; i < formLayoutArray.length(); i++) {
+		                for (int i = 0; i < formLayoutArray.length(); i++) {        // List<Map<String,>>
+
 		                    JSONObject explrObject = formLayoutArray.getJSONObject(i);
                             if (!(unselectedWorkflowNames.contains(explrObject.optString(Constants.ID, Constants.EMPTY))
                                 || unselectedWorkflowNames
@@ -330,7 +335,11 @@ public class StaticDataServiceImpl implements StaticDataService {
 		            	Logger.logError(" Error while contruct JSON object : " + e.getMessage());
 		            	throw new Validation(1001);
 		            }
-		        }
+		        } else if (accountConsentFormTypes.keySet().contains(customization.getType().equalsIgnoreCase(Constants.SCREENING))) {
+                    customization.setFormInput(
+                        accountConsentFormTypes.get(customization.getType().equalsIgnoreCase(Constants.SCREENING))
+                    );
+                }
 		        if (customization.getType().equalsIgnoreCase(Constants.SCREENING)) {
 		            screening.put(customization.getCategory(), customization.getFormInput());
 		        }
@@ -342,7 +351,6 @@ public class StaticDataServiceImpl implements StaticDataService {
 		        }
 		    }
 		}
-		
 		response.setEnrollment(enrollment);
         response.setAssessment(assessment);
         response.setScreening(screening);

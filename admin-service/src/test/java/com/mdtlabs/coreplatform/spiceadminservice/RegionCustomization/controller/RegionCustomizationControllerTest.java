@@ -117,15 +117,13 @@ public class RegionCustomizationControllerTest {
         RegionCustomization regionCustomization = TestDataProvider.getRegionCustomization();
         RegionCustomization secondRegionCustomization = TestDataProvider.getRegionCustomization();
         List<RegionCustomization> regionCustomizations = List.of(regionCustomization, secondRegionCustomization);
-        Map<String, Object> requestData = Map.of(Constants.REGION_CUSTOMIZATION_TYPES, Constants.SCREENING,
-                Constants.REGION_CONSENT_FORM_TYPES, TestConstants.SCREENING_FORM);
 
         //when
-        when(regionCustomizationService.getRegionCustomizations(requestData)).thenReturn(regionCustomizations);
+        when(regionCustomizationService.getRegionCustomizations()).thenReturn(regionCustomizations);
 
         //then
         List<RegionCustomization> actualRegionCustomizations = regionCustomizationController
-                .getRegionCustomizations(requestData);
+                .getRegionCustomizations();
         assertNotNull(actualRegionCustomizations);
         assertEquals(regionCustomizations.size(), actualRegionCustomizations.size());
         assertEquals(regionCustomizations.contains(regionCustomization), actualRegionCustomizations.contains(regionCustomization));

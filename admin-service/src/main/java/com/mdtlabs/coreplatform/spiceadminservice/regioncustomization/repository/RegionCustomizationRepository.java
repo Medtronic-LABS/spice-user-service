@@ -73,4 +73,15 @@ public interface RegionCustomizationRepository extends JpaRepository<RegionCusto
      * @return {@link RegionCustomization} RegionCustomization entity
      */
     public RegionCustomization findByIdAndIsDeletedFalse(Long id);
+
+    /**
+     * <p>
+     *   Gets list of RegionCustomization by countryId.
+     * </p>
+     * 
+     * @param countryId
+     * @return
+     */
+    public List<RegionCustomization> findByCountryId(Long countryId);
+
 }
