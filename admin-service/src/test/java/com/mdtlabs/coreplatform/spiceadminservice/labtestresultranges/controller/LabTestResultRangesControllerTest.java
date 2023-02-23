@@ -20,6 +20,7 @@ import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
 import org.springframework.http.HttpStatus;
 
+import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultRangeDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultRangeRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResultRange;
@@ -28,6 +29,13 @@ import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestConstants;
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
 
+/**
+ * <p>
+ *   This class has the test methods for LabTestResultRanges controller.
+ * </p>
+ *
+ * @author Divya S
+ */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class LabTestResultRangesControllerTest {
@@ -74,13 +82,13 @@ class LabTestResultRangesControllerTest {
     @Test
     public void testRemoveLabTestResultRanges() {
         //given
-        long id = TestConstants.ONE;
+        CommonRequestDTO commonRequestDTO = TestDataProvider.getCommonRequestDTO(TestConstants.ONE, TestConstants.ONE);
 
         //when
-        when(labTestResultRangesService.removeLabTestResultRange(id)).thenReturn(true);
+        when(labTestResultRangesService.removeLabTestResultRange(TestConstants.ONE)).thenReturn(true);
 
         //then
-        SuccessResponse<Boolean> actualResponse = labTestResultRangesController.removeLabTestResultRanges(id);
+        SuccessResponse<Boolean> actualResponse = labTestResultRangesController.removeLabTestResultRanges(commonRequestDTO);
         assertNotNull(actualResponse);
         assertEquals(HttpStatus.OK, actualResponse.getStatusCode());
     }

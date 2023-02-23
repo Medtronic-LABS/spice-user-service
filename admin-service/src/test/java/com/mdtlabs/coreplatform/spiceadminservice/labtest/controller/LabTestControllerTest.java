@@ -3,7 +3,6 @@ package com.mdtlabs.coreplatform.spiceadminservice.labtest.controller;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -34,8 +33,16 @@ import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestConstants;
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
 
+/**
+ * <p>
+ *   This class has the test methods for Lab test controller.
+ * </p>
+ *
+ * @author Divya S
+ */
 @ExtendWith(MockitoExtension.class)
 public class LabTestControllerTest {
+
     @InjectMocks
     LabTestController labTestController;
 
@@ -43,7 +50,7 @@ public class LabTestControllerTest {
     LabTestServiceImpl labTestService;
 
     @Test
-    public void addLabTest() {
+    public void testAddLabTest() {
         //given
         LabTest labTest = TestDataProvider.getLabTest();
 

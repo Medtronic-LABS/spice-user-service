@@ -43,7 +43,7 @@ class OperatingUnitControllerTest {
     @ParameterizedTest
     @NullSource
     @ValueSource(longs = {Constants.ONE, Constants.ZERO})
-    public void getOperatingUnitList(Long totalCount) {
+    public void testGetOperatingUnitList(Long totalCount) {
         //given
         RequestDTO requestDTO = TestDataProvider.getRequestDto(Boolean.TRUE, TestConstants.ONE);
         requestDTO.setSearchTerm(Constants.SEARCH_TERM);
@@ -62,7 +62,7 @@ class OperatingUnitControllerTest {
     @ParameterizedTest
     @NullSource
     @ValueSource(longs = {Constants.ONE, Constants.ZERO})
-    public void getAllOperatingUnits(Long totalCount) {
+    public void testGetAllOperatingUnits(Long totalCount) {
         //given
         SearchRequestDTO searchRequestDTO = TestDataProvider.getSearchRequestDto(TestConstants.OU_NAME, 0, 0);
         ResponseListDTO responseListDTO = TestDataProvider.getResponseListDTO();
@@ -72,13 +72,13 @@ class OperatingUnitControllerTest {
         when(operatingUnitService.getAllOperatingUnits(searchRequestDTO)).thenReturn(responseListDTO);
 
         //then
-        SuccessResponse<List<OperatingUnitDTO>> getAllOperatingUnits = operatingUnitController.getAllOperatingUnits(searchRequestDTO);
-        assertNotNull(getAllOperatingUnits);
-        assertEquals(HttpStatus.OK, getAllOperatingUnits.getStatusCode());
+        SuccessResponse<List<OperatingUnitDTO>> actualOperatingUnits = operatingUnitController.getAllOperatingUnits(searchRequestDTO);
+        assertNotNull(actualOperatingUnits);
+        assertEquals(HttpStatus.OK, actualOperatingUnits.getStatusCode());
     }
 
     @Test
-    public void getOperatingUnitDetails() {
+    public void testGetOperatingUnitDetails() {
         //given
         OperatingUnitDetailsDTO operatingUnitDetailsDTO = TestDataProvider.getOperatingUnitDetailsDTO();
         CommonRequestDTO commonRequestDTO = TestDataProvider.getCommonRequestDTO(TestConstants.ONE, TestConstants.ONE);
@@ -87,13 +87,13 @@ class OperatingUnitControllerTest {
         when(operatingUnitService.getOperatingUnitDetails(commonRequestDTO)).thenReturn(operatingUnitDetailsDTO);
 
         //then
-        SuccessResponse<OperatingUnitDetailsDTO> getOperatingUnitDetails = operatingUnitController.getOperatingUnitDetails(commonRequestDTO);
-        assertNotNull(getOperatingUnitDetails);
-        assertEquals(HttpStatus.OK, getOperatingUnitDetails.getStatusCode());
+        SuccessResponse<OperatingUnitDetailsDTO> actualOperatingUnits = operatingUnitController.getOperatingUnitDetails(commonRequestDTO);
+        assertNotNull(actualOperatingUnits);
+        assertEquals(HttpStatus.OK, actualOperatingUnits.getStatusCode());
     }
 
     @Test
-    public void addAccountAdmin() {
+    public void testAddAccountAdmin() {
         //given
         User user = TestDataProvider.getUser();
 
@@ -107,7 +107,7 @@ class OperatingUnitControllerTest {
     }
 
     @Test
-    public void updateOperatingUnit() {
+    public void testUpdateOperatingUnit() {
         //given
         Operatingunit operatingUnit = TestDataProvider.getOperatingUnit();
 
@@ -121,7 +121,7 @@ class OperatingUnitControllerTest {
     }
 
     @Test
-    public void updateOperatingUnitAdmin() {
+    public void testUpdateOperatingUnitAdmin() {
         //given
         User user = TestDataProvider.getUser();
 
@@ -135,7 +135,7 @@ class OperatingUnitControllerTest {
     }
 
     @Test
-    public void deleteOperatingUnitAdmin() {
+    public void testDeleteOperatingUnitAdmin() {
         //given
         CommonRequestDTO commonRequestDTO = TestDataProvider.getCommonRequestDTO(TestConstants.ONE, TestConstants.ONE);
 
@@ -149,7 +149,7 @@ class OperatingUnitControllerTest {
     }
 
     @Test
-    public void createOperatingUnit() {
+    public void testCreateOperatingUnit() {
         //given
         Operatingunit operatingUnit = TestDataProvider.getOperatingUnit();
         operatingUnit.setId(TestConstants.ONE);
@@ -158,8 +158,8 @@ class OperatingUnitControllerTest {
         when(operatingUnitService.createOperatingUnit(operatingUnit)).thenReturn(operatingUnit);
 
         //then
-        Operatingunit createOperatingUnit = operatingUnitController.createOperatingUnit(operatingUnit);
-        assertNotNull(createOperatingUnit);
-        assertEquals(operatingUnit.getId(), createOperatingUnit.getId());
+        Operatingunit createdOperatingUnit = operatingUnitController.createOperatingUnit(operatingUnit);
+        assertNotNull(createdOperatingUnit);
+        assertEquals(operatingUnit.getId(), createdOperatingUnit.getId());
     }
 }

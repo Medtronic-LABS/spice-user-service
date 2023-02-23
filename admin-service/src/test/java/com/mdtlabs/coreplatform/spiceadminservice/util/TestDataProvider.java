@@ -12,27 +12,39 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.AccountListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountWorkflowDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultRangeDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultRangeRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.MedicationDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitDetailsDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ParentOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ProgramRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RegionCustomizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SiteDetailsDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SiteListDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
+import com.mdtlabs.coreplatform.common.model.entity.County;
+import com.mdtlabs.coreplatform.common.model.entity.Culture;
 import com.mdtlabs.coreplatform.common.model.entity.Operatingunit;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.Program;
 import com.mdtlabs.coreplatform.common.model.entity.Site;
+import com.mdtlabs.coreplatform.common.model.entity.Subcounty;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountCustomization;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTest;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResult;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResultRange;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Medication;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RegionCustomization;
 
 public class TestDataProvider {
@@ -254,12 +266,45 @@ public class TestDataProvider {
         return site;
     }
 
+    public static Culture getCulture() {
+        Culture culture = new Culture(TestConstants.ONE);
+        return culture;
+    }
+
     public static Set<Site> getSites() {
         Site site = new Site(TestConstants.ONE);
         site.setName(TestConstants.SITE_NAME);
         Site secondSite = new Site(TestConstants.TWO);
         secondSite.setName(TestConstants.SECOND_SITE_NAME);
         return Set.of(site, secondSite);
+    }
+
+    public static List<Site> getSiteList() {
+        Site site = new Site(TestConstants.ONE);
+        site.setName(TestConstants.SITE_NAME);
+        site.setTenantId(TestConstants.ONE);
+        Site secondSite = new Site(TestConstants.TWO);
+        secondSite.setName(TestConstants.SECOND_SITE_NAME);
+        secondSite.setTenantId(TestConstants.TWO);
+        return List.of(site, secondSite);
+    }
+
+    public static SiteDetailsDTO getSiteDetailsDTO() {
+        SiteDetailsDTO siteDetailsDTO = new SiteDetailsDTO();
+        siteDetailsDTO.setId(TestConstants.ONE);
+        siteDetailsDTO.setOperatingUnit(getParentOrganizationDTO());
+        siteDetailsDTO.setAccount(getParentOrganizationDTO());
+        siteDetailsDTO.setCounty(getParentOrganizationDTO());
+        siteDetailsDTO.setCountry(getParentOrganizationDTO());
+        siteDetailsDTO.setSubCounty(getParentOrganizationDTO());
+        siteDetailsDTO.setCulture(getParentOrganizationDTO());
+        return siteDetailsDTO;
+    }
+
+    public static SiteUserDTO getSiteUserDTO() {
+        SiteUserDTO siteUserDTO = new SiteUserDTO();
+        siteUserDTO.setId(TestConstants.ONE);
+        return siteUserDTO;
     }
 
     public static LabTest getLabTest() {
@@ -315,11 +360,20 @@ public class TestDataProvider {
         return labTestResultRangeDTO;
     }
 
-    public static List<LabTestResultRange> getLabTestResultRanges() {
+    public static LabTestResultRange getLabTestResultRange() {
         LabTestResultRange labTestResultRange = new LabTestResultRange();
+        return labTestResultRange;
+    }
+
+    public static List<LabTestResultRange> getLabTestResultRanges() {
+        LabTestResultRange labTestResultRange = getLabTestResultRange();
         labTestResultRange.setId(TestConstants.ONE);
-        LabTestResultRange secondLabTestResultRange = new LabTestResultRange();
+        labTestResultRange.setLabTestId(TestConstants.ONE);
+        labTestResultRange.setLabTestResultId(TestConstants.ONE);
+        LabTestResultRange secondLabTestResultRange = getLabTestResultRange();
         secondLabTestResultRange.setId(TestConstants.TWO);
+        secondLabTestResultRange.setLabTestId(TestConstants.ONE);
+        secondLabTestResultRange.setLabTestResultId(TestConstants.ONE);
         return List.of(labTestResultRange, secondLabTestResultRange);
     }
 
@@ -333,11 +387,161 @@ public class TestDataProvider {
 
     public static Operatingunit getOperatingUnit() {
         Operatingunit operatingunit = new Operatingunit();
+        operatingunit.setTenantId(TestConstants.ONE);
         return operatingunit;
     }
 
     public static OperatingUnitDetailsDTO getOperatingUnitDetailsDTO() {
         OperatingUnitDetailsDTO operatingUnitDetailsDTO = new OperatingUnitDetailsDTO();
         return operatingUnitDetailsDTO;
+    }
+
+    public static UserOrganizationDTO getUserOrganizationDTO() {
+        UserOrganizationDTO userOrganizationDTO = new UserOrganizationDTO();
+        userOrganizationDTO.setUsername(TestConstants.USER_NAME);
+        userOrganizationDTO.setFirstName(TestConstants.USER_FIRST_NAME);
+        userOrganizationDTO.setLastName(TestConstants.USER_LAST_NAME);
+        userOrganizationDTO.setPhoneNumber(TestConstants.PHONE_NUMBER);
+        return userOrganizationDTO;
+    }
+
+    public static List<Country> getCountries() {
+        Country country = new Country(TestConstants.ONE);
+        country.setName(TestConstants.COUNTRY_NAME);
+        Country secondCountry = new Country(TestConstants.TWO);
+        secondCountry.setName(TestConstants.SECOND_COUNTRY_NAME);
+        return List.of(country, secondCountry);
+    }
+
+    public static List<CountryDTO> getListCountryDTO() {
+        CountryDTO countryDTO = new CountryDTO();
+        countryDTO.setId(TestConstants.ONE);
+        countryDTO.setName(TestConstants.COUNTRY_NAME);
+        CountryDTO secondCountryDTO = new CountryDTO();
+        secondCountryDTO.setId(TestConstants.TWO);
+        secondCountryDTO.setName(TestConstants.SECOND_COUNTRY_NAME);
+        return List.of(countryDTO, secondCountryDTO);
+    }
+
+    public static Country getCountry() {
+        Country country = new Country(TestConstants.ONE);
+        country.setName(TestConstants.COUNTRY_NAME);
+        return country;
+    }
+
+    public static Subcounty getSubCounty() {
+        Subcounty subcounty = new Subcounty();
+        subcounty.setId(TestConstants.ONE);
+        return subcounty;
+    }
+
+    public static County getCounty() {
+        County county = new County();
+        county.setId(TestConstants.ONE);
+        return county;
+    }
+
+    public static List<County> getCounties() {
+        List<County> counties = new ArrayList<>();
+        counties.add(getCounty());
+        return counties;
+    }
+
+    public static List<Subcounty> getSubCounties() {
+        List<Subcounty> subCounties = new ArrayList<>();
+        subCounties.add(getSubCounty());
+        return subCounties;
+    }
+
+    public static CountryOrganizationDTO getCountryOrganizationDTO() {
+        CountryOrganizationDTO countryOrganizationDTO = new CountryOrganizationDTO();
+        countryOrganizationDTO.setId(TestConstants.ONE);
+        return countryOrganizationDTO;
+    }
+
+    public static Medication getMedication() {
+        Medication medication = new Medication();
+        medication.setClassificationId(TestConstants.ONE);
+        medication.setTenantId(TestConstants.ONE);
+        medication.setBrandId(TestConstants.ONE);
+        medication.setCountryId(TestConstants.ONE);
+        medication.setDosageFormId(TestConstants.ONE);
+        medication.setMedicationName(TestConstants.MEDICATION_NAME);
+        return medication;
+    }
+
+    public static List<Medication> getMedications() {
+        List<Medication> medications = new ArrayList<>();
+        medications.add(getMedication());
+        return medications;
+    }
+
+    public static UserDTO getUserDTO() {
+        UserDTO userDTO = new UserDTO();
+        userDTO.setCountry(new Country(TestConstants.ONE));
+        return userDTO;
+    }
+
+    public static List<SiteListDTO> getSiteLIstDTOs() {
+        SiteListDTO siteListDTO = new SiteListDTO();
+        siteListDTO.setId(TestConstants.ONE);
+        siteListDTO.setName(TestConstants.SITE_NAME);
+        siteListDTO.setTenantId(TestConstants.ONE);
+        SiteListDTO secondSiteListDTO = new SiteListDTO();
+        secondSiteListDTO.setId(TestConstants.TWO);
+        secondSiteListDTO.setName(TestConstants.SECOND_SITE_NAME);
+        secondSiteListDTO.setTenantId(TestConstants.TWO);
+        return List.of(siteListDTO, secondSiteListDTO);
+    }
+
+    public static ParentOrganizationDTO getParentOrganizationDTO() {
+        ParentOrganizationDTO parentOrganizationDTO = new ParentOrganizationDTO();
+        parentOrganizationDTO.setId(TestConstants.ONE);
+        return parentOrganizationDTO;
+    }
+
+    public static List<Operatingunit> getOperatingUnits() {
+        Operatingunit operatingunit = TestDataProvider.getOperatingUnit();
+        operatingunit.setId(TestConstants.ONE);
+        operatingunit.setTenantId(TestConstants.ONE);
+        Operatingunit secondOperatingunit = TestDataProvider.getOperatingUnit();
+        secondOperatingunit.setId(TestConstants.TWO);
+        secondOperatingunit.setTenantId(TestConstants.TWO);
+        return List.of(operatingunit, secondOperatingunit);
+    }
+
+
+    public static List<OperatingUnitDTO> getOperatingUnitDTOs() {
+        OperatingUnitDTO operatingUnitDTO = TestDataProvider.getOperatingUnitDTO();
+        operatingUnitDTO.setId(TestConstants.ONE);
+        operatingUnitDTO.setTenantId(TestConstants.ONE);
+        OperatingUnitDTO secondOperatingunitDTO = TestDataProvider.getOperatingUnitDTO();
+        secondOperatingunitDTO.setId(TestConstants.TWO);
+        secondOperatingunitDTO.setTenantId(TestConstants.TWO);
+        return List.of(operatingUnitDTO, secondOperatingunitDTO);
+    }
+
+    private static OperatingUnitDTO getOperatingUnitDTO() {
+        OperatingUnitDTO operatingUnitDTO = new OperatingUnitDTO();
+        return operatingUnitDTO;
+    }
+
+
+    public static List<MedicationDTO> getMedicationDTOs() {
+        MedicationDTO medicationDTO = getMedicationDTO();
+        medicationDTO.setId(TestConstants.ONE);
+        medicationDTO.setMedicationName(TestConstants.MEDICATION_NAME);
+        return List.of(medicationDTO);
+    }
+
+    private static MedicationDTO getMedicationDTO() {
+        MedicationDTO medicationDTO = new MedicationDTO();
+        medicationDTO.setClassificationId(TestConstants.ONE);
+        medicationDTO.setTenantId(TestConstants.ONE);
+        medicationDTO.setId(TestConstants.ONE);
+        medicationDTO.setBrandId(TestConstants.ONE);
+        medicationDTO.setCountryId(TestConstants.ONE);
+        medicationDTO.setDosageFormId(TestConstants.ONE);
+        return medicationDTO;
     }
 }

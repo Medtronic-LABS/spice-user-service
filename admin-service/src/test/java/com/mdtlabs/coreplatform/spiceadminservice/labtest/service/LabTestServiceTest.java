@@ -12,9 +12,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.atLeastOnce;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.google.common.reflect.TypeToken;
@@ -52,6 +49,13 @@ import com.mdtlabs.coreplatform.spiceadminservice.labtest.service.impl.LabTestSe
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestConstants;
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
 
+/**
+ * <p>
+ *   This class has the test methods for Lab test service implementation.
+ * </p>
+ *
+ * @author Divya S
+ */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 public class LabTestServiceTest {
@@ -269,10 +273,14 @@ public class LabTestServiceTest {
         secondLabTestResult.setId(TestConstants.ZERO);
         secondLabTestResult.setDeleted(true);
         labTestResult.setDeleted(true);
+        LabTestResult thirdLabTestResult = TestDataProvider.getLabTestResult();
+        thirdLabTestResult.setId(TestConstants.ZERO);
+        thirdLabTestResult.setDeleted(false);
         labTestResult.setId(TestConstants.ONE);
         Set<LabTestResult> labTestResults = new HashSet<>(TestDataProvider.getLabTestResults());
         labTestResults.add(labTestResult);
         labTestResults.add(secondLabTestResult);
+        labTestResults.add(thirdLabTestResult);
         deletedLabTestResults.setLabTestResults(labTestResults);
 
         emptyLabTestResults.setLabTestResults(new HashSet<>());

@@ -115,7 +115,7 @@ public class MedicationServiceImpl implements MedicationService {
      */
     public Map<String, Object> getAllMedications(RequestDTO requestObject) {
         if (Objects.isNull(requestObject.getCountryId())) {
-            throw new DataNotAcceptableException(10001);
+            throw new DataNotAcceptableException(1001);
         }
         Map<String, Object> responseMap = new HashMap<>();
         String sortField = Objects.isNull(requestObject.getSortField()) || requestObject.getSortField().isBlank()

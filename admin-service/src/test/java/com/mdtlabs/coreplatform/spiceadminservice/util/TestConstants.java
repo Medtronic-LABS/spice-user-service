@@ -26,6 +26,14 @@ public class TestConstants {
     public static final String LAB_TEST_RESULT_NAME = "Carbonate";
     public static final String SECOND_LAB_TEST_RESULT_NAME = "Bicarbonate";
     public static final String OU_NAME = "Hablot Manos";
+    public static final String COUNTRY_NAME = "kenya";
+    public static final String SECOND_COUNTRY_NAME = "ghana";
+    public static final String MEDICATION_NAME = "Paracetamol";
+    public static final String SECOND_MEDICATION_NAME = "insulin";
+    public static final String CITY_NAME = "Nairobi";
+    public static final String SITE_LEVEL = "Level 1";
+
+
 
     public static final Long ZERO = 0L;
 
@@ -34,4 +42,6 @@ public class TestConstants {
     public static final Long FOUR = 4L;
 
     public static final int TEN = 10;
+    public static final String SIXTY = "60";
+    public static final String EIGHTY = "80";
 }
