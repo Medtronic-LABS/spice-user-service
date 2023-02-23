@@ -207,7 +207,7 @@ public class PatientTransferServiceImpl implements PatientTransferService {
       }
       Map<String, Long> notification = new HashMap<>();
       notification.put(Constants.COUNT,
-          patientTransferRepository.getPatientTransferCount(siteId));
+          patientTransferRepository.getPatientTransferCount(siteId, UserContextHolder.getUserDto().getId()));
       return notification;
     }
 

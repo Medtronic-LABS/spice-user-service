@@ -45,8 +45,8 @@ public interface MedicationRepository extends JpaRepository<Medication, Long> {
     public static final String GET_OTHER_MEDICATION = "select * from medication_country_detail as medication "
         + "where medication.country_id = :countryId AND medication.brand_name = :brandName AND"
         + " medication.medication_name = :medicationName AND medication.classification_name = :classificationName "
-        + " AND medication.dosage_form_name = :dosageFormName AND medication.isDeleted=false AND "
-        + "medication.isActive=true limit 1";
+        + " AND medication.dosage_form_name = :dosageFormName AND medication.is_deleted=false AND "
+        + "medication.is_active=true limit 1";
 
 	/**
 	 * <p>

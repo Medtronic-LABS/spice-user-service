@@ -53,7 +53,7 @@ public class PatientTransferController {
     @RequestMapping(value = "/validate", method = RequestMethod.POST)
     public SuccessResponse<Map<String, String>> validatePatientTransfer(
         @RequestBody RequestDTO requestDTO) {
-        return new SuccessResponse<Map<String, String>>(SuccessCode.PATIENT_TRANSFER_COUNT,
+        return new SuccessResponse<Map<String, String>>(SuccessCode.PATIENT_TRANSFER_VALIDATE,
             patientTransferService.validatePatientTransfer(requestDTO), HttpStatus.OK);
     }
 
@@ -68,7 +68,7 @@ public class PatientTransferController {
     @RequestMapping(value = "/list", method = RequestMethod.POST)
     public SuccessResponse<Map<String, Object>> getPatientTransferList(
         @RequestBody RequestDTO requestDTO) {
-        return new SuccessResponse<Map<String, Object>>(SuccessCode.PATIENT_TRANSFER_COUNT,
+        return new SuccessResponse<Map<String, Object>>(SuccessCode.PATIENT_TRANSFER_LIST,
             patientTransferService.getPatientTransferList(requestDTO), HttpStatus.OK);
     }
 
@@ -84,7 +84,7 @@ public class PatientTransferController {
     public SuccessResponse<PatientTransfer> updatePatientTransfer(
         @Valid @RequestBody PatientTransferUpdateRequestDTO patientTransferDto) {
         patientTransferService.updatePatientTransfer(patientTransferDto);
-        return new SuccessResponse<PatientTransfer>(SuccessCode.PATIENT_TRANSFER_UPDATE, HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.PATIENT_TRANSFER_UPDATE, HttpStatus.OK, patientTransferDto.getTransferStatus().toString().toLowerCase());
     }
 
     /**

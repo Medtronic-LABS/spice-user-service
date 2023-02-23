@@ -86,4 +86,8 @@ public class SuccessResponse<T> extends ResponseEntity<Object> {
             entity, null, responseCode, totalCount);
     }
 
+    public SuccessResponse(SuccessCode successCode, HttpStatus responseCode, String ... args) {
+      this(MessageValidator.getInstance().getMessage(Integer.toString(
+              successCode.getKey()), Constants.SUCCESS, args), null, null, responseCode, null);
+  }
 }
