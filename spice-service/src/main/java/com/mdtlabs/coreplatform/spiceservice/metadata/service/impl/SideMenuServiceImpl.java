@@ -43,7 +43,6 @@ public class SideMenuServiceImpl extends GenericServiceImpl<SideMenu> implements
         if(Constants.SIDE_MENUS.isEmpty()) {
             Constants.SIDE_MENUS = sideMenuRepository.findByIsDeletedFalseAndIsActiveTrue();
         }
-
         return Constants.SIDE_MENUS.stream().filter(obj -> userRoles.contains(obj.getRoleName())).toList();
     }
 }

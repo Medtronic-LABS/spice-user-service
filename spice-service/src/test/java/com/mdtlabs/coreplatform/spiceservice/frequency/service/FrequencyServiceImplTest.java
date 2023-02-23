@@ -74,7 +74,7 @@ public class FrequencyServiceImplTest {
         Assertions.assertTrue(frequencies.isEmpty());
         Assertions.assertEquals(0, frequencies.size());
         frequencies.add(frequency);
-        when(frequencyRepository.findByIsDeletedFalseAndIsActiveTrue()).thenReturn(frequencies);
+        when(frequencyRepository.findByIsDeletedFalseAndIsActiveTrueOrderByDisplayOrderAsc()).thenReturn(frequencies);
         actualFrequency = frequencyService.getFrequencyById(1L);
         Assertions.assertEquals(frequency.getId(), actualFrequency.getId());
 
@@ -87,7 +87,7 @@ public class FrequencyServiceImplTest {
         frequencies.add(frequency);
         Assertions.assertNotNull(frequency);
         Assertions.assertNotNull(frequencies);
-        when(frequencyRepository.findByIsDeletedFalseAndIsActiveTrue()).thenReturn(frequencies);
+        when(frequencyRepository.findByIsDeletedFalseAndIsActiveTrueOrderByDisplayOrderAsc()).thenReturn(frequencies);
         actualFrequency = frequencyService.getFrequencyByFrequencyNameAndType(frequency.getName(), frequency.getType());
         Assertions.assertEquals(frequency.getName(), actualFrequency.getName());
         Assertions.assertEquals(frequency.getType(), actualFrequency.getType());
@@ -101,7 +101,7 @@ public class FrequencyServiceImplTest {
         frequencies.add(frequency);
         Assertions.assertNotNull(frequency);
         Assertions.assertNotNull(frequencies);
-        when(frequencyRepository.findByIsDeletedFalseAndIsActiveTrue()).thenReturn(frequencies);
+        when(frequencyRepository.findByIsDeletedFalseAndIsActiveTrueOrderByDisplayOrderAsc()).thenReturn(frequencies);
         actualFrequencies = frequencyService.getFrequencyListByRiskLevel(frequency.getRiskLevel());
         Assertions.assertEquals(frequency.getRiskLevel(), actualFrequencies.get(0).getRiskLevel());
     }
@@ -111,7 +111,7 @@ public class FrequencyServiceImplTest {
     void findByIsDeletedAndIsActiveTrue() {
         Assertions.assertTrue(frequencies.isEmpty());
         frequencies.add(frequency);
-        when(frequencyRepository.findByIsDeletedFalseAndIsActiveTrue()).thenReturn(frequencies);
+        when(frequencyRepository.findByIsDeletedFalseAndIsActiveTrueOrderByDisplayOrderAsc()).thenReturn(frequencies);
         actualFrequencies = frequencyService.findByIsDeletedFalseAndIsActiveTrue();
         Assertions.assertEquals(frequencies.size(), actualFrequencies.size());
 
