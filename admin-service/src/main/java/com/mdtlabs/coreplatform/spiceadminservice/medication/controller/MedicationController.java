@@ -120,7 +120,7 @@ public class MedicationController {
             medicationDtos = modelMapper.map(medicationList, new TypeToken<List<MedicationDTO>>() {
             }.getType());
         }
-        return new SuccessResponse<List<MedicationDTO>>(SuccessCode.GET_MEDICATIONS, medicationDtos, totalMedicationCount,
+        return new SuccessResponse(SuccessCode.GET_MEDICATIONS, medicationDtos, totalMedicationCount,
                 HttpStatus.OK);
     }
 

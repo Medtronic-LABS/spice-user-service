@@ -67,7 +67,7 @@ public class MedicationServiceImpl implements MedicationService {
             throw new DataNotFoundException(12008);
         }
         if (!(existingMedication.getMedicationName()).equals(medication.getMedicationName())) {
-            throw new DataNotAcceptableException(12009);
+            throw new DataNotAcceptableException(12015);
         }
         if ((existingMedication.getCountryId()) != (medication.getCountryId())) {
             throw new DataNotAcceptableException(12010);

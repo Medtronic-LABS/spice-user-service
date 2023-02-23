@@ -26,7 +26,7 @@ public interface MedicationRepository extends JpaRepository<Medication, Long> {
 
 	public static final String GET_ALL_MEDICATIONS = "select * from medication_country_detail "
 		+ "as medication where (:countryId is null or medication.country_id=:countryId) "
-		+ "and medication.tenant_id=:tenantId and medication.is_deleted=false AND medication.isActive=true "
+		+ "and medication.tenant_id=:tenantId and medication.is_deleted=false AND medication.is_active=true "
 		+ "and (:searchTerm is null or lower(medication.medication_name) LIKE "
 		+ "CONCAT('%',lower(:searchTerm),'%'))";
 
