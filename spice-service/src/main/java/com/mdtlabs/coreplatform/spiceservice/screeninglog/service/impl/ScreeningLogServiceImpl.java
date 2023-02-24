@@ -27,6 +27,7 @@ import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.BioDataDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.BioMetricsDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.DiagnosisDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.GlucoseLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OldMentalHealthDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OldPhq4DTO;
@@ -42,6 +43,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.BpLogDetails;
 import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.MentalHealth;
 import com.mdtlabs.coreplatform.common.model.entity.spice.MentalHealthDetails;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientDiagnosis;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 import com.mdtlabs.coreplatform.common.model.entity.spice.ScreeningLog;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
@@ -49,6 +51,7 @@ import com.mdtlabs.coreplatform.common.util.ConversionUtil;
 import com.mdtlabs.coreplatform.spiceservice.AdminApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.bplog.service.BpLogService;
 import com.mdtlabs.coreplatform.spiceservice.common.mapper.ScreeningMapper;
+import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientDiagnosisRepository;
 import com.mdtlabs.coreplatform.spiceservice.customizedmodules.service.CustomizedModulesService;
 import com.mdtlabs.coreplatform.spiceservice.devicedetails.service.DeviceDetailsService;
 import com.mdtlabs.coreplatform.spiceservice.glucoselog.service.GlucoseLogService;
@@ -87,7 +90,10 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
     private MentalHealthService mentalHealthService;
 
     private ModelMapper modelMapper = new ModelMapper();
-
+    
+    @Autowired
+    private PatientDiagnosisRepository patientDiagnosisRepository;
+    
     @Autowired
     private PatientTrackerService patientTrackerService;
 
@@ -349,14 +355,29 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
             throw new DataNotAcceptableException(9005);
         }
         ScreeningLog screeningLog = screeningLogRepository
-                .findByIdAndIsDeletedAndIsLatest(screeningRequestDto.getScreeningId(), false, true);
-        ScreeningResponseDTO screeningResponse = modelMapper.map(screeningLog, new TypeToken<ScreeningResponseDTO>() {
-        }.getType());
+            .findByIdAndIsDeletedAndIsLatest(screeningRequestDto.getScreeningId(), false, true);
+        ScreeningResponseDTO screeningResponse = modelMapper.map(screeningLog, ScreeningResponseDTO.class);
         setBpLogAndGlucoseLog(screeningResponse,
-                glucoseLogService.getGlucoseLogByPatientTrackId(screeningRequestDto.getPatientTrackId()),
-                bpLogService.getPatientTodayBpLog(screeningRequestDto.getPatientTrackId()));
+            glucoseLogService.getGlucoseLogByPatientTrackId(screeningRequestDto.getPatientTrackId()),
+            bpLogService.getPatientTodayBpLog(screeningRequestDto.getPatientTrackId()));
         screeningResponse
                 .setAge(ConversionUtil.calculatePatientAge(screeningLog.getAge(), screeningLog.getCreatedAt()));
+        PatientDiagnosis patientDiagnosis = patientDiagnosisRepository.findByPatientTrackIdAndIsActiveAndIsDeleted(
+            screeningRequestDto.getPatientTrackId(), Boolean.TRUE, Boolean.FALSE);
+        if (!Objects.isNull(patientDiagnosis)) {
+            screeningResponse.setDiagnosis(modelMapper.map(patientDiagnosis, DiagnosisDTO.class));
+        }
+        PatientTracker patientTracker = patientTrackerService
+            .getPatientTrackerById(screeningRequestDto.getPatientTrackId());
+        if (!Objects.isNull(patientTracker)) {
+            screeningResponse.getDiagnosis().getConfirmDiagnosis()
+                .addAll(!Objects.isNull(patientTracker.getConfirmDiagnosis()) ? patientTracker.getConfirmDiagnosis()
+                : new ArrayList<>());
+            screeningResponse.getDiagnosis().setDiagnosisDiabetes(patientTracker.getConfirmDiagnosis().stream()
+                .filter(Constants.COMMON_DIABETES_CONFIRM_DIAGNOSIS::contains).findFirst().orElse(Constants.EMPTY));
+            screeningResponse.getDiagnosis().setDiagnosisHypertension(patientTracker.getConfirmDiagnosis().stream()
+                .filter(Constants.HTM_CONFIRM_DIAGNOSIS::contains).findFirst().orElse(Constants.EMPTY));
+        }
         return screeningResponse;
     }
 
@@ -368,7 +389,7 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
      * @param latestBpLog       - entity
      */
     private void setBpLogAndGlucoseLog(ScreeningResponseDTO screeningResponse, GlucoseLog latestGlucoseLog,
-            BpLog latestBpLog) {
+        BpLog latestBpLog) {
         Logger.logInfo("Constructing bp log and glucose log information");
         if (!Objects.isNull(latestBpLog)) {
             screeningResponse.setHeight(latestBpLog.getHeight());

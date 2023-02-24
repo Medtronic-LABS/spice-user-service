@@ -44,7 +44,7 @@ public class RiskAlgorithm {
 
         } else if (!Objects.isNull(riskAlgorithmDto.getRiskLevel())) {
             riskAlgorithmDto.setRiskLevel(calculateRiskLevelFromBpReading(riskAlgorithmDto.getAvgSystolic(),
-                    riskAlgorithmDto.getAvgDiastolic(), riskAlgorithmDto.getRiskLevel()));
+                riskAlgorithmDto.getAvgDiastolic(), riskAlgorithmDto.getRiskLevel()));
 
             riskLevel = calculateRiskFromSymptomAndBpReading(riskAlgorithmDto);
         }
@@ -70,18 +70,18 @@ public class RiskAlgorithm {
             }
 
             if (((avgSystolic >= 141 && avgSystolic <= 160) || (avgDiastolic >= 91 && avgDiastolic <= 99))
-                    && StringUtils.equals(existingRiskLevel, Constants.HIGH)) {
+                && StringUtils.equals(existingRiskLevel, Constants.HIGH)) {
                 riskLevel = Constants.MODERATE;
             }
 
             if ((avgSystolic > systolicThreshold && avgSystolic <= 179) || (avgDiastolic > diastolicThreshold
-                    && avgDiastolic <= 109 && (StringUtils.equals(existingRiskLevel, Constants.MODERATE)
-                            || StringUtils.equals(existingRiskLevel, Constants.LOW)))) {
+                && avgDiastolic <= 109 && (StringUtils.equals(existingRiskLevel, Constants.MODERATE)
+                || StringUtils.equals(existingRiskLevel, Constants.LOW)))) {
                 riskLevel = Constants.MODERATE;
             }
 
             if (((avgSystolic >= 161 && avgSystolic <= 179) || (avgDiastolic >= 100 && avgDiastolic <= 109))
-                    && StringUtils.equals(existingRiskLevel, Constants.HIGH)) {
+                && StringUtils.equals(existingRiskLevel, Constants.HIGH)) {
                 riskLevel = Constants.HIGHER_MODERATE;
             }
 
@@ -108,12 +108,12 @@ public class RiskAlgorithm {
         }
 
         if (!Objects.isNull(riskAlgorithmDto.getAvgSystolic()) && riskAlgorithmDto.getAvgSystolic() >= 200
-                || riskAlgorithmDto.getAvgSystolic() >= 120) {
+            || riskAlgorithmDto.getAvgSystolic() >= 120) {
             riskAlgorithmDto.setRiskLevel(Constants.HIGH);
         }
         if (!Objects.isNull(riskAlgorithmDto.getGlucoseValue())) {
             riskAlgorithmDto.setRiskLevel(calculateRiskLevelFromGlucoseData(riskAlgorithmDto.getGlucoseValue(),
-                    riskAlgorithmDto.getGlucoseType(), riskAlgorithmDto.getRiskLevel()));
+                riskAlgorithmDto.getGlucoseType(), riskAlgorithmDto.getRiskLevel()));
         }
         return riskAlgorithmDto.getRiskLevel();
 
@@ -127,25 +127,25 @@ public class RiskAlgorithm {
      */
     public Map<String, Integer> getPatientSymptomsCategoriesCount(RiskAlgorithmDTO riskAlgorithmDTO) {
         Map<String, List<Long>> symptomsCategories = Map.of(Constants.CATEGORY_TWO, new ArrayList<>(),
-                Constants.CATEGORY_THREE, new ArrayList<>(), Constants.CATEGORY_FOUR, new ArrayList<>(),
-                Constants.CATEGORY_FIVE, new ArrayList<>());
+            Constants.CATEGORY_THREE, new ArrayList<>(), Constants.CATEGORY_FOUR, new ArrayList<>(),
+            Constants.CATEGORY_FIVE, new ArrayList<>());
         List<Symptom> symptoms = symptomService.getSymptoms();
         for (Symptom symptom : symptoms) {
             if (!Constants.OTHER.equals(symptom.getName())) {
                 if (!Objects.isNull(symptom.getCategories())
-                        && Boolean.TRUE.equals(symptom.getCategories().get(Constants.STRING_TWO))) {
+                    && Boolean.TRUE.equals(symptom.getCategories().get(Constants.STRING_TWO))) {
                     symptomsCategories.get(Constants.CATEGORY_TWO).add(symptom.getId());
                 }
                 if (!Objects.isNull(symptom.getCategories())
-                        && Boolean.TRUE.equals(symptom.getCategories().get(Constants.STRING_THREE))) {
+                    && Boolean.TRUE.equals(symptom.getCategories().get(Constants.STRING_THREE))) {
                     symptomsCategories.get(Constants.CATEGORY_THREE).add(symptom.getId());
                 }
                 if (!Objects.isNull(symptom.getCategories())
-                        && Boolean.TRUE.equals(symptom.getCategories().get(Constants.STRING_FOUR))) {
+                    && Boolean.TRUE.equals(symptom.getCategories().get(Constants.STRING_FOUR))) {
                     symptomsCategories.get(Constants.CATEGORY_FOUR).add(symptom.getId());
                 }
                 if (!Objects.isNull(symptom.getCategories())
-                        && Boolean.TRUE.equals(symptom.getCategories().get(Constants.STRING_FIVE))) {
+                    && Boolean.TRUE.equals(symptom.getCategories().get(Constants.STRING_FIVE))) {
                     symptomsCategories.get(Constants.CATEGORY_FIVE).add(symptom.getId());
                 }
             }
@@ -162,7 +162,7 @@ public class RiskAlgorithm {
      * @return Map - symptoms categories map
      */
     public Map<String, Integer> calculateSymptomsCategoriesCount(Set<Long> patientSymptoms,
-            Map<String, List<Long>> symptomsCategories) {
+        Map<String, List<Long>> symptomsCategories) {
         Map<String, Integer> symptomsCategoriesCount = new HashMap<>();
         symptomsCategoriesCount.put(Constants.CATEGORY_TWO_COUNT, Constants.ZERO);
         symptomsCategoriesCount.put(Constants.CATEGORY_THREE_COUNT, Constants.ZERO);
@@ -172,19 +172,19 @@ public class RiskAlgorithm {
         for (Long symptomId : patientSymptoms) {
             if (symptomsCategories.get(Constants.CATEGORY_TWO).contains(symptomId)) {
                 symptomsCategoriesCount.replace(Constants.CATEGORY_TWO_COUNT,
-                        symptomsCategoriesCount.get(Constants.CATEGORY_TWO_COUNT) + Constants.ONE);
+                    symptomsCategoriesCount.get(Constants.CATEGORY_TWO_COUNT) + Constants.ONE);
             }
             if (symptomsCategories.get(Constants.CATEGORY_THREE).contains(symptomId)) {
                 symptomsCategoriesCount.replace(Constants.CATEGORY_THREE_COUNT,
-                        symptomsCategoriesCount.get(Constants.CATEGORY_THREE_COUNT) + Constants.ONE);
+                    symptomsCategoriesCount.get(Constants.CATEGORY_THREE_COUNT) + Constants.ONE);
             }
             if (symptomsCategories.get(Constants.CATEGORY_FOUR).contains(symptomId)) {
                 symptomsCategoriesCount.replace(Constants.CATEGORY_FOUR_COUNT,
-                        symptomsCategoriesCount.get(Constants.CATEGORY_FOUR_COUNT) + Constants.ONE);
+                    symptomsCategoriesCount.get(Constants.CATEGORY_FOUR_COUNT) + Constants.ONE);
             }
             if (symptomsCategories.get(Constants.CATEGORY_FIVE).contains(symptomId)) {
                 symptomsCategoriesCount.replace(Constants.CATEGORY_FIVE_COUNT,
-                        symptomsCategoriesCount.get(Constants.CATEGORY_FIVE_COUNT) + Constants.ONE);
+                    symptomsCategoriesCount.get(Constants.CATEGORY_FIVE_COUNT) + Constants.ONE);
             }
 
         }
@@ -195,25 +195,24 @@ public class RiskAlgorithm {
      * Calculate risk level from symptoms information.
      *
      * @param patientSymptomsCount - patient symptoms count
-     * @param riskAlgorithmDTO     - dto
+     * @param riskAlgorithmDto     - dto
      * @return String - risk level
      */
     public String calculateRiskLevelFromSymptoms(Map<String, Integer> patientSymptomsCount,
-            RiskAlgorithmDTO riskAlgorithmDTO) {
-        String symptomRiskLevel = riskAlgorithmDTO.getRiskLevel();
+        RiskAlgorithmDTO riskAlgorithmDto) {
+        String symptomRiskLevel = riskAlgorithmDto.getRiskLevel();
         if (patientSymptomsCount.get(Constants.CATEGORY_FOUR_COUNT) >= Constants.ONE) {
             symptomRiskLevel = Constants.HIGHER_MODERATE;
         }
         if (patientSymptomsCount.get(Constants.CATEGORY_FIVE_COUNT) >= Constants.ONE
-                || patientSymptomsCount.get(Constants.CATEGORY_TWO_COUNT) >= Constants.ONE) {
+            || patientSymptomsCount.get(Constants.CATEGORY_TWO_COUNT) >= Constants.ONE) {
             symptomRiskLevel = Constants.HIGH;
         }
-        if ((riskAlgorithmDTO.getAvgSystolic() <= 90 || riskAlgorithmDTO.getAvgDiastolic() <= 60)
-                && patientSymptomsCount.get(Constants.CATEGORY_THREE_COUNT) >= Constants.ONE) {
+        if ((riskAlgorithmDto.getAvgSystolic() <= 90 || riskAlgorithmDto.getAvgDiastolic() <= 60)
+            && patientSymptomsCount.get(Constants.CATEGORY_THREE_COUNT) >= Constants.ONE) {
             symptomRiskLevel = Constants.HIGH;
         }
         return symptomRiskLevel;
-
     }
 
     /**
@@ -227,28 +226,27 @@ public class RiskAlgorithm {
     public String calculateRiskLevelFromGlucoseData(Double glucoseValue, String glucoseType, String existingRiskLevel) {
 
         if (!existingRiskLevel.equals(Constants.HIGH)
-                && ((glucoseType.equals(Constants.RBS) && (glucoseValue >= 13 || glucoseValue < 4))
-                        || (glucoseType.equals(Constants.FBS) && (glucoseValue > 11 || glucoseValue < 4))
-                        || (glucoseType.equals(Constants.RBS) && (glucoseValue > 11 || glucoseValue < 4)))) {
+            && ((glucoseType.equals(Constants.RBS) && (glucoseValue >= 13 || glucoseValue < 4))
+            || (glucoseType.equals(Constants.FBS) && (glucoseValue > 11 || glucoseValue < 4))
+            || (glucoseType.equals(Constants.RBS) && (glucoseValue > 11 || glucoseValue < 4)))) {
             existingRiskLevel = Constants.HIGH;
         }
         if ((glucoseType.equals(Constants.RBS) && glucoseValue > 10 && glucoseValue < 12.9)
-                || (glucoseType.equals(Constants.FBS) && glucoseValue > 7.8 && glucoseValue < 11)
-                || (glucoseType.equals(Constants.RBS) && glucoseValue > 7.8 && glucoseValue < 11)) {
-			switch (existingRiskLevel) {
-
-			case Constants.LOW:
-				existingRiskLevel = Constants.GLUCOSE_MODERATE;
-				break;
-			case Constants.MODERATE:
-				existingRiskLevel = Constants.BOTH_MODERATE;
-				break;
-			case Constants.HIGHER_MODERATE:
-				existingRiskLevel = Constants.BOTH_HIGHER_MODERATE;
-				break;
-			default:
-				break;
-			}
+            || (glucoseType.equals(Constants.FBS) && glucoseValue > 7.8 && glucoseValue < 11)
+            || (glucoseType.equals(Constants.RBS) && glucoseValue > 7.8 && glucoseValue < 11)) {
+            switch (existingRiskLevel) {
+                case Constants.LOW:
+                    existingRiskLevel = Constants.GLUCOSE_MODERATE;
+                    break;
+                case Constants.MODERATE:
+                    existingRiskLevel = Constants.BOTH_MODERATE;
+                    break;
+                case Constants.HIGHER_MODERATE:
+                    existingRiskLevel = Constants.BOTH_HIGHER_MODERATE;
+                    break;
+                default:
+                    break;
+            }
         }
         return existingRiskLevel;
     }
@@ -266,8 +264,8 @@ public class RiskAlgorithm {
         String riskLevel = null;
         if (!Objects.isNull(patientTracker.getIsPregnant())) {
             riskLevel = Constants.HIGH;
-        } else if (Constants.ONE <= redRiskDto.getComorbiditiesCount() || redRiskDto.getDiabetesDiagControlledType()
-                .equals(Constants.DIABETES_UNCONTROLLED_OR_POORLY_CONTROLLED)) {
+        } else if (Constants.ONE <= redRiskDto.getComorbiditiesCount() || Objects
+            .equals(redRiskDto.getDiabetesDiagControlledType(), Constants.DIABETES_UNCONTROLLED_OR_POORLY_CONTROLLED)) {
             riskLevel = Constants.HIGH;
         } else {
             int riskFactorsCount = getRiskFactorsCount(patientTracker);
@@ -290,7 +288,7 @@ public class RiskAlgorithm {
         }
 
         if ((patientTracker.getGender().equals(Constants.GENDER_MALE) && patientTracker.getAge() >= 55)
-                || (patientTracker.getGender().equals(Constants.GENDER_FEMALE) && patientTracker.getAge() >= 65)) {
+            || (patientTracker.getGender().equals(Constants.GENDER_FEMALE) && patientTracker.getAge() >= 65)) {
             riskFactorCount++;
         }
 
@@ -298,8 +296,8 @@ public class RiskAlgorithm {
             riskFactorCount++;
         }
 
-        if (!Objects.isNull(patientTracker.getGlucoseType()) && patientTracker.getGlucoseType().equals(Constants.FBS) && patientTracker.getGlucoseValue() >= 5.6
-                && patientTracker.getGlucoseValue() <= 6.9) {
+        if (!Objects.isNull(patientTracker.getGlucoseType()) && patientTracker.getGlucoseType().equals(Constants.FBS)
+            && patientTracker.getGlucoseValue() >= 5.6 && patientTracker.getGlucoseValue() <= 6.9) {
             riskFactorCount++;
         }
         if (patientTracker.getBmi() >= 30) {
@@ -319,32 +317,33 @@ public class RiskAlgorithm {
      * @author Niraimathi S
      */
     private String calculateRiskFromBpAndRiskFactors(PatientTracker patientTracker, int riskFactorsCount,
-            RedRiskDTO redRiskDto) {
+        RedRiskDTO redRiskDto) {
         String riskLevel = null;
         if (patientTracker.getAvgSystolic() >= 180 || patientTracker.getAvgDiastolic() >= 110) {
             riskLevel = Constants.HIGH;
         } else if ((patientTracker.getAvgSystolic() >= 160 && patientTracker.getAvgSystolic() <= 179)
-                || (patientTracker.getAvgDiastolic() >= 100 && patientTracker.getAvgDiastolic() <= 109)) {
-            if (riskFactorsCount > 0 || Objects.equals(redRiskDto.getDiabetesDiagControlledType(), Constants.DIABETES_WELL_CONTROLLED)
-                    || (!Objects.isNull(redRiskDto.getDiabetesDiagControlledType()) && redRiskDto.getDiabetesDiagControlledType().equals(Constants.PRE_DIABETES))) {
+            || (patientTracker.getAvgDiastolic() >= 100 && patientTracker.getAvgDiastolic() <= 109)) {
+            if (riskFactorsCount > 0
+                || Objects.equals(redRiskDto.getDiabetesDiagControlledType(), Constants.DIABETES_WELL_CONTROLLED)
+                || Objects.equals(redRiskDto.getDiabetesDiagControlledType(), Constants.PRE_DIABETES)) {
                 riskLevel = Constants.HIGH;
             } else {
                 riskLevel = Constants.MODERATE;
             }
         } else if ((patientTracker.getAvgSystolic() >= 140 && patientTracker.getAvgSystolic() <= 159)
-                || (patientTracker.getAvgDiastolic() >= 90 && patientTracker.getAvgDiastolic() <= 99)) {
+            || (patientTracker.getAvgDiastolic() >= 90 && patientTracker.getAvgDiastolic() <= 99)) {
             if (riskFactorsCount >= 3
-                    || (!Objects.isNull(redRiskDto.getDiabetesDiagControlledType()) && redRiskDto.getDiabetesDiagControlledType().equals(Constants.DIABETES_WELL_CONTROLLED))) {
+                || Objects.equals(redRiskDto.getDiabetesDiagControlledType(), Constants.DIABETES_WELL_CONTROLLED)) {
                 riskLevel = Constants.HIGH;
             } else if ((riskFactorsCount > 0 && riskFactorsCount <= 2)
-                    || (!Objects.isNull(redRiskDto.getDiabetesDiagControlledType()) && redRiskDto.getDiabetesDiagControlledType().equals(Constants.PRE_DIABETES))) {
+                || Objects.equals(redRiskDto.getDiabetesDiagControlledType(), Constants.PRE_DIABETES)) {
                 riskLevel = Constants.MODERATE;
             } else {
                 riskLevel = Constants.LOW;
             }
         } else if (patientTracker.getAvgSystolic() <= 139 || patientTracker.getAvgSystolic() <= 89) {
             if (riskFactorsCount >= 3
-                    || (!Objects.isNull(redRiskDto.getDiabetesDiagControlledType()) && redRiskDto.getDiabetesDiagControlledType().equals(Constants.DIABETES_WELL_CONTROLLED))) {
+                || Objects.equals(redRiskDto.getDiabetesDiagControlledType(), Constants.DIABETES_WELL_CONTROLLED)) {
                 riskLevel = Constants.MODERATE;
             } else {
                 riskLevel = Constants.LOW;
