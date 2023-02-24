@@ -1,20 +1,34 @@
 package com.mdtlabs.coreplatform.spiceadminservice.site.service.impl;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.convention.MatchingStrategies;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.ssm.SsmClient;
+import software.amazon.awssdk.services.ssm.model.GetParameterRequest;
+import software.amazon.awssdk.services.ssm.model.GetParameterResponse;
+import software.amazon.awssdk.services.ssm.model.SsmException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestTemplate;
 
 import com.google.common.reflect.TypeToken;
 import com.mdtlabs.coreplatform.common.Constants;
@@ -59,14 +73,29 @@ public class SiteServiceImpl implements SiteService {
 
     @Autowired
     private DataRepository dataRepository;
-    
+
     private ModelMapper modelMapper = new ModelMapper();
-    
+
     @Autowired
     private SiteRepository siteRepository;
 
     @Autowired
     private UserApiInterface userApiInterface;
+
+    @Autowired
+    private RestTemplate restTemplate;
+
+    @Value("${app.isCloud}")
+    String isCloud;
+
+    @Value("${app.mapApiKey}")
+    String mapApiKey;
+
+    @Value("${app.apiKeyPath}")
+    String apiKeyPath;
+
+    @Autowired
+    private SsmClient ssmClient;
 
     /**
      * {@inheritDoc}
@@ -89,13 +118,13 @@ public class SiteServiceImpl implements SiteService {
             throw new BadRequestException(1003);
         }
         boolean exists = false;
-        if(Objects.isNull(site.getId()) || Constants.ZERO == site.getId()) {
+        if (Objects.isNull(site.getId()) || Constants.ZERO == site.getId()) {
             exists = siteRepository.existsByNameIgnoreCaseAndIsDeletedFalse(site.getName());
-        }else {
-           exists = siteRepository.existsByNameIgnoreCaseAndIsDeletedFalseAndIdNot(site.getName(), site.getId());
+        } else {
+            exists = siteRepository.existsByNameIgnoreCaseAndIsDeletedFalseAndIdNot(site.getName(), site.getId());
         }
-        
-        if(exists) {
+
+        if (exists) {
             Logger.logError(site.getName() + " already exist(s)");
             throw new DataConflictException(27006, site.getName());
         }
@@ -109,7 +138,7 @@ public class SiteServiceImpl implements SiteService {
         Pageable pageable = null;
         if (0 < requestDto.getLimit()) {
             pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit(), Constants.UPDATED_AT,
-                    Constants.BOOLEAN_FALSE); 
+                    Constants.BOOLEAN_FALSE);
         }
         if (!Objects.isNull(requestDto.getSearchTerm())) {
             searchTerm = requestDto.getSearchTerm().replaceAll(Constants.SEARCH_TERM, Constants.EMPTY);
@@ -118,14 +147,14 @@ public class SiteServiceImpl implements SiteService {
         Long accountId = null;
         Long operatingUnitId = null;
         Organization organization = userApiInterface.getOrganizationById(CommonUtil.getAuthToken(),
-            UserSelectedTenantContextHolder.get(), requestDto.getTenantId()).getBody();
+                UserSelectedTenantContextHolder.get(), requestDto.getTenantId()).getBody();
         Page<Site> sites = null;
         ResponseListDTO response = new ResponseListDTO();
         if (!Objects.isNull(organization)) {
             countryId = Constants.COUNTRY.equals(organization.getFormName()) ? organization.getFormDataId() : null;
             accountId = Constants.ACCOUNT.equals(organization.getFormName()) ? organization.getFormDataId() : null;
             operatingUnitId = Constants.OPERATING_UNIT.equals(organization.getFormName()) ? organization.getFormDataId()
-                : null;
+                    : null;
             sites = siteRepository.getAllSite(searchTerm, countryId, accountId, operatingUnitId, pageable);
             response.setTotalCount(sites.getTotalElements());
         }
@@ -147,7 +176,7 @@ public class SiteServiceImpl implements SiteService {
         modelMapper.map(site, existingSite);
         Organization organization = new Organization(site.getTenantId(), site.getName());
         userApiInterface.updateOrganization(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-            organization);
+                organization);
         return siteRepository.save(existingSite);
     }
 
@@ -188,7 +217,7 @@ public class SiteServiceImpl implements SiteService {
      * {@inheritDoc}
      */
     public List<Long> activateOrDeactivateSites(Long countryId, Long accountId, Long operatingUnitId,
-        boolean isActive) {
+            boolean isActive) {
         List<Site> sites = siteRepository.findSite(countryId, accountId, operatingUnitId, !isActive);
         List<Long> tenantIds = new ArrayList<>();
         if (!sites.isEmpty()) {
@@ -237,10 +266,11 @@ public class SiteServiceImpl implements SiteService {
         siteDetailsDto.setSubCounty(modelMapper.map(subCounty, ParentOrganizationDTO.class));
         siteDetailsDto.setCulture(modelMapper.map(site.getCulture(), ParentOrganizationDTO.class));
         siteDetailsDto.setCity(
-            Map.of(Constants.LABEL, Objects.isNull(site.getCity()) ? Constants.EMPTY : site.getCity(), Constants.VALUE,
-            Map.of(Constants.LATITUDE, site.getLatitude(), Constants.LONGITUDE, site.getLongitude())));
+                Map.of(Constants.LABEL, Objects.isNull(site.getCity()) ? Constants.EMPTY : site.getCity(),
+                        Constants.VALUE,
+                        Map.of(Constants.LATITUDE, site.getLatitude(), Constants.LONGITUDE, site.getLongitude())));
         siteDetailsDto
-            .setSiteLevel((Map.of(Constants.LABEL, site.getSiteLevel(), Constants.VALUE, site.getSiteLevel())));
+                .setSiteLevel((Map.of(Constants.LABEL, site.getSiteLevel(), Constants.VALUE, site.getSiteLevel())));
         return siteDetailsDto;
     }
 
@@ -263,7 +293,7 @@ public class SiteServiceImpl implements SiteService {
      */
     public User updateSiteAdmin(SiteUserDTO userDto) {
         ResponseEntity<User> response = userApiInterface.updateSiteUser(CommonUtil.getAuthToken(),
-            UserSelectedTenantContextHolder.get(), userDto);
+                UserSelectedTenantContextHolder.get(), userDto);
         return response.getBody();
     }
 
@@ -272,7 +302,7 @@ public class SiteServiceImpl implements SiteService {
      */
     public Boolean deleteSiteAdmin(CommonRequestDTO requestDto) {
         ResponseEntity<Boolean> response = userApiInterface.deleteAdminUser(CommonUtil.getAuthToken(),
-            UserSelectedTenantContextHolder.get(), requestDto);
+                UserSelectedTenantContextHolder.get(), requestDto);
         return response.getBody();
     }
 
@@ -289,8 +319,7 @@ public class SiteServiceImpl implements SiteService {
     public Site getSiteByRefId(String refId) {
         return siteRepository.findByRefId(refId);
     }
-   
-    
+
     /**
      * {@inheritDoc}
      */
@@ -304,7 +333,7 @@ public class SiteServiceImpl implements SiteService {
     public List<Map<String, Object>> getCountByAccountIds(List<Long> accountIds) {
         return siteRepository.getCountByAccountIds(accountIds);
     }
-    
+
     /**
      * {@inheritDoc}
      */
@@ -315,10 +344,89 @@ public class SiteServiceImpl implements SiteService {
     /**
      * {@inheritDoc}
      */
-    public List<Site> getSiteByCountry(CommonRequestDTO requestDTO){
+    public List<Site> getSiteByCountry(CommonRequestDTO requestDTO) {
         List<Site> sites = null;
-        sites = siteRepository.getSiteByCountryAndTenant(requestDTO.getSearchTerm(), requestDTO.getTenantId(), requestDTO.getCountryId());
+        sites = siteRepository.getSiteByCountryAndTenant(requestDTO.getSearchTerm(), requestDTO.getTenantId(),
+                requestDTO.getCountryId());
         return Objects.isNull(sites) ? new ArrayList<>() : sites;
     }
-    
+
+    @Override
+    public List<Map<String, String>> getCitiesList(RequestDTO requestDto) {
+        HttpHeaders headers = new HttpHeaders();
+        HttpEntity<String> entity = new HttpEntity<String>(headers);
+        List<Map<String, String>> citiesList = new ArrayList<>();
+        String apiKey = Boolean.parseBoolean(isCloud) ? mapApiKey : mapApiKey;
+        String url = Constants.HERE_MAP_AUTOCOMPLETE_URL + apiKey + Constants.QUERY
+                + requestDto.getSearchTerm() + Constants.MAX_RESULT_LIMIT;
+        ResponseEntity<String> responseValue = restTemplate.exchange(url, HttpMethod.GET, entity, String.class);
+        if (HttpStatus.OK.equals(responseValue.getStatusCode())) {
+            JSONObject response = new JSONObject(responseValue.getBody());
+            if (response.has(Constants.SUGGESTIONS)) {
+                JSONArray cities = response.getJSONArray(Constants.SUGGESTIONS);
+                for (int index = 0; index < cities.length(); index++) {
+                    JSONObject locationObj = cities.getJSONObject(index);
+                    if (locationObj.getString(Constants.MATCH_LEVEL).equals(Constants.CITY)
+                            || locationObj.getString(Constants.MATCH_LEVEL).equals(Constants.STATE)) {
+                        Map<String, String> city = new HashMap<String, String>();
+                        city.put(Constants.LABEL, locationObj.getString(Constants.LABEL));
+                        city.put(Constants.VALUE, locationObj.getString(Constants.LOCATION_ID));
+                        citiesList.add(city);
+                    }
+                }
+            }
+        }
+        return citiesList;
+    }
+
+    @Override
+    public Map<String, Object> getCityCoordinates(RequestDTO requestDto) {
+        HttpHeaders headers = new HttpHeaders();
+        HttpEntity<String> entity = new HttpEntity<String>(headers);
+        Map<String, Object> responseMap = new HashMap<String, Object>();
+        Map<String, Number> valuesMap = new HashMap<String, Number>();
+        String apiKey = Boolean.parseBoolean(isCloud) ? getApiKey(apiKeyPath) : mapApiKey;
+        ResponseEntity<String> responseValue = restTemplate.exchange(
+                Constants.GEOCODE_URL + apiKey + Constants.LOCATION_ID_URL + requestDto.getLocationId(),
+                HttpMethod.GET, entity, String.class);
+        JSONObject response;
+        if (HttpStatus.OK.equals(responseValue.getStatusCode())) {
+            response = new JSONObject(responseValue.getBody());
+            JSONArray resultList = response.getJSONObject(Constants.RESPONSE).getJSONArray(Constants.VIEW);
+            if (Constants.ZERO < resultList.length()) {
+                JSONObject result = resultList.getJSONObject(Constants.ZERO).getJSONArray(Constants.RESULT)
+                        .getJSONObject(Constants.ZERO);
+                if (result.has(Constants.LOCATION)
+                        && result.getJSONObject(Constants.LOCATION).has(Constants.ADDRESS)
+                        && result.getJSONObject(Constants.LOCATION).getJSONObject(Constants.ADDRESS)
+                                .has(Constants.COUNTY)) {
+                    responseMap.put(Constants.COUNTY.toLowerCase(),
+                            result.getJSONObject(Constants.LOCATION).getJSONObject(Constants.ADDRESS)
+                                    .getString(Constants.COUNTY));
+                }
+                JSONObject valuesObj = result.getJSONObject(Constants.LOCATION)
+                        .getJSONObject(Constants.DISPLAY_POSITION);
+                valuesMap.put(Constants.LATITUDE, valuesObj.getNumber(Constants.LATITUDE));
+                valuesMap.put(Constants.LONGITUDE, valuesObj.getNumber(Constants.LONGITUDE));
+                responseMap.put(Constants.VALUE, valuesMap);
+            }
+        }
+        return responseMap;
+    }
+
+    public String getApiKey(String path) {
+        try {
+            GetParameterRequest parameterRequest = GetParameterRequest.builder()
+                    .name(path)
+                    .withDecryption(Boolean.TRUE)
+                    .build();
+            GetParameterResponse parameterResponse = ssmClient.getParameter(parameterRequest);
+            Logger.logInfo("parameterResponse => " + parameterResponse);
+            Logger.logInfo("The parameter value is "+ parameterResponse.parameter().value());
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return mapApiKey;
+    }
+
 }
