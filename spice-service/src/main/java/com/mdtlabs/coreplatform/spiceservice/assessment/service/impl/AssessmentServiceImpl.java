@@ -502,7 +502,7 @@ public class AssessmentServiceImpl implements AssessmentService {
      * @param glucoseLogId     - glucoseLog id
      * @param patientTrackerId - patientTracker id
      */
-    public List<PatientSymptom> createPatientSymptoms(Set<SymptomDTO> symptomDtos, Long bpLogId, Long glucoseLogId,
+    public List<PatientSymptom> createPatientSymptoms(List<SymptomDTO> symptomDtos, Long bpLogId, Long glucoseLogId,
         Long patientTrackerId, Long assessmentLogId) {
         Logger.logInfo("In AssessmentServiceImpl, creating patient symptoms information");
         List<PatientSymptom> patientSymptomList = new ArrayList<>();
@@ -540,7 +540,7 @@ public class AssessmentServiceImpl implements AssessmentService {
      * @param patientTrackId  - patient track id
      * @param assessmentLogId - assessment log id
      */
-    public List<PatientMedicalCompliance> createPatientCompliances(Set<ComplianceDTO> compliances, Long bpLogId,
+    public List<PatientMedicalCompliance> createPatientCompliances(List<ComplianceDTO> compliances, Long bpLogId,
         Long patientTrackId, Long assessmentLogId) {
         Logger.logInfo("In AssessmentServiceImpl, creating patient complainces information");
         List<PatientMedicalCompliance> patientMedicalCompliances = new ArrayList<>();
