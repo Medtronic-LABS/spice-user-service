@@ -371,10 +371,9 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
         }
         PatientTracker patientTracker = patientTrackerService
             .getPatientTrackerById(screeningRequestDto.getPatientTrackId());
-        if (!Objects.isNull(patientTracker)) {
+        if (!Objects.isNull(patientTracker) && !Objects.isNull(patientTracker.getConfirmDiagnosis())) {
             screeningResponse.getDiagnosis().getConfirmDiagnosis()
-                .addAll(!Objects.isNull(patientTracker.getConfirmDiagnosis()) ? patientTracker.getConfirmDiagnosis()
-                : new ArrayList<>());
+                .addAll(patientTracker.getConfirmDiagnosis());
             screeningResponse.getDiagnosis().setDiagnosisDiabetes(patientTracker.getConfirmDiagnosis().stream()
                 .filter(Constants.COMMON_DIABETES_CONFIRM_DIAGNOSIS::contains).findFirst().orElse(Constants.EMPTY));
             screeningResponse.getDiagnosis().setDiagnosisHypertension(patientTracker.getConfirmDiagnosis().stream()

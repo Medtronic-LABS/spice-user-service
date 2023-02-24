@@ -1,9 +1,13 @@
 package com.mdtlabs.coreplatform.spiceservice.assessment.service;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
+
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Assertions;
@@ -18,11 +22,6 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.when;
 
 import com.mdtlabs.coreplatform.AuthenticationFilter;
 import com.mdtlabs.coreplatform.common.Constants;
@@ -164,7 +163,7 @@ public class AssessmentServiceImplTest {
     @Test
     @DisplayName("CreatePatientCompliances Test")
     void createCompliances() {
-        Set<ComplianceDTO> complianceDTOS = Set.of(TestDataProvider.getComplianceDTO());
+        List<ComplianceDTO> complianceDTOS = List.of(TestDataProvider.getComplianceDTO());
         List<PatientMedicalCompliance> patientMedicalCompliances = new ArrayList<>();
         when(patientMedicalComplianceService.addPatientMedicalCompliance(patientMedicalCompliances))
                 .thenReturn(patientMedicalCompliances);

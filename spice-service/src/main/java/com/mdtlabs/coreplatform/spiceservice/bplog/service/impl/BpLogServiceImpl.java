@@ -12,7 +12,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.UnitConstants;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
@@ -133,7 +132,7 @@ public class BpLogServiceImpl implements BpLogService {
         }
         Page<BpLog> bplogs = bpLogRepository.findByPatientTrackIdAndIsDeletedFalseOrderByUpdatedAtDesc(
                 requestData.getPatientTrackId(),
-                Pagination.setPagination(requestData.getSkip(), requestData.getLimit()));
+        Pagination.setPagination(requestData.getSkip(), requestData.getLimit()));
         PatientBpLogsDTO bpLogsDTO = new PatientBpLogsDTO();
         setSymptomList(requestData, bplogs, bpLogsDTO);
         setBpLogDto(requestData, bplogs, bpLogsDTO);
@@ -175,7 +174,7 @@ public class BpLogServiceImpl implements BpLogService {
      */
     private void setBpLogDto(RequestDTO requestData, Page<BpLog> bplogs, PatientBpLogsDTO bpLogsDTO) {
         if (!Objects.isNull(requestData.getSortField())
-                && requestData.getSortField().equalsIgnoreCase(FieldConstants.BP_TAKEN_ON)) {
+                && requestData.getSortField().equalsIgnoreCase(Constants.BP_TAKEN_ON)) {
             List<BpLog> bplogList = bplogs.stream()
                     .sorted((bplogOne, bplogTwo) -> bplogOne.getBpTakenOn().compareTo(bplogTwo.getBpTakenOn()))
                     .toList();

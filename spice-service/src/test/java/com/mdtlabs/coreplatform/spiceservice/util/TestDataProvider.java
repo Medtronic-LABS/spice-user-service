@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.spiceservice.util;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -16,6 +17,7 @@ import org.modelmapper.ModelMapper;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.UnitConstants;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AssessmentDTO;
@@ -120,7 +122,7 @@ public class TestDataProvider {
         assessmentDTO.setCvdRiskScore(Constants.TWO);
         assessmentDTO.setGender(Constants.GENDER_MALE);
         assessmentDTO.setUnitMeasurement(UnitConstants.METRIC);
-        assessmentDTO.setSymptoms(Set.of(getSymptomDTO()));
+        assessmentDTO.setSymptoms(List.of(getSymptomDTO()));
         return assessmentDTO;
     }
 

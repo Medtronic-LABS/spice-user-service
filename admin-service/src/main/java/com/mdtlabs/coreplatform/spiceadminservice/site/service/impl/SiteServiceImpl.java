@@ -21,11 +21,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import software.amazon.awssdk.regions.Region;
-import software.amazon.awssdk.services.ssm.SsmClient;
-import software.amazon.awssdk.services.ssm.model.GetParameterRequest;
-import software.amazon.awssdk.services.ssm.model.GetParameterResponse;
-import software.amazon.awssdk.services.ssm.model.SsmException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
@@ -59,6 +54,10 @@ import com.mdtlabs.coreplatform.common.util.Pagination;
 import com.mdtlabs.coreplatform.spiceadminservice.UserApiInterface;
 import com.mdtlabs.coreplatform.spiceadminservice.site.repository.SiteRepository;
 import com.mdtlabs.coreplatform.spiceadminservice.site.service.SiteService;
+
+import software.amazon.awssdk.services.ssm.SsmClient;
+import software.amazon.awssdk.services.ssm.model.GetParameterRequest;
+import software.amazon.awssdk.services.ssm.model.GetParameterResponse;
 
 /**
  * <p>
@@ -159,7 +158,7 @@ public class SiteServiceImpl implements SiteService {
             response.setTotalCount(sites.getTotalElements());
         }
         if (!Objects.isNull(sites) && !sites.isEmpty()) {
-            response.setData(modelMapper.map(sites.stream().toList(), new TypeToken<List<SiteListDTO>>() {
+            response.setData(new ModelMapper().map(sites.stream().toList(), new TypeToken<List<SiteListDTO>>() {
             }.getType()));
         }
         return response;

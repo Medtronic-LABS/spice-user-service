@@ -108,7 +108,6 @@ public class PrescriptionServiceImpl implements PrescriptionService {
 
         String signature = uploadSignature(prescriptionRequestDto.getSignatureFile(),
             prescriptionRequestDto.getPatientTrackId(), prescriptionRequestDto.getPatientVisitId());
-
         List<PrescriptionDTO> prescriptionList = prescriptionRequestDto.getPrescriptionList();
 
         // For other medication, medication id will be -1 in request.
@@ -168,10 +167,8 @@ public class PrescriptionServiceImpl implements PrescriptionService {
                 .filter(prescription -> (Objects.equals(prescription.getId(), existingPrescripiton.getId())))
                 .findFirst().orElseThrow(() -> new DataNotAcceptableException(1506));
 
-            if (!Objects.equals(existingPrescripiton.getPrescribedDays(), prescriptionToUpdate.getPrescribedDays())) {
-                prescriptionToUpdate.setPrescriptionFilledDays(Constants.ZERO);
-                prescriptionToUpdate.setRemainingPrescriptionDays(prescriptionToUpdate.getPrescribedDays());
-            }
+            prescriptionToUpdate.setPrescriptionFilledDays(Constants.ZERO);
+            prescriptionToUpdate.setRemainingPrescriptionDays(prescriptionToUpdate.getPrescribedDays());
             existingPrescriptionsToUpdate.add(prescriptionToUpdate);
         }
 

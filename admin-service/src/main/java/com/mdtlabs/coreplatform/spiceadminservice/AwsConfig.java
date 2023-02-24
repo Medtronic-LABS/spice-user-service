@@ -26,7 +26,7 @@ public class AwsConfig {
 	 */
 	@Bean
 	public SsmClient generateSsmClient() {
-		Region region = Region.of(regionCloud);
+		Region region = Region.US_EAST_1;
 		return SsmClient.builder().region(region).build();
 	}
 }

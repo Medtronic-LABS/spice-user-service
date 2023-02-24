@@ -188,7 +188,7 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
     private PatientGlucoseLogDTO setGlucoseLogList(RequestDTO requestData, Page<GlucoseLog> glucoseLogs, 
     	PatientGlucoseLogDTO glucoseLogsDto) {
     	if (!Objects.isNull(requestData.getSortField()) 
-            && requestData.getSortField().equalsIgnoreCase(FieldConstants.BG_TAKEN_ON)) {
+            && requestData.getSortField().equalsIgnoreCase(Constants.BG_TAKEN_ON)) {
             List<GlucoseLog> glucoseLogList = glucoseLogs.stream().sorted((glucoselogOne,
                 glucoselogTwo) -> glucoselogOne.getBgTakenOn().compareTo(glucoselogTwo.getBgTakenOn()))
                 .collect(Collectors.toList());
