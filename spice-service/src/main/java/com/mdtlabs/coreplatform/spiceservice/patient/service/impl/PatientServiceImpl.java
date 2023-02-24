@@ -373,7 +373,12 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
      */
     private void constructEnrollmentResponse(EnrollmentRequestDTO data, EnrollmentResponseDTO response,
         Patient enrolledPatient, Long virtualId, PatientTracker patientTracker) {
-        GlucoseLog glucoseLog = addGlucoseLog(data, patientTracker);
+        GlucoseLog glucoseLog = null;
+        if (!Objects.isNull(data.getGlucoseLog())
+                && (!Objects.isNull(data.getGlucoseLog().getGlucoseValue())
+                || !Objects.isNull(data.getGlucoseLog().getHba1c()))) {
+            glucoseLog = addGlucoseLog(data, patientTracker);
+        }
         List<Map<String, String>> treatmentPlanDurations = patientTreatmentPlanService
             .createProvisionalTreatmentPlan(patientTracker, data.getCvdRiskLevel(), enrolledPatient.getTenantId());
         response.setTreatmentPlan(treatmentPlanDurations);
@@ -400,7 +405,9 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
      */
     private GlucoseLog addGlucoseLog(EnrollmentRequestDTO data, PatientTracker patientTracker) {
         GlucoseLog glucoseLog = null;
-        if (!Objects.isNull(data.getGlucoseLog())) {
+        if (!Objects.isNull(data.getGlucoseLog())
+                && (!Objects.isNull(data.getGlucoseLog().getGlucoseValue())
+                || !Objects.isNull(data.getGlucoseLog().getHba1c()))) {
             glucoseLog = patientMapper.setGlucoseLog(data);
             if (!Objects.isNull(glucoseLog)) {
                 glucoseLog.setPatientTrackId(patientTracker.getId());

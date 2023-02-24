@@ -319,7 +319,6 @@ public class AssessmentServiceImpl implements AssessmentService {
             && (!Objects.isNull(assessmentDto.getGlucoseLog().getGlucoseValue())
             || !Objects.isNull(assessmentDto.getGlucoseLog().getHba1c()))) {
             GlucoseLog glucoseLog = constructGlucoseLog(assessmentDto);
-
             glucoseLog = glucoseLogService.addGlucoseLog(glucoseLog, Constants.BOOLEAN_FALSE);
             response.setGlucoseLog(new GlucoseLogDTO(glucoseLog.getGlucoseType(), glucoseLog.getGlucoseValue(),
                 glucoseLog.getGlucoseUnit()));

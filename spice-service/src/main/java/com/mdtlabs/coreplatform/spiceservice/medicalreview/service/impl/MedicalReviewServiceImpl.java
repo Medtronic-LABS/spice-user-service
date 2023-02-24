@@ -20,6 +20,7 @@ import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
+import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CurrentMedicationDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.DiagnosisDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.InitialMedicalReviewDTO;
@@ -591,9 +592,8 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
             medicalReviewResponse.setMedicalReviewFrequency(treatmentPlan.getMedicalReviewFrequency());
         }
         medicalReviewResponse.setReviewedAt(patientVisit.getCreatedAt());
-
-        UserDTO userDTO = userApiInterface.getPrescriberDetails(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), patientVisit.getCreatedBy());
+        UserDTO userDTO = UserContextHolder.getUserDto();
+        
         if (!Objects.isNull(userDTO)) {
             medicalReviewResponse.setReviewerDetails(
                     new ReviewerDetailsDTO(userDTO.getFirstName(), userDTO.getLastName(), userDTO.getUsername()));

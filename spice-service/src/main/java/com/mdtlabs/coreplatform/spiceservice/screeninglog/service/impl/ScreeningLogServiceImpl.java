@@ -137,7 +137,9 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
      */
     private void checkScreeningLogDto(ScreeningLogDTO screeningLogDto, PatientTracker patientTracker,
             ScreeningLog screeningLogResponse) {
-        if (!Objects.isNull(screeningLogDto.getGlucoseLog())) {
+        if (!Objects.isNull(screeningLogDto.getGlucoseLog())
+                && (!Objects.isNull(screeningLogDto.getGlucoseLog().getGlucoseValue())
+                || !Objects.isNull(screeningLogDto.getGlucoseLog().getHba1c()))) {
             GlucoseLog glucoseLog = createGlucoseLog(screeningLogDto, patientTracker);
             glucoseLog.setScreeningId(screeningLogResponse.getId());
             glucoseLogService.addGlucoseLog(glucoseLog, Constants.BOOLEAN_FALSE);
