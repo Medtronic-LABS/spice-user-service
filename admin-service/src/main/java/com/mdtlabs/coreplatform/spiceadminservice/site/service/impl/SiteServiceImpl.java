@@ -57,6 +57,7 @@ import com.mdtlabs.coreplatform.spiceadminservice.UserApiInterface;
 import com.mdtlabs.coreplatform.spiceadminservice.site.repository.SiteRepository;
 import com.mdtlabs.coreplatform.spiceadminservice.site.service.SiteService;
 
+import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.ssm.SsmClient;
 import software.amazon.awssdk.services.ssm.model.GetParameterRequest;
 import software.amazon.awssdk.services.ssm.model.GetParameterResponse;
@@ -357,7 +358,7 @@ public class SiteServiceImpl implements SiteService {
         HttpHeaders headers = new HttpHeaders();
         HttpEntity<String> entity = new HttpEntity<String>(headers);
         List<Map<String, String>> citiesList = new ArrayList<>();
-        String apiKey = Boolean.parseBoolean(isCloud) ? mapApiKey : mapApiKey;
+        String apiKey = Boolean.parseBoolean(isCloud) ? getApiKey(apiKeyPath) : mapApiKey;
         String url = Constants.HERE_MAP_AUTOCOMPLETE_URL + apiKey + Constants.QUERY
                 + requestDto.getSearchTerm() + Constants.MAX_RESULT_LIMIT;
         ResponseEntity<String> responseValue = restTemplate.exchange(url, HttpMethod.GET, entity, String.class);
@@ -416,18 +417,19 @@ public class SiteServiceImpl implements SiteService {
     }
 
     public String getApiKey(String path) {
+        String apiKey = "";
         try {
             GetParameterRequest parameterRequest = GetParameterRequest.builder()
                     .name(path)
                     .withDecryption(Boolean.TRUE)
                     .build();
             GetParameterResponse parameterResponse = ssmClient.getParameter(parameterRequest);
-            Logger.logInfo("parameterResponse => " + parameterResponse);
-            Logger.logInfo("The parameter value is "+ parameterResponse.parameter().value());
+            apiKey = parameterResponse.parameter().value();
         } catch (Exception e) {
             e.printStackTrace();
+            throw new BadRequestException(1006);
         }
-        return mapApiKey;
+        return apiKey;
     }
 
 }
