@@ -1,10 +1,14 @@
 package com.mdtlabs.coreplatform.spiceservice.patientvisit.service.impl;
 
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.TimeZone;
+import java.time.OffsetDateTime;  
+import java.time.ZoneOffset;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -18,6 +22,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientVisit;
 import com.mdtlabs.coreplatform.common.util.DateUtil;
 import com.mdtlabs.coreplatform.spiceservice.patientvisit.repository.PatientVisitRepository;
 import com.mdtlabs.coreplatform.spiceservice.patientvisit.service.PatientVisitService;
+
 
 /**
  * <p>
@@ -37,9 +42,9 @@ public class PatientVisitServiceImpl implements PatientVisitService {
      * {@inheritDoc}
      */
     public Map<String, Long> addPatientVisit(CommonRequestDTO patientVisitDto) {
-        TimezoneDTO timeZone = UserContextHolder.getUserDto().getTimezone();
-        String startDate = DateUtil.getStartOfDay(timeZone.getOffset());
-        String endDate = DateUtil.getEndOfDay(timeZone.getOffset());
+        String startDate = DateUtil.getStartOfDay();
+        String endDate = DateUtil.getEndOfDay();
+        
         PatientVisit existingPatientVisit = patientVisitRepository
             .getPatientVisitByTrackId(patientVisitDto.getPatientTrackId(), startDate, endDate);
         PatientVisit patientVisit = existingPatientVisit;
