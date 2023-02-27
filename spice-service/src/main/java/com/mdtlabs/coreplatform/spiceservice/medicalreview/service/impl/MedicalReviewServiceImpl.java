@@ -452,8 +452,10 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
 
             existingPatientVisits.stream().forEach(patientVisit -> patientVisits
                 .add(Map.of(Constants.ID, patientVisit.getId(), Constants.VISIT_DATE, patientVisit.getVisitDate())));
-            latestPatientVisit = existingPatientVisits.get(existingPatientVisits.size() - Constants.ONE);
-            medicalReviewListDto.setPatientVisitId(latestPatientVisit.getId());
+            if(!existingPatientVisits.isEmpty()) {                
+                latestPatientVisit = existingPatientVisits.get(existingPatientVisits.size() - Constants.ONE);
+                medicalReviewListDto.setPatientVisitId(latestPatientVisit.getId());
+            }
 
         }
         if (Objects.isNull(medicalReviewListDto.getPatientVisitId())) {

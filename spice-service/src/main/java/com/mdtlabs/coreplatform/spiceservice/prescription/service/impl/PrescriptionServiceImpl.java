@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -258,14 +259,17 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         if (Objects.isNull(prescriptionListRequestDto.getPatientTrackId())) {
             throw new DataNotAcceptableException(1256);
         }
-        List<Date> patientVisitDates = new ArrayList<>();
+        List<Map<String, Object>> patientVisitDates = new ArrayList<>();
         if (prescriptionListRequestDto.isLatestRequired()
             && Objects.isNull(prescriptionListRequestDto.getPatientVisitId())) {
             List<PatientVisit> patientVisits = patientVisitService.getPatientVisitDates(
                 prescriptionListRequestDto.getPatientTrackId(), null, null, Constants.BOOLEAN_TRUE);
-            patientVisitDates = patientVisits.stream().map(PatientVisit::getVisitDate).toList();
-            prescriptionListRequestDto
+            if(!patientVisits.isEmpty()) {     
+                patientVisits.stream().forEach(patientVisit -> patientVisitDates
+                        .add(Map.of(Constants.ID, patientVisit.getId(), Constants.VISIT_DATE, patientVisit.getVisitDate())));
+                prescriptionListRequestDto
                 .setPatientVisitId(patientVisits.get(patientVisits.size() - Constants.ONE).getId());
+            }
         }
 
         List<PrescriptionHistory> prescriptionHistories = prescriptionHistoryRepository.getPrescriptionHistory(
