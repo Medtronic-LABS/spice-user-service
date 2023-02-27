@@ -556,9 +556,13 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         Pageable pageable = null;
         String searchTerm = null;
         if (!Objects.isNull(searchRequest)) {
+            searchTerm = searchRequest.getSearchTerm();
+            if (!CommonUtil.isValidSearchData(searchTerm, Constants.USER_SEARCH_TERM)) {
+                return Map.of(Constants.TOTAL_COUNT, Constants.ZERO, Constants.USER_DATA, new ArrayList<>());
+            }
             pageable = Pagination.setPagination(searchRequest.getSkip(), searchRequest.getLimit(), Constants.UPDATED_AT,
                     Constants.BOOLEAN_FALSE);
-            searchTerm = searchRequest.getSearchTerm();  
+
         }
         List<User> users = null;
         if (Objects.isNull(pageable)) {
@@ -642,10 +646,15 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * {@inheritDoc}
      */
     public ResponseListDTO searchUser(SearchRequestDTO requestDTO) {
+        ResponseListDTO response = new ResponseListDTO();
+        String searchTerm = requestDTO.getSearchTerm().strip();
+        if (!CommonUtil.isValidSearchData(searchTerm, Constants.USER_SEARCH_TERM)) {
+            response.setTotalCount(0L);
+            return response;
+        }
         Organization organization = organizationService.getOrganizationById(requestDTO.getTenantId());
         Page<User> users = null;
         Map<String, List<Long>> childIds;
-        ResponseListDTO response = new ResponseListDTO();
         if (!Objects.isNull(organization)) {
             childIds = organizationService.getChildOrganizations(requestDTO.getTenantId(), organization.getFormName());
             List<Long> tenantIds = childIds.values().stream().flatMap(List::stream).collect(Collectors.toList());
@@ -654,7 +663,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             }
             Pageable pageable = Pagination.setPagination(requestDTO.getSkip(), requestDTO.getLimit(), Constants.UPDATED_AT,
                     Constants.BOOLEAN_FALSE);
-            users = userRepository.searchUsersByTenantIds(tenantIds, requestDTO.getSearchTerm().strip(),
+            users = userRepository.searchUsersByTenantIds(tenantIds, searchTerm,
                     requestDTO.getUserType(), pageable);
         }
         if (!Objects.isNull(users) && !users.isEmpty()) {
@@ -713,13 +722,13 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
     public Map<String, Object> getLockedUsers(RequestDTO requestObject) {
         String searchTerm = requestObject.getSearchTerm();
-        if (!Objects.isNull(searchTerm) && Constants.ZERO > searchTerm.length()) {
-            searchTerm = searchTerm.replaceAll(Constants.SEARCH_TERM, Constants.EMPTY);
+        List<UserDTO> lockedUsersDtos = new ArrayList<>();
+        if (!CommonUtil.isValidSearchData(searchTerm, Constants.USER_SEARCH_TERM)) {
+            return Map.of(Constants.COUNT, Constants.ZERO, Constants.DATA, lockedUsersDtos);
         }
         Pageable pageable = Pagination.setPagination(requestObject.getSkip(), requestObject.getLimit(),
                 Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
         List<User> lockedUsers;
-        List<UserDTO> lockedUsersDtos = new ArrayList<>();
         List<Long> tenantIdList;
         int totalCount = 0;
         if (null == requestObject.getTenantId()) {

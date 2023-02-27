@@ -275,17 +275,17 @@ public class DataServiceImpl implements DataService {
     public Map<String, Object> getCountryList(RequestDTO requestDto) {
         String searchTerm = requestDto.getSearchTerm();
         int totalCount = Constants.ZERO;
+        List<CountryListDTO> countryListDtos = new ArrayList<>();
+        if (!CommonUtil.isValidSearchData(searchTerm, Constants.SEARCH_TERM)) {
+            return Map.of(Constants.COUNT, totalCount, Constants.DATA, countryListDtos);
+        }
         if (Constants.ZERO == requestDto.getSkip()) {
             totalCount = countryRepository.countByIsDeletedFalse();
         }
         Pageable pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit(), Constants.CREATED_AT,
             Constants.BOOLEAN_FALSE);
-        if (!Objects.isNull(searchTerm) && 0 > searchTerm.length()) {
-            searchTerm = searchTerm.replaceAll(Constants.SEARCH_TERM, Constants.EMPTY);
-        }
         List<Country> countries = countryRepository.searchCountries(searchTerm, pageable).stream()
             .toList();
-        List<CountryListDTO> countryListDtos = new ArrayList<>();
         if (Constants.ZERO == requestDto.getSkip()) {
             totalCount = countryRepository.getCountryCountByName(searchTerm);
         }

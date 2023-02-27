@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.spiceadminservice.medication.service.impl;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -22,6 +23,7 @@ import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Medication;
+import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.common.util.Pagination;
 import com.mdtlabs.coreplatform.spiceadminservice.medication.repository.MedicationRepository;
 import com.mdtlabs.coreplatform.spiceadminservice.medication.service.MedicationService;
@@ -118,11 +120,15 @@ public class MedicationServiceImpl implements MedicationService {
             throw new DataNotAcceptableException(1001);
         }
         Map<String, Object> responseMap = new HashMap<>();
+        String searchTerm = requestObject.getSearchTerm();
+        if (!CommonUtil.isValidSearchData(searchTerm, Constants.REGEX_SEARCH_PATTERN)) {
+            return Map.of(Constants.TOTAL_COUNT, Constants.ZERO, Constants.MEDICATION_LIST, new ArrayList<>());
+        }
         String sortField = Objects.isNull(requestObject.getSortField()) || requestObject.getSortField().isBlank()
             ? FieldConstants.UPDATED_AT : requestObject.getSortField();
         Pageable pageable = Pagination.setPagination(requestObject.getSkip(), requestObject.getLimit(), sortField,
             requestObject.isSortByAsc());
-        Page<Medication> medications = medicationRepository.getAllMedications(requestObject.getSearchTerm(),
+        Page<Medication> medications = medicationRepository.getAllMedications(searchTerm,
             requestObject.getCountryId(), requestObject.getTenantId(), pageable);
         responseMap.put(Constants.MEDICATION_LIST, medications.stream().toList());
         responseMap.put(Constants.TOTAL_COUNT, medications.getTotalElements());

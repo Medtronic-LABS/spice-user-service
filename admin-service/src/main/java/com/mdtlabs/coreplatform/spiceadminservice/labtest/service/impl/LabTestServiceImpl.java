@@ -32,6 +32,7 @@ import com.mdtlabs.coreplatform.common.model.entity.BaseEntity;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTest;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResult;
 import com.mdtlabs.coreplatform.common.util.Pagination;
+import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.spiceadminservice.labtest.repository.LabTestRepository;
 import com.mdtlabs.coreplatform.spiceadminservice.labtest.service.LabTestService;
 
@@ -73,14 +74,19 @@ public class LabTestServiceImpl implements LabTestService {
     public ResponseListDTO getAllLabTests(RequestDTO requestDto) {
         Page<LabTest> labTests;
         ResponseListDTO response = new ResponseListDTO();
+        String searchTerm = requestDto.getSearchTerm();
         Pageable pageable = null;
+        if (!CommonUtil.isValidSearchData(searchTerm, Constants.SEARCH_TERM)) {
+            response.setTotalCount(0L);
+            return response;
+        }
         if (requestDto.isPaginated()) {
             pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit(),
                     Sort.by(Constants.UPDATED_AT).descending());
-            labTests = labTestRepository.getAllLabTests(requestDto.getSearchTerm(), requestDto.getCountryId(),
+            labTests = labTestRepository.getAllLabTests(searchTerm, requestDto.getCountryId(),
                     requestDto.getTenantId(), pageable);
         } else {
-            labTests = labTestRepository.getAllLabTests(requestDto.getSearchTerm(), requestDto.getCountryId(),
+            labTests = labTestRepository.getAllLabTests(searchTerm, requestDto.getCountryId(),
                 requestDto.getTenantId(), pageable);
         }
         if (!labTests.isEmpty()) {

@@ -153,15 +153,17 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
      */
     public ResponseListDTO getAllOperatingUnits(SearchRequestDTO requestDto) {
         String searchTerm = requestDto.getSearchTerm();
-        searchTerm = StringUtils.isNotBlank(searchTerm)
-            ? searchTerm.replaceAll(Constants.SEARCH_TERM, Constants.EMPTY) : Constants.EMPTY;
+        ResponseListDTO response = new ResponseListDTO();
+        if (!CommonUtil.isValidSearchData(searchTerm, Constants.SEARCH_TERM)) {
+            response.setTotalCount(0L);
+            return response;
+        }
         searchTerm = searchTerm.strip();
         Pageable pageable = null;
         if (0 < requestDto.getLimit()) {
             pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit(), Constants.UPDATED_AT,
                 Constants.BOOLEAN_FALSE);
         }
-        ResponseListDTO response = new ResponseListDTO();
         Organization organization = userApiInterface.getOrganizationById(CommonUtil.getAuthToken(),
             UserSelectedTenantContextHolder.get(), requestDto.getTenantId()).getBody();
         if (!Objects.isNull(organization)) {

@@ -236,9 +236,13 @@ public class AccountServiceImpl implements AccountService {
         Logger.logInfo("Get inactive accounts list");
         ResponseListDTO response = new ResponseListDTO();
         String searchTerm = searchRequestDto.getSearchTerm();
-        searchTerm = StringUtils.isNotBlank(searchTerm)
-            ? searchTerm.replaceAll(Constants.SEARCH_TERM, Constants.EMPTY) : Constants.EMPTY;
-        searchTerm = searchTerm.strip();
+        if (!CommonUtil.isValidSearchData(searchTerm, Constants.SEARCH_TERM)) {
+            response.setTotalCount(0L);
+            return response;
+        }
+        if(StringUtils.isNotBlank(searchTerm)) {
+            searchTerm = searchTerm.strip();
+        }
         Long countryId = null;
         if (!Objects.isNull(searchRequestDto.getTenantId()) && Constants.ZERO != searchRequestDto.getTenantId()) {
             Organization organization = userApiInterface.getOrganizationById(CommonUtil.getAuthToken(),
@@ -361,15 +365,17 @@ public class AccountServiceImpl implements AccountService {
         Logger.logDebug(("Get account list by passing tenant_id - ").concat(searchRequestDto.getTenantId().toString()));
         String searchTerm = searchRequestDto.getSearchTerm();
         Pageable pageable = null;
+        ResponseListDTO response = new ResponseListDTO();
+        if (!CommonUtil.isValidSearchData(searchTerm, Constants.SEARCH_TERM)) {
+            response.setTotalCount(0L);
+            return response;
+        }
         if (0 < searchRequestDto.getLimit()) {
             pageable = Pagination.setPagination(searchRequestDto.getSkip(), searchRequestDto.getLimit(),
                 Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
         }
-        searchTerm = (!Objects.isNull(searchTerm)) ? searchTerm.replaceAll(Constants.SEARCH_TERM, Constants.EMPTY)
-            : Constants.EMPTY;
         Organization organization = userApiInterface.getOrganizationById(CommonUtil.getAuthToken(),
             UserSelectedTenantContextHolder.get(), searchRequestDto.getTenantId()).getBody();
-        ResponseListDTO response = new ResponseListDTO();
         if (!Objects.isNull(organization)) {
             Page<Account> accounts = accountRepository.findAccountList(searchTerm, organization.getFormDataId(),
                 pageable);

@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.spiceadminservice.accountworkflow.service.impl;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +21,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
 import com.mdtlabs.coreplatform.common.repository.DataRepository;
+import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.common.util.Pagination;
 import com.mdtlabs.coreplatform.spiceadminservice.accountworkflow.repository.AccountWorkflowRepository;
 import com.mdtlabs.coreplatform.spiceadminservice.accountworkflow.service.AccountWorkflowService;
@@ -71,13 +73,12 @@ public class AccountWorkflowServiceImpl implements AccountWorkflowService {
         Map<String, Object> responses = new HashMap<>();
         Pageable pageable = Pagination.setPagination(searchRequestDto.getSkip(), searchRequestDto.getLimit(),
             Constants.IS_DEFAULT, false);
-        String formattedSearchTerm = null;
-        if (!Objects.isNull(searchRequestDto.getSearchTerm()) && 0 < searchRequestDto.getSearchTerm().length()) {
-            formattedSearchTerm = searchRequestDto.getSearchTerm().replaceAll(Constants.REGEX_SEARCH_PATTERN,
-                Constants.EMPTY);
+        String searchTerm = searchRequestDto.getSearchTerm();
+        if (!CommonUtil.isValidSearchData(searchTerm, Constants.REGEX_SEARCH_PATTERN)) {
+            return Map.of(Constants.COUNT, Constants.ZERO, Constants.DATA, new ArrayList<>());
         }
         Page<AccountWorkflow> accountWorkflows = accountWorkflowRepository
-            .getAccountWorkflowsWithPagination(searchRequestDto.getCountryId(), formattedSearchTerm, pageable);
+            .getAccountWorkflowsWithPagination(searchRequestDto.getCountryId(), searchTerm, pageable);
         int accountWorkflowCount = (int) accountWorkflows.getTotalElements();
         responses.put(Constants.DATA, accountWorkflows.stream().toList());
         responses.put(Constants.COUNT, accountWorkflowCount);

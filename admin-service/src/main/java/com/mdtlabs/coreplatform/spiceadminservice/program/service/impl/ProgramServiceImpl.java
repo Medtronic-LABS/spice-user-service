@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.spiceadminservice.program.service.impl;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -25,6 +26,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.ProgramRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Program;
 import com.mdtlabs.coreplatform.common.model.entity.Site;
+import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.common.util.Pagination;
 import com.mdtlabs.coreplatform.spiceadminservice.program.repository.ProgramRepository;
 import com.mdtlabs.coreplatform.spiceadminservice.program.service.ProgramService;
@@ -136,14 +138,12 @@ public class ProgramServiceImpl implements ProgramService {
             throw new DataNotAcceptableException(13008);
         }
         long totalCount = 0;
-        Pageable pageable = Pagination.setPagination(requestDTO.getSkip(), requestDTO.getLimit());
-
-        String formattedSearchTerm = requestDTO.getSearchTerm();
-        if (!Objects.isNull(requestDTO.getSearchTerm()) && 0 < requestDTO.getSearchTerm().length()) {
-            formattedSearchTerm = requestDTO.getSearchTerm().replaceAll(Constants.SEARCH_TERM, "");
+        String searchTerm = requestDTO.getSearchTerm();
+        if (!CommonUtil.isValidSearchData(searchTerm, Constants.SEARCH_TERM)) {
+            return Map.of(Constants.COUNT, Constants.ZERO, Constants.DATA, new ArrayList<>());
         }
-
-        Page<Program> programs = programRepository.getAllProgram(formattedSearchTerm, requestDTO.getCountryId(),
+        Pageable pageable = Pagination.setPagination(requestDTO.getSkip(), requestDTO.getLimit());
+        Page<Program> programs = programRepository.getAllProgram(searchTerm, requestDTO.getCountryId(),
             requestDTO.getTenantId(), pageable);
         mapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
         List<ProgramListDTO> programDtos = !Objects.isNull(programs)

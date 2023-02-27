@@ -136,14 +136,16 @@ public class SiteServiceImpl implements SiteService {
      * {@inheritDoc}
      */
     public ResponseListDTO getSites(RequestDTO requestDto) {
-        String searchTerm = null;
+        String searchTerm = requestDto.getSearchTerm();;
         Pageable pageable = null;
+        ResponseListDTO response = new ResponseListDTO();
+        if (!CommonUtil.isValidSearchData(searchTerm, Constants.SEARCH_TERM)) {
+            response.setTotalCount(0L);
+            return response;
+        }
         if (0 < requestDto.getLimit()) {
             pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit(), Constants.UPDATED_AT,
                     Constants.BOOLEAN_FALSE);
-        }
-        if (!Objects.isNull(requestDto.getSearchTerm())) {
-            searchTerm = requestDto.getSearchTerm().replaceAll(Constants.SEARCH_TERM, Constants.EMPTY);
         }
         Long countryId = null;
         Long accountId = null;
@@ -151,7 +153,6 @@ public class SiteServiceImpl implements SiteService {
         Organization organization = userApiInterface.getOrganizationById(CommonUtil.getAuthToken(),
                 UserSelectedTenantContextHolder.get(), requestDto.getTenantId()).getBody();
         Page<Site> sites = null;
-        ResponseListDTO response = new ResponseListDTO();
         if (!Objects.isNull(organization)) {
             countryId = Constants.COUNTRY.equals(organization.getFormName()) ? organization.getFormDataId() : null;
             accountId = Constants.ACCOUNT.equals(organization.getFormName()) ? organization.getFormDataId() : null;
