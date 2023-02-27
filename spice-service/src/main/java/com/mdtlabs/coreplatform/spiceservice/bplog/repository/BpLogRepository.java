@@ -98,7 +98,19 @@ public interface BpLogRepository extends JpaRepository<BpLog, Long> {
      */
     @Query(value = GET_BP_LOGS_COUNT, nativeQuery = true)
     public Integer totalBpLogCount(@Param("patientTrackId") Long id);
-
+    
 	public BpLog findBypatientTrackIdAndIsLatestTrueAndIsDeletedFalse(Long patientTrackId);
+	
+	/**
+	 * <p>
+	 * Gets Bplog by patient track id.
+	 * </p>
+	 *
+	 * @param patientTrackId
+	 * @param pagination
+	 * @return BpLog entities with pagination
+	 */
+    public Page<BpLog> findByPatientTrackIdAndIsDeletedFalse(Long patientTrackId, Pageable pagination);
+	
     
 }

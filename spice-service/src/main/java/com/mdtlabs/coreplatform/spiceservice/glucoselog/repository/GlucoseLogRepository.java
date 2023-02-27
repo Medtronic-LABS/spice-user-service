@@ -37,7 +37,7 @@ public interface GlucoseLogRepository extends JpaRepository<GlucoseLog, Long> {
 
     public static final String GET_GLUCOSE_LOGS = 
     	"Select glucoselog from GlucoseLog as glucoselog where glucoselog.patientTrackId = :patientTrackId and "
-    	+ "isDeleted = false order by updated_at DESC";
+    	+ "isDeleted = false";
     public static final String GET_GLUCOSE_LOG_COUNT = "Select count(*) from glucose_log where patient_track_id=:patientTrackId and " +
     		"is_deleted=false";
 

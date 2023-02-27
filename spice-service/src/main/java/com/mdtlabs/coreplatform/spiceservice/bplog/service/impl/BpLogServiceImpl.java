@@ -5,9 +5,10 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -130,12 +131,16 @@ public class BpLogServiceImpl implements BpLogService {
         if (Objects.isNull(requestData.getPatientTrackId())) {
             throw new DataNotFoundException(1252);
         }
-        Page<BpLog> bplogs = bpLogRepository.findByPatientTrackIdAndIsDeletedFalseOrderByUpdatedAtDesc(
-                requestData.getPatientTrackId(),
-        Pagination.setPagination(requestData.getSkip(), requestData.getLimit()));
+        Pageable pagination = Pagination.setPagination(requestData.getSkip(), requestData.getLimit(),
+                Constants.BP_TAKEN_ON, ((!StringUtils.isEmpty(requestData.getSortField())
+                        && Constants.BP_TAKEN_ON.equalsIgnoreCase(requestData.getSortField())) ? true : false));
+        
+        Page<BpLog> bplogs = bpLogRepository.findByPatientTrackIdAndIsDeletedFalse(
+                requestData.getPatientTrackId(), pagination);
+        List<BpLog> bpLogsList = bplogs.toList();
         PatientBpLogsDTO bpLogsDTO = new PatientBpLogsDTO();
-        setSymptomList(requestData, bplogs, bpLogsDTO);
-        setBpLogDto(requestData, bplogs, bpLogsDTO);
+        setBpLogDto(bpLogsList, bpLogsDTO);
+        setSymptomList(requestData, bpLogsList, bpLogsDTO);  
         bpLogsDTO.setLimit(requestData.getLimit());
         bpLogsDTO.setSkip(requestData.getSkip());
         bpLogsDTO.setBpThreshold(Map.of(Constants.SYSTOLIC, Constants.BP_THRESHOLD_SYSTOLIC, Constants.DIASTOLIC,
@@ -150,9 +155,12 @@ public class BpLogServiceImpl implements BpLogService {
      * @param bplogs - pageable entity
      * @param bpLogsDTO - patient bp logs dto
      */
-    private void setSymptomList(RequestDTO requestData, Page<BpLog> bplogs, PatientBpLogsDTO bpLogsDTO) {
+    private void setSymptomList(RequestDTO requestData, List<BpLog> bplogs, PatientBpLogsDTO bpLogsDTO) {
         if (!bplogs.isEmpty() && requestData.isLatestRequired() && requestData.getSkip() == Constants.ZERO) {
-            BpLog latestBpLog = bplogs.toList().get(Constants.ZERO);
+            BpLog latestBpLog = bplogs.get(0);
+            if(!StringUtils.isEmpty(requestData.getSortField()) && Constants.BP_TAKEN_ON.equalsIgnoreCase(requestData.getSortField())) {
+                latestBpLog = bplogs.get(bplogs.size() - 1);
+            }
             bpLogsDTO.setTotal(bpLogRepository.totalBpLogCount(requestData.getPatientTrackId()));
             bpLogsDTO.setLatestBpLog(new BpLogDTO(latestBpLog.getId(), latestBpLog.getAvgSystolic(),
                     latestBpLog.getAvgDiastolic(), latestBpLog.getAvgPulse(), latestBpLog.getCreatedAt()));
@@ -161,7 +169,7 @@ public class BpLogServiceImpl implements BpLogService {
             List<String> names = patientSymptoms.stream()
                     .map(symptom -> !Objects.isNull(symptom.getOtherSymptom()) ? symptom.getOtherSymptom()
                             : symptom.getName()).toList();
-            bpLogsDTO.getLatestBpLog().setSymptomList(names);
+            bpLogsDTO.getLatestBpLog().setSymptoms(names);
         }
     }
 
@@ -172,21 +180,10 @@ public class BpLogServiceImpl implements BpLogService {
      * @param bplogs - pageable entity
      * @param bpLogsDTO - patient bp logs dto
      */
-    private void setBpLogDto(RequestDTO requestData, Page<BpLog> bplogs, PatientBpLogsDTO bpLogsDTO) {
-        if (!Objects.isNull(requestData.getSortField())
-                && requestData.getSortField().equalsIgnoreCase(Constants.BP_TAKEN_ON)) {
-            List<BpLog> bplogList = bplogs.stream()
-                    .sorted((bplogOne, bplogTwo) -> bplogOne.getBpTakenOn().compareTo(bplogTwo.getBpTakenOn()))
-                    .toList();
-            bpLogsDTO.setBpLogList(bplogList.stream()
-                .map(bplog -> new BpLogDTO(bplog.getId(), bplog.getAvgSystolic(),
-                     bplog.getAvgDiastolic(), bplog.getAvgPulse(), bplog.getCreatedAt()))
-                    .toList());
-        } else {
-            bpLogsDTO.setBpLogList(bplogs.toList().stream()
-                  .map(bplog -> new BpLogDTO(bplog.getId(), bplog.getAvgSystolic(),
-                   bplog.getAvgDiastolic(), bplog.getAvgPulse(), bplog.getCreatedAt())).toList());
-        }
+    private void setBpLogDto(List<BpLog> bplogs, PatientBpLogsDTO bpLogsDTO) {
+        bpLogsDTO.setBpLogList(bplogs.stream().map(bplog -> new BpLogDTO(bplog.getId(), bplog.getAvgSystolic(),
+                bplog.getAvgDiastolic(), bplog.getAvgPulse(), bplog.getCreatedAt())).toList());
+
     }
 
     /**

@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
@@ -51,7 +50,6 @@ public class MedicationServiceImpl implements MedicationService {
         if (medications.size() != medicationSet.size()) {
             throw new DataNotAcceptableException(12013);
         }
-        
         return medicationRepository.saveAll(medicationSet);
     }
 
@@ -116,7 +114,6 @@ public class MedicationServiceImpl implements MedicationService {
      * {@inheritDoc}
      */
     public Map<String, Object> getAllMedications(RequestDTO requestObject) {
-
         if (Objects.isNull(requestObject.getCountryId())) {
             throw new DataNotAcceptableException(10001);
         }
