@@ -2,7 +2,6 @@ package com.mdtlabs.coreplatform.spiceadminservice.RegionCustomization.service;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -118,11 +117,9 @@ public class RegionCustomizationServiceTest {
     @Test
     public void testGetRegionCustomizations() {
         //given
-        // Map<String, Object> requestData = Map.of(Constants.REGION_CUSTOMIZATION_TYPES, List.of(Constants.SCREENING),
-        //         Constants.REGION_CONSENT_FORM_TYPES, List.of(TestConstants.SCREENING_FORM));
-        UserDTO userDto = new UserDTO();
-        Country country = new Country();
-        country.setId(1l);
+        UserDTO userDto = TestDataProvider.getUserDTO();
+        Country country = TestDataProvider.getCountry();
+        country.setId(TestConstants.ONE);
         userDto.setCountry(country);
         RegionCustomization regionCustomization = TestDataProvider.getRegionCustomization();
         RegionCustomization secondRegionCustomization = TestDataProvider.getRegionCustomization();
@@ -136,6 +133,7 @@ public class RegionCustomizationServiceTest {
         //then
         List<RegionCustomization> actualRegionCustomizations = regionCustomizationService
                 .getRegionCustomizations();
+        userContextHolder.close();
         assertNotNull(actualRegionCustomizations);
         assertEquals(regionCustomizations.size(), actualRegionCustomizations.size());
         assertEquals(regionCustomizations.contains(regionCustomization),

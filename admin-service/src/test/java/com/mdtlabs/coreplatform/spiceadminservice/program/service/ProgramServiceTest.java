@@ -2,13 +2,11 @@ package com.mdtlabs.coreplatform.spiceadminservice.program.service;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
@@ -17,7 +15,6 @@ import com.google.common.reflect.TypeToken;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -43,13 +40,19 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.ProgramRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Program;
 import com.mdtlabs.coreplatform.common.model.entity.Site;
-import com.mdtlabs.coreplatform.spiceadminservice.operatingunit.service.OperatingUnitService;
 import com.mdtlabs.coreplatform.spiceadminservice.program.repository.ProgramRepository;
 import com.mdtlabs.coreplatform.spiceadminservice.program.service.impl.ProgramServiceImpl;
 import com.mdtlabs.coreplatform.spiceadminservice.site.service.SiteService;
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestConstants;
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
 
+/**
+ * <p>
+ *   This class has the test methods for Program service implementation.
+ * </p>
+ *
+ * @author Divya S
+ */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 public class ProgramServiceTest {
@@ -102,22 +105,15 @@ public class ProgramServiceTest {
         assertNotNull(actualProgram);
     }
 
-    public Program getProgramById(Long id, Long tenantId, Boolean isDeleted) {
-        Program program = programRepository.findByIdAndIsDeletedAndTenantId(id, Boolean.FALSE, tenantId);
-        if (Objects.isNull(program)) {
-            throw new DataNotFoundException(13001);
-        }
-        return program;
-    }
-
     @Test
     public void testGetProgramById() {
         //given
         Program program = TestDataProvider.getProgram();
-        program.setId(1L);
+        program.setId(TestConstants.ONE);
 
         //when
-        when(programRepository.findByIdAndIsDeletedAndTenantId(TestConstants.ONE, Boolean.FALSE, TestConstants.ONE)).thenReturn(program);
+        when(programRepository.findByIdAndIsDeletedAndTenantId(TestConstants.ONE, Boolean.FALSE, TestConstants.ONE))
+                .thenReturn(program);
 
         //then
         Program actualProgram = programService.getProgramById(TestConstants.ONE, TestConstants.ONE, Boolean.FALSE);
@@ -133,7 +129,8 @@ public class ProgramServiceTest {
         CommonRequestDTO commonRequestDTO = TestDataProvider.getCommonRequestDTO(TestConstants.ONE, TestConstants.ONE);
 
         //when
-        when(programRepository.findByIdAndIsDeletedAndTenantId(commonRequestDTO.getId(), Boolean.FALSE, TestConstants.ONE)).thenReturn(program);
+        when(programRepository.findByIdAndIsDeletedAndTenantId(commonRequestDTO.getId(), Boolean.FALSE,
+                TestConstants.ONE)).thenReturn(program);
         when(programRepository.save(program)).thenReturn(program);
 
         //then
@@ -148,7 +145,8 @@ public class ProgramServiceTest {
         CommonRequestDTO commonRequestDTO = TestDataProvider.getCommonRequestDTO(TestConstants.ONE, TestConstants.ONE);
 
         //when
-        when(programRepository.findByIdAndIsDeletedAndTenantId(commonRequestDTO.getId(), Boolean.FALSE, TestConstants.ONE)).thenReturn(program);
+        when(programRepository.findByIdAndIsDeletedAndTenantId(commonRequestDTO.getId(), Boolean.FALSE,
+                TestConstants.ONE)).thenReturn(program);
         when(programRepository.save(program)).thenReturn(null);
 
         //then
@@ -189,22 +187,27 @@ public class ProgramServiceTest {
     public void testGetAllPrograms(String searchTerm) {
         //given
         ModelMapper mapper = new ModelMapper();
-        RequestDTO requestDTO = TestDataProvider.getRequestDtoForPagination(searchTerm, Constants.ZERO, TestConstants.TEN);
+        RequestDTO requestDTO = TestDataProvider.getRequestDtoForPagination(searchTerm, Constants.ZERO,
+                TestConstants.TEN);
         requestDTO.setTenantId(TestConstants.ONE);
         String formattedSearchTerm = "a".replaceAll(Constants.SEARCH_TERM, Constants.EMPTY);
 
         Page<Program> programs = new PageImpl<>(TestDataProvider.getPrograms());
         Pageable pageable = PageRequest.of(Constants.ZERO, TestConstants.TEN);
 
-        List<ProgramListDTO> programListDTOs = programs.stream().map(program -> mapper.map(program, ProgramListDTO.class)).toList();
+        List<ProgramListDTO> programListDTOs = programs.stream().map(program -> mapper.map(program,
+                ProgramListDTO.class)).toList();
 
         //when
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
-        when(programRepository.getAllProgram(formattedSearchTerm, requestDTO.getCountryId(), requestDTO.getTenantId(), pageable)).thenReturn(programs);
-        when(programRepository.getAllProgram(Constants.EMPTY, requestDTO.getCountryId(), requestDTO.getTenantId(), pageable)).thenReturn(programs);
+        when(programRepository.getAllProgram(formattedSearchTerm, requestDTO.getCountryId(), requestDTO.getTenantId(),
+                pageable)).thenReturn(programs);
+        when(programRepository.getAllProgram(Constants.EMPTY, requestDTO.getCountryId(), requestDTO.getTenantId(),
+                pageable)).thenReturn(programs);
         when(modelMapper.map(programs.stream().toList(), new TypeToken<List<ProgramListDTO>>() {
                 }.getType())).thenReturn(programListDTOs);
-        when(programRepository.countByCountryIdAndTenantId(requestDTO.getCountryId(), requestDTO.getTenantId())).thenReturn(Constants.TWO);
+        when(programRepository.countByCountryIdAndTenantId(requestDTO.getCountryId(), requestDTO.getTenantId()))
+                .thenReturn(Constants.TWO);
 
         //then
         Map<String, Object> actualResponse = programService.getAllPrograms(requestDTO);
@@ -266,12 +269,14 @@ public class ProgramServiceTest {
         programRequestDTO.setName(null);
 
         //when
-        when(programRepository.findByIdAndIsDeletedAndTenantId(TestConstants.ONE, Boolean.FALSE, TestConstants.ONE)).thenReturn(null);
+        when(programRepository.findByIdAndIsDeletedAndTenantId(TestConstants.ONE, Boolean.FALSE, TestConstants.ONE))
+                .thenReturn(null);
         when(programRepository.findByIdAndIsDeleted(programRequestDTO.getId(), Boolean.FALSE)).thenReturn(null);
 
         //then
         assertThrows(DataNotFoundException.class, () -> programService.updateProgram(programRequestDTO));
-        assertThrows(DataNotFoundException.class, () -> programService.getProgramById(TestConstants.ONE, TestConstants.ONE, Boolean.FALSE));
+        assertThrows(DataNotFoundException.class, () -> programService.getProgramById(TestConstants.ONE,
+                TestConstants.ONE, Boolean.FALSE));
     }
 
     @Test
@@ -301,7 +306,6 @@ public class ProgramServiceTest {
         //then
         assertThrows(DataConflictException.class, () -> programService.createProgram(programRequestDTO));
     }
-
 }
 
 

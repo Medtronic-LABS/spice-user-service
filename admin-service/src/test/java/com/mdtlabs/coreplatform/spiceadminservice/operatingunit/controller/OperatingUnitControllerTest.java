@@ -14,9 +14,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.HttpStatus;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitDetailsDTO;
@@ -31,14 +33,24 @@ import com.mdtlabs.coreplatform.spiceadminservice.operatingunit.service.impl.Ope
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestConstants;
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
 
+/**
+ * <p>
+ *   This class has the test methods for Operating unit controller.
+ * </p>
+ *
+ * @author Divya S
+ */
 @ExtendWith(MockitoExtension.class)
 class OperatingUnitControllerTest {
 
     @InjectMocks
-    OperatingUnitController operatingUnitController;
+    private OperatingUnitController operatingUnitController;
 
     @Mock
-    OperatingUnitServiceImpl operatingUnitService;
+    private OperatingUnitServiceImpl operatingUnitService;
+
+    @Mock
+    private ModelMapper modelMapper;
 
     @ParameterizedTest
     @NullSource
@@ -54,7 +66,8 @@ class OperatingUnitControllerTest {
         when(operatingUnitService.getOperatingUnitList(requestDTO)).thenReturn(responseListDTO);
 
         //then
-        SuccessResponse<List<OperatingUnitListDTO>> operatingUnitList = operatingUnitController.getOperatingUnitList(requestDTO);
+        SuccessResponse<List<OperatingUnitListDTO>> operatingUnitList = operatingUnitController
+                .getOperatingUnitList(requestDTO);
         assertNotNull(operatingUnitList);
         assertEquals(HttpStatus.OK, operatingUnitList.getStatusCode());
     }
@@ -64,7 +77,8 @@ class OperatingUnitControllerTest {
     @ValueSource(longs = {Constants.ONE, Constants.ZERO})
     public void testGetAllOperatingUnits(Long totalCount) {
         //given
-        SearchRequestDTO searchRequestDTO = TestDataProvider.getSearchRequestDto(TestConstants.OU_NAME, 0, 0);
+        SearchRequestDTO searchRequestDTO = TestDataProvider.getSearchRequestDto(TestConstants.OU_NAME, Constants.ZERO,
+                TestConstants.TEN);
         ResponseListDTO responseListDTO = TestDataProvider.getResponseListDTO();
         responseListDTO.setTotalCount(totalCount);
 
@@ -72,7 +86,8 @@ class OperatingUnitControllerTest {
         when(operatingUnitService.getAllOperatingUnits(searchRequestDTO)).thenReturn(responseListDTO);
 
         //then
-        SuccessResponse<List<OperatingUnitDTO>> actualOperatingUnits = operatingUnitController.getAllOperatingUnits(searchRequestDTO);
+        SuccessResponse<List<OperatingUnitDTO>> actualOperatingUnits = operatingUnitController
+                .getAllOperatingUnits(searchRequestDTO);
         assertNotNull(actualOperatingUnits);
         assertEquals(HttpStatus.OK, actualOperatingUnits.getStatusCode());
     }
@@ -87,7 +102,8 @@ class OperatingUnitControllerTest {
         when(operatingUnitService.getOperatingUnitDetails(commonRequestDTO)).thenReturn(operatingUnitDetailsDTO);
 
         //then
-        SuccessResponse<OperatingUnitDetailsDTO> actualOperatingUnits = operatingUnitController.getOperatingUnitDetails(commonRequestDTO);
+        SuccessResponse<OperatingUnitDetailsDTO> actualOperatingUnits = operatingUnitController
+                .getOperatingUnitDetails(commonRequestDTO);
         assertNotNull(actualOperatingUnits);
         assertEquals(HttpStatus.OK, actualOperatingUnits.getStatusCode());
     }
@@ -96,12 +112,14 @@ class OperatingUnitControllerTest {
     public void testAddAccountAdmin() {
         //given
         User user = TestDataProvider.getUser();
+        UserDTO userDTO = TestDataProvider.getUserDTO();
 
         //when
         when(operatingUnitService.addOperatingUnitAdmin(user)).thenReturn(user);
+        when(modelMapper.map(userDTO, User.class)).thenReturn(user);
 
         //then
-        SuccessResponse<User> addedAdmin = operatingUnitController.addAccountAdmin(user);
+        SuccessResponse<User> addedAdmin = operatingUnitController.addAccountAdmin(userDTO);
         assertNotNull(addedAdmin);
         assertEquals(HttpStatus.CREATED, addedAdmin.getStatusCode());
     }
@@ -110,12 +128,15 @@ class OperatingUnitControllerTest {
     public void testUpdateOperatingUnit() {
         //given
         Operatingunit operatingUnit = TestDataProvider.getOperatingUnit();
+        OperatingUnitDTO operatingUnitDTO = TestDataProvider.getOperatingUnitDTO();
 
         //when
         when(operatingUnitService.updateOperatingUnit(operatingUnit)).thenReturn(operatingUnit);
+        when(modelMapper.map(operatingUnitDTO, Operatingunit.class)).thenReturn(operatingUnit);
 
         //then
-        SuccessResponse<Operatingunit> updatedOperatingUnit = operatingUnitController.updateOperatingUnit(operatingUnit);
+        SuccessResponse<Operatingunit> updatedOperatingUnit = operatingUnitController
+                .updateOperatingUnit(operatingUnitDTO);
         assertNotNull(updatedOperatingUnit);
         assertEquals(HttpStatus.OK, updatedOperatingUnit.getStatusCode());
     }
@@ -124,12 +145,14 @@ class OperatingUnitControllerTest {
     public void testUpdateOperatingUnitAdmin() {
         //given
         User user = TestDataProvider.getUser();
+        UserDTO userDTO = TestDataProvider.getUserDTO();
 
         //when
         when(operatingUnitService.updateOperatingUnitAdmin(user)).thenReturn(user);
+        when(modelMapper.map(userDTO, User.class)).thenReturn(user);
 
         //then
-        SuccessResponse<User> updatedOperatingUnitAdmin = operatingUnitController.updateOperatingUnitAdmin(user);
+        SuccessResponse<User> updatedOperatingUnitAdmin = operatingUnitController.updateOperatingUnitAdmin(userDTO);
         assertNotNull(updatedOperatingUnitAdmin);
         assertEquals(HttpStatus.OK, updatedOperatingUnitAdmin.getStatusCode());
     }
@@ -143,7 +166,8 @@ class OperatingUnitControllerTest {
         when(operatingUnitService.deleteOperatingUnitAdmin(commonRequestDTO)).thenReturn(Boolean.TRUE);
 
         //then
-        SuccessResponse<User> deleteOperatingUnitAdmin = operatingUnitController.deleteOperatingUnitAdmin(commonRequestDTO);
+        SuccessResponse<User> deleteOperatingUnitAdmin = operatingUnitController
+                .deleteOperatingUnitAdmin(commonRequestDTO);
         assertNotNull(deleteOperatingUnitAdmin);
         assertEquals(HttpStatus.OK, deleteOperatingUnitAdmin.getStatusCode());
     }
@@ -153,12 +177,14 @@ class OperatingUnitControllerTest {
         //given
         Operatingunit operatingUnit = TestDataProvider.getOperatingUnit();
         operatingUnit.setId(TestConstants.ONE);
+        OperatingUnitDTO operatingUnitDTO = TestDataProvider.getOperatingUnitDTO();
 
         //when
         when(operatingUnitService.createOperatingUnit(operatingUnit)).thenReturn(operatingUnit);
+        when(modelMapper.map(operatingUnitDTO, Operatingunit.class)).thenReturn(operatingUnit);
 
         //then
-        Operatingunit createdOperatingUnit = operatingUnitController.createOperatingUnit(operatingUnit);
+        Operatingunit createdOperatingUnit = operatingUnitController.createOperatingUnit(operatingUnitDTO);
         assertNotNull(createdOperatingUnit);
         assertEquals(operatingUnit.getId(), createdOperatingUnit.getId());
     }

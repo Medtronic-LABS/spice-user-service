@@ -14,15 +14,19 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
 import org.springframework.http.HttpStatus;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.CountyDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SubCountyDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
@@ -42,6 +46,7 @@ import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
  * @author Divya S
  */
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 public class DataControllerTest {
 
     @InjectMocks
@@ -88,13 +93,15 @@ public class DataControllerTest {
     @Test
     public void testAddCounty() {
         //given
+        CountyDTO countyDTO = TestDataProvider.getCountyDTO();
         County county = TestDataProvider.getCounty();
 
         //when
+        when(modelMapper.map(countyDTO, County.class)).thenReturn(county);
         when(dataService.addCounty(county)).thenReturn(county);
 
         //then
-        SuccessResponse<County> actualCounty = dataController.addCounty(county);
+        SuccessResponse<County> actualCounty = dataController.addCounty(countyDTO);
         assertNotNull(actualCounty);
         assertEquals(HttpStatus.CREATED, actualCounty.getStatusCode());
     }
@@ -131,12 +138,14 @@ public class DataControllerTest {
     public void testCreateCountry() {
         //given
         Country country = TestDataProvider.getCountry();
+        CountryDTO countryDTO = TestDataProvider.getCountryDto();
 
         //when
         when(dataService.createCountry(country)).thenReturn(country);
+        when(modelMapper.map(countryDTO, Country.class)).thenReturn(country);
 
         //then
-        Country actualCountry = dataController.createCountry(country);
+        Country actualCountry = dataController.createCountry(countryDTO);
         assertNotNull(actualCountry);
         assertEquals(country.getName(), actualCountry.getName());
     }
@@ -145,12 +154,14 @@ public class DataControllerTest {
     public void testUpdateCountry() {
         //given
         Country country = TestDataProvider.getCountry();
+        CountryDTO countryDTO = TestDataProvider.getCountryDto();
 
         //when
         when(dataService.updateCountry(country)).thenReturn(country);
+        when(modelMapper.map(countryDTO, Country.class)).thenReturn(country);
 
         //then
-        SuccessResponse<Country> actualCountry = dataController.updateCountry(country);
+        SuccessResponse<Country> actualCountry = dataController.updateCountry(countryDTO);
         assertNotNull(actualCountry);
         assertEquals(HttpStatus.OK, actualCountry.getStatusCode());
     }
@@ -159,12 +170,14 @@ public class DataControllerTest {
     public void testCreateSubCounty() {
         //given
         Subcounty subcounty = TestDataProvider.getSubCounty();
+        SubCountyDTO subCountyDTO = TestDataProvider.getSubCountyDto();
 
         //when
         when(dataService.createSubCounty(subcounty)).thenReturn(subcounty);
+        when(modelMapper.map(subCountyDTO, Subcounty.class)).thenReturn(subcounty);
 
         //then
-        SuccessResponse<SubCountyDTO> actualSubCounty = dataController.createSubCounty(subcounty);
+        SuccessResponse<SubCountyDTO> actualSubCounty = dataController.createSubCounty(subCountyDTO);
         assertNotNull(actualSubCounty);
         assertEquals(HttpStatus.OK, actualSubCounty.getStatusCode());
     }
@@ -179,7 +192,8 @@ public class DataControllerTest {
         when(dataService.getCountryById(TestConstants.ONE)).thenReturn(countryOrganizationDTO);
 
         //then
-        SuccessResponse<CountryOrganizationDTO> actualCountryOrganization = dataController.getCountryById(commonRequestDTO);
+        SuccessResponse<CountryOrganizationDTO> actualCountryOrganization = dataController
+                .getCountryById(commonRequestDTO);
         assertNotNull(actualCountryOrganization);
         assertEquals(HttpStatus.OK, actualCountryOrganization.getStatusCode());
     }
@@ -188,12 +202,14 @@ public class DataControllerTest {
     public void testUpdateSubCountry() {
         //given
         Subcounty subcounty = TestDataProvider.getSubCounty();
+        SubCountyDTO subCountyDTO = TestDataProvider.getSubCountyDto();
 
         //when
         when(dataService.updateSubCounty(subcounty)).thenReturn(subcounty);
+        when(modelMapper.map(subCountyDTO, Subcounty.class)).thenReturn(subcounty);
 
         //then
-        SuccessResponse<Subcounty> actualSubCounty = dataController.updateSubCountry(subcounty);
+        SuccessResponse<Subcounty> actualSubCounty = dataController.updateSubCountry(subCountyDTO);
         assertNotNull(actualSubCounty);
         assertEquals(HttpStatus.OK, actualSubCounty.getStatusCode());
     }
@@ -221,7 +237,8 @@ public class DataControllerTest {
         when(dataService.getAllSubCounty(TestConstants.ONE, TestConstants.ONE)).thenReturn(subCounties);
 
         //then
-        SuccessResponse<List<Subcounty>> actualSubcounties = dataController.getAllSubCounty(TestConstants.ONE, TestConstants.ONE);
+        SuccessResponse<List<Subcounty>> actualSubcounties = dataController.getAllSubCounty(TestConstants.ONE,
+                TestConstants.ONE);
         assertNotNull(actualSubcounties);
         assertEquals(HttpStatus.OK, actualSubcounties.getStatusCode());
     }
@@ -235,7 +252,8 @@ public class DataControllerTest {
         when(dataService.getAllSubCounty(TestConstants.ONE, TestConstants.ONE)).thenReturn(subCounties);
 
         //then
-        SuccessResponse<List<Subcounty>> actualSubCounties = dataController.getAllSubCounty(TestConstants.ONE, TestConstants.ONE);
+        SuccessResponse<List<Subcounty>> actualSubCounties = dataController.getAllSubCounty(TestConstants.ONE,
+                TestConstants.ONE);
         assertNotNull(actualSubCounties);
         assertEquals(HttpStatus.OK, actualSubCounties.getStatusCode());
     }
@@ -305,12 +323,13 @@ public class DataControllerTest {
     public void testAddRegionAdmin() {
         //given
         User user = TestDataProvider.getUser();
+        UserDTO userDTO = TestDataProvider.getUserDTO();
 
         //when
         when(dataService.addRegionAdmin(user)).thenReturn(user);
 
         //then
-        SuccessResponse<User> addedRegionAdmin = dataController.addRegionAdmin(user);
+        SuccessResponse<User> addedRegionAdmin = dataController.addRegionAdmin(userDTO);
         assertNotNull(addedRegionAdmin);
         assertEquals(HttpStatus.CREATED, addedRegionAdmin.getStatusCode());
     }
@@ -319,12 +338,13 @@ public class DataControllerTest {
     public void testUpdateRegionAdmin() {
         //given
         User user = TestDataProvider.getUser();
+        UserDTO userDTO = TestDataProvider.getUserDTO();
 
         //when
         when(dataService.updateRegionAdmin(user)).thenReturn(user);
 
         //then
-        SuccessResponse<User> updatedRegionAdmin = dataController.updateRegionAdmin(user);
+        SuccessResponse<User> updatedRegionAdmin = dataController.updateRegionAdmin(userDTO);
         assertNotNull(updatedRegionAdmin);
         assertEquals(HttpStatus.OK, updatedRegionAdmin.getStatusCode());
     }
@@ -402,7 +422,8 @@ public class DataControllerTest {
         when(dataService.getAllSubCountyByCountyId(TestConstants.ONE)).thenReturn(null);
 
         //then
-        SuccessResponse<List<Subcounty>> actualSubCounties = dataController.getAllSubCountyByCountyId(TestConstants.ONE);
+        SuccessResponse<List<Subcounty>> actualSubCounties = dataController
+                .getAllSubCountyByCountyId(TestConstants.ONE);
         assertNotNull(actualSubCounties);
         assertEquals(HttpStatus.OK, actualSubCounties.getStatusCode());
     }

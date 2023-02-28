@@ -70,6 +70,7 @@ public class MedicationServiceTest {
         //given
         List<Medication> medications = TestDataProvider.getMedications();
         Set<Medication> medicationSet = new HashSet<>(medications);
+
         //when
         when(medicationRepository.saveAll(medicationSet)).thenReturn(medications);
 
@@ -90,8 +91,8 @@ public class MedicationServiceTest {
         when(medicationRepository.getMedicationByFields(
                 medication.getClassificationId(), medication.getBrandId(), medication.getDosageFormId(),
                 medication.getCountryId(), medication.getMedicationName())).thenReturn(medication);
-        when(medicationRepository
-                .getMedicationByIdAndIsDeletedAndTenantIdAndIsActiveTrue(medication.getId(), false, medication.getTenantId())).thenReturn(medication);
+        when(medicationRepository.getMedicationByIdAndIsDeletedAndTenantIdAndIsActiveTrue(medication.getId(),
+                Boolean.FALSE, medication.getTenantId())).thenReturn(medication);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         doNothing().when(modelMapper).map(medication, medication);
         when(medicationRepository.save(medication)).thenReturn(medication);
@@ -110,9 +111,9 @@ public class MedicationServiceTest {
         Medication medication = TestDataProvider.getMedication();
 
         //when
-        when(medicationRepository.getMedicationByFields(
-                medication.getClassificationId(), medication.getBrandId(), medication.getDosageFormId(),
-                medication.getCountryId(), medication.getMedicationName())).thenReturn(medication);
+        when(medicationRepository.getMedicationByFields(medication.getClassificationId(), medication.getBrandId(),
+                medication.getDosageFormId(), medication.getCountryId(), medication.getMedicationName()))
+                .thenReturn(medication);
 
         //then
         Boolean actualMedication = medicationService.validateMedication(medication);

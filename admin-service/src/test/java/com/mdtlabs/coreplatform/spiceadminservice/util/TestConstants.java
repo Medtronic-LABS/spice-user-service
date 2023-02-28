@@ -10,7 +10,6 @@ public class TestConstants {
     public static final String PHONE_NUMBER = "987654321";
     public static final String TEST_TOKEN = "BearerTest";
     public static final String CATEGORY = "category";
-    public static final String SCREENING_FORM = "Screening consent form";
     public static final String COUNTRY_CODE_VALUE = "+233";
     public static final String FORM_INPUT = "form input";
     public static final String PHYSICIAN_1 = "physician1";
@@ -33,15 +32,13 @@ public class TestConstants {
     public static final String CITY_NAME = "Nairobi";
     public static final String SITE_LEVEL = "Level 1";
 
-
+    public static final String SIXTY = "60";
+    public static final String EIGHTY = "80";
 
     public static final Long ZERO = 0L;
-
     public static final Long ONE = 1L;
     public static final Long TWO = 2L;
     public static final Long FOUR = 4L;
 
     public static final int TEN = 10;
-    public static final String SIXTY = "60";
-    public static final String EIGHTY = "80";
 }

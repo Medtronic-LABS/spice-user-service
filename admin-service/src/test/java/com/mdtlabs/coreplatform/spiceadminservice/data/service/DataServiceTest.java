@@ -35,8 +35,10 @@ import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
@@ -175,7 +177,7 @@ class DataServiceTest {
         when(countryRepository.findByIdAndIsDeleted(country.getId(), Boolean.FALSE)).thenReturn(country);
         when(countryRepository.findByCountryCodeOrNameIgnoreCase(country.getCountryCode(), country.getName()))
                 .thenReturn(countries);
-        when(userApiInterface.updateOrganization(TestConstants.TEST_TOKEN, TestConstants.ONE, organization))
+        when(userApiInterface.updateOrganization(TestConstants.TEST_TOKEN, TestConstants.ONE, new OrganizationDTO()))
                 .thenReturn(organization);
         when(countryRepository.save(country)).thenReturn(country);
 
@@ -196,7 +198,6 @@ class DataServiceTest {
         when(countryRepository.findByIdAndIsDeleted(country.getId(), Boolean.FALSE)).thenReturn(null);
         when(countyRepository.findByIdAndIsDeleted(TestConstants.ONE, Boolean.FALSE)).thenReturn(null);
         when(subCountyRepository.findByIdAndIsDeleted(TestConstants.ONE, Boolean.FALSE)).thenReturn(null);
-
 
         //then
         assertThrows(DataNotFoundException.class, () -> dataService.updateCountry(country));
@@ -421,7 +422,8 @@ class DataServiceTest {
         assertNotNull(actualSubCounties);
         assertFalse(actualSubCounties.isEmpty());
         assertEquals(subcounties.size(), actualSubCounties.size());
-        assertEquals(subcounties.get(0), actualSubCounties.get(0));    }
+        assertEquals(subcounties.get(0), actualSubCounties.get(0));
+    }
 
     @Test
     public void testFindCountryById() {
@@ -444,11 +446,13 @@ class DataServiceTest {
         role.setName(Constants.ROLE_REGION_ADMIN);
         User user = TestDataProvider.getUser();
         ResponseEntity<User> response = new ResponseEntity<>(user, HttpStatus.OK);
+        UserDTO userDTO = TestDataProvider.getUserDTO();
         TestCommonMethods.init();
 
         //when
         TestCommonMethods.getStaticMock();
-        when(userApiInterface.addAdminUser(TestConstants.TEST_TOKEN, TestConstants.ONE, user)).thenReturn(response);
+        when(userApiInterface.addAdminUser(TestConstants.TEST_TOKEN, TestConstants.ONE, userDTO)).thenReturn(response);
+        when(modelMapper.map(user, UserDTO.class)).thenReturn(userDTO);
 
         //then
         User actualRegionAdmin = dataService.addRegionAdmin(user);
@@ -465,11 +469,13 @@ class DataServiceTest {
         role.setName(Constants.ROLE_REGION_ADMIN);
         User user = TestDataProvider.getUser();
         ResponseEntity<User> response = new ResponseEntity<>(user, HttpStatus.OK);
+        UserDTO userDTO = TestDataProvider.getUserDTO();
         TestCommonMethods.init();
 
         //when
         TestCommonMethods.getStaticMock();
-        when(userApiInterface.updateAdminUser(TestConstants.TEST_TOKEN, TestConstants.ONE, user)).thenReturn(response);
+        when(modelMapper.map(user, UserDTO.class)).thenReturn(userDTO);
+        when(userApiInterface.updateAdminUser(TestConstants.TEST_TOKEN, TestConstants.ONE, userDTO)).thenReturn(response);
 
         //then
         User actualRegionAdmin = dataService.updateRegionAdmin(user);
@@ -516,8 +522,7 @@ class DataServiceTest {
     public void testActivateOrDeactivateRegion() {
         //given
         Country country = TestDataProvider.getCountry();
-        List<Long> tenantIds = new ArrayList<>();
-        tenantIds.addAll(List.of(TestConstants.ONE, TestConstants.TWO, Constants.THREE));
+        List<Long> tenantIds = new ArrayList<>(List.of(TestConstants.ONE, TestConstants.TWO, Constants.THREE));
         TestCommonMethods.init();
 
         //when

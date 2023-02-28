@@ -7,6 +7,13 @@ import org.mockito.MockedStatic;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 
+/**
+ * <p>
+ *   This class has the common mock methods for static class.
+ * </p>
+ *
+ * @author Divya S
+ */
 public class TestCommonMethods {
 
     private static MockedStatic<CommonUtil> commonUtil;

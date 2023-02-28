@@ -79,8 +79,8 @@ public class AccountWorkflowServiceTest {
         //given
         SearchRequestDTO searchRequestDTO = TestDataProvider.getSearchRequestDto(searchTerm, 0, 10);
         searchRequestDTO.setCountryId(TestConstants.ONE);
-        Page<AccountWorkflow> accountWorkflows =  new PageImpl<>(TestDataProvider.getAccountWorkflows());
-        Pageable pageable = PageRequest.of(0, 10, Sort.by("isDefault").descending());
+        Page<AccountWorkflow> accountWorkflows = new PageImpl<>(TestDataProvider.getAccountWorkflows());
+        Pageable pageable = PageRequest.of(Constants.ZERO, TestConstants.TEN, Sort.by(Constants.IS_DEFAULT).descending());
         String formattedSearchTerm = "a".replaceAll(Constants.SEARCH_TERM, Constants.EMPTY);
 
         //when
@@ -182,9 +182,9 @@ public class AccountWorkflowServiceTest {
         searchRequestDTO.setCountryId(countryId);
 
         //then
-        assertThrows(DataNotAcceptableException.class, () ->  accountWorkflowService.getAccountWorkflows(searchRequestDTO));
-        assertThrows(DataNotAcceptableException.class, () ->  accountWorkflowService.getAccountWorkflows(searchRequestDTO));
-        assertThrows(DataNotAcceptableException.class, () ->  accountWorkflowService.removeAccountWorkflowById(0));
+        assertThrows(DataNotAcceptableException.class, () -> accountWorkflowService.getAccountWorkflows(searchRequestDTO));
+        assertThrows(DataNotAcceptableException.class, () -> accountWorkflowService.getAccountWorkflows(searchRequestDTO));
+        assertThrows(DataNotAcceptableException.class, () -> accountWorkflowService.removeAccountWorkflowById(0));
     }
 
     @Test
@@ -194,9 +194,9 @@ public class AccountWorkflowServiceTest {
         accountWorkflow.setViewScreens(List.of(""));
 
         //then
-        assertThrows(BadRequestException.class, () ->  accountWorkflowService.createAccountWorkflow(accountWorkflow));
-        assertThrows(BadRequestException.class, () ->  accountWorkflowService.updateAccountWorkflow(null));
-        assertThrows(BadRequestException.class, () ->  accountWorkflowService.createAccountWorkflow(accountWorkflow));
+        assertThrows(BadRequestException.class, () -> accountWorkflowService.createAccountWorkflow(accountWorkflow));
+        assertThrows(BadRequestException.class, () -> accountWorkflowService.updateAccountWorkflow(null));
+        assertThrows(BadRequestException.class, () -> accountWorkflowService.createAccountWorkflow(accountWorkflow));
     }
 
     @Test
@@ -217,7 +217,7 @@ public class AccountWorkflowServiceTest {
         when(accountWorkflowRepository.findByIdAndIsDeletedFalse(Constants.ONE)).thenReturn(null);
 
         //then
-        assertThrows(DataNotFoundException.class, () ->  accountWorkflowService.updateAccountWorkflow(accountWorkflow));
-        assertThrows(DataNotFoundException.class, () ->  accountWorkflowService.removeAccountWorkflowById(1));
+        assertThrows(DataNotFoundException.class, () -> accountWorkflowService.updateAccountWorkflow(accountWorkflow));
+        assertThrows(DataNotFoundException.class, () -> accountWorkflowService.removeAccountWorkflowById(1));
     }
 }

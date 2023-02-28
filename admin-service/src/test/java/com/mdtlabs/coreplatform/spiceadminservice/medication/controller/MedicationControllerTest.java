@@ -69,12 +69,14 @@ class MedicationControllerTest {
     void testUpdateMedication() {
         //given
         Medication medication = TestDataProvider.getMedication();
+        MedicationDTO medicationDTO = TestDataProvider.getMedicationDTOs().get(0);
 
         //when
         when(medicationService.updateMedication(medication)).thenReturn(medication);
+        when(modelMapper.map(medicationDTO, Medication.class)).thenReturn(medication);
 
         //then
-        SuccessResponse<Medication> actualMedication = medicationController.updateMedication(medication);
+        SuccessResponse<Medication> actualMedication = medicationController.updateMedication(medicationDTO);
         assertNotNull(actualMedication);
         assertEquals(HttpStatus.OK, actualMedication.getStatusCode());
     }
@@ -178,12 +180,14 @@ class MedicationControllerTest {
     void testValidateMedication() {
         //given
         Medication medication = TestDataProvider.getMedication();
+        MedicationDTO medicationDTO = TestDataProvider.getMedicationDTOs().get(0);
 
         //when
         when(medicationService.validateMedication(medication)).thenReturn(Boolean.TRUE);
+        when(modelMapper.map(medicationDTO, Medication.class)).thenReturn(medication);
 
         //then
-        SuccessResponse<Boolean> validatedMedication = medicationController.validateMedication(medication);
+        SuccessResponse<Boolean> validatedMedication = medicationController.validateMedication(medicationDTO);
         assertNotNull(validatedMedication);
         assertEquals(HttpStatus.OK, validatedMedication.getStatusCode());
     }

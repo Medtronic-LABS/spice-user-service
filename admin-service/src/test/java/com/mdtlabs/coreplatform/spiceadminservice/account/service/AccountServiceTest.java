@@ -7,6 +7,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.when;
+
 import com.google.common.reflect.TypeToken;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,25 +37,19 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.when;
-
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountWorkflowDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
@@ -74,7 +76,6 @@ import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
  * </p>
  *
  * @author Divya S
- *
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -173,7 +174,7 @@ public class AccountServiceTest {
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(accountWorkflowDTO, Account.class)).thenReturn(account);
         when(accountWorkflowService.getAccountWorkflowsByIds(workflowIds)).thenReturn(accountWorkflows);
-        when(userApiInterface.updateOrganization(TestConstants.TEST_TOKEN, TestConstants.ONE, organization))
+        when(userApiInterface.updateOrganization(TestConstants.TEST_TOKEN, TestConstants.ONE, new OrganizationDTO()))
                 .thenReturn(organization);
         when(accountRepository.save(account)).thenReturn(account);
 
@@ -208,7 +209,7 @@ public class AccountServiceTest {
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(accountWorkflowDTO, Account.class)).thenReturn(account);
         when(accountWorkflowService.getAccountWorkflowsByIds(workflowIds)).thenReturn(accountWorkflows);
-        when(userApiInterface.updateOrganization(TestConstants.TEST_TOKEN, TestConstants.ONE, organization))
+        when(userApiInterface.updateOrganization(TestConstants.TEST_TOKEN, TestConstants.ONE, new OrganizationDTO()))
                 .thenReturn(organization);
         when(accountRepository.save(account)).thenReturn(account);
 
@@ -261,7 +262,8 @@ public class AccountServiceTest {
         when(modelMapper.map(account, AccountDetailsDTO.class)).thenReturn(new AccountDetailsDTO());
         when(userApiInterface.getUsersByTenantIds(TestConstants.TEST_TOKEN, TestConstants.ONE,
                 List.of(account.getTenantId()))).thenReturn(List.of(new UserOrganizationDTO()));
-        when(modelMapper.map(users, new TypeToken<List<UserOrganizationDTO>>() {}.getType()))
+        when(modelMapper.map(users, new TypeToken<List<UserOrganizationDTO>>() {
+        }.getType()))
                 .thenReturn(List.of(countryDTO));
         when(modelMapper.map(account.getCountry(), CountryDTO.class)).thenReturn(countryDTO);
 
@@ -281,24 +283,28 @@ public class AccountServiceTest {
         ResponseListDTO responseListDTO = TestDataProvider.getResponseListDTO();
         String formattedSearchTerm = searchTerm.replaceAll(TestConstants.SEARCH_TERM_REGEX, Constants.EMPTY);
         Page<Account> accounts = new PageImpl<>(TestDataProvider.getAccounts());
-        responseListDTO.setData(modelMapper.map(accounts.stream().toList(), new TypeToken<List<AccountDTO>>() {}
-                .getType()));
+        responseListDTO.setData(modelMapper.map(accounts.stream().toList(), new TypeToken<List<AccountDTO>>() {
+        }.getType()));
         responseListDTO.setTotalCount(accounts.getTotalElements());
-        Pageable pageable = PageRequest.of(Constants.ZERO, TestConstants.TEN, (Constants.BOOLEAN_FALSE ? Sort.by(Constants.UPDATED_AT)
-                .ascending() : Sort.by(Constants.UPDATED_AT).descending()));
+        Pageable pageable = PageRequest.of(Constants.ZERO, TestConstants.TEN, (Constants.BOOLEAN_FALSE ?
+                Sort.by(Constants.UPDATED_AT).ascending() : Sort.by(Constants.UPDATED_AT).descending()));
         TestCommonMethods.init();
         Organization organization = TestDataProvider.getOrganization();
         ResponseEntity<Organization> expectedOrganization = new ResponseEntity<>(organization, HttpStatus.OK);
 
         //when
         TestCommonMethods.getStaticMock();
-        when(userApiInterface.getOrganizationById(TestConstants.TEST_TOKEN, TestConstants.ONE, TestConstants.ONE)).thenReturn(expectedOrganization);
-        when(accountRepository.getDeactivatedAccounts(formattedSearchTerm, TestConstants.ONE, pageable)).thenReturn(accounts);
-        when(accountRepository.getDeactivatedAccounts(null, TestConstants.ONE, pageable)).thenReturn(accounts);
+        when(userApiInterface.getOrganizationById(TestConstants.TEST_TOKEN, TestConstants.ONE, TestConstants.ONE))
+                .thenReturn(expectedOrganization);
+        when(accountRepository.getDeactivatedAccounts(formattedSearchTerm, TestConstants.ONE, pageable))
+                .thenReturn(accounts);
+        when(accountRepository.getDeactivatedAccounts(null, TestConstants.ONE, pageable))
+                .thenReturn(accounts);
 
         //then
         ResponseListDTO actualResponseListDTO = accountService.getDeactivatedAccounts(searchRequestDTO);
         TestCommonMethods.cleanUp();
+        assertNotNull(actualResponseListDTO);
         assertEquals(Constants.TWO, actualResponseListDTO.getTotalCount());
     }
 
@@ -320,8 +326,8 @@ public class AccountServiceTest {
                 Constants.STRING_TWO, Constants.ONE));
         List<Map<String, Object>> operatingUnitsCount = (List.of(Map.of(TestConstants.STRING_ONE, Constants.ONE,
                 Constants.STRING_TWO, Constants.ONE)));
-        AccountListDTO accountListDTO = TestDataProvider.getAccountListDTO(TestConstants.ONE, TestConstants.ACCOUNT_NAME,
-                Constants.THREE);
+        AccountListDTO accountListDTO = TestDataProvider.getAccountListDTO(TestConstants.ONE,
+                TestConstants.ACCOUNT_NAME, Constants.THREE);
         accountListDTO.setOUCount(Constants.ONE);
         accountListDTO.setSiteCount(Constants.ONE);
         AccountListDTO secondAccountListDTO = TestDataProvider.getAccountListDTO(TestConstants.TWO,
@@ -361,16 +367,19 @@ public class AccountServiceTest {
         Role role = new Role();
         role.setName(Constants.ROLE_ACCOUNT_ADMIN);
         user.setRoles(Set.of(role));
+        UserDTO userDTO = TestDataProvider.getUserDTO();
 
         //when
         TestCommonMethods.init();
         TestCommonMethods.getStaticMock();
-        when(userApiInterface.addAdminUser(TestConstants.TEST_TOKEN, TestConstants.ONE, user))
+        when(modelMapper.map(user, UserDTO.class)).thenReturn(userDTO);
+        when(userApiInterface.addAdminUser(TestConstants.TEST_TOKEN, TestConstants.ONE, userDTO))
                 .thenReturn(userResponseEntity);
 
         //then
         User actualUser = accountService.createAccountAdmin(user);
         TestCommonMethods.cleanUp();
+        assertNotNull(actualUser);
         assertEquals(user.getRoles(), actualUser.getRoles());
     }
 
@@ -381,16 +390,20 @@ public class AccountServiceTest {
         user.setId(TestConstants.ONE);
         user.setTenantId(TestConstants.ONE);
         ResponseEntity<User> userResponseEntity = new ResponseEntity<>(user, HttpStatus.OK);
+        UserDTO userDTO = TestDataProvider.getUserDTO();
 
         //when
         TestCommonMethods.init();
         TestCommonMethods.getStaticMock();
-        when(userApiInterface.updateAdminUser(TestConstants.TEST_TOKEN, TestConstants.ONE, user))
+        when(userApiInterface.updateAdminUser(TestConstants.TEST_TOKEN, TestConstants.ONE, userDTO))
                 .thenReturn(userResponseEntity);
+        when(modelMapper.map(user, UserDTO.class)).thenReturn(userDTO);
 
         //then
         User actualUser = accountService.updateAccountAdmin(user);
         TestCommonMethods.cleanUp();
+        assertNotNull(actualUser);
+        assertEquals(user.getId(), actualUser.getId());
         assertEquals(user.getUsername(), actualUser.getUsername());
     }
 
@@ -409,6 +422,7 @@ public class AccountServiceTest {
         //then
         Boolean isDeleted = accountService.deleteAccountAdmin(commonRequestDTO);
         TestCommonMethods.cleanUp();
+        assertNotNull(isDeleted);
         assertTrue(isDeleted);
     }
 
@@ -417,14 +431,16 @@ public class AccountServiceTest {
     @ValueSource(strings = {"", "a"})
     public void testGetAccounts(String searchTerm) {
         //given
-        SearchRequestDTO searchRequestDTO = TestDataProvider.getSearchRequestDto(searchTerm, Constants.ZERO, TestConstants.TEN);
+        SearchRequestDTO searchRequestDTO = TestDataProvider.getSearchRequestDto(searchTerm, Constants.ZERO,
+                TestConstants.TEN);
         searchRequestDTO.setTenantId(TestConstants.ONE);
         Organization organization = TestDataProvider.getOrganization();
         ResponseEntity<Organization> expectedOrganization = new ResponseEntity<>(organization, HttpStatus.OK);
         Page<Account> pages = new PageImpl<>(TestDataProvider.getAccounts());
         List<AccountDTO> accountDTOs = pages.stream().map(page -> modelMapper.map(page, AccountDTO.class))
                 .collect(Collectors.toList());
-        Pageable pageable = PageRequest.of(Constants.ZERO, TestConstants.TEN, (Constants.BOOLEAN_FALSE ? Sort.by(Constants.UPDATED_AT)
+        Pageable pageable = PageRequest.of(Constants.ZERO, TestConstants.TEN, (Constants.BOOLEAN_FALSE ?
+                Sort.by(Constants.UPDATED_AT)
                 .ascending() : Sort.by(Constants.UPDATED_AT).descending()));
 
         //when
@@ -436,13 +452,16 @@ public class AccountServiceTest {
                 .thenReturn(pages);
         when(accountRepository.findAccountList("a", TestConstants.ONE, pageable))
                 .thenReturn(pages);
-        when(modelMapper.map(pages.stream().toList(), new TypeToken<List<AccountDTO>>() {}.getType()))
+        when(modelMapper.map(pages.stream().toList(), new TypeToken<List<AccountDTO>>() {
+        }.getType()))
                 .thenReturn(List.of(accountDTOs));
 
         //then
         ResponseListDTO actualAccounts = accountService.getAccounts(searchRequestDTO);
         TestCommonMethods.cleanUp();
-        assertEquals(2, actualAccounts.getTotalCount());
+        assertEquals(Constants.TWO, actualAccounts.getTotalCount());
+        assertNotNull(actualAccounts);
+        assertEquals(List.of(accountDTOs), actualAccounts.getData());
     }
 
     @Test
@@ -474,6 +493,8 @@ public class AccountServiceTest {
 
         //then
         List<Long> activatedOrDeactivatedAccounts = accountService.activateOrDeactivateAccounts(countryIds, isActive);
+        assertNotNull(activatedOrDeactivatedAccounts);
+        assertFalse(activatedOrDeactivatedAccounts.isEmpty());
         assertTrue(activatedOrDeactivatedAccounts.contains(Constants.THREE));
     }
 
@@ -489,7 +510,9 @@ public class AccountServiceTest {
         when(accountRepository.saveAll(accounts)).thenReturn(accounts);
 
         //then
-        assertTrue(accounts.isEmpty());
+        List<Long> activatedOrDeactivatedAccounts = accountService.activateOrDeactivateAccounts(countryIds, isActive);
+        assertNotNull(activatedOrDeactivatedAccounts);
+        assertTrue(activatedOrDeactivatedAccounts.isEmpty());
     }
 
     @ParameterizedTest
@@ -521,6 +544,7 @@ public class AccountServiceTest {
         //then
         Boolean isActivatedOrDeactivated = accountService.activateOrDeactivateAccount(requestDTO);
         TestCommonMethods.cleanUp();
+        assertNotNull(isActivatedOrDeactivated);
         assertTrue(isActivatedOrDeactivated);
     }
 
@@ -544,14 +568,16 @@ public class AccountServiceTest {
                 .thenReturn(List.of(TestConstants.ONE, TestConstants.TWO, Constants.THREE));
         when(siteService.activateOrDeactivateSites(null, account.getId(), null,
                 account.isActive())).thenReturn(List.of(TestConstants.ONE, TestConstants.TWO, Constants.THREE));
-        when(userApiInterface.activateOrDeactivateOrg(TestConstants.TEST_TOKEN, TestConstants.ONE, List.of(TestConstants.ONE, TestConstants.TWO, Constants.THREE),
-                requestDTO.getIsActive())).thenReturn(true);
+        when(userApiInterface.activateOrDeactivateOrg(TestConstants.TEST_TOKEN, TestConstants.ONE,
+                List.of(TestConstants.ONE, TestConstants.TWO, Constants.THREE),
+                requestDTO.getIsActive())).thenReturn(Boolean.TRUE);
         doNothing().when(userApiInterface).activateOrDeactivateUser(TestConstants.TEST_TOKEN, TestConstants.ONE,
                 List.of(TestConstants.ONE, TestConstants.TWO, Constants.THREE), requestDTO.getIsActive());
 
         //then
         Boolean isActivatedOrDeactivated = accountService.activateOrDeactivateAccount(requestDTO);
         TestCommonMethods.cleanUp();
+        assertNotNull(isActivatedOrDeactivated);
         assertTrue(isActivatedOrDeactivated);
     }
 
@@ -573,9 +599,9 @@ public class AccountServiceTest {
         Account account = TestDataProvider.getAccount();
 
         //when
-        when(accountRepository.findByIdAndIsDeleted(accountWorkflowDTO.getId(), false))
+        when(accountRepository.findByIdAndIsDeleted(accountWorkflowDTO.getId(), Boolean.FALSE))
                 .thenReturn(account);
-        when(accountRepository.findByIdAndIsDeleted(secondAccountWorkflowDTO.getId(), false))
+        when(accountRepository.findByIdAndIsDeleted(secondAccountWorkflowDTO.getId(), Boolean.FALSE))
                 .thenReturn(TestDataProvider.getAccount());
 
         //then
@@ -612,13 +638,13 @@ public class AccountServiceTest {
         when(accountRepository.findByIdAndIsActiveAndIsDeleted(TestConstants.ONE, Boolean.TRUE, Boolean.FALSE)).thenReturn(null);
         when(accountRepository.findAccountByCountryIdAndIsActive(countryIds, !isActive)).thenReturn(null);
         when(accountRepository.findByIdAndTenantIdAndIsActiveAndIsDeleted(commonRequestDTO.getId(),
-                commonRequestDTO.getTenantId(), true, false)).thenReturn(null);
+                commonRequestDTO.getTenantId(), Boolean.TRUE, Boolean.FALSE)).thenReturn(null);
         when(accountRepository.findByTenantIdAndIsDeletedFalseAndIsActive(requestDTO.getTenantId(),
                 !requestDTO.getIsActive())).thenReturn(null);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(accountWorkflowDTO, Account.class)).thenReturn(account);
         when(accountWorkflowService.getAccountWorkflowsByIds(workflowIds)).thenReturn(Collections.emptyList());
-        when(accountRepository.findByIdAndIsDeleted(accountWorkflowDTO.getId(), false)).thenReturn(null);
+        when(accountRepository.findByIdAndIsDeleted(accountWorkflowDTO.getId(), Boolean.FALSE)).thenReturn(null);
 
         assertThrows(DataNotFoundException.class, () -> accountService.getAccountById(TestConstants.ONE));
         assertThrows(DataNotFoundException.class, () -> accountService.getAccountDetails(commonRequestDTO));
@@ -641,8 +667,8 @@ public class AccountServiceTest {
         //when
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(accountRepository.existsByNameIgnoreCaseAndIsDeletedFalse(accountWorkflowDTO.getName().strip()))
-                .thenReturn(true);
-        when(accountRepository.findByIdAndIsDeleted(accountWorkflowDTO.getId(), false)).thenReturn(account);
+                .thenReturn(Boolean.TRUE);
+        when(accountRepository.findByIdAndIsDeleted(accountWorkflowDTO.getId(), Boolean.FALSE)).thenReturn(account);
         when(accountRepository.existsByNameIgnoreCaseAndIsDeletedFalseAndIdNot(accountWorkflowDTO.getName(), accountWorkflowDTO.getId())).thenReturn(true);
 
         //then

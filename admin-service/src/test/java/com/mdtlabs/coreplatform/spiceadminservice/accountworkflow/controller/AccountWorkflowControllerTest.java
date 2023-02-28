@@ -3,16 +3,10 @@ package com.mdtlabs.coreplatform.spiceadminservice.accountworkflow.controller;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Stream;
 
-import javax.validation.ConstraintViolation;
-import javax.validation.Validation;
-import javax.validation.Validator;
-import javax.validation.ValidatorFactory;
-
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.when;
 
@@ -28,6 +22,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.http.HttpStatus;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.model.dto.spice.AccountWorkflowDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountWorkflowDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
@@ -39,7 +34,7 @@ import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
 
 /**
  * <p>
- *   This class has the test methods for Account workflow controller.
+ * This class has the test methods for Account workflow controller.
  * </p>
  *
  * @author Divya S
@@ -60,7 +55,7 @@ public class AccountWorkflowControllerTest {
     public void testAddAccountWorkflow() {
         //given
         AccountWorkflow accountWorkflow = TestDataProvider.getAccountWorkflow();
-        AccountWorkflowDTO accountWorkflowDTO = TestDataProvider.getAccountWorkflowDTO();
+        AccountWorkflowDTO accountWorkflowDTO = TestDataProvider.getAccountworkFlowDto();
 
         //when
         when(modelMapper.map(accountWorkflowDTO, AccountWorkflow.class)).thenReturn(accountWorkflow);
@@ -92,7 +87,7 @@ public class AccountWorkflowControllerTest {
     public void testUpdateAccountWorkflow() {
         //given
         AccountWorkflow accountWorkflow = TestDataProvider.getAccountWorkflow();
-        AccountWorkflowDTO accountWorkflowDTO = TestDataProvider.getAccountWorkflowDTO();
+        AccountWorkflowDTO accountWorkflowDTO = TestDataProvider.getAccountworkFlowDto();
 
         //when
         when(modelMapper.map(accountWorkflowDTO, AccountWorkflow.class)).thenReturn(accountWorkflow);
@@ -108,10 +103,12 @@ public class AccountWorkflowControllerTest {
     @Test
     public void testRemoveAccountWorkflowById() {
         //when
-        when(accountWorkflowService.removeAccountWorkflowById(1l)).thenReturn(true);
-        CommonRequestDTO request = TestDataProvider.getCommonRequestDTO(1l, 1l);
+        when(accountWorkflowService.removeAccountWorkflowById(TestConstants.ONE)).thenReturn(Boolean.TRUE);
+        CommonRequestDTO request = TestDataProvider.getCommonRequestDTO(TestConstants.ONE, TestConstants.ONE);
+
         //then
-        SuccessResponse<AccountWorkflow> actualAccountWorkflow = accountWorkflowController.deleteAccountWorkflowById(request);
+        SuccessResponse<AccountWorkflow> actualAccountWorkflow = accountWorkflowController
+                .deleteAccountWorkflowById(request);
         assertNotNull(actualAccountWorkflow);
         assertEquals(HttpStatus.OK, actualAccountWorkflow.getStatusCode());
     }
@@ -144,7 +141,10 @@ public class AccountWorkflowControllerTest {
 
         //then
         List<AccountWorkflow> actualAccountWorkflows = accountWorkflowController.getAllAccountWorkFlows();
+        assertNotNull(actualAccountWorkflows);
+        assertFalse(accountWorkflows.isEmpty());
         assertEquals(accountWorkflows.size(), actualAccountWorkflows.size());
+        assertEquals(accountWorkflows.get(0), actualAccountWorkflows.get(0));
     }
 
     @ParameterizedTest

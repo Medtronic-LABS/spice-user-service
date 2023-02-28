@@ -1,23 +1,17 @@
 package com.mdtlabs.coreplatform.spiceadminservice.site.service;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-import com.google.common.reflect.TypeToken;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,27 +25,19 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.internal.InheritingConfiguration;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ParentOrganizationDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteDetailsDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.SiteListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
@@ -69,24 +55,31 @@ import com.mdtlabs.coreplatform.spiceadminservice.site.service.impl.SiteServiceI
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestConstants;
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
 
+/**
+ * <p>
+ *   This class has the test methods for Site service implementation.
+ * </p>
+ *
+ * @author Divya S
+ */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-class SiteServiceTest {
+public class SiteServiceTest {
 
     @InjectMocks
-    SiteServiceImpl siteService;
+    private SiteServiceImpl siteService;
 
     @Mock
-    SiteRepository siteRepository;
+    private SiteRepository siteRepository;
 
     @Mock
-    UserApiInterface userApiInterface;
+    private UserApiInterface userApiInterface;
 
     @Mock
-    ModelMapper modelMapper;
+    private ModelMapper modelMapper;
 
     @Mock
-    DataRepository dataRepository;
+    private DataRepository dataRepository;
 
     @ParameterizedTest
     @NullSource
@@ -108,46 +101,6 @@ class SiteServiceTest {
         assertEquals(site.getCountryId(), actualSite.getCountryId());
     }
 
-   // @ParameterizedTest
-    @CsvSource({"country, 1,,", "account,,1,", "operatingunit,,,1"})
-    public void testGetSites(String formName, Long countryId, Long accountId, Long operatingUnitId) {
-        //given
-        ResponseListDTO response = new ResponseListDTO();
-        Organization organization = TestDataProvider.getOrganization();
-        organization.setFormName(formName);
-        RequestDTO requestDTO = TestDataProvider.getRequestDtoForPagination(Constants.EMPTY, Constants.ZERO, TestConstants.TEN);
-        requestDTO.setTenantId(TestConstants.ONE);
-        String searchTerm = Constants.EMPTY.replaceAll(Constants.SEARCH_TERM, Constants.EMPTY);
-        List<SiteListDTO> siteListDTOs = TestDataProvider.getSiteLIstDTOs();
-        List<Site> sites = TestDataProvider.getSiteList();
-        Page<Site> sitePage = new PageImpl<>(sites);
-        Pageable pageable = PageRequest.of(Constants.ZERO, TestConstants.TEN,
-                Sort.by(FieldConstants.UPDATED_AT).descending());
-        response.setTotalCount(sitePage.getTotalElements());
-        ResponseEntity<Organization> expectedOrganization = new ResponseEntity<>(organization, HttpStatus.OK);
-        TestCommonMethods.init();
-
-        //when
-        TestCommonMethods.getStaticMock();
-        when(userApiInterface.getOrganizationById(TestConstants.TEST_TOKEN, TestConstants.ONE, TestConstants.ONE)).thenReturn(expectedOrganization);
-        System.out.println("countryId " + countryId );
-        System.out.println("accountId " + accountId );
-        System.out.println("operatingUnitId " + operatingUnitId );
-        System.out.println("pageable " + pageable );
-        when(siteRepository.getAllSite("", countryId, accountId, operatingUnitId, pageable)).thenReturn(sitePage);
-        when(modelMapper.map(sites.stream().toList(), new TypeToken<List<SiteListDTO>>() {
-        }.getType())).thenReturn(siteListDTOs);
-
-        //then
-        ResponseListDTO actualResponse = siteService.getSites(requestDTO);
-        TestCommonMethods.cleanUp();
-        assertNotNull(actualResponse);
-        assertEquals(Constants.TWO, actualResponse.getTotalCount());
-        assertEquals(siteListDTOs.size(), actualResponse.getData().size());
-        assertEquals(siteListDTOs.get(0), actualResponse.getData().get(0));
-        assertEquals(siteListDTOs.get(1), actualResponse.getData().get(1));
-    }
-
     @Test
     public void updateSite() {
         //given
@@ -162,7 +115,7 @@ class SiteServiceTest {
         when(siteRepository.findByIdAndIsDeletedFalse(site.getId())).thenReturn(site);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         doNothing().when(modelMapper).map(site, site);
-        when(userApiInterface.updateOrganization(TestConstants.TEST_TOKEN, TestConstants.ONE, organization)).thenReturn(organization);
+        when(userApiInterface.updateOrganization(TestConstants.TEST_TOKEN, TestConstants.ONE, new OrganizationDTO())).thenReturn(organization);
         when(siteRepository.save(site)).thenReturn(site);
 
         //then
@@ -319,12 +272,14 @@ class SiteServiceTest {
         User user = TestDataProvider.getUser();
         user.getRoles().add(role);
         ResponseEntity<User> response = new ResponseEntity<>(user, HttpStatus.OK);
+        UserDTO userDTO = TestDataProvider.getUserDTO();
         TestCommonMethods.init();
 
         //when
         TestCommonMethods.getStaticMock();
         when(modelMapper.map(siteUserDTO, User.class)).thenReturn(user);
-        when(userApiInterface.addAdminUser(TestConstants.TEST_TOKEN, TestConstants.ONE, user))
+        when(modelMapper.map(user, UserDTO.class)).thenReturn(userDTO);
+        when(userApiInterface.addAdminUser(TestConstants.TEST_TOKEN, TestConstants.ONE, userDTO))
                 .thenReturn(response);
 
         //then

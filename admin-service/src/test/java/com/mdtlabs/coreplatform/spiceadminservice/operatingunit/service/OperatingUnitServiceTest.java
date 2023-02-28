@@ -35,9 +35,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitDetailsDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ParentOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
@@ -57,6 +59,13 @@ import com.mdtlabs.coreplatform.spiceadminservice.site.service.SiteService;
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestConstants;
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
 
+/**
+ * <p>
+ *   This class has the test methods for Operating unit service implementation.
+ * </p>
+ *
+ * @author Divya S
+ */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 public class OperatingUnitServiceTest {
@@ -101,8 +110,10 @@ public class OperatingUnitServiceTest {
         TestCommonMethods.getStaticMock();
         when(userApiInterface.getOrganizationById(TestConstants.TEST_TOKEN, TestConstants.ONE, TestConstants.ONE))
                 .thenReturn(expectedOrganization);
-        when(operatingUnitRepository.findOperatingUnits(formattedSearchTerm, TestConstants.ONE, null, pageable)).thenReturn(operatingunits);
-        when(operatingUnitRepository.findOperatingUnits(searchTerm, TestConstants.ONE, null, pageable)).thenReturn(operatingunits);
+        when(operatingUnitRepository.findOperatingUnits(formattedSearchTerm, TestConstants.ONE, null, pageable))
+                .thenReturn(operatingunits);
+        when(operatingUnitRepository.findOperatingUnits(searchTerm, TestConstants.ONE, null, pageable))
+                .thenReturn(operatingunits);
         when(siteService.getSiteCountByOperatingUnitIds(operatingUnitIds, Boolean.TRUE)).thenReturn(sitesCount);
 
         //then
@@ -120,11 +131,14 @@ public class OperatingUnitServiceTest {
         role.setName(Constants.ROLE_OPERATING_UNIT_ADMIN);
         user.setRoles(Set.of(role));
         ResponseEntity<User> userResponseEntity = new ResponseEntity<>(user, HttpStatus.OK);
+        UserDTO userDTO = TestDataProvider.getUserDTO();
         TestCommonMethods.init();
 
         //when
         TestCommonMethods.getStaticMock();
-        when(userApiInterface.addAdminUser(TestConstants.TEST_TOKEN, TestConstants.ONE, user)).thenReturn(userResponseEntity);
+        when(modelMapper.map(user, UserDTO.class)).thenReturn(userDTO);
+        when(userApiInterface.addAdminUser(TestConstants.TEST_TOKEN, TestConstants.ONE, userDTO))
+                .thenReturn(userResponseEntity);
 
         //then
         User actualUser = operatingUnitService.addOperatingUnitAdmin(user);
@@ -139,11 +153,14 @@ public class OperatingUnitServiceTest {
         //given
         User user = TestDataProvider.getUser();
         ResponseEntity<User> userResponseEntity = new ResponseEntity<>(user, HttpStatus.OK);
+        UserDTO userDTO = TestDataProvider.getUserDTO();
         TestCommonMethods.init();
 
         //when
         TestCommonMethods.getStaticMock();
-        when(userApiInterface.updateAdminUser(TestConstants.TEST_TOKEN, TestConstants.ONE, user)).thenReturn(userResponseEntity);
+        when(modelMapper.map(user, UserDTO.class)).thenReturn(userDTO);
+        when(userApiInterface.updateAdminUser(TestConstants.TEST_TOKEN, TestConstants.ONE, userDTO))
+                .thenReturn(userResponseEntity);
 
         //then
         User actualUser = operatingUnitService.updateOperatingUnitAdmin(user);
@@ -162,7 +179,8 @@ public class OperatingUnitServiceTest {
 
         //when
         TestCommonMethods.getStaticMock();
-        when(userApiInterface.deleteAdminUser(TestConstants.TEST_TOKEN, TestConstants.ONE, commonRequestDTO)).thenReturn(userResponseEntity);
+        when(userApiInterface.deleteAdminUser(TestConstants.TEST_TOKEN, TestConstants.ONE, commonRequestDTO))
+                .thenReturn(userResponseEntity);
 
         //then
         Boolean actualUser = operatingUnitService.deleteOperatingUnitAdmin(commonRequestDTO);
@@ -185,7 +203,7 @@ public class OperatingUnitServiceTest {
         ResponseEntity<Organization> expectedOrganization = new ResponseEntity<>(organization, HttpStatus.OK);
         Page<Operatingunit> operatingunits = new PageImpl<>(TestDataProvider.getOperatingUnits());
         responseListDTO.setTotalCount(operatingunits.getTotalElements());
-        Pageable pageable = PageRequest.of(Constants.ZERO, TestConstants.TEN,Sort.by(Constants.UPDATED_AT).descending());
+        Pageable pageable = PageRequest.of(Constants.ZERO, TestConstants.TEN, Sort.by(Constants.UPDATED_AT).descending());
 
         List<Long> operatingUnitIds = List.of(TestConstants.ONE, TestConstants.TWO);
         List<Map<String, Object>> sitesCount = List.of(Map.of(TestConstants.STRING_ONE, Constants.ONE,
@@ -198,9 +216,12 @@ public class OperatingUnitServiceTest {
         when(userApiInterface.getOrganizationById(TestConstants.TEST_TOKEN, TestConstants.ONE, TestConstants.ONE))
                 .thenReturn(expectedOrganization);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
-        when(modelMapper.map(operatingunits.stream().toList(), new TypeToken<List<OperatingUnitDTO>>() {}.getType())).thenReturn(operatingUnitDTOs);
-        when(operatingUnitRepository.getOperatingUnits(formattedSearchTerm, TestConstants.ONE, null, pageable)).thenReturn(operatingunits);
-        when(operatingUnitRepository.getOperatingUnits(searchTerm, TestConstants.ONE, null, pageable)).thenReturn(operatingunits);
+        when(modelMapper.map(operatingunits.stream().toList(), new TypeToken<List<OperatingUnitDTO>>() {
+        }.getType())).thenReturn(operatingUnitDTOs);
+        when(operatingUnitRepository.getOperatingUnits(formattedSearchTerm, TestConstants.ONE, null, pageable))
+                .thenReturn(operatingunits);
+        when(operatingUnitRepository.getOperatingUnits(searchTerm, TestConstants.ONE, null, pageable))
+                .thenReturn(operatingunits);
         when(siteService.getSiteCountByOperatingUnitIds(operatingUnitIds, Boolean.TRUE)).thenReturn(sitesCount);
 
         //then
@@ -225,7 +246,8 @@ public class OperatingUnitServiceTest {
         when(operatingUnitRepository.saveAll(operatingunits)).thenReturn(operatingunits);
 
         //then
-        List<Long> actualTenantIds = operatingUnitService.activateOrDeactivateOperatingUnits(TestConstants.ONE, TestConstants.ONE, Boolean.TRUE);
+        List<Long> actualTenantIds = operatingUnitService.activateOrDeactivateOperatingUnits(TestConstants.ONE,
+                TestConstants.ONE, Boolean.TRUE);
         assertNotNull(actualTenantIds);
         assertFalse(actualTenantIds.isEmpty());
         assertEquals(tenantIds, actualTenantIds);
@@ -243,17 +265,22 @@ public class OperatingUnitServiceTest {
 
         //when
         TestCommonMethods.getStaticMock();
-        when(operatingUnitRepository.findByIdAndIsDeletedFalseAndIsActive(TestConstants.ONE, Boolean.FALSE)).thenReturn(operatingUnit);
+        when(operatingUnitRepository.findByIdAndIsDeletedFalseAndIsActive(TestConstants.ONE, Boolean.FALSE))
+                .thenReturn(operatingUnit);
         when(siteService.activateOrDeactivateSites(null, null, operatingUnit.getId(), Boolean.FALSE))
                 .thenReturn(ids);
         when(operatingUnitRepository.save(operatingUnit)).thenReturn(operatingUnit);
-        doNothing().when(userApiInterface).activateOrDeactivateUser(TestConstants.TEST_TOKEN, TestConstants.ONE, tenantIds, Boolean.FALSE);
+        doNothing().when(userApiInterface).activateOrDeactivateUser(TestConstants.TEST_TOKEN, TestConstants.ONE,
+                tenantIds, Boolean.FALSE);
 
         //then
         operatingUnitService.activateOrDeactivateOperatingUnit(TestConstants.ONE, Boolean.FALSE);
-        verify(operatingUnitRepository, atLeastOnce()).findByIdAndIsDeletedFalseAndIsActive(TestConstants.ONE, Boolean.FALSE);
-        verify(siteService, atLeastOnce()).activateOrDeactivateSites(null, null, operatingUnit.getId(), Boolean.FALSE);
-        verify(userApiInterface, atLeastOnce()).activateOrDeactivateUser(TestConstants.TEST_TOKEN, TestConstants.ONE, tenantIds, Boolean.FALSE);
+        verify(operatingUnitRepository, atLeastOnce()).findByIdAndIsDeletedFalseAndIsActive(TestConstants.ONE,
+                Boolean.FALSE);
+        verify(siteService, atLeastOnce()).activateOrDeactivateSites(null, null, operatingUnit.getId(),
+                Boolean.FALSE);
+        verify(userApiInterface, atLeastOnce()).activateOrDeactivateUser(TestConstants.TEST_TOKEN, TestConstants.ONE,
+                tenantIds, Boolean.FALSE);
         TestCommonMethods.cleanUp();
     }
 
@@ -276,7 +303,8 @@ public class OperatingUnitServiceTest {
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(operatingUnit, OperatingUnitDetailsDTO.class)).thenReturn(operatingUnitDetailsDTO);
         TestCommonMethods.getStaticMock();
-        when(userApiInterface.getUsersByTenantIds(CommonUtil.getAuthToken(), 1L, List.of(1L))).thenReturn(userOrganizationDTOS);
+        when(userApiInterface.getUsersByTenantIds(CommonUtil.getAuthToken(), TestConstants.ONE, List.of(TestConstants.ONE)))
+                .thenReturn(userOrganizationDTOS);
         when(modelMapper.map(operatingUnit.getAccount(), ParentOrganizationDTO.class)).thenReturn(parentOrganizationDTO);
 
         //then
@@ -320,7 +348,7 @@ public class OperatingUnitServiceTest {
         when(operatingUnitRepository
                 .findByIdAndIsDeletedFalseAndIsActive(operatingUnit.getId(), Constants.BOOLEAN_TRUE)).thenReturn(operatingUnit);
         when(operatingUnitRepository.existsByNameIgnoreCaseAndIsDeletedFalseAndIdNot(operatingUnit.getName(), operatingUnit.getId())).thenReturn(Boolean.FALSE);
-        when(userApiInterface.updateOrganization(TestConstants.TEST_TOKEN, TestConstants.ONE, organization)).thenReturn(organization);
+        when(userApiInterface.updateOrganization(TestConstants.TEST_TOKEN, TestConstants.ONE, new OrganizationDTO())).thenReturn(organization);
         when(operatingUnitRepository.save(operatingUnit)).thenReturn(operatingUnit);
 
         //then
@@ -341,7 +369,8 @@ public class OperatingUnitServiceTest {
         when(operatingUnitRepository.getOperatingUnitCountByAccountIds(ids, Boolean.TRUE)).thenReturn(response);
 
         //then
-        List<Map<String, Object>> actualResponse = operatingUnitService.getOperatingUnitCountByAccountIds(ids, Boolean.TRUE);
+        List<Map<String, Object>> actualResponse = operatingUnitService.getOperatingUnitCountByAccountIds(ids,
+                Boolean.TRUE);
         assertNotNull(actualResponse);
         assertFalse(actualResponse.isEmpty());
         assertEquals(Constants.ONE, actualResponse.size());
@@ -357,7 +386,8 @@ public class OperatingUnitServiceTest {
         when(operatingUnitRepository.getOperatingUnitCountByCountryIds(ids, Boolean.TRUE)).thenReturn(response);
 
         //then
-        List<Map<String, Object>> actualResponse = operatingUnitService.getOperatingUnitCountByCountryIds(ids, Boolean.TRUE);
+        List<Map<String, Object>> actualResponse = operatingUnitService.getOperatingUnitCountByCountryIds(ids,
+                Boolean.TRUE);
         assertNotNull(actualResponse);
         assertFalse(actualResponse.isEmpty());
         assertEquals(Constants.ONE, actualResponse.size());

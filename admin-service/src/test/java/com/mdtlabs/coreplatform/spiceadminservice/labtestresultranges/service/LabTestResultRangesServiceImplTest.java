@@ -76,6 +76,8 @@ class LabTestResultRangesServiceImplTest {
 
         //then
         List<LabTestResultRange> addLabTestResultRanges = labTestResultRangesService.addLabTestResultRanges(labTestResultRangeRequestDTO);
+        assertFalse(addLabTestResultRanges.isEmpty());
+        assertEquals(labTestResultRangeRequestDTO.getTenantId(), addLabTestResultRanges.get(0).getTenantId());
         assertEquals(listOfLabTestResultRangesToSave.size(), addLabTestResultRanges.size());
     }
 
@@ -124,7 +126,8 @@ class LabTestResultRangesServiceImplTest {
 
         //then
         assertThrows(BadRequestException.class, () -> labTestResultRangesService.validateLabTestResultRanges(null));
-        assertThrows(BadRequestException.class, () -> labTestResultRangesService.validateLabTestResultRanges(labTestResultRangeRequestDTO));
+        assertThrows(BadRequestException.class, () -> labTestResultRangesService
+                .validateLabTestResultRanges(labTestResultRangeRequestDTO));
     }
 
     @Test
@@ -152,7 +155,8 @@ class LabTestResultRangesServiceImplTest {
         when(labTestResultRangesRepository.saveAll(labTestResultRangesToUpdate)).thenReturn(labTestResultRangesToUpdate);
 
         //then
-        List<LabTestResultRange> actualLabTestResultRanges = labTestResultRangesService.updateLabTestResultRanges(labTestResultRangeRequestDTO);
+        List<LabTestResultRange> actualLabTestResultRanges = labTestResultRangesService
+                .updateLabTestResultRanges(labTestResultRangeRequestDTO);
         assertNotNull(actualLabTestResultRanges);
         assertFalse(actualLabTestResultRanges.isEmpty());
     }
@@ -170,13 +174,14 @@ class LabTestResultRangesServiceImplTest {
 
         //when
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
-        when(labTestResultRangesRepository.findByIdsAndIsDeleted(List.of(TestConstants.ONE, TestConstants.TWO), false))
+        when(labTestResultRangesRepository.findByIdsAndIsDeleted(List.of(TestConstants.ONE, TestConstants.TWO), Boolean.FALSE))
                 .thenReturn(existingLabTestResultRanges);
         when(labTestResultRepository.findByIdAndIsDeleted(labTestResultRangeRequestDTO.getLabTestResultId(),
                 false)).thenReturn(labTestResult);
 
         //then
-        List<LabTestResultRange> actualLabTestResultRanges = labTestResultRangesService.updateLabTestResultRanges(labTestResultRangeRequestDTO);
+        List<LabTestResultRange> actualLabTestResultRanges = labTestResultRangesService
+                .updateLabTestResultRanges(labTestResultRangeRequestDTO);
         assertNotNull(actualLabTestResultRanges);
         assertTrue(actualLabTestResultRanges.isEmpty());
     }

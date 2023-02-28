@@ -31,7 +31,7 @@ import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
 
 /**
  * <p>
- *   This class has the test methods for LabTestResultRanges controller.
+ * This class has the test methods for LabTestResultRanges controller.
  * </p>
  *
  * @author Divya S
@@ -56,10 +56,12 @@ class LabTestResultRangesControllerTest {
         List<LabTestResultRange> labTestResultRanges = TestDataProvider.getLabTestResultRanges();
 
         //when
-        when(labTestResultRangesService.addLabTestResultRanges(labTestResultRangeRequestDTO)).thenReturn(labTestResultRanges);
+        when(labTestResultRangesService.addLabTestResultRanges(labTestResultRangeRequestDTO))
+                .thenReturn(labTestResultRanges);
 
         //then
-        SuccessResponse<List<LabTestResultRange>> actualLabTestResultRange = labTestResultRangesController.addLabTestResultRanges(labTestResultRangeRequestDTO);
+        SuccessResponse<List<LabTestResultRange>> actualLabTestResultRange = labTestResultRangesController
+                .addLabTestResultRanges(labTestResultRangeRequestDTO);
         assertNotNull(actualLabTestResultRange);
         assertEquals(HttpStatus.CREATED, actualLabTestResultRange.getStatusCode());
     }
@@ -71,10 +73,12 @@ class LabTestResultRangesControllerTest {
         List<LabTestResultRange> labTestResultRanges = TestDataProvider.getLabTestResultRanges();
 
         //when
-        when(labTestResultRangesService.updateLabTestResultRanges(labTestResultRangeRequestDTO)).thenReturn(labTestResultRanges);
+        when(labTestResultRangesService.updateLabTestResultRanges(labTestResultRangeRequestDTO))
+                .thenReturn(labTestResultRanges);
 
         //then
-        SuccessResponse<List<LabTestResultRange>> actualLabTestResultRange = labTestResultRangesController.updateLabTestResultRanges(labTestResultRangeRequestDTO);
+        SuccessResponse<List<LabTestResultRange>> actualLabTestResultRange = labTestResultRangesController
+                .updateLabTestResultRanges(labTestResultRangeRequestDTO);
         assertNotNull(actualLabTestResultRange);
         assertEquals(HttpStatus.OK, actualLabTestResultRange.getStatusCode());
     }
@@ -88,7 +92,8 @@ class LabTestResultRangesControllerTest {
         when(labTestResultRangesService.removeLabTestResultRange(TestConstants.ONE)).thenReturn(true);
 
         //then
-        SuccessResponse<Boolean> actualResponse = labTestResultRangesController.removeLabTestResultRanges(commonRequestDTO);
+        SuccessResponse<Boolean> actualResponse = labTestResultRangesController
+                .removeLabTestResultRanges(commonRequestDTO);
         assertNotNull(actualResponse);
         assertEquals(HttpStatus.OK, actualResponse.getStatusCode());
     }
@@ -98,16 +103,18 @@ class LabTestResultRangesControllerTest {
     public void testGetLabTestResultRanges(long id) {
         //given
         List<LabTestResultRange> labTestResultRanges = TestDataProvider.getLabTestResultRanges();
-        List<LabTestResultRangeRequestDTO> labTestResultRangeRequestDTOs = TestDataProvider.getLabTestResultRangeRequestDTOs();
+        List<LabTestResultRangeRequestDTO> labTestResultRangeRequestDTOs = TestDataProvider
+                .getLabTestResultRangeRequestDTOs();
 
         //when
         when(labTestResultRangesService.getLabTestResultRange(TestConstants.ONE)).thenReturn(labTestResultRanges);
         when(labTestResultRangesService.getLabTestResultRange(TestConstants.TWO)).thenReturn(new ArrayList<>());
         when(modelMapper.map(labTestResultRanges, new TypeToken<List<LabTestResultRangeDTO>>() {
-                }.getType())).thenReturn(labTestResultRangeRequestDTOs);
+        }.getType())).thenReturn(labTestResultRangeRequestDTOs);
 
         //then
-        SuccessResponse<List<LabTestResultRangeDTO>> actualResponse = labTestResultRangesController.getLabTestResultRanges(id);
+        SuccessResponse<List<LabTestResultRangeDTO>> actualResponse = labTestResultRangesController
+                .getLabTestResultRanges(id);
         assertNotNull(actualResponse);
         assertEquals(HttpStatus.OK, actualResponse.getStatusCode());
     }

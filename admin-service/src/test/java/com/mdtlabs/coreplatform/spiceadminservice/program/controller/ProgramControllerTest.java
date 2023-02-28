@@ -48,7 +48,6 @@ import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
  * </p>
  *
  * @author Divya S
- *
  */
 @ExtendWith(MockitoExtension.class)
 public class ProgramControllerTest {
@@ -125,7 +124,8 @@ public class ProgramControllerTest {
     @Test
     public void testGetEmptyPrograms() {
         //given
-        RequestDTO requestDTO = TestDataProvider.getRequestDtoForPagination(Constants.EMPTY, Constants.ZERO, TestConstants.TEN);
+        RequestDTO requestDTO = TestDataProvider.getRequestDtoForPagination(Constants.EMPTY, Constants.ZERO,
+                TestConstants.TEN);
 
         //when
         when(programService.getAllPrograms(requestDTO)).thenReturn(Map.of());
@@ -136,7 +136,7 @@ public class ProgramControllerTest {
         assertEquals(HttpStatus.OK, actualPrograms.getStatusCode());
     }
 
-        @Test
+    @Test
     public void testRemoveProgram() {
         //given
         CommonRequestDTO commonRequestDTO = TestDataProvider.getCommonRequestDTO(TestConstants.ONE, TestConstants.TWO);

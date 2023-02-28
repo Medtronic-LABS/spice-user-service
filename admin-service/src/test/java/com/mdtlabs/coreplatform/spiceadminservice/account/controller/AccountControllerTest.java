@@ -45,7 +45,6 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
-import com.mdtlabs.coreplatform.common.model.entity.Timezone;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.spiceadminservice.account.service.AccountService;
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
@@ -127,7 +126,7 @@ public class AccountControllerTest {
         when(accountService.activateOrDeactivateAccount(requestDTO)).thenReturn(true);
 
         //then
-        
+
         requestDTO.setTenantId(1L);
         SuccessResponse account = accountController.activateAccountById(requestDTO);
         assertTrue(accountService.activateOrDeactivateAccount(requestDTO).booleanValue());
@@ -207,7 +206,8 @@ public class AccountControllerTest {
         //then
         Account actualAccount = accountController.getAccount(TestConstants.ONE);
         assertNotNull(actualAccount);
-        assertEquals(1L, actualAccount.getId());
+        assertEquals(TestConstants.ONE, actualAccount.getId());
+        assertEquals(account.getName(), actualAccount.getName());
     }
 
     @ParameterizedTest
@@ -278,7 +278,7 @@ public class AccountControllerTest {
     @Test
     public void testAddAccountAdmin() {
         //given
-        UserDTO userDTO = TestDataProvider.getUserDto();
+        UserDTO userDTO = TestDataProvider.getUserDTO();
         User user = TestDataProvider.getUser();
 
         //when
@@ -294,7 +294,7 @@ public class AccountControllerTest {
     @Test
     public void testUpdateAccountAdmin() {
         //given
-        UserDTO userDTO = TestDataProvider.getUserDto();
+        UserDTO userDTO = TestDataProvider.getUserDTO();
         User user = TestDataProvider.getUser();
 
         //when

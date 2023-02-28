@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.spiceadminservice.accountcustomization.service;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -160,12 +161,13 @@ public class AccountCustomizationServiceTest {
         //given
         CustomizationRequestDTO customizationRequestDto = TestDataProvider.getCustomizationRequestDTO();
         customizationRequestDto.setCountryId(null);
+        Map<String, Object> requestData = new HashMap<>();
 
         //then
         assertThrows(BadRequestException.class, () -> accountCustomizationService.updateCustomization(null));
         assertThrows(BadRequestException.class, () -> accountCustomizationService.createAccountCustomization(null));
         assertThrows(DataNotAcceptableException.class, () -> accountCustomizationService.getCustomization(null));
-        assertThrows(BadRequestException.class, () -> accountCustomizationService.removeCustomization(Map.of()));
+        assertThrows(BadRequestException.class, () -> accountCustomizationService.removeCustomization(requestData));
     }
 
     @Test
@@ -179,11 +181,12 @@ public class AccountCustomizationServiceTest {
         //when
         when(accountCustomizationRepository.findByIdAndIsDeleted(accountCustomization.getId(), Constants.BOOLEAN_FALSE))
                 .thenReturn(null);
-        when(accountCustomizationRepository.findByIdAndIsDeleted(Long.parseLong(requestData.get(Constants.ID).toString()),
-                false)).thenReturn(null);
+        when(accountCustomizationRepository.findByIdAndIsDeleted(Long.parseLong(requestData.get(Constants.ID)
+                        .toString()), false)).thenReturn(null);
 
         //then
-        assertThrows(DataNotFoundException.class, () -> accountCustomizationService.updateCustomization(accountCustomization));
+        assertThrows(DataNotFoundException.class, () -> accountCustomizationService
+                .updateCustomization(accountCustomization));
         assertThrows(DataNotFoundException.class, () -> accountCustomizationService.removeCustomization(requestData));
     }
 }

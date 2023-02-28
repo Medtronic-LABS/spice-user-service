@@ -18,6 +18,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -35,7 +36,7 @@ import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
 
 /**
  * <p>
- *   This class has the test methods for Lab test controller.
+ * This class has the test methods for Lab test controller.
  * </p>
  *
  * @author Divya S
@@ -44,21 +45,26 @@ import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
 public class LabTestControllerTest {
 
     @InjectMocks
-    LabTestController labTestController;
+    private LabTestController labTestController;
 
     @Mock
-    LabTestServiceImpl labTestService;
+    private LabTestServiceImpl labTestService;
+
+    @Mock
+    private ModelMapper modelMapper;
 
     @Test
     public void testAddLabTest() {
         //given
         LabTest labTest = TestDataProvider.getLabTest();
+        LabTestDTO labTestDTO = TestDataProvider.getLabTestDTO();
 
         //when
         when(labTestService.addLabTest(labTest)).thenReturn(labTest);
+        when(modelMapper.map(labTestDTO, LabTest.class)).thenReturn(labTest);
 
         //then
-        SuccessResponse<LabTest> actualLabTest = labTestController.addLabTest(labTest);
+        SuccessResponse<LabTest> actualLabTest = labTestController.addLabTest(labTestDTO);
         assertNotNull(actualLabTest);
         assertEquals(HttpStatus.CREATED, actualLabTest.getStatusCode());
     }
@@ -127,12 +133,14 @@ public class LabTestControllerTest {
     public void testUpdateLabTest() {
         //given
         LabTest labTest = TestDataProvider.getLabTest();
+        LabTestDTO labTestDTO = TestDataProvider.getLabTestDTO();
 
         //when
         when(labTestService.updateLabTest(labTest)).thenReturn(labTest);
+        when(modelMapper.map(labTestDTO, LabTest.class)).thenReturn(labTest);
 
         //then
-        SuccessResponse<LabTest> actualLabTest = labTestController.updateLabTest(labTest);
+        SuccessResponse<LabTest> actualLabTest = labTestController.updateLabTest(labTestDTO);
         assertNotNull(actualLabTest);
         assertEquals(HttpStatus.OK, actualLabTest.getStatusCode());
     }
@@ -173,12 +181,14 @@ public class LabTestControllerTest {
     public void testValidateLabTest() {
         //given
         LabTest labTest = TestDataProvider.getLabTest();
+        LabTestDTO labTestDTO = TestDataProvider.getLabTestDTO();
 
         //when
         when(labTestService.validateLabTest(labTest)).thenReturn(Boolean.TRUE);
+        when(modelMapper.map(labTestDTO, LabTest.class)).thenReturn(labTest);
 
         //then
-        SuccessResponse<Boolean> isValidatedResponse = labTestController.validateLabTest(labTest);
+        SuccessResponse<Boolean> isValidatedResponse = labTestController.validateLabTest(labTestDTO);
         assertNotNull(isValidatedResponse);
         assertEquals(HttpStatus.OK, isValidatedResponse.getStatusCode());
     }
@@ -186,12 +196,14 @@ public class LabTestControllerTest {
     @Test
     public void testGetLabTestByName() {
         //given
-        SearchRequestDTO searchRequestDTO = TestDataProvider.getSearchRequestDto("", 0, 10);
+        SearchRequestDTO searchRequestDTO = TestDataProvider.getSearchRequestDto(Constants.EMPTY, Constants.ZERO,
+                TestConstants.TEN);
         searchRequestDTO.setCountryId(TestConstants.ONE);
         LabTest labTest = TestDataProvider.getLabTest();
 
         //when
-        when(labTestService.getLabTestbyName(searchRequestDTO.getSearchTerm(), searchRequestDTO.getCountryId())).thenReturn(labTest);
+        when(labTestService.getLabTestbyName(searchRequestDTO.getSearchTerm(), searchRequestDTO.getCountryId()))
+                .thenReturn(labTest);
 
         //then
         ResponseEntity<LabTest> actualLabTest = labTestController.getLabTestbyName(searchRequestDTO);

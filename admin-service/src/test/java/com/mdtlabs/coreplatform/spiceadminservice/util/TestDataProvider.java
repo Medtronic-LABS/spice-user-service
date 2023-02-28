@@ -13,7 +13,9 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.AccountWorkflowDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.CountyDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultRangeDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultRangeRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.MedicationDTO;
@@ -25,9 +27,11 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.RegionCustomizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SiteDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SubCountyDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
@@ -157,16 +161,6 @@ public class TestDataProvider {
         return regionCustomization;
     }
 
-    public static RegionCustomizationDTO getRegionCustomizationDTO() {
-        RegionCustomizationDTO regionCustomizationDTO = new RegionCustomizationDTO();
-        regionCustomizationDTO.setCountryId(TestConstants.ONE);
-        regionCustomizationDTO.setFormInput(TestConstants.FORM_INPUT);
-        regionCustomizationDTO.setType(Constants.SCREENING);
-        regionCustomizationDTO.setCategory(Constants.CONSENT_FORM);
-        regionCustomizationDTO.setTenantId(TestConstants.ONE);
-        return regionCustomizationDTO;
-    }
-
     public static CustomizationRequestDTO getCustomizationRequestDTO() {
         CustomizationRequestDTO customizationRequestDTO = new CustomizationRequestDTO();
         customizationRequestDTO.setCountryId(TestConstants.ONE);
@@ -190,13 +184,6 @@ public class TestDataProvider {
         accountCustomization.setId(TestConstants.ONE);
         accountCustomization.setType(Constants.TYPE);
         return accountCustomization;
-    }
-
-    public static AccountCustomizationDTO getAccountCustomizationDto() {
-        AccountCustomizationDTO accountCustomizationDTO = new AccountCustomizationDTO();
-        accountCustomizationDTO.setId(TestConstants.ONE);
-        accountCustomizationDTO.setType(Constants.TYPE);
-        return accountCustomizationDTO;
     }
 
     public static List<AccountCustomization> getAccountCustomizations() {
@@ -245,6 +232,7 @@ public class TestDataProvider {
         programRequestDTO.setName(TestConstants.PROGRAM_NAME);
         return programRequestDTO;
     }
+
     public static Program getProgram() {
         Program program = new Program();
         program.setName(TestConstants.PROGRAM_NAME);
@@ -345,7 +333,7 @@ public class TestDataProvider {
         labTestResultRangeRequestDTO.setLabTestResultId(TestConstants.ONE);
         labTestResultRangeRequestDTO.setTenantId(TestConstants.ONE);
         labTestResultRangeRequestDTO.setLabTestResultRanges(getLabTestResultRangeRequestDTOS());
-        return  labTestResultRangeRequestDTO;
+        return labTestResultRangeRequestDTO;
     }
 
     public static List<LabTestResultRangeDTO> getLabTestResultRangeRequestDTOS() {
@@ -521,7 +509,7 @@ public class TestDataProvider {
         return List.of(operatingUnitDTO, secondOperatingunitDTO);
     }
 
-    private static OperatingUnitDTO getOperatingUnitDTO() {
+    public static OperatingUnitDTO getOperatingUnitDTO() {
         OperatingUnitDTO operatingUnitDTO = new OperatingUnitDTO();
         return operatingUnitDTO;
     }
@@ -543,5 +531,47 @@ public class TestDataProvider {
         medicationDTO.setCountryId(TestConstants.ONE);
         medicationDTO.setDosageFormId(TestConstants.ONE);
         return medicationDTO;
+    }
+
+    public static CountyDTO getCountyDTO() {
+        CountyDTO countyDTO = new CountyDTO();
+        countyDTO.setId(TestConstants.ONE);
+        return countyDTO;
+    }
+
+    public static SubCountyDTO getSubCountyDto() {
+        SubCountyDTO subCountyDTO = new SubCountyDTO();
+        subCountyDTO.setId(TestConstants.ONE);
+        return subCountyDTO;
+    }
+
+    public static SiteDTO getSiteDTO() {
+        SiteDTO siteDTO = new SiteDTO();
+        siteDTO.setCountyId(TestConstants.ONE);
+        return siteDTO;
+    }
+
+    public static LabTestDTO getLabTestDTO() {
+        LabTestDTO labTestDTO = new LabTestDTO();
+        labTestDTO.setName(TestConstants.LAB_TEST_NAME);
+        labTestDTO.setCountryId(TestConstants.ONE);
+        return labTestDTO;
+    }
+
+    public static AccountCustomizationDTO getAccountCustomizationDto() {
+        AccountCustomizationDTO accountCustomizationDTO = new AccountCustomizationDTO();
+        accountCustomizationDTO.setId(TestConstants.ONE);
+        accountCustomizationDTO.setType(Constants.TYPE);
+        return accountCustomizationDTO;
+    }
+
+    public static RegionCustomizationDTO getRegionCustomizationDTO() {
+        RegionCustomizationDTO regionCustomizationDTO = new RegionCustomizationDTO();
+        regionCustomizationDTO.setCountryId(TestConstants.ONE);
+        regionCustomizationDTO.setFormInput(TestConstants.FORM_INPUT);
+        regionCustomizationDTO.setType(Constants.SCREENING);
+        regionCustomizationDTO.setCategory(Constants.CONSENT_FORM);
+        regionCustomizationDTO.setTenantId(TestConstants.ONE);
+        return regionCustomizationDTO;
     }
 }

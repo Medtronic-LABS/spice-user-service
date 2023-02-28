@@ -96,12 +96,15 @@ public class LabTestServiceTest {
     public void testGetAllLabTests(boolean isPaginated) {
         //given
         ModelMapper mapper = new ModelMapper();
-        RequestDTO requestDTOEmptyList = TestDataProvider.getRequestDtoForPagination("a", Constants.ZERO, TestConstants.TEN);
-        RequestDTO requestDTO = TestDataProvider.getRequestDtoForPagination(Constants.EMPTY, Constants.ZERO, TestConstants.TEN);
+        RequestDTO requestDTOEmptyList = TestDataProvider.getRequestDtoForPagination("a",
+                Constants.ZERO, TestConstants.TEN);
+        RequestDTO requestDTO = TestDataProvider.getRequestDtoForPagination(Constants.EMPTY, Constants.ZERO,
+                TestConstants.TEN);
         requestDTO.setPaginated(isPaginated);
         List<LabTest> labTests = TestDataProvider.getLabTests();
         Page<LabTest> labTestsPage = new PageImpl<>(labTests);
-        Pageable pageable = PageRequest.of(Constants.ZERO, requestDTO.getLimit(), Sort.by(Constants.UPDATED_AT).descending());
+        Pageable pageable = PageRequest.of(Constants.ZERO, requestDTO.getLimit(), Sort.by(Constants.UPDATED_AT)
+                .descending());
         List<LabTestDTO> labTestDTOs = mapper.map(labTests.stream().toList(), new TypeToken<List<LabTestDTO>>() {
         }.getType());
 
@@ -179,7 +182,7 @@ public class LabTestServiceTest {
         Set<LabTestResult> labTestResults = new HashSet<>(TestDataProvider.getLabTestResults());
         LabTestResult labTestResult = TestDataProvider.getLabTestResult();
         labTestResult.setId(TestConstants.FOUR);
-        labTestResult.setDeleted(true);
+        labTestResult.setDeleted(Boolean.TRUE);
         labTestResults.add(labTestResult);
         existingLabTest.setLabTestResults(labTestResults);
         labTest.setLabTestResults(labTestResults);
@@ -191,6 +194,7 @@ public class LabTestServiceTest {
         //then
         LabTest actualLabTest = labTestService.updateLabTest(labTest);
         assertNotNull(actualLabTest);
+        assertEquals(labTest.getName(), actualLabTest.getName());
     }
 
     @Test
@@ -386,9 +390,9 @@ public class LabTestServiceTest {
         existingLabTest.setId(TestConstants.TWO);
 
         //when
-        when(labTestRepository.findByCountryIdAndNameAndIsDeleted(TestConstants.ONE, labTest.getName(), false))
+        when(labTestRepository.findByCountryIdAndNameAndIsDeleted(TestConstants.ONE, labTest.getName(), Boolean.FALSE))
                 .thenReturn(existingLabTest);
-        when(labTestRepository.findByCountryIdAndNameAndIsDeleted(Constants.THREE, labTest.getName(), false))
+        when(labTestRepository.findByCountryIdAndNameAndIsDeleted(Constants.THREE, labTest.getName(), Boolean.FALSE))
                 .thenReturn(null);
 
         //then

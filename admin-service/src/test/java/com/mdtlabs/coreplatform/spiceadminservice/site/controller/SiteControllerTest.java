@@ -14,6 +14,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -21,6 +22,7 @@ import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SiteDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
@@ -47,39 +49,46 @@ public class SiteControllerTest {
     @Mock
     private SiteServiceImpl siteService;
 
+    @Mock
+    private ModelMapper modelMapper;
+
     @Test
-    void testAddSite() {
+    public void testAddSite() {
         //given
         Site site = TestDataProvider.getSite();
+        SiteDTO siteDTO = TestDataProvider.getSiteDTO();
 
         //when
         when(siteService.addSite(site)).thenReturn(site);
+        when(modelMapper.map(siteDTO, Site.class)).thenReturn(site);
 
         //then
-        Site addedSite = siteController.addSite(site);
+        Site addedSite = siteController.addSite(siteDTO);
         assertNotNull(addedSite);
         assertEquals(site.getCountryId(), addedSite.getCountryId());
     }
 
     @Test
-    void testUpdateSite() {
+    public void testUpdateSite() {
         //given
         Site site = TestDataProvider.getSite();
         site.setId(TestConstants.ONE);
+        SiteDTO siteDTO = TestDataProvider.getSiteDTO();
 
         //when
         when(siteService.updateSite(site)).thenReturn(site);
+        when(modelMapper.map(siteDTO, Site.class)).thenReturn(site);
 
         //then
-        SuccessResponse<Site> updatedSite = siteController.updateSite(site);
+        SuccessResponse<Site> updatedSite = siteController.updateSite(siteDTO);
         assertNotNull(updatedSite);
         assertEquals(HttpStatus.OK, updatedSite.getStatusCode());
     }
 
     @Test
-    void testGetSiteList() {
+    public void testGetSiteList() {
         //given
-        RequestDTO requestDTO = TestDataProvider.getRequestDto(Boolean.TRUE,TestConstants.ONE);
+        RequestDTO requestDTO = TestDataProvider.getRequestDto(Boolean.TRUE, TestConstants.ONE);
         ResponseListDTO response = TestDataProvider.getResponseListDTO();
         response.setTotalCount(TestConstants.ONE);
 
@@ -93,7 +102,7 @@ public class SiteControllerTest {
     }
 
     @Test
-    void testGetSitesByOperatingUnitId() {
+    public void testGetSitesByOperatingUnitId() {
         //given
         List<Site> sites = TestDataProvider.getSiteList();
 
@@ -108,7 +117,7 @@ public class SiteControllerTest {
     }
 
     @Test
-    void testGetSiteByRefId() {
+    public void testGetSiteByRefId() {
         //given
         Site site = TestDataProvider.getSite();
 
@@ -122,7 +131,7 @@ public class SiteControllerTest {
     }
 
     @Test
-    void testGetSiteDetails() {
+    public void testGetSiteDetails() {
         //given
         SiteDetailsDTO siteDetailsDTO = TestDataProvider.getSiteDetailsDTO();
         CommonRequestDTO requestDto = TestDataProvider.getCommonRequestDTO(TestConstants.ONE, TestConstants.ONE);
@@ -137,7 +146,7 @@ public class SiteControllerTest {
     }
 
     @Test
-    void testAddAccountAdmin() {
+    public void testAddAccountAdmin() {
         //given
         SiteUserDTO siteUserDTO = TestDataProvider.getSiteUserDTO();
         User user = TestDataProvider.getUser();
@@ -152,7 +161,7 @@ public class SiteControllerTest {
     }
 
     @Test
-    void testGetSiteById() {
+    public void testGetSiteById() {
         //given
         Site site = TestDataProvider.getSite();
 
@@ -166,7 +175,7 @@ public class SiteControllerTest {
     }
 
     @Test
-    void testUpdateAccountAdmin() {
+    public void testUpdateAccountAdmin() {
         //given
         SiteUserDTO siteUserDTO = TestDataProvider.getSiteUserDTO();
         User user = TestDataProvider.getUser();
@@ -181,7 +190,7 @@ public class SiteControllerTest {
     }
 
     @Test
-    void testDeleteAccountAdmin() {
+    public void testDeleteAccountAdmin() {
         //given
         CommonRequestDTO commonRequestDTO = TestDataProvider.getCommonRequestDTO(TestConstants.ONE, TestConstants.ONE);
 
@@ -195,7 +204,7 @@ public class SiteControllerTest {
     }
 
     @Test
-    void testGetSitesByTenantIds() {
+    public void testGetSitesByTenantIds() {
         //given
         List<Long> tenants = List.of(TestConstants.ONE, TestConstants.TWO);
         List<Site> sites = TestDataProvider.getSiteList();
@@ -210,7 +219,7 @@ public class SiteControllerTest {
     }
 
     @Test
-    void testGetSiteByCountry() {
+    public void testGetSiteByCountry() {
         //given
         CommonRequestDTO commonRequestDTO = TestDataProvider.getCommonRequestDTO(TestConstants.ONE, TestConstants.ONE);
         List<Site> sites = TestDataProvider.getSiteList();
