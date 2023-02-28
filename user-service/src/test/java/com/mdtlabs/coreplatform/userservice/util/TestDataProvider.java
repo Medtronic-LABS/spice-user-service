@@ -429,6 +429,18 @@ public class TestDataProvider {
         userContextHolder.close();
     }
 
+    public static void getStaticMockValidation(String searchTerm) {
+        commonUtil.when(() -> CommonUtil.isValidSearchData(searchTerm, Constants.SEARCH_TERM)).thenReturn(true);
+        commonUtil.when(() -> CommonUtil.isValidSearchData(searchTerm, Constants.REGEX_SEARCH_PATTERN)).thenReturn(true);
+        commonUtil.when(() -> CommonUtil.isValidSearchData(searchTerm, Constants.USER_SEARCH_TERM)).thenReturn(true);
+    }
+
+    public static void getStaticMockValidationFalse(String searchTerm) {
+        commonUtil.when(() -> CommonUtil.isValidSearchData(searchTerm, Constants.SEARCH_TERM)).thenReturn(false);
+        commonUtil.when(() -> CommonUtil.isValidSearchData(searchTerm, Constants.REGEX_SEARCH_PATTERN)).thenReturn(false);
+        commonUtil.when(() -> CommonUtil.isValidSearchData(searchTerm, Constants.USER_SEARCH_TERM)).thenReturn(false);
+    }
+
     public static SiteOrganizationDTO getSiteOrganizationDTO() {
         SiteOrganizationDTO siteOrganizationDTO = new SiteOrganizationDTO();
         siteOrganizationDTO.setName("Site");

@@ -278,6 +278,7 @@ public class SiteServiceTest {
 
         //when
         TestCommonMethods.getStaticMock();
+        when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(siteUserDTO, User.class)).thenReturn(user);
         when(modelMapper.map(user, UserDetailsDTO.class)).thenReturn(userDTO);
         when(userApiInterface.addAdminUser(TestConstants.TEST_TOKEN, TestConstants.ONE, userDTO))

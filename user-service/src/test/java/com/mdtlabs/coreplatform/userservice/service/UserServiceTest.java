@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.userservice.service;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataConflictException;
@@ -11,14 +12,18 @@ import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PaginateDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
+import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
 import com.mdtlabs.coreplatform.common.model.entity.Timezone;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.common.repository.TimezoneRepository;
 import com.mdtlabs.coreplatform.common.service.UserTokenService;
+import com.mdtlabs.coreplatform.common.util.DateUtil;
 import com.mdtlabs.coreplatform.common.util.Pagination;
 import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
@@ -26,6 +31,9 @@ import com.mdtlabs.coreplatform.userservice.service.impl.OrganizationServiceImpl
 import com.mdtlabs.coreplatform.userservice.service.impl.UserServiceImpl;
 import com.mdtlabs.coreplatform.userservice.util.TestConstants;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.SignatureAlgorithm;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -44,11 +52,18 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import javax.crypto.spec.SecretKeySpec;
+import javax.xml.bind.DatatypeConverter;
+import java.security.Key;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -105,6 +120,9 @@ public class UserServiceTest {
     @Mock
     private UserTokenService userTokenService;
 
+    @Mock
+    private DateUtil dateUtil;
+
     @Test
     void testAddUser() {
         //given
@@ -116,6 +134,24 @@ public class UserServiceTest {
         //then
         User userResponse = userService.addUser(user);
         Assertions.assertEquals(TestConstants.FIRST_NAME, userResponse.getFirstName());
+    }
+
+    @Test
+    void toVerifyAddUser() {
+        //given
+        User user = new User();
+        user.setId(TestConstants.ZERO);
+        user.setRoles(TestDataProvider.getRolesSet());
+        user.setUsername(TestConstants.USER_NAME);
+
+        //when
+        when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(user.getUsername())).thenReturn(null);
+        when(userRepository.save(user)).thenReturn(user);
+        when(userRepository.getUserByUsername(TestConstants.USER_NAME, Boolean.TRUE)).thenReturn(null);
+
+        //then
+        User userResponse = userService.addUser(user);
+        Assertions.assertEquals(user.getUsername(), userResponse.getUsername());
     }
 
     @Test
@@ -232,9 +268,16 @@ public class UserServiceTest {
     void testDataNotAcceptableException() {
         //given
         User user = new User();
+        User newUser = null;
+        User existingUser = TestDataProvider.getUser();
         RequestDTO requestDTO = new RequestDTO();
         requestDTO.setEmail(" ");
         CommonRequestDTO commonRequestDTO = new CommonRequestDTO();
+        Map<String, String> userInfo = new HashMap<>();
+
+        //when
+        when(userRepository.findByIdAndIsDeletedFalse(TestConstants.TWO)).thenReturn(newUser);
+        when(userRepository.findByIdAndIsDeletedFalse(TestConstants.FIVE)).thenReturn(existingUser);
 
         //then
         assertThrows(DataNotAcceptableException.class, () -> {
@@ -258,6 +301,24 @@ public class UserServiceTest {
         });
         assertThrows(DataNotAcceptableException.class, () -> {
             userService.updateSuperAdmin(null);
+        });
+        assertThrows(DataNotAcceptableException.class, () -> {
+            userService.changeSiteUserPassword(null, TestConstants.PASSWORD);
+        });
+        assertThrows(DataNotAcceptableException.class, () -> {
+            userService.changeSiteUserPassword(TestConstants.ONE, null);
+        });
+        assertThrows(DataNotAcceptableException.class, () -> {
+            userService.changeSiteUserPassword(TestConstants.TWO, TestConstants.PASSWORD);
+        });
+        assertThrows(DataNotAcceptableException.class, () -> {
+            userService.changeSiteUserPassword(TestConstants.FIVE, TestConstants.PASSWORD);
+        });
+        assertThrows(DataNotAcceptableException.class, () -> {
+            userService.resetUserPassword(TestConstants.TOKEN, userInfo);
+        });
+        assertThrows(DataNotAcceptableException.class, () -> {
+            userService.setUserPassword(TestConstants.TOKEN, userInfo);
         });
     }
 
@@ -359,28 +420,40 @@ public class UserServiceTest {
         User user = TestDataProvider.getUser();
 
         //when
-        when(userRepository.getUserByUsername(TestConstants.USER_NAME, Boolean.TRUE)).thenReturn(user);
-        when(userRepository.save(user)).thenReturn(user);
+        when(userRepository.getUserByUsername(TestConstants.USER_NAME, Boolean.TRUE)).thenReturn(null);
 
         //then
-        Boolean booleanResponse = userService.forgotPassword(TestConstants.USER_NAME, user, Boolean.TRUE);
+        Boolean booleanResponse = userService.forgotPassword(TestConstants.USER_NAME, null, Boolean.TRUE);
         Assertions.assertEquals(Boolean.TRUE, booleanResponse);
-        assertNotNull(user);
     }
 
     @Test
-    void testForgotPasswordException() {
+    void BadCredentialsException() {
         //given
-        User user = TestDataProvider.getUser();
-
+        User user = new User();
+        user.setId(TestConstants.ONE);
+        user.setPassword(TestConstants.PASSWORD);
+        user.setFirstName(TestConstants.FIRST_NAME);
+        user.setLastName(TestConstants.LAST_NAME);
+        user.setPhoneNumber(TestConstants.PHONE_NUMBER);
+        user.setUsername(TestConstants.USER_NAME);
+        user.setForgetPasswordCount(Constants.ONE);
+        user.setForgetPasswordTime(new Date());
+        user.setInvalidLoginAttempts(Constants.ONE);
+        user.setTenantId(TestConstants.FIVE);
+        user.setCountryCode(TestConstants.COUNTRY_CODE);
+        user.setIsBlocked(Boolean.TRUE);
+        Date forgotPasswordTime = DateUtil.formatDate(user.getForgetPasswordTime());
+        Date currentDate = DateUtil.formatDate(new Date());
+        long getDateDiffInMinutes = DateUtil.getDateDiffInMinutes(forgotPasswordTime, currentDate);
+        ReflectionTestUtils.setField(userService, "forgotPasswordtimeLimitInMinutes", 99999999);
         //when
-        when(userRepository.getUserByUsername(TestConstants.USER_NAME, Boolean.TRUE)).thenReturn(user);
         when(userRepository.save(user)).thenReturn(user);
 
         //then
-        Boolean booleanResponse = userService.forgotPassword(TestConstants.USER_NAME, user, Boolean.TRUE);
-        Assertions.assertEquals(Boolean.TRUE, booleanResponse);
-        assertNotNull(user);
+        assertThrows(BadCredentialsException.class, () -> {
+            userService.forgotPassword(TestConstants.USER_NAME, user, Boolean.TRUE);
+        });
     }
 
     @Test
@@ -579,14 +652,38 @@ public class UserServiceTest {
     void checkDataNotFoundException() {
         //given
         CommonRequestDTO commonRequestDTO = TestDataProvider.getCommonRequestDTO();
+        User user = new User();
+        user.setId(TestConstants.ONE);
+        user.setPassword(TestConstants.PASSWORD);
+        Map<String, String> userInfo = new HashMap<>();
+        userInfo.put(FieldConstants.PASSWORD, TestConstants.PASSWORD);
 
         //when
         when(userRepository.findByIdAndIsActiveTrue(commonRequestDTO.getId())).thenReturn(null);
+        when(userRepository.findByForgetPasswordToken(TestConstants.TOKEN)).thenReturn(null);
 
         //then
         assertThrows(DataNotFoundException.class, () -> {
             userService
                     .deleteOrganizationUser(commonRequestDTO);
+        });
+        assertThrows(DataNotFoundException.class, () -> {
+            userService.resetUserPassword(TestConstants.TOKEN, userInfo);
+        });
+    }
+
+    @Test
+    void testSetUserPassword() {
+        //given
+        Map<String, String> userInfo = new HashMap<>();
+        userInfo.put(FieldConstants.PASSWORD, TestConstants.PASSWORD);
+
+        //when
+        when(userRepository.findByForgetPasswordToken(TestConstants.TOKEN)).thenReturn(null);
+
+        //then
+        assertThrows(DataNotFoundException.class, () -> {
+            userService.setUserPassword(TestConstants.TOKEN, userInfo);
         });
     }
 
@@ -828,5 +925,195 @@ public class UserServiceTest {
         assertThrows(DataNotAcceptableException.class, () -> userService.unlockUser(commonRequestDTO));
         assertThrows(DataNotFoundException.class, () -> userService.unlockUser(secondCommonRequestDTO));
         assertThrows(BadRequestException.class, () -> userService.unlockUser(thirdCommonRequestDTO));
+    }
+
+    @Test
+    void testChangeSiteUserPassword() {
+        //given
+        Organization organization = new Organization();
+        organization.setId(TestConstants.ONE);
+        organization.setFormName(Constants.SITE);
+        User user = new User();
+        user.setId(TestConstants.ONE);
+        user.setPassword(TestConstants.PASSWORD);
+        user.setOrganizations(Set.of(organization));
+
+        //when
+        when(userRepository.findByIdAndIsDeletedFalse(TestConstants.ONE)).thenReturn(user);
+        when(userRepository.save(user)).thenReturn(user);
+
+        //then
+        userService.changeSiteUserPassword(TestConstants.ONE, TestConstants.PASSWORD);
+        verify(userRepository, atLeastOnce()).save(user);
+    }
+
+    @Test
+    void testCreateSuperAdmin() {
+        //given
+        User user = new User();
+        user.setUsername(TestConstants.USER_NAME);
+        List<User> userList = new ArrayList<User>();
+        userList.add(user);
+        List<String> requestUsers = new ArrayList<String>();
+        requestUsers.add(TestConstants.USER_NAME);
+        Role role = TestDataProvider.getRole();
+
+        //when
+        when(roleService.getRolesByName(List.of(Constants.ROLE_SUPER_ADMIN))).thenReturn(Set.of(role));
+        when(userRepository.saveAll(userList)).thenReturn(userList);
+        when(userRepository.getUserByUsername(TestConstants.USER_NAME, Boolean.TRUE)).thenReturn(null);
+
+        //then
+        userService.createSuperAdmin( userList);
+        verify(userRepository, atLeastOnce()).saveAll(userList);
+    }
+
+    @Test
+    void testSearchUser() {
+        //given
+        TestDataProvider.init();
+        SearchRequestDTO searchRequestDTO = TestDataProvider.getSearchRequestDTO();
+        searchRequestDTO.setUserType("user");
+        Organization organization = TestDataProvider.getOrganization();
+        Map<String, List<Long>> childIds = TestDataProvider.getChildIds();
+        List<User> usersList = TestDataProvider.getUsers();
+        Page<User> users = new PageImpl<>(usersList);
+        Pageable pageable = PageRequest.of(Constants.ZERO, TestConstants.TEN,
+                Sort.by(Constants.UPDATED_AT).descending());
+        UserListDTO userListDTO = TestDataProvider.getUserListDTO();
+
+        //when
+        TestDataProvider.getStaticMockValidation(TestConstants.SEARCH_TERM);
+        when(organizationService.getOrganizationById(TestConstants.ONE)).thenReturn(organization);
+        when(organizationService.getChildOrganizations(TestConstants.ONE, organization.getFormName()))
+                .thenReturn(childIds);
+        when(userRepository.searchUsersByTenantIds(List.of(TestConstants.ONE), TestConstants.SEARCH_TERM,
+                searchRequestDTO.getUserType(), pageable)).thenReturn(null);
+
+        //then
+        ResponseListDTO responseListDTO = userService.searchUser(searchRequestDTO);
+        TestDataProvider.cleanUp();
+        assertNotNull(responseListDTO);
+    }
+
+    @Test
+    void toVerifySearchUser() {
+        //given
+        TestDataProvider.init();
+        SearchRequestDTO searchRequestDTO = TestDataProvider.getSearchRequestDTO();
+
+        //when
+        TestDataProvider.getStaticMockValidationFalse(TestConstants.SEARCH_TERM);
+
+        //then
+        ResponseListDTO responseListDTO = userService.searchUser(searchRequestDTO);
+        TestDataProvider.cleanUp();
+        assertNotNull(responseListDTO);
+    }
+
+    @Test
+    void searchUser() {
+        //given
+        TestDataProvider.init();
+        SearchRequestDTO searchRequestDTO = TestDataProvider.getSearchRequestDTO();
+        searchRequestDTO.setUserType("user");
+        Organization organization = TestDataProvider.getOrganization();
+        Map<String, List<Long>> childIds = TestDataProvider.getChildIds();
+        List<User> usersList = TestDataProvider.getUsers();
+        Page<User> users = new PageImpl<>(usersList);
+        Pageable pageable = PageRequest.of(Constants.ZERO, TestConstants.TEN,
+                Sort.by(Constants.UPDATED_AT).descending());
+        UserListDTO userListDTO = TestDataProvider.getUserListDTO();
+
+        //when
+        TestDataProvider.getStaticMockValidation(TestConstants.SEARCH_TERM);
+        when(organizationService.getOrganizationById(TestConstants.ONE)).thenReturn(organization);
+
+        when(organizationService.getChildOrganizations(TestConstants.ONE, organization.getFormName()))
+                .thenReturn(childIds);
+        when(userRepository.searchUsersByTenantIds(List.of(TestConstants.ONE, TestConstants.TWO, TestConstants.ONE),
+                TestConstants.SEARCH_TERM,
+                searchRequestDTO.getUserType(), pageable)).thenReturn(users);
+        when(modelMapper.map(users.stream().toList(),
+                new com.google.common.reflect.TypeToken<List<UserListDTO>>(){}.getType())).thenReturn(userListDTO);
+
+        //then
+        ResponseListDTO responseListDTO = userService.searchUser(searchRequestDTO);
+        TestDataProvider.cleanUp();
+        assertNotNull(responseListDTO);
+    }
+
+    @Test
+    void testGetLockedUsers() {
+        //given
+        TestDataProvider.init();
+        RequestDTO requestObject = TestDataProvider.getRequestDTO();
+        Pageable pageable = PageRequest.of(Constants.ZERO, TestConstants.TEN,
+                Sort.by(Constants.UPDATED_AT).descending());
+        Organization organization = TestDataProvider.getOrganization();
+        Map<String, List<Long>> childIds = TestDataProvider.getChildIds();
+        List<User> users = TestDataProvider.getUsers();
+        UserOrganizationDTO userOrganizationDTO = TestDataProvider.getUserOrganizationDTO();
+
+        //when
+        TestDataProvider.getStaticMockValidation(TestConstants.SEARCH_TERM);
+        when(organizationService.getOrganizationById(TestConstants.ONE)).thenReturn(organization);
+        when(organizationService.getChildOrganizations(TestConstants.ONE, organization.getFormName()))
+                .thenReturn(childIds);
+        when(userRepository.getLockedUsers(TestConstants.SEARCH_TERM, List.of(TestConstants.ONE, TestConstants.TWO,
+                TestConstants.ONE), pageable)).thenReturn(users);
+        when(modelMapper.map(users,
+                new com.google.common.reflect.TypeToken<List<UserOrganizationDTO>>(){}.getType()))
+                .thenReturn(List.of(userOrganizationDTO));
+        when(userRepository.getLockedUsersCount(TestConstants.SEARCH_TERM,
+                List.of(TestConstants.ONE, TestConstants.TWO, TestConstants.ONE))).thenReturn(Constants.ONE);
+
+        //then
+        Map<String, Object> responseMap = userService.getLockedUsers(requestObject);
+        TestDataProvider.cleanUp();
+        Assertions.assertNotNull(responseMap);
+    }
+
+    @Test
+    void toVerifyLockedUsers() {
+        //given
+        TestDataProvider.init();
+        RequestDTO requestObject = TestDataProvider.getRequestDTO();
+
+        //when
+        TestDataProvider.getStaticMockValidationFalse(TestConstants.SEARCH_TERM);
+
+        //then
+        Map<String, Object> responseMap = userService.getLockedUsers(requestObject);
+        TestDataProvider.cleanUp();
+        Assertions.assertNotNull(responseMap);
+    }
+
+    @Test
+    void getLockedUsers() {
+        //given
+        TestDataProvider.init();
+        RequestDTO requestDTO = new RequestDTO();
+        requestDTO.setSearchTerm(TestConstants.SEARCH_TERM);
+        requestDTO.setUserId(TestConstants.ONE);
+        requestDTO.setEmail(TestConstants.USER_NAME);
+        requestDTO.setNewPassword(TestConstants.PASSWORD);
+        Pageable pageable = PageRequest.of(Constants.ZERO,
+                TestConstants.TEN, Sort.by(Constants.UPDATED_AT).descending());
+        List<User> users = TestDataProvider.getUsers();
+        UserOrganizationDTO userOrganizationDTO = TestDataProvider.getUserOrganizationDTO();
+
+        //when
+        TestDataProvider.getStaticMockValidation(TestConstants.SEARCH_TERM);
+        when(userRepository.getBlockedUsers(TestConstants.SEARCH_TERM, pageable)).thenReturn(users);
+        when(userRepository.getBlockedUsersCount(TestConstants.SEARCH_TERM)).thenReturn(Constants.ONE);
+        when(modelMapper.map(users,
+                new com.google.common.reflect.TypeToken<List<UserOrganizationDTO>>(){}.getType()))
+                .thenReturn(List.of(userOrganizationDTO));
+
+        //then
+        Map<String, Object> responseMap = userService.getLockedUsers(requestDTO);
+        TestDataProvider.cleanUp();
+        Assertions.assertNotNull(responseMap);
     }
 }

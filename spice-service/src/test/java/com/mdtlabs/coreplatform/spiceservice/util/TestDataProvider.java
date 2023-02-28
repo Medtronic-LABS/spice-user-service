@@ -15,6 +15,43 @@ import javax.validation.Validation;
 import javax.validation.Validator;
 import javax.validation.ValidatorFactory;
 
+import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
+import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
+import com.mdtlabs.coreplatform.common.model.dto.spice.PatientFilterDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.PatientSortDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTransferRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTransferUpdateRequestDTO;
+import com.mdtlabs.coreplatform.common.model.entity.Culture;
+import com.mdtlabs.coreplatform.common.model.entity.Operatingunit;
+import com.mdtlabs.coreplatform.common.model.entity.User;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Comorbidity;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Complaints;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Complication;
+import com.mdtlabs.coreplatform.common.model.entity.spice.CountryClassification;
+import com.mdtlabs.coreplatform.common.model.entity.spice.CurrentMedication;
+import com.mdtlabs.coreplatform.common.model.entity.spice.CustomizedModule;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Diagnosis;
+import com.mdtlabs.coreplatform.common.model.entity.spice.DosageForm;
+import com.mdtlabs.coreplatform.common.model.entity.spice.FormMetaUi;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Lifestyle;
+import com.mdtlabs.coreplatform.common.model.entity.spice.MedicalCompliance;
+import com.mdtlabs.coreplatform.common.model.entity.spice.ModelQuestions;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientAssessment;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComorbidity;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComplication;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientCurrentMedication;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientDiagnosis;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLifestyle;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientMedicalCompliance;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTransfer;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PhysicalExamination;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Reason;
+import com.mdtlabs.coreplatform.common.model.entity.spice.SideMenu;
+import com.mdtlabs.coreplatform.common.model.enumeration.spice.PatientTransferStatus;
+import com.mdtlabs.coreplatform.common.util.CommonUtil;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.MockedStatic;
 import org.json.simple.JSONObject;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -1336,6 +1373,7 @@ public class TestDataProvider {
         patientAssessment.setTenantId(4l);
         return patientAssessment;
     }
+
     public static SmsDTO getSmsDTO() {
         SmsDTO user = new SmsDTO();
         user.setTenantId(4l);
@@ -1356,4 +1394,5 @@ public class TestDataProvider {
         diagnosisDTO.setDiabetesDiagnosis(Constants.DIABETES);
         return diagnosisDTO;
     }
+
 }

@@ -570,8 +570,6 @@ public class OrganizationServiceTest {
         TestDataProvider.cleanUp();
     }
 
-
-
     @Test
     void toVerifyAddUsers() {
         //given
