@@ -168,6 +168,7 @@ public class UserControllerTest {
     void testGetUserById() {
         //given
         UserListDTO userListDto = TestDataProvider.getUserListDTO();
+
         //when
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(userService.getUserById(TestConstants.ONE)).thenReturn((user));

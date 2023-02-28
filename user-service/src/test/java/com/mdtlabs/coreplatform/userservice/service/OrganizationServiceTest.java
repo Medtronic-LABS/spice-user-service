@@ -2,6 +2,8 @@ package com.mdtlabs.coreplatform.userservice.service;
 
 import com.google.common.reflect.TypeToken;
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.exception.BadRequestException;
+import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountOrganizationDTO;
@@ -42,8 +44,10 @@ import org.modelmapper.internal.InheritingConfiguration;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -103,11 +107,17 @@ public class OrganizationServiceTest {
 
     @Test
     public void checkNull() {
+        //given
+        List<Long> formdataIdList = null;
+
         //when
         when(organizationRepository.findByIdAndIsDeletedFalse(organization.getId())).thenReturn(null);
 
         //then
         assertThrows(DataNotFoundException.class, () -> {organizationService.updateOrganization(organization);});
+        Boolean isActive = organizationService
+                .activateOrDeactivateOrganization(formdataIdList, Boolean.TRUE);
+        Assertions.assertEquals(Boolean.FALSE, isActive);
     }
 
     @Test
@@ -128,6 +138,15 @@ public class OrganizationServiceTest {
         //then
         assertThrows(DataNotAcceptableException.class, () -> {organizationService
                 .validateParentOrganization(TestConstants.ONE, user);});
+    }
+
+    @Test
+    void testValidateParentOrganization() {
+        //given
+        User user = TestDataProvider.getUser();
+
+        //then
+        organizationService.validateParentOrganization(TestConstants.FIVE, user);
     }
 
     @Test
@@ -249,6 +268,55 @@ public class OrganizationServiceTest {
                 .activateOrDeactivateOrganization(formdataIdList, Boolean.TRUE);
         Assertions.assertEquals(Boolean.TRUE, isActive);
         Assertions.assertFalse(organizationList.isEmpty());
+    }
+
+    @Test
+    void testActivateOrDeactivateOrganizationWithNull() {
+        //given
+        List<Long> formdataIdList = TestDataProvider.getFormdataIdList();
+        Set<Organization> organizations = TestDataProvider.getSetOrganizations();
+        List<Organization> organizationList = null;
+
+        //when
+        when(organizationRepository.findByIsDeletedFalseAndIsActiveAndIdIn(Boolean.FALSE,
+                formdataIdList)).thenReturn(organizations);
+        when(organizationRepository.saveAll(organizations)).thenReturn(organizationList);
+
+        //then
+        Boolean isActive = organizationService
+                .activateOrDeactivateOrganization(formdataIdList, Boolean.TRUE);
+        Assertions.assertEquals(Boolean.FALSE, isActive);
+    }
+
+    public Boolean activateOrDeactivateOrganization(List<Long> formdataIdList, boolean doActivate) {
+        if (!Objects.isNull(formdataIdList)) {
+            Set<Organization> organizations = organizationRepository.findByIsDeletedFalseAndIsActiveAndIdIn(!doActivate,
+                    formdataIdList);
+            List<Organization> savedOrganizations = new ArrayList<>();
+            if (!Objects.isNull(organizations)) {
+                organizations.stream().forEach(organization -> organization.setActive(doActivate));
+                savedOrganizations = organizationRepository.saveAll(organizations);
+            }
+            return !Objects.isNull(savedOrganizations);
+        }
+        return Boolean.FALSE;
+    }
+
+    @Test
+    void toVerifyActivateOrDeactivateOrganization() {
+        //given
+        List<Long> formdataIdList = TestDataProvider.getFormdataIdList();
+        Set<Organization> organizations = null;
+        List<Organization> organizationList = new ArrayList<>();
+
+        //when
+        when(organizationRepository.findByIsDeletedFalseAndIsActiveAndIdIn(Boolean.TRUE,
+                formdataIdList)).thenReturn(organizations);
+
+        //then
+        Boolean isActive = organizationService
+                .activateOrDeactivateOrganization(formdataIdList, Boolean.FALSE);
+        Assertions.assertEquals(Boolean.TRUE, isActive);
     }
 
     @Test
@@ -465,10 +533,10 @@ public class OrganizationServiceTest {
         when(organizationRepository.save(ouOrganization)).thenReturn(ouOrganization);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(countryOrganizationDTO, CountryDTO.class)).thenReturn(countryDTO);
-        when(modelMapper.map(countryOrganizationDTO.getUsers(), new TypeToken<List<User>>() {
-        }.getType())).thenReturn(users);
         when(adminApiInterface.createCountry(TestConstants.TOKEN,
                 TestConstants.ONE, countryDTO)).thenReturn(countryResponse);
+        when(modelMapper.map(countryOrganizationDTO.getUsers(), new TypeToken<List<User>>() {
+        }.getType())).thenReturn(users);
         doNothing().when(userService).validateUsers(newUserNames);
         when(roleService.getRoleByName(role.getName())).thenReturn(role);
         when(roleService.getRolesByName(List.of(role.getName()))).thenReturn(Set.of(role));
@@ -481,5 +549,146 @@ public class OrganizationServiceTest {
         TestDataProvider.cleanUp();
         verify(organizationRepository,
                 atLeastOnce()).findByNameIgnoreCaseAndIsDeletedFalse(ouOrganization.getName().strip());
+    }
+
+    @Test
+    void toVerifyCreateCountry() {
+        //given
+        CountryOrganizationDTO countryOrganizationDTO = TestDataProvider.getCountryOrganizationDTO();
+        Organization ouOrganization = new Organization(Constants.COUNTRY,
+                countryOrganizationDTO.getName(), null, null);
+        Country country = TestDataProvider.getCountry();
+        CountryDTO countryDTO = TestDataProvider.getCountryDTO();
+        country.setTenantId(ouOrganization.getId());
+        List<String> newUserNames = List.of(TestConstants.USER_NAME.toLowerCase());
+        Role role = TestDataProvider.getRole();
+        User user = TestDataProvider.getUser();
+        User newUser = new User();
+        newUser.setUsername(TestConstants.USER_NAME);
+        List<User> users = new ArrayList<>();
+        users.add(newUser);
+        Map<Long, User> existingUsers = Map.of(TestConstants.ONE, user);
+        ResponseEntity<Country> countryResponse = new ResponseEntity<>(country, HttpStatus.OK);
+        TestDataProvider.init();
+
+        //when
+        TestDataProvider.getStaticMock();
+        when(organizationRepository
+                .findByNameIgnoreCaseAndIsDeletedFalse(ouOrganization.getName().strip())).thenReturn(null);
+        when(organizationRepository.save(ouOrganization)).thenReturn(ouOrganization);
+        when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
+        when(modelMapper.map(countryOrganizationDTO, CountryDTO.class)).thenReturn(countryDTO);
+        when(adminApiInterface.createCountry(TestConstants.TOKEN,
+                TestConstants.ONE, countryDTO)).thenReturn(countryResponse);
+        when(modelMapper.map(countryOrganizationDTO.getUsers(), new TypeToken<List<User>>() {
+        }.getType())).thenReturn(users);
+        doNothing().when(userService).validateUsers(newUserNames);
+        when(roleService.getRoleByName(Constants.ROLE_REGION_ADMIN)).thenReturn(role);
+        when(userService.getUserByIds(Set.of(TestConstants.ONE))).thenReturn(existingUsers);
+        doNothing().when(userService).addUsers(users, newUserNames);
+
+        //then
+        organizationService.createCountry(countryOrganizationDTO);
+        TestDataProvider.cleanUp();
+        verify(organizationRepository,
+                atLeastOnce()).findByNameIgnoreCaseAndIsDeletedFalse(ouOrganization.getName().strip());
+    }
+
+
+
+    @Test
+    void toVerifyAddUsers() {
+        //given
+        CountryOrganizationDTO countryOrganizationDTO = TestDataProvider.getCountryOrganizationDTO();
+        Organization ouOrganization = new Organization(Constants.COUNTRY,
+                countryOrganizationDTO.getName(), null, null);
+        Country country = TestDataProvider.getCountry();
+        CountryDTO countryDTO = TestDataProvider.getCountryDTO();
+        country.setTenantId(ouOrganization.getId());
+        List<String> newUserNames = List.of(TestConstants.USER_NAME.toLowerCase());
+        Role role = TestDataProvider.getRole();
+        User user = TestDataProvider.getUser();
+        User newUser = new User();
+        newUser.setUsername(TestConstants.USER_NAME);
+        List<User> users = new ArrayList<>();
+        users.add(newUser);
+        Map<Long, User> existingUsers = Map.of(TestConstants.ONE, user);
+        ResponseEntity<Country> countryResponse = new ResponseEntity<>(country, HttpStatus.OK);
+        TestDataProvider.init();
+
+        //when
+        TestDataProvider.getStaticMock();
+        when(organizationRepository
+                .findByNameIgnoreCaseAndIsDeletedFalse(ouOrganization.getName().strip())).thenReturn(null);
+        when(organizationRepository.save(ouOrganization)).thenReturn(ouOrganization);
+        when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
+        when(modelMapper.map(countryOrganizationDTO, CountryDTO.class)).thenReturn(countryDTO);
+        when(adminApiInterface.createCountry(TestConstants.TOKEN,
+                TestConstants.ONE, countryDTO)).thenReturn(countryResponse);
+        when(modelMapper.map(countryOrganizationDTO.getUsers(), new TypeToken<List<User>>() {
+        }.getType())).thenReturn(users);
+        doNothing().when(userService).validateUsers(newUserNames);
+        when(roleService.getRoleByName(Constants.ROLE_REGION_ADMIN)).thenReturn(role);
+        when(userService.getUserByIds(Set.of(TestConstants.ONE))).thenReturn(existingUsers);
+        doNothing().when(userService).addUsers(users, newUserNames);
+
+        //then
+        organizationService.createCountry(countryOrganizationDTO);
+        TestDataProvider.cleanUp();
+        verify(organizationRepository,
+                atLeastOnce()).findByNameIgnoreCaseAndIsDeletedFalse(ouOrganization.getName().strip());
+    }
+
+    @Test
+    void testAddOrganizationUsers() {
+        //given
+        CountryOrganizationDTO countryOrganizationDTO = TestDataProvider.getCountryOrganizationDTO();
+        Organization ouOrganization = new Organization(Constants.COUNTRY,
+                countryOrganizationDTO.getName(), null, null);
+        Country country = TestDataProvider.getCountry();
+        CountryDTO countryDTO = TestDataProvider.getCountryDTO();
+        country.setTenantId(ouOrganization.getId());
+        List<String> newUserNames = List.of(TestConstants.USER_NAME.toLowerCase());
+        Role role = TestDataProvider.getRole();
+        User user = TestDataProvider.getUser();
+        List<User> users = new ArrayList<>();
+        Map<Long, User> existingUsers = Map.of(TestConstants.ONE, user);
+        ResponseEntity<Country> countryResponse = new ResponseEntity<>(country, HttpStatus.OK);
+        TestDataProvider.init();
+
+        //when
+        TestDataProvider.getStaticMock();
+        when(organizationRepository
+                .findByNameIgnoreCaseAndIsDeletedFalse(ouOrganization.getName().strip())).thenReturn(null);
+        when(organizationRepository.save(ouOrganization)).thenReturn(ouOrganization);
+        when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
+        when(modelMapper.map(countryOrganizationDTO, CountryDTO.class)).thenReturn(countryDTO);
+        when(adminApiInterface.createCountry(TestConstants.TOKEN,
+                TestConstants.ONE, countryDTO)).thenReturn(countryResponse);
+        when(modelMapper.map(countryOrganizationDTO.getUsers(), new TypeToken<List<User>>() {
+        }.getType())).thenReturn(users);
+
+        //then
+        assertThrows(DataNotAcceptableException.class, () -> {
+            organizationService.createCountry(countryOrganizationDTO);
+        });
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void DataConflictException() {
+        //given
+        CountryOrganizationDTO countryOrganizationDTO = TestDataProvider.getCountryOrganizationDTO();
+        Organization ouOrganization = new Organization(Constants.COUNTRY,
+                countryOrganizationDTO.getName(), null, null);
+
+        //when
+        when(organizationRepository
+                .findByNameIgnoreCaseAndIsDeletedFalse(ouOrganization.getName().strip())).thenReturn(organization);
+
+        //then
+        assertThrows(DataConflictException.class, () -> {
+            organizationService.createCountry(countryOrganizationDTO);
+        });
     }
 }

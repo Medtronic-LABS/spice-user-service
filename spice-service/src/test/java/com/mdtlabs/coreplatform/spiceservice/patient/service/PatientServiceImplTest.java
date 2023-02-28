@@ -2,6 +2,12 @@ package com.mdtlabs.coreplatform.spiceservice.patient.service;
 
 import java.util.List;
 
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientAssessment;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientMedicalReview;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTransfer;
+import com.mdtlabs.coreplatform.spiceservice.assessment.repository.AssessmentRepository;
+import com.mdtlabs.coreplatform.spiceservice.medicalreview.repository.MedicalReviewRepository;
+import com.mdtlabs.coreplatform.spiceservice.patienttransfer.repository.PatientTransferRepository;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -116,6 +122,12 @@ public class PatientServiceImplTest {
     private PatientNutritionLifestyleRepository nutritionLifestyleRepository;
     @Mock
     private MentalHealthRepository mentalHealthRepository;
+    @Mock
+    private MedicalReviewRepository medicalReviewRepository;
+    @Mock
+    private PatientTransferRepository patientTransferRepository;
+    @Mock
+    private AssessmentRepository assessmentRepository;
     @Mock
     private PatientVisitRepository patientVisitRepository;
     @Mock
@@ -306,6 +318,9 @@ public class PatientServiceImplTest {
         List<PatientLifestyle> patientLifestyles = List.of(TestDataProvider.getPatientLifestyle());
         List<PatientNutritionLifestyle> lifestyles = List.of(TestDataProvider.getPatientNutritionLifeStyle());
         List<MentalHealth> mentalHealths = List.of(TestDataProvider.getMentalHealth());
+        List<PatientMedicalReview> medicalReviews = List.of(TestDataProvider.getPatientMedicalReview());
+        List<PatientTransfer> patientTransfers = List.of(TestDataProvider.getPatientTransfer());
+        List<PatientAssessment> patientAssessments = List.of(TestDataProvider.getPatientAssessment());
         List<PatientVisit> patientVisits = List.of(TestDataProvider.getPatientVisit());
         List<PatientComorbidity> comorbidities = List.of(TestDataProvider.getPatientComorbidity());
         List<PatientComplication> complications = List.of(TestDataProvider.getPatientComplication());
@@ -362,6 +377,15 @@ public class PatientServiceImplTest {
 
         when(mentalHealthRepository.findBypatientTrackId(requestDTO.getPatientTrackId())).thenReturn(mentalHealths);
         when(mentalHealthRepository.saveAll(mentalHealths)).thenReturn(mentalHealths);
+
+        when(medicalReviewRepository.findByPatientTrackId(requestDTO.getPatientTrackId())).thenReturn(medicalReviews);
+        when(medicalReviewRepository.saveAll(medicalReviews)).thenReturn(medicalReviews);
+
+        when(patientTransferRepository.findByPatientTrackId(requestDTO.getPatientTrackId())).thenReturn(patientTransfers);
+        when(patientTransferRepository.saveAll(patientTransfers)).thenReturn(patientTransfers);
+
+        when(assessmentRepository.findByPatientTrackId(requestDTO.getPatientTrackId())).thenReturn(patientAssessments);
+        when(assessmentRepository.saveAll(patientAssessments)).thenReturn(patientAssessments);
 
         when(patientVisitRepository.findByPatientTrackIdAndIsDeleted(requestDTO.getPatientTrackId(),
                 Constants.BOOLEAN_TRUE)).thenReturn(patientVisits);

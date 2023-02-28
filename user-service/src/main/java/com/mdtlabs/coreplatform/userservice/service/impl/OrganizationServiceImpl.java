@@ -324,9 +324,6 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     private void validateOrganization(Organization organization) {
-        if (Objects.isNull(organization)) {
-            throw new BadRequestException(10000);
-        }
         Organization existingOrganization = organizationRepository
                 .findByNameIgnoreCaseAndIsDeletedFalse(organization.getName().strip());
         if (!Objects.isNull(existingOrganization)) {

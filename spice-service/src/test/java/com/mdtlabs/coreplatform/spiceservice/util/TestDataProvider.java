@@ -37,6 +37,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.FormMetaUi;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Lifestyle;
 import com.mdtlabs.coreplatform.common.model.entity.spice.MedicalCompliance;
 import com.mdtlabs.coreplatform.common.model.entity.spice.ModelQuestions;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientAssessment;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComorbidity;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComplication;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientCurrentMedication;
@@ -1040,7 +1041,7 @@ public class TestDataProvider {
     public static PatientTransfer getPatientTransfer() {
         PatientTransfer patientTransfer = new PatientTransfer();
         patientTransfer.setId(1L);
-        patientTransfer.setPatientTracker(new PatientTracker(1L));
+        patientTransfer.setPatientTracker(getPatientTracker());
         patientTransfer.setTransferSite(new Site(getPatientTransferRequestDTO().getTransferSite()));
         patientTransfer.setTransferSite(new Site(getPatientTransferRequestDTO().getOldSite()));
         patientTransfer.setTransferTo(new User(getPatientTransferRequestDTO().getTransferTo()));
@@ -1318,4 +1319,13 @@ public class TestDataProvider {
         return screeningLogDTO;
     }
 
+    public static PatientAssessment getPatientAssessment() {
+        PatientAssessment patientAssessment = new PatientAssessment();
+        patientAssessment.setPatientTrackId(1l);
+        patientAssessment.setBpLogId(1l);
+        patientAssessment.setGlucoseLogId(1l);
+        patientAssessment.setId(1l);
+        patientAssessment.setTenantId(4l);
+        return patientAssessment;
+    }
 }

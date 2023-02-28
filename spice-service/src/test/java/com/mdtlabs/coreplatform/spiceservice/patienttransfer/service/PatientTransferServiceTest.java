@@ -1,7 +1,6 @@
 package com.mdtlabs.coreplatform.spiceservice.patienttransfer.service;
 
 import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.TableConstants;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTransferRequestDTO;
@@ -9,29 +8,8 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTransferUpdateRequ
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Site;
 import com.mdtlabs.coreplatform.common.model.entity.User;
-import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
-import com.mdtlabs.coreplatform.common.model.entity.spice.CustomizedModule;
-import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
-import com.mdtlabs.coreplatform.common.model.entity.spice.MentalHealth;
-import com.mdtlabs.coreplatform.common.model.entity.spice.Patient;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComorbidity;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComplication;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PatientCurrentMedication;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PatientDiagnosis;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTest;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTestResult;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLifestyle;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PatientMedicalCompliance;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PatientNutritionLifestyle;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PatientPregnancyDetails;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PatientSymptom;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTransfer;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PatientVisit;
-import com.mdtlabs.coreplatform.common.model.entity.spice.Prescription;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PrescriptionHistory;
-import com.mdtlabs.coreplatform.common.model.entity.spice.RedRiskNotification;
 import com.mdtlabs.coreplatform.common.model.enumeration.spice.PatientTransferStatus;
 import com.mdtlabs.coreplatform.spiceservice.bplog.repository.BpLogRepository;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientComorbidityRepository;
@@ -66,15 +44,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import org.springframework.jdbc.core.simple.SimpleJdbcCall;
-import org.springframework.jdbc.support.JdbcUtils;
 
 import javax.sql.DataSource;
-import javax.xml.bind.annotation.W3CDomHandler;
-import java.sql.JDBCType;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.atLeastOnce;
@@ -168,8 +141,6 @@ class PatientTransferServiceTest {
 
     @Mock
     private DataSource dataSource;
-    @Mock
-    SimpleJdbcCall simpleJdbcCall;
 
     @Test
     void createPatientTransfer() {
