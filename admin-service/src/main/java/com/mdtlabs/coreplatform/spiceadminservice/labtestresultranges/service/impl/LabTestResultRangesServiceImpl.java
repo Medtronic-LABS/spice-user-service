@@ -100,7 +100,7 @@ public class LabTestResultRangesServiceImpl implements LabTestResultRangesServic
         if (Objects.isNull(labTestResultRangeRequestDto)
                 || labTestResultRangeRequestDto.getLabTestResultRanges().isEmpty()
                 || Objects.isNull(labTestResultRangeRequestDto.getLabTestResultRanges())) {
-            throw new BadRequestException(12006);
+            throw new BadRequestException(1003);
         }
         if (Objects.isNull(labTestResultRangeRequestDto.getLabTestResultId())) {
             throw new BadRequestException(28008);
@@ -124,7 +124,7 @@ public class LabTestResultRangesServiceImpl implements LabTestResultRangesServic
      */
     public LabTestResult validateLabTestResultRanges(LabTestResultRangeRequestDTO labTestResultRangeRequestDto) {
         if (Objects.isNull(labTestResultRangeRequestDto)) {
-            throw new BadRequestException(12006);
+            throw new BadRequestException(1003);
         }
         if (Objects.isNull(labTestResultRangeRequestDto.getLabTestResultId())) {
             throw new BadRequestException(28008);

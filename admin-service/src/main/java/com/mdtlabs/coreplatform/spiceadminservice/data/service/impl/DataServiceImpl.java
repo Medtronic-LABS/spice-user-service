@@ -86,7 +86,7 @@ public class DataServiceImpl implements DataService {
     @Transactional
     public Country createCountry(Country country) {
         if (Objects.isNull(country)) {
-            throw new BadRequestException(12006);
+            throw new BadRequestException(1003);
         }
         List<Country> existingCountryByCodeOrName = countryRepository
                 .findByCountryCodeOrNameIgnoreCase(country.getCountryCode(), country.getName().strip());
@@ -103,7 +103,7 @@ public class DataServiceImpl implements DataService {
     @Transactional
     public Country updateCountry(Country country) {
         if (Objects.isNull(country)) {
-            throw new BadRequestException(12006);
+            throw new BadRequestException(1003);
         }
         Country countryById = countryRepository.findByIdAndIsDeleted(country.getId(), false);
         if (Objects.isNull(countryById)) {
@@ -163,7 +163,7 @@ public class DataServiceImpl implements DataService {
      */
     public County addCounty(County county) {
         if (Objects.isNull(county)) {
-            throw new BadRequestException(12006);
+            throw new BadRequestException(1003);
         }
         County existingCounty = countyRepository.findByCountryIdAndName(county.getCountryId(), county.getName());
         if (!Objects.isNull(existingCounty)) {
@@ -222,7 +222,7 @@ public class DataServiceImpl implements DataService {
      */
     public Subcounty createSubCounty(Subcounty subCounty) {
         if (Objects.isNull(subCounty)) {
-            throw new BadRequestException(12006);
+            throw new BadRequestException(1003);
         }
         Subcounty existingSubCounty = subCountyRepository.findByName(subCounty.getName());
         if (!Objects.isNull(existingSubCounty)) {
