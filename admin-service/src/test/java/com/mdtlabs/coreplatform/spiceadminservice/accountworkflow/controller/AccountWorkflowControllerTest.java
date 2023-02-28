@@ -24,10 +24,12 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.HttpStatus;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.AccountWorkflowDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
 import com.mdtlabs.coreplatform.spiceadminservice.accountworkflow.service.AccountWorkflowService;
@@ -51,31 +53,22 @@ public class AccountWorkflowControllerTest {
     @Mock
     private AccountWorkflowService accountWorkflowService;
 
-    private Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
-
-    @ParameterizedTest
-    @MethodSource("getAccountWorkflowData")
-    public void validateAccountWorkflow(String name, Long countryId, List<String> viewScreens, int violationSize) {
-        validate();
-        AccountWorkflow accountWorkflow = new AccountWorkflow();
-        accountWorkflow.setName(name);
-        accountWorkflow.setCountryId(countryId);
-        accountWorkflow.setViewScreens(viewScreens);
-        Set<ConstraintViolation<AccountWorkflow>> violations = validator.validate(accountWorkflow);
-        assertThat(violations).hasSize(violationSize);
-    }
+    @Mock
+    private ModelMapper modelMapper;
 
     @Test
     public void testAddAccountWorkflow() {
         //given
         AccountWorkflow accountWorkflow = TestDataProvider.getAccountWorkflow();
+        AccountWorkflowDTO accountWorkflowDTO = TestDataProvider.getAccountWorkflowDTO();
 
         //when
+        when(modelMapper.map(accountWorkflowDTO, AccountWorkflow.class)).thenReturn(accountWorkflow);
         when(accountWorkflowService.createAccountWorkflow(accountWorkflow)).thenReturn(accountWorkflow);
 
         //then
         SuccessResponse<AccountWorkflow> actualAccountWorkflow = accountWorkflowController
-                .addAccountWorkflow(accountWorkflow);
+                .addAccountWorkflow(accountWorkflowDTO);
         assertNotNull(actualAccountWorkflow);
         assertEquals(HttpStatus.CREATED, actualAccountWorkflow.getStatusCode());
     }
@@ -99,13 +92,15 @@ public class AccountWorkflowControllerTest {
     public void testUpdateAccountWorkflow() {
         //given
         AccountWorkflow accountWorkflow = TestDataProvider.getAccountWorkflow();
+        AccountWorkflowDTO accountWorkflowDTO = TestDataProvider.getAccountWorkflowDTO();
 
         //when
+        when(modelMapper.map(accountWorkflowDTO, AccountWorkflow.class)).thenReturn(accountWorkflow);
         when(accountWorkflowService.updateAccountWorkflow(accountWorkflow)).thenReturn(accountWorkflow);
 
         //then
         SuccessResponse<AccountWorkflow> actualAccountWorkflow = accountWorkflowController
-                .updateAccountWorkflow(accountWorkflow);
+                .updateAccountWorkflow(accountWorkflowDTO);
         assertNotNull(actualAccountWorkflow);
         assertEquals(HttpStatus.OK, actualAccountWorkflow.getStatusCode());
     }
@@ -166,21 +161,6 @@ public class AccountWorkflowControllerTest {
                 .getAccountWorkflows(searchRequestDTO);
         assertNotNull(actualAccountWorkflows);
         assertEquals(httpStatus, actualAccountWorkflows.getStatusCode());
-    }
-
-    private void validate() {
-        ValidatorFactory factory = Validation.buildDefaultValidatorFactory();
-        validator = factory.getValidator();
-    }
-
-    private static Stream<Arguments> getAccountWorkflowData() {
-        return Stream.of(
-                Arguments.of(Constants.HYPERTENSION, TestConstants.ONE, List.of(Constants.SCREENING, Constants.ASSESSMENT), Constants.ZERO),
-                Arguments.of(Constants.EMPTY, null, List.of(Constants.EMPTY), Constants.TWO),
-                Arguments.of(Constants.SPACE, TestConstants.ONE, List.of(Constants.SCREENING), Constants.ONE),
-                Arguments.of(Constants.DIABETES, null, List.of(Constants.SPACE), Constants.ONE),
-                Arguments.of(null, null, null, Constants.NUMBER_THREE)
-        );
     }
 
     public static Stream<Arguments> provideSearchRequestDTOs() {

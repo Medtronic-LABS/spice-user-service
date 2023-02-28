@@ -42,7 +42,7 @@ public class BpLogController {
     /**
      * Creates new Bp log information
      *
-     * @param bpLog - entity
+     * @param bpLogDto - entity
      * @return BpLog Entity
      */
 	@PostMapping("/create")

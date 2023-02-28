@@ -15,6 +15,7 @@ import org.springframework.http.HttpStatus;
 
 import static org.mockito.Mockito.when;
 
+import com.mdtlabs.coreplatform.common.model.dto.spice.DeviceDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.entity.DeviceDetails;
 import com.mdtlabs.coreplatform.spiceservice.devicedetails.service.DeviceDetailsService;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessResponse;
@@ -36,6 +37,7 @@ public class DeviceDetailsControllerTest {
     @Mock
     private DeviceDetailsService deviceDetailsService;
     private DeviceDetails deviceDetails = TestDataProvider.getDeviceDetails();
+    private DeviceDetailsDTO deviceDetailsDTO = TestDataProvider.getDeviceDetailsDTO();
 
     @Test
     @DisplayName("Validate Device Details Test")
@@ -48,7 +50,7 @@ public class DeviceDetailsControllerTest {
         //when
         when(deviceDetailsService.validateDeviceDetails(deviceDetails)).thenReturn(device);
         //then
-        SuccessResponse<Map<String, Long>> response = deviceDetailsController.validateDeviceDetails(deviceDetails);
+        SuccessResponse<Map<String, Long>> response = deviceDetailsController.validateDeviceDetails(deviceDetailsDTO);
         Assertions.assertEquals(HttpStatus.CREATED, response.getStatusCode());
         Assertions.assertEquals(device.size(), deviceDetailsService.validateDeviceDetails(deviceDetails).size());
 

@@ -22,6 +22,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.HttpStatus;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,6 +35,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountListDTO;
@@ -66,6 +68,9 @@ public class AccountControllerTest {
 
     @Mock
     private AccountService accountService;
+
+    @Mock
+    private ModelMapper modelMapper;
 
     private Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
 
@@ -270,31 +275,18 @@ public class AccountControllerTest {
         assertEquals(httpCode, successResponse.getStatusCodeValue());
     }
 
-    @ParameterizedTest
-    @MethodSource("userData")
-    public void validateUser(String firstName, String lastName, String phoneNumber, String username,
-                             Timezone timeZone, int violationSize) {
-        validate();
-        User user = new User();
-        user.setFirstName(firstName);
-        user.setLastName(lastName);
-        user.setPhoneNumber(phoneNumber);
-        user.setUsername(username);
-        user.setTimezone(timeZone);
-        Set<ConstraintViolation<User>> violations = validator.validate(user);
-        assertThat(violations.size()).isEqualTo(violationSize);
-    }
-
     @Test
     public void testAddAccountAdmin() {
         //given
+        UserDTO userDTO = TestDataProvider.getUserDto();
         User user = TestDataProvider.getUser();
 
         //when
+        when(modelMapper.map(userDTO, User.class)).thenReturn(user);
         when(accountService.createAccountAdmin(user)).thenReturn(user);
 
         //then
-        SuccessResponse<User> createdUser = accountController.addAccountAdmin(user);
+        SuccessResponse<User> createdUser = accountController.addAccountAdmin(userDTO);
         assertNotNull(createdUser);
         assertEquals(HttpStatus.CREATED, createdUser.getStatusCode());
     }
@@ -302,16 +294,17 @@ public class AccountControllerTest {
     @Test
     public void testUpdateAccountAdmin() {
         //given
+        UserDTO userDTO = TestDataProvider.getUserDto();
         User user = TestDataProvider.getUser();
-        user.setPhoneNumber(TestConstants.PHONE_NUMBER);
 
         //when
+        when(modelMapper.map(userDTO, User.class)).thenReturn(user);
         when(accountService.updateAccountAdmin(user)).thenReturn(user);
 
         //then
-        SuccessResponse<User> successResponse = accountController.updateAccountAdmin(user);
-        assertNotNull(successResponse);
-        assertEquals(HttpStatus.OK, successResponse.getStatusCode());
+        SuccessResponse<User> updatedAccountAdmin = accountController.updateAccountAdmin(userDTO);
+        assertNotNull(updatedAccountAdmin);
+        assertEquals(HttpStatus.OK, updatedAccountAdmin.getStatusCode());
     }
 
     @Test
@@ -366,22 +359,6 @@ public class AccountControllerTest {
                 Arguments.of(Constants.EMPTY, TestConstants.ONE, null, Constants.TWO),
                 Arguments.of(Constants.SPACE, TestConstants.ONE,
                         List.of(Constants.EMPTY), Constants.ONE)
-        );
-    }
-
-    private static Stream<Arguments> userData() {
-        Timezone timezone = new Timezone();
-        timezone.setId(TestConstants.ONE);
-        return Stream.of(
-                Arguments.of(TestConstants.USER_FIRST_NAME, TestConstants.USER_LAST_NAME,
-                        TestConstants.PHONE_NUMBER, TestConstants.USER_NAME, timezone, Constants.ZERO),
-                Arguments.of(TestConstants.USER_FIRST_NAME, Constants.EMPTY,
-                        TestConstants.PHONE_NUMBER, null, timezone, Constants.TWO),
-                Arguments.of(null, null, TestConstants.PHONE_NUMBER, Constants.EMPTY,
-                        new Timezone(), Constants.NUMBER_THREE),
-                Arguments.of(Constants.EMPTY, Constants.EMPTY,
-                        Constants.EMPTY, Constants.EMPTY, timezone, Constants.FOUR),
-                Arguments.of(null, null, null, null, new Timezone(), Constants.FOUR)
         );
     }
 

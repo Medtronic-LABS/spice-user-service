@@ -230,7 +230,7 @@ public class AccountController {
      *   To add account admin user.
      * </p>
      *
-     * @param user {@link User} Account admin user details
+     * @param userDto {@link UserDTO} Account admin user details
      * @return {@link SuccessResponse} User entity
      */
     @ApiValidation
@@ -246,7 +246,7 @@ public class AccountController {
      *   To update account admin user.
      * </p>
      *
-     * @param user {@link User} Updated user details
+     * @param userDto {@link UserDTO} Updated user details
      * @return {@link SuccessResponse} User entity
      */
     @ApiValidation

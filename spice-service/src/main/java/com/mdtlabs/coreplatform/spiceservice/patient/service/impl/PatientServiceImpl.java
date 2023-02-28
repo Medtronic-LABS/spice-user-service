@@ -927,12 +927,12 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
     @Transactional
 	public Patient removePatientDetails(PatientRequestDTO patient) {
 		if (Objects.isNull(patient.getId()) || Objects.isNull(patient.getPatientTrackId())) {
-			throw new DataNotAcceptableException(10010);
+			throw new DataNotAcceptableException(1204);
 		}
 		Patient existingPatient = patientRepository.findByIdAndIsDeletedAndTenantId(patient.getId(), false,
 			UserSelectedTenantContextHolder.get());
 		if (Objects.isNull(existingPatient)) {
-			throw new DataNotFoundException(3004);
+			throw new DataNotFoundException(1203);
 		}
 		existingPatient.setDeleted(true);
 		existingPatient.setActive(false);

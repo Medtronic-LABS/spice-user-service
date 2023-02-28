@@ -4,6 +4,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
@@ -199,13 +201,15 @@ public class BpLogServiceTest {
         bpLogsDTO.setBpLogList(List.of(TestDataProvider.getBpLogDTO()));
         RequestDTO requestDTO = TestDataProvider.getRequestDto();
         List<PatientSymptom> patientSymptoms = List.of(TestDataProvider.getPatientSymptom());
+        Pageable pagination = Pagination.setPagination(requestDTO.getSkip(), requestDTO.getLimit(),
+                Constants.BP_TAKEN_ON, ((!StringUtils.isEmpty(requestDTO.getSortField())
+                        && Constants.BP_TAKEN_ON.equalsIgnoreCase(requestDTO.getSortField())) ? true : false));
         //nullCheck
         Assertions.assertThrows(DataNotFoundException.class, () ->{
             bpLogService.getPatientBpLogsWithSymptoms(new RequestDTO());});
         //when
-        when(bpLogRepository.findByPatientTrackIdAndIsDeletedFalseOrderByUpdatedAtDesc(requestDTO.getPatientTrackId(),
-                Pagination.setPagination(requestDTO.getSkip(), requestDTO.getLimit())))
-                .thenReturn(bpLogs);
+        when(bpLogRepository.findByPatientTrackIdAndIsDeletedFalse(requestDTO.getPatientTrackId(),
+                pagination)).thenReturn(bpLogs);
         when(bpLogRepository.totalBpLogCount(requestDTO.getPatientTrackId())).thenReturn(bpLogsDTO.getTotal());
         when(patientSymptomService.getSymptomsByPatientTracker(requestDTO.getPatientTrackId()))
                 .thenReturn(patientSymptoms);

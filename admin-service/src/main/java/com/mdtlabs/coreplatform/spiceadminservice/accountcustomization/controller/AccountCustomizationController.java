@@ -46,7 +46,7 @@ public class AccountCustomizationController {
      *   This method is used to add a account customization form data.
      * </p>
      *
-     * @param accountCustomization {@link AccountCustomization} Account customization entity
+     * @param accountCustomizationDto {@link AccountCustomization} Account customization entity
      * @return {@link SuccessResponse} Account customization entity
      */
     @ApiValidation
@@ -72,7 +72,7 @@ public class AccountCustomizationController {
     @PostMapping("/details")
     public SuccessResponse<AccountCustomization> getCustomization(
         @RequestBody CustomizationRequestDTO customizationRequestDto) {
-        Logger.logInfo("In AccountCustomization contoller, fetching an account customization");
+        Logger.logInfo("In AccountCustomization controller, fetching an account customization");
         return new SuccessResponse<>(SuccessCode.GET_ACCOUNT_CUSTOMIZATION,
             accountCustomizationService.getCustomization(customizationRequestDto), HttpStatus.OK);
     }
@@ -83,14 +83,14 @@ public class AccountCustomizationController {
      *   consent data based on id.
      * </p>
      *
-     * @param accountCustomization {@link AccountCustomization} AccountCustomization entity
+     * @param accountCustomizationDto {@link AccountCustomization} AccountCustomization entity
      * @return {@link SuccessResponse} AccountCustomization entity
      */
     @ApiValidation
     @PutMapping("/update")
     public SuccessResponse<AccountCustomization> updateCustomization(
             @Valid @RequestBody AccountCustomizationDTO accountCustomizationDto) {
-        Logger.logInfo("In AccountCustomization contoller, updating an account customization");
+        Logger.logInfo("In AccountCustomization controller, updating an account customization");
         accountCustomizationService
                 .updateCustomization(modelMapper.map(accountCustomizationDto, AccountCustomization.class));
         return new SuccessResponse<>(SuccessCode.ACCOUNT_CUSTOMIZATION_UPDATE, HttpStatus.OK);
@@ -107,7 +107,7 @@ public class AccountCustomizationController {
     @ApiValidation
     @PutMapping("/remove")
     public SuccessResponse<String> removeCustomization(@RequestBody Map<String, Object> requestData) {
-        Logger.logInfo("In AccountCustomization contoller, removing an account customization");
+        Logger.logInfo("In AccountCustomization controller, removing an account customization");
         accountCustomizationService.removeCustomization(requestData);
         return new SuccessResponse<>(SuccessCode.ACCOUNT_CUSTOMIZATION_DELETE, HttpStatus.OK);
     }
@@ -123,7 +123,7 @@ public class AccountCustomizationController {
      */
     @PostMapping("/static-data/get-list")
     public List<AccountCustomization> getAccountCustomizations(@RequestBody Map<String, Object> requestData) {
-        Logger.logInfo("In AccountCustomization contoller, fetching an account customization list");
+        Logger.logInfo("In AccountCustomization controller, fetching an account customization list");
         return accountCustomizationService.getAccountCustomizations(requestData);
     }
 }

@@ -59,7 +59,7 @@ public class AssessmentController {
 	/**
 	 * This method is used to add a new BpLog Assessment.
 	 *
-	 * @param bpLog - entity
+	 * @param bpLogDto - entity
 	 * @return Success Message
 	 */
 	@PostMapping("/bplog-create")
@@ -73,7 +73,7 @@ public class AssessmentController {
 	/**
 	 * This method is used to add a new Glucose Log Assessment.
 	 *
-	 * @param glucoseLog - entity
+	 * @param glucoseLogDto - entity
 	 * @return String - success response
 	 */
 	@PostMapping("/glucoselog-create")

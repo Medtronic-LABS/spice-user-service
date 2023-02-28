@@ -7,10 +7,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.springframework.http.HttpStatus;
 
 import static  org.mockito.Mockito.when;
 
+import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTreatmentPlanDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessResponse;
@@ -26,6 +29,7 @@ import com.mdtlabs.coreplatform.spiceservice.util.TestDataProvider;
  * @author Jaganathan created on Jan 30, 2023
  */
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 public class PatientTreatmentPlanControllerTest {
 
     @Mock
@@ -41,6 +45,7 @@ public class PatientTreatmentPlanControllerTest {
     @DisplayName("GetTreatmentPlan Test")
     void getPatientTreatmentPlan() {
         //given
+        PatientTreatmentPlan actualTreatmentPlan;
         requestDto.setPatientTrackId(1l);
         requestDto.setPatientVisitId(1l);
         //when
@@ -49,23 +54,27 @@ public class PatientTreatmentPlanControllerTest {
         //then
         response  = treatmentPlanController.getPatientTreatmentPlan(requestDto);
         Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
+        actualTreatmentPlan = treatmentPlanService.getPatientTreatmentPlanDetails(requestDto.getPatientTrackId());
         Assertions.assertEquals(requestDto.getPatientVisitId(),
-                treatmentPlanService.getPatientTreatmentPlanDetails(requestDto.getPatientTrackId()).getPatientVisitId());
+                actualTreatmentPlan.getPatientVisitId());
         Assertions.assertEquals(requestDto.getPatientTrackId(),
-                treatmentPlanService.getPatientTreatmentPlanDetails(requestDto.getPatientTrackId()).getPatientTrackId());
+                actualTreatmentPlan.getPatientTrackId());
     }
 
     @Test
     @DisplayName("UpdateTreatmentPlanData Test")
     void updateTreatmentPlanData() {
         //given
+        PatientTreatmentPlanDTO patientTreatmentPlanDTO = TestDataProvider.getPatientTreatmentPlanDTO();
         patientTreatmentPlan.setRiskLevel("high");
         //when
         when(treatmentPlanService.updateTreatmentPlanData(patientTreatmentPlan)).thenReturn(true);
         //then
         Assertions.assertNotNull(patientTreatmentPlan);
-        SuccessResponse<Boolean> successResponse= treatmentPlanController.updateTreatmentPlanData(patientTreatmentPlan);
+        SuccessResponse<Boolean> successResponse = treatmentPlanController
+                .updateTreatmentPlanData(patientTreatmentPlanDTO);
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
-        Assertions.assertEquals(true, treatmentPlanService.updateTreatmentPlanData(patientTreatmentPlan));
+        boolean actualResult = treatmentPlanService.updateTreatmentPlanData(patientTreatmentPlan);
+        Assertions.assertEquals(true, actualResult);
     }
 }

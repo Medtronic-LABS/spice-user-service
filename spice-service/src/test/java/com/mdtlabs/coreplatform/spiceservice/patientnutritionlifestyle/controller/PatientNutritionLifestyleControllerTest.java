@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.NutritionLifestyleResponseDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.PatientNutritionLifestyleDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientNutritionLifestyleRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientNutritionLifestyle;
@@ -108,10 +109,12 @@ public class PatientNutritionLifestyleControllerTest {
     @Test
     @DisplayName("DeletePatientNutritionLifestyle Test")
     void deletePatientNutritionLifestyle() {
+        //given
+        PatientNutritionLifestyleDTO patientNutritionLifestyleDTO =  TestDataProvider.getPatientNutritionLifestyleDTO();
         //when
         when(lifestyleService.removePatientNutritionLifestyle(patientNutritionLifestyle)).thenReturn(true);
         //then
-        successResponse = lifestyleController.deletePatientNutritionLifestyle(patientNutritionLifestyle);
+        successResponse = lifestyleController.deletePatientNutritionLifestyle(patientNutritionLifestyleDTO);
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
         Assertions.assertTrue(lifestyleService.removePatientNutritionLifestyle(patientNutritionLifestyle));
         Assertions.assertFalse(lifestyleService.removePatientNutritionLifestyle(new PatientNutritionLifestyle()));

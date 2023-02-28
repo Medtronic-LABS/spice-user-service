@@ -49,7 +49,7 @@ public class AccountWorkflowController {
      *   This method is used to add an account workflow data.
      * </p>
      *
-     * @param accountWorkflow {@link AccountWorkflow} AccountWorkflow entity
+     * @param accountWorkflowDto {@link AccountWorkflow} AccountWorkflow entity
      * @return {@link SuccessResponse AccountWorkflow} AccountWorkflow entity
      */
     @ApiValidation
@@ -83,7 +83,7 @@ public class AccountWorkflowController {
      *   Used to update an account workflow view screens.
      * </p>
      *
-     * @param accountWorkflow {@link AccountWorkflow} Account workflow
+     * @param accountWorkflowDto {@link AccountWorkflow} Account workflow
      * @return {@link SuccessResponse AccountWorkflow} Account workflow Entity
      */
     @ApiValidation

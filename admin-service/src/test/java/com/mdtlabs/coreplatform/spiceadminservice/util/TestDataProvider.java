@@ -4,12 +4,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.AccountCustomizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountWorkflowDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.RegionCustomizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
@@ -75,6 +78,12 @@ public class TestDataProvider {
         return user;
     }
 
+    public static UserDTO getUserDto() {
+        UserDTO userDTO = new UserDTO();
+        userDTO.setUsername(TestConstants.USER_NAME);
+        return userDTO;
+    }
+
     public static List<Account> getAccounts() {
         Account account = getAccount();
         account.setId(TestConstants.ONE);
@@ -125,6 +134,16 @@ public class TestDataProvider {
         return regionCustomization;
     }
 
+    public static RegionCustomizationDTO getRegionCustomizationDTO() {
+        RegionCustomizationDTO regionCustomizationDTO = new RegionCustomizationDTO();
+        regionCustomizationDTO.setCountryId(TestConstants.ONE);
+        regionCustomizationDTO.setFormInput(TestConstants.FORM_INPUT);
+        regionCustomizationDTO.setType(Constants.SCREENING);
+        regionCustomizationDTO.setCategory(Constants.CONSENT_FORM);
+        regionCustomizationDTO.setTenantId(TestConstants.ONE);
+        return regionCustomizationDTO;
+    }
+
     public static CustomizationRequestDTO getCustomizationRequestDTO() {
         CustomizationRequestDTO customizationRequestDTO = new CustomizationRequestDTO();
         customizationRequestDTO.setCountryId(TestConstants.ONE);
@@ -150,6 +169,13 @@ public class TestDataProvider {
         return accountCustomization;
     }
 
+    public static AccountCustomizationDTO getAccountCustomizationDto() {
+        AccountCustomizationDTO accountCustomizationDTO = new AccountCustomizationDTO();
+        accountCustomizationDTO.setId(TestConstants.ONE);
+        accountCustomizationDTO.setType(Constants.TYPE);
+        return accountCustomizationDTO;
+    }
+
     public static List<AccountCustomization> getAccountCustomizations() {
         AccountCustomization accountCustomization = getAccountCustomization();
         accountCustomization.setId(TestConstants.ONE);
@@ -167,6 +193,12 @@ public class TestDataProvider {
         AccountWorkflow accountWorkflow = new AccountWorkflow();
         accountWorkflow.setName(Constants.HYPERTENSION);
         return accountWorkflow;
+    }
+
+    public static AccountWorkflowDTO getAccountWorkflowDTO() {
+        AccountWorkflowDTO accountWorkflowDTO = new AccountWorkflowDTO();
+        accountWorkflowDTO.setName(Constants.HYPERTENSION);
+        return accountWorkflowDTO;
     }
 
     public static List<AccountWorkflow> getAccountWorkflows() {

@@ -35,7 +35,7 @@ public class MentalHealthController {
     /**
      * This method is used to add a new mental health for a patient.
      *
-     * @param mentalHealth - entity
+     * @param mentalHealthDto - entity
      * @return MentalHealth Entity.
      */
     @PostMapping("/create")
@@ -52,7 +52,7 @@ public class MentalHealthController {
     /**
      * This method is used to update a mental health for a patient.
      *
-     * @param mentalHealth
+     * @param mentalHealthDto
      * @return MentalHealth Entity.
      */
     @PostMapping("/update")

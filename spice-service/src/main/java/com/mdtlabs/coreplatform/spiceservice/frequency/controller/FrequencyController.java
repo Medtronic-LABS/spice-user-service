@@ -36,7 +36,7 @@ public class FrequencyController {
     /**
      * This method is used to add a new frequency.
      *
-     * @param frequency - entity
+     * @param frequencyDto - entity
      * @return Frequency Entity
      */
     @PostMapping

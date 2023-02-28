@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 
 import static org.mockito.Mockito.when;
 
+import com.mdtlabs.coreplatform.common.model.dto.spice.GlucoseLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientGlucoseLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
@@ -41,16 +42,18 @@ public class GlucoseLogControllerTest {
     @DisplayName("GlucoseLogCreate test")
     void addGlucoseLog() {
         //given
+        GlucoseLogDTO glucoseLogDTO = TestDataProvider.getGlucoseLogDTO();
         SuccessResponse<GlucoseLog> glucoseLogSuccessResponse;
         //when
         when(glucoseLogService.addGlucoseLog(glucoseLog, true)).thenReturn(glucoseLog);
         //then
-        glucoseLogSuccessResponse = glucoseLogController.addGlucoseLog(glucoseLog);
+        glucoseLogSuccessResponse = glucoseLogController.addGlucoseLog(glucoseLogDTO);
         Assertions.assertEquals(HttpStatus.CREATED, glucoseLogSuccessResponse.getStatusCode(),
                 "SuccessCode Should be Same");
-        Assertions.assertEquals(glucoseLogService.addGlucoseLog(glucoseLog, true).isLatest(),
-                glucoseLog.isLatest(), "GlucoseLog IsLatest Should be Same");
-        Assertions.assertEquals(glucoseLogService.addGlucoseLog(glucoseLog, true).getType(),
+        GlucoseLog actualGlucoseLog = glucoseLogService.addGlucoseLog(glucoseLog, true);
+        Assertions.assertEquals(glucoseLog.isLatest(), actualGlucoseLog.isLatest(),
+                "GlucoseLog IsLatest Should be Same");
+        Assertions.assertEquals(actualGlucoseLog.getType(),
                 glucoseLog.getType(), "Glucose Type Should be Same");
     }
 

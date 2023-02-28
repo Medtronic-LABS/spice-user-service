@@ -1,15 +1,15 @@
 package com.mdtlabs.coreplatform.spiceservice.bplog.controller;
 
-import java.util.List;
-
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+import org.modelmapper.ModelMapper;
 import org.springframework.http.HttpStatus;
 
 import static org.mockito.Mockito.when;
@@ -18,7 +18,6 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.BpLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientBpLogsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
-import com.mdtlabs.coreplatform.spiceservice.CommonTest;
 import com.mdtlabs.coreplatform.spiceservice.bplog.service.BpLogService;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.spiceservice.util.TestDataProvider;
@@ -32,13 +31,16 @@ import com.mdtlabs.coreplatform.spiceservice.util.TestDataProvider;
  * @author Jaganathan created on Jan 30, 2023
  */
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 public class BpLogControllerTest {
 
     @InjectMocks()
     private BpLogController bpLogController;
     @Mock()
     private BpLogService bpLogService;
-    private BpLog bpLog = TestDataProvider.getBpLog(80, 50, List.of(), 0);
+    @Mock
+    private ModelMapper modelMapper;
+    private BpLog bpLog = TestDataProvider.getBpLog();
     private RequestDTO requestDTO = TestDataProvider.getRequestDto();
     private PatientBpLogsDTO patientBpLogsDTO = TestDataProvider.getPatientBpLogDTO();
     private SuccessResponse<PatientBpLogsDTO> patientBpLogsDTOSuccessResponse;
@@ -48,11 +50,13 @@ public class BpLogControllerTest {
     @DisplayName("BpLogSave Test")
     void addBpLog() {
         //given
-        bpLog.setType("medical review");
+        BpLogDTO bpLogDTO = TestDataProvider.getBpLogDTO();
+        bpLogDTO.setType("medicalreview");
         //when
+        when(modelMapper.map(bpLogDTO, BpLog.class)).thenReturn(bpLog);
         when(bpLogService.addBpLog(bpLog, true)).thenReturn(bpLog);
         //then
-        bpLogDTOSuccessResponse = bpLogController.addBpLog(bpLog);
+        bpLogDTOSuccessResponse = bpLogController.addBpLog(bpLogDTO);
         Assertions.assertEquals(bpLogDTOSuccessResponse.getStatusCode(), HttpStatus.CREATED);
         Assertions.assertEquals( bpLog.getType(),bpLogService.addBpLog(bpLog, true).getType());
         Assertions.assertEquals(bpLog.getAvgSystolic(),

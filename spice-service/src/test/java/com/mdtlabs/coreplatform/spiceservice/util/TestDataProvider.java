@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.spiceservice.util;
 
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -29,11 +30,13 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ComplianceDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ConfirmDiagnosisDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ContinuousMedicalReviewDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.DeviceDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.DiagnosisDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.EnrollmentRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.EnrollmentResponseDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.FillPrescriptionRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.FillPrescriptionResponseDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.FrequencyDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.GetRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.GlucoseLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.InitialMedicalReviewDTO;
@@ -52,9 +55,11 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResponseDTO
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResultDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResultRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResultResponseDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.PatientNutritionLifestyleDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientNutritionLifestyleRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTrackerDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTreatmentPlanDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PregnancyDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PrescriptionDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PrescriptionHistoryResponse;
@@ -73,6 +78,7 @@ import com.mdtlabs.coreplatform.common.model.entity.Timezone;
 import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.BpLogDetails;
 import com.mdtlabs.coreplatform.common.model.entity.spice.ClassificationBrand;
+import com.mdtlabs.coreplatform.common.model.entity.spice.CustomizedModule;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Frequency;
 import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTest;
@@ -80,8 +86,15 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResult;
 import com.mdtlabs.coreplatform.common.model.entity.spice.MentalHealth;
 import com.mdtlabs.coreplatform.common.model.entity.spice.NutritionLifestyle;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Patient;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComorbidity;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComplication;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientCurrentMedication;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientDiagnosis;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTest;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTestResult;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLifestyle;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientMedicalCompliance;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientMedicalReview;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientNutritionLifestyle;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientPregnancyDetails;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientSymptom;
@@ -109,10 +122,10 @@ public class TestDataProvider {
         AssessmentDTO assessmentDTO = new AssessmentDTO();
         assessmentDTO.setBpLog(getBpLog());
         assessmentDTO.setIsRegularSmoker(false);
-        assessmentDTO.setNationalId("1l");
+        assessmentDTO.setNationalId("123qwe456");
         assessmentDTO.setGlucoseLog(getGlucoseLog());
         assessmentDTO.setId(1l);
-        assessmentDTO.setFirstName("Jagan");
+        assessmentDTO.setFirstName(Constants.FIRST_NAME);
         assessmentDTO.setAge(22);
         assessmentDTO.setSiteId(1l);
         assessmentDTO.setTenantId(4l);
@@ -126,7 +139,7 @@ public class TestDataProvider {
         return assessmentDTO;
     }
 
-    private static SymptomDTO getSymptomDTO() {
+    public static SymptomDTO getSymptomDTO() {
         return mapper.map(getSymptomData(), SymptomDTO.class);
     }
 
@@ -164,7 +177,6 @@ public class TestDataProvider {
         BpLog bpLog = getBpLog(80, 50, List.of(), 0);
         bpLog.setPatientTrackId(1l);
         bpLog.setRiskLevel(Constants.CVD_RISK_MEDIUM);
-        bpLog.setIsRegularSmoker(true);
         bpLog.setBmi(32.3d);
         bpLog.setWeight(78d);
         return bpLog;
@@ -186,6 +198,10 @@ public class TestDataProvider {
         deviceDetails.setId(1l);
         deviceDetails.setRefId("1l");
         return deviceDetails;
+    }
+
+    public static DeviceDetailsDTO getDeviceDetailsDTO() {
+        return mapper.map(getDeviceDetails(), DeviceDetailsDTO.class);
     }
     public static GlucoseLog getGlucoseLog() {
         GlucoseLog glucoseLog = new GlucoseLog();
@@ -226,10 +242,11 @@ public class TestDataProvider {
     public static RequestDTO getRequestDto() {
 
         RequestDTO requestDTO = new RequestDTO();
-        requestDTO.setLatestRequired(false);
+        requestDTO.setLatestRequired(Constants.BOOLEAN_FALSE);
         requestDTO.setSkip(0);
         requestDTO.setTenantId(4l);
         requestDTO.setPatientTrackId(1l);
+        requestDTO.setPatientVisitId(1l);
         requestDTO.setSiteId(1l);
         requestDTO.setId(1l);
         return requestDTO;
@@ -256,6 +273,7 @@ public class TestDataProvider {
     public static Frequency getFrequency() {
         Frequency frequency = new Frequency();
         frequency.setId(1l);
+        frequency.setCultureId(1l);
         frequency.setName(Constants.NAME);
         frequency.setType(Constants.DEFAULT);
         frequency.setPeriod(Constants.MONTH);
@@ -264,6 +282,9 @@ public class TestDataProvider {
         frequency.setDisplayOrder(Constants.FOUR);
         return frequency;
     }
+     public static FrequencyDTO getFrequencyDTO() {
+        return mapper.map(getFrequency(), FrequencyDTO.class);
+     }
 
     public static MedicalReviewDTO getMedicalReview() {
         MedicalReviewDTO medicalReviewDTO = new MedicalReviewDTO();
@@ -432,9 +453,11 @@ public class TestDataProvider {
         PatientLabTestResultDTO resultDTO = new PatientLabTestResultDTO();
         resultDTO.setResultStatus("positive");
         resultDTO.setName("mentalIllness");
+        resultDTO.setIsAbnormal(Constants.BOOLEAN_TRUE);
         resultDTO.setUnit(UnitConstants.METRIC);
         resultDTO.setResultValue("55");
         resultDTO.setDisplayName("(23-28 mEq/L)");
+        resultDTO.setId("1");
         return resultDTO;
     }
 
@@ -558,6 +581,10 @@ public class TestDataProvider {
         return patientTreatmentPlan;
     }
 
+    public static PatientTreatmentPlanDTO getPatientTreatmentPlanDTO() {
+        return mapper.map(getPatientTreatmentPlan(), PatientTreatmentPlanDTO.class);
+    }
+
     public static PatientNutritionLifestyle getPatientNutritionLifeStyle() {
         PatientNutritionLifestyle nutritionLifestyle = new PatientNutritionLifestyle();
         nutritionLifestyle.setPatientVisitId(1l);
@@ -568,6 +595,10 @@ public class TestDataProvider {
         nutritionLifestyle.setClinicianNote("nothing");
         return nutritionLifestyle;
 
+    }
+
+    public static PatientNutritionLifestyleDTO getPatientNutritionLifestyleDTO() {
+        return mapper.map(getPatientNutritionLifeStyle(), PatientNutritionLifestyleDTO.class);
     }
 
     public static NutritionLifestyle getNutritionLifestyle() {
@@ -604,7 +635,7 @@ public class TestDataProvider {
         requestDTO.setTenantId(4l);
         requestDTO.setPatientVisitId(1l);
         requestDTO.setPatientTrackId(1l);
-        requestDTO.setId(6l);
+        requestDTO.setId(1l);
         return requestDTO;
     }
 
@@ -683,6 +714,7 @@ public class TestDataProvider {
         requestDTO.setTenantId(4l);
         requestDTO.setPatientVisitId(1l);
         requestDTO.setPatientTrackId(1l);
+        requestDTO.setPrescriptions(List.of(getPrescription()));
         return requestDTO;
     }
     public static FillPrescriptionResponseDTO getFillPrescriptionDTO() {
@@ -775,7 +807,7 @@ public class TestDataProvider {
     public static Timezone getTimezone() {
         Timezone timezone = new Timezone();
         timezone.setId(1l);
-        timezone.setOffset("+00:00");
+        timezone.setOffset("+10:00");
         timezone.setAbbreviation("Abbreviation");
         return timezone;
     }
@@ -785,10 +817,105 @@ public class TestDataProvider {
         patientVisit.setPatientTrackId(1l);
         patientVisit.setTenantId(4l);
         patientVisit.setId(1l);
+        patientVisit.setVisitDate(new Date());
         patientVisit.setInvestigation(true);
         patientVisit.setMedicalReview(true);
         patientVisit.setPrescription(true);
         return patientVisit;
     }
 
+    public static ContinuousMedicalReviewDTO getContinuousMedicalReviewDTO() {
+        ContinuousMedicalReviewDTO reviewDTO = new ContinuousMedicalReviewDTO();
+        reviewDTO.setId(1l);
+        reviewDTO.setPatientTrackId(1l);
+        reviewDTO.setCountryId(1l);
+        reviewDTO.setPatientVisitId(1l);
+        reviewDTO.setComplaints(Set.of(1l,2l));
+        reviewDTO.setPhysicalExams(Set.of(1l,2l));
+        reviewDTO.setComorbidities(Set.of(getPatientComorbidity()));
+        return reviewDTO;
+    }
+
+    public static PatientMedicalReview getPatientMedicalReview() {
+        PatientMedicalReview medicalReview = new PatientMedicalReview();
+        medicalReview.setPatientTrackId(1l);
+        medicalReview.setPatientVisitId(1l);
+        medicalReview.setTenantId(4l);
+        medicalReview.setId(1l);
+
+        return medicalReview;
+    }
+
+    public static PatientComorbidity getPatientComorbidity() {
+        PatientComorbidity medicalComorbidity = new PatientComorbidity();
+        medicalComorbidity.setId(1l);
+        medicalComorbidity.setPatientTrackId(1l);
+        medicalComorbidity.setPatientVisitId(1l);
+        medicalComorbidity.setComorbidityId(1l);
+        return medicalComorbidity;
+    }
+
+    public static MedicalReviewDTO getMedicalReviewDTO() {
+        MedicalReviewDTO medicalReviewDTO = new MedicalReviewDTO();
+        medicalReviewDTO.setId(1l);
+        medicalReviewDTO.setPatientVisitId(1l);
+        medicalReviewDTO.setTenantId(4l);
+        medicalReviewDTO.setPatientTrackId(1l);
+        medicalReviewDTO.setContinuousMedicalReview(getContinuousMedicalReviewDTO());
+        return medicalReviewDTO;
+    }
+
+    public static CustomizedModule getCustomizedModule() {
+        CustomizedModule customizedModule = new CustomizedModule();
+        customizedModule.setId(1l);
+        customizedModule.setPatientTrackId(1l);
+        customizedModule.setTenantId(4l);
+        customizedModule.setClinicalworkflowId(1l);
+        return customizedModule;
+    }
+
+    public static PatientLifestyle getPatientLifestyle() {
+        PatientLifestyle lifestyle = new PatientLifestyle();
+        lifestyle.setPatientTrackId(1l);
+        lifestyle.setPatientVisitId(1l);
+        lifestyle.setId(1l);
+        return lifestyle;
+    }
+
+    public static PatientComplication getPatientComplication() {
+        PatientComplication complication = new PatientComplication();
+        complication.setId(1l);
+        complication.setComplicationId(1l);
+        complication.setPatientVisitId(1l);
+        complication.setPatientTrackId(1l);
+        return complication;
+    }
+
+    public static PatientCurrentMedication getPatientCurrentMedication() {
+        PatientCurrentMedication currentMedication = new PatientCurrentMedication();
+        currentMedication.setId(1l);
+        currentMedication.setPatientTrackId(1l);
+        currentMedication.setPatientVistId(1l);
+        currentMedication.setTenantId(4l);
+        return currentMedication;
+    }
+
+    public static PatientDiagnosis getPatientDiagnosis() {
+        PatientDiagnosis patientDiagnosis = new PatientDiagnosis();
+        patientDiagnosis.setPatientVisitId(1l);
+        patientDiagnosis.setPatientTrackId(1l);
+        patientDiagnosis.setId(1l);
+        patientDiagnosis.setTenantId(4l);
+        return patientDiagnosis;
+    }
+
+    public static PatientMedicalCompliance getPatientMedicalCompliance() {
+    PatientMedicalCompliance medicalCompliance = new PatientMedicalCompliance();
+    medicalCompliance.setBpLogId(1l);
+    medicalCompliance.setPatientTrackId(1l);
+    medicalCompliance.setTenantId(4l);
+    medicalCompliance.setAssessmentLogId(1l);
+    medicalCompliance.setId(1l);
+    return medicalCompliance;
+    }
 }

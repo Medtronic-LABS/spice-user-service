@@ -47,19 +47,25 @@ public class MentalHealthControllerTest {
     @Test
     @DisplayName("MentalHealthCreate Test")
     void createMentalHealth() {
+        //given
+        MentalHealthDTO newMentalHealthDTO = null;
+        MentalHealth newMentalHealth = null;
         //when
+        when(mapper.map(newMentalHealthDTO, MentalHealth.class)).thenReturn(newMentalHealth);
+        when(mapper.map(mentalHealthDTO, MentalHealth.class)).thenReturn(mentalHealth);
         when(mentalHealthService.createOrUpdateMentalHealth(mentalHealth)).thenReturn(mentalHealth);
+        when(mentalHealthService.createOrUpdateMentalHealth(newMentalHealth)).thenReturn(newMentalHealth);
         //then
-        response = mentalHealthController.createMentalHealth(mentalHealth);
-        SuccessResponse<MentalHealthDTO> newResponse = mentalHealthController.createMentalHealth(new MentalHealth());
+        response = mentalHealthController.createMentalHealth(mentalHealthDTO);
+        SuccessResponse<MentalHealthDTO> newResponse = mentalHealthController.createMentalHealth(new MentalHealthDTO());
         Assertions.assertNotNull(response);
+        MentalHealth actualHealth = mentalHealthService.createOrUpdateMentalHealth(newMentalHealth);
+        MentalHealth actualMentalHealth = mentalHealthService.createOrUpdateMentalHealth(mentalHealth);
         Assertions.assertEquals(HttpStatus.CREATED,
                 response.getStatusCode(), "SuccessCode Should be Same");
-        Assertions.assertEquals(mentalHealthService.createOrUpdateMentalHealth(mentalHealth).getId(),
+        Assertions.assertEquals(actualMentalHealth.getId(),
                 mentalHealth.getId(), "MentalHeath Id Should be Same");
-        Assertions.assertNotEquals(null,
-                mentalHealthService.createOrUpdateMentalHealth(mentalHealth),
-                "MentalHealth Should Not be Null");
+        Assertions.assertEquals(newMentalHealth, actualHealth, "MentalHealth Should  be Null");
 
     }
 
@@ -67,13 +73,27 @@ public class MentalHealthControllerTest {
     @DisplayName("UpdateMentalHealth Test")
     void updateMentalHealth() {
         //given
+        MentalHealthDTO newMentalHealthDTO = new MentalHealthDTO();
+        MentalHealth newMentalHealth = null;
+        //when
+        when(mapper.map(newMentalHealthDTO, MentalHealth.class)).thenReturn(newMentalHealth);
+        when(mapper.map(mentalHealthDTO, MentalHealth.class)).thenReturn(mentalHealth);
+        when(mentalHealthService.createOrUpdateMentalHealth(newMentalHealth)).thenReturn(newMentalHealth);
+        //then
+        response = mentalHealthController.updateMentalHealth(newMentalHealthDTO);
+        SuccessResponse<MentalHealthDTO> newResponse = mentalHealthController.updateMentalHealth(newMentalHealthDTO);
+        Assertions.assertEquals(HttpStatus.OK,
+                response.getStatusCode(), "SuccessCode Should be Same");
+        Assertions.assertEquals(null,
+                mentalHealthService.createOrUpdateMentalHealth(newMentalHealth),
+                "MentalHealth Should Not be Null");
+        //given
         mentalHealth.setPhq9RiskLevel("medium");
         //when
         when(mentalHealthService.createOrUpdateMentalHealth(mentalHealth)).thenReturn(mentalHealth);
         //then
-        response = mentalHealthController.updateMentalHealth(mentalHealth);
-        SuccessResponse<MentalHealthDTO> newResponse = mentalHealthController.updateMentalHealth(new MentalHealth());
-        Assertions.assertNotNull(newResponse);
+        response = mentalHealthController.updateMentalHealth(mentalHealthDTO);
+        Assertions.assertNotNull(response);
         Assertions.assertNotNull(mentalHealthService.createOrUpdateMentalHealth(mentalHealth));
         Assertions.assertEquals(HttpStatus.OK,
                 response.getStatusCode(), "SuccessCode Should be Same");

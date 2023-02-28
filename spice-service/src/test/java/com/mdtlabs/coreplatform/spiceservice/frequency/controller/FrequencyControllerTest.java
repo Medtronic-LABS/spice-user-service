@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 
 import static org.mockito.Mockito.when;
 
+import com.mdtlabs.coreplatform.common.model.dto.spice.FrequencyDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Frequency;
 import com.mdtlabs.coreplatform.spiceservice.frequency.service.impl.FrequencyServiceImpl;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessResponse;
@@ -39,11 +40,12 @@ public class FrequencyControllerTest {
     @DisplayName("AddFrequency test")
     void addFrequency() {
         //given
+        FrequencyDTO frequencyDTO = TestDataProvider.getFrequencyDTO();
         SuccessResponse<Frequency> frequencySuccessResponse;
         //when
         when(frequencyService.addFrequency(frequency)).thenReturn(frequency);
         //then
-        frequencySuccessResponse = frequencyController.addFrequency(frequency);
+        frequencySuccessResponse = frequencyController.addFrequency(frequencyDTO);
         Assertions.assertEquals(frequencySuccessResponse.getStatusCode(), HttpStatus.CREATED);
         Assertions.assertEquals(frequencyService.addFrequency(frequency).getId(), frequency.getId());
         Assertions.assertNull(frequencyService.addFrequency(otherFrequency));

@@ -116,7 +116,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
             .anyMatch(prescriptionDto -> prescriptionDto.getMedicationId() == Constants.MINUS_ONE);
 
         OtherMedicationDTO otherMedication = isOtherPrescriptionPresent ? getOtherMedication() : null;
-        constructAndSavePrescriptionList(prescriptionList, prescriptionRequestDto, otherMedication, signature); 
+        constructAndSavePrescriptionList(prescriptionList, prescriptionRequestDto, otherMedication, signature);
     }
 
     /**

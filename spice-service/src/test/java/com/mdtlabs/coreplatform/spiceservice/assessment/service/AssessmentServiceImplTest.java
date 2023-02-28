@@ -8,8 +8,10 @@ import static org.mockito.Mockito.when;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.bouncycastle.jcajce.provider.asymmetric.rsa.AlgorithmParametersSpi;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -38,8 +40,10 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.SymptomDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientMedicalCompliance;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientSymptom;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RedRiskNotification;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Symptom;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.spiceservice.AdminApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.NotificationApiInterface;
@@ -76,38 +80,17 @@ public class AssessmentServiceImplTest {
     @Mock
     private AssessmentServiceImpl service;
     @Mock
-    private AssessmentRepository assessmentRepository;
-    @Mock
     private RiskAlgorithm riskAlgorithm;
-    @Mock
-    private BpLogService bpLogService;
-    @Mock
-    private GlucoseLogService glucoseLogService;
     @Mock
     private PatientTrackerService patientTrackerService;
     @Mock
     private PatientSymptomService patientSymptomService;
     @Mock
-    private CustomizedModulesService customizedModulesService;
-    @Mock
-    private MentalHealthService mentalHealthService;
-    @Mock
-    private PatientTreatmentPlanService patientTreatmentPlanService;
-    @Mock
     private PatientMedicalComplianceService patientMedicalComplianceService;
-    @Mock
-    private AuthenticationFilter authenticationFilter;
-    @Mock
-    private UserApiInterface userApiInterface;
     @Mock
     private NotificationApiInterface notificationApiInterface;
     @Mock
-    private GlucoseLogRepository glucoseLogRepository;
-    @Mock
     private RedRiskNotificationRepository notificationRepository;
-    @Mock
-    private AdminApiInterface adminApiInterface;
-    private AssessmentResponseDTO responseDTO;
     private AssessmentDTO assessmentDTO = TestDataProvider.getAssessmentDto();
     private PatientTracker patientTracker = TestDataProvider.getPatientTracker();
 
@@ -266,6 +249,18 @@ public class AssessmentServiceImplTest {
         when(riskAlgorithm.getRiskLevelInAssessmentDbm(algorithmDTO)).thenReturn("");
         String response = riskAlgorithm.getRiskLevelInAssessmentDbm(algorithmDTO);
         Assertions.assertEquals("", response);
+
+    }
+
+    @Test
+    @DisplayName("CreatePatientSymptoms Test")
+    void createPatientSymptoms() {
+        //given
+        List<PatientSymptom> patientSymptomList = new ArrayList<>();
+        SymptomDTO symptomDTO = TestDataProvider.getSymptomDTO();
+        Set<SymptomDTO> symptomDTOS = Set.of(symptomDTO);
+        //when
+        when(patientSymptomService.addPatientSymptoms(patientSymptomList)).thenReturn(patientSymptomList);
 
     }
 

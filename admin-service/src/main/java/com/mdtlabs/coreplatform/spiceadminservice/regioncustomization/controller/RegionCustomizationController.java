@@ -43,7 +43,7 @@ public class RegionCustomizationController {
      *   This method is used to add a country customization form data.
      * </p>
      *
-     * @param regionCustomization {@link RegionCustomization} Region customization entity
+     * @param regionCustomizationDto {@link RegionCustomization} Region customization entity
      * @return {@link SuccessResponse RegionCustomization} RegionCustomization entity
      */
     @ApiValidation

@@ -2,6 +2,7 @@ package com.mdtlabs.coreplatform.spiceservice.frequency.service.impl;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -27,7 +28,7 @@ public class FrequencyServiceImpl implements FrequencyService {
 
 	@Autowired
 	private FrequencyRepository frequencyRepository;
-	
+
 	/**
      * {@inheritDoc}
      */
@@ -42,20 +43,17 @@ public class FrequencyServiceImpl implements FrequencyService {
      * {@inheritDoc}
      */
 	public Frequency getFrequencyById(long id) {
-		if (Constants.FREQUENCY_LIST.isEmpty()) {
-			Constants.FREQUENCY_LIST = findByIsDeletedFalseAndIsActiveTrue();
-		}
-        return Constants.FREQUENCY_LIST.stream().filter(frequency -> frequency.getId().equals(id)).findFirst()
-                .orElseThrow(() -> new DataNotFoundException(1652));
+		Constants.FREQUENCY_LIST = findByIsDeletedFalseAndIsActiveTrue();
+		Optional<Frequency> frequencyOptional = Constants.FREQUENCY_LIST.stream().filter(frequency -> frequency.getId().equals(id)).findFirst();
+		return frequencyOptional.isPresent()? frequencyOptional.get() : null;
+
 	}
 
 	/**
      * {@inheritDoc}
      */
 	public Frequency getFrequencyByFrequencyNameAndType(String name, String type) {
-		if (Constants.FREQUENCY_LIST.isEmpty()) {
 			Constants.FREQUENCY_LIST = findByIsDeletedFalseAndIsActiveTrue();
-		}
         return Constants.FREQUENCY_LIST.stream().filter(
                 frequency -> frequency.getName().equals(name) && frequency.getType().equals(type)).findFirst().orElse(null);
 	}
@@ -64,9 +62,7 @@ public class FrequencyServiceImpl implements FrequencyService {
      * {@inheritDoc}
      */
 	public List<Frequency> getFrequencyListByRiskLevel(String riskLevel) {
-		if (Constants.FREQUENCY_LIST.isEmpty()) {
-			Constants.FREQUENCY_LIST =  findByIsDeletedFalseAndIsActiveTrue();
-		}
+		Constants.FREQUENCY_LIST =  findByIsDeletedFalseAndIsActiveTrue();
 		return Constants.FREQUENCY_LIST.stream().filter(frequency -> (!Objects.isNull(frequency)
                 && !Objects.isNull(frequency.getRiskLevel()) && frequency.getRiskLevel().equals(riskLevel))).toList();
 	}
@@ -85,9 +81,7 @@ public class FrequencyServiceImpl implements FrequencyService {
      * {@inheritDoc}
 	*/
 	public List<Frequency> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId) {
-		if (Constants.FREQUENCY_LIST.isEmpty()) {
-			Constants.FREQUENCY_LIST = findByIsDeletedFalseAndIsActiveTrue();
-		} 
+		Constants.FREQUENCY_LIST = findByIsDeletedFalseAndIsActiveTrue();
 		return Constants.FREQUENCY_LIST.stream().filter(fre -> cultureId.equals(fre.getCultureId())).toList();
 	}
 

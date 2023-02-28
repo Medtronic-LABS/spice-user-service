@@ -14,13 +14,14 @@ import org.mockito.quality.Strictness;
 import org.springframework.http.HttpStatus;
 
 import static org.mockito.Mockito.atLeastOnce;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.mdtlabs.coreplatform.common.model.dto.spice.AssessmentDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AssessmentResponseDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.BpLogDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.GlucoseLogDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
 import com.mdtlabs.coreplatform.spiceservice.assessment.service.AssessmentService;
@@ -67,15 +68,18 @@ public class AssessmentControllerTest {
     @DisplayName("CreateBpLog test")
     public void createAssessmentBpLog() {
         //given
-        BpLog bpLog = TestDataProvider.getBpLog(80, 50, List.of(), 0);
+        BpLog bpLog = TestDataProvider.getBpLog();
+        BpLogDTO bpLogDTO = TestDataProvider.getBpLogDTO();
         //when
         when(assessmentService.createAssessmentBpLog(bpLog)).thenReturn(bpLog);
         //then
-        stringSuccessResponse = assessmentController.createBpLogAssessment(bpLog);
-        Assertions.assertEquals(stringSuccessResponse.getStatusCode(),
-                HttpStatus.CREATED, "Failed UnMatches status code");
-        Assertions.assertEquals(assessmentService.createAssessmentBpLog(bpLog).getCvdRiskLevel(),
-                bpLog.getCvdRiskLevel(), "failed unMatches of object");
+        stringSuccessResponse = assessmentController.createBpLogAssessment(bpLogDTO);
+        BpLog actualBpLog = assessmentService.createAssessmentBpLog(bpLog);
+        Assertions.assertEquals(HttpStatus.CREATED, stringSuccessResponse.getStatusCode(),
+                 "Failed UnMatches status code");
+        Assertions.assertEquals(bpLog.getCvdRiskLevel(),
+               actualBpLog.getCvdRiskLevel());
+        Assertions.assertEquals(bpLog.getBmi(), actualBpLog.getBmi());
 
     }
 
@@ -84,15 +88,19 @@ public class AssessmentControllerTest {
     @DisplayName("Create AssessmentGlucoseLog Test")
     void createGlucoseLogAssessment() {
         //given
+        GlucoseLogDTO glucoseLogDTO = TestDataProvider.getGlucoseLogDTO();
         GlucoseLog glucoseLog = TestDataProvider.getGlucoseLog();
         //when
         when(assessmentService.createAssessmentGlucoseLog(glucoseLog)).thenReturn(glucoseLog);
         //then
-        stringSuccessResponse = assessmentController.createGlucoseLogAssessment(glucoseLog);
+        stringSuccessResponse = assessmentController.createGlucoseLogAssessment(glucoseLogDTO);
+        GlucoseLog actualGlucoseLog = assessmentService.createAssessmentGlucoseLog(glucoseLog);
         Assertions.assertEquals(stringSuccessResponse.getStatusCode(),
                 HttpStatus.CREATED, "Failed due to UnMatches of Status Code");
-        Assertions.assertEquals(assessmentService.createAssessmentGlucoseLog(glucoseLog).getPatientTrackId(),
-                glucoseLog.getPatientTrackId(), "failed UnMatches of object");
+        Assertions.assertEquals(glucoseLog.getPatientTrackId(), actualGlucoseLog.getPatientTrackId(),
+                "failed UnMatches of PatientTrackerId");
+        Assertions.assertEquals(glucoseLog.getGlucoseLogId(), actualGlucoseLog.getGlucoseLogId());
+        Assertions.assertEquals(glucoseLog.getType(), actualGlucoseLog.getType());
     }
 
     @Test

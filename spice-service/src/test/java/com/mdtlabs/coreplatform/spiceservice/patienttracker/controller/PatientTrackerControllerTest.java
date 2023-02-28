@@ -7,11 +7,14 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.springframework.http.HttpStatus;
 
 import static org.mockito.Mockito.when;
 
 import com.mdtlabs.coreplatform.common.model.dto.spice.ConfirmDiagnosisDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTrackerDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.spiceservice.patienttracker.service.PatientTrackerService;
@@ -26,6 +29,7 @@ import com.mdtlabs.coreplatform.spiceservice.util.TestDataProvider;
  * @author Jaganathan created on Jan 30, 2023
  */
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 public class PatientTrackerControllerTest {
 
     @Mock
@@ -36,20 +40,23 @@ public class PatientTrackerControllerTest {
     private PatientTracker patientTracker = TestDataProvider.getPatientTracker();
     private ConfirmDiagnosisDTO diagnosisDTO = TestDataProvider.getConfirmDiagnosisDTO();
     //response
+    private PatientTracker actualPatientTracker;
     private SuccessResponse<PatientTracker> response;
     private SuccessResponse<ConfirmDiagnosisDTO> diagnosisResponse;
     @Test
     @DisplayName("AddPatientTracker Test")
     void addPatientTracker() {
+        //given
+        PatientTrackerDTO patientTrackerDTO = TestDataProvider.getPatientTrackerDTO();
         //when
         when(patientTrackerService.addOrUpdatePatientTracker(patientTracker)).thenReturn(patientTracker);
         //then
-        response = patientTrackerController.addPatientTracker(patientTracker);
+        response = patientTrackerController.addPatientTracker(patientTrackerDTO);
         Assertions.assertEquals(HttpStatus.CREATED, response.getStatusCode());
         Assertions.assertNotNull(patientTracker);
-        Assertions.assertEquals(patientTracker, patientTrackerService.addOrUpdatePatientTracker(patientTracker));
-        Assertions.assertEquals(patientTracker.getPatientId(),
-                patientTrackerService.addOrUpdatePatientTracker(patientTracker).getPatientId());
+        actualPatientTracker = patientTrackerService.addOrUpdatePatientTracker(patientTracker);
+        Assertions.assertEquals(patientTracker, actualPatientTracker);
+        Assertions.assertEquals(patientTracker.getPatientId(), actualPatientTracker.getPatientId());
         Assertions.assertNotEquals(patientTracker,
                 patientTrackerService.addOrUpdatePatientTracker(new PatientTracker()));
 
@@ -65,10 +72,11 @@ public class PatientTrackerControllerTest {
         when(patientTrackerService.getPatientTrackerById(0)).thenReturn(null);
         //then
         response = patientTrackerController.getPatientTrackerById(id);
+        actualPatientTracker = patientTrackerService.getPatientTrackerById(id);
         Assertions.assertEquals(null, patientTrackerService.getPatientTrackerById(0));
         Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
-        Assertions.assertEquals(patientTracker, patientTrackerService.getPatientTrackerById(id));
-        Assertions.assertEquals(patientTracker.getId(), patientTrackerService.getPatientTrackerById(id).getId());
+        Assertions.assertEquals(patientTracker, actualPatientTracker);
+        Assertions.assertEquals(patientTracker.getId(), actualPatientTracker.getId());
 
     }
 

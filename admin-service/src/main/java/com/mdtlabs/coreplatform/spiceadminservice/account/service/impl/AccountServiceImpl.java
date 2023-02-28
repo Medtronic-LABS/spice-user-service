@@ -100,7 +100,7 @@ public class AccountServiceImpl implements AccountService {
         boolean isAccountExists = accountRepository
             .existsByNameIgnoreCaseAndIsDeletedFalse(accountDto.getName().strip());
         if (isAccountExists) {
-            Logger.logError(accountDto.getName().strip() + " name already exists.");
+            Logger.logError(accountDto.getName(). strip() + " name already exists.");
             throw new DataConflictException(2101, accountDto.getName().strip());
         }
         Account account = modelMapper.map(accountDto, Account.class);

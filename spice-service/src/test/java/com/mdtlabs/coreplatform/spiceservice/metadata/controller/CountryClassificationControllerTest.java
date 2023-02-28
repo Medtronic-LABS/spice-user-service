@@ -26,8 +26,7 @@ import com.mdtlabs.coreplatform.spiceservice.metadata.service.CountryClassificat
  * @author Jaganathan created on Jan 30, 2023
  */
 @ExtendWith(MockitoExtension.class)
-public class CountryClassificationController extends GenericTenantController<CountryClassification> {
-
+public class CountryClassificationControllerTest {
     @InjectMocks
     CountryClassificationController countryClassificationController;
     @Mock
@@ -44,10 +43,13 @@ public class CountryClassificationController extends GenericTenantController<Cou
         countryClassification.setTenantId(4l);
         classifications.add(countryClassification);
         //when
-        when(countryClassificationService.getClassificationsByCountryId(countryId)).thenReturn(classifications);
+        when(countryClassificationService.getClassificationsByCountryId(countryId))
+                .thenReturn(classifications);
         //then
-         //classifications = countryClassificationController.getClassificationByCountryId(countryId);
-        Assertions.assertEquals(countryClassificationService.getClassificationsByCountryId(countryId).size(),
-                classifications.size());
+        List<CountryClassification> actualList = countryClassificationController
+                .getClassificationsByCountryId(countryId);
+        Assertions.assertEquals(classifications, actualList);
+        Assertions.assertEquals(classifications.size(), actualList.size());
+        Assertions.assertEquals(classifications.get(0).getCountryId(), actualList.get(0).getCountryId());
     }
 }

@@ -377,7 +377,7 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
         if (Objects.isNull(requestData)) {
             throw new BadRequestException(1003);
         }
-        if (Objects.isNull(requestData.getLabTest()) && Constants.ONE > requestData.getLabTest().size()) {
+        if (Objects.isNull(requestData.getLabTest()) || Constants.ONE > requestData.getLabTest().size()) {
             throw new BadRequestException(1306);
         }
     }
