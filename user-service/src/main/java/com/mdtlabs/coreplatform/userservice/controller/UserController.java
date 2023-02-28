@@ -455,7 +455,7 @@ public class UserController {
                 : new ArrayList<>();
         Long totalCount = (response.containsKey(Constants.COUNT) && !Objects.isNull(response.get(Constants.COUNT)))
                 ? Long.parseLong(response.get(Constants.COUNT).toString())
-                : null;
+                : 0;
         return new SuccessResponse(SuccessCode.GET_USERS, userList, totalCount, HttpStatus.OK);
     }
 

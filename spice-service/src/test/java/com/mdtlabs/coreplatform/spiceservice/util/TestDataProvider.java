@@ -11,11 +11,46 @@ import javax.validation.Validation;
 import javax.validation.Validator;
 import javax.validation.ValidatorFactory;
 
+import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
+import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
+import com.mdtlabs.coreplatform.common.model.dto.spice.PatientFilterDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.PatientSortDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTransferRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTransferUpdateRequestDTO;
+import com.mdtlabs.coreplatform.common.model.entity.Culture;
+import com.mdtlabs.coreplatform.common.model.entity.Operatingunit;
+import com.mdtlabs.coreplatform.common.model.entity.User;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Comorbidity;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Complaints;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Complication;
+import com.mdtlabs.coreplatform.common.model.entity.spice.CountryClassification;
+import com.mdtlabs.coreplatform.common.model.entity.spice.CurrentMedication;
+import com.mdtlabs.coreplatform.common.model.entity.spice.CustomizedModule;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Diagnosis;
+import com.mdtlabs.coreplatform.common.model.entity.spice.DosageForm;
+import com.mdtlabs.coreplatform.common.model.entity.spice.FormMetaUi;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Lifestyle;
+import com.mdtlabs.coreplatform.common.model.entity.spice.MedicalCompliance;
+import com.mdtlabs.coreplatform.common.model.entity.spice.ModelQuestions;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComorbidity;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComplication;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientCurrentMedication;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientDiagnosis;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLifestyle;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientMedicalCompliance;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTransfer;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PhysicalExamination;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Reason;
+import com.mdtlabs.coreplatform.common.model.entity.spice.SideMenu;
+import com.mdtlabs.coreplatform.common.model.enumeration.spice.PatientTransferStatus;
+import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.MockedStatic;
 import org.modelmapper.ModelMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mockStatic;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
@@ -117,6 +152,9 @@ public class TestDataProvider {
         validator = factory.getValidator();
     }
     private static ModelMapper mapper = new ModelMapper();
+    private static MockedStatic<CommonUtil> commonUtil;
+    private static MockedStatic<UserContextHolder> userContextHolder;
+    private static MockedStatic<UserSelectedTenantContextHolder> userSelectedTenantContextHolder;
 
     public static AssessmentDTO getAssessmentDto() {
         AssessmentDTO assessmentDTO = new AssessmentDTO();
@@ -646,7 +684,7 @@ public class TestDataProvider {
         patientTracker.setAvgDiastolic(50);
         patientTracker.setWeight(65d);
         patientTracker.setBmi(32.2d);
-        patientTracker.setPatientStatus(Constants.PATIENT_STATUS_ENROLLED);
+        patientTracker.setPatientStatus(Constants.ENROLLED);
         patientTracker.setGender(Constants.GENDER_MALE);
         patientTracker.setCvdRiskLevel(Constants.CVD_RISK_MEDIUM);
         patientTracker.setCvdRiskScore(Constants.TWO);
@@ -756,8 +794,16 @@ public class TestDataProvider {
     public static Site getSite() {
         Site site = new Site();
         site.setId(1L);
+        site.setName("testName");
         site.setCountryId(1L);
+        site.setOperatingUnit(getOperatingunit());
         return site;
+    }
+
+    public static Operatingunit getOperatingunit() {
+        Operatingunit operatingunit = new Operatingunit();
+        operatingunit.setId(1L);
+        return operatingunit;
     }
 
     public static ComplianceDTO getComplianceDTO() {
@@ -865,6 +911,149 @@ public class TestDataProvider {
         return medicalReviewDTO;
     }
 
+    public static Comorbidity getComorbidity() {
+        Comorbidity comorbidity = new Comorbidity();
+        comorbidity.setId(1L);
+        comorbidity.setCultureId(1L);
+        return comorbidity;
+    }
+
+    public static Complaints getComplaints() {
+        Complaints complaints = new Complaints();
+        complaints.setId(1L);
+        return complaints;
+    }
+
+    public static Complication getComplication() {
+        Complication complication = new Complication();
+        complication.setId(1L);
+        return complication;
+    }
+
+    public static CountryClassification getCountryClassification() {
+        CountryClassification countryClassification = new CountryClassification();
+        countryClassification.setId(1L);
+        return countryClassification;
+    }
+
+    public static CurrentMedication getCurrentMedication() {
+        CurrentMedication currentMedication = new CurrentMedication();
+        currentMedication.setId(1L);
+        return currentMedication;
+    }
+
+    public static Diagnosis getDiagnosis() {
+        Diagnosis diagnosis = new Diagnosis();
+        diagnosis.setId(1L);
+        return diagnosis;
+    }
+
+    public static DosageForm getDosageForm() {
+        DosageForm dosageForm = new DosageForm();
+        dosageForm.setId(1L);
+        dosageForm.setName("testName");
+        return dosageForm;
+    }
+
+    public static FormMetaUi getFormMetaUi() {
+        FormMetaUi formMetaUi = new FormMetaUi();
+        formMetaUi.setId(1L);
+        formMetaUi.setFormName("testFormName");
+        return formMetaUi;
+    }
+
+    public static Lifestyle getLifestyle() {
+        Lifestyle lifestyle = new Lifestyle();
+        lifestyle.setId(1L);
+        lifestyle.setCultureId(1L);
+        return lifestyle;
+    }
+
+    public static MedicalCompliance getMedicalCompliance() {
+        MedicalCompliance medicalCompliance = new MedicalCompliance();
+        medicalCompliance.setId(1L);
+        medicalCompliance.setCultureId(1L);
+        return medicalCompliance;
+    }
+
+    public static ModelQuestions getModelQuestions() {
+        ModelQuestions modelQuestions = new ModelQuestions();
+        modelQuestions.setId(1L);
+        return modelQuestions;
+    }
+
+    public static PhysicalExamination getPhysicalExamination() {
+        PhysicalExamination physicalExamination = new PhysicalExamination();
+        physicalExamination.setId(1L);
+        return physicalExamination;
+    }
+
+    public static Reason getReason() {
+        Reason reason = new Reason();
+        reason.setId(1L);
+        return reason;
+    }
+
+    public static SideMenu getSideMenu() {
+        SideMenu sideMenu = new SideMenu();
+        sideMenu.setId(1L);
+        sideMenu.setRoleName("testUserRole");
+        return sideMenu;
+    }
+
+    public static com.mdtlabs.coreplatform.common.model.entity.spice.RiskAlgorithm getMetaRiskAlgorithm() {
+        com.mdtlabs.coreplatform.common.model.entity.spice.RiskAlgorithm riskAlgorithm = new com.mdtlabs.coreplatform.common.model.entity.spice.RiskAlgorithm();
+        riskAlgorithm.setId(1L);
+        riskAlgorithm.setCountryId(1L);
+        return riskAlgorithm;
+    }
+
+    public static PatientTransfer getPatientTransfer() {
+        PatientTransfer patientTransfer = new PatientTransfer();
+        patientTransfer.setId(1L);
+        patientTransfer.setPatientTracker(new PatientTracker(1L));
+        patientTransfer.setTransferSite(new Site(getPatientTransferRequestDTO().getTransferSite()));
+        patientTransfer.setTransferSite(new Site(getPatientTransferRequestDTO().getOldSite()));
+        patientTransfer.setTransferTo(new User(getPatientTransferRequestDTO().getTransferTo()));
+        patientTransfer.setTransferReason(getPatientTransferRequestDTO().getTransferReason());
+        patientTransfer.setTransferStatus(PatientTransferStatus.PENDING);
+        patientTransfer.setTenantId(1L);
+        patientTransfer.setTransferBy(getUser());
+        patientTransfer.setOldSite(getSite());
+        return patientTransfer;
+    }
+
+    public static User getUser() {
+        User user = new User();
+        user.setId(1L);
+        user.setPassword("testPassword");
+        user.setFirstName("testFirstName");
+        user.setLastName("testLastName");
+        user.setPhoneNumber("9876543210");
+        user.setUsername("testUserName");
+        user.setForgetPasswordCount(1);
+        user.setForgetPasswordTime(new Date());
+        user.setInvalidLoginAttempts(1);
+        return user;
+    }
+
+    public static PatientTransferRequestDTO getPatientTransferRequestDTO() {
+        PatientTransferRequestDTO patientTransferDto = new PatientTransferRequestDTO();
+        patientTransferDto.setPatientTrackId(1L);
+        patientTransferDto.setTransferSite(1L);
+        patientTransferDto.setOldSite(1L);
+        patientTransferDto.setTransferSite(1L);
+        patientTransferDto.setTransferTo(1L);
+        patientTransferDto.setTransferReason("testReason");
+        return patientTransferDto;
+    }
+
+    public static PatientTransferUpdateRequestDTO getPatientTransferUpdateRequestDTO() {
+        PatientTransferUpdateRequestDTO patientTransferUpdateRequestDTO = new PatientTransferUpdateRequestDTO();
+        patientTransferUpdateRequestDTO.setId(1L);
+        return patientTransferUpdateRequestDTO;
+    }
+
     public static CustomizedModule getCustomizedModule() {
         CustomizedModule customizedModule = new CustomizedModule();
         customizedModule.setId(1l);
@@ -917,5 +1106,46 @@ public class TestDataProvider {
     medicalCompliance.setAssessmentLogId(1l);
     medicalCompliance.setId(1l);
     return medicalCompliance;
+    }
+
+    public static PatientSortDTO getPatientSortDTO() {
+        PatientSortDTO patientSortDTO = new PatientSortDTO();
+        patientSortDTO.setIsUpdated(true);
+        patientSortDTO.setIsRedRisk(true);
+        patientSortDTO.setIsLatestAssessment(true);
+        patientSortDTO.setIsMedicalReviewDueDate(true);
+        patientSortDTO.setIsHighLowBg(true);
+        patientSortDTO.setIsAssessmentDueDate(true);
+        patientSortDTO.setIsCvdRisk(true);
+        return patientSortDTO;
+    }
+
+    public static PatientFilterDTO getPatientFilterDTO() {
+        PatientFilterDTO patientFilterDTO = new PatientFilterDTO();
+        patientFilterDTO.setScreeningReferral(true);
+        patientFilterDTO.setPatientStatus("testPatientStatus");
+        patientFilterDTO.setMedicalReviewDate("testMedicalReview");
+        patientFilterDTO.setAssessmentDate("testAssessmentDate");
+        return patientFilterDTO;
+    }
+
+    public static void init() {
+        userContextHolder = mockStatic(UserContextHolder.class);
+        userSelectedTenantContextHolder = mockStatic(UserSelectedTenantContextHolder.class);
+        commonUtil = mockStatic(CommonUtil.class);
+    }
+
+    public static void getStaticMock() {
+        UserDTO userDTO = TestDataProvider.getUserDTO();
+        userDTO.setId(1L);
+        userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userDTO);
+        userSelectedTenantContextHolder.when(UserSelectedTenantContextHolder::get).thenReturn(1L);
+        commonUtil.when(CommonUtil::getAuthToken).thenReturn("testToken");
+    }
+
+    public static void cleanUp() {
+        userSelectedTenantContextHolder.close();
+        commonUtil.close();
+        userContextHolder.close();
     }
 }

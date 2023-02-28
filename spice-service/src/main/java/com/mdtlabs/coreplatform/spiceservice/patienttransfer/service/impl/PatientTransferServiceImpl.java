@@ -178,12 +178,12 @@ public class PatientTransferServiceImpl implements PatientTransferService {
     public Map<String, String> validatePatientTransfer(RequestDTO requestDTO) {
       Long patientTrackId = requestDTO.getPatientTrackId();
       if (Objects.isNull(patientTrackId)) {
-        throw new DataNotAcceptableException(10010);
+        throw new DataNotAcceptableException(1256);
       }
       PatientTracker patientTracker = patientTrackerRepository
           .findByIdAndIsDeleted(patientTrackId, false);
       if (Objects.isNull(patientTracker)) {
-        throw new DataNotAcceptableException(3004);
+        throw new DataNotAcceptableException(1252);
       }
       if (!patientTracker.getPatientStatus().equals(Constants.ENROLLED)) {
         throw new DataNotAcceptableException(16006);
