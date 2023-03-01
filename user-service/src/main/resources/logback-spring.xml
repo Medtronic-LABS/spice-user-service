@@ -11,8 +11,6 @@
 		source="spicelog.maxHistory" />
 	<springProperty scope="context" name="totalSizeCap"
 		source="spicelog.totalSizeCap" />
-	<springProperty scope="context" name="maxFileSize"
-		source="spicelog.maxFileSize" />
 	<appender name="ConsoleOutput"
 		class="ch.qos.logback.core.ConsoleAppender">
 		<layout class="ch.qos.logback.classic.PatternLayout">
@@ -29,11 +27,6 @@
 			</FileNamePattern>
 			<MaxHistory>${maxHistory}</MaxHistory>
 			<totalSizeCap>${totalSizeCap}</totalSizeCap>
-			<timeBasedFileNamingAndTriggeringPolicy
-				class="ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP">
-				<maxFileSize>${maxFileSize}</maxFileSize>
-			</timeBasedFileNamingAndTriggeringPolicy>
-			<cleanHistoryOnStart>true</cleanHistoryOnStart>
 		</rollingPolicy>
 
 		<encoder>

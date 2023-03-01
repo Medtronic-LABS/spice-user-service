@@ -37,6 +37,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.PaginateDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserResponseDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
@@ -149,10 +150,10 @@ public class UserController {
      * @return User - response of the user
      */
     @GetMapping("/details/{id}")
-    public UserDTO getUserById(@PathVariable(Constants.ID) long userId) {
+    public UserListDTO getUserById(@PathVariable(Constants.ID) long userId) {
         modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
         User user = userService.getUserById(userId);
-        return modelMapper.map(user, UserDTO.class);
+        return modelMapper.map(user, UserListDTO.class);
     }
 
     /**
@@ -255,7 +256,7 @@ public class UserController {
      * @return User entity.
      */
     @PostMapping("/validate-user")
-    public SuccessResponse<UserDTO> validateUser(@RequestBody RequestDTO requestDto) {
+    public SuccessResponse<UserListDTO> validateUser(@RequestBody RequestDTO requestDto) {
         return new SuccessResponse<>(SuccessCode.GET_USER, userService.validateUser(requestDto), HttpStatus.OK);
     }
 

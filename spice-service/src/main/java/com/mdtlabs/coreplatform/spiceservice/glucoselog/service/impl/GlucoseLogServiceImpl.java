@@ -167,7 +167,7 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
                 latestGlucoseLog.getGlucoseValue(), latestGlucoseLog.getGlucoseDateTime(),
                 latestGlucoseLog.getGlucoseUnit(), latestGlucoseLog.getCreatedAt()));
             List<PatientSymptom> patientSymptoms = patientSymptomService
-                .getSymptomsByPatientTracker(requestData.getPatientTrackId());
+                .getSymptomsByGlucoseLogId(requestData.getPatientTrackId(), latestGlucoseLog.getId());
             List<String> names = patientSymptoms.stream()
                 .map(symptom -> !Objects.isNull(symptom.getOtherSymptom()) ? symptom.getOtherSymptom()
                 : symptom.getName()).toList();

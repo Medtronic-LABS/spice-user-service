@@ -1009,6 +1009,8 @@ CREATE TABLE dosage_form (
 INSERT INTO dosage_form(created_by,updated_by,name,is_deleted,display_order,is_active)
 VALUES (1,1,'Tablet',false,1,true);
 
+CREATE EXTENSION IF NOT EXISTS citext;
+
 CREATE TABLE medication_country_detail (
   id SERIAL PRIMARY KEY,
   type VARCHAR,
@@ -1652,7 +1654,6 @@ CREATE TABLE patient_transfer (
   is_active BOOLEAN DEFAULT true,
   is_deleted BOOLEAN DEFAULT false
 );
-
 
 CREATE TABLE user_token (
   id SERIAL PRIMARY KEY,

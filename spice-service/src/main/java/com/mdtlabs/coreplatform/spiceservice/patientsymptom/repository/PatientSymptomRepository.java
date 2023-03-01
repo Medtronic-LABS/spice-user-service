@@ -27,32 +27,45 @@ public interface PatientSymptomRepository extends JpaRepository<PatientSymptom, 
 
     /**
      * <p>
-     * Get list of patient symptoms by patient tracker id.
-     * </p>
-     * 
-     * @param patientTrackerId  - patient tracker id
-     * @return List of Symptom entity
-     */
-    public List<PatientSymptom> findByPatientTrackerIdOrderByUpdatedAtDesc(long patientTrackerId);
-    
-    /**
-     * <p>
      * Get list of PatientSymptom by patientTracker.
      * </p>
      *
      * @param patientTrackId patient tracker id
      * @return PatientSymptom entity
-     */    
-    public List<PatientSymptom> findByPatientTrackerIdAndIsDeleted(Long patientTrackId,
-        	Boolean isDeleted);
+     */
+    public List<PatientSymptom> findByPatientTrackIdAndIsDeleted(Long patientTrackId, Boolean isDeleted);
 
     /**
      * <p>
      * Get list of PatientSymptom by patientTracker.
      * </p>
      *
-     * @param patientTrackId patient tracker id
+     * @param patientTrackerId - patient tracker id
      * @return PatientSymptom entity
      */
-    public List<PatientSymptom> findBypatientTrackerId(long patientTrackerId);
+    public List<PatientSymptom> findBypatientTrackId(long patientTrackerId);
+
+    /**
+     * <p>
+     * Get list of patient symptoms by patient tracker id and glucose log ID.
+     * </p>
+     *
+     * @param patientTrackerId  - patient tracker ID
+     * @param glucoseLogId - glucoseLog ID
+     * @return List of Symptom entity
+     */
+    public List<PatientSymptom> findByPatientTrackIdAndGlucoseLogIdOrderByUpdatedAtDesc(long patientTrackerId,
+        long glucoseLogId);
+
+    /**
+     * <p>
+     * Get list of patient symptoms by patient tracker id.
+     * </p>
+     *
+     * @param patientTrackerId  - patient tracker ID
+     * @param bpLogId - BpLog ID
+     * @return List of Symptom entity
+     */
+    public List<PatientSymptom> findByPatientTrackIdAndBpLogIdOrderByUpdatedAtDesc(long patientTrackerId,
+        long bpLogId);
 }

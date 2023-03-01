@@ -88,7 +88,7 @@ public class LabTestResultRangesController {
      */
     @ApiValidation
     @PutMapping("/remove")
-    public SuccessResponse<Boolean> removeLabTestResultRanges(CommonRequestDTO request) {
+    public SuccessResponse<Boolean> removeLabTestResultRanges(@RequestBody CommonRequestDTO request) {
         labTestResultRangesService.removeLabTestResultRange(request.getId());
         return new SuccessResponse<>(SuccessCode.LAB_TEST_RESULT_RANGE_DELETE, HttpStatus.OK);
     }

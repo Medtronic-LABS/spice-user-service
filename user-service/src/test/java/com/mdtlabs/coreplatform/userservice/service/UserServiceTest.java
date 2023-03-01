@@ -11,6 +11,7 @@ import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PaginateDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
@@ -594,15 +595,15 @@ public class UserServiceTest {
         //given
         RequestDTO requestData = TestDataProvider.getRequestDTO();
         User user = TestDataProvider.getUser();
-        UserDTO userDTO = TestDataProvider.getUserDTO();
+        UserListDTO userDTO = TestDataProvider.getUserListDTO();
 
         //when
         when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail()))
                 .thenReturn(user);
-        when(modelMapper.map(user, UserDTO.class)).thenReturn(userDTO);
+        when(modelMapper.map(user, UserListDTO.class)).thenReturn(userDTO);
 
         //then
-        UserDTO userDTOResponse = userService.validateUser(requestData);
+        UserListDTO userDTOResponse = userService.validateUser(requestData);
         Assertions.assertEquals(userDTO.getFirstName(), userDTOResponse .getFirstName());
         Assertions.assertEquals(user.getUsername(), userDTO.getUsername());
         assertNotNull(user);
@@ -619,7 +620,7 @@ public class UserServiceTest {
                 .thenReturn(user);
 
         //then
-        UserDTO userDTO = userService.validateUser(requestData);
+        UserListDTO userDTO = userService.validateUser(requestData);
         Assertions.assertNull(userDTO);
     }
 
@@ -633,16 +634,16 @@ public class UserServiceTest {
         requestData.setParentOrganizationId(TestConstants.FIVE);
         requestData.setIgnoreTenantId(TestConstants.ZERO);
         User user = TestDataProvider.getUser();
-        UserDTO userDTO = TestDataProvider.getUserDTO();
+        UserListDTO userDTO = TestDataProvider.getUserListDTO();
 
         //when
         when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail()))
                 .thenReturn(user);
         doNothing().when(organizationService).validateParentOrganization(TestConstants.ONE, user);
-        when(modelMapper.map(user, UserDTO.class)).thenReturn(userDTO);
+        when(modelMapper.map(user, UserListDTO.class)).thenReturn(userDTO);
 
         //then
-        UserDTO userDTOResponse = userService.validateUser(requestData);
+        UserListDTO userDTOResponse = userService.validateUser(requestData);
         Assertions.assertEquals(userDTO.getFirstName(), userDTOResponse.getFirstName());
         Assertions.assertEquals(user.getUsername(), userDTO.getUsername());
         assertNotNull(requestData);

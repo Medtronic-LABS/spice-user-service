@@ -630,7 +630,7 @@ public class PatientTransferServiceImpl implements PatientTransferService {
         });
         patientPregnancyDetailsRepository.saveAll(patientPregnancyDetails);
       }
-      List<PatientSymptom> patientSymptoms = patientSymptomRepository.findBypatientTrackerId(patientTrackId);
+      List<PatientSymptom> patientSymptoms = patientSymptomRepository.findBypatientTrackId(patientTrackId);
       if (!patientSymptoms.isEmpty()) {
         patientSymptoms.stream().forEach(patientSymptom -> {
           patientSymptom.setTenantId(tenantId);

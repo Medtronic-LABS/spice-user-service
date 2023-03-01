@@ -196,6 +196,7 @@ public class BpLogServiceTest {
     @DisplayName("GetPatientBpLogWithSymptoms Test")
     void getPatientBpLogWithSymptoms() {
         //given
+        Long bpLogId = 1l;
         Page<BpLog> bpLogs = new PageImpl<>(List.of(TestDataProvider.getBpLog()));
         PatientBpLogsDTO bpLogsDTO = TestDataProvider.getPatientBpLogDTO();
         bpLogsDTO.setBpLogList(List.of(TestDataProvider.getBpLogDTO()));
@@ -211,11 +212,11 @@ public class BpLogServiceTest {
         when(bpLogRepository.findByPatientTrackIdAndIsDeletedFalse(requestDTO.getPatientTrackId(),
                 pagination)).thenReturn(bpLogs);
         when(bpLogRepository.totalBpLogCount(requestDTO.getPatientTrackId())).thenReturn(bpLogsDTO.getTotal());
-        when(patientSymptomService.getSymptomsByPatientTracker(requestDTO.getPatientTrackId()))
+        when(patientSymptomService.getSymptomsByBpLogId(requestDTO.getPatientTrackId(), bpLogId))
                 .thenReturn(patientSymptoms);
         //then
         List<PatientSymptom> actualPatientSymptoms = patientSymptomService
-                .getSymptomsByPatientTracker(requestDTO.getPatientTrackId());
+                .getSymptomsByBpLogId(requestDTO.getPatientTrackId(), bpLogId);
         PatientBpLogsDTO actualBpLogsDto = bpLogService.getPatientBpLogsWithSymptoms(requestDTO);
         int total = bpLogRepository.totalBpLogCount(requestDTO.getPatientTrackId());
         bpLogsDTO.setLimit(requestDTO.getLimit());

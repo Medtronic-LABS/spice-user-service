@@ -9,6 +9,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.PaginateDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserResponseDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
@@ -165,13 +166,15 @@ public class UserControllerTest {
 
     @Test
     void testGetUserById() {
+        //given
+        UserListDTO userListDto = TestDataProvider.getUserListDTO();
         //when
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(userService.getUserById(TestConstants.ONE)).thenReturn((user));
-        when(modelMapper.map(user, UserDTO.class)).thenReturn(userDTO);
+        when(modelMapper.map(user, UserListDTO.class)).thenReturn(userListDto);
 
         //then
-        UserDTO userDTO = userController.getUserById(TestConstants.ONE);
+        UserListDTO userDTO = userController.getUserById(TestConstants.ONE);
         Assertions.assertEquals(userDTO.getFirstName(), user.getFirstName());
     }
 
@@ -295,12 +298,13 @@ public class UserControllerTest {
     void testValidateUsers() {
         //given
         RequestDTO requestDto = TestDataProvider.getRequestDTO();
+        UserListDTO userListDTO = TestDataProvider.getUserListDTO();
 
         //when
-        when(userService.validateUser(requestDto)).thenReturn(userDTO);
+        when(userService.validateUser(requestDto)).thenReturn(userListDTO);
 
         //then
-        SuccessResponse<UserDTO> successResponse = userController.validateUser(requestDto);
+        SuccessResponse<UserListDTO> successResponse = userController.validateUser(requestDto);
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
     }
 

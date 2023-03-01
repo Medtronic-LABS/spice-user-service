@@ -135,9 +135,6 @@ public class AssessmentServiceImpl implements AssessmentService {
             throw new BadRequestException(1000);
         }
         PatientTracker patientTracker = setPatientTracker(assessmentDto);
-        Site site = adminApiInterface
-            .getSiteById(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), patientTracker.getSiteId())
-            .getBody();
 
         String riskLevel = Constants.EMPTY;
         String riskMessage = Constants.EMPTY;
@@ -160,8 +157,12 @@ public class AssessmentServiceImpl implements AssessmentService {
             addRedRiskNotification(patientTracker, assessmentDto.getBpLog().getId(), glucoseId, assessmentLogId);
         }
         constructPatientResponse(assessmentDto, response, patientTracker, bpLog, glucoseId, assessmentLogId);
+        Site site = adminApiInterface
+            .getSiteById(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), assessmentDto.getSiteId())
+            .getBody();
         constructPatientDetails(response, patientTracker, Objects.nonNull(site) ? site.getName() : null, riskLevel,
                 riskMessage);
+
         setPatientTracker(assessmentDto, patientTracker);
         patientTrackerService.addOrUpdatePatientTracker(patientTracker);
         response.setConfirmDiagnosis(patientTracker.getConfirmDiagnosis());
@@ -526,7 +527,7 @@ public class AssessmentServiceImpl implements AssessmentService {
             patientSymptom.setName(symptom.getName());
             patientSymptom.setSymptomId(symptom.getSymptomId());
             patientSymptom.setOtherSymptom(symptom.getOtherSymptom());
-            patientSymptom.setPatientTrackerId(patientTrackerId);
+            patientSymptom.setPatientTrackId(patientTrackerId);
             patientSymptom.setAssessmentLogId(assessmentLogId);
             patientSymptomList.add(patientSymptom);
         }

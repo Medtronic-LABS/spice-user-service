@@ -518,12 +518,12 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     /**
      * {@inheritDoc}
      */
-    public UserDTO validateUser(RequestDTO requestData) {
+    public UserListDTO validateUser(RequestDTO requestData) {
         if (requestData.getEmail().isBlank()) {
             throw new DataNotAcceptableException(5003);
         }
         User user = userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail());
-        UserDTO userDTO = null;
+        UserListDTO userDTO = null;
         if (!Objects.isNull(user)) {
             if (!Objects.isNull(requestData.getParentOrganizationId()) && (user.getOrganizations().stream()
                 .map(Organization::getId).toList().contains(requestData.getIgnoreTenantId()))) {
@@ -532,7 +532,10 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             if (!Objects.isNull(requestData.getParentOrganizationId())) {
                 organizationService.validateParentOrganization(requestData.getParentOrganizationId(), user);
             }
-            userDTO = modelMapper.map(user, UserDTO.class);
+            userDTO = modelMapper.map(user, UserListDTO.class);
+            if (Constants.SPICE_EMR_ROLES.values().contains(userDTO.getDefaultRoleName())) {
+                throw new BadRequestException(1105);
+            }
         }
         return userDTO;
     }
@@ -658,9 +661,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         if (!Objects.isNull(organization)) {
             childIds = organizationService.getChildOrganizations(requestDTO.getTenantId(), organization.getFormName());
             List<Long> tenantIds = childIds.values().stream().flatMap(List::stream).collect(Collectors.toList());
-            if(!tenantIds.isEmpty()) {
-                tenantIds.add(requestDTO.getTenantId());
-            }
+            tenantIds.add(requestDTO.getTenantId());
             Pageable pageable = Pagination.setPagination(requestDTO.getSkip(), requestDTO.getLimit(), Constants.UPDATED_AT,
                     Constants.BOOLEAN_FALSE);
             users = userRepository.searchUsersByTenantIds(tenantIds, searchTerm,

@@ -22,6 +22,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserResponseDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
@@ -247,9 +248,15 @@ public class TestDataProvider {
         roles.add(getRole());
         return roles;
     }
+    
     public static UserDTO getUserDTO() {
         UserDTO userDTO = modelMapper.map(getUser(), UserDTO.class);
         return userDTO;
+    }
+    
+    public static UserListDTO getUserListDTO() {
+        UserListDTO userListDTO = modelMapper.map(getUser(), UserListDTO.class);
+        return userListDTO;
     }
 
     public static List<UserDTO> getUserDTOS() {

@@ -16,16 +16,6 @@ public interface PatientSymptomService {
 
 	/**
 	 * <p>
-	 * Gets list of symptoms by patient tracker.
-	 * </p>
-	 * 
-	 * @param patientTrackerId - patient tracker id
-	 * @return List - list of patient symptom
-	 */
-	public List<PatientSymptom> getSymptomsByPatientTracker(long patientTrackerId);
-
-	/**
-	 * <p>
 	 * This method is used to add patient symptoms.
 	 * </p>
 	 *
@@ -33,4 +23,27 @@ public interface PatientSymptomService {
 	 * @return List - list of entities
 	 */
 	public List<PatientSymptom> addPatientSymptoms(List<PatientSymptom> patientSymptoms);
+	
+	/**
+	 * <p>
+     * Gets list of symptoms by patient tracker and BpLog ID.
+     * </p>
+	 *
+	 * @param bpLogId - BpLog ID
+	 * @param patientTrackerId - patient Tracker ID
+	 * @return List -list of Patient Symptom
+	 */
+	public List<PatientSymptom> getSymptomsByBpLogId(long patientTrackerId, long bpLogId);
+    
+    /**
+     * <p>
+     * Gets list of symptoms by patient tracker and BpLog ID.
+     * </p>
+     *
+     * @param glucoseLogId - GlucoseLog ID
+     * @param patientTrackerId - patient Tracker ID
+     * @return List -list of Patient Symptom
+     */
+    public List<PatientSymptom> getSymptomsByGlucoseLogId(long patientTrackerId, long glucoseLogId);
+
 }

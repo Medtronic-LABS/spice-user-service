@@ -393,7 +393,7 @@ public class PatientServiceImplTest {
                 Constants.BOOLEAN_TRUE)).thenReturn(pregnancyDetails);
         when(pregnancyRepository.save(pregnancyDetails)).thenReturn(pregnancyDetails);
 
-        when(symptomRepository.findByPatientTrackerIdAndIsDeleted(requestDTO.getPatientTrackId(),
+        when(symptomRepository.findByPatientTrackIdAndIsDeleted(requestDTO.getPatientTrackId(),
                 Constants.BOOLEAN_TRUE)).thenReturn(patientSymptoms);
         when(symptomRepository.saveAll(patientSymptoms)).thenReturn(patientSymptoms);
 

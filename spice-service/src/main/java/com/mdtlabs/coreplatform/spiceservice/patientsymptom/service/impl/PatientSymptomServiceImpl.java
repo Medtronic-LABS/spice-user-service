@@ -24,15 +24,23 @@ public class PatientSymptomServiceImpl implements PatientSymptomService {
 
 	@Autowired
 	private PatientSymptomRepository patientSymptomRepository;
-
+	
 	/**
-	 * {@inheritDoc}
-	 */
-	public List<PatientSymptom> getSymptomsByPatientTracker(long patientTrackerId) {
-		return patientSymptomRepository
-				.findByPatientTrackerIdOrderByUpdatedAtDesc(patientTrackerId);
-	}
-
+     * {@inheritDoc}
+     */
+	public List<PatientSymptom> getSymptomsByBpLogId(long patientTrackerId, long bpLogId) {
+        return patientSymptomRepository
+                .findByPatientTrackIdAndBpLogIdOrderByUpdatedAtDesc(patientTrackerId, bpLogId);
+    }
+	
+    /**
+     * {@inheritDoc}
+     */
+    public List<PatientSymptom> getSymptomsByGlucoseLogId(long patientTrackerId, long glucoseLogId) {
+        return patientSymptomRepository
+            .findByPatientTrackIdAndGlucoseLogIdOrderByUpdatedAtDesc(patientTrackerId, glucoseLogId);
+    }
+    
 	/**
 	 * {@inheritDoc}
 	 */

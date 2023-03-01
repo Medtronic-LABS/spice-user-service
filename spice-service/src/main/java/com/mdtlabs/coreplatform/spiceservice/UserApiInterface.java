@@ -28,7 +28,7 @@ import com.mdtlabs.coreplatform.common.model.entity.Organization;
 public interface UserApiInterface {
 
     @GetMapping("/user/details/{id}")
-    public UserDTO getPrescriberDetails(@RequestHeader("Authorization") String authToken,
+    public UserListDTO getPrescriberDetails(@RequestHeader("Authorization") String authToken,
         @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId, @PathVariable long id);
 
     @PostMapping("/user/get-by-ids")

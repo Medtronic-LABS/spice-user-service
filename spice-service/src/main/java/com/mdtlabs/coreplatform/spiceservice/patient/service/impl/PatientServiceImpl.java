@@ -31,7 +31,6 @@ import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.SmsDTO;
-import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.BpLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.DiagnosisDTO;
@@ -49,6 +48,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.PregnancyDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PrescriberDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RedRiskDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserListDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.SMSTemplate;
@@ -763,7 +763,7 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
         Prescription prescription = prescriptionRepository
             .findFirstByPatientTrackIdAndTenantIdOrderByUpdatedByDesc(patientTrackId, tenantId);
         if (!Objects.isNull(prescription)) {
-            UserDTO userDto = userApiInterface.getPrescriberDetails(CommonUtil.getAuthToken(),
+            UserListDTO userDto = userApiInterface.getPrescriberDetails(CommonUtil.getAuthToken(),
                 UserSelectedTenantContextHolder.get(), prescription.getUpdatedBy());
             PrescriptionHistory presHistory = prescriptionHistoryRepository
                 .findFirstByPatientTrackIdAndPrescriptionFilledDaysGreaterThanOrderByUpdatedAtDesc(patientTrackId,
@@ -1276,7 +1276,7 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 	 */
 	private void removePatientSymptom(long trackerId) {
 	    List<PatientSymptom> patientSymptoms = patientSymptomRepository
-            .findByPatientTrackerIdAndIsDeleted(trackerId, true);
+            .findByPatientTrackIdAndIsDeleted(trackerId, true);
         patientSymptoms.stream().forEach(symptom -> {
             symptom.setActive(false);
             symptom.setDeleted(true);

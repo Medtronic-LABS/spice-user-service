@@ -11,6 +11,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 
@@ -170,7 +171,7 @@ public interface UserService {
      * @param email user name
      * @return User entity.
      */
-    UserDTO validateUser(RequestDTO requestDto);
+    UserListDTO validateUser(RequestDTO requestDto);
 
     /**
      * <p>
