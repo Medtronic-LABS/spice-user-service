@@ -53,8 +53,8 @@ public class AccountWorkflowServiceImpl implements AccountWorkflowService {
         if (isNullOrEmpty) {
             throw new BadRequestException(2202, accountWorkflow.getName());
         }
-        if (accountWorkflowRepository.existsByNameIgnoreCaseAndCountryIdAndIsDeletedFalse(accountWorkflow.getName(),
-            accountWorkflow.getCountryId())) {
+        if (accountWorkflowRepository.existsByNameIgnoreCaseAndCountryIdAndIsDeletedFalseAndTenantId(accountWorkflow.getName(),
+            accountWorkflow.getCountryId(), accountWorkflow.getTenantId())) {
             throw new DataConflictException(2201, accountWorkflow.getName());
         }
         accountWorkflow
@@ -98,7 +98,7 @@ public class AccountWorkflowServiceImpl implements AccountWorkflowService {
             throw new BadRequestException(2202, accountWorkflow.getName());
         }
         AccountWorkflow existingAccountWorkflow = accountWorkflowRepository
-            .findByIdAndIsDeletedFalse(accountWorkflow.getId());
+            .findByIdAndIsDeletedFalseAndTenantId(accountWorkflow.getId(), accountWorkflow.getTenantId());
         if (Objects.isNull(existingAccountWorkflow)) {
             throw new DataNotFoundException(2203);
         }
@@ -110,7 +110,7 @@ public class AccountWorkflowServiceImpl implements AccountWorkflowService {
     /**
      * {@inheritDoc}
      */
-    public boolean removeAccountWorkflowById(long id) {
+    public boolean removeAccountWorkflowByIdAndTenantId(long id, Long tenantId) {
         if (Constants.ZERO == id) {
             throw new DataNotAcceptableException(1003);
         }
@@ -119,7 +119,7 @@ public class AccountWorkflowServiceImpl implements AccountWorkflowService {
             throw new BadRequestException(2204);
         }
         
-        AccountWorkflow existingAccountWorkflow = accountWorkflowRepository.findByIdAndIsDeletedFalse(id);
+        AccountWorkflow existingAccountWorkflow = accountWorkflowRepository.findByIdAndIsDeletedFalseAndTenantId(id, tenantId);
         if (Objects.isNull(existingAccountWorkflow)) {
             throw new DataNotFoundException(2203);
         }

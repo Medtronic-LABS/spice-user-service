@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.google.common.reflect.TypeToken;
 import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
+import com.mdtlabs.coreplatform.common.annotations.UserTenantValidation;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
@@ -93,7 +93,7 @@ public class OrganizationController {
      * @param user - user details.
      * @return ResponseEntity(User) - User entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/add-admin-user")
     public ResponseEntity<User> addAdminUsers(@RequestBody UserDetailsDTO userDto) {
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
@@ -164,7 +164,7 @@ public class OrganizationController {
      * @param AccountOrganizationDTO - account details
      * @return AccountOrganizationDTO - response of adding account organization
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/create-account")
     public SuccessResponse<AccountOrganizationDTO> createAccount(
             @Valid @RequestBody AccountOrganizationDTO accountOrganizationDTO) {
@@ -181,7 +181,7 @@ public class OrganizationController {
      * @return OperatingUnitOrganizationDTO - response of adding country
      *         organization
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/create-operating-unit")
     public SuccessResponse<OperatingUnitOrganizationDTO> createOperatingUnit(
             @Valid @RequestBody OperatingUnitOrganizationDTO operatingUnitOrganizationDTO) {
@@ -197,7 +197,7 @@ public class OrganizationController {
      * @param SiteOrganizationDTO - site details
      * @return SiteOrganizationDTO - response of adding site organization
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/create-site")
     public SuccessResponse<SiteOrganizationDTO> createSite(@Valid @RequestBody SiteOrganizationDTO siteDto) {
         organizationService.createSite(siteDto);

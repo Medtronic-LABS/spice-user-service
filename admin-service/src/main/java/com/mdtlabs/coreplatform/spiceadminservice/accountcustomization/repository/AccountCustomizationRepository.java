@@ -41,6 +41,18 @@ public interface AccountCustomizationRepository extends JpaRepository<AccountCus
      * @return {@link AccountCustomization}  AccountCustomization entity
      */
     public AccountCustomization findByIdAndIsDeleted(Long id, Boolean isDeleted);
+    
+    /**
+     * <p>
+     *   Gets a Account customization by Id And Is Deleted.
+     * </p>
+     *
+     * @param id {@link Long} Account customization id
+     * @param isDeleted {@link Boolean} True or False
+     * @param tenantId {@link Long} Tenant id
+     * @return {@link AccountCustomization}  AccountCustomization entity
+     */
+    public AccountCustomization findByIdAndIsDeletedAndTenantId(Long id, Boolean isDeleted, Long tenantId);
 
     /**
      * <p>

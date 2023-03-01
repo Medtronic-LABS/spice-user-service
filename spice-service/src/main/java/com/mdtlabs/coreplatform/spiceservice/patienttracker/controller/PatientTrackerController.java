@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.annotations.TenantValidation;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ConfirmDiagnosisDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTrackerDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
@@ -45,6 +46,7 @@ public class PatientTrackerController {
      * @return PatientTracker Entity.
      */
     @PostMapping
+    @TenantValidation
     public SuccessResponse<PatientTracker> addPatientTracker(@RequestBody PatientTrackerDTO patientTrackerDto) {
         patientTrackerService.addOrUpdatePatientTracker(modelMapper.map(patientTrackerDto, PatientTracker.class));
         return new SuccessResponse<>(SuccessCode.PATIENT_TRACKER_SAVE, HttpStatus.CREATED);
@@ -75,6 +77,7 @@ public class PatientTrackerController {
      * @return ConfirmDiagnosisDTO - entity
      */
     @PatchMapping("/confirm-diagnosis/update")
+    @TenantValidation
     public SuccessResponse<ConfirmDiagnosisDTO> updateConfirmDiagnosis(
         @RequestBody ConfirmDiagnosisDTO confirmDiagnosis) {
         return new SuccessResponse<>(SuccessCode.CONFIRM_DIAGNOSIS_UPDATE,

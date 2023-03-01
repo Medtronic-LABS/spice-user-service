@@ -55,7 +55,7 @@ public interface AccountWorkflowService {
 	 * @param id Workflow id
 	 * @return boolean True or false
 	 */
-	public boolean removeAccountWorkflowById(long id);
+	public boolean removeAccountWorkflowByIdAndTenantId(long id, Long tenantId);
 
 	/**
 	 * <p>

@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mdtlabs.coreplatform.common.annotations.TenantValidation;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTransferRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTransferUpdateRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
@@ -51,6 +52,7 @@ public class PatientTransferController {
      * @return Success response
      */
     @RequestMapping(value = "/validate", method = RequestMethod.POST)
+    @TenantValidation
     public SuccessResponse<Map<String, String>> validatePatientTransfer(
         @RequestBody RequestDTO requestDTO) {
         return new SuccessResponse<Map<String, String>>(SuccessCode.PATIENT_TRANSFER_VALIDATE,
@@ -66,6 +68,7 @@ public class PatientTransferController {
      * @return patient list
      */
     @RequestMapping(value = "/list", method = RequestMethod.POST)
+    @TenantValidation
     public SuccessResponse<Map<String, Object>> getPatientTransferList(
         @RequestBody RequestDTO requestDTO) {
         return new SuccessResponse<Map<String, Object>>(SuccessCode.PATIENT_TRANSFER_LIST,
@@ -96,6 +99,7 @@ public class PatientTransferController {
      * @return success response
      */
     @RequestMapping(value = "/notification-count", method = RequestMethod.POST)
+    @TenantValidation
     public SuccessResponse<PatientTransfer> getPatientTransferCount(
         @RequestBody RequestDTO requestDTO) {
         return new SuccessResponse<PatientTransfer>(SuccessCode.PATIENT_TRANSFER_COUNT,

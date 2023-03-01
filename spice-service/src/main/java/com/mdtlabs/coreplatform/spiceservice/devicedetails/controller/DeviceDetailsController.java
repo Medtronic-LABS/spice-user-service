@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mdtlabs.coreplatform.common.annotations.TenantValidation;
 import com.mdtlabs.coreplatform.common.model.dto.spice.DeviceDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.entity.DeviceDetails;
 import com.mdtlabs.coreplatform.spiceservice.devicedetails.service.DeviceDetailsService;
@@ -42,6 +43,7 @@ public class DeviceDetailsController {
      * @return deviseDetails Entity.
      */
     @PostMapping
+    @TenantValidation
     public SuccessResponse<Map<String, Long>> validateDeviceDetails(@RequestBody DeviceDetailsDTO deviceDetailsDto) {
         return new SuccessResponse<>(SuccessCode.DEVICE_DETAILS_SAVE,
                 deviceDetailsService.validateDeviceDetails(modelMapper.map(deviceDetailsDto, DeviceDetails.class)),

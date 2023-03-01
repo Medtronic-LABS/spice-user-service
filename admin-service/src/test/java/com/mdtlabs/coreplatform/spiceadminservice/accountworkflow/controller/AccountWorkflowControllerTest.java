@@ -103,7 +103,7 @@ public class AccountWorkflowControllerTest {
     @Test
     public void testRemoveAccountWorkflowById() {
         //when
-        when(accountWorkflowService.removeAccountWorkflowById(TestConstants.ONE)).thenReturn(Boolean.TRUE);
+        when(accountWorkflowService.removeAccountWorkflowByIdAndTenantId(TestConstants.ONE, TestConstants.ONE)).thenReturn(Boolean.TRUE);
         CommonRequestDTO request = TestDataProvider.getCommonRequestDTO(TestConstants.ONE, TestConstants.ONE);
 
         //then

@@ -36,7 +36,7 @@ public interface AccountWorkflowRepository extends JpaRepository<AccountWorkflow
      * @param countryId Country id
      * @return boolean True or false
      */
-    public boolean existsByNameIgnoreCaseAndCountryIdAndIsDeletedFalse(String name, long countryId);
+    public boolean existsByNameIgnoreCaseAndCountryIdAndIsDeletedFalseAndTenantId(String name, long countryId, Long tenantId);
 
     /**
      * <p>
@@ -90,5 +90,5 @@ public interface AccountWorkflowRepository extends JpaRepository<AccountWorkflow
      * @param id Workflow id
      * @return {@link AccountWorkflow} AccountWorkflow Entity
      */
-    public AccountWorkflow findByIdAndIsDeletedFalse(long id);
+    public AccountWorkflow findByIdAndIsDeletedFalseAndTenantId(long id, Long tenantId);
 }

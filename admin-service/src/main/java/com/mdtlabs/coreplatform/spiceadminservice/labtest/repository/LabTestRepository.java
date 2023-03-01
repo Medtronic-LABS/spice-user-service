@@ -70,7 +70,7 @@ public interface LabTestRepository extends JpaRepository<LabTest, Long> {
      *
      * @return LabTest Entity
      */
-    public LabTest findByCountryIdAndNameAndIsDeleted(long countryId, String name, boolean isDeleted);
+    public LabTest findByCountryIdAndNameAndIsDeletedAndTenantId(long countryId, String name, boolean isDeleted, Long tenantId);
 
     /**
      * <p>
@@ -82,6 +82,16 @@ public interface LabTestRepository extends JpaRepository<LabTest, Long> {
      */
     public LabTest findByIdAndIsDeleted(Long labTestId, Boolean isDeleted);
 
+    /**
+     * <p>
+     * This method retrives a single Labtest details.
+     * </p>
+     *
+     * @param labTestId - lab test id
+     * @return LabTest Entity
+     */
+    public LabTest findByIdAndIsDeletedAndTenantId(Long labTestId, Boolean isDeleted, Long tenantid);
+    
     /**
      * <p>
      * Returns LabTest based on name and country id and returns a single labtest.
@@ -102,7 +112,7 @@ public interface LabTestRepository extends JpaRepository<LabTest, Long> {
      * @param isDeleted - isDeleted value
      * @return Labtest Entity
      */
-    public LabTest findByIdAndIsDeletedOrderByDisplayOrderAsc(Long id, Boolean isDeleted);
+    public LabTest findByIdAndIsDeletedAndTenantIdOrderByDisplayOrderAsc(Long id, Boolean isDeleted, Long tenantId);
 
     /**
      * <p>

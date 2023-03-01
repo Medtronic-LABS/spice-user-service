@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
+import com.mdtlabs.coreplatform.common.annotations.UserTenantValidation;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountCustomizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
@@ -49,7 +49,7 @@ public class AccountCustomizationController {
      * @param accountCustomizationDto {@link AccountCustomization} Account customization entity
      * @return {@link SuccessResponse} Account customization entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/create")
     public SuccessResponse<AccountCustomization> addCustomization(
             @Valid @RequestBody AccountCustomizationDTO accountCustomizationDto) {
@@ -68,7 +68,7 @@ public class AccountCustomizationController {
      * @param customizationRequestDto {@link CustomizationRequestDTO} Customization request dto
      * @return {@link SuccessResponse} AccountCustomization entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/details")
     public SuccessResponse<AccountCustomization> getCustomization(
         @RequestBody CustomizationRequestDTO customizationRequestDto) {
@@ -86,7 +86,7 @@ public class AccountCustomizationController {
      * @param accountCustomizationDto {@link AccountCustomization} AccountCustomization entity
      * @return {@link SuccessResponse} AccountCustomization entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @PutMapping("/update")
     public SuccessResponse<AccountCustomization> updateCustomization(
             @Valid @RequestBody AccountCustomizationDTO accountCustomizationDto) {
@@ -104,7 +104,6 @@ public class AccountCustomizationController {
      * @param requestData {@link Map} Requested data
      * @return {@link SuccessResponse} Boolean True or false
      */
-    @ApiValidation
     @PutMapping("/remove")
     public SuccessResponse<String> removeCustomization(@RequestBody Map<String, Object> requestData) {
         Logger.logInfo("In AccountCustomization controller, removing an account customization");

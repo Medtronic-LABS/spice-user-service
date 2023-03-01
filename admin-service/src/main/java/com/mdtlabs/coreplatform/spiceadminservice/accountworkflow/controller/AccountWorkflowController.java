@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
+import com.mdtlabs.coreplatform.common.annotations.UserTenantValidation;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountDetailsWorkflowDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountWorkflowDTO;
@@ -53,7 +53,7 @@ public class AccountWorkflowController {
      * @param accountWorkflowDto {@link AccountWorkflow} AccountWorkflow entity
      * @return {@link SuccessResponse AccountWorkflow} AccountWorkflow entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/create")
     public SuccessResponse<AccountWorkflow> addAccountWorkflow(@Valid @RequestBody AccountDetailsWorkflowDTO accountWorkflowDto) {
         return new SuccessResponse<>(SuccessCode.ACCOUNT_WORKFLOW_SAVE, HttpStatus.CREATED,
@@ -87,7 +87,7 @@ public class AccountWorkflowController {
      * @param accountWorkflowDto {@link AccountWorkflow} Account workflow
      * @return {@link SuccessResponse AccountWorkflow} Account workflow Entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @PutMapping("/update")
     public SuccessResponse<AccountWorkflow> updateAccountWorkflow(@RequestBody AccountDetailsWorkflowDTO accountWorkflowDto) {
         return new SuccessResponse<>(SuccessCode.ACCOUNT_WORKFLOW_UPDATE, HttpStatus.OK,
@@ -114,10 +114,10 @@ public class AccountWorkflowController {
      * @param id Workflow id
      * @return {@link SuccessResponse AccountWorkflow} AccountWorkflow entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @PutMapping("/remove")
     public SuccessResponse<AccountWorkflow> deleteAccountWorkflowById(@RequestBody CommonRequestDTO request) {
-        accountWorkflowService.removeAccountWorkflowById(request.getId());
+        accountWorkflowService.removeAccountWorkflowByIdAndTenantId(request.getId(), request.getTenantId());
         return new SuccessResponse<>(SuccessCode.ACCOUNT_WORKFLOW_DELETE, HttpStatus.OK);
     }
 

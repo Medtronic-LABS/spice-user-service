@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -99,6 +100,9 @@ public class SiteServiceImpl implements SiteService {
 
     @Autowired
     private SsmClient ssmClient;
+    
+    @Autowired
+    private RedisTemplate<String, List<Organization>> redisTemplate;
 
     /**
      * {@inheritDoc}
@@ -106,7 +110,9 @@ public class SiteServiceImpl implements SiteService {
     @Transactional
     public Site addSite(Site site) {
         validateSite(site);
-        return siteRepository.save(site);
+        Site newSite = siteRepository.save(site);
+        redisTemplate.delete(Constants.ORGANIZATION_REDIS_KEY);
+        return newSite;
     }
 
     /**

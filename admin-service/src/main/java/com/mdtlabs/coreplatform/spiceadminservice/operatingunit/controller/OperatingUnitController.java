@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
+import com.mdtlabs.coreplatform.common.annotations.UserTenantValidation;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
@@ -59,7 +59,7 @@ public class OperatingUnitController {
 	 * @param requestDto - request data containing search term, skip, limit, etc.,
 	 * @return List(OperatingUnitListDTO) - List of operating units.
 	 */
-    @ApiValidation
+    @UserTenantValidation
 	@PostMapping("/list")
 	public SuccessResponse<List<OperatingUnitListDTO>> getOperatingUnitList(
 		@RequestBody RequestDTO requestDto) {
@@ -79,7 +79,7 @@ public class OperatingUnitController {
      * @param requestDto - search request containing operating unit search term
      * @return List - list of Entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/all")
     public SuccessResponse<List<OperatingUnitDTO>> getAllOperatingUnits(@RequestBody SearchRequestDTO requestDto) {
         Logger.logInfo("In Operating unit controller, getting operating unit list");
@@ -98,7 +98,7 @@ public class OperatingUnitController {
      * @param commonRequestDto - request data containing operating unit ID and its tenant ID etc.,
      * @return OperatingUnitDetailsDTO - Operating unit Details
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/details")
     public SuccessResponse<OperatingUnitDetailsDTO> getOperatingUnitDetails(
         @RequestBody CommonRequestDTO commonRequestDto) {
@@ -115,7 +115,7 @@ public class OperatingUnitController {
      * @param user - operating unit admin user details
      * @return User - User entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/user-add")
     public SuccessResponse<User> addAccountAdmin(@RequestBody @Valid UserDetailsDTO userDto) {
         operatingUnitService.addOperatingUnitAdmin(modelMapper.map(userDto, User.class));
@@ -131,7 +131,7 @@ public class OperatingUnitController {
      * @param operatingUnit - OU details to update
      * @return Operatingunit entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @PutMapping("/update")
     public SuccessResponse<Operatingunit> updateOperatingUnit(@RequestBody OperatingUnitDTO operatingUnitDto) {
         Logger.logInfo("In Operating unit controller, updating Operating unit");
@@ -162,7 +162,7 @@ public class OperatingUnitController {
      * @param commonRequestDTO - request data containing user id and tenantId.
      * @return Boolean
      */
-    @ApiValidation
+    @UserTenantValidation
     @DeleteMapping("/user-remove")
     public SuccessResponse<User> deleteOperatingUnitAdmin(@RequestBody CommonRequestDTO commonRequestDTO) {
         Logger.logInfo("In Operating unit controller, removing Operating unit admin");

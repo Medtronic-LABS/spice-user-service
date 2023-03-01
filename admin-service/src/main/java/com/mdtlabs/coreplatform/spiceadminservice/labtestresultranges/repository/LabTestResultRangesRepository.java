@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.spiceadminservice.labtestresultranges.repository;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -22,7 +23,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResultRange;
 public interface LabTestResultRangesRepository extends JpaRepository<LabTestResultRange, Long> {
 
     public static final String GET_LAB_TEST_RESULT_RANGES = " FROM LabTestResultRange"
-            + " WHERE Id IN (:ids) AND isDeleted = :isDeleted";
+            + " WHERE Id IN (:ids) AND isDeleted = :isDeleted AND tenantId = :tenantId";
 
     /**
      * <p>
@@ -45,8 +46,8 @@ public interface LabTestResultRangesRepository extends JpaRepository<LabTestResu
      * @return List of LabTestResultRange
      */
     @Query(value = GET_LAB_TEST_RESULT_RANGES)
-    public List<LabTestResultRange> findByIdsAndIsDeleted(@Param("ids") List<Long> ids,
-            @Param("isDeleted") boolean isDeleted);
+    public List<LabTestResultRange> findByIdsAndIsDeletedAndTenantId(@Param("ids") List<Long> ids,
+            @Param("isDeleted") boolean isDeleted, @Param("tenantId") Long tenantId);
 
     /**
      * <p>
@@ -70,5 +71,16 @@ public interface LabTestResultRangesRepository extends JpaRepository<LabTestResu
      * @return list of lab test result range
      */
     public List<LabTestResultRange> findByLabTestResultIdInAndIsDeletedOrderByDisplayOrderAsc(List<Long> labTestResultIds, boolean isDeleted);
+    
+    /**
+     * <p>
+     * To get the lab test result range based on the lab test result id and tenant id
+     * </p>
+     *
+     * @param id       - lab test result id
+     * @param tenantId - tenant id
+     * @return list of lab test result range
+     */
+    public Optional<LabTestResultRange> findByIdAndTenantId(long id, Long tenantId);
 
 }

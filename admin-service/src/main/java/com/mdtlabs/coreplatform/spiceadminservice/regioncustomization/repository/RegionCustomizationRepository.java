@@ -25,7 +25,7 @@ public interface RegionCustomizationRepository extends JpaRepository<RegionCusto
         + " WHERE (regionCustomization.countryId = :countryId) "
         + " AND (:category IS NULL OR regionCustomization.category = :category) "
         + " AND (:type IS NULL OR upper(regionCustomization.type) = upper(:type)) "
-        + " AND regionCustomization.isDeleted= :isDeleted ";
+        + " AND regionCustomization.isDeleted= :isDeleted AND regionCustomization.tenantId = :tenantId";
 
     /**
      * <p>
@@ -39,9 +39,9 @@ public interface RegionCustomizationRepository extends JpaRepository<RegionCusto
      * @return {@link RegionCustomization} RegionCustomization entity
      */
     @Query(value = GET_COUNTRY_CUSTOMIZATION_WITH_CONDITIONS)
-    public List<RegionCustomization> findByCountryIdAndCategoryAndType(
+    public List<RegionCustomization> findByCountryIdAndCategoryAndTypeAndTenantId(
     	@Param("countryId") Long countryId, @Param("category") String category,
-        @Param("type") String type, @Param("isDeleted") boolean isDeleted);
+        @Param("type") String type, @Param("isDeleted") boolean isDeleted, @Param("tenantId") Long tenantId);
 
     /**
      * <p>
@@ -72,7 +72,7 @@ public interface RegionCustomizationRepository extends JpaRepository<RegionCusto
      * @param id {@link Long} Region customization id
      * @return {@link RegionCustomization} RegionCustomization entity
      */
-    public RegionCustomization findByIdAndIsDeletedFalse(Long id);
+    public RegionCustomization findByIdAndTenantIdAndIsDeletedFalse(Long id, Long tenantId);
 
     /**
      * <p>

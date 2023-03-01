@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mdtlabs.coreplatform.common.annotations.TenantValidation;
 import com.mdtlabs.coreplatform.common.model.dto.spice.MedicalReviewDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.MedicalReviewResponseDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
@@ -36,6 +37,7 @@ public class MedicalReviewController {
      * @return medicalReviewDTO Entity.
      */
     @PostMapping("/create")
+    @TenantValidation
     public SuccessResponse<MedicalReviewDTO> addMedicalReview(@RequestBody MedicalReviewDTO medicalReviewDto) {
         medicalReviewService.addMedicalReview(medicalReviewDto);
         return new SuccessResponse<>(SuccessCode.MEDICAL_REVIEW_SAVE, HttpStatus.CREATED);
@@ -48,6 +50,7 @@ public class MedicalReviewController {
      * @return MedicalReviewResponseDto - success response
      */
     @PostMapping("/summary")
+    @TenantValidation
     public SuccessResponse<MedicalReviewResponseDTO> getMedicalReviewSummary(@RequestBody RequestDTO request) {
         return new SuccessResponse<>(SuccessCode.GET_MEDICAL_REVIEW_SUMMARY,
                 medicalReviewService.getMedicalReviewSummaryHistory(request), HttpStatus.OK);
@@ -60,6 +63,7 @@ public class MedicalReviewController {
      * @return MedicalReviewResponseDTO - entity
      */
     @PostMapping("/list")
+    @TenantValidation
     public SuccessResponse<MedicalReviewResponseDTO> getMedicalReviewList(@RequestBody RequestDTO medicalReviewList) {
         return new SuccessResponse<>(SuccessCode.GET_MEDICAL_REVIEW_LIST,
                 medicalReviewService.getMedicalReviewHistory(medicalReviewList), HttpStatus.OK);
@@ -72,6 +76,7 @@ public class MedicalReviewController {
      * @return SuccessResponse - response
      */
     @PostMapping("/count")
+    @TenantValidation
     public SuccessResponse<Map<String, Integer>> getMedicalReviewCount(@RequestBody RequestDTO request) {
         return new SuccessResponse<>(SuccessCode.GET_MEDICAL_REVIEW_COUNT,
                 medicalReviewService.getPrescriptionAndLabtestCount(request), HttpStatus.OK);

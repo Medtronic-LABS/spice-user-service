@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
+import com.mdtlabs.coreplatform.common.annotations.UserTenantValidation;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ProgramListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ProgramRequestDTO;
@@ -52,7 +52,7 @@ public class ProgramController {
 	 * @param program request data containing program details
 	 * @return program Entity.
 	 */
-	@ApiValidation
+	@UserTenantValidation
 	@PostMapping("/create")
 	public SuccessResponse<Program> createProgram(@Valid @RequestBody ProgramRequestDTO program) {
 		programService.createProgram(program);
@@ -67,7 +67,7 @@ public class ProgramController {
 	 * @param requestDto requestDto to get program entity.
 	 * @return Program Entity
 	 */
-	@ApiValidation
+	@UserTenantValidation
 	@PostMapping("/details")
 	public SuccessResponse<Program> getProgramById(@RequestBody CommonRequestDTO requestDto) {
 		return new SuccessResponse<>(SuccessCode.GET_PROGRAM, 
@@ -82,7 +82,7 @@ public class ProgramController {
 	 * @param request request data
 	 * @return Program Entity
 	 */
-	@ApiValidation
+	@UserTenantValidation
 	@PostMapping("/list")
 	public SuccessResponse<List<ProgramListDTO>> getPrograms(@RequestBody RequestDTO request) {
         Map<String, Object> response = programService.getAllPrograms(request);
@@ -101,7 +101,7 @@ public class ProgramController {
 	 * @param requestDto - CommonRequestDTO
 	 * @return Boolean - true or false
 	 */
-	@ApiValidation
+	@UserTenantValidation
 	@DeleteMapping("/remove")
 	public SuccessResponse<Boolean> removeProgram(@RequestBody CommonRequestDTO requestDto) {
 		programService.removeProgram(requestDto);
@@ -116,7 +116,7 @@ public class ProgramController {
 	 * @param program - entity
 	 * @return program Entity
 	 */
-	@ApiValidation
+	@UserTenantValidation
 	@PatchMapping("/update")
 	public SuccessResponse<Program> updateProgram(@RequestBody ProgramRequestDTO program) {
 		programService.updateProgram(program);

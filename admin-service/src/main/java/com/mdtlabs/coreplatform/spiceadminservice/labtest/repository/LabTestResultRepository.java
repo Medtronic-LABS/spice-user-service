@@ -27,6 +27,6 @@ public interface LabTestResultRepository extends JpaRepository<LabTestResult, Lo
 	 * @param isDeleted - true or false
 	 * @return LabTestResult - entity
 	 */
-	public LabTestResult findByIdAndIsDeleted(long id, boolean isDeleted);
+	public LabTestResult findByIdAndIsDeletedAndTenantId(long id, boolean isDeleted, Long tenantId);
 
 }

@@ -40,7 +40,8 @@ public interface MedicationRepository extends JpaRepository<Medication, Long> {
 		+ " AND (:medicationName is null or medication.medicationName=:medicationName) "
 		+ " AND (:classificationId is null or medication.classificationId=:classificationId)"
 		+ " AND (:brandId is null or medication.brandId=:brandId) AND (:dosageFormId is null or "
-		+ " medication.dosageFormId=:dosageFormId) AND medication.isDeleted=false AND medication.isActive=true";
+        + " medication.dosageFormId=:dosageFormId) AND medication.isDeleted=false AND medication.isActive=true"
+        + " AND medication.tenantId=:tenantId";
 	
     public static final String GET_OTHER_MEDICATION = "select * from medication_country_detail as medication "
         + "where medication.country_id = :countryId AND medication.brand_name = :brandName AND"
@@ -75,10 +76,10 @@ public interface MedicationRepository extends JpaRepository<Medication, Long> {
 	 * @return Medication Entity
 	 */
 	@Query(value = GET_MEDICATION_BY_MANDATORY_FIELDS)
-	public Medication getMedicationByFields(@Param("classificationId") long classification,
+	public Medication getMedicationByFieldsAndTenantId(@Param("classificationId") long classification,
 		@Param("brandId") long brand, @Param("dosageFormId") long dosageForm, 
 		@Param(Constants.COUNTRY_ID) long country,
-		@Param("medicationName") String name);
+		@Param("medicationName") String name, @Param("tenantId") Long tenantId);
 
 	/**
 	 * <p>

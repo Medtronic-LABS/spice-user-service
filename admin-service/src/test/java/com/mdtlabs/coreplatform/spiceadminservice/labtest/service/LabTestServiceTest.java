@@ -82,7 +82,7 @@ public class LabTestServiceTest {
 
         //when
         when(labTestRepository.save(labTest)).thenReturn(labTest);
-        when(labTestRepository.findByCountryIdAndNameAndIsDeleted(labTest.getCountryId(), labTest.getName(), false))
+        when(labTestRepository.findByCountryIdAndNameAndIsDeletedAndTenantId(labTest.getCountryId(), labTest.getName(), false, labTest.getTenantId()))
                 .thenReturn(labTestCountryDetail);
 
         //then
@@ -210,8 +210,8 @@ public class LabTestServiceTest {
         labTest.setLabTestResults(labTestResults);
 
         //when
-        when(labTestRepository.findByIdAndIsDeletedOrderByDisplayOrderAsc(requestDTO.getId(),
-                Constants.BOOLEAN_FALSE)).thenReturn(labTest);
+        when(labTestRepository.findByIdAndIsDeletedAndTenantIdOrderByDisplayOrderAsc(requestDTO.getId(),
+                Constants.BOOLEAN_FALSE, requestDTO.getTenantId())).thenReturn(labTest);
 
         //then
         LabTest actualLabTest = labTestService.getLabTestById(requestDTO);
@@ -226,7 +226,7 @@ public class LabTestServiceTest {
         LabTest labTest = TestDataProvider.getLabTest();
 
         //when
-        when(labTestRepository.findByCountryIdAndNameAndIsDeleted(labTest.getCountryId(), labTest.getName(), false))
+        when(labTestRepository.findByCountryIdAndNameAndIsDeletedAndTenantId(labTest.getCountryId(), labTest.getName(), false, labTest.getTenantId()))
                 .thenReturn(labTest);
 
         //then
@@ -372,8 +372,8 @@ public class LabTestServiceTest {
 
         //when
         when(labTestRepository.findByIdAndIsDeleted(TestConstants.ONE, Constants.BOOLEAN_FALSE)).thenReturn(null);
-        when(labTestRepository.findByIdAndIsDeletedOrderByDisplayOrderAsc(requestDTO.getId(),
-                Constants.BOOLEAN_FALSE)).thenReturn(null);
+        when(labTestRepository.findByIdAndIsDeletedAndTenantIdOrderByDisplayOrderAsc(requestDTO.getId(),
+                Constants.BOOLEAN_FALSE, requestDTO.getTenantId())).thenReturn(null);
 
         //then
         assertThrows(DataNotFoundException.class, () -> labTestService.removeLabTest(requestDTO, Boolean.TRUE));
@@ -391,10 +391,10 @@ public class LabTestServiceTest {
         existingLabTest.setId(TestConstants.TWO);
 
         //when
-        when(labTestRepository.findByCountryIdAndNameAndIsDeleted(TestConstants.ONE, labTest.getName(), Boolean.FALSE))
-                .thenReturn(existingLabTest);
-        when(labTestRepository.findByCountryIdAndNameAndIsDeleted(Constants.THREE, labTest.getName(), Boolean.FALSE))
-                .thenReturn(null);
+        when(labTestRepository.findByCountryIdAndNameAndIsDeletedAndTenantId(TestConstants.ONE, labTest.getName(),
+                Boolean.FALSE, labTest.getTenantId())).thenReturn(existingLabTest);
+        when(labTestRepository.findByCountryIdAndNameAndIsDeletedAndTenantId(Constants.THREE, labTest.getName(),
+                Boolean.FALSE, labTest.getTenantId())).thenReturn(null);
 
         //then
         assertThrows(DataConflictException.class, () -> labTestService.validateLabTest(labTest));

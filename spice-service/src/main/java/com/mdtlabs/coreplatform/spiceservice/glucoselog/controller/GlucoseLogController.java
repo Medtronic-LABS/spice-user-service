@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
+import com.mdtlabs.coreplatform.common.annotations.TenantValidation;
 import com.mdtlabs.coreplatform.common.model.dto.spice.GlucoseLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientGlucoseLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
@@ -44,6 +45,7 @@ public class GlucoseLogController {
      * @return GlucoseLog - entity.
      */
     @PostMapping("/create")
+    @TenantValidation
     public SuccessResponse<GlucoseLog> addGlucoseLog(@RequestBody GlucoseLogDTO glucoseLogDto) {
         GlucoseLog glucoseLog = modelMapper.map(glucoseLogDto, GlucoseLog.class);
     	glucoseLog.setLatest(Constants.BOOLEAN_TRUE);
@@ -75,6 +77,7 @@ public class GlucoseLogController {
      * @return PatientBpLogsDto       - entity
      */
     @PostMapping("/list")
+    @TenantValidation
     public SuccessResponse<PatientGlucoseLogDTO> getBpLogsByPatientTrackId(@RequestBody RequestDTO 
     	patientBpLogsRequestDto) {
         return new SuccessResponse<>(

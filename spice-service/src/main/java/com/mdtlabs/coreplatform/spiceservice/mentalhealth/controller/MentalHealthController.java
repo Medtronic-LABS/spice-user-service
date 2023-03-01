@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mdtlabs.coreplatform.common.annotations.TenantValidation;
 import com.mdtlabs.coreplatform.common.model.dto.spice.MentalHealthDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.MentalHealth;
@@ -39,6 +40,7 @@ public class MentalHealthController {
      * @return MentalHealth Entity.
      */
     @PostMapping("/create")
+    @TenantValidation
     public SuccessResponse<MentalHealthDTO> createMentalHealth(@RequestBody MentalHealthDTO mentalHealthDto) {
         MentalHealth mentalHealth = mapper.map(mentalHealthDto, MentalHealth.class);
         mentalHealth = mentalHealthService.createOrUpdateMentalHealth(mentalHealth);
@@ -56,6 +58,7 @@ public class MentalHealthController {
      * @return MentalHealth Entity.
      */
     @PostMapping("/update")
+    @TenantValidation
     public SuccessResponse<MentalHealthDTO> updateMentalHealth(@RequestBody MentalHealthDTO mentalHealthDto) {
         MentalHealth mentalHealth = mapper.map(mentalHealthDto, MentalHealth.class);
         mentalHealth = mentalHealthService.createOrUpdateMentalHealth(mentalHealth);
@@ -73,6 +76,7 @@ public class MentalHealthController {
      * @return MentalHealth Entity.
      */
     @PostMapping("/details")
+    @TenantValidation
     public SuccessResponse<MentalHealthDTO> getMentalHealthDetails(@RequestBody RequestDTO requestData) {
         return new SuccessResponse<>(SuccessCode.MENTAL_HEALTH_DETAILS,
                 mentalHealthService.getMentalHealthDetails(requestData), HttpStatus.OK);

@@ -13,6 +13,7 @@ import org.modelmapper.convention.MatchingStrategies;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -83,6 +84,9 @@ public class AccountServiceImpl implements AccountService {
     private UserApiInterface userApiInterface;
 
     private ModelMapper modelMapper = new ModelMapper();
+    
+    @Autowired
+    private RedisTemplate<String, List<Organization>> redisTemplate;
 
     /**
      * {@inheritDoc}
@@ -110,7 +114,9 @@ public class AccountServiceImpl implements AccountService {
         if (!Objects.isNull(accountDto.getCustomizedWorkflow())) {
             account.setCustomizedWorkflows(getAccountWorkflows(new ArrayList<>(accountDto.getCustomizedWorkflow())));
         }
-        return accountRepository.save(account);
+        Account createdAccount = accountRepository.save(account);
+        redisTemplate.delete(Constants.ORGANIZATION_REDIS_KEY);
+        return createdAccount;
     }
 
     /**
@@ -403,6 +409,7 @@ public class AccountServiceImpl implements AccountService {
                 tenantIds.add(account.getTenantId());
             });
             accountRepository.saveAll(accounts);
+            redisTemplate.delete(Constants.ORGANIZATION_REDIS_KEY);
         }
         return tenantIds;
     }
@@ -435,6 +442,7 @@ public class AccountServiceImpl implements AccountService {
             tenantIds, isActive);
         userApiInterface.activateOrDeactivateUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
             tenantIds, isActive);
+        redisTemplate.delete(Constants.ORGANIZATION_REDIS_KEY);
         return !Objects.isNull(account);
     }
 

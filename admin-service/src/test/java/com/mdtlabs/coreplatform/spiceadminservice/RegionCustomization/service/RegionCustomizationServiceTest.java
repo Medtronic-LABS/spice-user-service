@@ -78,8 +78,9 @@ public class RegionCustomizationServiceTest {
         List<RegionCustomization> regionCustomizations = List.of(regionCustomization);
 
         //when
-        when(regionCustomizationRepository.findByCountryIdAndCategoryAndType(customizationRequestDto.getCountryId(),
-                customizationRequestDto.getCategory(), customizationRequestDto.getType(), Constants.BOOLEAN_FALSE))
+        when(regionCustomizationRepository.findByCountryIdAndCategoryAndTypeAndTenantId(
+                customizationRequestDto.getCountryId(), customizationRequestDto.getCategory(),
+                customizationRequestDto.getType(), Constants.BOOLEAN_FALSE, customizationRequestDto.getTenantId()))
                 .thenReturn(regionCustomizations);
         //then
         RegionCustomization actualRegionCustomization = regionCustomizationService
@@ -99,8 +100,8 @@ public class RegionCustomizationServiceTest {
         existingRegionCustomization.setId(TestConstants.ONE);
 
         //when
-        when(regionCustomizationRepository.findByIdAndIsDeletedFalse(regionCustomization.getId()))
-                .thenReturn(existingRegionCustomization);
+        when(regionCustomizationRepository.findByIdAndTenantIdAndIsDeletedFalse(regionCustomization.getId(),
+                regionCustomization.getTenantId())).thenReturn(existingRegionCustomization);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         doNothing().when(modelMapper).map(regionCustomization, existingRegionCustomization);
         when(regionCustomizationRepository.save(existingRegionCustomization)).thenReturn(existingRegionCustomization);
@@ -150,13 +151,16 @@ public class RegionCustomizationServiceTest {
         RegionCustomization regionCustomization = TestDataProvider.getRegionCustomization();
 
         //when
-        when(regionCustomizationRepository.findByCountryIdAndCategoryAndType(customizationRequestDto.getCountryId(),
-                customizationRequestDto.getCategory(), customizationRequestDto.getType(), Constants.BOOLEAN_FALSE))
+        when(regionCustomizationRepository.findByCountryIdAndCategoryAndTypeAndTenantId(
+                customizationRequestDto.getCountryId(), customizationRequestDto.getCategory(),
+                customizationRequestDto.getType(), Constants.BOOLEAN_FALSE, customizationRequestDto.getTenantId()))
                 .thenReturn(null);
-        when(regionCustomizationRepository.findByCountryIdAndCategoryAndType(secondCustomizationRequestDto.getCountryId(),
-                secondCustomizationRequestDto.getCategory(), secondCustomizationRequestDto.getType(), Constants.BOOLEAN_FALSE))
-                .thenReturn(new ArrayList<>());
-        when(regionCustomizationRepository.findByIdAndIsDeletedFalse(regionCustomization.getId())).thenReturn(null);
+        when(regionCustomizationRepository.findByCountryIdAndCategoryAndTypeAndTenantId(
+                secondCustomizationRequestDto.getCountryId(), secondCustomizationRequestDto.getCategory(),
+                secondCustomizationRequestDto.getType(), Constants.BOOLEAN_FALSE,
+                secondCustomizationRequestDto.getTenantId())).thenReturn(new ArrayList<>());
+        when(regionCustomizationRepository.findByIdAndTenantIdAndIsDeletedFalse(regionCustomization.getId(),
+                regionCustomization.getTenantId())).thenReturn(null);
 
         //then
         assertThrows(DataNotFoundException.class, () -> regionCustomizationService

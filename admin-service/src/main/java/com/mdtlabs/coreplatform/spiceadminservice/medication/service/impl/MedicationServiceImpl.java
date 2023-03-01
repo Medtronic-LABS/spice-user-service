@@ -89,9 +89,9 @@ public class MedicationServiceImpl implements MedicationService {
             throw new DataNotAcceptableException(12014);
         }
 
-        Medication medicationCountryDetail = medicationRepository.getMedicationByFields(
+        Medication medicationCountryDetail = medicationRepository.getMedicationByFieldsAndTenantId(
             medication.getClassificationId(), medication.getBrandId(), medication.getDosageFormId(),
-            medication.getCountryId(), medication.getMedicationName());
+            medication.getCountryId(), medication.getMedicationName(), medication.getTenantId());
         
         if (!Objects.isNull(medicationCountryDetail)
             && !Objects.equals(medication.getId(), medicationCountryDetail.getId())) {

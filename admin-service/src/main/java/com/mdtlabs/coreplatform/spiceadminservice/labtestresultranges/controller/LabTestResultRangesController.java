@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
+import com.mdtlabs.coreplatform.common.annotations.UserTenantValidation;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultRangeDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultRangeRequestDTO;
@@ -54,7 +54,7 @@ public class LabTestResultRangesController {
      * @param labTestResultRangeRequestDto entity
      * @return List of added LabTestResultRange
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/create")
     public SuccessResponse<List<LabTestResultRange>> addLabTestResultRanges(
         @Valid @RequestBody LabTestResultRangeRequestDTO labTestResultRangeRequestDto) {
@@ -70,7 +70,7 @@ public class LabTestResultRangesController {
      * @param labTestResultRangeRequestDto entity
      * @return List of updated LabTestResultRange
      */
-    @ApiValidation
+    @UserTenantValidation
     @PutMapping("/update")
     public SuccessResponse<List<LabTestResultRange>> updateLabTestResultRanges(
         @Valid @RequestBody LabTestResultRangeRequestDTO labTestResultRangeRequestDto) {
@@ -86,10 +86,10 @@ public class LabTestResultRangesController {
      * @param id - lab test result id
      * @return boolean - true or false
      */
-    @ApiValidation
+    @UserTenantValidation
     @PutMapping("/remove")
     public SuccessResponse<Boolean> removeLabTestResultRanges(@RequestBody CommonRequestDTO request) {
-        labTestResultRangesService.removeLabTestResultRange(request.getId());
+        labTestResultRangesService.removeLabTestResultRange(request.getId(), request.getTenantId());
         return new SuccessResponse<>(SuccessCode.LAB_TEST_RESULT_RANGE_DELETE, HttpStatus.OK);
     }
 

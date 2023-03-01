@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.annotations.TenantValidation;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.EnrollmentRequestDTO;
@@ -58,6 +59,7 @@ public class PatientController {
      * @throws InterruptedException - exception
      */
     @PostMapping("/enrollment")
+    @TenantValidation
     public SuccessResponse<EnrollmentResponseDTO> createPatient(
         @Validated(EnrollmentInfo.class) @RequestBody EnrollmentRequestDTO patient) {
         Logger.logInfo("In Patient controller, creating a new patient");
@@ -86,6 +88,7 @@ public class PatientController {
      * @return PatientPregnancyDetails Entity.
      */
     @PostMapping("/pregnancy-details/create")
+    @TenantValidation
     public SuccessResponse<PregnancyDetailsDTO> createPregnancyDetails(@RequestBody PregnancyDetailsDTO requestData) {
         Logger.logInfo("In Patient controller, creating a patient's pregnancy details");
         return new SuccessResponse<>(SuccessCode.PATIENT_PREGNANCY_SAVE,
@@ -99,6 +102,7 @@ public class PatientController {
      * @return PatientPregnancyDetails entity.
      */
     @PostMapping("/pregnancy-details/info")
+    @TenantValidation
     public SuccessResponse<PregnancyDetailsDTO> getPregnancyDetails(@RequestBody GetRequestDTO requestData) {
         Logger.logInfo("In Patient controller, getting a patient's pregnancy details");
         return new SuccessResponse<>(SuccessCode.GET_PATIENT_PREGNANCY, patientService.getPregnancyDetails(requestData),
@@ -112,6 +116,7 @@ public class PatientController {
      * @return Updated PatientPregnancyDetails Entity.
      */
     @PostMapping("/pregnancy-details/update")
+    @TenantValidation
     public SuccessResponse<PatientPregnancyDetails> updatePregnancyDetails(
         @RequestBody PregnancyDetailsDTO requestData) {
         Logger.logInfo("In Patient controller, updating a patient's pregnancy details");
@@ -127,6 +132,7 @@ public class PatientController {
      * @return List of patient tracker entity
      */
     @PostMapping("/list")
+    @TenantValidation
     public SuccessResponse<List<MyPatientListDTO>> getMyPatientsList(@RequestBody PatientRequestDTO patientRequestDto) {
         Logger.logInfo("In Patient controller, getting patient list");
         ResponseListDTO response = patientService.listMyPatients(patientRequestDto);
@@ -143,6 +149,7 @@ public class PatientController {
      * @return List of patient tracker entity
      */
     @PostMapping("/search")
+    @TenantValidation
     public SuccessResponse<List<SearchPatientListDTO>> searchPatients(
         @RequestBody PatientRequestDTO patientRequestDto) {
         Logger.logInfo("In Patient controller, searching a patient");
@@ -159,6 +166,7 @@ public class PatientController {
      * @return List - list of patient request dto
      */
     @PostMapping("/advance-search/country")
+    @TenantValidation
     public SuccessResponse<List<SearchPatientListDTO>> getCountryWisePatientsWithAdvanceSearch(
         @RequestBody PatientRequestDTO patientRequestDto) {
         Logger.logInfo("In Patient controller, searching patients globally");
@@ -177,6 +185,7 @@ public class PatientController {
      * @return List - list of patients list dto
      */
     @PostMapping("/advance-search/site")
+    @TenantValidation
     public SuccessResponse<List<SearchPatientListDTO>> getPatientsWithAdvanceSearch(
         @RequestBody PatientRequestDTO patientRequestDto) {
         Logger.logInfo("In Patient controller, searching patient site wise");
@@ -193,6 +202,7 @@ public class PatientController {
      * @return PatientDetailsDto
      */
     @PostMapping("/basic-details")
+    @TenantValidation
     public SuccessResponse<PatientDetailDTO> getPatientBasicDetails(@RequestBody CommonRequestDTO request) {
         Logger.logInfo("In Patient controller, getting a patient's basic details");
         return new SuccessResponse<>(SuccessCode.PATIENT_BASIC_DETAILS, patientService.getPatientBasicDetails(request),
@@ -219,6 +229,7 @@ public class PatientController {
      * @return List - list of lifeStyleDto
      */
     @PostMapping("/lifestyle/details")
+    @TenantValidation
     public SuccessResponse<List<LifestyleDTO>> getPatientLifeStyleDetails(@RequestBody CommonRequestDTO request) {
         Logger.logInfo("In Patient controller, getting patient lifestyle details");
         return new SuccessResponse(SuccessCode.PATIENT_LIFESTYLE_DETAILS,
@@ -234,6 +245,7 @@ public class PatientController {
      * @return PatientDetailsDto
      */
     @PostMapping("/remove")
+    @TenantValidation
     public SuccessResponse<PatientDetailDTO> removePatient(@RequestBody PatientRequestDTO request) {
         Patient patient = patientService.removePatientDetails(request);
         PatientDetailDTO removedPatient = mapper.map(patient, PatientDetailDTO.class);

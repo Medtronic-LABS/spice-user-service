@@ -16,6 +16,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.annotations.TenantValidation;
 import com.mdtlabs.coreplatform.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.FillPrescriptionRequestDTO;
@@ -87,6 +88,7 @@ public class PrescriptionController {
      * @return list of prescriptions - list of prescription dto
      */
     @PostMapping("/prescription/list")
+    @TenantValidation
     public SuccessResponse<List<PrescriptionDTO>> listPrescription(@RequestBody RequestDTO prescriptionListRequestDto) {
         List<PrescriptionDTO> prescriptionList = prescriptionService.getPrescriptions(prescriptionListRequestDto);
         return new SuccessResponse(SuccessCode.PRESCRIPTION_GET, prescriptionList, prescriptionList.size(),
@@ -102,6 +104,7 @@ public class PrescriptionController {
      * @return list of prescription history
      */
     @PostMapping("/prescription-history/list")
+    @TenantValidation
     public SuccessResponse<PrescriptionHistoryResponse> listPrescriptionHistoryData(
             @RequestBody RequestDTO prescriptionListRequestDto) {
         PrescriptionHistoryResponse prescriptionList = prescriptionService
@@ -119,6 +122,7 @@ public class PrescriptionController {
      * @return String - success response
      */
     @PutMapping("/prescription/remove")
+    @TenantValidation
     public SuccessResponse<String> removePrescription(@RequestBody RequestDTO prescriptionListRequestDto) {
         prescriptionService.removePrescription(prescriptionListRequestDto);
         return new SuccessResponse<>(SuccessCode.PRESCRIPTION_DELETE, HttpStatus.OK);
@@ -133,6 +137,7 @@ public class PrescriptionController {
      * @return List of fill-prescription data's
      */
     @PostMapping("/fill-prescription/list")
+    @TenantValidation
     public SuccessResponse<List<FillPrescriptionResponseDTO>> listFillPrescription(
             @RequestBody SearchRequestDTO searchRequestDto) {
         List<FillPrescriptionResponseDTO> prescriptionList = prescriptionService.getFillPrescriptions(searchRequestDto);
@@ -153,6 +158,7 @@ public class PrescriptionController {
      * @return Success Message
      */
     @PostMapping("/fill-prescription/update")
+    @TenantValidation
     public SuccessResponse<String> updateFillPrescription(
             @RequestBody FillPrescriptionRequestDTO fillPrescriptionRequestDto) {
         prescriptionService.updateFillPrescription(fillPrescriptionRequestDto);
@@ -168,6 +174,7 @@ public class PrescriptionController {
      * @return List of latest fill prescription history
      */
     @PostMapping(path = "/prescription/refill-history")
+    @TenantValidation
     public SuccessResponse<List<PrescriptionHistory>> getReFillPrescriptionHistory(
             @RequestBody SearchRequestDTO searchRequestDto) {
         List<PrescriptionHistory> prescriptionList = prescriptionService.getRefillPrescriptionHistory(searchRequestDto);

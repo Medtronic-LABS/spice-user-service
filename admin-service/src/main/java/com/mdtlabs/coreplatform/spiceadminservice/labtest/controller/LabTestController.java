@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
+import com.mdtlabs.coreplatform.common.annotations.UserTenantValidation;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultDTO;
@@ -60,7 +60,7 @@ public class LabTestController {
      * @param labTestDto - entity
      * @return LabTest Entity.
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/create")
     public SuccessResponse<LabTest> addLabTest(@Valid @RequestBody LabTestDTO labTestDto) {
         Logger.logInfo("In Labtest Controller, creating a new labtest");
@@ -76,7 +76,7 @@ public class LabTestController {
      * @param requestObject - request dto
      * @return List of LabTest Entities.
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/list")
     public SuccessResponse<List<LabTestDTO>> getAllLabTests(@RequestBody RequestDTO requestObject) {
         Logger.logInfo("In Labtest Controller, getting labtest list");
@@ -111,7 +111,7 @@ public class LabTestController {
      * @param requestDto Request data containing labtest id.
      * @return Boolean True if labtest removed else false.
      */
-    @ApiValidation
+    @UserTenantValidation
     @DeleteMapping("/remove")
     public SuccessResponse<Boolean> removeLabTest(@RequestBody RequestDTO requestDto) {
         Logger.logInfo("In Labtest Controller, removing a labtest");
@@ -127,7 +127,7 @@ public class LabTestController {
      * @param labTest - entity
      * @return labTest Entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @PatchMapping("/update")
     public SuccessResponse<LabTest> updateLabTest(@Valid @RequestBody LabTestDTO labTestDto) {
         Logger.logInfo("In Labtest Controller, updating labtest list");
@@ -143,7 +143,7 @@ public class LabTestController {
      * @param requestDto Request data containing labtest id.
      * @return LabTest Entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/details")
     public SuccessResponse<LabTest> getLabTestById(@RequestBody RequestDTO requestDto) {
         Logger.logInfo("In Labtest Controller, getting a labtest details");

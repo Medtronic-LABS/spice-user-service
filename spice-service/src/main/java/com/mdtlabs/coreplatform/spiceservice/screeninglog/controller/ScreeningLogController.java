@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mdtlabs.coreplatform.common.annotations.TenantValidation;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OldScreeningLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
@@ -57,6 +58,7 @@ public class ScreeningLogController {
      * @return ScreeningLog Entity
      */
     @PostMapping("/details")
+    @TenantValidation
     public SuccessResponse<ScreeningResponseDTO> getScreeningLogById(@RequestBody RequestDTO requestDto) {
         Logger.logInfo("In ScreeningLogController, fetching screening information");
         return new SuccessResponse<>(SuccessCode.GET_SCREENING_LOG,

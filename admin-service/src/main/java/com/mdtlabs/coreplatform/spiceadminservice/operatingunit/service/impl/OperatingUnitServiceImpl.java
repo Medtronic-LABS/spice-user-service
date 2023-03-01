@@ -12,6 +12,7 @@ import org.modelmapper.convention.MatchingStrategies;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -68,6 +69,9 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
 
     @Autowired
     private UserApiInterface userApiInterface;
+    
+    @Autowired
+    private RedisTemplate<String, List<Organization>> redisTemplate;
 
     /**
      * {@inheritDoc}
@@ -252,7 +256,9 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
             throw new DataConflictException(29011, operatingUnit.getName());
         }
         operatingUnit.setName(operatingUnit.getName().strip());
-        return operatingUnitRepository.save(operatingUnit);
+        Operatingunit savedOperatingUnit = operatingUnitRepository.save(operatingUnit);
+        redisTemplate.delete(Constants.ORGANIZATION_REDIS_KEY);
+        return savedOperatingUnit;
     }
 
     /**

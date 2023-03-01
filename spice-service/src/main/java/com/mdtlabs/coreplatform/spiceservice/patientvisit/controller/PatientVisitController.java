@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mdtlabs.coreplatform.common.annotations.TenantValidation;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.spiceservice.message.SuccessResponse;
@@ -37,6 +38,7 @@ public class PatientVisitController {
      * @return patientVisit Entity.
      */
     @PostMapping("/create")
+    @TenantValidation
     public SuccessResponse<Map<String, Long>> addPatientVisit(@RequestBody RequestDTO 
         patientVisitDto) {
         return new SuccessResponse<>(SuccessCode.PATIENT_VISIT_SAVE,

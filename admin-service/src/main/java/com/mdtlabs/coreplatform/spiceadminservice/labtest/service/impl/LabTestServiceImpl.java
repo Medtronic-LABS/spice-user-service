@@ -127,7 +127,8 @@ public class LabTestServiceImpl implements LabTestService {
      */
     public boolean removeLabTest(RequestDTO requestDto, boolean status) {
         Logger.logDebug("Remove the labtest meta data for id - " + requestDto.getId());
-        LabTest labTest = labTestRepository.findByIdAndIsDeleted(requestDto.getId(), Constants.BOOLEAN_FALSE);
+        LabTest labTest = labTestRepository.findByIdAndIsDeletedAndTenantId(requestDto.getId(), Constants.BOOLEAN_FALSE,
+                requestDto.getTenantId());
         if (Objects.isNull(labTest)) {
             Logger.logError(ErrorConstants.LABTEST_NOT_FOUND + requestDto.getId());
             throw new DataNotFoundException(18013, requestDto.getId().toString());
@@ -205,7 +206,7 @@ public class LabTestServiceImpl implements LabTestService {
             Logger.logError("Invalid or Empty LabTest ID.");
             throw new DataNotAcceptableException(18009);
         }
-        LabTest existingLabTest = labTestRepository.findByIdAndIsDeleted(labTest.getId(), Constants.BOOLEAN_FALSE);
+        LabTest existingLabTest = labTestRepository.findByIdAndIsDeletedAndTenantId(labTest.getId(), Constants.BOOLEAN_FALSE, labTest.getTenantId());
         if (Objects.isNull(existingLabTest)) {
             Logger.logError(ErrorConstants.LABTEST_NOT_FOUND + labTest.getId());
             throw new DataNotFoundException(18013, labTest.getId().toString());
@@ -226,8 +227,8 @@ public class LabTestServiceImpl implements LabTestService {
      * {@inheritDoc}
      */
     public LabTest getLabTestById(RequestDTO requestDto) {
-        LabTest labTest = labTestRepository.findByIdAndIsDeletedOrderByDisplayOrderAsc(requestDto.getId(),
-            Constants.BOOLEAN_FALSE);
+        LabTest labTest = labTestRepository.findByIdAndIsDeletedAndTenantIdOrderByDisplayOrderAsc(requestDto.getId(),
+            Constants.BOOLEAN_FALSE, requestDto.getTenantId());
         if (Objects.isNull(labTest)) {
             Logger.logError(ErrorConstants.LABTEST_NOT_FOUND + requestDto.getId());
             throw new DataNotFoundException(18013, requestDto.getId().toString());
@@ -244,8 +245,8 @@ public class LabTestServiceImpl implements LabTestService {
      * {@inheritDoc}
      */
     public Boolean validateLabTest(LabTest labTest) {
-        LabTest labTestCountryDetail = labTestRepository.findByCountryIdAndNameAndIsDeleted(labTest.getCountryId(),
-            labTest.getName(), false);
+        LabTest labTestCountryDetail = labTestRepository.findByCountryIdAndNameAndIsDeletedAndTenantId(labTest.getCountryId(),
+            labTest.getName(), false, labTest.getTenantId());
         if (!Objects.isNull(labTestCountryDetail) && !Objects.equals(labTest.getId(), labTestCountryDetail.getId())) {
             Logger.logError(labTest.getName() + " already exist(s) in the regional database.");
             throw new DataConflictException(18000, labTest.getName());

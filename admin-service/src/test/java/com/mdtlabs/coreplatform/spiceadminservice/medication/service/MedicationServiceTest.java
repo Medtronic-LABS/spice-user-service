@@ -88,9 +88,9 @@ public class MedicationServiceTest {
         Medication medication = TestDataProvider.getMedication();
 
         //when
-        when(medicationRepository.getMedicationByFields(
+        when(medicationRepository.getMedicationByFieldsAndTenantId(
                 medication.getClassificationId(), medication.getBrandId(), medication.getDosageFormId(),
-                medication.getCountryId(), medication.getMedicationName())).thenReturn(medication);
+                medication.getCountryId(), medication.getMedicationName(), medication.getTenantId())).thenReturn(medication);
         when(medicationRepository.getMedicationByIdAndIsDeletedAndTenantIdAndIsActiveTrue(medication.getId(),
                 Boolean.FALSE, medication.getTenantId())).thenReturn(medication);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
@@ -111,8 +111,8 @@ public class MedicationServiceTest {
         Medication medication = TestDataProvider.getMedication();
 
         //when
-        when(medicationRepository.getMedicationByFields(medication.getClassificationId(), medication.getBrandId(),
-                medication.getDosageFormId(), medication.getCountryId(), medication.getMedicationName()))
+        when(medicationRepository.getMedicationByFieldsAndTenantId(medication.getClassificationId(), medication.getBrandId(),
+                medication.getDosageFormId(), medication.getCountryId(), medication.getMedicationName(), medication.getTenantId()))
                 .thenReturn(medication);
 
         //then
@@ -225,9 +225,9 @@ public class MedicationServiceTest {
         RequestDTO requestDTO = TestDataProvider.getRequestDto(Boolean.TRUE, TestConstants.ONE);
 
         //when
-        when(medicationRepository.getMedicationByFields(
+        when(medicationRepository.getMedicationByFieldsAndTenantId(
                 medication.getClassificationId(), medication.getBrandId(), medication.getDosageFormId(),
-                medication.getCountryId(), medication.getMedicationName())).thenReturn(medication);
+                medication.getCountryId(), medication.getMedicationName(), medication.getTenantId())).thenReturn(medication);
         when(medicationRepository
                 .getMedicationByIdAndIsDeletedAndTenantIdAndIsActiveTrue(medication.getId(), false, medication.getTenantId())).thenReturn(null);
         when(medicationRepository.findByIdAndIsDeletedFalseAndTenantId(requestDTO.getId(),
@@ -246,9 +246,9 @@ public class MedicationServiceTest {
         existingMedication.setId(TestConstants.TWO);
 
         //when
-        when(medicationRepository.getMedicationByFields(
+        when(medicationRepository.getMedicationByFieldsAndTenantId(
                 medication.getClassificationId(), medication.getBrandId(), medication.getDosageFormId(),
-                medication.getCountryId(), medication.getMedicationName())).thenReturn(existingMedication);
+                medication.getCountryId(), medication.getMedicationName(), medication.getTenantId())).thenReturn(existingMedication);
 
         //then
         assertThrows(DataConflictException.class, () -> medicationService.updateMedication(medication));
@@ -273,9 +273,9 @@ public class MedicationServiceTest {
         existingSecondMedication.setCountryId(TestConstants.TWO);
 
         //when
-        when(medicationRepository.getMedicationByFields(
+        when(medicationRepository.getMedicationByFieldsAndTenantId(
                 medication.getClassificationId(), medication.getBrandId(), medication.getDosageFormId(),
-                medication.getCountryId(), medication.getMedicationName())).thenReturn(medication);
+                medication.getCountryId(), medication.getMedicationName(), medication.getTenantId())).thenReturn(medication);
         when(medicationRepository
                 .getMedicationByIdAndIsDeletedAndTenantIdAndIsActiveTrue(TestConstants.ONE, false, medication.getTenantId())).thenReturn(existingMedication);
         when(medicationRepository

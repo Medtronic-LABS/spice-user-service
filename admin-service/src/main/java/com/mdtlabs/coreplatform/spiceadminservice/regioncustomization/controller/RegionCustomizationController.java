@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
+import com.mdtlabs.coreplatform.common.annotations.UserTenantValidation;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RegionCustomizationDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RegionCustomization;
@@ -46,7 +46,7 @@ public class RegionCustomizationController {
      * @param regionCustomizationDto {@link RegionCustomization} Region customization entity
      * @return {@link SuccessResponse RegionCustomization} RegionCustomization entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/create")
     public SuccessResponse<RegionCustomization> addCustomization(@Valid @RequestBody 
     RegionCustomizationDTO regionCustomizationDto) {
@@ -64,7 +64,7 @@ public class RegionCustomizationController {
      * @param customizationRequestDto {@link CustomizationRequestDTO} Customization request dto
      * @return {@link SuccessResponse RegionCustomization} RegionCustomization entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/details")
     public SuccessResponse<RegionCustomization> getCustomization(@Valid @RequestBody 
     	CustomizationRequestDTO customizationRequestDto) {
@@ -81,7 +81,7 @@ public class RegionCustomizationController {
      * @param regionCustomization {@link RegionCustomization}  Region customization entity
      * @return {@link SuccessResponse RegionCustomization} Region customization entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @PutMapping("/update")
     public SuccessResponse<RegionCustomization> updateCustomization(@Valid @RequestBody 
     RegionCustomizationDTO regionCustomizationDto) {

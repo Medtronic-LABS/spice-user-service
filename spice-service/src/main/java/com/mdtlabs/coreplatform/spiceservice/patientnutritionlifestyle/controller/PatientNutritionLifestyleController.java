@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mdtlabs.coreplatform.common.annotations.TenantValidation;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientNutritionLifestyleDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientNutritionLifestyleRequestDTO;
@@ -48,6 +49,7 @@ public class PatientNutritionLifestyleController {
 	 */
 
 	@PostMapping("/create")
+	@TenantValidation
 	public SuccessResponse<PatientNutritionLifestyle> addPatientNutritionLifestyle(
 			@RequestBody PatientNutritionLifestyleRequestDTO patientNutritionLifestyleRequestDTO) {
 		return new SuccessResponse<PatientNutritionLifestyle>(SuccessCode.PATIENT_NUTRITION_LIFESTYLE_SAVE,
@@ -64,6 +66,7 @@ public class PatientNutritionLifestyleController {
      * @return PatientNutritionLifestyles Entity
      */
 	@PostMapping("/list")
+	@TenantValidation
     public SuccessResponse<List<PatientNutritionLifestyle>> getPatientNutritionLifeStyleList(@RequestBody RequestDTO request) {
         return new SuccessResponse(
                 SuccessCode.PATIENT_NUTRITION_LIFESTYLE_LIST,
@@ -82,6 +85,7 @@ public class PatientNutritionLifestyleController {
 	 * @return PatientNutritionLifestyle Entity.
 	 */
 	@PutMapping("/update")
+	@TenantValidation
 	public SuccessResponse<List<PatientNutritionLifestyle>> updatePatientNutritionLifestyle(
 			@RequestBody PatientNutritionLifestyleRequestDTO patientNutritionLifestyleRequestDTO) {
 		patientNutritionLifestyleService
@@ -99,6 +103,7 @@ public class PatientNutritionLifestyleController {
 	 * @return PatientNutritionLifestyle entity
 	 */
 	@PutMapping("/update-view-status")
+	@TenantValidation
 	public SuccessResponse<PatientNutritionLifestyle> updatePatientNutritionLifestyleView(
 			@RequestBody CommonRequestDTO request) {
 		return new SuccessResponse<PatientNutritionLifestyle>(SuccessCode.PATIENT_NUTRITION_LIFESTYLE_UPDATE_VIEW,
@@ -115,6 +120,7 @@ public class PatientNutritionLifestyleController {
 	 * @author Victor Jefferson
 	 */
 	@PostMapping("/remove")
+	@TenantValidation
 	public SuccessResponse<PatientNutritionLifestyle> deletePatientNutritionLifestyle(
             @RequestBody PatientNutritionLifestyleDTO patientNutritionLifestyleDto) {
         return new SuccessResponse<PatientNutritionLifestyle>(SuccessCode.PATIENT_NUTRITION_LIFESTYLE_DELETE,

@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
-import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
+import com.mdtlabs.coreplatform.common.annotations.UserTenantValidation;
 import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.UserProfileDTO;
@@ -284,7 +284,7 @@ public class UserController {
      * @param requestDTO - request object containing tenantId and search term.
      * @return List(USerDTO) - List of admin users
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/admin-users")
     public SuccessResponse<List<UserListDTO>> searchUser(@RequestBody SearchRequestDTO requestDTO) {
         ResponseListDTO response = userService.searchUser(requestDTO);
@@ -302,7 +302,7 @@ public class UserController {
      * @param requestObject - request dto
      * @return List of UserDto Entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/list")
     public SuccessResponse<List<User>> getUserBySearchTermAndTenantId(@RequestBody RequestDTO requestObject) {
         return new SuccessResponse(SuccessCode.GET_USERS,
@@ -448,7 +448,7 @@ public class UserController {
      *
      * @return userorganizationDto entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/locked-users")
     public SuccessResponse<List<UserOrganizationDTO>> getLockedUsers(@RequestBody RequestDTO requestObject) {
         Map<String, Object> response = userService.getLockedUsers(requestObject);
@@ -470,7 +470,6 @@ public class UserController {
      *                etc.,
      * @return Success Message
      */
-    @ApiValidation
     @PostMapping("/change-password")
     public SuccessResponse<Boolean> changeSiteUserPassword(@RequestBody RequestDTO request) {
         userService.changeSiteUserPassword(request.getUserId(), request.getNewPassword());

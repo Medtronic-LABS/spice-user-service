@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mdtlabs.coreplatform.common.annotations.TenantValidation;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTreatmentPlanDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
@@ -45,6 +46,7 @@ public class PatientTreatmentPlanController {
      * @return PatientTreatmentPlan Entity
      */
 	@PostMapping("/details")
+	@TenantValidation
 	public SuccessResponse<PatientTreatmentPlan> getPatientTreatmentPlan(@RequestBody RequestDTO request) {
 	    Logger.logDebug("In PatientTreatmentPlanController, get patient treatment plan");
 		return new SuccessResponse<>(SuccessCode.GET_TREATMENTPLAN,
@@ -60,6 +62,7 @@ public class PatientTreatmentPlanController {
 	* @return Boolean - true or false
 	*/
 	@PutMapping("/update")
+	@TenantValidation
 	public SuccessResponse<Boolean> updateTreatmentPlanData(@Valid @RequestBody
     PatientTreatmentPlanDTO patientTreatmentPlanDto) {
         Logger.logDebug("In PatientTreatmentPlanController, update patient treatment plan");

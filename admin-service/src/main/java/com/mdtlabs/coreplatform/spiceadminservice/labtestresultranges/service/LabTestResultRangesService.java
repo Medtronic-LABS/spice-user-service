@@ -43,9 +43,10 @@ public interface LabTestResultRangesService {
 	 * </p>
 	 *
 	 * @param id - lab test result id
+	 * @param tenantI - tenant id
 	 * @return boolean - removal status
 	 */
-	public boolean removeLabTestResultRange(long id);
+	public boolean removeLabTestResultRange(long id, Long tenantId);
 
 	/**
 	 * <p>

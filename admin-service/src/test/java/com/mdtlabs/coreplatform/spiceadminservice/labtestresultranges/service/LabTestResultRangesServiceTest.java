@@ -71,7 +71,8 @@ class LabTestResultRangesServiceTest {
         listOfLabTestResultRangesToSave.add(labTestResultRangeEntity);
 
         //when
-        when(labTestResultRepository.findByIdAndIsDeleted(labTestResultRangeRequestDTO.getLabTestResultId(), false)).thenReturn(labTestResult);
+        when(labTestResultRepository.findByIdAndIsDeletedAndTenantId(labTestResultRangeRequestDTO.getLabTestResultId(),
+                false, labTestResultRangeRequestDTO.getTenantId())).thenReturn(labTestResult);
         when(labTestResultRangesRepository.saveAll(listOfLabTestResultRangesToSave)).thenReturn(listOfLabTestResultRangesToSave);
 
         //then
@@ -145,10 +146,11 @@ class LabTestResultRangesServiceTest {
         //when
         when(labTestResultRangesRepository.findByLabTestResultIdAndIsDeletedOrderByDisplayOrderAsc(labTestResultRangeRequestDTO.getLabTestResultId(),
                 false)).thenReturn(labTestResultRanges);when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
-        when(labTestResultRangesRepository.findByIdsAndIsDeleted(List.of(TestConstants.ONE, TestConstants.TWO), false))
+        when(labTestResultRangesRepository.findByIdsAndIsDeletedAndTenantId(
+                List.of(TestConstants.ONE, TestConstants.TWO), false, labTestResultRangeRequestDTO.getTenantId()))
                 .thenReturn(existingLabTestResultRanges);
-        when(labTestResultRepository.findByIdAndIsDeleted(labTestResultRangeRequestDTO.getLabTestResultId(),
-                false)).thenReturn(labTestResult);
+        when(labTestResultRepository.findByIdAndIsDeletedAndTenantId(labTestResultRangeRequestDTO.getLabTestResultId(),
+                false, labTestResultRangeRequestDTO.getTenantId())).thenReturn(labTestResult);
         when(modelMapper.map(labTestResultRangeDto, LabTestResultRange.class)).thenReturn(labTestResultRange);
         doNothing().when(modelMapper).map(labTestResultRangeDto, existingLabTestResultRangeEntity);
         when(labTestResultRangesRepository.saveAll(labTestResultRangesToUpdate)).thenReturn(labTestResultRangesToUpdate);
@@ -180,10 +182,11 @@ class LabTestResultRangesServiceTest {
         when(modelMapper.map(labTestResultRangeRequestDTO, LabTestResultRange.class)).thenReturn(labTestResultRange);
         doNothing().when(modelMapper).map(secondLabTestResultRangeDTO, existingLabTestResultRanges.get(0));
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
-        when(labTestResultRangesRepository.findByIdsAndIsDeleted(List.of(TestConstants.ONE, TestConstants.TWO), Boolean.FALSE))
-                .thenReturn(existingLabTestResultRanges);
-        when(labTestResultRepository.findByIdAndIsDeleted(labTestResultRangeRequestDTO.getLabTestResultId(),
-                false)).thenReturn(labTestResult);
+        when(labTestResultRangesRepository.findByIdsAndIsDeletedAndTenantId(
+                List.of(TestConstants.ONE, TestConstants.TWO), Boolean.FALSE,
+                labTestResultRangeRequestDTO.getTenantId())).thenReturn(existingLabTestResultRanges);
+        when(labTestResultRepository.findByIdAndIsDeletedAndTenantId(labTestResultRangeRequestDTO.getLabTestResultId(),
+                false, labTestResultRangeRequestDTO.getTenantId())).thenReturn(labTestResult);
 
         //then
         List<LabTestResultRange> actualLabTestResultRanges = labTestResultRangesService
@@ -208,7 +211,7 @@ class LabTestResultRangesServiceTest {
         when(labTestResultRangesRepository.save(resultRange)).thenReturn(resultRange);
 
         //then
-        boolean isRemoved = labTestResultRangesService.removeLabTestResultRange(id);
+        boolean isRemoved = labTestResultRangesService.removeLabTestResultRange(id, resultRange.getTenantId());
         assertTrue(isRemoved);
     }
 

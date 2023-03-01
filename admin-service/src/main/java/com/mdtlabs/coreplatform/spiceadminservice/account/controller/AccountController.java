@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
+import com.mdtlabs.coreplatform.common.annotations.UserTenantValidation;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountDTO;
@@ -62,7 +62,7 @@ public class AccountController {
      * @param accountWorkflowDto {@link AccountWorkflowDTO} Account data to save
      * @return {@link Account} Account entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/create")
     public Account addAccount(@Valid @RequestBody AccountWorkflowDTO accountWorkflowDto) {
         Logger.logInfo("In Account controller, creating an account");
@@ -77,7 +77,7 @@ public class AccountController {
      * @param accountWorkflowDto {@link AccountWorkflowDTO} Account data to update
      * @return {@link SuccessResponse} Account entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @PutMapping("/update")
     public SuccessResponse<Account> updateAccount(@Valid @RequestBody AccountWorkflowDTO accountWorkflowDto) {
         Logger.logInfo("In Account controller, updating an account");
@@ -93,7 +93,7 @@ public class AccountController {
      * @param requestDto {@link CommonRequestDTO}
      * @return {@link AccountDetailsDTO} Account Details Dto
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/details")
     public SuccessResponse<AccountDetailsDTO> getAccountDetails(@RequestBody CommonRequestDTO requestDto) {
         Logger.logInfo("In Account controller, getting an account details");
@@ -109,7 +109,7 @@ public class AccountController {
      * @param requestDTO - Account id to activate deactivated account
      * @return {@link SuccessResponse}
      */
-    @ApiValidation
+    @UserTenantValidation
     @PutMapping("/activate")
     public SuccessResponse<String> activateAccountById(@RequestBody RequestDTO requestDTO) {
         Logger.logInfo("In Account controller, activating an account organization");
@@ -128,7 +128,7 @@ public class AccountController {
      * @param requestDto - Account id to deactivate an active account
      * @return {@link SuccessResponse}
      */
-    @ApiValidation
+    @UserTenantValidation
     @PutMapping("/deactivate")
     public SuccessResponse<String> deactivateAccountById(@RequestBody RequestDTO requestDto) {
         Logger.logInfo("In Account controller, deactivating an account organization");
@@ -147,7 +147,7 @@ public class AccountController {
      *                                                  information to get accounts
      * @return {@link SuccessResponse} List of Account entities
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/deactivate-list")
     public SuccessResponse<List<AccountDTO>> getDeactivatedAccounts(@RequestBody SearchRequestDTO searchRequestDto) {
         Logger.logInfo("In Account controller, getting deactivated account list");
@@ -193,7 +193,7 @@ public class AccountController {
      * @param requestDto {@link RequestDTO} Request data containing search term, pagination details, etc.
      * @return {@link SuccessResponse} List of account entities
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/list")
     public SuccessResponse<List<AccountListDTO>> getAccountList(@RequestBody RequestDTO requestDto) {
         Logger.logInfo("In Account controller, getting account list");
@@ -214,7 +214,7 @@ public class AccountController {
      * @param searchRequestDto {@link SearchRequestDTO} request data
      * @return {@link SuccessResponse} List of Account entities
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/account-list")
     public SuccessResponse<List<AccountDTO>> getAccounts(@RequestBody SearchRequestDTO searchRequestDto) {
         Logger.logInfo("In Account controller, getting account list");
@@ -234,7 +234,7 @@ public class AccountController {
      * @param userDto {@link UserDTO} Account admin user details
      * @return {@link SuccessResponse} User entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/user-add")
     public SuccessResponse<User> addAccountAdmin(@RequestBody @Valid UserDetailsDTO userDto) {
         Logger.logInfo("In Account controller, creating an account admin");
@@ -250,7 +250,7 @@ public class AccountController {
      * @param userDto {@link UserDTO} Updated user details
      * @return {@link SuccessResponse} User entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @PutMapping("/user-update")
     public SuccessResponse<User> updateAccountAdmin(@RequestBody @Valid UserDetailsDTO userDto) {
         Logger.logInfo("In Account controller, updating an account admin");
@@ -266,7 +266,7 @@ public class AccountController {
      * @param commonRequestDto {@link CommonRequestDTO} Request data containing user id and tenantId
      * @return {@link SuccessResponse} User entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @DeleteMapping("/user-remove")
     public SuccessResponse<User> deleteAccountAdmin(@RequestBody CommonRequestDTO commonRequestDto) {
         Logger.logInfo("In Account controller, removing an account admin");

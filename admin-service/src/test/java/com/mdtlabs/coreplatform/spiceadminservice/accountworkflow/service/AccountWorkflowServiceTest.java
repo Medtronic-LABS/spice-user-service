@@ -45,6 +45,8 @@ import com.mdtlabs.coreplatform.spiceadminservice.common.TestCommonMethods;
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestConstants;
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
 
+import net.bytebuddy.implementation.bytecode.constant.LongConstant;
+
 /**
  * <p>
  *   This class has the test methods for the Account workflow service implementation.
@@ -70,8 +72,8 @@ public class AccountWorkflowServiceTest {
         AccountWorkflow accountWorkflow = TestDataProvider.getAccountWorkflow();
         accountWorkflow.setViewScreens(List.of(Constants.SCREENING));
         accountWorkflow.setCountryId(TestConstants.ONE);
-        when(accountWorkflowRepository.existsByNameIgnoreCaseAndCountryIdAndIsDeletedFalse(accountWorkflow.getName(),
-                accountWorkflow.getCountryId())).thenReturn(Boolean.FALSE);
+        when(accountWorkflowRepository.existsByNameIgnoreCaseAndCountryIdAndIsDeletedFalseAndTenantId(accountWorkflow.getName(),
+                accountWorkflow.getCountryId(), accountWorkflow.getTenantId())).thenReturn(Boolean.FALSE);
         when(accountWorkflowRepository.save(accountWorkflow)).thenReturn(accountWorkflow);
         AccountWorkflow actualAccountWorkflow = accountWorkflowService.createAccountWorkflow(accountWorkflow);
         assertEquals(accountWorkflow.getName(), actualAccountWorkflow.getName());
@@ -127,7 +129,7 @@ public class AccountWorkflowServiceTest {
         accountWorkflow.setId(TestConstants.ONE);
 
         //when
-        when(accountWorkflowRepository.findByIdAndIsDeletedFalse(accountWorkflow.getId())).thenReturn(accountWorkflow);
+        when(accountWorkflowRepository.findByIdAndIsDeletedFalseAndTenantId(accountWorkflow.getId(), accountWorkflow.getTenantId())).thenReturn(accountWorkflow);
         when(accountWorkflowRepository.save(accountWorkflow)).thenReturn(accountWorkflow);
 
         //then
@@ -144,11 +146,11 @@ public class AccountWorkflowServiceTest {
 
         //when
         when(dataRepository.getAccountByCustomizedWorkflowIds(id)).thenReturn(accounts);
-        when(accountWorkflowRepository.findByIdAndIsDeletedFalse(id)).thenReturn(accountWorkflow);
+        when(accountWorkflowRepository.findByIdAndIsDeletedFalseAndTenantId(id, accountWorkflow.getTenantId())).thenReturn(accountWorkflow);
         when(accountWorkflowRepository.save(accountWorkflow)).thenReturn(accountWorkflow);
 
         //then
-        boolean isRemoved = accountWorkflowService.removeAccountWorkflowById(id);
+        boolean isRemoved = accountWorkflowService.removeAccountWorkflowByIdAndTenantId(id, accountWorkflow.getTenantId());
         assertTrue(isRemoved);
     }
 
@@ -212,7 +214,7 @@ public class AccountWorkflowServiceTest {
         //then
         assertThrows(DataNotAcceptableException.class, () -> accountWorkflowService.getAccountWorkflows(searchRequestDTO));
         assertThrows(DataNotAcceptableException.class, () -> accountWorkflowService.getAccountWorkflows(searchRequestDTO));
-        assertThrows(DataNotAcceptableException.class, () -> accountWorkflowService.removeAccountWorkflowById(0));
+        assertThrows(DataNotAcceptableException.class, () -> accountWorkflowService.removeAccountWorkflowByIdAndTenantId(0, TestConstants.ZERO));
     }
 
     @Test
@@ -229,7 +231,7 @@ public class AccountWorkflowServiceTest {
         assertThrows(BadRequestException.class, () -> accountWorkflowService.createAccountWorkflow(accountWorkflow));
         assertThrows(BadRequestException.class, () -> accountWorkflowService.updateAccountWorkflow(null));
         assertThrows(BadRequestException.class, () -> accountWorkflowService.createAccountWorkflow(accountWorkflow));
-        assertThrows(BadRequestException.class, () -> accountWorkflowService.removeAccountWorkflowById(TestConstants.ONE));
+        assertThrows(BadRequestException.class, () -> accountWorkflowService.removeAccountWorkflowByIdAndTenantId(TestConstants.ONE, TestConstants.ZERO));
         assertThrows(BadRequestException.class, () -> accountWorkflowService.updateAccountWorkflow(accountWorkflow));
     }
 
@@ -240,8 +242,8 @@ public class AccountWorkflowServiceTest {
         accountWorkflow.setCountryId(1L);
 
         //when
-        when(accountWorkflowRepository.existsByNameIgnoreCaseAndCountryIdAndIsDeletedFalse(accountWorkflow.getName(),
-                accountWorkflow.getCountryId())).thenReturn(Boolean.TRUE);
+        when(accountWorkflowRepository.existsByNameIgnoreCaseAndCountryIdAndIsDeletedFalseAndTenantId(accountWorkflow.getName(),
+                accountWorkflow.getCountryId(), accountWorkflow.getTenantId())).thenReturn(Boolean.TRUE);
 
         //then
         assertThrows(DataConflictException.class, () -> accountWorkflowService.createAccountWorkflow(accountWorkflow));
@@ -254,10 +256,12 @@ public class AccountWorkflowServiceTest {
         accountWorkflow.setId(TestConstants.ONE);
 
         //when
-        when(accountWorkflowRepository.findByIdAndIsDeletedFalse(Constants.ONE)).thenReturn(null);
+        when(accountWorkflowRepository.findByIdAndIsDeletedFalseAndTenantId(Constants.ONE,
+                accountWorkflow.getTenantId())).thenReturn(null);
 
         //then
         assertThrows(DataNotFoundException.class, () -> accountWorkflowService.updateAccountWorkflow(accountWorkflow));
-        assertThrows(DataNotFoundException.class, () -> accountWorkflowService.removeAccountWorkflowById(1));
+        assertThrows(DataNotFoundException.class,
+                () -> accountWorkflowService.removeAccountWorkflowByIdAndTenantId(1, TestConstants.ZERO));
     }
 }

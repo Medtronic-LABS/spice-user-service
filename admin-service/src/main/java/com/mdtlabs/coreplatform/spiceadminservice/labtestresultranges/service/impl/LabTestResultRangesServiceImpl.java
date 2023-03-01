@@ -107,8 +107,8 @@ public class LabTestResultRangesServiceImpl implements LabTestResultRangesServic
         if (Objects.isNull(labTestResultRangeRequestDto.getLabTestResultId())) {
             throw new BadRequestException(28008);
         }
-        LabTestResult labTestResult = labTestResultRepository
-                .findByIdAndIsDeleted(labTestResultRangeRequestDto.getLabTestResultId(), false);
+        LabTestResult labTestResult = labTestResultRepository.findByIdAndIsDeletedAndTenantId(
+                labTestResultRangeRequestDto.getLabTestResultId(), false, labTestResultRangeRequestDto.getTenantId());
         if (Objects.isNull(labTestResult)) {
             throw new DataNotAcceptableException(28010);
         }
@@ -154,7 +154,8 @@ public class LabTestResultRangesServiceImpl implements LabTestResultRangesServic
             .filter(labTestResultRange -> !Objects.isNull(labTestResultRange.getId())).map(LabTestResultRangeDTO::getId)
             .toList();
         if (!Objects.isNull(labTestResultRangeIds) && !labTestResultRangeIds.isEmpty()) {
-            existingLabTestResultRanges = labTestResultRangesRepository.findByIdsAndIsDeleted(labTestResultRangeIds, false);
+            existingLabTestResultRanges = labTestResultRangesRepository.findByIdsAndIsDeletedAndTenantId(
+                    labTestResultRangeIds, false, labTestResultRangeRequestDto.getTenantId());
             if (Objects.isNull(existingLabTestResultRanges) || existingLabTestResultRanges.isEmpty()
                 || existingLabTestResultRanges.size() != labTestResultRangeIds.size()) {
                 throw new DataNotFoundException(28006);
@@ -200,8 +201,8 @@ public class LabTestResultRangesServiceImpl implements LabTestResultRangesServic
     /**
      * {@inheritDoc}
      */
-    public boolean removeLabTestResultRange(long id) {
-        Optional<LabTestResultRange> labTestResultRange = labTestResultRangesRepository.findById(id);
+    public boolean removeLabTestResultRange(long id, Long tenantId) {
+        Optional<LabTestResultRange> labTestResultRange = labTestResultRangesRepository.findByIdAndTenantId(id, tenantId);
         if(!labTestResultRange.isEmpty()) {
             LabTestResultRange resultRange = labTestResultRange.get();
             resultRange.setDeleted(true);

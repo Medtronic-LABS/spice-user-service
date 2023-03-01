@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
+import com.mdtlabs.coreplatform.common.annotations.UserTenantValidation;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
@@ -73,7 +73,7 @@ public class SiteController {
      * @param site entity
      * @return Site entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @PutMapping("/update")
     public SuccessResponse<Site> updateSite(@Valid @RequestBody SiteDTO siteDto) {
         return new SuccessResponse<>(SuccessCode.SITE_UPDATE,
@@ -89,7 +89,7 @@ public class SiteController {
      *                   etc.,
      * @return List(Map) - List of cities
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/list-cities")
     public List<Map<String, String>> getCitiesList(@RequestBody RequestDTO requestDto) {
         return siteService.getCitiesList(requestDto);
@@ -104,7 +104,7 @@ public class SiteController {
      *                   etc.,
      * @return Map - location detatils
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/get-city-coordinates")
     public Map<String, Object> getCityCoordinates(@RequestBody RequestDTO requestDto) {
         return siteService.getCityCoordinates(requestDto);
@@ -119,7 +119,7 @@ public class SiteController {
      *                   etc.,
      * @return List(Site) - List of site Entities
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/list")
     public SuccessResponse<List<SiteListDTO>> getSiteList(@RequestBody RequestDTO requestDto) {
         ResponseListDTO response = siteService.getSites(requestDto);
@@ -160,7 +160,7 @@ public class SiteController {
      * @param requestDto - rquest data containing id and tenantID
      * @return SiteDetailsDTO - site details
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/details")
     public SuccessResponse<SiteDetailsDTO> getSiteDetails(@RequestBody CommonRequestDTO requestDto) {
         return new SuccessResponse<>(SuccessCode.GET_SITE, siteService.getSiteDetails(requestDto), HttpStatus.OK);
@@ -174,7 +174,7 @@ public class SiteController {
      * @param user - account admin user details
      * @return User - User entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @PostMapping("/user-add")
     public SuccessResponse<User> addSiteUser(@RequestBody @Valid SiteUserDTO user) {
         siteService.addSiteAdmin(user);
@@ -202,7 +202,7 @@ public class SiteController {
      * @param user - updated user details
      * @return User - user entity
      */
-    @ApiValidation
+    @UserTenantValidation
     @PutMapping("/user-update")
     public SuccessResponse<User> updateAccountAdmin(@RequestBody @Valid SiteUserDTO user) {
         siteService.updateSiteAdmin(user);
@@ -217,7 +217,7 @@ public class SiteController {
      * @param requestDto - request data containing user id and tenantId.
      * @return Boolean
      */
-    @ApiValidation
+    @UserTenantValidation
     @DeleteMapping("/user-remove")
     public SuccessResponse<User> deleteAccountAdmin(@RequestBody CommonRequestDTO requestDto) {
         siteService.deleteSiteAdmin(requestDto);

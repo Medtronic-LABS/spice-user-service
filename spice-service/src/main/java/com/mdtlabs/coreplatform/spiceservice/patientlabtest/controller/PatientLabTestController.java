@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.mdtlabs.coreplatform.common.annotations.TenantValidation;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.GetRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultDTO;
@@ -53,6 +54,7 @@ public class PatientLabTestController {
      * @return PatientLabTest - entity
      */
     @PostMapping("/create")
+    @TenantValidation
     public SuccessResponse<PatientLabTest> createPatientLabTest(@Valid 
     	@RequestBody PatientLabTestRequestDTO requestData) {
         Logger.logDebug("In PatientLabTestController, create patient lab test");
@@ -69,6 +71,7 @@ public class PatientLabTestController {
      * @return PatientLabTestResponseDTO - patient lab test response dto
      */
     @PostMapping(value = "/list")
+    @TenantValidation
     public SuccessResponse<PatientLabTestResponseDTO> getPatientLabTestList(@RequestBody GetRequestDTO requestData) {
         Logger.logDebug("In PatientLabTestController, get patient lab test");
         return new SuccessResponse<>(SuccessCode.GET_PATIENT_LABTEST_LIST,
@@ -84,6 +87,7 @@ public class PatientLabTestController {
      * @return String - success response
      */
     @PostMapping(value = "/remove")
+    @TenantValidation
     public SuccessResponse<String> removePatientLabTest(@RequestBody GetRequestDTO requestData) {
         Logger.logDebug("In PatientLabTestController, remove patient lab test");
         patientLabTestService.removePatientLabTest(requestData);
@@ -99,6 +103,7 @@ public class PatientLabTestController {
      * @return String - success response
      */
     @PostMapping("/review")
+    @TenantValidation
     public SuccessResponse<String> reviewPatientLabTest(@RequestBody GetRequestDTO requestData) {
         Logger.logDebug("In PatientLabTestController, review patient lab test");
         patientLabTestService.reviewPatientLabTest(requestData);
@@ -114,6 +119,7 @@ public class PatientLabTestController {
      * @return SuccessResponse - containing success message
      */
     @PostMapping("/result/create")
+    @TenantValidation
     public SuccessResponse<List<PatientLabTestResult>> createPatientLabTestResult(
         @Valid @RequestBody PatientLabTestResultRequestDTO requestData) {
         Logger.logDebug("In PatientLabTestController, create patient lab test result");
@@ -131,6 +137,7 @@ public class PatientLabTestController {
      * @return SuccessResponse containing success message
      */
     @PostMapping("/result/details")
+    @TenantValidation
     public SuccessResponse<String> getPatientLabTestResults(@RequestBody PatientLabTestResultRequestDTO requestData) {
         Logger.logDebug("In PatientLabTestController, get patient lab test results");
         return new SuccessResponse<>(SuccessCode.GOT_PATIENT_LABTEST_RESULTS,
@@ -146,6 +153,7 @@ public class PatientLabTestController {
      * @return SuccessResponse - containing success message
      */
     @PostMapping("/search")
+    @TenantValidation
     public SuccessResponse<List<Map>> getPatientLabTest(@RequestBody RequestDTO requestData) {
         Logger.logDebug("In PatientLabTestController, search patient lab test");
         return new SuccessResponse(SuccessCode.GOT_PATIENT_LABTEST_RESULTS,

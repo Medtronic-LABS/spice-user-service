@@ -7,6 +7,7 @@ import java.util.Objects;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import com.mdtlabs.coreplatform.common.Constants;
@@ -15,9 +16,12 @@ import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.common.exception.Validation;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
+import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountCustomization;
+import com.mdtlabs.coreplatform.common.repository.OrganizationRepository;
 import com.mdtlabs.coreplatform.spiceadminservice.accountcustomization.repository.AccountCustomizationRepository;
 import com.mdtlabs.coreplatform.spiceadminservice.accountcustomization.service.AccountCustomizationService;
 
@@ -35,6 +39,9 @@ public class AccountCustomizationServiceImpl implements AccountCustomizationServ
     private AccountCustomizationRepository accountCustomizationRepository;
 
     private ModelMapper modelMapper = new ModelMapper();
+    
+    @Autowired
+    private OrganizationRepository organizationRepository;
 
     /**
      * {@inheritDoc}
@@ -73,7 +80,8 @@ public class AccountCustomizationServiceImpl implements AccountCustomizationServ
             throw new BadRequestException(1003);
         }
         AccountCustomization existingAccountCustomization = accountCustomizationRepository
-            .findByIdAndIsDeleted(accountCustomization.getId(), Constants.BOOLEAN_FALSE);
+                .findByIdAndIsDeletedAndTenantId(accountCustomization.getId(), Constants.BOOLEAN_FALSE,
+                        accountCustomization.getTenantId());
         if (Objects.isNull(existingAccountCustomization)) {
             Logger.logError("No Account Customization forms found for the request.");
             throw new DataNotFoundException(2151);
@@ -92,6 +100,16 @@ public class AccountCustomizationServiceImpl implements AccountCustomizationServ
         if (Objects.isNull(id)) {
             Logger.logError(ErrorConstants.REQUEST_NOT_EMPTY);
             throw new BadRequestException(1003);
+        }
+        if (!requestData.containsKey(Constants.TENANT_PARAMETER_NAME)) {
+            throw new Validation(20005);
+        } else {
+            List<Organization> organizationList = organizationRepository.findAll();
+            if (!organizationList.stream()
+                    .anyMatch(org -> (requestData.get(Constants.TENANT_PARAMETER_NAME).equals(org.getId())
+                            && requestData.get(Constants.ID).equals(org.getFormDataId())))) {
+                throw new Validation(20005);
+            }
         }
         AccountCustomization accountCustomization = accountCustomizationRepository.findByIdAndIsDeleted(id, false);
         if (Objects.isNull(accountCustomization)) {

@@ -89,7 +89,7 @@ class LabTestResultRangesControllerTest {
         CommonRequestDTO commonRequestDTO = TestDataProvider.getCommonRequestDTO(TestConstants.ONE, TestConstants.ONE);
 
         //when
-        when(labTestResultRangesService.removeLabTestResultRange(TestConstants.ONE)).thenReturn(true);
+        when(labTestResultRangesService.removeLabTestResultRange(TestConstants.ONE, commonRequestDTO.getTenantId())).thenReturn(true);
 
         //then
         SuccessResponse<Boolean> actualResponse = labTestResultRangesController
