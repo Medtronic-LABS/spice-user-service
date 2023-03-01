@@ -709,6 +709,7 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
                 redRiskNotification.setStatus(Constants.MEDICAL_REVIEW_COMPLETED);
                 redRiskNotificationRepository.save(redRiskNotification);
             }
+            patientTracker.setRedRiskPatient(false);
         }
         PatientTreatmentPlan patientTreatmentPlan = patientTreatmentPlanService
             .getPatientTreatmentPlan(patientTracker.getId());
