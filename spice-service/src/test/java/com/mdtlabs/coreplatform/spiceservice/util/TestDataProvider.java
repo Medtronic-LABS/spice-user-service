@@ -1,9 +1,14 @@
 package com.mdtlabs.coreplatform.spiceservice.util;
 
 import java.util.Date;
+import java.text.DateFormat;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TimeZone;
 import java.util.stream.Stream;
 
 import javax.validation.ConstraintViolation;
@@ -47,6 +52,10 @@ import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
+import org.json.simple.JSONObject;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -110,12 +119,16 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.SymptomDTO;
 import com.mdtlabs.coreplatform.common.model.entity.DeviceDetails;
 import com.mdtlabs.coreplatform.common.model.entity.Site;
 import com.mdtlabs.coreplatform.common.model.entity.Timezone;
+import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.BpLogDetails;
 import com.mdtlabs.coreplatform.common.model.entity.spice.ClassificationBrand;
 import com.mdtlabs.coreplatform.common.model.entity.spice.CustomizedModule;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Frequency;
 import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
+import com.mdtlabs.coreplatform.common.model.entity.Role;
+import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
+import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTest;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResult;
 import com.mdtlabs.coreplatform.common.model.entity.spice.MentalHealth;
@@ -142,6 +155,12 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.RedRiskNotification;
 import com.mdtlabs.coreplatform.common.model.entity.spice.ScreeningLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Symptom;
 import com.mdtlabs.coreplatform.spiceservice.common.RiskAlgorithm;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Prescription;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PrescriptionHistory;
+import com.mdtlabs.coreplatform.common.model.entity.spice.ScreeningLog;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Symptom;
 
 public class TestDataProvider {
 
@@ -151,6 +170,7 @@ public class TestDataProvider {
         ValidatorFactory factory = Validation.buildDefaultValidatorFactory();
         validator = factory.getValidator();
     }
+
     private static ModelMapper mapper = new ModelMapper();
     private static MockedStatic<CommonUtil> commonUtil;
     private static MockedStatic<UserContextHolder> userContextHolder;
@@ -183,7 +203,7 @@ public class TestDataProvider {
 
     @MethodSource("bpLogData")
     public static BpLog getBpLog(Integer avgSystolic,
-                                       Integer avgDiastolic, List<BpLogDetails> bpLogDetails, int violationSize) {
+            Integer avgDiastolic, List<BpLogDetails> bpLogDetails, int violationSize) {
         validate();
         BpLog bpLog = new BpLog();
         bpLog.setAvgSystolic(avgSystolic);
@@ -197,13 +217,12 @@ public class TestDataProvider {
 
     private static Stream<Arguments> bpLogData() {
         return Stream.of(
-                Arguments.of(80, 50, List.of(1l,2l), 0),
+                Arguments.of(80, 50, List.of(1l, 2l), 0),
                 Arguments.of(80, null, null, 1),
-                Arguments.of(null, 50,  List.of(1l,2l),1),
-                Arguments.of(null,null,List.of(1l,2l), 2),
+                Arguments.of(null, 50, List.of(1l, 2l), 1),
+                Arguments.of(null, null, List.of(1l, 2l), 2),
                 Arguments.of(null, null, List.of(""), 2),
-                Arguments.of(null, null, null, 2)
-        );
+                Arguments.of(null, null, null, 2));
     }
 
     public static BpLogDTO getBpLogDTO() {
@@ -241,6 +260,7 @@ public class TestDataProvider {
     public static DeviceDetailsDTO getDeviceDetailsDTO() {
         return mapper.map(getDeviceDetails(), DeviceDetailsDTO.class);
     }
+
     public static GlucoseLog getGlucoseLog() {
         GlucoseLog glucoseLog = new GlucoseLog();
         glucoseLog.setTenantId(4l);
@@ -264,6 +284,7 @@ public class TestDataProvider {
 
         return assessmentResponseDTO;
     }
+
     public static PatientDetailDTO getPatientDetailsDTO() {
         PatientDetailDTO patientDetailDTO = new PatientDetailDTO();
         patientDetailDTO.setId(1l);
@@ -371,7 +392,7 @@ public class TestDataProvider {
         enrollmentRequestDTO.setGender(Constants.GENDER_MALE);
         enrollmentRequestDTO.setBioData(new BioDataDTO());
         enrollmentRequestDTO.setAge(23);
-        enrollmentRequestDTO.setIsRegularSmoker(true);
+        enrollmentRequestDTO.setIsRegularSmoker(Constants.BOOLEAN_TRUE);
         enrollmentRequestDTO.setBpLog(getBpLog());
         enrollmentRequestDTO.setSiteId(1l);
         enrollmentRequestDTO.setPatientTrackId(1l);
@@ -400,6 +421,7 @@ public class TestDataProvider {
         pregnancyRequestDTO.setPregnancyFetusesNumber(5);
         return pregnancyRequestDTO;
     }
+
     public static PatientPregnancyDetails getPatientPregnancyDetails() {
         return mapper.map(getPregnancyDetails(), PatientPregnancyDetails.class);
     }
@@ -434,7 +456,7 @@ public class TestDataProvider {
     }
 
     public static PatientRequestDTO getPatientRequestDTO() {
-        PatientRequestDTO patientRequestDTO  = new PatientRequestDTO();
+        PatientRequestDTO patientRequestDTO = new PatientRequestDTO();
         patientRequestDTO.setIsLabtestReferred(true);
         patientRequestDTO.setSearchId("1l");
         patientRequestDTO.setPatientTrackId(1l);
@@ -518,6 +540,7 @@ public class TestDataProvider {
         result.setName("Bp Test");
         return result;
     }
+
     public static LabTest getLabTestData() {
         LabTest labTest = new LabTest();
         labTest.setTenantId(4l);
@@ -567,7 +590,7 @@ public class TestDataProvider {
         screeningLog.setCategory("Facility");
         screeningLog.setLongitude("32");
         screeningLog.setLatitude("0");
-        screeningLog.setIsReferAssessment(true);
+        screeningLog.setIsReferAssessment(Constants.BOOLEAN_TRUE);
         screeningLog.setLongitude("32");
         screeningLog.setLatitude("32");
         screeningLog.setGender(Constants.GENDER_MALE);
@@ -575,6 +598,7 @@ public class TestDataProvider {
         screeningLog.setDeviceInfoId(1l);
         screeningLog.setSiteId(1l);
         screeningLog.setTenantId(4l);
+        screeningLog.setId(1l);
         screeningLog.setCountryId(3l);
         return screeningLog;
     }
@@ -601,9 +625,9 @@ public class TestDataProvider {
     public static BioMetricsDTO getBioMetricDTO() {
         BioMetricsDTO bioMetricsDTO = new BioMetricsDTO();
         bioMetricsDTO.setGender(Constants.GENDER_MALE);
-        bioMetricsDTO.setWeight(200d);
+        bioMetricsDTO.setWeight(200.22d);
         bioMetricsDTO.setAge(33);
-        bioMetricsDTO.setHeight(77d);
+        bioMetricsDTO.setHeight(77.88d);
         bioMetricsDTO.setBmi(32.28d);
         return bioMetricsDTO;
     }
@@ -740,6 +764,7 @@ public class TestDataProvider {
         history.setSignature("signature");
         return history;
     }
+
     public static PrescriptionHistoryResponse getPrescriptionHistoryResponse() {
         PrescriptionHistoryResponse response = new PrescriptionHistoryResponse();
         response.setPatientPrescription(List.of(getPrescriptionHistory()));
@@ -755,6 +780,7 @@ public class TestDataProvider {
         requestDTO.setPrescriptions(List.of(getPrescription()));
         return requestDTO;
     }
+
     public static FillPrescriptionResponseDTO getFillPrescriptionDTO() {
         FillPrescriptionResponseDTO responseDTO = new FillPrescriptionResponseDTO();
         responseDTO.setId(1l);
@@ -762,6 +788,7 @@ public class TestDataProvider {
         responseDTO.setRemainingPrescriptionDays(4);
         return responseDTO;
     }
+
     public static SearchRequestDTO getSearchRequestDto() {
         SearchRequestDTO data = new SearchRequestDTO();
         data.setTenantId(4l);
@@ -775,6 +802,7 @@ public class TestDataProvider {
     public static PatientSymptom getPatientSymptom() {
         PatientSymptom data = new PatientSymptom();
         data.setSymptomId(1l);
+        data.setPatientTrackId(2l);
         data.setName(Constants.NAME);
         return data;
     }
@@ -826,6 +854,7 @@ public class TestDataProvider {
         algorithmDTO.setSymptoms(Set.of((1l)));
         return algorithmDTO;
     }
+
     public static RiskAlgorithm getRiskAlgorithm() {
         RiskAlgorithm algorithm = new RiskAlgorithm();
         algorithm.getRiskLevelInAssessmentDbm(getRiskAlgorithmDto());
@@ -1148,4 +1177,145 @@ public class TestDataProvider {
         commonUtil.close();
         userContextHolder.close();
     }
+
+    public static Role getRole() {
+        Role role = new Role();
+        role.setId(1L);
+        role.setName("testName");
+        role.setLevel("testLevel");
+        return role;
+    }
+
+
+    public static AccountWorkflow getAccountWorkflow() {
+        AccountWorkflow accountWorkflow = new AccountWorkflow();
+        accountWorkflow.setViewScreens(List.of());
+        accountWorkflow.setCountryId(1l);
+        return accountWorkflow;
+    }
+
+    public static UserDTO getUserDto() {
+        return mapper.map(getUser(), UserDTO.class);
+    }
+
+    public static JSONObject getBioDataJson() {
+        JSONObject bioData = new JSONObject();
+        bioData.put(Constants.NATIONAL_ID, "1");
+        bioData.put(Constants.PHONE_NUMBER_CATEGORY, "other");
+        bioData.put(Constants.PHONE_NUMBER, "123434566");
+        bioData.put(Constants.LAST_NAME, "last");
+        bioData.put(Constants.MIDDLE_NAME, "nandu");
+        bioData.put(Constants.LANDMARK, "null");
+        bioData.put(Constants.FIRST_NAME, "name");
+        return bioData;
+    }
+
+    public static JSONObject getBioMetricsJson() {
+        JSONObject bioMetrics = new JSONObject();
+        bioMetrics.put(Constants.AGE, "17");
+        bioMetrics.put(Constants.GENDER, "male");
+        bioMetrics.put(Constants.IS_REGULAR_SMOKER, "true");
+        bioMetrics.put(Constants.HEIGHT, 77d);
+        bioMetrics.put(Constants.WEIGHT, 32.2d);
+        bioMetrics.put(Constants.BMI, 32.2d);
+        return bioMetrics;
+    }
+
+    public static List<BpLogDetails> getBpLogDetails() {
+        List<BpLogDetails> bpLogDetails = new ArrayList<BpLogDetails>();
+        BpLogDetails bpLogDetailsFirst = new BpLogDetails();
+        bpLogDetailsFirst.setSystolic(80);
+        bpLogDetailsFirst.setDiastolic(90);
+        BpLogDetails bpLogDetailsSecond = new BpLogDetails();
+        bpLogDetailsSecond.setSystolic(80);
+        bpLogDetailsSecond.setDiastolic(90);
+        bpLogDetails.add(bpLogDetailsSecond);
+        bpLogDetails.add(bpLogDetailsFirst);
+        return bpLogDetails;
+    }
+
+    public static JSONObject getBpLogJson() {
+        JSONObject bpLog = new JSONObject();
+        bpLog.put(FieldConstants.AVG_SYSTOLIC, "80");
+        bpLog.put(Constants.AVG_DIASTOLIC, "90");
+        bpLog.put(Constants.BPLOG_DETAILS, getBpLogDetails());
+        return bpLog;
+    }
+
+    public static JSONObject getGlucoseLogJson() {
+        JSONObject glucoseLog = new JSONObject();
+        glucoseLog.put(FieldConstants.GLUCOSE_VALUE, "1.234");
+        glucoseLog.put(Constants.GLUCOSE_TYPE, "type");
+        glucoseLog.put(Constants.BLOOD_GLUCOSE_UNIT, "unit");
+        glucoseLog.put(Constants.GLUCOSE_DATE_TIME, "2022-06-07T14:15:40+00:00");
+        return glucoseLog;
+    }
+
+    public static Site getSiteObject() {
+        Site site = new Site();
+        site.setId(1l);
+        site.setCountryId(3l);
+        return site;
+    }
+
+    public static ScreeningLogDTO getScreeningLogDTOForOldLogConstruct() {
+        ScreeningLogDTO screeningLogDTO = TestDataProvider.getScreeningLogDTO();
+        JSONObject bioData = TestDataProvider.getBioDataJson();
+        JSONObject bioMetrics = TestDataProvider.getBioMetricsJson();
+        JSONObject bpLog = TestDataProvider.getBpLogJson();
+        JSONObject glucoseLog = TestDataProvider.getGlucoseLogJson();
+        BioDataDTO bioDataObj = new BioDataDTO();
+        BioMetricsDTO bioMetricsDTO = new BioMetricsDTO();
+        BpLog bpLogData = new BpLog();
+        GlucoseLog glucoseLogData = new GlucoseLog();
+
+        bioDataObj.setNationalId("1");
+        bioDataObj.setPhoneNumberCategory(bioData.get(Constants.PHONE_NUMBER_CATEGORY).toString());
+        bioDataObj.setLastName(bioData.get(Constants.LAST_NAME).toString());
+        bioDataObj.setPhoneNumber(bioData.get(Constants.PHONE_NUMBER).toString());
+        bioDataObj.setMiddleName(bioData.get(Constants.MIDDLE_NAME).toString());
+        bioDataObj.setLandmark(bioData.get(Constants.LANDMARK).toString());
+        bioDataObj.setFirstName(bioData.get(Constants.FIRST_NAME).toString());
+
+        bioMetricsDTO.setAge((int) Math.round(Double.valueOf(bioMetrics.get(Constants.AGE).toString())));
+        bioMetricsDTO.setIsRegularSmoker(Boolean.parseBoolean(bioMetrics.get(Constants.IS_REGULAR_SMOKER).toString()));
+        bioMetricsDTO.setGender(bioMetrics.get(Constants.GENDER).toString());
+        bioMetricsDTO.setHeight(Double.parseDouble(bioMetrics.get(Constants.HEIGHT).toString()));
+        bioMetricsDTO.setWeight(Double.parseDouble(bioMetrics.get(Constants.WEIGHT).toString()));
+        bioMetricsDTO.setBmi(Double.parseDouble(bioMetrics.get(Constants.BMI).toString()));
+
+        bpLogData.setAvgSystolic((int) Math.round(Double.valueOf(bpLog.get(FieldConstants.AVG_SYSTOLIC).toString())));
+        bpLogData.setAvgDiastolic(
+                (int) Math.round(Double.valueOf(bpLog.get(Constants.AVG_DIASTOLIC).toString())));
+        List<BpLogDetails> bpLogDetails = (List<BpLogDetails>) bpLog.get(Constants.BPLOG_DETAILS);
+        bpLogData.setBpLogDetails(bpLogDetails);
+
+        DateFormat df = new SimpleDateFormat(Constants.DATE_FORMAT_OLD_SCREENING_LOG);
+        Date result;
+        try {
+            result = df.parse(glucoseLog.get(Constants.GLUCOSE_DATE_TIME).toString());
+            SimpleDateFormat sdf = new SimpleDateFormat(Constants.JSON_DATE_FORMAT);
+            sdf.setTimeZone(TimeZone.getTimeZone(Constants.GMT));
+            glucoseLogData.setGlucoseDateTime(result);
+        } catch (ParseException e) {
+            e.printStackTrace();
+        }
+        glucoseLogData.setGlucoseValue(Double.parseDouble(glucoseLog.get(FieldConstants.GLUCOSE_VALUE).toString()));
+        glucoseLogData.setGlucoseType(glucoseLog.get(Constants.GLUCOSE_TYPE).toString());
+        glucoseLogData.setGlucoseUnit(glucoseLog.get(Constants.BLOOD_GLUCOSE_UNIT).toString());
+
+        screeningLogDTO.setCategory(null);
+        screeningLogDTO.setLongitude(null);
+        screeningLogDTO.setLatitude(null);
+        screeningLogDTO.setIsReferAssessment(null);
+        screeningLogDTO.setUnitMeasurement(null);
+        screeningLogDTO.setPhq4(null);
+        screeningLogDTO.setBioData(bioDataObj);
+        screeningLogDTO.setBioMetrics(bioMetricsDTO);
+        screeningLogDTO.setBpLog(bpLogData);
+        screeningLogDTO.setGlucoseLog(glucoseLogData);
+
+        return screeningLogDTO;
+    }
+
 }
