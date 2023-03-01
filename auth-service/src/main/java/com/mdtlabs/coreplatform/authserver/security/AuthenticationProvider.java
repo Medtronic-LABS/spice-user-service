@@ -125,6 +125,10 @@ public class AuthenticationProvider implements org.springframework.security.auth
             Logger.logError(StringUtil.constructString(ErrorConstants.INFO_USER_NOT_EXIST, username));
             throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_USER);
         }
+        if (null == user.getPassword()) {
+            Logger.logError(StringUtil.constructString(ErrorConstants.PASSWORD_NOT_EXIST, username));
+            throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_USER);
+        }
 
         boolean isLoginWithinTimeLimit = isLoginWithinTimeLimit(user);
         if (isLoginWithinTimeLimit) {
