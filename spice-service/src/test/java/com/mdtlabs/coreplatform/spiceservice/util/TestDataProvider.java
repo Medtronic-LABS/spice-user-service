@@ -1,12 +1,11 @@
 package com.mdtlabs.coreplatform.spiceservice.util;
 
-import java.util.Date;
 import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
 import java.util.stream.Stream;
@@ -16,47 +15,10 @@ import javax.validation.Validation;
 import javax.validation.Validator;
 import javax.validation.ValidatorFactory;
 
-import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
-import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
-import com.mdtlabs.coreplatform.common.model.dto.spice.PatientFilterDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.PatientSortDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTransferRequestDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTransferUpdateRequestDTO;
-import com.mdtlabs.coreplatform.common.model.entity.Culture;
-import com.mdtlabs.coreplatform.common.model.entity.Operatingunit;
-import com.mdtlabs.coreplatform.common.model.entity.User;
-import com.mdtlabs.coreplatform.common.model.entity.spice.Comorbidity;
-import com.mdtlabs.coreplatform.common.model.entity.spice.Complaints;
-import com.mdtlabs.coreplatform.common.model.entity.spice.Complication;
-import com.mdtlabs.coreplatform.common.model.entity.spice.CountryClassification;
-import com.mdtlabs.coreplatform.common.model.entity.spice.CurrentMedication;
-import com.mdtlabs.coreplatform.common.model.entity.spice.CustomizedModule;
-import com.mdtlabs.coreplatform.common.model.entity.spice.Diagnosis;
-import com.mdtlabs.coreplatform.common.model.entity.spice.DosageForm;
-import com.mdtlabs.coreplatform.common.model.entity.spice.FormMetaUi;
-import com.mdtlabs.coreplatform.common.model.entity.spice.Lifestyle;
-import com.mdtlabs.coreplatform.common.model.entity.spice.MedicalCompliance;
-import com.mdtlabs.coreplatform.common.model.entity.spice.ModelQuestions;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PatientAssessment;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComorbidity;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComplication;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PatientCurrentMedication;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PatientDiagnosis;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLifestyle;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PatientMedicalCompliance;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTransfer;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PhysicalExamination;
-import com.mdtlabs.coreplatform.common.model.entity.spice.Reason;
-import com.mdtlabs.coreplatform.common.model.entity.spice.SideMenu;
-import com.mdtlabs.coreplatform.common.model.enumeration.spice.PatientTransferStatus;
-import com.mdtlabs.coreplatform.common.util.CommonUtil;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
-import org.mockito.MockedStatic;
 import org.json.simple.JSONObject;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.modelmapper.Conditions;
+import org.mockito.MockedStatic;
 import org.modelmapper.ModelMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -65,6 +27,9 @@ import static org.mockito.Mockito.mockStatic;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.UnitConstants;
+import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
+import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
+import com.mdtlabs.coreplatform.common.model.dto.SmsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AssessmentDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AssessmentResponseDTO;
@@ -76,6 +41,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.ComplianceDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ConfirmDiagnosisDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ContinuousMedicalReviewDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.DeviceDetailsDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.DiagnosisDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.DiagnosisDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.EnrollmentRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.EnrollmentResponseDTO;
@@ -92,6 +58,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.NutritionLifestyleRespons
 import com.mdtlabs.coreplatform.common.model.dto.spice.OldScreeningLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientBpLogsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientDetailDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.PatientFilterDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientGetRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientGlucoseLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestDTO;
@@ -103,7 +70,10 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResultRespo
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientNutritionLifestyleDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientNutritionLifestyleRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.PatientSortDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTrackerDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTransferRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTransferUpdateRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientTreatmentPlanDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PregnancyDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PrescriptionDTO;
@@ -117,24 +87,37 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.ScreeningLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ScreeningResponseDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SymptomDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserResponseDTO;
 import com.mdtlabs.coreplatform.common.model.entity.DeviceDetails;
+import com.mdtlabs.coreplatform.common.model.entity.Operatingunit;
+import com.mdtlabs.coreplatform.common.model.entity.Role;
 import com.mdtlabs.coreplatform.common.model.entity.Site;
 import com.mdtlabs.coreplatform.common.model.entity.Timezone;
 import com.mdtlabs.coreplatform.common.model.entity.User;
+import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
 import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.BpLogDetails;
 import com.mdtlabs.coreplatform.common.model.entity.spice.ClassificationBrand;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Comorbidity;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Complaints;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Complication;
+import com.mdtlabs.coreplatform.common.model.entity.spice.CountryClassification;
+import com.mdtlabs.coreplatform.common.model.entity.spice.CurrentMedication;
 import com.mdtlabs.coreplatform.common.model.entity.spice.CustomizedModule;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Diagnosis;
+import com.mdtlabs.coreplatform.common.model.entity.spice.DosageForm;
+import com.mdtlabs.coreplatform.common.model.entity.spice.FormMetaUi;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Frequency;
 import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
-import com.mdtlabs.coreplatform.common.model.entity.Role;
-import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
-import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTest;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResult;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Lifestyle;
+import com.mdtlabs.coreplatform.common.model.entity.spice.MedicalCompliance;
 import com.mdtlabs.coreplatform.common.model.entity.spice.MentalHealth;
+import com.mdtlabs.coreplatform.common.model.entity.spice.ModelQuestions;
 import com.mdtlabs.coreplatform.common.model.entity.spice.NutritionLifestyle;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Patient;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientAssessment;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComorbidity;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComplication;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientCurrentMedication;
@@ -148,20 +131,20 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientNutritionLifest
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientPregnancyDetails;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientSymptom;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTransfer;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientVisit;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PhysicalExamination;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Prescription;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PrescriptionHistory;
+import com.mdtlabs.coreplatform.common.model.entity.spice.Reason;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RedRiskNotification;
 import com.mdtlabs.coreplatform.common.model.entity.spice.ScreeningLog;
+import com.mdtlabs.coreplatform.common.model.entity.spice.SideMenu;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Symptom;
+import com.mdtlabs.coreplatform.common.model.enumeration.spice.PatientTransferStatus;
+import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.spiceservice.common.RiskAlgorithm;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
-import com.mdtlabs.coreplatform.common.model.entity.spice.Prescription;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PrescriptionHistory;
-import com.mdtlabs.coreplatform.common.model.entity.spice.ScreeningLog;
-import com.mdtlabs.coreplatform.common.model.entity.spice.Symptom;
 
 public class TestDataProvider {
 
@@ -235,6 +218,7 @@ public class TestDataProvider {
         BpLog bpLog = getBpLog(80, 50, List.of(), 0);
         bpLog.setPatientTrackId(1l);
         bpLog.setRiskLevel(Constants.CVD_RISK_MEDIUM);
+        bpLog.setIsRegularSmoker(Constants.BOOLEAN_TRUE);
         bpLog.setBmi(32.3d);
         bpLog.setWeight(78d);
         return bpLog;
@@ -292,6 +276,10 @@ public class TestDataProvider {
         patientDetailDTO.setPatientTrackId(1l);
         patientDetailDTO.setNationalId("123qwe456");
         patientDetailDTO.setSiteId(1l);
+        patientDetailDTO.setGender(Constants.GENDER_MALE);
+        patientDetailDTO.setAge(32);
+        patientDetailDTO.setProgramId(1l);
+        patientDetailDTO.setVirtualId(2l);
         return patientDetailDTO;
     }
 
@@ -554,7 +542,7 @@ public class TestDataProvider {
     public static Symptom getSymptomData() {
         Symptom symptom = new Symptom();
         symptom.setId(1l);
-        symptom.setName("Unplanned weight loss");
+        symptom.setName(Constants.NAME);
         symptom.setType(Constants.DIABETES);
         return symptom;
     }
@@ -610,12 +598,12 @@ public class TestDataProvider {
 
     public static BioDataDTO getBioData() {
         BioDataDTO bioDataDTO = new BioDataDTO();
-        bioDataDTO.setNationalId("1l2l345l");
-        bioDataDTO.setFirstName("super");
-        bioDataDTO.setLastName("user");
+        bioDataDTO.setNationalId("123qwe456");
+        bioDataDTO.setFirstName(Constants.FIRST_NAME);
+        bioDataDTO.setLastName(Constants.LAST_NAME);
         bioDataDTO.setInitial("S");
-        bioDataDTO.setPhoneNumber("9876543210");
-        bioDataDTO.setPhoneNumberCategory("personal");
+        bioDataDTO.setPhoneNumber(Constants.PHONE_NUMBER);
+        bioDataDTO.setPhoneNumberCategory(Constants.PHONE_NUMBER_CATEGORY);
         bioDataDTO.setCounty(2l);
         bioDataDTO.setCountry(3l);
         bioDataDTO.setSubCounty(5l);
@@ -653,7 +641,7 @@ public class TestDataProvider {
         nutritionLifestyle.setPatientVisitId(1l);
         nutritionLifestyle.setPatientTrackId(1l);
         nutritionLifestyle.setTenantId(4l);
-        nutritionLifestyle.setId(2l);
+        nutritionLifestyle.setId(1l);
         nutritionLifestyle.setLifestyles(Set.of(getNutritionLifestyle()));
         nutritionLifestyle.setClinicianNote("nothing");
         return nutritionLifestyle;
@@ -679,6 +667,7 @@ public class TestDataProvider {
         requestDTO.setPatientTrackId(1l);
         requestDTO.setPatientVisitId(1l);
         requestDTO.setTenantId(4l);
+        requestDTO.setLifestyleAssessment(Constants.ASSESSMENT);
         requestDTO.setLifestyles(List.of(getPatientNutritionLifeStyle()));
         requestDTO.setClinicianNote("nothing");
         return requestDTO;
@@ -803,7 +792,10 @@ public class TestDataProvider {
     public static PatientSymptom getPatientSymptom() {
         PatientSymptom data = new PatientSymptom();
         data.setSymptomId(1l);
-        data.setPatientTrackId(2l);
+        data.setAssessmentLogId(1l);
+        data.setGlucoseLogId(1l);
+        data.setPatientTrackId(1l);
+        data.setType(Constants.DIABETES);
         data.setName(Constants.NAME);
         return data;
     }
@@ -1125,6 +1117,12 @@ public class TestDataProvider {
         patientDiagnosis.setPatientTrackId(1l);
         patientDiagnosis.setId(1l);
         patientDiagnosis.setTenantId(4l);
+        patientDiagnosis.setIsHtnDiagnosis(Constants.BOOLEAN_TRUE);
+        patientDiagnosis.setIsDiabetesDiagnosis(Constants.BOOLEAN_TRUE);
+        patientDiagnosis.setHtnYearOfDiagnosis(2020);
+        patientDiagnosis.setHtnPatientType(Constants.DIABETES_MELLITUS_TYPE_1);
+        patientDiagnosis.setDiabetesYearOfDiagnosis(2020);
+        patientDiagnosis.setDiabetesDiagnosis(Constants.DIABETES);
         return patientDiagnosis;
     }
 
@@ -1170,7 +1168,7 @@ public class TestDataProvider {
         userDTO.setId(1L);
         userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userDTO);
         userSelectedTenantContextHolder.when(UserSelectedTenantContextHolder::get).thenReturn(1L);
-        commonUtil.when(CommonUtil::getAuthToken).thenReturn("testToken");
+        commonUtil.when(CommonUtil::getAuthToken).thenReturn(Constants.AUTH_TOKEN_SUBJECT);
     }
 
     public static void cleanUp() {
@@ -1201,7 +1199,7 @@ public class TestDataProvider {
 
     public static JSONObject getBioDataJson() {
         JSONObject bioData = new JSONObject();
-        bioData.put(Constants.NATIONAL_ID, "1");
+        bioData.put(Constants.NATIONAL_ID, "123qwe456");
         bioData.put(Constants.PHONE_NUMBER_CATEGORY, "other");
         bioData.put(Constants.PHONE_NUMBER, "123434566");
         bioData.put(Constants.LAST_NAME, "last");
@@ -1318,6 +1316,16 @@ public class TestDataProvider {
 
         return screeningLogDTO;
     }
+    
+    public static UserResponseDTO getUserResponseDTO() {
+        UserResponseDTO user = new UserResponseDTO();
+        user.setId(1l);
+        user.setPhoneNumber(Constants.PHONE_NUMBER);
+        user.setTenantId(4l);
+        user.setCountryCode(Constants.COUNTRY);
+        user.setUsername(Constants.NAME);
+        return user;
+    }
 
     public static PatientAssessment getPatientAssessment() {
         PatientAssessment patientAssessment = new PatientAssessment();
@@ -1327,5 +1335,25 @@ public class TestDataProvider {
         patientAssessment.setId(1l);
         patientAssessment.setTenantId(4l);
         return patientAssessment;
+    }
+    public static SmsDTO getSmsDTO() {
+        SmsDTO user = new SmsDTO();
+        user.setTenantId(4l);
+        user.setUserName(Constants.NAME);
+        user.setNotificationId(1l);
+        user.setFormDataId(1l);
+        user.setFormName(Constants.FORM_NAME);
+        return user;
+    }
+
+    public static DiagnosisDTO getDiagnosisDTO() {
+        DiagnosisDTO diagnosisDTO = new DiagnosisDTO();
+        diagnosisDTO.setIsHtnDiagnosis(Constants.BOOLEAN_TRUE);
+        diagnosisDTO.setIsDiabetesDiagnosis(Constants.BOOLEAN_TRUE);
+        diagnosisDTO.setHtnYearOfDiagnosis(2020);
+        diagnosisDTO.setHtnPatientType(Constants.DIABETES_MELLITUS_TYPE_1);
+        diagnosisDTO.setDiabetesYearOfDiagnosis(2020);
+        diagnosisDTO.setDiabetesDiagnosis(Constants.DIABETES);
+        return diagnosisDTO;
     }
 }

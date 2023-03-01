@@ -1,66 +1,54 @@
 package com.mdtlabs.coreplatform.spiceservice.assessment.service;
 
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.when;
-
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Collectors;
 
-import org.bouncycastle.jcajce.provider.asymmetric.rsa.AlgorithmParametersSpi;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.when;
+
 import com.mdtlabs.coreplatform.AuthenticationFilter;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.UnitConstants;
-import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
+import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
+import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.model.dto.SmsDTO;
-import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AssessmentDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.AssessmentResponseDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ComplianceDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RiskAlgorithmDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SymptomDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserResponseDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientMedicalCompliance;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientSymptom;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RedRiskNotification;
-import com.mdtlabs.coreplatform.common.model.entity.spice.Symptom;
-import com.mdtlabs.coreplatform.common.util.CommonUtil;
-import com.mdtlabs.coreplatform.spiceservice.AdminApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.NotificationApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.UserApiInterface;
-import com.mdtlabs.coreplatform.spiceservice.assessment.repository.AssessmentRepository;
 import com.mdtlabs.coreplatform.spiceservice.assessment.service.impl.AssessmentServiceImpl;
-import com.mdtlabs.coreplatform.spiceservice.bplog.service.BpLogService;
 import com.mdtlabs.coreplatform.spiceservice.common.RiskAlgorithm;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.RedRiskNotificationRepository;
-import com.mdtlabs.coreplatform.spiceservice.customizedmodules.service.CustomizedModulesService;
-import com.mdtlabs.coreplatform.spiceservice.glucoselog.repository.GlucoseLogRepository;
 import com.mdtlabs.coreplatform.spiceservice.glucoselog.service.GlucoseLogService;
-import com.mdtlabs.coreplatform.spiceservice.mentalhealth.service.MentalHealthService;
 import com.mdtlabs.coreplatform.spiceservice.patientmedicalcompliance.service.PatientMedicalComplianceService;
 import com.mdtlabs.coreplatform.spiceservice.patientsymptom.service.PatientSymptomService;
 import com.mdtlabs.coreplatform.spiceservice.patienttracker.service.PatientTrackerService;
-import com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.service.PatientTreatmentPlanService;
 import com.mdtlabs.coreplatform.spiceservice.util.TestDataProvider;
 
 /**
@@ -84,6 +72,10 @@ public class AssessmentServiceImplTest {
     @Mock
     private PatientTrackerService patientTrackerService;
     @Mock
+    private GlucoseLogService glucoseLogService;
+    @Mock
+    private AuthenticationFilter authenticationFilter;
+    @Mock
     private PatientSymptomService patientSymptomService;
     @Mock
     private PatientMedicalComplianceService patientMedicalComplianceService;
@@ -91,6 +83,8 @@ public class AssessmentServiceImplTest {
     private NotificationApiInterface notificationApiInterface;
     @Mock
     private RedRiskNotificationRepository notificationRepository;
+    @Mock
+    private UserApiInterface userApiInterface;
     private AssessmentDTO assessmentDTO = TestDataProvider.getAssessmentDto();
     private PatientTracker patientTracker = TestDataProvider.getPatientTracker();
 
@@ -155,32 +149,6 @@ public class AssessmentServiceImplTest {
         List<PatientMedicalCompliance> response = assessmentService.createPatientCompliances(complianceDTOS,1l, 1l, 1l);
         Assertions.assertEquals(medicalCompliances.size(), patientMedicalCompliances.size());
         Assertions.assertEquals(response, medicalCompliances);
-
-    }
-
-    @Test
-    @DisplayName("AddRedRiskNotification Test")
-    void addRedRiskNotification() {
-        //given
-        MockedStatic<CommonUtil> commonUtil = mockStatic(CommonUtil.class);
-        commonUtil.when(CommonUtil::getAuthToken).thenReturn("authToken");
-        MockedStatic<UserSelectedTenantContextHolder> userHolder = mockStatic(UserSelectedTenantContextHolder.class);
-        userHolder.when(UserSelectedTenantContextHolder::get).thenReturn(4l);
-        commonUtil.close();
-        userHolder.close();
-        List<UserDTO> userDTOS = List.of(TestDataProvider.getUserDTO());
-        ResponseEntity<List<UserDTO>> users = new ResponseEntity<>(userDTOS, HttpStatus.OK);
-        RedRiskNotification notification = TestDataProvider.getRedRiskNotification();
-        patientTracker.setRedRiskPatient(Constants.BOOLEAN_TRUE);
-        createRedRiskNotification();
-        List<SmsDTO> smsDTOS = new ArrayList<>();
-        Assertions.assertEquals(userDTOS.get(Constants.ZERO).getId(),
-                users.getBody().get(Constants.ZERO).getId());
-        Assertions.assertEquals(userDTOS.get(Constants.ZERO).getTenantId(),
-                users.getBody().get(Constants.ZERO).getTenantId());
-        when(notificationApiInterface.saveOutBoundSms("authToken", 4l, smsDTOS))
-                .thenReturn(Constants.MESSAGE);
-        doNothing().when(service).addRedRiskNotification(patientTracker, 1l, 1l, 1l);
 
     }
 
@@ -253,15 +221,180 @@ public class AssessmentServiceImplTest {
     }
 
     @Test
+    @DisplayName("CreateAssessmentGlucoseLogWithNull Test")
+    void createAssessmentGlucoseLogWithNull() {
+        //given
+        GlucoseLog glucoseLog = null;
+        //when
+        Assertions.assertThrows(DataNotFoundException.class,
+                ()-> assessmentService.createAssessmentGlucoseLog(glucoseLog));
+
+    }
+
+    @Test
+    @DisplayName("CreateAssessmentGlucoseLog Test")
+    void createAssessmentGlucoseLogTest() {
+
+        //given
+        GlucoseLog glucoseLog = TestDataProvider.getGlucoseLog();
+        glucoseLog.setType(Constants.ASSESSMENT);
+        GlucoseLog exisitingGlucoseLog = glucoseLog;
+        //when
+        when(glucoseLogService.findFirstByPatientTrackIdAndIsDeletedOrderByBgTakenOnDesc(glucoseLog.getPatientTrackId(),
+                Constants.BOOLEAN_FALSE)).thenReturn(exisitingGlucoseLog);
+        when(patientTrackerService.getPatientTrackerById(glucoseLog.getPatientTrackId())).thenReturn(patientTracker);
+        when(glucoseLogService.addGlucoseLog(glucoseLog, Constants.BOOLEAN_TRUE)).thenReturn(glucoseLog);
+        //then
+        GlucoseLog actualGlucoseLog = assessmentService.createAssessmentGlucoseLog(glucoseLog);
+        Assertions.assertEquals(glucoseLog, actualGlucoseLog);
+        Assertions.assertEquals(glucoseLog.getGlucoseLogId(), actualGlucoseLog.getGlucoseLogId());
+        //given
+        glucoseLog.setBgTakenOn(new Date(28/02/23));
+        exisitingGlucoseLog.setBgTakenOn(new Date());
+        glucoseLog.setOldRecord(Constants.BOOLEAN_TRUE);
+        //when
+        when(glucoseLogService.findFirstByPatientTrackIdAndIsDeletedOrderByBgTakenOnDesc(glucoseLog.getPatientTrackId(),
+                Constants.BOOLEAN_FALSE)).thenReturn(exisitingGlucoseLog);
+        when(glucoseLogService.addGlucoseLog(glucoseLog, Constants.BOOLEAN_TRUE)).thenReturn(glucoseLog);
+        when(glucoseLogService.addGlucoseLog(glucoseLog, Constants.BOOLEAN_FALSE)).thenReturn(glucoseLog);
+        //then
+        actualGlucoseLog = assessmentService.createAssessmentGlucoseLog(glucoseLog);
+        Assertions.assertEquals(glucoseLog, actualGlucoseLog);
+        Assertions.assertEquals(glucoseLog.getGlucoseLogId(), actualGlucoseLog.getGlucoseLogId());
+    }
+
+    @Test
+    @DisplayName("AddRedRiskNotification Test")
+    void addRedRiskNotification() {
+        //given
+        List<SmsDTO> smsDTOS = List.of(TestDataProvider.getSmsDTO());
+        List<UserResponseDTO> users = List.of(TestDataProvider.getUserResponseDTO());
+        Long bpLogId = 1l;
+        Long assessmentId = 1l;
+        Long glucoseId = 1l;
+        ResponseEntity<List<UserResponseDTO>> responseEntity = new ResponseEntity<>(users, HttpStatus.OK);
+        TestDataProvider.init();
+        patientTracker.setRedRiskPatient(Constants.BOOLEAN_TRUE);
+        RedRiskNotification redRiskNotification = TestDataProvider.getRedRiskNotification();
+        //when
+        when(notificationRepository.save(redRiskNotification)).thenReturn(redRiskNotification);
+        TestDataProvider.getStaticMock();
+        when(userApiInterface.getUsersByRoleName(Constants.AUTH_TOKEN_SUBJECT,
+                1l, Constants.ROLE_RED_RISK_USER)).thenReturn(responseEntity);
+        when(notificationApiInterface.saveOutBoundSms(Constants.AUTH_TOKEN_SUBJECT,
+                1l, smsDTOS)).thenReturn("");
+        assessmentService.addRedRiskNotification(patientTracker, bpLogId, glucoseId, assessmentId);
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
     @DisplayName("CreatePatientSymptoms Test")
     void createPatientSymptoms() {
         //given
-        List<PatientSymptom> patientSymptomList = new ArrayList<>();
+        List<PatientSymptom> patientSymptomList = List.of(TestDataProvider.getPatientSymptom());
         SymptomDTO symptomDTO = TestDataProvider.getSymptomDTO();
-        Set<SymptomDTO> symptomDTOS = Set.of(symptomDTO);
+        List<SymptomDTO> symptomDTOS = List.of(symptomDTO);
+        Long bpLogId = 1l;
+        Long glucoseLogId = 1l;
+        Long assessmentId = 1l;
+        Long patientTrackId = 1l;
         //when
         when(patientSymptomService.addPatientSymptoms(patientSymptomList)).thenReturn(patientSymptomList);
+        //then
+        List<PatientSymptom> actualList = assessmentService.createPatientSymptoms(symptomDTOS,
+                bpLogId, glucoseLogId, patientTrackId, assessmentId);
+        Assertions.assertEquals(patientSymptomList, actualList);
+        //given
+        symptomDTO.setType(Constants.HYPERTENSION);
+        patientSymptomList.get(0).setType(Constants.HYPERTENSION);
+        patientSymptomList.get(0).setBpLogId(1l);
+        patientSymptomList.get(0).setGlucoseLogId(null);
+        //when
+        when(patientSymptomService.addPatientSymptoms(patientSymptomList)).thenReturn(patientSymptomList);
+        //then
+        actualList = assessmentService.createPatientSymptoms(symptomDTOS,
+                bpLogId, glucoseLogId, patientTrackId, assessmentId);
+        Assertions.assertEquals(patientSymptomList, actualList);
+        //given
+        symptomDTO.setType(Constants.OTHER);
+        patientSymptomList.get(0).setType(Constants.OTHER);
+        patientSymptomList.get(0).setBpLogId(null);
+        patientSymptomList.get(0).setGlucoseLogId(null);
+        //when
+        when(patientSymptomService.addPatientSymptoms(patientSymptomList)).thenReturn(patientSymptomList);
+        //then
+        actualList = assessmentService.createPatientSymptoms(symptomDTOS,
+                bpLogId, glucoseLogId, patientTrackId, assessmentId);
+        Assertions.assertEquals(patientSymptomList, actualList);
 
     }
+
+    @Test
+    @DisplayName("ConstructPatientTracker Test")
+    void constructPatientTrackerTest() {
+        //given
+        //then
+        PatientTracker actualTracker = assessmentService.constructPatientTracker(patientTracker, assessmentDTO);
+        Assertions.assertEquals(patientTracker, actualTracker);
+        //given
+        assessmentDTO.setPhq4(TestDataProvider.getMentalHealth());
+        //then
+        actualTracker = assessmentService.constructPatientTracker(patientTracker, assessmentDTO);
+        Assertions.assertEquals(patientTracker, actualTracker);
+        //given
+        assessmentDTO.setBpLog(null);
+        assessmentDTO.setGlucoseLog(null);
+        assessmentDTO.setPhq4(null);
+        patientTracker.setCvdRiskScore(assessmentDTO.getCvdRiskScore());
+        patientTracker.setCvdRiskLevel(assessmentDTO.getCvdRiskLevel());
+        //then
+        actualTracker = assessmentService.constructPatientTracker(patientTracker, assessmentDTO);
+        Assertions.assertEquals(patientTracker, actualTracker);
+
+    }
+
+    @Test
+    @DisplayName("CreateAssessmentBpLogNullCheck Test")
+    void createAssessmentBpLogTest() {
+        //given
+        BpLog bpLog = null;
+        //when
+        Assertions.assertThrows(BadRequestException.class,
+                () -> assessmentService.createAssessmentBpLog(bpLog));
+    }
+
+    @Test
+    @DisplayName("CreateAssessmentWithBpLogTrackIdNull Test")
+    void createAssessmentWithBpLogTrackIdNull() {
+        //given
+        BpLog bpLog = TestDataProvider.getBpLog();
+        bpLog.setPatientTrackId(null);
+        //when
+        Assertions.assertThrows(DataNotFoundException.class,
+                () -> assessmentService.createAssessmentBpLog(bpLog));
+    }
+
+    @ParameterizedTest
+    @DisplayName("CreateAssessmentWithBpLogVales Test")
+    @CsvSource({",  ,  ", ",  , false", ",  , true", "1,  ,  ", ", 1, ", "1,  , true",", 1, true", "1, 1, "})
+    void createAssessmentWithBpLogVales(Integer avgDiastolic, Integer avgSystolic, Boolean isRegularSomker) {
+        //given
+        BpLog bpLog = new BpLog();
+        bpLog.setAvgDiastolic(avgDiastolic);
+        bpLog.setAvgSystolic(avgSystolic);
+        bpLog.setIsRegularSmoker(isRegularSomker);
+        //when
+        Assertions.assertThrows(DataNotAcceptableException.class,
+                () -> assessmentService.createAssessmentBpLog(bpLog));
+    }
+    @Test
+    @DisplayName("CreateAssessmentBpLog Test")
+    void createAssessmentBpLog() {
+
+    }
+
+
+
+
 
 }

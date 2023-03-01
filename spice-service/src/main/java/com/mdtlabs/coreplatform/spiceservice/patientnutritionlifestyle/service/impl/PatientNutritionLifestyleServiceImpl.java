@@ -240,7 +240,7 @@ public class PatientNutritionLifestyleServiceImpl implements PatientNutritionLif
      */
 	public boolean removePatientNutritionLifestyle(PatientNutritionLifestyle patientNutritionLifestyle) {
 		if (Objects.isNull(patientNutritionLifestyle.getId())) {
-			throw new DataNotFoundException(1455);
+			throw new DataNotFoundException(1453);
 		}
 		if (Objects.isNull(patientNutritionLifestyle.getPatientTrackId())
 				|| Objects.isNull(patientNutritionLifestyle.getPatientVisitId())) {
