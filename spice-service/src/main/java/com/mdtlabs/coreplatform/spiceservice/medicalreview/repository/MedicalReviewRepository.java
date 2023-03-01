@@ -40,4 +40,14 @@ public interface MedicalReviewRepository extends JpaRepository<PatientMedicalRev
     public List<PatientMedicalReview> getPatientMedicalReview(@Param(Constants.PATIENT_TRACK_ID) Long patientTrackId,
             @Param(Constants.PATIENT_VISIT_ID) Long patientVisitId);
 
+    /**
+     * <p>
+     * Get list of PatientMedicalReview by patientTracker.
+     * </p>
+     *
+     * @param patientTrackId - patient track id
+     * @return PatientMedicalReview entity
+     */
+    public List<PatientMedicalReview> findByPatientTrackId(long patientTrackId);
+
 }

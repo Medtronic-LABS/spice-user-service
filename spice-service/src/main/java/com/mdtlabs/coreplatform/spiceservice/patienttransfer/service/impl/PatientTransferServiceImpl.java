@@ -31,6 +31,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.BpLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.CustomizedModule;
 import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.MentalHealth;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientAssessment;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComorbidity;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComplication;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientCurrentMedication;
@@ -39,6 +40,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTest;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTestResult;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLifestyle;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientMedicalCompliance;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientMedicalReview;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientNutritionLifestyle;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientPregnancyDetails;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientSymptom;
@@ -50,6 +52,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.Prescription;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PrescriptionHistory;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RedRiskNotification;
 import com.mdtlabs.coreplatform.common.model.enumeration.spice.PatientTransferStatus;
+import com.mdtlabs.coreplatform.spiceservice.assessment.repository.AssessmentRepository;
 import com.mdtlabs.coreplatform.spiceservice.bplog.repository.BpLogRepository;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientComorbidityRepository;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientComplicationRepository;
@@ -59,6 +62,7 @@ import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientLifestyleR
 import com.mdtlabs.coreplatform.spiceservice.common.repository.RedRiskNotificationRepository;
 import com.mdtlabs.coreplatform.spiceservice.customizedmodules.repository.CustomizedModuleRepository;
 import com.mdtlabs.coreplatform.spiceservice.glucoselog.repository.GlucoseLogRepository;
+import com.mdtlabs.coreplatform.spiceservice.medicalreview.repository.MedicalReviewRepository;
 import com.mdtlabs.coreplatform.spiceservice.mentalhealth.repository.MentalHealthRepository;
 import com.mdtlabs.coreplatform.spiceservice.patient.repository.PatientPregnancyDetailsRepository;
 import com.mdtlabs.coreplatform.spiceservice.patient.repository.PatientRepository;
@@ -122,6 +126,12 @@ public class PatientTransferServiceImpl implements PatientTransferService {
 
     @Autowired
     private PatientVisitRepository patientVisitRepository;
+
+    @Autowired
+    private AssessmentRepository assessmentRepository;
+
+    @Autowired
+    private MedicalReviewRepository medicalReviewRepository;
 
     @Autowired
     private PatientComorbidityRepository patientComorbidityRepository;
@@ -394,22 +404,22 @@ public class PatientTransferServiceImpl implements PatientTransferService {
      * @param patientTransfer
      */
     private void updatePatientRecords(PatientTransfer patientTransfer) {
-      Long virtualId = this.incrementVirtualId(patientTransfer);
-      Long tenantId = UserSelectedTenantContextHolder.get();
-      patientTrackerRepository.findById(patientTransfer.getPatientTracker().getId()).ifPresent(patientTracker -> {
-        patientTracker.setOperatingUnitId(patientTransfer.getTransferSite().getOperatingUnit().getId());
-        patientTracker.setAccountId(patientTransfer.getTransferSite().getAccountId());
-        patientTracker.setSiteId(patientTransfer.getTransferSite().getId());
-        patientTracker.setTenantId(tenantId);
-        patientTracker.setProgramId(virtualId);
-        patientTrackerRepository.save(patientTracker);
-      });
-      patientRepository.findById(patientTransfer.getPatientTracker().getPatientId()).ifPresent(patient -> {
-        patient.setTenantId(tenantId);
-        patient.setSiteId(patientTransfer.getTransferSite().getId());
-        patientRepository.save(patient);
-      });
-      this.updatePatientRelatedRecords(patientTransfer);
+        Long virtualId = this.incrementVirtualId(patientTransfer);
+        Long tenantId = UserSelectedTenantContextHolder.get();
+        patientTrackerRepository.findById(patientTransfer.getPatientTracker().getId()).ifPresent(patientTracker -> {
+            patientTracker.setOperatingUnitId(patientTransfer.getTransferSite().getOperatingUnit().getId());
+            patientTracker.setAccountId(patientTransfer.getTransferSite().getAccountId());
+            patientTracker.setSiteId(patientTransfer.getTransferSite().getId());
+            patientTracker.setTenantId(tenantId);
+            patientTracker.setProgramId(virtualId);
+            patientTrackerRepository.save(patientTracker);
+        });
+        patientRepository.findById(patientTransfer.getPatientTracker().getPatientId()).ifPresent(patient -> {
+            patient.setTenantId(tenantId);
+            patient.setSiteId(patientTransfer.getTransferSite().getId());
+            patientRepository.save(patient);
+        });
+        this.updatePatientRelatedRecords(patientTransfer);
     }
 
     /**
@@ -418,11 +428,11 @@ public class PatientTransferServiceImpl implements PatientTransferService {
      * @param patientTransfer
      */
     private Long incrementVirtualId(PatientTransfer patientTransfer) {
-      SimpleJdbcCall jdbcCall = new SimpleJdbcCall(dataSource).withFunctionName(Constants.UPDATE_VIRTUAL_ID);
-      SqlParameterSource in = new MapSqlParameterSource()
-          .addValue(Constants.INPUT_ID, patientTransfer.getPatientTracker().getPatientId())
-          .addValue(Constants.INPUT_TENANT_ID, patientTransfer.getPatientTracker().getTenantId());
-      return jdbcCall.executeFunction(Long.class, in);
+        SimpleJdbcCall jdbcCall = new SimpleJdbcCall(dataSource).withFunctionName(Constants.UPDATE_VIRTUAL_ID);
+        SqlParameterSource in = new MapSqlParameterSource()
+                .addValue(Constants.INPUT_ID, patientTransfer.getPatientTracker().getPatientId())
+                .addValue(Constants.INPUT_TENANT_ID, patientTransfer.getPatientTracker().getTenantId());
+        return jdbcCall.executeFunction(Long.class, in);
     }
 
     /**
@@ -431,12 +441,12 @@ public class PatientTransferServiceImpl implements PatientTransferService {
      * @param patientTransfer
      */
     private void updatePatientRelatedRecords(PatientTransfer patientTransfer) {
-      this.updatePatientAssessmentRecords(patientTransfer);
-      this.updatePatientPrescriptionRecords(patientTransfer);
-      this.updatePatientLabtestRecords(patientTransfer);
-      this.updatePatientLifestyleRecords(patientTransfer);
-      this.updatePatientMedicalReviewRecords(patientTransfer);
-      this.updatePatientOtherMedicalRecords(patientTransfer);
+        this.updatePatientAssessmentRecords(patientTransfer);
+        this.updatePatientPrescriptionRecords(patientTransfer);
+        this.updatePatientLabtestRecords(patientTransfer);
+        this.updatePatientLifestyleRecords(patientTransfer);
+        this.updatePatientMedicalReviewRecords(patientTransfer);
+        this.updatePatientOtherMedicalRecords(patientTransfer);
     }
 
     /**
@@ -448,33 +458,40 @@ public class PatientTransferServiceImpl implements PatientTransferService {
         long patientTrackId = patientTransfer.getPatientTracker().getId();
         Long tenantId = UserSelectedTenantContextHolder.get();
         List<GlucoseLog> glucoseLogs = glucoseLogRepository.findBypatientTrackId(patientTrackId);
-        if (!glucoseLogs.isEmpty()) {
+        if (!Objects.isNull(glucoseLogs)) {
             glucoseLogs.stream().forEach(glucoseLog -> {
                 glucoseLog.setTenantId(7L);
             });
             glucoseLogRepository.saveAll(glucoseLogs);
         }
         List<BpLog> bpLogs = bpLogRepository.findBypatientTrackId(patientTrackId);
-        if (!bpLogs.isEmpty()) {
+        if (!Objects.isNull(bpLogs)) {
             bpLogs.stream().forEach(bpLog -> {
                 bpLog.setTenantId(tenantId);
             });
             bpLogRepository.saveAll(bpLogs);
         }
         List<RedRiskNotification> redRiskNotifications = redRiskNotificationRepository
-            .findByPatientTrackId(patientTrackId);
-        if (!redRiskNotifications.isEmpty()) {
+                .findByPatientTrackId(patientTrackId);
+        if (!Objects.isNull(redRiskNotifications)) {
             redRiskNotifications.stream().forEach(redRiskNotification -> {
                 redRiskNotification.setTenantId(tenantId);
             });
             redRiskNotificationRepository.saveAll(redRiskNotifications);
         }
         List<CustomizedModule> customizedModules = customizedModuleRepository.findBypatientTrackId(patientTrackId);
-        if (!customizedModules.isEmpty()) {
+        if (!Objects.isNull(customizedModules)) {
             customizedModules.stream().forEach(customizedModule -> {
                 customizedModule.setTenantId(tenantId);
             });
             customizedModuleRepository.saveAll(customizedModules);
+        }
+        List<PatientAssessment> patientAssessments = assessmentRepository.findByPatientTrackId(patientTrackId);
+        if (!Objects.isNull(patientAssessments)) {
+            patientAssessments.stream().forEach(patientAssessment -> {
+                patientAssessment.setTenantId(tenantId);
+            });
+            assessmentRepository.saveAll(patientAssessments);
         }
     }
 
@@ -487,15 +504,15 @@ public class PatientTransferServiceImpl implements PatientTransferService {
         long patientTrackId = patientTransfer.getPatientTracker().getId();
         Long tenantId = UserSelectedTenantContextHolder.get();
         List<Prescription> prescriptions = prescriptionRepository.findBypatientTrackId(patientTrackId);
-        if (!prescriptions.isEmpty()) {
+        if (!Objects.isNull(prescriptions)) {
             prescriptions.stream().forEach(prescription -> {
                 prescription.setTenantId(tenantId);
             });
             prescriptionRepository.saveAll(prescriptions);
         }
         List<PrescriptionHistory> prescriptionHistories = prescriptionHistoryRepository
-            .findBypatientTrackId(patientTrackId);
-        if (!prescriptionHistories.isEmpty()) {
+                .findBypatientTrackId(patientTrackId);
+        if (!Objects.isNull(prescriptionHistories)) {
             prescriptionHistories.stream().forEach(prescriptionHistory -> {
                 prescriptionHistory.setTenantId(tenantId);
             });
@@ -512,15 +529,15 @@ public class PatientTransferServiceImpl implements PatientTransferService {
         long patientTrackId = patientTransfer.getPatientTracker().getId();
         Long tenantId = UserSelectedTenantContextHolder.get();
         List<PatientLabTest> patientLabTests = patientLabTestRepository.findBypatientTrackId(patientTrackId);
-        if (!patientLabTests.isEmpty()) {
+        if (!Objects.isNull(patientLabTests)) {
             patientLabTests.stream().forEach(patientLabTest -> {
                 patientLabTest.setTenantId(tenantId);
             });
             patientLabTestRepository.saveAll(patientLabTests);
         }
         List<PatientLabTestResult> patientLabTestResults = patientLabTestResultRepository
-            .findBypatientTrackId(patientTrackId);
-        if (!patientLabTestResults.isEmpty()) {
+                .findBypatientTrackId(patientTrackId);
+        if (!Objects.isNull(patientLabTestResults)) {
             patientLabTestResults.stream().forEach(patientLabTestResult -> {
                 patientLabTestResult.setTenantId(tenantId);
             });
@@ -537,15 +554,15 @@ public class PatientTransferServiceImpl implements PatientTransferService {
         long patientTrackId = patientTransfer.getPatientTracker().getId();
         Long tenantId = UserSelectedTenantContextHolder.get();
         List<PatientLifestyle> patientLifestyles = patientLifestyleRepository.findByPatientTrackId(patientTrackId);
-        if (!patientLifestyles.isEmpty()) {
+        if (!Objects.isNull(patientLifestyles)) {
             patientLifestyles.stream().forEach(patientLifestyle -> {
                 patientLifestyle.setTenantId(tenantId);
             });
             patientLifestyleRepository.saveAll(patientLifestyles);
         }
         List<PatientNutritionLifestyle> patientNutritionLifestyles = patientNutritionLifestyleRepository
-            .findByPatientTrackId(patientTrackId);
-        if (!patientNutritionLifestyles.isEmpty()) {
+                .findByPatientTrackId(patientTrackId);
+        if (!Objects.isNull(patientNutritionLifestyles)) {
             patientNutritionLifestyles.stream().forEach(patientNutritionLifestyle -> {
                 patientNutritionLifestyle.setTenantId(tenantId);
             });
@@ -559,44 +576,53 @@ public class PatientTransferServiceImpl implements PatientTransferService {
      * @param patientTransfer
      */
     private void updatePatientMedicalReviewRecords(PatientTransfer patientTransfer) {
-      long patientTrackId = patientTransfer.getPatientTracker().getId();
-      Long tenantId = UserSelectedTenantContextHolder.get();
-      List<MentalHealth> mentalHealths = mentalHealthRepository.findBypatientTrackId(patientTrackId);
-      if (!mentalHealths.isEmpty()) {
-        mentalHealths.stream().forEach(mentalHealth -> {
-          mentalHealth.setTenantId(tenantId);
-        });
-        mentalHealthRepository.saveAll(mentalHealths);
-      }
-      List<PatientVisit> patientVisits = patientVisitRepository.findBypatientTrackId(patientTrackId);
-      if (!patientVisits.isEmpty()) {
-        patientVisits.stream().forEach(patientVisit -> {
-          patientVisit.setTenantId(tenantId);
-        });
-        patientVisitRepository.saveAll(patientVisits);
-      }
-      List<PatientComorbidity> patientComorbidities = patientComorbidityRepository.findBypatientTrackId(patientTrackId);
-      if (!patientComorbidities.isEmpty()) {
-        patientComorbidities.stream().forEach(patientComorbidity -> {
-          patientComorbidity.setTenantId(tenantId);
-        });
-        patientComorbidityRepository.saveAll(patientComorbidities);
-      }
-      List<PatientComplication> patientComplications = patientComplicationRepository.findBypatientTrackId(patientTrackId);
-      if (!patientComplications.isEmpty()) {
-        patientComplications.stream().forEach(patientComplication -> {
-          patientComplication.setTenantId(tenantId);
-        });
-        patientComplicationRepository.saveAll(patientComplications);
-      }
-      List<PatientCurrentMedication> patientCurrentMedications = patientCurrentMedicationRepository
-          .findBypatientTrackId(patientTrackId);
-      if (!patientCurrentMedications.isEmpty()) {
-        patientCurrentMedications.stream().forEach(patientCurrentMedication -> {
-          patientCurrentMedication.setTenantId(tenantId);
-        });
-        patientCurrentMedicationRepository.saveAll(patientCurrentMedications);
-      }
+        long patientTrackId = patientTransfer.getPatientTracker().getId();
+        Long tenantId = UserSelectedTenantContextHolder.get();
+        List<MentalHealth> mentalHealths = mentalHealthRepository.findBypatientTrackId(patientTrackId);
+        if (!Objects.isNull(mentalHealths)) {
+            mentalHealths.stream().forEach(mentalHealth -> {
+                mentalHealth.setTenantId(tenantId);
+            });
+            mentalHealthRepository.saveAll(mentalHealths);
+        }
+        List<PatientVisit> patientVisits = patientVisitRepository.findBypatientTrackId(patientTrackId);
+        if (!Objects.isNull(patientVisits)) {
+            patientVisits.stream().forEach(patientVisit -> {
+                patientVisit.setTenantId(tenantId);
+            });
+            patientVisitRepository.saveAll(patientVisits);
+        }
+        List<PatientMedicalReview> medicalReviews = medicalReviewRepository.findByPatientTrackId(patientTrackId);
+        if (!Objects.isNull(medicalReviews)) {
+            medicalReviews.stream().forEach(medicalReview -> {
+                medicalReview.setTenantId(tenantId);
+            });
+            medicalReviewRepository.saveAll(medicalReviews);
+        }
+        List<PatientComorbidity> patientComorbidities = patientComorbidityRepository
+                .findBypatientTrackId(patientTrackId);
+        if (!Objects.isNull(patientComorbidities)) {
+            patientComorbidities.stream().forEach(patientComorbidity -> {
+                patientComorbidity.setTenantId(tenantId);
+            });
+            patientComorbidityRepository.saveAll(patientComorbidities);
+        }
+        List<PatientComplication> patientComplications = patientComplicationRepository
+                .findBypatientTrackId(patientTrackId);
+        if (!Objects.isNull(patientComplications)) {
+            patientComplications.stream().forEach(patientComplication -> {
+                patientComplication.setTenantId(tenantId);
+            });
+            patientComplicationRepository.saveAll(patientComplications);
+        }
+        List<PatientCurrentMedication> patientCurrentMedications = patientCurrentMedicationRepository
+                .findBypatientTrackId(patientTrackId);
+        if (!Objects.isNull(patientCurrentMedications)) {
+            patientCurrentMedications.stream().forEach(patientCurrentMedication -> {
+                patientCurrentMedication.setTenantId(tenantId);
+            });
+            patientCurrentMedicationRepository.saveAll(patientCurrentMedications);
+        }
     }
 
     /**
@@ -605,45 +631,45 @@ public class PatientTransferServiceImpl implements PatientTransferService {
      * @param patientTransfer
      */
     private void updatePatientOtherMedicalRecords(PatientTransfer patientTransfer) {
-      long patientTrackId = patientTransfer.getPatientTracker().getId();
-      Long tenantId = UserSelectedTenantContextHolder.get();
-      List<PatientDiagnosis> patientDiagnoses = patientDiagnosisRepository.findBypatientTrackId(patientTrackId);
-      if (!patientDiagnoses.isEmpty()) {
-        patientDiagnoses.stream().forEach(patientDiagnosis -> {
-          patientDiagnosis.setTenantId(tenantId);
-        });
-        patientDiagnosisRepository.saveAll(patientDiagnoses);
-      }
-      List<PatientMedicalCompliance> patientMedicalCompliances = patientMedicalComplianceRepository
-          .findBypatientTrackId(patientTrackId);
-      if (!patientMedicalCompliances.isEmpty()) {
-        patientMedicalCompliances.stream().forEach(patientMedicalCompliance -> {
-          patientMedicalCompliance.setTenantId(tenantId);
-        });
-        patientMedicalComplianceRepository.saveAll(patientMedicalCompliances);
-      }
-      List<PatientPregnancyDetails> patientPregnancyDetails = patientPregnancyDetailsRepository
-          .findBypatientTrackId(patientTrackId);
-      if (!patientPregnancyDetails.isEmpty()) {
-        patientPregnancyDetails.stream().forEach(patientPregnancyDetail -> {
-          patientPregnancyDetail.setTenantId(tenantId);
-        });
-        patientPregnancyDetailsRepository.saveAll(patientPregnancyDetails);
-      }
-      List<PatientSymptom> patientSymptoms = patientSymptomRepository.findBypatientTrackId(patientTrackId);
-      if (!patientSymptoms.isEmpty()) {
-        patientSymptoms.stream().forEach(patientSymptom -> {
-          patientSymptom.setTenantId(tenantId);
-        });
-        patientSymptomRepository.saveAll(patientSymptoms);
-      }
-      List<PatientTreatmentPlan> patientTreatmentPlans = patientTreatmentPlanRepository
-          .findByPatientTrackId(patientTrackId);
-      if (!patientTreatmentPlans.isEmpty()) {
-        patientTreatmentPlans.stream().forEach(patientTreatmentPlan -> {
-          patientTreatmentPlan.setTenantId(tenantId);
-        });
-        patientTreatmentPlanRepository.saveAll(patientTreatmentPlans);
-      }
+        long patientTrackId = patientTransfer.getPatientTracker().getId();
+        Long tenantId = UserSelectedTenantContextHolder.get();
+        List<PatientDiagnosis> patientDiagnoses = patientDiagnosisRepository.findBypatientTrackId(patientTrackId);
+        if (!Objects.isNull(patientDiagnoses)) {
+            patientDiagnoses.stream().forEach(patientDiagnosis -> {
+                patientDiagnosis.setTenantId(tenantId);
+            });
+            patientDiagnosisRepository.saveAll(patientDiagnoses);
+        }
+        List<PatientMedicalCompliance> patientMedicalCompliances = patientMedicalComplianceRepository
+                .findBypatientTrackId(patientTrackId);
+        if (!Objects.isNull(patientMedicalCompliances)) {
+            patientMedicalCompliances.stream().forEach(patientMedicalCompliance -> {
+                patientMedicalCompliance.setTenantId(tenantId);
+            });
+            patientMedicalComplianceRepository.saveAll(patientMedicalCompliances);
+        }
+        List<PatientPregnancyDetails> patientPregnancyDetails = patientPregnancyDetailsRepository
+                .findBypatientTrackId(patientTrackId);
+        if (!Objects.isNull(patientPregnancyDetails)) {
+            patientPregnancyDetails.stream().forEach(patientPregnancyDetail -> {
+                patientPregnancyDetail.setTenantId(tenantId);
+            });
+            patientPregnancyDetailsRepository.saveAll(patientPregnancyDetails);
+        }
+        List<PatientSymptom> patientSymptoms = patientSymptomRepository.findBypatientTrackId(patientTrackId);
+        if (!Objects.isNull(patientSymptoms)) {
+            patientSymptoms.stream().forEach(patientSymptom -> {
+                patientSymptom.setTenantId(tenantId);
+            });
+            patientSymptomRepository.saveAll(patientSymptoms);
+        }
+        List<PatientTreatmentPlan> patientTreatmentPlans = patientTreatmentPlanRepository
+                .findByPatientTrackId(patientTrackId);
+        if (!Objects.isNull(patientTreatmentPlans)) {
+            patientTreatmentPlans.stream().forEach(patientTreatmentPlan -> {
+                patientTreatmentPlan.setTenantId(tenantId);
+            });
+            patientTreatmentPlanRepository.saveAll(patientTreatmentPlans);
+        }
     }
 }

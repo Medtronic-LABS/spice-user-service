@@ -62,7 +62,7 @@ public interface SiteRepository extends JpaRepository<Site, Long> {
 
     public static String GET_SITES_BY_COUNTRY_TENANT = "select site from Site "
 		+ "as site where lower(site.name)"
-		+ " LIKE CONCAT('%',lower(:searchTerm),'%') AND site.isDeleted=false AND "
+		+ " LIKE CONCAT('%',lower(:searchTerm),'%') AND site.isDeleted=false AND site.isActive=true AND "
 		+ "site.tenantId!=:tenantId AND (:countryId is null or site.countryId=:countryId)";
 
     public static String COUNT_BY_OU_ID = "SELECT site.operatingUnit.id as operatingUnitId, COUNT(site.id) AS count "

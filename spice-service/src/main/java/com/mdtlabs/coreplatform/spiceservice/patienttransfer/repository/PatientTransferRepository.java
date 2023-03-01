@@ -18,8 +18,11 @@ public interface PatientTransferRepository extends JpaRepository<PatientTransfer
     public static final String GET_PATIENT_TARNSFER_COUNT = "select count(patientTransfer.id) from PatientTransfer as patientTransfer "
         + "where patientTransfer.isDeleted = false and patientTransfer.isShow = true and ((patientTransfer.oldSite.id = :siteId and patientTransfer.transferBy.id = :userId ) or (patientTransfer.transferTo.id = :userId and patientTransfer.transferStatus = 'PENDING' and patientTransfer.transferSite.id = :siteId))";
 
-    public static final String GET_PATIENT_TARNSFER_BY_PATIENT_TRACKER = GET_PATIENT_TRANSFER
+    public static final String GET_PATIENT_TARNSFER_BY_PATIENT_TRACKER_AND_STATUS = GET_PATIENT_TRANSFER
             + "where patientTransfer.isDeleted = false and patientTransfer.transferStatus = :transferStatus and patientTransfer.patientTracker.id = :patientTrackerId";
+
+    public static final String GET_PATIENT_TARNSFER_BY_PATIENT_TRACKER = GET_PATIENT_TRANSFER
+            + "where patientTransfer.patientTracker.id = :patientTrackerId";
 
     public static final String GET_INCOMING_LIST = GET_PATIENT_TRANSFER
             + "where patientTransfer.isDeleted = false and patientTransfer.transferSite.id = :siteId and patientTransfer.transferTo.id = :transferTo and patientTransfer.transferStatus = :transferStatus order by patientTransfer.updatedAt desc";
@@ -37,7 +40,7 @@ public interface PatientTransferRepository extends JpaRepository<PatientTransfer
      * @param patientTrackId patient tracker id
      * @return PatientTransfer entity
      */
-    @Query(value = GET_PATIENT_TARNSFER_BY_PATIENT_TRACKER)
+    @Query(value = GET_PATIENT_TARNSFER_BY_PATIENT_TRACKER_AND_STATUS)
     public PatientTransfer findByPatientTrackIdAndTransferStatus(@Param("patientTrackerId") Long patientTrackerId,
         @Param("transferStatus") PatientTransferStatus transferStatus);
 
@@ -78,4 +81,15 @@ public interface PatientTransferRepository extends JpaRepository<PatientTransfer
     @Query(value = GET_OUTGOING_LIST)
     public List<PatientTransfer> getOutgoingList(@Param("siteId") Long siteId,
         @Param("transferBy") Long transferBy);
+    
+    /**
+     * <p>
+     * Get list of PatientTransfer by patientTracker.
+     * </p>
+     *
+     * @param patientTrackId - patient track id
+     * @return PatientTransfer entity
+     */
+    @Query(value = GET_PATIENT_TARNSFER_BY_PATIENT_TRACKER)
+    public List<PatientTransfer> findByPatientTrackId(@Param("patientTrackerId") Long patientTrackerId);
 }

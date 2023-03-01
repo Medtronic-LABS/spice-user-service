@@ -60,6 +60,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Lifestyle;
 import com.mdtlabs.coreplatform.common.model.entity.spice.MentalHealth;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Patient;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientAssessment;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComorbidity;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComplication;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientCurrentMedication;
@@ -68,10 +69,12 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTest;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTestResult;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLifestyle;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientMedicalCompliance;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientMedicalReview;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientNutritionLifestyle;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientPregnancyDetails;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientSymptom;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTransfer;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientVisit;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Prescription;
@@ -86,6 +89,7 @@ import com.mdtlabs.coreplatform.common.util.spice.SpiceUtil;
 import com.mdtlabs.coreplatform.spiceservice.AdminApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.NotificationApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.UserApiInterface;
+import com.mdtlabs.coreplatform.spiceservice.assessment.repository.AssessmentRepository;
 import com.mdtlabs.coreplatform.spiceservice.bplog.repository.BpLogRepository;
 import com.mdtlabs.coreplatform.spiceservice.bplog.service.BpLogService;
 import com.mdtlabs.coreplatform.spiceservice.common.RedRiskService;
@@ -100,6 +104,7 @@ import com.mdtlabs.coreplatform.spiceservice.customizedmodules.repository.Custom
 import com.mdtlabs.coreplatform.spiceservice.customizedmodules.service.CustomizedModulesService;
 import com.mdtlabs.coreplatform.spiceservice.glucoselog.repository.GlucoseLogRepository;
 import com.mdtlabs.coreplatform.spiceservice.glucoselog.service.GlucoseLogService;
+import com.mdtlabs.coreplatform.spiceservice.medicalreview.repository.MedicalReviewRepository;
 import com.mdtlabs.coreplatform.spiceservice.mentalhealth.repository.MentalHealthRepository;
 import com.mdtlabs.coreplatform.spiceservice.mentalhealth.service.MentalHealthService;
 import com.mdtlabs.coreplatform.spiceservice.metadata.service.LifestyleService;
@@ -112,6 +117,7 @@ import com.mdtlabs.coreplatform.spiceservice.patientmedicalcompliance.repository
 import com.mdtlabs.coreplatform.spiceservice.patientnutritionlifestyle.repository.PatientNutritionLifestyleRepository;
 import com.mdtlabs.coreplatform.spiceservice.patientsymptom.repository.PatientSymptomRepository;
 import com.mdtlabs.coreplatform.spiceservice.patienttracker.service.PatientTrackerService;
+import com.mdtlabs.coreplatform.spiceservice.patienttransfer.repository.PatientTransferRepository;
 import com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.repository.PatientTreatmentPlanRepository;
 import com.mdtlabs.coreplatform.spiceservice.patienttreatmentplan.service.PatientTreatmentPlanService;
 import com.mdtlabs.coreplatform.spiceservice.patientvisit.repository.PatientVisitRepository;
@@ -162,6 +168,12 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 
     @Autowired
 	private MentalHealthRepository mentalHealthRepository;
+
+    @Autowired
+    private MedicalReviewRepository medicalReviewRepository;
+
+    @Autowired
+    private PatientTransferRepository patientTransferRepository;
     
     @Autowired
     private NotificationApiInterface notificationApiInterface;
@@ -201,6 +213,9 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 
 	@Autowired
 	private PatientVisitRepository patientVisitRepository;
+
+	@Autowired
+	private AssessmentRepository assessmentRepository;
     
 	@Autowired
 	private PatientComorbidityRepository patientComorbidityRepository;
@@ -932,7 +947,7 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 		Patient existingPatient = patientRepository.findByIdAndIsDeletedAndTenantId(patient.getId(), false,
 			UserSelectedTenantContextHolder.get());
 		if (Objects.isNull(existingPatient)) {
-			throw new DataNotFoundException(1203);
+			throw new DataNotFoundException(1201);
 		}
 		existingPatient.setDeleted(true);
 		existingPatient.setActive(false);
@@ -942,13 +957,13 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 		return patientRepository.save(existingPatient);
 	}
 
-    /**
-     * <p>
-     * This method is used to remove PatientTracker details of a patient.
-     * </p>
-     *
-     * @param patient - details to remove
-     */
+	/**
+	 * <p>
+	 * This method is used to remove PatientTracker details of a patient.
+	 * </p>
+	 *
+	 * @param patient - details to remove
+	 */
 	private void removePatientTracker(PatientRequestDTO patient) {
 		PatientTracker patientTracker = patientTrackerService.getPatientTrackerByIdAndStatus(
 			patient.getPatientTrackId(), UserSelectedTenantContextHolder.get(), Constants.ENROLLED);
@@ -974,332 +989,424 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
      *
      * @param trackerId - tracker id of a patient
      */
-	private void removePatientDependentTables(Long trackerId) {
-		removeBpLog(trackerId);
-		removeGlucoseLog(trackerId);
-		removeRedRiskNotification(trackerId);
-		removeCustomizedModule(trackerId);
-		removePrescription(trackerId);
-		removeLabTest(trackerId);
-		removePatientLifestyle(trackerId);
-		removeMentalHealth(trackerId);
-		removePatientVisit(trackerId);
-		removeComorbidity(trackerId);
-		removePatientComplication(trackerId);
-		removePatientMedication(trackerId);
-		removePatientDiagnosis(trackerId);
-		removeMedicalCompliance(trackerId);
-		removePatientPregnancyDetails(trackerId);
-		removePatientSymptom(trackerId);
-		removePatientTreatmentPlan(trackerId);
-	}
-	
-	/**
-	 * <p>
-	 * To remove BpLog details based on tracker id.
-	 * </p>
-	 * 
-	 * @param trackerId
-	 */
-	private void removeBpLog(long trackerId) {
-	    List<BpLog> bpLogs = bpLogRepository.findBypatientTrackId(trackerId); 
-        bpLogs.stream().forEach(bpLog -> {
-            bpLog.setActive(false);
-            bpLog.setDeleted(true);
-        });
-        bpLogRepository.saveAll(bpLogs); 
-	}
-	
-	/**
-	 * <p>
+    private void removePatientDependentTables(Long trackerId) {
+        removeBpLog(trackerId);
+        removeGlucoseLog(trackerId);
+        removeRedRiskNotification(trackerId);
+        removeCustomizedModule(trackerId);
+        removePrescription(trackerId);
+        removeLabTest(trackerId);
+        removePatientLifestyle(trackerId);
+        removeMentalHealth(trackerId);
+        removeMedicalReview(trackerId);
+        removePatientTransfer(trackerId);
+        removePatientAssessment(trackerId);
+        removePatientVisit(trackerId);
+        removeComorbidity(trackerId);
+        removePatientComplication(trackerId);
+        removePatientMedication(trackerId);
+        removePatientDiagnosis(trackerId);
+        removeMedicalCompliance(trackerId);
+        removePatientPregnancyDetails(trackerId);
+        removePatientSymptom(trackerId);
+        removePatientTreatmentPlan(trackerId);
+    }
+
+    /**
+     * <p>
+     * To remove BpLog details based on tracker id.
+     * </p>
+     * 
+     * @param trackerId
+     */
+    private void removeBpLog(long trackerId) {
+        List<BpLog> bpLogs = bpLogRepository.findBypatientTrackId(trackerId);
+        if (!Objects.isNull(bpLogs)) {
+            bpLogs.stream().forEach(bpLog -> {
+                bpLog.setActive(false);
+                bpLog.setDeleted(true);
+            });
+            bpLogRepository.saveAll(bpLogs);
+        }
+    }
+
+    /**
+     * <p>
      * To remove GlucoseLog details based on tracker id.
      * </p>
      *
-	 * @param trackerId
-	 */
-	private void removeGlucoseLog(long trackerId) {
-	    List<GlucoseLog> glucoseLogs = glucoseLogRepository.findBypatientTrackId(trackerId);
-        glucoseLogs.stream().forEach(glucoseLog -> {
-            glucoseLog.setActive(false);
-            glucoseLog.setDeleted(true);
-        });
-        glucoseLogRepository.saveAll(glucoseLogs);
-	}
-	
-	/**
-	 * <p>
+     * @param trackerId
+     */
+    private void removeGlucoseLog(long trackerId) {
+        List<GlucoseLog> glucoseLogs = glucoseLogRepository.findBypatientTrackId(trackerId);
+        if (!Objects.isNull(glucoseLogs)) {
+            glucoseLogs.stream().forEach(glucoseLog -> {
+                glucoseLog.setActive(false);
+                glucoseLog.setDeleted(true);
+            });
+            glucoseLogRepository.saveAll(glucoseLogs);
+        }
+    }
+
+    /**
+     * <p>
      * To remove red risk notification based on tracker id.
      * </p>
      *
-	 * @param trackerId
-	 */
-	private void removeRedRiskNotification(long trackerId) {
-	    List<RedRiskNotification> redRiskNotifications = redRiskNotificationRepository
-            .findByPatientTrackId(trackerId);
-        redRiskNotifications.stream().forEach(redRiskNotification -> {
-            redRiskNotification.setActive(false);
-            redRiskNotification.setDeleted(true);
-        });
-        redRiskNotificationRepository.saveAll(redRiskNotifications);
-	}
-	
-	/**
-	 * <p>
+     * @param trackerId
+     */
+    private void removeRedRiskNotification(long trackerId) {
+        List<RedRiskNotification> redRiskNotifications = redRiskNotificationRepository.findByPatientTrackId(trackerId);
+        if (!Objects.isNull(redRiskNotifications)) {
+            redRiskNotifications.stream().forEach(redRiskNotification -> {
+                redRiskNotification.setActive(false);
+                redRiskNotification.setDeleted(true);
+            });
+            redRiskNotificationRepository.saveAll(redRiskNotifications);
+        }
+    }
+
+    /**
+     * <p>
      * To remove customized module details based on tracker id.
      * </p>
      *
-	 * @param trackerId
-	 */
-	private void removeCustomizedModule(long trackerId) {
-	    List<CustomizedModule> customizedModules = customizedModuleRepository.findBypatientTrackId(trackerId);
-        customizedModules.stream().forEach(customizedModule -> {
-            customizedModule.setActive(false);
-            customizedModule.setDeleted(true);
-        });
-        customizedModuleRepository.saveAll(customizedModules);
-	}
-	
-	/**
-	 * <p>
+     * @param trackerId
+     */
+    private void removeCustomizedModule(long trackerId) {
+        List<CustomizedModule> customizedModules = customizedModuleRepository.findBypatientTrackId(trackerId);
+        if (!Objects.isNull(customizedModules)) {
+            customizedModules.stream().forEach(customizedModule -> {
+                customizedModule.setActive(false);
+                customizedModule.setDeleted(true);
+            });
+            customizedModuleRepository.saveAll(customizedModules);
+        }
+    }
+
+    /**
+     * <p>
      * To remove prescription details based on tracker id.
      * </p>
      *
-	 * @param trackerId
-	 */
-	private void removePrescription(long trackerId) {
-	    List<Prescription> prescriptions = prescriptionRepository.findByPatientTrackIdAndIsDeleted(trackerId,
-            false);
-        prescriptions.stream().forEach(prescription -> {
-            prescription.setActive(false);
-            prescription.setDeleted(true);
-        });
-        prescriptionRepository.saveAll(prescriptions);
-        
-       List<PrescriptionHistory> prescriptionHistories = prescriptionHistoryRepository
-            .findByPatientTrackIdAndIsDeleted(trackerId, true);
-        prescriptionHistories.stream().forEach(prescription -> {
-            prescription.setActive(false);
-            prescription.setDeleted(true);
-        });
-        prescriptionHistoryRepository.saveAll(prescriptionHistories);
-	}
-	
-	/**
-	 * <p>
+     * @param trackerId
+     */
+    private void removePrescription(long trackerId) {
+        List<Prescription> prescriptions = prescriptionRepository.findByPatientTrackIdAndIsDeleted(trackerId, false);
+        if (!Objects.isNull(prescriptions)) {
+            prescriptions.stream().forEach(prescription -> {
+                prescription.setActive(false);
+                prescription.setDeleted(true);
+            });
+            prescriptionRepository.saveAll(prescriptions);
+        }
+        List<PrescriptionHistory> prescriptionHistories = prescriptionHistoryRepository
+                .findByPatientTrackIdAndIsDeleted(trackerId, true);
+        if (!Objects.isNull(prescriptionHistories)) {
+            prescriptionHistories.stream().forEach(prescription -> {
+                prescription.setActive(false);
+                prescription.setDeleted(true);
+            });
+            prescriptionHistoryRepository.saveAll(prescriptionHistories);
+        }
+    }
+
+    /**
+     * <p>
      * To remove lab test details based on tracker id.
      * </p>
      *
-	 * @param trackerId
-	 */
-	private void removeLabTest(long trackerId) {
+     * @param trackerId
+     */
+    private void removeLabTest(long trackerId) {
         List<PatientLabTest> patientLabTests = patientLabTestRepository.findByPatientTrackIdAndIsDeleted(trackerId,
                 true);
-        patientLabTests.stream().forEach(labTest -> {
-            labTest.setActive(false);
-            labTest.setDeleted(true);
-        });
-        patientLabTestRepository.saveAll(patientLabTests);
-        
+        if (!Objects.isNull(patientLabTests)) {
+            patientLabTests.stream().forEach(labTest -> {
+                labTest.setActive(false);
+                labTest.setDeleted(true);
+            });
+            patientLabTestRepository.saveAll(patientLabTests);
+        }
+
         List<PatientLabTestResult> labTestResults = patientLabTestResultRepository
-            .findByPatientTrackIdAndIsDeleted(trackerId, true);
-        labTestResults.stream().forEach(labTestResult -> {
-            labTestResult.setActive(false);
-            labTestResult.setDeleted(true);
-        });
-        patientLabTestResultRepository.saveAll(labTestResults);
-	}
-	
-	/**
-	 * <p>
+                .findByPatientTrackIdAndIsDeleted(trackerId, true);
+        if (!Objects.isNull(labTestResults)) {
+            labTestResults.stream().forEach(labTestResult -> {
+                labTestResult.setActive(false);
+                labTestResult.setDeleted(true);
+            });
+            patientLabTestResultRepository.saveAll(labTestResults);
+        }
+    }
+
+    /**
+     * <p>
      * To remove lifestyle details based on tracker id.
      * </p>
      *
-	 * @param trackerId
-	 */
-	private void removePatientLifestyle(long trackerId) {
-	    List<PatientLifestyle> patientLifeStyles = patientLifeStyleRepository.findByPatientTrackId(trackerId);
-        patientLifeStyles.stream().forEach(lifeStyle -> {
-            lifeStyle.setActive(false);
-            lifeStyle.setDeleted(true);
-        });
-        patientLifeStyleRepository.saveAll(patientLifeStyles);
-        
+     * @param trackerId
+     */
+    private void removePatientLifestyle(long trackerId) {
+        List<PatientLifestyle> patientLifeStyles = patientLifeStyleRepository.findByPatientTrackId(trackerId);
+        if (!Objects.isNull(patientLifeStyles)) {
+            patientLifeStyles.stream().forEach(lifeStyle -> {
+                lifeStyle.setActive(false);
+                lifeStyle.setDeleted(true);
+            });
+            patientLifeStyleRepository.saveAll(patientLifeStyles);
+        }
+
         List<PatientNutritionLifestyle> patientNutritionLifeStyles = patientNutritionLifestyleRepository
-            .findByPatientTrackId(trackerId);
-        patientNutritionLifeStyles.stream().forEach(lifeStyle -> {
-            lifeStyle.setActive(false);
-            lifeStyle.setDeleted(true);
-        });
-        patientNutritionLifestyleRepository.saveAll(patientNutritionLifeStyles);
-	}
-	
-	/**
-	 * <p>
+                .findByPatientTrackId(trackerId);
+        if (!Objects.isNull(patientNutritionLifeStyles)) {
+            patientNutritionLifeStyles.stream().forEach(lifeStyle -> {
+                lifeStyle.setActive(false);
+                lifeStyle.setDeleted(true);
+            });
+            patientNutritionLifestyleRepository.saveAll(patientNutritionLifeStyles);
+        }
+    }
+
+    /**
+     * <p>
      * To remove mental health details based on tracker id.
      * </p>
      *
-	 * @param trackerId
-	 */
-	private void removeMentalHealth(long trackerId) {
-	    List<MentalHealth> mentalHealths = mentalHealthRepository.findByPatientTrackIdAndIsDeleted(trackerId,
-            true);
-	    mentalHealths.stream().forEach(mentalHealth -> {
-	        mentalHealth.setActive(false);
-	        mentalHealth.setDeleted(true);
-        });
-        mentalHealthRepository.saveAll(mentalHealths);
-	}
-	
-	/**
-	 * <p>
+     * @param trackerId
+     */
+    private void removeMentalHealth(long trackerId) {
+        List<MentalHealth> mentalHealths = mentalHealthRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
+        if (!Objects.isNull(mentalHealths)) {
+            mentalHealths.stream().forEach(mentalHealth -> {
+                mentalHealth.setActive(false);
+                mentalHealth.setDeleted(true);
+            });
+            mentalHealthRepository.saveAll(mentalHealths);
+        }
+    }
+
+    /**
+     * <p>
+     * To remove medical review details based on tracker id.
+     * </p>
+     *
+     * @param trackerId
+     */
+    private void removeMedicalReview(long trackerId) {
+        List<PatientMedicalReview> medicalReviews = medicalReviewRepository.findByPatientTrackId(trackerId);
+        if (!Objects.isNull(medicalReviews)) {
+            medicalReviews.stream().forEach(medicalReview -> {
+                medicalReview.setActive(false);
+                medicalReview.setDeleted(true);
+            });
+            medicalReviewRepository.saveAll(medicalReviews);
+        }
+    }
+
+    /**
+     * <p>
+     * To remove patient transfer details based on tracker id.
+     * </p>
+     *
+     * @param trackerId
+     */
+    private void removePatientTransfer(long trackerId) {
+        List<PatientTransfer> patientTransfers = patientTransferRepository.findByPatientTrackId(trackerId);
+        if (!Objects.isNull(patientTransfers)) {
+            patientTransfers.stream().forEach(patientTransfer -> {
+                patientTransfer.setActive(false);
+                patientTransfer.setDeleted(true);
+            });
+            patientTransferRepository.saveAll(patientTransfers);
+        }
+    }
+
+    /**
+     * <p>
+     * To remove patient transfer details based on tracker id.
+     * </p>
+     *
+     * @param trackerId
+     */
+    private void removePatientAssessment(long trackerId) {
+        List<PatientAssessment> patientAssessments = assessmentRepository.findByPatientTrackId(trackerId);
+        if (!Objects.isNull(patientAssessments)) {
+            patientAssessments.stream().forEach(patientAssessment -> {
+                patientAssessment.setActive(false);
+                patientAssessment.setDeleted(true);
+            });
+            assessmentRepository.saveAll(patientAssessments);
+        }
+    }
+
+    /**
+     * <p>
      * To remove patient visit details based on tracker id.
      * </p>
      *
-	 * @param trackerId
-	 */
-	private void removePatientVisit(long trackerId) {
-	    List<PatientVisit> patientVisits = patientVisitRepository.findByPatientTrackIdAndIsDeleted(trackerId,
-            true);
-        patientVisits.stream().forEach(patientVisit -> {
-            patientVisit.setActive(false);
-            patientVisit.setDeleted(true);
-        });
-        patientVisitRepository.saveAll(patientVisits);
-	}
-	
-	/**
-	 * <p>
+     * @param trackerId
+     */
+    private void removePatientVisit(long trackerId) {
+        List<PatientVisit> patientVisits = patientVisitRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
+        if (!Objects.isNull(patientVisits)) {
+            patientVisits.stream().forEach(patientVisit -> {
+                patientVisit.setActive(false);
+                patientVisit.setDeleted(true);
+            });
+            patientVisitRepository.saveAll(patientVisits);
+        }
+    }
+
+    /**
+     * <p>
      * To remove comorbidity details based on tracker id.
      * </p>
      *
-	 * @param trackerId
-	 */
-	private void removeComorbidity(long trackerId) {
-	    List<PatientComorbidity> patientComorbidities = patientComorbidityRepository
-            .findByPatientTrackIdAndIsDeleted(trackerId, true);
-        patientComorbidities.stream().forEach(patientComorbidity -> {
-            patientComorbidity.setActive(false);
-            patientComorbidity.setDeleted(true);
-        });
-        patientComorbidityRepository.saveAll(patientComorbidities);
-	}
-	
-	/**
-	 * <p>
+     * @param trackerId
+     */
+    private void removeComorbidity(long trackerId) {
+        List<PatientComorbidity> patientComorbidities = patientComorbidityRepository
+                .findByPatientTrackIdAndIsDeleted(trackerId, true);
+        if (!Objects.isNull(patientComorbidities)) {
+            patientComorbidities.stream().forEach(patientComorbidity -> {
+                patientComorbidity.setActive(false);
+                patientComorbidity.setDeleted(true);
+            });
+            patientComorbidityRepository.saveAll(patientComorbidities);
+        }
+    }
+
+    /**
+     * <p>
      * To remove patient complication details based on tracker id.
      * </p>
      *
-	 * @param trackerId
-	 */
-	private void removePatientComplication(long trackerId) {
-	    List<PatientComplication> patientComplications = patientComplicationRepository
-            .findByPatientTrackIdAndIsDeleted(trackerId, true);
-        patientComplications.stream().forEach(patientComplication -> {
-            patientComplication.setActive(false);
-            patientComplication.setDeleted(true);
-        });
-        patientComplicationRepository.saveAll(patientComplications);
-	}
-	
-	/**
-	 * <p>
+     * @param trackerId
+     */
+    private void removePatientComplication(long trackerId) {
+        List<PatientComplication> patientComplications = patientComplicationRepository
+                .findByPatientTrackIdAndIsDeleted(trackerId, true);
+        if (!Objects.isNull(patientComplications)) {
+            patientComplications.stream().forEach(patientComplication -> {
+                patientComplication.setActive(false);
+                patientComplication.setDeleted(true);
+            });
+            patientComplicationRepository.saveAll(patientComplications);
+        }
+    }
+
+    /**
+     * <p>
      * To remove medication details based on tracker id.
      * </p>
      *
-	 * @param trackerId
-	 */
-	private void removePatientMedication(long trackerId) {
-	    List<PatientCurrentMedication> patientCurrentMedications = patientCurrentMedicationRepository
-            .findByPatientTrackIdAndIsDeleted(trackerId, true);
-        patientCurrentMedications.stream().forEach(patientCurrentMedication -> {
-            patientCurrentMedication.setActive(false);
-            patientCurrentMedication.setDeleted(true);
-        });
-        patientCurrentMedicationRepository.saveAll(patientCurrentMedications);
-	}
-	
-	/**
-	 * <p>
+     * @param trackerId
+     */
+    private void removePatientMedication(long trackerId) {
+        List<PatientCurrentMedication> patientCurrentMedications = patientCurrentMedicationRepository
+                .findByPatientTrackIdAndIsDeleted(trackerId, true);
+        if (!Objects.isNull(patientCurrentMedications)) {
+            patientCurrentMedications.stream().forEach(patientCurrentMedication -> {
+                patientCurrentMedication.setActive(false);
+                patientCurrentMedication.setDeleted(true);
+            });
+            patientCurrentMedicationRepository.saveAll(patientCurrentMedications);
+        }
+    }
+
+    /**
+     * <p>
      * To remove diagnosis details based on tracker id.
      * </p>
      *
-	 * @param trackerId
-	 */
-	private void removePatientDiagnosis(long trackerId) {
-	    List<PatientDiagnosis> patientDiagnosis = patientDiagnosisRepository
-            .findByPatientTrackIdAndIsDeleted(trackerId, true);
-        patientDiagnosis.stream().forEach(diagnosis -> {
-            diagnosis.setActive(false);
-            diagnosis.setDeleted(true);
-        });
-        patientDiagnosisRepository.saveAll(patientDiagnosis);     
-	}
-	
-	/**
-	 * <p>
+     * @param trackerId
+     */
+    private void removePatientDiagnosis(long trackerId) {
+        List<PatientDiagnosis> patientDiagnosis = patientDiagnosisRepository.findByPatientTrackIdAndIsDeleted(trackerId,
+                true);
+        if (!Objects.isNull(patientDiagnosis)) {
+            patientDiagnosis.stream().forEach(diagnosis -> {
+                diagnosis.setActive(false);
+                diagnosis.setDeleted(true);
+            });
+            patientDiagnosisRepository.saveAll(patientDiagnosis);
+        }
+    }
+
+    /**
+     * <p>
      * To remove medical compliance details based on tracker id.
      * </p>
      *
-	 * @param trackerId
-	 */
-	private void removeMedicalCompliance(long trackerId) {
-	    List<PatientMedicalCompliance> patientMedicalCompliance = patientMedicalComplianceRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
-        patientMedicalCompliance.stream().forEach(compliance -> {
-            compliance.setActive(false);
-            compliance.setDeleted(true);
-        });
-        patientMedicalComplianceRepository.saveAll(patientMedicalCompliance);
-	}
-	
-	/**
-	 * <p>
+     * @param trackerId
+     */
+    private void removeMedicalCompliance(long trackerId) {
+        List<PatientMedicalCompliance> patientMedicalCompliance = patientMedicalComplianceRepository
+                .findByPatientTrackIdAndIsDeleted(trackerId, true);
+        if (!Objects.isNull(patientMedicalCompliance)) {
+            patientMedicalCompliance.stream().forEach(compliance -> {
+                compliance.setActive(false);
+                compliance.setDeleted(true);
+            });
+            patientMedicalComplianceRepository.saveAll(patientMedicalCompliance);
+        }
+    }
+
+    /**
+     * <p>
      * To remove pregnancy details based on tracker id.
      * </p>
      *
-	 * @param trackerId
-	 */
-	private void removePatientPregnancyDetails(long trackerId) {
-	    PatientPregnancyDetails existingPregnancyDetails = pregnancyDetailsRepository.findByPatientTrackIdAndIsDeleted(trackerId, true);
-        if(!Objects.isNull(existingPregnancyDetails)) {
-            existingPregnancyDetails.setActive(false);
-            existingPregnancyDetails.setDeleted(true);
-            pregnancyDetailsRepository.save(existingPregnancyDetails);
+     * @param trackerId
+     */
+    private void removePatientPregnancyDetails(long trackerId) {
+        List<PatientPregnancyDetails> existingPregnancyDetails = pregnancyDetailsRepository
+                .findBypatientTrackId(trackerId);
+        if (!Objects.isNull(existingPregnancyDetails)) {
+            existingPregnancyDetails.stream().forEach(existingPregnancyDetail -> {
+                existingPregnancyDetail.setActive(false);
+                existingPregnancyDetail.setDeleted(true);
+            });
+            pregnancyDetailsRepository.saveAll(existingPregnancyDetails);
         }
-	}
-	
-	/**
-	 * <p>
+    }
+
+    /**
+     * <p>
      * To remove symptom details based on tracker id.
      * </p>
      *
-	 * @param trackerId
-	 */
-	private void removePatientSymptom(long trackerId) {
-	    List<PatientSymptom> patientSymptoms = patientSymptomRepository
-            .findByPatientTrackIdAndIsDeleted(trackerId, true);
-        patientSymptoms.stream().forEach(symptom -> {
-            symptom.setActive(false);
-            symptom.setDeleted(true);
-        });
-        patientSymptomRepository.saveAll(patientSymptoms);
-	}
-	
-	/**
-	 * <p>
+     * @param trackerId
+     */
+    private void removePatientSymptom(long trackerId) {
+        List<PatientSymptom> patientSymptoms = patientSymptomRepository.findBypatientTrackId(trackerId);
+        if (!Objects.isNull(patientSymptoms)) {
+            patientSymptoms.stream().forEach(symptom -> {
+                symptom.setActive(false);
+                symptom.setDeleted(true);
+            });
+            patientSymptomRepository.saveAll(patientSymptoms);
+        }
+    }
+
+    /**
+     * <p>
      * To remove patient treatment plan details based on tracker id.
      * </p>
      *
-	 * @param trackerId
-	 */
-	private void removePatientTreatmentPlan(long trackerId) {
-        PatientTreatmentPlan existingPatientTreatmentPlan = patientTreatmentPlanRepository
-            .findByPatientTrackId(trackerId).get(Constants.ZERO);
-        if(!Objects.isNull(existingPatientTreatmentPlan)) {
-            existingPatientTreatmentPlan.setActive(false);
-            existingPatientTreatmentPlan.setDeleted(true);
-            patientTreatmentPlanRepository.save(existingPatientTreatmentPlan);
+     * @param trackerId
+     */
+    private void removePatientTreatmentPlan(long trackerId) {
+        List<PatientTreatmentPlan> existingPatientTreatmentPlan = patientTreatmentPlanRepository
+                .findByPatientTrackId(trackerId);
+        if (!Objects.isNull(existingPatientTreatmentPlan)) {
+            existingPatientTreatmentPlan.stream().forEach(treatmentPlan -> {
+                treatmentPlan.setActive(false);
+                treatmentPlan.setDeleted(true);
+            });
+            patientTreatmentPlanRepository.saveAll(existingPatientTreatmentPlan);
         }
-		
-	}
+    }
 
 }

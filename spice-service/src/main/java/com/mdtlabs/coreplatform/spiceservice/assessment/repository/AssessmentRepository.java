@@ -1,5 +1,7 @@
 package com.mdtlabs.coreplatform.spiceservice.assessment.repository;
 
+import java.util.List;
+
 import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientAssessment;
@@ -15,5 +17,14 @@ import com.mdtlabs.coreplatform.common.repository.TenantableRepository;
  */
 @Repository
 public interface AssessmentRepository extends TenantableRepository<PatientAssessment> {
-    
+
+    /**
+     * <p>
+     * Get list of AssessmentRepository by patientTracker.
+     * </p>
+     *
+     * @param patientTrackId - patient track id
+     * @return AssessmentRepository entity
+     */
+    public List<PatientAssessment> findByPatientTrackId(long patientTrackId);
 }
