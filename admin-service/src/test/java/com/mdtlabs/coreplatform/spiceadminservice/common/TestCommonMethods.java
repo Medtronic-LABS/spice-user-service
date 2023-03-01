@@ -4,6 +4,7 @@ import static org.mockito.Mockito.mockStatic;
 
 import org.mockito.MockedStatic;
 
+import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 
@@ -27,6 +28,16 @@ public class TestCommonMethods {
     public static void getStaticMock() {
         commonUtil.when(CommonUtil::getAuthToken).thenReturn("BearerTest");
         userSelectedTenantContextHolder.when(UserSelectedTenantContextHolder::get).thenReturn(1L);
+    }
+
+    public static void getStaticMockValidation(String searchTerm) {
+        commonUtil.when(() -> CommonUtil.isValidSearchData(searchTerm, Constants.SEARCH_TERM)).thenReturn(true);
+        commonUtil.when(() -> CommonUtil.isValidSearchData(searchTerm, Constants.REGEX_SEARCH_PATTERN)).thenReturn(true);
+    }
+
+    public static void getStaticMockValidationFalse(String searchTerm) {
+        commonUtil.when(() -> CommonUtil.isValidSearchData(searchTerm, Constants.SEARCH_TERM)).thenReturn(false);
+        commonUtil.when(() -> CommonUtil.isValidSearchData(searchTerm, Constants.REGEX_SEARCH_PATTERN)).thenReturn(false);
     }
 
     public static void cleanUp() {

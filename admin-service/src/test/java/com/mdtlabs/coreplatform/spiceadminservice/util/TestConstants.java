@@ -39,6 +39,7 @@ public class TestConstants {
     public static final Long ONE = 1L;
     public static final Long TWO = 2L;
     public static final Long FOUR = 4L;
+    public static final Long FIVE = 5L;
 
     public static final int TEN = 10;
 }

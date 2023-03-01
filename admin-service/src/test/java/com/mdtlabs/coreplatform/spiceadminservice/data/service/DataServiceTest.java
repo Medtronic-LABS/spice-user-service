@@ -2,6 +2,7 @@ package com.mdtlabs.coreplatform.spiceadminservice.data.service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -14,6 +15,7 @@ import static org.mockito.Mockito.when;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -36,11 +38,16 @@ import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.AccountListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.CountryListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
+import com.mdtlabs.coreplatform.common.model.entity.Account;
+import com.mdtlabs.coreplatform.common.model.entity.BaseEntity;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
 import com.mdtlabs.coreplatform.common.model.entity.County;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
@@ -146,6 +153,35 @@ class DataServiceTest {
         newSubcounty.setCountryId(TestConstants.TWO);
         newSubcounty.setName(TestConstants.SECOND_COUNTRY_NAME);
 
+        Country countryToUpdate = TestDataProvider.getCountry();
+        countryToUpdate.setId(TestConstants.TWO);
+        countryToUpdate.setName(TestConstants.SECOND_COUNTRY_NAME);
+        Country secondCountry = TestDataProvider.getCountry();
+        secondCountry.setName(TestConstants.SECOND_COUNTRY_NAME);
+        secondCountry.setId(Constants.THREE);
+        List<Country> existingCountries = List.of(secondCountry);
+
+        Country newCountry = TestDataProvider.getCountry();
+        newCountry.setId(TestConstants.FIVE);
+        newCountry.setName(TestConstants.SECOND_COUNTRY_NAME);
+        newCountry.setCountryCode(TestConstants.COUNTRY_CODE_VALUE);
+
+        Country thirdCountry = TestDataProvider.getCountry();
+        thirdCountry.setName(TestConstants.SECOND_COUNTRY_NAME);
+        thirdCountry.setId(TestConstants.FIVE);
+        Country fourthCountry = TestDataProvider.getCountry();
+        fourthCountry.setCountryCode(TestConstants.COUNTRY_CODE_VALUE);
+        fourthCountry.setName(TestConstants.COUNTRY_NAME);
+        fourthCountry.setId(TestConstants.FOUR);
+        List<Country> countryList = List.of(thirdCountry, fourthCountry);
+
+        County secondCounty = TestDataProvider.getCounty();
+        secondCounty.setId(Constants.THREE);
+        secondCounty.setCountryId(Constants.THREE);
+        secondCounty.setName(TestConstants.COUNTRY_NAME);
+        County countyDetails = TestDataProvider.getCounty();
+        countyDetails.setId(TestConstants.ONE);
+
         //when
         when(countryRepository.findByCountryCodeOrNameIgnoreCase(country.getCountryCode(), country.getName()))
                 .thenReturn(countries);
@@ -155,11 +191,24 @@ class DataServiceTest {
         when(subCountyRepository.findByCountryIdAndCountyIdAndName(TestConstants.ONE, TestConstants.ONE,
                 TestConstants.COUNTRY_NAME)).thenReturn(newSubcounty);
 
+        when(countryRepository.findByIdAndIsDeleted(countryToUpdate.getId(), Boolean.FALSE)).thenReturn(countryToUpdate);
+        when(countryRepository.findByCountryCodeOrNameIgnoreCase(countryToUpdate.getCountryCode(), countryToUpdate.getName()))
+                .thenReturn(existingCountries);
+
+        when(countryRepository.findByIdAndIsDeleted(newCountry.getId(), Boolean.FALSE)).thenReturn(newCountry);
+        when(countryRepository.findByCountryCodeOrNameIgnoreCase(newCountry.getCountryCode(), newCountry.getName()))
+                .thenReturn(countryList);
+
+        when(countyRepository.findByIdAndIsDeleted(Constants.THREE, Boolean.FALSE)).thenReturn(secondCounty);
+        when(countyRepository.findByCountryIdAndName(secondCounty.getCountryId(), secondCounty.getName())).thenReturn(countyDetails);
         //then
         assertThrows(DataConflictException.class, () -> dataService.createCountry(country));
         assertThrows(DataConflictException.class, () -> dataService.addCounty(county));
         assertThrows(DataConflictException.class, () -> dataService.createSubCounty(subcounty));
         assertThrows(DataConflictException.class, () -> dataService.updateSubCounty(subcounty));
+        assertThrows(DataConflictException.class, () -> dataService.updateCountry(countryToUpdate));
+        assertThrows(DataConflictException.class, () -> dataService.updateCountry(newCountry));
+        assertThrows(DataConflictException.class, () -> dataService.updateCounty(secondCounty));
     }
 
     @Test
@@ -198,6 +247,9 @@ class DataServiceTest {
         when(countryRepository.findByIdAndIsDeleted(country.getId(), Boolean.FALSE)).thenReturn(null);
         when(countyRepository.findByIdAndIsDeleted(TestConstants.ONE, Boolean.FALSE)).thenReturn(null);
         when(subCountyRepository.findByIdAndIsDeleted(TestConstants.ONE, Boolean.FALSE)).thenReturn(null);
+        when(countryRepository.findByTenantIdAndIsDeletedFalseAndIsActive(TestConstants.ONE, Boolean.FALSE))
+                .thenReturn(null);;
+
 
         //then
         assertThrows(DataNotFoundException.class, () -> dataService.updateCountry(country));
@@ -205,13 +257,15 @@ class DataServiceTest {
         assertThrows(DataNotFoundException.class, () -> dataService.getCountryById(TestConstants.ONE));
         assertThrows(DataNotFoundException.class, () -> dataService.getSubCountyById(TestConstants.ONE));
         assertThrows(DataNotFoundException.class, () -> dataService.findCountryById(TestConstants.ONE));
+        assertThrows(DataNotFoundException.class, () -> dataService.activateOrDeactiveRegion(TestConstants.ONE,
+                Boolean.TRUE));
     }
 
     @ParameterizedTest(name = "#{index} - Run test with args={0}")
     @ValueSource(strings = {"", "a"})
     public void testGetAllCountries(String searchTerm) {
         //given
-        RequestDTO requestDTO = TestDataProvider.getRequestDtoForPagination(Constants.EMPTY, Constants.ZERO,
+        RequestDTO requestDTO = TestDataProvider.getRequestDtoForPagination(searchTerm, Constants.ZERO,
                 TestConstants.TEN);
         Pageable pageable = PageRequest.of(Constants.ZERO, TestConstants.TEN, Sort.by(new String[]{FieldConstants.NAME})
                 .ascending());
@@ -334,6 +388,7 @@ class DataServiceTest {
 
         //then
         County updateCounty = dataService.updateCounty(county);
+        assertNotNull(updateCounty);
         assertEquals(county.getName(), updateCounty.getName());
     }
 
@@ -561,5 +616,65 @@ class DataServiceTest {
         assertNotNull(actualSubcounties);
         assertFalse(actualSubcounties.isEmpty());
         assertEquals(subcounties.size(), actualSubcounties.size());
+    }
+
+    @ParameterizedTest(name = "#{index} - Run test with args={0}")
+    @NullSource    // pass a null value
+    @ValueSource(strings = {"", "a"})
+    public void testGetCountryList(String searchTerm) {
+        //given
+        RequestDTO requestDTO = TestDataProvider.getRequestDtoForPagination(searchTerm, Constants.ZERO,
+                TestConstants.TEN);
+        requestDTO.setTenantId(TestConstants.ONE);
+        String formattedSearchTerm = "a".replaceAll(Constants.SEARCH_TERM, Constants.EMPTY);
+        Pageable pageable = PageRequest.of(Constants.ZERO, TestConstants.TEN, Sort.by(Constants.CREATED_AT).descending());
+        Page<Country> countries = new PageImpl<>(TestDataProvider.getCountries());
+        List<Map<String, Object>> sitesCount = List.of(Map.of(Constants.COUNTRY_ID, TestConstants.ONE,
+                Constants.COUNT, TestConstants.ONE), Map.of(Constants.COUNTRY_ID, TestConstants.TWO,
+                Constants.COUNT, TestConstants.ONE));
+        List<Map<String, Object>> operatingUnitsCount = List.of(Map.of(Constants.COUNTRY_ID, TestConstants.ONE,
+                Constants.COUNT, TestConstants.ONE), Map.of(Constants.COUNTRY_ID, TestConstants.TWO,
+                Constants.COUNT, TestConstants.ONE));
+        List<Map<String, Object>> accountsCount = List.of(Map.of(Constants.COUNTRY_ID, TestConstants.ONE,
+                Constants.COUNT, TestConstants.ONE), Map.of(Constants.COUNTRY_ID, TestConstants.TWO,
+                Constants.COUNT, TestConstants.ONE));
+
+
+        CountryListDTO countryListDTO = TestDataProvider.getCountryListDTO();
+        countryListDTO.setId(TestConstants.ONE);
+        countryListDTO.setOUCount(Constants.ONE);
+        countryListDTO.setSiteCount(Constants.ONE);
+        countryListDTO.setAccountsCount(Constants.ONE);
+        CountryListDTO secondCountryListDto = TestDataProvider.getCountryListDTO();
+        secondCountryListDto.setId(TestConstants.TWO);
+        secondCountryListDto.setName(TestConstants.SECOND_COUNTRY_NAME);
+        secondCountryListDto.setSiteCount(Constants.ONE);
+        secondCountryListDto.setOUCount(Constants.ONE);
+        secondCountryListDto.setAccountsCount(Constants.ONE);
+        List<CountryListDTO> countryListDTOs = new ArrayList<>();
+        countryListDTOs.add(countryListDTO);
+        countryListDTOs.add(secondCountryListDto);
+        List<Long> countryIds = List.of(TestConstants.ONE, TestConstants.TWO);
+
+        //when
+        when(countryRepository.countByIsDeletedFalse()).thenReturn(Constants.ONE);
+        when(countryRepository.searchCountries(searchTerm, pageable)).thenReturn(countries);
+        when(countryRepository.searchCountries(formattedSearchTerm, pageable)).thenReturn(countries);
+        when(countryRepository.getCountryCountByName(searchTerm)).thenReturn(Constants.TWO);
+        when(siteService.getSiteCountByCountryIds(
+                countries.stream().map(BaseEntity::getId).toList(), Constants.BOOLEAN_TRUE)).thenReturn(sitesCount);
+        when(operatingUnitService.getOperatingUnitCountByCountryIds(
+                        countries.stream().map(BaseEntity::getId).toList(), Constants.BOOLEAN_TRUE)).thenReturn(operatingUnitsCount);
+        when(accountService.getAccountCountByCountryIds(
+                countries.stream().map(BaseEntity::getId).toList(), Constants.BOOLEAN_TRUE)).thenReturn(accountsCount);
+
+        //then
+        Map<String, Object> actualCountries = dataService.getCountryList(requestDTO);
+        assertNotNull(actualCountries);
+        assertFalse(actualCountries.isEmpty());
+        assertTrue(actualCountries.containsKey(Constants.COUNT));
+        assertTrue(actualCountries.containsKey(Constants.DATA));
+        assertEquals(countryListDTOs, actualCountries.get(Constants.DATA));
+        assertEquals(countryIds.size(), actualCountries.get(Constants.COUNT));
     }
 }

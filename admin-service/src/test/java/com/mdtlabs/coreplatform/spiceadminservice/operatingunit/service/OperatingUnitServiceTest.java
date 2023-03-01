@@ -8,6 +8,8 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
@@ -18,9 +20,11 @@ import com.google.common.reflect.TypeToken;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -35,6 +39,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.exception.DataConflictException;
+import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
+import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitDTO;
@@ -50,6 +57,7 @@ import com.mdtlabs.coreplatform.common.model.entity.Operatingunit;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
 import com.mdtlabs.coreplatform.common.model.entity.User;
+import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.spiceadminservice.UserApiInterface;
 import com.mdtlabs.coreplatform.spiceadminservice.common.TestCommonMethods;
@@ -195,8 +203,8 @@ public class OperatingUnitServiceTest {
         //given
         SearchRequestDTO searchRequestDTO = TestDataProvider.getSearchRequestDto(searchTerm, Constants.ZERO,
                 TestConstants.TEN);
+        String formattedSearchTerm = "a".strip();
         searchRequestDTO.setTenantId(TestConstants.ONE);
-        String formattedSearchTerm = "a".replaceAll(Constants.SEARCH_TERM, Constants.EMPTY);
         ResponseListDTO responseListDTO = TestDataProvider.getResponseListDTO();
         Organization organization = TestDataProvider.getOrganization();
         organization.setFormName(Constants.COUNTRY);
@@ -213,6 +221,7 @@ public class OperatingUnitServiceTest {
         //when
         TestCommonMethods.init();
         TestCommonMethods.getStaticMock();
+        TestCommonMethods.getStaticMockValidation(searchTerm);
         when(userApiInterface.getOrganizationById(TestConstants.TEST_TOKEN, TestConstants.ONE, TestConstants.ONE))
                 .thenReturn(expectedOrganization);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
@@ -231,6 +240,27 @@ public class OperatingUnitServiceTest {
         assertEquals(operatingUnitDTOs, actualAccounts.getData());
         assertEquals(Constants.TWO, actualAccounts.getTotalCount());
     }
+
+    @Test
+    public void testGetAccountsInvalidSearch() {
+        //given
+        SearchRequestDTO searchRequestDTO = TestDataProvider.getSearchRequestDto("gfda)", Constants.ZERO,
+                TestConstants.TEN);
+        searchRequestDTO.setTenantId(TestConstants.ONE);
+
+        //when
+        TestCommonMethods.init();
+        TestCommonMethods.getStaticMock();
+        TestCommonMethods.getStaticMockValidationFalse(searchRequestDTO.getSearchTerm());
+
+        //then
+        ResponseListDTO actualAccounts = operatingUnitService.getAllOperatingUnits(searchRequestDTO);
+        TestCommonMethods.cleanUp();
+        assertEquals(Constants.ZERO, actualAccounts.getTotalCount());
+        assertNotNull(actualAccounts);
+        assertNull(actualAccounts.getData());
+    }
+
 
     @Test
     public void testActivateOrDeactivateOperatingUnits() {
@@ -391,5 +421,63 @@ public class OperatingUnitServiceTest {
         assertNotNull(actualResponse);
         assertFalse(actualResponse.isEmpty());
         assertEquals(Constants.ONE, actualResponse.size());
+    }
+
+    @Test
+    public void throwDataConflictException() {
+        //given
+        Operatingunit operatingUnit = TestDataProvider.getOperatingUnit();
+        operatingUnit.setId(TestConstants.ONE);
+        operatingUnit.setName(TestConstants.OU_NAME);
+
+        //when
+        when(operatingUnitRepository
+                .findByNameIgnoreCaseAndIsDeletedFalse(operatingUnit.getName().strip())).thenReturn(operatingUnit);
+        when(operatingUnitRepository
+                .findByIdAndIsDeletedFalseAndIsActive(operatingUnit.getId(), Constants.BOOLEAN_TRUE)).thenReturn(operatingUnit);
+        when(operatingUnitRepository.existsByNameIgnoreCaseAndIsDeletedFalseAndIdNot(operatingUnit.getName(), operatingUnit.getId())).thenReturn(Boolean.TRUE);
+
+        //then
+        assertThrows(DataConflictException.class, () -> operatingUnitService.createOperatingUnit(operatingUnit));
+        assertThrows(DataConflictException.class, () -> operatingUnitService.updateOperatingUnit(operatingUnit));
+    }
+
+    @Test
+    public void throwDataNotFoundException() {
+        //given
+        CommonRequestDTO commonRequestDTO = TestDataProvider.getCommonRequestDTO(TestConstants.ONE, TestConstants.ONE);
+        Operatingunit operatingunit = TestDataProvider.getOperatingUnit();
+        operatingunit.setId(TestConstants.ONE);
+
+        //when
+        when(operatingUnitRepository.findByIdAndIsActiveAndIsDeletedAndTenantId(commonRequestDTO.getId(),
+                Constants.BOOLEAN_TRUE, Constants.BOOLEAN_FALSE, commonRequestDTO.getTenantId())).thenReturn(null);
+        when(operatingUnitRepository.findByIdAndIsDeletedFalseAndIsActive(TestConstants.ONE, Boolean.FALSE))
+                .thenReturn(null);
+        when(operatingUnitRepository
+                .findByIdAndIsDeletedFalseAndIsActive(operatingunit.getId(), Constants.BOOLEAN_TRUE)).thenReturn(null);
+
+        //then
+        assertThrows(DataNotFoundException.class, () -> operatingUnitService
+                .activateOrDeactivateOperatingUnit(TestConstants.ONE, Boolean.FALSE));
+        assertThrows(DataNotFoundException.class, () -> operatingUnitService
+                .activateOrDeactivateOperatingUnit(TestConstants.ONE, Boolean.FALSE));
+        assertThrows(DataNotFoundException.class, () -> operatingUnitService
+                .getOperatingUnitDetails(commonRequestDTO));
+        assertThrows(DataNotFoundException.class, () -> operatingUnitService
+                .updateOperatingUnit(operatingunit));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1,", ",1", ","})
+    public void throwDataNotAcceptableException(Long id, Long tenantId) {
+        //given
+        CommonRequestDTO commonRequestDTO = TestDataProvider.getCommonRequestDTO(TestConstants.ONE, TestConstants.ONE);
+        commonRequestDTO.setTenantId(tenantId);
+        commonRequestDTO.setId(id);
+
+        //then
+        assertThrows(DataNotAcceptableException.class, () -> operatingUnitService
+                .getOperatingUnitDetails(commonRequestDTO));
     }
 }

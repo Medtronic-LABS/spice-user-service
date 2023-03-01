@@ -1,11 +1,13 @@
 package com.mdtlabs.coreplatform.spiceadminservice.accountworkflow.service;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
@@ -29,14 +31,17 @@ import org.springframework.data.domain.Sort;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
+import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
 import com.mdtlabs.coreplatform.common.repository.DataRepository;
 import com.mdtlabs.coreplatform.spiceadminservice.accountworkflow.repository.AccountWorkflowRepository;
 import com.mdtlabs.coreplatform.spiceadminservice.accountworkflow.service.impl.AccountWorkflowServiceImpl;
+import com.mdtlabs.coreplatform.spiceadminservice.common.TestCommonMethods;
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestConstants;
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
 
@@ -81,16 +86,39 @@ public class AccountWorkflowServiceTest {
         searchRequestDTO.setCountryId(TestConstants.ONE);
         Page<AccountWorkflow> accountWorkflows = new PageImpl<>(TestDataProvider.getAccountWorkflows());
         Pageable pageable = PageRequest.of(Constants.ZERO, TestConstants.TEN, Sort.by(Constants.IS_DEFAULT).descending());
-        String formattedSearchTerm = "a".replaceAll(Constants.SEARCH_TERM, Constants.EMPTY);
+        TestCommonMethods.init();
 
         //when
-        when(accountWorkflowRepository.getAccountWorkflowsWithPagination(searchRequestDTO.getCountryId(), null, pageable)).thenReturn(accountWorkflows);
-        when(accountWorkflowRepository.getAccountWorkflowsWithPagination(1L, formattedSearchTerm, pageable)).thenReturn(accountWorkflows);
+        TestCommonMethods.getStaticMockValidation(searchRequestDTO.getSearchTerm());
+        when(accountWorkflowRepository.getAccountWorkflowsWithPagination(1L, searchTerm, pageable)).thenReturn(accountWorkflows);
 
         //then
         Map<String, Object> actualAccountWorkflows = accountWorkflowService.getAccountWorkflows(searchRequestDTO);
+        TestCommonMethods.cleanUp();
         assertEquals(accountWorkflows.getTotalElements(), (int) actualAccountWorkflows.get(Constants.COUNT));
     }
+
+    @Test
+    public void testGetAccountsInvalidSearch() {
+        //given
+        SearchRequestDTO searchRequestDTO = TestDataProvider.getSearchRequestDto("gfda)", Constants.ZERO,
+                TestConstants.TEN);
+        searchRequestDTO.setTenantId(TestConstants.ONE);
+        searchRequestDTO.setCountryId(TestConstants.ONE);
+
+        //when
+        TestCommonMethods.init();
+        TestCommonMethods.getStaticMock();
+        TestCommonMethods.getStaticMockValidationFalse(searchRequestDTO.getSearchTerm());
+
+        //then
+        Map<String, Object> actualAccountWorkflows = accountWorkflowService.getAccountWorkflows(searchRequestDTO);
+        TestCommonMethods.cleanUp();
+        assertEquals(Constants.ZERO, actualAccountWorkflows.get(Constants.COUNT));
+        assertNotNull(actualAccountWorkflows);
+        assertEquals(Collections.EMPTY_LIST, actualAccountWorkflows.get(Constants.DATA));
+    }
+
 
     @Test
     public void testUpdateAccountWorkflow() {
@@ -192,19 +220,31 @@ public class AccountWorkflowServiceTest {
         //given
         AccountWorkflow accountWorkflow = TestDataProvider.getAccountWorkflow();
         accountWorkflow.setViewScreens(List.of(""));
+        List<Account> accounts = TestDataProvider.getAccounts();
+
+        //when
+        when(dataRepository.getAccountByCustomizedWorkflowIds(TestConstants.ONE)).thenReturn(accounts);
 
         //then
         assertThrows(BadRequestException.class, () -> accountWorkflowService.createAccountWorkflow(accountWorkflow));
         assertThrows(BadRequestException.class, () -> accountWorkflowService.updateAccountWorkflow(null));
         assertThrows(BadRequestException.class, () -> accountWorkflowService.createAccountWorkflow(accountWorkflow));
+        assertThrows(BadRequestException.class, () -> accountWorkflowService.removeAccountWorkflowById(TestConstants.ONE));
+        assertThrows(BadRequestException.class, () -> accountWorkflowService.updateAccountWorkflow(accountWorkflow));
     }
 
     @Test
     public void throwDataConflictException() {
+        //given
         AccountWorkflow accountWorkflow = TestDataProvider.getAccountWorkflow();
         accountWorkflow.setCountryId(1L);
+
+        //when
         when(accountWorkflowRepository.existsByNameIgnoreCaseAndCountryIdAndIsDeletedFalse(accountWorkflow.getName(),
-                accountWorkflow.getCountryId())).thenReturn(Boolean.FALSE);
+                accountWorkflow.getCountryId())).thenReturn(Boolean.TRUE);
+
+        //then
+        assertThrows(DataConflictException.class, () -> accountWorkflowService.createAccountWorkflow(accountWorkflow));
     }
 
     @Test

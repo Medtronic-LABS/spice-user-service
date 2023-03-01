@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doNothing;
@@ -281,7 +282,7 @@ public class AccountServiceTest {
         searchRequestDTO.setTenantId(TestConstants.ONE);
         searchRequestDTO.setIsPaginated(Boolean.TRUE);
         ResponseListDTO responseListDTO = TestDataProvider.getResponseListDTO();
-        String formattedSearchTerm = searchTerm.replaceAll(TestConstants.SEARCH_TERM_REGEX, Constants.EMPTY);
+        String formattedSearchTerm = searchRequestDTO.getSearchTerm().strip();
         Page<Account> accounts = new PageImpl<>(TestDataProvider.getAccounts());
         responseListDTO.setData(modelMapper.map(accounts.stream().toList(), new TypeToken<List<AccountDTO>>() {
         }.getType()));
@@ -294,11 +295,10 @@ public class AccountServiceTest {
 
         //when
         TestCommonMethods.getStaticMock();
+        TestCommonMethods.getStaticMockValidation(searchTerm);
         when(userApiInterface.getOrganizationById(TestConstants.TEST_TOKEN, TestConstants.ONE, TestConstants.ONE))
                 .thenReturn(expectedOrganization);
         when(accountRepository.getDeactivatedAccounts(formattedSearchTerm, TestConstants.ONE, pageable))
-                .thenReturn(accounts);
-        when(accountRepository.getDeactivatedAccounts(null, TestConstants.ONE, pageable))
                 .thenReturn(accounts);
 
         //then
@@ -434,6 +434,7 @@ public class AccountServiceTest {
         SearchRequestDTO searchRequestDTO = TestDataProvider.getSearchRequestDto(searchTerm, Constants.ZERO,
                 TestConstants.TEN);
         searchRequestDTO.setTenantId(TestConstants.ONE);
+        String formattedSearchTerm = searchRequestDTO.getSearchTerm();
         Organization organization = TestDataProvider.getOrganization();
         ResponseEntity<Organization> expectedOrganization = new ResponseEntity<>(organization, HttpStatus.OK);
         Page<Account> pages = new PageImpl<>(TestDataProvider.getAccounts());
@@ -446,11 +447,12 @@ public class AccountServiceTest {
         //when
         TestCommonMethods.init();
         TestCommonMethods.getStaticMock();
+        TestCommonMethods.getStaticMockValidation(searchTerm);
         when(userApiInterface.getOrganizationById(TestConstants.TEST_TOKEN, TestConstants.ONE, TestConstants.ONE))
                 .thenReturn(expectedOrganization);
         when(accountRepository.findAccountList(Constants.EMPTY, TestConstants.ONE, pageable))
                 .thenReturn(pages);
-        when(accountRepository.findAccountList("a", TestConstants.ONE, pageable))
+        when(accountRepository.findAccountList(formattedSearchTerm, TestConstants.ONE, pageable))
                 .thenReturn(pages);
         when(modelMapper.map(pages.stream().toList(), new TypeToken<List<AccountDTO>>() {
         }.getType()))
@@ -462,6 +464,26 @@ public class AccountServiceTest {
         assertEquals(Constants.TWO, actualAccounts.getTotalCount());
         assertNotNull(actualAccounts);
         assertEquals(List.of(accountDTOs), actualAccounts.getData());
+    }
+
+    @Test
+    public void testGetAccountsInvalidSearch() {
+        //given
+        SearchRequestDTO searchRequestDTO = TestDataProvider.getSearchRequestDto("gfda)", Constants.ZERO,
+                TestConstants.TEN);
+        searchRequestDTO.setTenantId(TestConstants.ONE);
+
+        //when
+        TestCommonMethods.init();
+        TestCommonMethods.getStaticMock();
+        TestCommonMethods.getStaticMockValidationFalse(searchRequestDTO.getSearchTerm());
+
+        //then
+        ResponseListDTO actualAccounts = accountService.getAccounts(searchRequestDTO);
+        TestCommonMethods.cleanUp();
+        assertEquals(Constants.ZERO, actualAccounts.getTotalCount());
+        assertNotNull(actualAccounts);
+        assertNull(actualAccounts.getData());
     }
 
     @Test

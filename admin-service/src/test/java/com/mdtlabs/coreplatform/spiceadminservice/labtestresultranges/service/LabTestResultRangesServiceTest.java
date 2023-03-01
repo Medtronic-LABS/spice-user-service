@@ -44,7 +44,7 @@ import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-class LabTestResultRangesServiceImplTest {
+class LabTestResultRangesServiceTest {
 
     @InjectMocks
     LabTestResultRangesServiceImpl labTestResultRangesService;
@@ -86,37 +86,34 @@ class LabTestResultRangesServiceImplTest {
         //given
         LabTestResultRangeRequestDTO labTestResultRangeRequestDTO = TestDataProvider.getLabTestResultRangeRequestDto();
         LabTestResult labTestResult = TestDataProvider.getLabTestResult();
+        List<LabTestResultRange> labTestResultRanges = TestDataProvider.getLabTestResultRanges();
 
         //when
-        when(labTestResultRepository.findByIdAndIsDeleted(labTestResultRangeRequestDTO.getLabTestResultId(),
-                false)).thenReturn(labTestResult);
+        when(labTestResultRangesRepository.findByLabTestResultIdAndIsDeletedOrderByDisplayOrderAsc(labTestResultRangeRequestDTO.getLabTestResultId(), false)).thenReturn(labTestResultRanges);
 
         //then
-        LabTestResult actualLabTestResult = labTestResultRangesService
+        List<LabTestResultRange> actualLabTestResults = labTestResultRangesService
                 .validateLabTestResultRanges(labTestResultRangeRequestDTO);
-        assertNotNull(actualLabTestResult);
-        assertEquals(labTestResult, actualLabTestResult);
-        assertEquals(labTestResult.getLabTestId(), actualLabTestResult.getLabTestId());
+        assertNotNull(actualLabTestResults);
+        assertEquals(labTestResultRanges, actualLabTestResults);
     }
 
     @Test
     public void toVerifyValidateLabTestResultRanges() {
         //given
-        List<LabTestResultRange> labTestResultRangesList = TestDataProvider.getLabTestResultRanges();
         LabTestResultRangeRequestDTO labTestResultRangeRequestDTO = TestDataProvider.getLabTestResultRangeRequestDto();
         LabTestResult labTestResult = TestDataProvider.getLabTestResult();
-        labTestResult.setLabTestResultRanges(labTestResultRangesList);
+        List<LabTestResultRange> labTestResultRanges = TestDataProvider.getLabTestResultRanges();
 
         //when
-        when(labTestResultRepository.findByIdAndIsDeleted(labTestResultRangeRequestDTO.getLabTestResultId(),
-                false)).thenReturn(labTestResult);
+        when(labTestResultRangesRepository.findByLabTestResultIdAndIsDeletedOrderByDisplayOrderAsc(labTestResultRangeRequestDTO.getLabTestResultId(),
+                false)).thenReturn(labTestResultRanges);
 
         //then
-        LabTestResult actualLabTestResult = labTestResultRangesService
+        List<LabTestResultRange> actualLabTestResultRangess = labTestResultRangesService
                 .validateLabTestResultRanges(labTestResultRangeRequestDTO);
-        assertNotNull(actualLabTestResult);
-        assertEquals(labTestResult, actualLabTestResult);
-        assertEquals(labTestResult.getLabTestId(), actualLabTestResult.getLabTestId());
+        assertNotNull(actualLabTestResultRangess);
+        assertEquals(labTestResultRanges, actualLabTestResultRangess);
     }
 
     @Test
@@ -143,9 +140,11 @@ class LabTestResultRangesServiceImplTest {
         LabTestResultRange labTestResultRange = TestDataProvider.getLabTestResultRange();
         LabTestResultRange existingLabTestResultRangeEntity = TestDataProvider.getLabTestResultRange();
         List<LabTestResultRange> labTestResultRangesToUpdate = TestDataProvider.getLabTestResultRanges();
+        List<LabTestResultRange> labTestResultRanges = TestDataProvider.getLabTestResultRanges();
 
         //when
-        when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
+        when(labTestResultRangesRepository.findByLabTestResultIdAndIsDeletedOrderByDisplayOrderAsc(labTestResultRangeRequestDTO.getLabTestResultId(),
+                false)).thenReturn(labTestResultRanges);when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(labTestResultRangesRepository.findByIdsAndIsDeleted(List.of(TestConstants.ONE, TestConstants.TWO), false))
                 .thenReturn(existingLabTestResultRanges);
         when(labTestResultRepository.findByIdAndIsDeleted(labTestResultRangeRequestDTO.getLabTestResultId(),
@@ -159,6 +158,7 @@ class LabTestResultRangesServiceImplTest {
                 .updateLabTestResultRanges(labTestResultRangeRequestDTO);
         assertNotNull(actualLabTestResultRanges);
         assertFalse(actualLabTestResultRanges.isEmpty());
+        assertEquals(labTestResultRanges.size(), actualLabTestResultRanges.size());
     }
 
     @Test
@@ -171,8 +171,14 @@ class LabTestResultRangesServiceImplTest {
         labTestResultRangeRequestDTO.getLabTestResultRanges().add(secondLabTestResultRangeDTO);
         LabTestResult labTestResult = TestDataProvider.getLabTestResult();
         List<LabTestResultRange> existingLabTestResultRanges = TestDataProvider.getLabTestResultRanges();
+        LabTestResultRange labTestResultRange = TestDataProvider.getLabTestResultRange();
+        List<LabTestResultRange> labTestResultRanges = TestDataProvider.getLabTestResultRanges();
 
         //when
+        when(labTestResultRangesRepository.findByLabTestResultIdAndIsDeletedOrderByDisplayOrderAsc(labTestResultRangeRequestDTO.getLabTestResultId(),
+                false)).thenReturn(labTestResultRanges);
+        when(modelMapper.map(labTestResultRangeRequestDTO, LabTestResultRange.class)).thenReturn(labTestResultRange);
+        doNothing().when(modelMapper).map(secondLabTestResultRangeDTO, existingLabTestResultRanges.get(0));
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(labTestResultRangesRepository.findByIdsAndIsDeleted(List.of(TestConstants.ONE, TestConstants.TWO), Boolean.FALSE))
                 .thenReturn(existingLabTestResultRanges);
@@ -185,6 +191,8 @@ class LabTestResultRangesServiceImplTest {
         assertNotNull(actualLabTestResultRanges);
         assertTrue(actualLabTestResultRanges.isEmpty());
     }
+
+
 
     @ParameterizedTest
     @ValueSource(longs = {1, 2})
