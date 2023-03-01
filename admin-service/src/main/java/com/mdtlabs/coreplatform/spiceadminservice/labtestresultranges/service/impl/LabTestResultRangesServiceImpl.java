@@ -122,23 +122,22 @@ public class LabTestResultRangesServiceImpl implements LabTestResultRangesServic
      *                                     Id and labTest Result ranges .
      * @return LabTestResult - LabTestResult Entity
      */
-    public LabTestResult validateLabTestResultRanges(LabTestResultRangeRequestDTO labTestResultRangeRequestDto) {
+    public List<LabTestResultRange> validateLabTestResultRanges(LabTestResultRangeRequestDTO labTestResultRangeRequestDto) {
         if (Objects.isNull(labTestResultRangeRequestDto)) {
             throw new BadRequestException(1003);
         }
         if (Objects.isNull(labTestResultRangeRequestDto.getLabTestResultId())) {
             throw new BadRequestException(28008);
         }
-        LabTestResult labTestResult = labTestResultRepository
-            .findByIdAndIsDeleted(labTestResultRangeRequestDto.getLabTestResultId(), false);
+            List<LabTestResultRange> labTestRangeResult = labTestResultRangesRepository.findByLabTestResultIdAndIsDeletedOrderByDisplayOrderAsc(labTestResultRangeRequestDto.getLabTestResultId(), false);
         for (LabTestResultRangeDTO labTestResultRangeDto : labTestResultRangeRequestDto.getLabTestResultRanges()) {
             if (!Objects.isNull(labTestResultRangeDto.getId())
-                && !Objects.isNull(labTestResult.getLabTestResultRanges()) && labTestResult.getLabTestResultRanges()
+                && !Objects.isNull(labTestRangeResult) && labTestRangeResult
                     .stream().noneMatch(labTestRange -> labTestRange.getId().equals(labTestResultRangeDto.getId()))) {
                 throw new DataNotAcceptableException(28011);
             }
         }
-        return labTestResult;
+        return labTestRangeResult;
     }
 
     /**
@@ -159,7 +158,7 @@ public class LabTestResultRangesServiceImpl implements LabTestResultRangesServic
                 throw new DataNotFoundException(28006);
             }
         }
-        LabTestResult labTestResult = validateLabTestResultRanges(labTestResultRangeRequestDto);
+        List<LabTestResultRange> labTestResult = validateLabTestResultRanges(labTestResultRangeRequestDto);
         setLabTestResutlRange(labTestResultRangeRequestDto, labTestResultRangesToUpdate, existingLabTestResultRanges,
                 labTestResult);
         return labTestResultRangesRepository.saveAll(labTestResultRangesToUpdate);
@@ -176,20 +175,20 @@ public class LabTestResultRangesServiceImpl implements LabTestResultRangesServic
      */
     private void setLabTestResutlRange(LabTestResultRangeRequestDTO labTestResultRangeRequestDto,
             List<LabTestResultRange> labTestResultRangesToUpdate, List<LabTestResultRange> existingLabTestResultRanges,
-            LabTestResult labTestResult) {
+            List<LabTestResultRange> labTestResult) {
         LabTestResultRange labTestResultRange = null;
         for (LabTestResultRangeDTO labTestResultRangeDto : labTestResultRangeRequestDto.getLabTestResultRanges()) {
             if (Objects.isNull(labTestResultRangeDto.getId()) || Constants.ZERO == labTestResultRangeDto.getId()) {
                 labTestResultRange = modelMapper.map(labTestResultRangeDto, LabTestResultRange.class);
                 labTestResultRange.setLabTestResultId(labTestResultRangeRequestDto.getLabTestResultId());
-                labTestResultRange.setLabTestId(labTestResult.getLabTestId());
+                labTestResultRange.setLabTestId( labTestResult.get(0).getLabTestId());
                 labTestResultRangesToUpdate.add(labTestResultRange);
             } else {
                 LabTestResultRange existingLabTestResultRangeEntity = existingLabTestResultRanges.stream().filter(
                     existingLabTestResultRange -> (Objects.equals(existingLabTestResultRange.getId(), labTestResultRangeDto.getId())))
                     .findFirst().orElseThrow(() -> new DataNotFoundException(28006));
                 modelMapper.map(labTestResultRangeDto, existingLabTestResultRangeEntity);
-                existingLabTestResultRangeEntity.setLabTestId(labTestResult.getLabTestId());
+                existingLabTestResultRangeEntity.setLabTestId(labTestResult.get(0).getLabTestId());
                 existingLabTestResultRangeEntity.setLabTestResultId(labTestResultRangeRequestDto.getLabTestResultId());
                 labTestResultRangesToUpdate.add(existingLabTestResultRangeEntity);
             }
