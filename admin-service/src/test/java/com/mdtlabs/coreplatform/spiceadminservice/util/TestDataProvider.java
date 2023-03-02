@@ -12,6 +12,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.AccountListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountWorkflowDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.CountryListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountyDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
@@ -396,8 +397,10 @@ public class TestDataProvider {
     public static List<Country> getCountries() {
         Country country = new Country(TestConstants.ONE);
         country.setName(TestConstants.COUNTRY_NAME);
+        country.setTenantId(TestConstants.ONE);
         Country secondCountry = new Country(TestConstants.TWO);
         secondCountry.setName(TestConstants.SECOND_COUNTRY_NAME);
+        secondCountry.setTenantId(TestConstants.ONE);
         return List.of(country, secondCountry);
     }
 
@@ -573,5 +576,13 @@ public class TestDataProvider {
         regionCustomizationDTO.setCategory(Constants.CONSENT_FORM);
         regionCustomizationDTO.setTenantId(TestConstants.ONE);
         return regionCustomizationDTO;
+    }
+
+    public static CountryListDTO getCountryListDTO() {
+        CountryListDTO countryListDTO = new CountryListDTO();
+        countryListDTO.setId(TestConstants.ONE);
+        countryListDTO.setTenantId(TestConstants.ONE);
+        countryListDTO.setName(TestConstants.COUNTRY_NAME);
+        return countryListDTO;
     }
 }
