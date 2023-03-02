@@ -703,11 +703,14 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
             patientTracker.setPatientStatus(Constants.OBSERVATION);
             patientTracker.setIsObservation(Constants.BOOLEAN_TRUE);
         } else if (patientTracker.isRedRiskPatient()) {
-            RedRiskNotification redRiskNotification = redRiskNotificationRepository
+            List<RedRiskNotification> redRiskNotification = redRiskNotificationRepository
                 .findByPatientTrackIdAndIsDeletedFalseAndStatusIgnoreCase(patientTracker.getId(), Constants.NEW);
-            if (!Objects.isNull(redRiskNotification)) {
-                redRiskNotification.setStatus(Constants.MEDICAL_REVIEW_COMPLETED);
-                redRiskNotificationRepository.save(redRiskNotification);
+            
+            if (!Objects.isNull(redRiskNotification)) {                
+                redRiskNotification.stream().forEach(redRisk -> {
+                    redRisk.setStatus(Constants.MEDICAL_REVIEW_COMPLETED);
+                });
+                redRiskNotificationRepository.saveAll(redRiskNotification);
             }
             patientTracker.setRedRiskPatient(false);
         }

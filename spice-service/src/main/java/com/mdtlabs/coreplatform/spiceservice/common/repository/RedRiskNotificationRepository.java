@@ -39,6 +39,6 @@ public interface RedRiskNotificationRepository extends JpaRepository<RedRiskNoti
      * @param status - status
      * @return RedRiskNotification - RedRiskNotification entity
      */
-    public RedRiskNotification findByPatientTrackIdAndIsDeletedFalseAndStatusIgnoreCase(Long patientTrackId,
+    public List<RedRiskNotification> findByPatientTrackIdAndIsDeletedFalseAndStatusIgnoreCase(Long patientTrackId,
         String status);
 }
