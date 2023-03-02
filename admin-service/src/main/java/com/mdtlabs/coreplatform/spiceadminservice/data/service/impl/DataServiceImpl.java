@@ -400,7 +400,7 @@ public class DataServiceImpl implements DataService {
     public boolean activateOrDeactiveRegion(Long tenantId, Boolean isActive) {
         Country country = countryRepository.findByTenantIdAndIsDeletedFalseAndIsActive(tenantId, !isActive);
         if (Objects.isNull(country)) {
-            throw new DataNotFoundException(19010);
+            throw new DataNotFoundException(19004);
         }
         country.setActive(isActive);
         countryRepository.save(country);
