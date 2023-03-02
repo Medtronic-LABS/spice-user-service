@@ -78,6 +78,7 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
         Logger.logDebug("In PatientTreatmentPlanServiceImpl, create provisional Treatment plan");
         PatientTreatmentPlan treatmentPlan = getPatientTreatmentPlanDetails(patientTracker.getId(), cvdRiskLevel,
                 tenantId);
+        List<Frequency> frequencyList = frequencyService.getFrequencyListByRiskLevel(cvdRiskLevel);
         List<Map<String, String>> treatmentPlanResponse = new ArrayList<>();
         if (Objects.isNull(treatmentPlan)) {
             treatmentPlan = new PatientTreatmentPlan();
@@ -86,14 +87,69 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
             treatmentPlan.setRiskLevel(cvdRiskLevel);
             treatmentPlan.setBgCheckFrequency(Constants.BG_PROVISIONAL_FREQUENCY_NAME);
             treatmentPlan.setIsProvisional(Constants.BOOLEAN_TRUE);
-            List<Frequency> frequencyList = frequencyService.getFrequencyListByRiskLevel(cvdRiskLevel);
             setFrequencies(frequencyList, treatmentPlan);
             treatmentPlan = patientTreatmentPlanRepository.save(treatmentPlan);
             treatmentPlanResponse = updateNextFollowupDetails(treatmentPlan, frequencyList, patientTracker);
+        } else {
+            treatmentPlanResponse = updateNextFollowupDetailsForExisting(treatmentPlan, patientTracker);
         }
         return treatmentPlanResponse;
     }
 
+    /**
+     * <p>
+     * This method is used to get next follow-up dates for existing treatment plan.
+     * </p>
+     *
+     * @param treatmentPlan  - entity
+     * @param patientTracker - entity
+     * @return Treatment plan response
+     */
+    public List<Map<String, String>> updateNextFollowupDetailsForExisting(PatientTreatmentPlan treatmentPlan,  PatientTracker patientTracker) {
+            Logger.logDebug("In PatientTreatmentPlanServiceImpl, updates next follow up details");
+            List<Map<String, String>> responseList = new ArrayList<>();
+            
+            if(null != treatmentPlan.getBpCheckFrequency()) {
+                Map<String, String> responseAsMap = new HashMap<>();
+                Frequency frequency = frequencyService.getFrequencyByFrequencyNameAndType(treatmentPlan.getBpCheckFrequency(), Constants.DEFAULT);
+                patientTracker.setNextBpAssessmentDate(DateUtil.getTreatmentPlanFollowupDate(
+                        frequency.getPeriod(),
+                        frequency.getDuration()));
+                responseAsMap.put(Constants.LABEL, Constants.BP_CHECK_FREQUENCY);
+                responseAsMap.put(Constants.VALUE, frequency.getName());
+                responseList.add(responseAsMap);
+            } else {
+                patientTracker.setNextMedicalReviewDate(null);
+            }
+            if(null != treatmentPlan.getBgCheckFrequency() && !treatmentPlan.getBgCheckFrequency().equals(Constants.BG_PROVISIONAL_FREQUENCY_NAME)) {
+                Map<String, String> responseAsMap = new HashMap<>();
+                Frequency frequency = frequencyService.getFrequencyByFrequencyNameAndType(treatmentPlan.getBgCheckFrequency(), Constants.DEFAULT);
+                patientTracker.setNextBgAssessmentDate(DateUtil.getTreatmentPlanFollowupDate(
+                        frequency.getPeriod(),
+                        frequency.getDuration()));
+                responseAsMap.put(Constants.LABEL, Constants.BG_CHECK_FREQUENCY);
+                responseAsMap.put(Constants.VALUE, frequency.getName());
+                responseList.add(responseAsMap);
+            } else {
+                Map<String, String> responseAsMap = new HashMap<>();
+                responseAsMap.put(Constants.LABEL, Constants.BG_CHECK_FREQUENCY);
+                responseAsMap.put(Constants.VALUE, Constants.BG_PROVISIONAL_FREQUENCY_NAME);
+                responseList.add(responseAsMap);
+                patientTracker.setNextMedicalReviewDate(null);
+            }
+            if(null != treatmentPlan.getMedicalReviewFrequency()) {
+                Map<String, String> responseAsMap = new HashMap<>();
+                Frequency frequency = frequencyService.getFrequencyByFrequencyNameAndType(treatmentPlan.getMedicalReviewFrequency(), Constants.DEFAULT);
+                patientTracker.setNextBpAssessmentDate(DateUtil.getTreatmentPlanFollowupDate(
+                        frequency.getPeriod(),
+                        frequency.getDuration()));
+                responseAsMap.put(Constants.LABEL, Constants.MEDICAL_REVIEW_FREQUENCY);
+                responseAsMap.put(Constants.VALUE, frequency.getName());
+                responseList.add(responseAsMap);
+            }            
+            return responseList;
+        }
+    
     /**
      * <p>
      * This method is used to set the frequency values in the treatment plan data.
@@ -174,7 +230,7 @@ public class PatientTreatmentPlanServiceImpl implements PatientTreatmentPlanServ
                 Constants.FREQUENCY_BG_CHECK };
         return constructTreatmentPlanResponse(frequencyNames, frequencyList);
     }
-
+    
     /**
      * {@inheritDoc}
      */
