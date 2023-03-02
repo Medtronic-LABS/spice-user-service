@@ -145,7 +145,7 @@ public class StaticDataServiceImpl implements StaticDataService {
         Long tenantId = UserSelectedTenantContextHolder.get();
         List<Site> sites = adminApiInterface.getSitesByTenantIds(token, tenantId, UserTenantsContextHolder.get());
         Account account = adminApiInterface.getAccountById(token, tenantId, sites.get(0).getAccountId());
-        List<Long> customizedWorkflows = account.getCustomizedWorkflows().stream().map(BaseEntity::getId).toList();
+//        List<Long> customizedWorkflows = account.getCustomizedWorkflows().stream().map(BaseEntity::getId).toList();
         Map<String, Boolean> clinicalWorkflowResponse = new HashMap<>();
         for (AccountWorkflow accountWorkflow : account.getClinicalWorkflows()) {
             clinicalWorkflowResponse.put(accountWorkflow.getWorkflow(), true);
@@ -177,7 +177,7 @@ public class StaticDataServiceImpl implements StaticDataService {
         setMetaData(response, userDto.getCountry().getId(), token, tenantId, 
             !Objects.isNull(defaultSite) && !Objects.isNull(defaultSite.getCulture()) ? defaultSite.getCulture().getId()
             : null);
-        getAccountCustomization(defaultSite, response, token, tenantId, unselectedWorkflowNames, customizedWorkflows);
+        getAccountCustomization(defaultSite, response, token, tenantId, unselectedWorkflowNames, account.getCustomizedWorkflows());
         return response;
     }
 
@@ -210,7 +210,7 @@ public class StaticDataServiceImpl implements StaticDataService {
 	 * @return List of SiteDTO
 	 */
 	private List<SiteDTO> constructSiteAndUserRole(List<Site> sites, UserDTO userDto, List<String> userRoles) {
-        List<String> roleDisplayNames = userDto.getRoles().stream().map(RoleDTO::getName).toList();
+        List<String> roleDisplayNames = userDto.getRoles().stream().map(role -> Constants.ROLES.get(role.getName())).collect(Collectors.toList());
         mapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
         List<SiteDTO> siteDtoList = mapper.map(sites, new TypeToken<List<SiteDTO>>() {}.getType());
         siteDtoList.stream().forEach(siteDto -> {
@@ -256,33 +256,44 @@ public class StaticDataServiceImpl implements StaticDataService {
      * @return List - list of account customization entity
      */
     private List<AccountCustomization> getAccountCustomization(Site defaultSite, StaticDataDTO response, String token,
-        long tenantId, List<String> unselectedWorkflowNames, List<Long> customizdWorkflows) {
-        List<String> screenTypes = new ArrayList<>(Arrays.asList(Constants.WORKFLOW_ENROLLMENT,
-            Constants.WORKFLOW_SCREENING, Constants.WORKFLOW_ASSESSMENT, Constants.MODULE));
-        List<String> category = List.of(Constants.INPUT_FORM, Constants.CONSENT_FORM);
-        List<AccountCustomization> accountCustomizations = adminApiInterface.getAccountCustomization(token, tenantId,
-            Map.of(Constants.SCREEN_TYPES, screenTypes, Constants.CATEGORY, category, Constants.COUNTRY_ID, defaultSite.getCountryId()));
-        List<AccountCustomization> accountConsentForms = new ArrayList<>();
-        List<AccountCustomization> customizedModules = new ArrayList<>();
-        if (null != accountCustomizations && !accountCustomizations.isEmpty()) {
-            accountConsentForms = accountCustomizations.stream().filter(
-                customization -> !Objects.isNull(customization.getAccountId()) &&
-                customization.getAccountId().equals(defaultSite.getAccountId()) &&
-                customization.getCategory().equals("Consent_form")
-            ).toList();
-            customizedModules = accountCustomizations.stream()
-                    .filter(form -> (form.getCategory().equals(Constants.MODULE)) && customizdWorkflows.contains(form.getClinicalWorkflowId()) ).toList();
-        }
-        response.setCustomizedWorkflow(customizedModules);
-        List<String> regionCustomizationTypes = new ArrayList<>(screenTypes);
-        List<String> regionConsentFormTypes = screenTypes;
-        Map<String, Object> requestData = Map.of(Constants.REGION_CUSTOMIZATION_TYPES, regionCustomizationTypes,
-            Constants.REGION_CONSENT_FORM_TYPES, category);
-        
-        if (!regionConsentFormTypes.isEmpty()) {
-            constructRegionCustomization(token, tenantId, unselectedWorkflowNames, requestData, response, accountConsentForms);
-        }
-        return accountCustomizations;
+        long tenantId, List<String> unselectedWorkflowNames, List<AccountWorkflow> customizdWorkflows) {
+            // Map<Long, List<String>> flows = customizdWorkflows.stream().map(obj -> obj).collect(Collectors.toMap(BaseEntity::getId, AccountCustomization::getViewScreens))
+            List<String> screenTypes = new ArrayList<>(Arrays.asList(Constants.WORKFLOW_ENROLLMENT,
+                    Constants.WORKFLOW_SCREENING, Constants.WORKFLOW_ASSESSMENT, Constants.MODULE));
+            List<String> category = List.of(Constants.INPUT_FORM, Constants.CONSENT_FORM);
+            List<AccountCustomization> accountCustomizations = adminApiInterface.getAccountCustomization(token, tenantId,
+                    Map.of(Constants.SCREEN_TYPES, screenTypes, Constants.CATEGORY, category, Constants.COUNTRY_ID, defaultSite.getCountryId()));
+
+            List<AccountCustomization> accountConsentForms = new ArrayList<>();
+            List<Map<String, Object>> customizedModules = new ArrayList<>();
+            if (null != accountCustomizations && !accountCustomizations.isEmpty()) {
+                accountConsentForms = accountCustomizations.stream().filter(
+                        customization -> !Objects.isNull(customization.getAccountId()) &&
+                                customization.getAccountId().equals(defaultSite.getAccountId()) &&
+                                customization.getCategory().equals("Consent_form")
+                ).toList();
+                for (AccountCustomization form : accountCustomizations) {
+                    if (form.getType().equals(Constants.MODULE) && customizdWorkflows.stream().map(BaseEntity::getId).toList().contains(form.getClinicalWorkflowId())) {
+                        Map<String, Object> customForm = new HashMap<>();
+                        customForm.put(Constants.VIEW_SCREENS, customizdWorkflows.stream().filter(flow -> flow.getId().equals(form.getClinicalWorkflowId())).findAny().get().getViewScreens());
+                        customForm.put(Constants.FORM_INPUT, form.getFormInput());
+                        customForm.put(Constants.ID, form.getClinicalWorkflowId());
+                        customizedModules.add(customForm);
+                    }
+                }
+                // customizedModules = accountCustomizations.stream()
+                //         .filter(form -> (form.getType().equals(Constants.MODULE)) && customizdWorkflows.contains(form.getClinicalWorkflowId())).toList();
+            }
+            response.setCustomizedWorkflow(customizedModules);
+            List<String> regionCustomizationTypes = new ArrayList<>(screenTypes);
+            List<String> regionConsentFormTypes = screenTypes;
+            Map<String, Object> requestData = Map.of(Constants.REGION_CUSTOMIZATION_TYPES, regionCustomizationTypes,
+                    Constants.REGION_CONSENT_FORM_TYPES, category);
+
+            if (!regionConsentFormTypes.isEmpty()) {
+                constructRegionCustomization(token, tenantId, unselectedWorkflowNames, requestData, response, accountConsentForms);
+            }
+            return accountCustomizations;
     }
 
 	/**

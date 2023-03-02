@@ -126,7 +126,7 @@ public class RiskAlgorithm {
         }
 
         if (!Objects.isNull(riskAlgorithmDto.getAvgSystolic()) && riskAlgorithmDto.getAvgSystolic() >= 200
-            || riskAlgorithmDto.getAvgSystolic() >= 120) {
+            || riskAlgorithmDto.getAvgDiastolic() >= 120) {
             riskAlgorithmDto.setRiskLevel(Constants.HIGH);
         }
         if (!Objects.isNull(riskAlgorithmDto.getGlucoseValue())) {
