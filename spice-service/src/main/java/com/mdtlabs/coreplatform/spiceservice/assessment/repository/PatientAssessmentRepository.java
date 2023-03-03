@@ -2,10 +2,10 @@ package com.mdtlabs.coreplatform.spiceservice.assessment.repository;
 
 import java.util.List;
 
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientAssessment;
-import com.mdtlabs.coreplatform.common.repository.TenantableRepository;
 
 /**
  * <p>
@@ -16,7 +16,7 @@ import com.mdtlabs.coreplatform.common.repository.TenantableRepository;
  *
  */
 @Repository
-public interface AssessmentRepository extends TenantableRepository<PatientAssessment> {
+public interface PatientAssessmentRepository extends JpaRepository<PatientAssessment, Long> {
 
     /**
      * <p>

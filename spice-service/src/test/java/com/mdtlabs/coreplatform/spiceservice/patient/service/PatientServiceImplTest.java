@@ -5,7 +5,7 @@ import java.util.List;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientAssessment;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientMedicalReview;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTransfer;
-import com.mdtlabs.coreplatform.spiceservice.assessment.repository.AssessmentRepository;
+import com.mdtlabs.coreplatform.spiceservice.assessment.repository.PatientAssessmentRepository;
 import com.mdtlabs.coreplatform.spiceservice.medicalreview.repository.MedicalReviewRepository;
 import com.mdtlabs.coreplatform.spiceservice.patienttransfer.repository.PatientTransferRepository;
 import org.junit.jupiter.api.Assertions;
@@ -127,7 +127,7 @@ public class PatientServiceImplTest {
     @Mock
     private PatientTransferRepository patientTransferRepository;
     @Mock
-    private AssessmentRepository assessmentRepository;
+    private PatientAssessmentRepository patientAssessmentRepository;
     @Mock
     private PatientVisitRepository patientVisitRepository;
     @Mock
@@ -384,8 +384,8 @@ public class PatientServiceImplTest {
         when(patientTransferRepository.findByPatientTrackId(requestDTO.getPatientTrackId())).thenReturn(patientTransfers);
         when(patientTransferRepository.saveAll(patientTransfers)).thenReturn(patientTransfers);
 
-        when(assessmentRepository.findByPatientTrackId(requestDTO.getPatientTrackId())).thenReturn(patientAssessments);
-        when(assessmentRepository.saveAll(patientAssessments)).thenReturn(patientAssessments);
+        when(patientAssessmentRepository.findByPatientTrackId(requestDTO.getPatientTrackId())).thenReturn(patientAssessments);
+        when(patientAssessmentRepository.saveAll(patientAssessments)).thenReturn(patientAssessments);
 
         when(patientVisitRepository.findByPatientTrackIdAndIsDeleted(requestDTO.getPatientTrackId(),
                 Constants.BOOLEAN_TRUE)).thenReturn(patientVisits);

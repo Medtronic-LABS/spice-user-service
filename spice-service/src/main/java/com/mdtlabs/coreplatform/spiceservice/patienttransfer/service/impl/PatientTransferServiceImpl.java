@@ -52,7 +52,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.Prescription;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PrescriptionHistory;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RedRiskNotification;
 import com.mdtlabs.coreplatform.common.model.enumeration.spice.PatientTransferStatus;
-import com.mdtlabs.coreplatform.spiceservice.assessment.repository.AssessmentRepository;
+import com.mdtlabs.coreplatform.spiceservice.assessment.repository.PatientAssessmentRepository;
 import com.mdtlabs.coreplatform.spiceservice.bplog.repository.BpLogRepository;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientComorbidityRepository;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientComplicationRepository;
@@ -128,7 +128,7 @@ public class PatientTransferServiceImpl implements PatientTransferService {
     private PatientVisitRepository patientVisitRepository;
 
     @Autowired
-    private AssessmentRepository assessmentRepository;
+    private PatientAssessmentRepository patientAssessmentRepository;
 
     @Autowired
     private MedicalReviewRepository medicalReviewRepository;
@@ -486,12 +486,12 @@ public class PatientTransferServiceImpl implements PatientTransferService {
             });
             customizedModuleRepository.saveAll(customizedModules);
         }
-        List<PatientAssessment> patientAssessments = assessmentRepository.findByPatientTrackId(patientTrackId);
+        List<PatientAssessment> patientAssessments = patientAssessmentRepository.findByPatientTrackId(patientTrackId);
         if (!Objects.isNull(patientAssessments)) {
             patientAssessments.stream().forEach(patientAssessment -> {
                 patientAssessment.setTenantId(tenantId);
             });
-            assessmentRepository.saveAll(patientAssessments);
+            patientAssessmentRepository.saveAll(patientAssessments);
         }
     }
 

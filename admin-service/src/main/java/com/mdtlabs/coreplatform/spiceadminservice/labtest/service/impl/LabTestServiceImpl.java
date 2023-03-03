@@ -65,6 +65,7 @@ public class LabTestServiceImpl implements LabTestService {
             labTest.setResultTemplate(true);
             labTest.getLabTestResults().stream().forEach(result -> result.setTenantId(labTest.getTenantId()));
         }
+        labTest.setActive(true);
         return labTestRepository.save(labTest);
     }
 

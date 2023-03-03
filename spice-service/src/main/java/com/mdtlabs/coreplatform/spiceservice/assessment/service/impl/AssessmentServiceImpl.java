@@ -51,7 +51,7 @@ import com.mdtlabs.coreplatform.common.util.spice.SpiceUtil;
 import com.mdtlabs.coreplatform.spiceservice.AdminApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.NotificationApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.UserApiInterface;
-import com.mdtlabs.coreplatform.spiceservice.assessment.repository.AssessmentRepository;
+import com.mdtlabs.coreplatform.spiceservice.assessment.repository.PatientAssessmentRepository;
 import com.mdtlabs.coreplatform.spiceservice.assessment.service.AssessmentService;
 import com.mdtlabs.coreplatform.spiceservice.bplog.service.BpLogService;
 import com.mdtlabs.coreplatform.spiceservice.common.RiskAlgorithm;
@@ -82,7 +82,7 @@ public class AssessmentServiceImpl implements AssessmentService {
     private AuthenticationFilter authenticationFilter;
 
     @Autowired
-    private AssessmentRepository assessmentRepository;
+    private PatientAssessmentRepository patientAssessmentRepository;
 
     @Autowired
     private BpLogService bpLogService;
@@ -151,7 +151,7 @@ public class AssessmentServiceImpl implements AssessmentService {
         AssessmentResponseDTO response = new AssessmentResponseDTO();
         BpLog bpLog = constructBpLog(assessmentDto, response, riskLevel);
         Long glucoseId = constructGlucoseLog(assessmentDto, response);
-        Long assessmentLogId = assessmentRepository.save(new PatientAssessment(bpLog.getId(), glucoseId,
+        Long assessmentLogId = patientAssessmentRepository.save(new PatientAssessment(bpLog.getId(), glucoseId,
             assessmentDto.getTenantId(), assessmentDto.getPatientTrackId())).getId();
         if (Constants.HIGH.equals(riskLevel)) {
             addRedRiskNotification(patientTracker, assessmentDto.getBpLog().getId(), glucoseId, assessmentLogId);

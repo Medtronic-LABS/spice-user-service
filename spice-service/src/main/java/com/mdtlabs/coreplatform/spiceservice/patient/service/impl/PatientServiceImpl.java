@@ -89,7 +89,7 @@ import com.mdtlabs.coreplatform.common.util.spice.SpiceUtil;
 import com.mdtlabs.coreplatform.spiceservice.AdminApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.NotificationApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.UserApiInterface;
-import com.mdtlabs.coreplatform.spiceservice.assessment.repository.AssessmentRepository;
+import com.mdtlabs.coreplatform.spiceservice.assessment.repository.PatientAssessmentRepository;
 import com.mdtlabs.coreplatform.spiceservice.bplog.repository.BpLogRepository;
 import com.mdtlabs.coreplatform.spiceservice.bplog.service.BpLogService;
 import com.mdtlabs.coreplatform.spiceservice.common.RedRiskService;
@@ -215,7 +215,7 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
 	private PatientVisitRepository patientVisitRepository;
 
 	@Autowired
-	private AssessmentRepository assessmentRepository;
+	private PatientAssessmentRepository patientAssessmentRepository;
     
 	@Autowired
 	private PatientComorbidityRepository patientComorbidityRepository;
@@ -1230,13 +1230,13 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
      * @param trackerId
      */
     private void removePatientAssessment(long trackerId) {
-        List<PatientAssessment> patientAssessments = assessmentRepository.findByPatientTrackId(trackerId);
+        List<PatientAssessment> patientAssessments = patientAssessmentRepository.findByPatientTrackId(trackerId);
         if (!Objects.isNull(patientAssessments)) {
             patientAssessments.stream().forEach(patientAssessment -> {
                 patientAssessment.setActive(false);
                 patientAssessment.setDeleted(true);
             });
-            assessmentRepository.saveAll(patientAssessments);
+            patientAssessmentRepository.saveAll(patientAssessments);
         }
     }
 

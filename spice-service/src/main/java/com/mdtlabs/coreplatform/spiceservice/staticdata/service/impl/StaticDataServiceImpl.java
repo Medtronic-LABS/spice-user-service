@@ -31,6 +31,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.MedicalReviewStaticDataDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.MetaFormDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.SiteResponseDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.StaticDataDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
 import com.mdtlabs.coreplatform.common.model.entity.BaseEntity;
@@ -209,10 +210,10 @@ public class StaticDataServiceImpl implements StaticDataService {
 	 * @param userRoles - user roles
 	 * @return List of SiteDTO
 	 */
-	private List<SiteDTO> constructSiteAndUserRole(List<Site> sites, UserDTO userDto, List<String> userRoles) {
+	private List<SiteResponseDTO> constructSiteAndUserRole(List<Site> sites, UserDTO userDto, List<String> userRoles) {
         List<String> roleDisplayNames = userDto.getRoles().stream().map(role -> Constants.ROLES.get(role.getName())).collect(Collectors.toList());
         mapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
-        List<SiteDTO> siteDtoList = mapper.map(sites, new TypeToken<List<SiteDTO>>() {}.getType());
+        List<SiteResponseDTO> siteDtoList = mapper.map(sites, new TypeToken<List<SiteResponseDTO>>() {}.getType());
         siteDtoList.stream().forEach(siteDto -> {
         	siteDto.setRoleName(userRoles);
             siteDto.setDisplayName(roleDisplayNames);
