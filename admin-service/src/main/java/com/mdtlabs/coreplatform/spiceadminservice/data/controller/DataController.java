@@ -35,6 +35,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountyDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SubCountyDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
 import com.mdtlabs.coreplatform.common.model.entity.County;
 import com.mdtlabs.coreplatform.common.model.entity.Subcounty;
@@ -294,7 +295,7 @@ public class DataController {
      */
     @ApiValidation
     @PostMapping("/country/user-add")
-    public SuccessResponse<User> addRegionAdmin(@RequestBody @Valid UserDTO userDto) {
+    public SuccessResponse<User> addRegionAdmin(@RequestBody @Valid UserDetailsDTO userDto) {
         dataService.addRegionAdmin(modelMapper.map(userDto, User.class));
         return new SuccessResponse<>(SuccessCode.REGION_ADMIN_SAVE, HttpStatus.CREATED);
     }
@@ -309,7 +310,7 @@ public class DataController {
      */
     @ApiValidation
     @PutMapping("/country/user-update")
-    public SuccessResponse<User> updateRegionAdmin(@RequestBody @Valid UserDTO userDto) {
+    public SuccessResponse<User> updateRegionAdmin(@RequestBody @Valid UserDetailsDTO userDto) {
         dataService.updateRegionAdmin(modelMapper.map(userDto, User.class));
         return new SuccessResponse<>(SuccessCode.REGION_ADMIN_UPDATE, HttpStatus.OK);
     }

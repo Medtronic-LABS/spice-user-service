@@ -45,6 +45,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
 import com.mdtlabs.coreplatform.common.model.entity.BaseEntity;
@@ -501,13 +502,13 @@ class DataServiceTest {
         role.setName(Constants.ROLE_REGION_ADMIN);
         User user = TestDataProvider.getUser();
         ResponseEntity<User> response = new ResponseEntity<>(user, HttpStatus.OK);
-        UserDTO userDTO = TestDataProvider.getUserDTO();
+        UserDetailsDTO userDTO = TestDataProvider.getUserDetailsDTO();
         TestCommonMethods.init();
 
         //when
         TestCommonMethods.getStaticMock();
         when(userApiInterface.addAdminUser(TestConstants.TEST_TOKEN, TestConstants.ONE, userDTO)).thenReturn(response);
-        when(modelMapper.map(user, UserDTO.class)).thenReturn(userDTO);
+        when(modelMapper.map(user, UserDetailsDTO.class)).thenReturn(userDTO);
 
         //then
         User actualRegionAdmin = dataService.addRegionAdmin(user);

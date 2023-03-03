@@ -5,6 +5,7 @@ import java.util.List;
 import javax.validation.Valid;
 
 import org.modelmapper.ModelMapper;
+import org.modelmapper.convention.MatchingStrategies;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.google.common.reflect.TypeToken;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
@@ -28,6 +30,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitOrganization
 import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.userservice.message.SuccessCode;
@@ -92,7 +95,8 @@ public class OrganizationController {
      */
     @ApiValidation
     @PostMapping("/add-admin-user")
-    public ResponseEntity<User> addAdminUsers(@RequestBody UserDTO userDto) {
+    public ResponseEntity<User> addAdminUsers(@RequestBody UserDetailsDTO userDto) {
+        modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
         return ResponseEntity.ok().body(organizationService.addAdminUsers(modelMapper.map(userDto, User.class)));
     }
 

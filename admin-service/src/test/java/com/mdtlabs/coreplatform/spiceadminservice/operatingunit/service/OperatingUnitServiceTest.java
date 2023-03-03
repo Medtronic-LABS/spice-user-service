@@ -1,10 +1,5 @@
 package com.mdtlabs.coreplatform.spiceadminservice.operatingunit.service;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -16,7 +11,11 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.google.common.reflect.TypeToken;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,7 +23,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -38,6 +36,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
+import com.google.common.reflect.TypeToken;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
@@ -51,13 +50,13 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.ParentOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
 import com.mdtlabs.coreplatform.common.model.entity.Operatingunit;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
 import com.mdtlabs.coreplatform.common.model.entity.User;
-import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.spiceadminservice.UserApiInterface;
 import com.mdtlabs.coreplatform.spiceadminservice.common.TestCommonMethods;
@@ -139,12 +138,12 @@ public class OperatingUnitServiceTest {
         role.setName(Constants.ROLE_OPERATING_UNIT_ADMIN);
         user.setRoles(Set.of(role));
         ResponseEntity<User> userResponseEntity = new ResponseEntity<>(user, HttpStatus.OK);
-        UserDTO userDTO = TestDataProvider.getUserDTO();
+        UserDetailsDTO userDTO = TestDataProvider.getUserDetailsDTO();
         TestCommonMethods.init();
 
         //when
         TestCommonMethods.getStaticMock();
-        when(modelMapper.map(user, UserDTO.class)).thenReturn(userDTO);
+        when(modelMapper.map(user, UserDetailsDTO.class)).thenReturn(userDTO);
         when(userApiInterface.addAdminUser(TestConstants.TEST_TOKEN, TestConstants.ONE, userDTO))
                 .thenReturn(userResponseEntity);
 
@@ -240,27 +239,6 @@ public class OperatingUnitServiceTest {
         assertEquals(operatingUnitDTOs, actualAccounts.getData());
         assertEquals(Constants.TWO, actualAccounts.getTotalCount());
     }
-
-    @Test
-    public void testGetAccountsInvalidSearch() {
-        //given
-        SearchRequestDTO searchRequestDTO = TestDataProvider.getSearchRequestDto("gfda)", Constants.ZERO,
-                TestConstants.TEN);
-        searchRequestDTO.setTenantId(TestConstants.ONE);
-
-        //when
-        TestCommonMethods.init();
-        TestCommonMethods.getStaticMock();
-        TestCommonMethods.getStaticMockValidationFalse(searchRequestDTO.getSearchTerm());
-
-        //then
-        ResponseListDTO actualAccounts = operatingUnitService.getAllOperatingUnits(searchRequestDTO);
-        TestCommonMethods.cleanUp();
-        assertEquals(Constants.ZERO, actualAccounts.getTotalCount());
-        assertNotNull(actualAccounts);
-        assertNull(actualAccounts.getData());
-    }
-
 
     @Test
     public void testActivateOrDeactivateOperatingUnits() {

@@ -18,6 +18,7 @@ import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.User;
@@ -38,7 +39,7 @@ public interface UserApiInterface {
 
     @PostMapping("/organization/add-admin-user")
     public ResponseEntity<User> addAdminUser(@RequestHeader("Authorization") String token,
-        @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId, @RequestBody UserDTO userDto);
+        @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId, @RequestBody UserDetailsDTO userDto);
 
     @PutMapping("/organization/update")
     public Organization updateOrganization(@RequestHeader("Authorization") String token,

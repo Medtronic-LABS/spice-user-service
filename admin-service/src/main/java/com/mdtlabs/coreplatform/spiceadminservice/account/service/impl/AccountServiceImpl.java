@@ -37,6 +37,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
 import com.mdtlabs.coreplatform.common.model.entity.BaseEntity;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
@@ -328,13 +329,13 @@ public class AccountServiceImpl implements AccountService {
     /**
      * {@inheritDoc}
      */
-    public User createAccountAdmin(User user) {
+    public User createAccountAdmin(UserDetailsDTO user) {
         Logger.logDebug(("Create new account user. RequestData - ").concat(user.toString()));
         Role role = new Role();
         role.setName(Constants.ROLE_ACCOUNT_ADMIN);
         user.setRoles(Set.of(role));
         ResponseEntity<User> response = userApiInterface.addAdminUser(CommonUtil.getAuthToken(),
-            UserSelectedTenantContextHolder.get(), modelMapper.map(user, UserDTO.class));
+            UserSelectedTenantContextHolder.get(),user);
         return response.getBody();
     }
 

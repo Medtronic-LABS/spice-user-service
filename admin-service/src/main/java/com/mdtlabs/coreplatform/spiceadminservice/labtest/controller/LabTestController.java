@@ -57,7 +57,7 @@ public class LabTestController {
      * This method is used to add a new Labtest.
      * </p>
      *
-     * @param labTest - entity
+     * @param labTestDto - entity
      * @return LabTest Entity.
      */
     @ApiValidation

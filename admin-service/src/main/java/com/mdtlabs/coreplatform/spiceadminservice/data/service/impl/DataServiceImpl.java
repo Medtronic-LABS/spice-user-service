@@ -28,6 +28,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.CountryListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.entity.BaseEntity;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
 import com.mdtlabs.coreplatform.common.model.entity.County;
@@ -353,7 +354,7 @@ public class DataServiceImpl implements DataService {
         role.setName(Constants.ROLE_REGION_ADMIN);
         user.setRoles(Set.of(role));
         ResponseEntity<User> response = userApiInterface.addAdminUser(CommonUtil.getAuthToken(),
-            UserSelectedTenantContextHolder.get(), modelMapper.map(user, UserDTO.class));
+            UserSelectedTenantContextHolder.get(), modelMapper.map(user, UserDetailsDTO.class));
         if (!Objects.isNull(response.getBody())) {
             user = response.getBody();
         }

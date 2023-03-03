@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.AccountDetailsWorkflowDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountWorkflowDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
@@ -54,7 +55,7 @@ public class AccountWorkflowController {
      */
     @ApiValidation
     @PostMapping("/create")
-    public SuccessResponse<AccountWorkflow> addAccountWorkflow(@Valid @RequestBody AccountWorkflowDTO accountWorkflowDto) {
+    public SuccessResponse<AccountWorkflow> addAccountWorkflow(@Valid @RequestBody AccountDetailsWorkflowDTO accountWorkflowDto) {
         return new SuccessResponse<>(SuccessCode.ACCOUNT_WORKFLOW_SAVE, HttpStatus.CREATED,
             accountWorkflowService.createAccountWorkflow(modelMapper.map(accountWorkflowDto, AccountWorkflow.class)).getName());
     }
@@ -88,7 +89,7 @@ public class AccountWorkflowController {
      */
     @ApiValidation
     @PutMapping("/update")
-    public SuccessResponse<AccountWorkflow> updateAccountWorkflow(@RequestBody AccountWorkflowDTO accountWorkflowDto) {
+    public SuccessResponse<AccountWorkflow> updateAccountWorkflow(@RequestBody AccountDetailsWorkflowDTO accountWorkflowDto) {
         return new SuccessResponse<>(SuccessCode.ACCOUNT_WORKFLOW_UPDATE, HttpStatus.OK,
             accountWorkflowService.updateAccountWorkflow(modelMapper.map(accountWorkflowDto, AccountWorkflow.class)).getName());
     }

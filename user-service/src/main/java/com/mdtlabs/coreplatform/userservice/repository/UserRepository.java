@@ -39,7 +39,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 			+ "where user.username =:username and user.isActive =:status and user.isDeleted=false";
 	
 	public static final String GET_USERS_BY_TENANT_IDS = "select user from User user "
-			+ "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false";
+			+ "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false and user.isActive=true";
 	
 	public static final String GET_USER_BY_SEARCHTERM_AND_TENANTID = "select user from User as user "
 			+ "join user.organizations as org where org.id=:tenantId AND user.isDeleted=false "

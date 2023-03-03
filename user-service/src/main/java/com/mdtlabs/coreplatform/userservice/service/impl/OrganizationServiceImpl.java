@@ -229,7 +229,6 @@ public class OrganizationServiceImpl implements OrganizationService {
     @Transactional
     public void createCountry(CountryOrganizationDTO countryDto) {
         Organization organization = new Organization(Constants.COUNTRY, countryDto.getName(), null, null);
-        validateOrganization(organization);
         organization = addOrganization(organization);
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
         CountryDTO countryDTO = modelMapper.map(countryDto, CountryDTO.class);
@@ -255,7 +254,6 @@ public class OrganizationServiceImpl implements OrganizationService {
     public void createAccount(AccountOrganizationDTO accountDto) {
         Organization organization = new Organization(Constants.ACCOUNT, accountDto.getName(),
                 accountDto.getParentOrganizationId(), accountDto.getParentOrganizationId());
-        validateOrganization(organization);
         organization = addOrganization(organization);
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
         AccountWorkflowDTO account = modelMapper.map(accountDto, AccountWorkflowDTO.class);
@@ -280,7 +278,6 @@ public class OrganizationServiceImpl implements OrganizationService {
     public void createOU(OperatingUnitOrganizationDTO operatingUnitDto) {
         Organization organization = new Organization(Constants.OPERATING_UNIT, operatingUnitDto.getName(),
                 operatingUnitDto.getParentOrganizationId(), operatingUnitDto.getParentOrganizationId());
-        validateOrganization(organization);
         organization = addOrganization(organization);
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
         OperatingUnitDTO operatingunitDTO = modelMapper.map(operatingUnitDto, OperatingUnitDTO.class);
@@ -304,7 +301,6 @@ public class OrganizationServiceImpl implements OrganizationService {
     public void createSite(SiteOrganizationDTO siteDto) {
         Organization organization = new Organization(Constants.SITE, siteDto.getName(),
                 siteDto.getParentOrganizationId(), siteDto.getParentOrganizationId());
-        validateOrganization(organization);
         organization = addOrganization(organization);
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
         SiteDTO siteDTO = modelMapper.map(siteDto, SiteDTO.class);
@@ -317,17 +313,6 @@ public class OrganizationServiceImpl implements OrganizationService {
             addOrganizationUsers(siteDto.getUsers(), List.of(Constants.ROLE_OPERATING_UNIT_ADMIN), organization,
                     Constants.BOOLEAN_TRUE);
             addOrganization(organization);
-        }
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    private void validateOrganization(Organization organization) {
-        Organization existingOrganization = organizationRepository
-                .findByNameIgnoreCaseAndIsDeletedFalse(organization.getName().strip());
-        if (!Objects.isNull(existingOrganization)) {
-            throw new DataConflictException(4014);
         }
     }
 

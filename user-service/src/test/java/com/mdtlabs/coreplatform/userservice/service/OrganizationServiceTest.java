@@ -381,8 +381,6 @@ public class OrganizationServiceTest {
 
         //when
         TestDataProvider.getStaticMock();
-        when(organizationRepository
-                .findByNameIgnoreCaseAndIsDeletedFalse(siteOrganization.getName().strip())).thenReturn(null);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(siteOrganizationDTO, SiteDTO.class)).thenReturn(siteDTO);
         when(modelMapper.map(siteOrganizationDTO, Site.class)).thenReturn(site);
@@ -394,8 +392,6 @@ public class OrganizationServiceTest {
         //then
         organizationService.createSite(siteOrganizationDTO);
         TestDataProvider.cleanUp();
-        verify(organizationRepository,
-                atLeastOnce()).findByNameIgnoreCaseAndIsDeletedFalse(siteOrganization.getName().strip());
     }
 
     @Test
@@ -418,8 +414,6 @@ public class OrganizationServiceTest {
 
         //when
         TestDataProvider.getStaticMock();
-        when(organizationRepository
-                .findByNameIgnoreCaseAndIsDeletedFalse(ouOrganization.getName().strip())).thenReturn(null);
         when(organizationRepository.save(ouOrganization)).thenReturn(ouOrganization);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(operatingUnitOrganizationDTO, OperatingUnitDTO.class)).thenReturn(operatingUnitDTO);
@@ -434,8 +428,6 @@ public class OrganizationServiceTest {
         //then
         organizationService.createOU(operatingUnitOrganizationDTO);
         TestDataProvider.cleanUp();
-        verify(organizationRepository,
-                atLeastOnce()).findByNameIgnoreCaseAndIsDeletedFalse(ouOrganization.getName().strip());
     }
 
     @Test
@@ -456,8 +448,6 @@ public class OrganizationServiceTest {
 
         //when
         TestDataProvider.getStaticMock();
-        when(organizationRepository
-                .findByNameIgnoreCaseAndIsDeletedFalse(ouOrganization.getName().strip())).thenReturn(null);
         when(organizationRepository.save(ouOrganization)).thenReturn(ouOrganization);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(accountOrganizationDTO, AccountWorkflowDTO.class)).thenReturn(accountWorkflowDTO);
@@ -475,8 +465,6 @@ public class OrganizationServiceTest {
         //then
         organizationService.createAccount(accountOrganizationDTO);
         TestDataProvider.cleanUp();
-        verify(organizationRepository,
-                atLeastOnce()).findByNameIgnoreCaseAndIsDeletedFalse(ouOrganization.getName().strip());
     }
 
     @Test
@@ -492,8 +480,6 @@ public class OrganizationServiceTest {
 
         //when
         TestDataProvider.getStaticMock();
-        when(organizationRepository
-                .findByNameIgnoreCaseAndIsDeletedFalse(ouOrganization.getName().strip())).thenReturn(null);
         when(organizationRepository.save(ouOrganization)).thenReturn(ouOrganization);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(accountOrganizationDTO, AccountWorkflowDTO.class)).thenReturn(accountWorkflowDTO);
@@ -505,8 +491,6 @@ public class OrganizationServiceTest {
         //then
         organizationService.createAccount(accountOrganizationDTO);
         TestDataProvider.cleanUp();
-        verify(organizationRepository,
-                atLeastOnce()).findByNameIgnoreCaseAndIsDeletedFalse(ouOrganization.getName().strip());
     }
 
     @Test
@@ -528,8 +512,6 @@ public class OrganizationServiceTest {
 
         //when
         TestDataProvider.getStaticMock();
-        when(organizationRepository
-                .findByNameIgnoreCaseAndIsDeletedFalse(ouOrganization.getName().strip())).thenReturn(null);
         when(organizationRepository.save(ouOrganization)).thenReturn(ouOrganization);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(countryOrganizationDTO, CountryDTO.class)).thenReturn(countryDTO);
@@ -547,8 +529,6 @@ public class OrganizationServiceTest {
         //then
         organizationService.createCountry(countryOrganizationDTO);
         TestDataProvider.cleanUp();
-        verify(organizationRepository,
-                atLeastOnce()).findByNameIgnoreCaseAndIsDeletedFalse(ouOrganization.getName().strip());
     }
 
     @Test
@@ -573,8 +553,6 @@ public class OrganizationServiceTest {
 
         //when
         TestDataProvider.getStaticMock();
-        when(organizationRepository
-                .findByNameIgnoreCaseAndIsDeletedFalse(ouOrganization.getName().strip())).thenReturn(null);
         when(organizationRepository.save(ouOrganization)).thenReturn(ouOrganization);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(countryOrganizationDTO, CountryDTO.class)).thenReturn(countryDTO);
@@ -590,8 +568,6 @@ public class OrganizationServiceTest {
         //then
         organizationService.createCountry(countryOrganizationDTO);
         TestDataProvider.cleanUp();
-        verify(organizationRepository,
-                atLeastOnce()).findByNameIgnoreCaseAndIsDeletedFalse(ouOrganization.getName().strip());
     }
 
 
@@ -635,8 +611,6 @@ public class OrganizationServiceTest {
         //then
         organizationService.createCountry(countryOrganizationDTO);
         TestDataProvider.cleanUp();
-        verify(organizationRepository,
-                atLeastOnce()).findByNameIgnoreCaseAndIsDeletedFalse(ouOrganization.getName().strip());
     }
 
     @Test
@@ -673,22 +647,5 @@ public class OrganizationServiceTest {
             organizationService.createCountry(countryOrganizationDTO);
         });
         TestDataProvider.cleanUp();
-    }
-
-    @Test
-    void DataConflictException() {
-        //given
-        CountryOrganizationDTO countryOrganizationDTO = TestDataProvider.getCountryOrganizationDTO();
-        Organization ouOrganization = new Organization(Constants.COUNTRY,
-                countryOrganizationDTO.getName(), null, null);
-
-        //when
-        when(organizationRepository
-                .findByNameIgnoreCaseAndIsDeletedFalse(ouOrganization.getName().strip())).thenReturn(organization);
-
-        //then
-        assertThrows(DataConflictException.class, () -> {
-            organizationService.createCountry(countryOrganizationDTO);
-        });
     }
 }

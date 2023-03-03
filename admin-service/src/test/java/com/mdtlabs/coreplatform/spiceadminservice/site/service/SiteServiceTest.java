@@ -39,6 +39,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ParentOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
 import com.mdtlabs.coreplatform.common.model.entity.County;
@@ -272,13 +273,13 @@ public class SiteServiceTest {
         User user = TestDataProvider.getUser();
         user.getRoles().add(role);
         ResponseEntity<User> response = new ResponseEntity<>(user, HttpStatus.OK);
-        UserDTO userDTO = TestDataProvider.getUserDTO();
+        UserDetailsDTO userDTO = TestDataProvider.getUserDetailsDTO();
         TestCommonMethods.init();
 
         //when
         TestCommonMethods.getStaticMock();
         when(modelMapper.map(siteUserDTO, User.class)).thenReturn(user);
-        when(modelMapper.map(user, UserDTO.class)).thenReturn(userDTO);
+        when(modelMapper.map(user, UserDetailsDTO.class)).thenReturn(userDTO);
         when(userApiInterface.addAdminUser(TestConstants.TEST_TOKEN, TestConstants.ONE, userDTO))
                 .thenReturn(response);
 

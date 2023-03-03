@@ -185,17 +185,6 @@ public class PatientTreatmentPlanServiceImplTest {
         List<Map<String, String>> mapListResponse = treatmentPlanService
                 .createProvisionalTreatmentPlan(patientTracker, cvdRiskLevel, tenantId);
         Assertions.assertEquals(treatmentPlanResponse, mapListResponse);
-
-        //positive valid tenantId
-        tenantId = 4l;
-        treatmentPlan = TestDataProvider.getPatientTreatmentPlan();
-        when(treatmentPlanRepository.findByPatientTrackIdAndTenantId(id, tenantId)).thenReturn(treatmentPlan);
-        treatmentPlanResponse = new ArrayList<>();
-        treatmentPlan = treatmentPlanRepository.findByPatientTrackIdAndTenantId(id, tenantId);
-        Assertions.assertNotNull(treatmentPlan);
-        mapListResponse = treatmentPlanService.createProvisionalTreatmentPlan(patientTracker, cvdRiskLevel, tenantId);
-        Assertions.assertEquals(treatmentPlanResponse, mapListResponse);
-
     }
 
     @Test

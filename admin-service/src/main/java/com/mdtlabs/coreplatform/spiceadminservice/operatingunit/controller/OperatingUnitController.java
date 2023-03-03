@@ -26,6 +26,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Operatingunit;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessCode;
@@ -116,7 +117,7 @@ public class OperatingUnitController {
      */
     @ApiValidation
     @PostMapping("/user-add")
-    public SuccessResponse<User> addAccountAdmin(@RequestBody @Valid UserDTO userDto) {
+    public SuccessResponse<User> addAccountAdmin(@RequestBody @Valid UserDetailsDTO userDto) {
         operatingUnitService.addOperatingUnitAdmin(modelMapper.map(userDto, User.class));
         Logger.logInfo("In Operating unit controller, adding Operating unit admin");
         return new SuccessResponse<>(SuccessCode.OU_ADMIN_SAVE, HttpStatus.CREATED);
@@ -147,7 +148,7 @@ public class OperatingUnitController {
      * @return User - user entity
      */
     @PutMapping("/user-update")
-    public SuccessResponse<User> updateOperatingUnitAdmin(@RequestBody @Valid UserDTO userDto) {
+    public SuccessResponse<User> updateOperatingUnitAdmin(@RequestBody @Valid UserDetailsDTO userDto) {
         Logger.logInfo("In Operating unit controller, adding Operating unit admin");
         operatingUnitService.updateOperatingUnitAdmin(modelMapper.map(userDto, User.class));
         return new SuccessResponse<>(SuccessCode.OU_ADMIN_UPDATE, HttpStatus.OK);

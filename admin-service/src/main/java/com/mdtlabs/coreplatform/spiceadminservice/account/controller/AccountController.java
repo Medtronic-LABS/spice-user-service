@@ -30,6 +30,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.spiceadminservice.account.service.AccountService;
@@ -235,9 +236,9 @@ public class AccountController {
      */
     @ApiValidation
     @PostMapping("/user-add")
-    public SuccessResponse<User> addAccountAdmin(@RequestBody @Valid UserDTO userDto) {
+    public SuccessResponse<User> addAccountAdmin(@RequestBody @Valid UserDetailsDTO userDto) {
         Logger.logInfo("In Account controller, creating an account admin");
-        User user = accountService.createAccountAdmin(modelMapper.map(userDto, User.class));
+        User user = accountService.createAccountAdmin(userDto);
         return new SuccessResponse<>(SuccessCode.ACCOUNT_ADMIN_SAVE, HttpStatus.CREATED, user.getFirstName());
     }
 
@@ -251,7 +252,7 @@ public class AccountController {
      */
     @ApiValidation
     @PutMapping("/user-update")
-    public SuccessResponse<User> updateAccountAdmin(@RequestBody @Valid UserDTO userDto) {
+    public SuccessResponse<User> updateAccountAdmin(@RequestBody @Valid UserDetailsDTO userDto) {
         Logger.logInfo("In Account controller, updating an account admin");
         User user = accountService.updateAccountAdmin(modelMapper.map(userDto, User.class));
         return new SuccessResponse<>(SuccessCode.ACCOUNT_ADMIN_UPDATE, HttpStatus.OK, user.getFirstName());

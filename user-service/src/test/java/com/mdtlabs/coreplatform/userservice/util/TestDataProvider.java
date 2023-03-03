@@ -22,6 +22,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserResponseDTO;
@@ -493,5 +494,10 @@ public class TestDataProvider {
         emailDTO.setFormDataId(getUser().getId());
         emailDTO.setFormName(Constants.EMAIL_FORM_USER);
         return emailDTO;
+    }
+    
+    public static UserDetailsDTO getUserDetailsDTO() {
+        ModelMapper mapper = new ModelMapper();
+        return mapper.map(getUserDTO(), UserDetailsDTO.class);
     }
 }

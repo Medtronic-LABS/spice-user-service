@@ -26,6 +26,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Operatingunit;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
@@ -112,7 +113,7 @@ class OperatingUnitControllerTest {
     public void testAddAccountAdmin() {
         //given
         User user = TestDataProvider.getUser();
-        UserDTO userDTO = TestDataProvider.getUserDTO();
+        UserDetailsDTO userDTO = TestDataProvider.getUserDetailsDTO();
 
         //when
         when(operatingUnitService.addOperatingUnitAdmin(user)).thenReturn(user);
@@ -145,7 +146,7 @@ class OperatingUnitControllerTest {
     public void testUpdateOperatingUnitAdmin() {
         //given
         User user = TestDataProvider.getUser();
-        UserDTO userDTO = TestDataProvider.getUserDTO();
+        UserDetailsDTO userDTO = TestDataProvider.getUserDetailsDTO();
 
         //when
         when(operatingUnitService.updateOperatingUnitAdmin(user)).thenReturn(user);

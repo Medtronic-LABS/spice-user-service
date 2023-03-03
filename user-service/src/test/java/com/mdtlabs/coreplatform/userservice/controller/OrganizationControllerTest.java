@@ -9,6 +9,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitOrganization
 import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Operatingunit;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.User;
@@ -115,7 +116,7 @@ public class OrganizationControllerTest {
     void testAddAdminUsers() {
         //given
         User user = TestDataProvider.getUser();
-        UserDTO userDTO = TestDataProvider.getUserDTO();
+        UserDetailsDTO userDTO = TestDataProvider.getUserDetailsDTO();
 
         //when
         when(organizationService.addAdminUsers(user)).thenReturn(user);

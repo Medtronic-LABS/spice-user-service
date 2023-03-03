@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
+import org.modelmapper.ModelMapper;
+
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountCustomizationDTO;
@@ -33,6 +35,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.SiteDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SubCountyDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
@@ -584,5 +587,12 @@ public class TestDataProvider {
         countryListDTO.setTenantId(TestConstants.ONE);
         countryListDTO.setName(TestConstants.COUNTRY_NAME);
         return countryListDTO;
+    }
+
+    public static UserDetailsDTO getUserDetailsDTO() {
+        
+        ModelMapper mapper = new ModelMapper();
+        return mapper.map(getUserDTO(), UserDetailsDTO.class);
+        
     }
 }

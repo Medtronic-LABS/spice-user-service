@@ -176,7 +176,7 @@ public class SiteController {
      */
     @ApiValidation
     @PostMapping("/user-add")
-    public SuccessResponse<User> addAccountAdmin(@RequestBody @Valid SiteUserDTO user) {
+    public SuccessResponse<User> addSiteUser(@RequestBody @Valid SiteUserDTO user) {
         siteService.addSiteAdmin(user);
         return new SuccessResponse<>(SuccessCode.SITE_ADMIN_SAVE, HttpStatus.CREATED);
     }

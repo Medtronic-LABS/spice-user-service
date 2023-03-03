@@ -11,6 +11,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 
@@ -110,7 +111,7 @@ public interface AccountService {
      * @param user {@link User} Account admin user details
      * @return User {@link User} User entity
      */
-    public User createAccountAdmin(@Valid User user);
+    public User createAccountAdmin(@Valid UserDetailsDTO user);
 
     /**
      * <p>

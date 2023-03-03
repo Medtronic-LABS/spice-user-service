@@ -33,6 +33,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.ParentOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.entity.BaseEntity;
 import com.mdtlabs.coreplatform.common.model.entity.Operatingunit;
@@ -129,7 +130,7 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
         role.setName(Constants.ROLE_OPERATING_UNIT_ADMIN);
         user.setRoles(Set.of(role));
         return userApiInterface.addAdminUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-                modelMapper.map(user, UserDTO.class)).getBody();
+                modelMapper.map(user, UserDetailsDTO.class)).getBody();
     }
 
     /**
@@ -153,15 +154,17 @@ public class OperatingUnitServiceImpl implements OperatingUnitService {
      */
     public ResponseListDTO getAllOperatingUnits(SearchRequestDTO requestDto) {
         String searchTerm = requestDto.getSearchTerm();
-        searchTerm = StringUtils.isNotBlank(searchTerm)
-            ? searchTerm.replaceAll(Constants.SEARCH_TERM, Constants.EMPTY) : Constants.EMPTY;
-        searchTerm = searchTerm.strip();
+        ResponseListDTO response = new ResponseListDTO();
+        if (!CommonUtil.isValidSearchData(searchTerm, Constants.SEARCH_TERM)) {
+            response.setTotalCount(0L);
+            return response;
+        }
+        searchTerm = !Objects.isNull(searchTerm) ? searchTerm.strip() : null;
         Pageable pageable = null;
         if (0 < requestDto.getLimit()) {
             pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit(), Constants.UPDATED_AT,
                 Constants.BOOLEAN_FALSE);
         }
-        ResponseListDTO response = new ResponseListDTO();
         Organization organization = userApiInterface.getOrganizationById(CommonUtil.getAuthToken(),
             UserSelectedTenantContextHolder.get(), requestDto.getTenantId()).getBody();
         if (!Objects.isNull(organization)) {

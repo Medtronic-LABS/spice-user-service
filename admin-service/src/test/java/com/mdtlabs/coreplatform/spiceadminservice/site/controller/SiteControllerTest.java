@@ -155,7 +155,7 @@ public class SiteControllerTest {
         when(siteService.addSiteAdmin(siteUserDTO)).thenReturn(user);
 
         //then
-        SuccessResponse<User> addedAccountAdmin = siteController.addAccountAdmin(siteUserDTO);
+        SuccessResponse<User> addedAccountAdmin = siteController.addSiteUser(siteUserDTO);
         assertNotNull(addedAccountAdmin);
         assertEquals(HttpStatus.CREATED, addedAccountAdmin.getStatusCode());
     }

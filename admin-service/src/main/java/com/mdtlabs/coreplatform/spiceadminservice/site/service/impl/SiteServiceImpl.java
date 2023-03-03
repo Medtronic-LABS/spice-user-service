@@ -42,6 +42,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
 import com.mdtlabs.coreplatform.common.model.entity.County;
@@ -281,6 +282,7 @@ public class SiteServiceImpl implements SiteService {
      * {@inheritDoc}
      */
     public User addSiteAdmin(SiteUserDTO userDto) {
+        modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
         User user = modelMapper.map(userDto, User.class);
         if (userDto.isRedRisk()) {
             Role role = new Role();
@@ -288,7 +290,7 @@ public class SiteServiceImpl implements SiteService {
             user.getRoles().add(role);
         }
         return userApiInterface.addAdminUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-                modelMapper.map(user, UserDTO.class)).getBody();
+                modelMapper.map(user, UserDetailsDTO.class)).getBody();
     }
 
     /**

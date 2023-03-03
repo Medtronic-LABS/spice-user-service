@@ -29,6 +29,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountyDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SubCountyDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
 import com.mdtlabs.coreplatform.common.model.entity.County;
 import com.mdtlabs.coreplatform.common.model.entity.Subcounty;
@@ -323,7 +324,7 @@ public class DataControllerTest {
     public void testAddRegionAdmin() {
         //given
         User user = TestDataProvider.getUser();
-        UserDTO userDTO = TestDataProvider.getUserDTO();
+        UserDetailsDTO userDTO = TestDataProvider.getUserDetailsDTO();
 
         //when
         when(dataService.addRegionAdmin(user)).thenReturn(user);
@@ -338,7 +339,7 @@ public class DataControllerTest {
     public void testUpdateRegionAdmin() {
         //given
         User user = TestDataProvider.getUser();
-        UserDTO userDTO = TestDataProvider.getUserDTO();
+        UserDetailsDTO userDTO = TestDataProvider.getUserDetailsDTO();
 
         //when
         when(dataService.updateRegionAdmin(user)).thenReturn(user);
