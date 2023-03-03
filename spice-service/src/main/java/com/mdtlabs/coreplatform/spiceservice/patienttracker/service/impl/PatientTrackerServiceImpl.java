@@ -145,13 +145,14 @@ public class PatientTrackerServiceImpl implements PatientTrackerService {
             sortByAssessment(sorts, patientSortDTO);
             if (!Objects.isNull(patientSortDTO.getIsCvdRisk())) {
                 sorts.add((Objects.equals(Constants.BOOLEAN_TRUE, patientSortDTO.getIsCvdRisk()))
-                    ? new Sort.Order(Sort.Direction.DESC, Constants.CVD_RISK_SCORE)
-                    : new Sort.Order(Sort.Direction.ASC, Constants.CVD_RISK_SCORE));
+                        ? new Sort.Order(Sort.Direction.DESC, Constants.CVD_RISK_SCORE)
+                        : new Sort.Order(Sort.Direction.ASC, Constants.CVD_RISK_SCORE));
             }
 
             if (sorts.isEmpty()) {
                 sorts.add(new Sort.Order(Sort.Direction.DESC, Constants.UPDATED_AT));
             }
+            sorts.add(new Sort.Order(Sort.Direction.DESC, Constants.ID));
         }
 
         return Pagination.setPagination(patientRequestDTO.getSkip(), patientRequestDTO.getLimit(), sorts);
