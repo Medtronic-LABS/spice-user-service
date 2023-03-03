@@ -45,20 +45,8 @@ class ComplicationServiceTest {
         when(complicationRepository.findByIsDeletedFalseAndIsActiveTrue()).thenReturn(complications);
 
         //then
-        List<Complication> complicationList = complicationService.findByIsDeletedFalseAndIsActiveTrue();
+        List<Complication> complicationList = complicationService.getComplications();
         Assertions.assertEquals(complications.size(), complicationList.size());
     }
 
-    @Test
-    void findByCultureIdAndIsDeletedFalseAndIsActiveTrue() {
-        //given
-        List<Complication> complications = List.of(TestDataProvider.getComplication());
-
-        //when
-        when(complicationRepository.findByIsDeletedFalseAndIsActiveTrue()).thenReturn(complications);
-
-        //then
-        List<Complication> complicationList = complicationService.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(1L);
-        Assertions.assertNotNull(complicationList);
-    }
 }

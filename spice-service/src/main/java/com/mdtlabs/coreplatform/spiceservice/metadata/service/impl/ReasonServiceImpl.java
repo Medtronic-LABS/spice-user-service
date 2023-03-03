@@ -34,16 +34,5 @@ public class ReasonServiceImpl extends GenericServiceImpl<Reason> implements Rea
             Constants.REASONS = reasonRepository.findByIsDeletedFalseAndIsActiveTrue();
         }
         return Constants.REASONS;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public List<Reason> getReasons(Long cultureId) {
-        if (Constants.REASONS.isEmpty()) {
-            Constants.REASONS = reasonRepository.findByIsDeletedFalseAndIsActiveTrue();
-        }
-        return Constants.REASONS.stream().filter(obj -> cultureId.equals(obj.getCultureId())).toList();
-    }
-    
+    }        
 }

@@ -9,11 +9,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
@@ -26,7 +28,6 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.PatientNutritionLifestyle
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ReviewerDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.entity.BaseEntity;
-import com.mdtlabs.coreplatform.common.model.entity.spice.NutritionLifestyle;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientNutritionLifestyle;
 import com.mdtlabs.coreplatform.spiceservice.UserApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.metadata.service.NutritionLifestyleService;
@@ -134,7 +135,8 @@ public class PatientNutritionLifestyleServiceImpl implements PatientNutritionLif
 		    NutritionLifestyleResponseDTO nutritionLifestyleResponse = new NutritionLifestyleResponseDTO();
 		    nutritionLifestyleResponse.setId(patientNutritionLifestyle.getId());
 		    nutritionLifestyleResponse.setLifestyle(patientNutritionLifestyle.getLifestyles().stream()
-		            .map(NutritionLifestyle::getName).toList());
+		            .map(lifestyle -> Map.of(FieldConstants.NAME, lifestyle.getName(), Constants.CULTURE_VALUE,
+                        lifestyle.getCultureValue())).collect(Collectors.toList()));
 		    nutritionLifestyleResponse.setReferredDate(patientNutritionLifestyle.getReferredDate());
 		    nutritionLifestyleResponse.setAssessedDate(patientNutritionLifestyle.getAssessedDate());
 		    nutritionLifestyleResponse.setClinicianNote(patientNutritionLifestyle.getClinicianNote());

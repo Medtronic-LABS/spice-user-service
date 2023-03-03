@@ -33,23 +33,15 @@ public interface ModelQuestionsService extends GenericService<ModelQuestions> {
      */
     public List<ModelQuestions> getModelQuestionsByIsDefault();
 
+    
     /**
      * <p>
-     * Gets a all model questions.
+     * Gets a all model questions by countryId.
      * </p>
-     * 
-     * @param cultureId - culture Id
-     * @param countryId - 
-     * @return List of Model Questions
-     */
-    public List<ModelQuestions> getModelQuestions(Long cultureId, Long countryId);
-
-    /**
-     * Gets a all model questions by countryId
-     * 
+     *
      * @param countryId
+     * @param ids
      * @return List of Model Questions
      */
     public List<ModelQuestions> getModelQuestions(Long countryId);
-    
 }

@@ -1,6 +1,5 @@
 package com.mdtlabs.coreplatform.spiceservice.metadata.service.impl;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -26,32 +25,25 @@ public class PhysicalExaminationServiceImpl implements PhysicalExaminationServic
 
 	@Autowired
 	private PhysicalExaminationRepository physicalExaminationRepository;
-
-	/**
-     * {@inheritDoc}
-     */
-	public List<PhysicalExamination> findByIsDeletedFalseAndIsActiveTrue() {
-		if (Constants.PHYSICALEXAMINATIONS.isEmpty()) {
-			Constants.PHYSICALEXAMINATIONS = physicalExaminationRepository
-				.findByIsDeletedFalseAndIsActiveTrue();
-		}
-		return Constants.PHYSICALEXAMINATIONS;
-	}
 	
 	/**
      * {@inheritDoc}
      */
-	public Set<PhysicalExamination> getPhysicalExaminationByIds(Set<Long> ids) {
-	    return physicalExaminationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(ids);
+	public List<PhysicalExamination> getPhysicalExamination() {
+	    if (Constants.PHYSICALEXAMINATIONS.isEmpty()) {
+            Constants.PHYSICALEXAMINATIONS = physicalExaminationRepository.findByIsDeletedFalseAndIsActiveTrue();
+        }
+	    return Constants.PHYSICALEXAMINATIONS;
 	}
-
-    /**
+	
+	   /**
      * {@inheritDoc}
      */
-    public List<PhysicalExamination> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId) {
+    public Set<PhysicalExamination> getPhysicalExaminationByIds(Set<Long> ids) {
         if (Constants.PHYSICALEXAMINATIONS.isEmpty()) {
-			Constants.PHYSICALEXAMINATIONS = physicalExaminationRepository.findByIsDeletedFalseAndIsActiveTrue();
-		}
-        return Constants.PHYSICALEXAMINATIONS.stream().filter(phyExam -> cultureId.equals(phyExam.getCultureId())).toList();
+            Constants.PHYSICALEXAMINATIONS = physicalExaminationRepository.findByIsDeletedFalseAndIsActiveTrue();
+        }
+        return Constants.PHYSICALEXAMINATIONS.stream().filter(pe -> ids.contains(pe.getId())).collect(Collectors.toSet());
     }
+
 }

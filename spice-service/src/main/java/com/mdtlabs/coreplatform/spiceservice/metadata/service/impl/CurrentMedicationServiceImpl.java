@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.spiceservice.metadata.service.impl;
 
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -23,20 +24,19 @@ public class CurrentMedicationServiceImpl extends GenericServiceImpl<CurrentMedi
 	implements CurrentMedicationService {
 
 	@Autowired
-	private CurrentMedicationRespository currentMedicationRespository;
+	private CurrentMedicationRespository currentMedicationRepository;
 
 	/**
      * {@inheritDoc}
      */
 	public List<CurrentMedication> findByIsDeletedFalseAndIsActiveTrue() {
-		return currentMedicationRespository.findByIsDeletedFalseAndIsActiveTrue();
+		return currentMedicationRepository.findByIsDeletedFalseAndIsActiveTrue();
 	}
-
-    /**
+	
+	/**
      * {@inheritDoc}
      */
-	public List<CurrentMedication> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId) {
-		return currentMedicationRespository.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(cultureId);
+	public List<CurrentMedication> getCurrentMedicationByIds(Set<Long> ids){
+	    return currentMedicationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(ids);
 	}
-
 }

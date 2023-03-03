@@ -1,5 +1,4 @@
 package com.mdtlabs.coreplatform.spiceservice.metadata.service;
-import java.util.List;
 import java.util.Set;
 
 import com.mdtlabs.coreplatform.common.model.entity.spice.NutritionLifestyle;
@@ -22,20 +21,5 @@ public interface NutritionLifestyleService extends GenericService<NutritionLifes
 	 * @return Nutrition Lifestyle Set
 	 */
 	public Set<NutritionLifestyle> getNutritionLifestyleByIds(Set<Long> ids);
-
-	/**
-	 * This service retrieves Nutrition Lifestyles.
-	 *
-	 * @param cultureId 
-	 * @return Nutrition Lifestyle Set
-	 */
-	public List<NutritionLifestyle> getNutritionLifestyles(Long cultureId);
-
-	/**
-	 * This service retrieves Nutrition Lifestyles.
-	 *
-	 * @return Nutrition Lifestyle List
-	 */
-	public List<NutritionLifestyle> findByIsDeletedFalseAndIsActiveTrue();
 
 }

@@ -23,7 +23,5 @@ public interface SymptomService extends GenericService<Symptom> {
 	 * @return List of Symptom Entity
 	 */
 	public List<Symptom> getSymptoms();
-
-	public List<Symptom> getSymptoms(Long cultureId);
-
+	
 }

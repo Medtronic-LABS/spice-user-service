@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+
 import org.apache.commons.lang.StringUtils;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,13 +15,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
+import com.mdtlabs.coreplatform.common.FieldConstants;
+import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
-import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CurrentMedicationDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.DiagnosisDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.InitialMedicalReviewDTO;
@@ -31,7 +32,6 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.PrescriptionResponseDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RedRiskDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ReviewerDetailsDTO;
-import com.mdtlabs.coreplatform.common.model.entity.spice.Complaints;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Patient;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComorbidity;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientComplication;
@@ -42,12 +42,9 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.PatientMedicalReview;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientVisit;
-import com.mdtlabs.coreplatform.common.model.entity.spice.PhysicalExamination;
 import com.mdtlabs.coreplatform.common.model.entity.spice.Prescription;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PrescriptionHistory;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RedRiskNotification;
-import com.mdtlabs.coreplatform.common.util.CommonUtil;
-import com.mdtlabs.coreplatform.spiceservice.UserApiInterface;
 import com.mdtlabs.coreplatform.spiceservice.common.RedRiskService;
 import com.mdtlabs.coreplatform.spiceservice.common.mapper.PatientMedicalReviewMapper;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientComorbidityRepository;
@@ -126,9 +123,6 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
 
     @Autowired
     private PhysicalExaminationService physicalExaminationService;
-
-    @Autowired
-    private UserApiInterface userApiInterface;
 
     private ModelMapper modelMapper = new ModelMapper();
     
@@ -601,12 +595,16 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
     private List<PatientMedicalReviewDTO> constructResponseDTO(List<PatientMedicalReview> patientMedicalReviews) {
         List<PatientMedicalReviewDTO> patientMedicalReviewDtos = new ArrayList<>();
         if (!Objects.isNull(patientMedicalReviews)) {
-            Set<String> physicalExams;
-            Set<String> complaints;
+            Set<Map<String, String>> physicalExams;
+            Set<Map<String, String>> complaints;
+            Map<Long, String> physicalExamMap = Constants.CULTURE_VALUES_MAP.get(Constants.CULTURE_VALUE_PHYSICAL_EXAMINATION);
+            Map<Long, String> compliantsMap = Constants.CULTURE_VALUES_MAP.get(Constants.CULTURE_VALUE_COMPLIANTS);
             for (PatientMedicalReview patientMedicalReview : patientMedicalReviews) {
-                physicalExams = patientMedicalReview.getPhysicalExams().stream().map(PhysicalExamination::getName)
+                physicalExams = patientMedicalReview
+                        .getPhysicalExams().stream().map(physicalExam -> Map.of(FieldConstants.NAME,
+                                physicalExam.getName(), Constants.CULTURE_VALUE, physicalExamMap.get(physicalExam.getId())))
                         .collect(Collectors.toSet());
-                complaints = patientMedicalReview.getComplaints().stream().map(Complaints::getName)
+                complaints = patientMedicalReview.getComplaints().stream().map(compliants -> Map.of(FieldConstants.NAME, compliants.getName(), Constants.CULTURE_VALUE, compliantsMap.get(compliants.getId())))
                         .collect(Collectors.toSet());
                 patientMedicalReviewDtos.add(new PatientMedicalReviewDTO(patientMedicalReview.getId(),
                         patientMedicalReview.getPatientVisitId(), physicalExams, complaints,

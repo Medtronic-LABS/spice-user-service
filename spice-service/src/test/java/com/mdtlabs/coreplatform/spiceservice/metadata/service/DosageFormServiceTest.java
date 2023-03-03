@@ -45,7 +45,7 @@ class DosageFormServiceTest {
         when(dosageFormRepository.findByIsDeletedFalseAndIsActiveTrue()).thenReturn(dosageForms);
 
         //then
-        List<DosageForm> dosageFormList = dosageFormService.findByIsDeletedFalseAndIsActiveTrue();
+        List<DosageForm> dosageFormList = dosageFormService.getDosageFormNotOther();
         Assertions.assertEquals(dosageForms.size(), dosageFormList.size());
     }
 

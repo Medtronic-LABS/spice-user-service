@@ -58,7 +58,7 @@ class MedicalComplianceServiceTest {
         when(medicalComplianceRepository.findByIsDeletedFalseAndIsActiveTrue()).thenReturn(medicalComplianceList);
 
         //then
-        List<MedicalCompliance> medicalCompliances = medicalComplianceService.getMedicalCompliances(1L);
-        Assertions.assertEquals(medicalComplianceList.get(0).getCultureId(), medicalCompliances.get(0).getCultureId());
+        List<MedicalCompliance> medicalCompliances = medicalComplianceService.getMedicalCompliances();
+        Assertions.assertEquals(medicalComplianceList.get(0), medicalCompliances.get(0));
     }
 }

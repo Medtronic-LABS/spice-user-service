@@ -52,6 +52,7 @@ import com.mdtlabs.coreplatform.common.model.dto.EmailDTO;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OutBoundEmailDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.CultureRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PaginateDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
@@ -890,5 +891,14 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     		roleIds.add(role.getId());
     	}
     	return userRepository.findUsersByRoleIdS(roleIds, requestDto.getTenantId(), requestDto.getSearchTerm());
+    }
+
+    /**
+     * {@inheritDoc}
+     */  
+    public void updateCulture(CultureRequestDTO requestDTO) {
+        User user = userRepository.findById(requestDTO.getUserId()).orElseThrow(() -> new DataNotFoundException(1010));
+        user.setCultureId(requestDTO.getCultureId());
+        userRepository.save(user);
     }
 }

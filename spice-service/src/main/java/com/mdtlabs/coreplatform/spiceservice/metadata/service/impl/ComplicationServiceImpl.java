@@ -27,23 +27,13 @@ public class ComplicationServiceImpl extends GenericServiceImpl<Complication> im
 	private ComplicationRepository complicationRepository;
 	
 	/**
-     * {@inheritDoc}
-     */
-	public List<Complication> findByIsDeletedFalseAndIsActiveTrue() {
-		if (Constants.COMPLICATIONS.isEmpty()) {
-		    Constants.COMPLICATIONS = complicationRepository.findByIsDeletedFalseAndIsActiveTrue();
-		}
-		return Constants.COMPLICATIONS;
-	}
-
-    /**
-     * {@inheritDoc}
-     */
-	public List<Complication> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId) {
-		if (Constants.COMPLICATIONS.isEmpty()) {
-		    Constants.COMPLICATIONS = complicationRepository.findByIsDeletedFalseAndIsActiveTrue();
-		}
-		return Constants.COMPLICATIONS.stream().filter(obj -> cultureId.equals(obj.getCultureId())).toList();
+	 * {@inheritDoc}
+	 */
+	public List<Complication> getComplications(){
+	    if (Constants.COMPLICATIONS.isEmpty()) {
+            Constants.COMPLICATIONS = complicationRepository.findByIsDeletedFalseAndIsActiveTrue();
+        }
+        return Constants.COMPLICATIONS;
 	}
 
 }

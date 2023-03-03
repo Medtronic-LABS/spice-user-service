@@ -23,12 +23,4 @@ public interface FrequencyRepository extends JpaRepository<Frequency, Long> {
 	 */
 	List<Frequency> findByIsDeletedFalseAndIsActiveTrueOrderByDisplayOrderAsc();
 
-	/**
-	 * <p>
-	 * Find list of Frequency by its deleted and active status and culture id.
-	 * </p>
-	 *
-	 * @return List of Frequency
-	 */
-	List<Frequency> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId);
 }

@@ -1,7 +1,6 @@
 package com.mdtlabs.coreplatform.spiceservice.common.repository;
 
 import java.util.List;
-import java.util.Set;
 
 import org.springframework.stereotype.Repository;
 
@@ -23,28 +22,11 @@ import com.mdtlabs.coreplatform.common.repository.GenericRepository;
 public interface PhysicalExaminationRepository extends GenericRepository<PhysicalExamination> {
 
 	/**
-	 * This method is used to get list of Physical Examination entites.
-	 *
-	 * @return List of Physical Examination
-	 */
-	List<PhysicalExamination> findByIsDeletedFalseAndIsActiveTrue();
-
-	/**
 	 * <p>
-	 * This method is used to get list of Physical Examination entites based on culture id.
-	 * </p>
-	 * 
-	 * @return List of Physical Examination
-	 */
-	public List<PhysicalExamination> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId);
-
-	/**
-	 * <p>
-	 * This method is used to get list of Physical Examination entites based on ids.
+	 * This method is used to get list of Physical Examination entities.
 	 * </p>
 	 *
-	 * @parem ids 
 	 * @return Set of Physical Examination
 	 */
-	public Set<PhysicalExamination> findByIdInAndIsDeletedFalseAndIsActiveTrue(Set<Long> ids);
+	public List<PhysicalExamination> findByIsDeletedFalseAndIsActiveTrue();
 }

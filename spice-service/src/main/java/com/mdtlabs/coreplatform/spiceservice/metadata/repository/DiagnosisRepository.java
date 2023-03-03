@@ -8,8 +8,10 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.Diagnosis;
 import com.mdtlabs.coreplatform.common.repository.GenericRepository;
 
 /**
+ * <p>
  * This interface is responsible for performing database operations between
  * server and Diagnosis entity.
+ * </p>
  *
  * @author Niraimathi S
  *

@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.spiceservice.metadata.repository;
 
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.stereotype.Repository;
 
@@ -16,21 +17,22 @@ import com.mdtlabs.coreplatform.common.repository.GenericRepository;
  */
 @Repository
 public interface CurrentMedicationRespository extends GenericRepository<CurrentMedication> {
-	
+    
 	/**
 	 * Gets CurrentMedication entity list based on isActive And isDeleted fields.
 	 *
 	 * @return List of CurrentMedication entities
 	 */
 	List<CurrentMedication> findByIsDeletedFalseAndIsActiveTrue();
-
+	
 	/**
 	 * <p>
-	 * Gets CurrentMedication entity list based on isActive And isDeleted and culture id.
-	 * </p>
-	 *
+     * Gets CurrentMedication entity list based on isActive, isDeleted, and id's.
+     * </p>
+     *
+	 * @param ids
 	 * @return List of CurrentMedication entities
 	 */
-	List<CurrentMedication> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId);
+	List<CurrentMedication> findByIdInAndIsDeletedFalseAndIsActiveTrue(Set<Long> ids);
 
 }

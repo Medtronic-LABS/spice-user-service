@@ -2,9 +2,6 @@ package com.mdtlabs.coreplatform.spiceservice.metadata.service.impl;
 
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
-
-import javax.validation.constraints.Null;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -46,15 +43,6 @@ public class NutritionLifestyleServiceImpl extends GenericServiceImpl<NutritionL
 	    return nutritionLifestyleRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(ids);
 	}
 
-	/**
-     * {@inheritDoc}
-     */
-	public List<NutritionLifestyle> getNutritionLifestyles(Long cultureId) {
-		if (Constants.NUTRITION_LIFESTYLES.isEmpty()) {
-			Constants.NUTRITION_LIFESTYLES = nutritionLifestyleRepository
-				.findByIsDeletedFalseAndIsActiveTrue();
-		}
-        return Constants.NUTRITION_LIFESTYLES.stream().filter(obj -> cultureId.equals(obj.getCultureId())).toList();
-	}
+
 
 }

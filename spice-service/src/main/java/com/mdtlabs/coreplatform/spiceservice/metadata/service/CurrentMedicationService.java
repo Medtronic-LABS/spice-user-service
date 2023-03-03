@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.spiceservice.metadata.service;
 
 import java.util.List;
+import java.util.Set;
 
 import com.mdtlabs.coreplatform.common.model.entity.spice.CurrentMedication;
 import com.mdtlabs.coreplatform.common.service.GenericService;
@@ -25,12 +26,12 @@ public interface CurrentMedicationService extends GenericService<CurrentMedicati
 
 	/**
 	 * <p>
-	 * Retrieves list of Current Medication for which isDelete is false 
-	 * and is active is true and culture id.
-	 * </p>
-	 *
-	 * @return List of Current Medication    - list of entity
-	 */	
-	public List<CurrentMedication> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId);
+     * Retrieves list of Current Medication by id's.
+     * </p>
+     *
+	 * @param ids
+     * @return List of Current Medication    - list of entity
+	 */
+	public List<CurrentMedication> getCurrentMedicationByIds(Set<Long> ids);
 
 }

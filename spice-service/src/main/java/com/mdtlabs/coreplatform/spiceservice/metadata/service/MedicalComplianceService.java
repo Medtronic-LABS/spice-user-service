@@ -16,20 +16,11 @@ import com.mdtlabs.coreplatform.common.service.GenericService;
 public interface MedicalComplianceService extends GenericService<MedicalCompliance>  {
 
     /**
-     * Gets a medicalCompliance by cultureid.
-     * 
-     * @param cultureId
-     * @return List of MedicalCompliance entities
-     */
-    public List<MedicalCompliance> getMedicalCompliances(Long cultureId);
-
-    /**
      * Gets a medicalCompliance.
      * 
      * @param cultureId
      * @return List of MedicalCompliance entities
      */
     public List<MedicalCompliance> getMedicalCompliances();
-
-    
+        
 }

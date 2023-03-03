@@ -1,8 +1,6 @@
 package com.mdtlabs.coreplatform.spiceservice.patient.controller;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 import org.modelmapper.ModelMapper;

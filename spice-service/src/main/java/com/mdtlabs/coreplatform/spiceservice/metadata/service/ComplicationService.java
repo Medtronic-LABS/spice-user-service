@@ -14,21 +14,15 @@ import com.mdtlabs.coreplatform.common.service.GenericService;
  * @author VigneshKumar created on Jun 30, 2022
  */
 public interface ComplicationService extends GenericService<Complication> {
-
-	/**
-	 * This service findBy IsDeletedFalse And IsActiveTrue.
-	 *
-	 * @return Complications List
-	 */
-	public List<Complication> findByIsDeletedFalseAndIsActiveTrue();
-
+	
 	/**
 	 * <p>
-	 * This service findBy IsDeletedFalse And IsActiveTrue and culture id.
+	 * This method is used to get complications by id's.
 	 * </p>
 	 *
+	 * @param ids
 	 * @return Complications List
 	 */
-	public List<Complication> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId);
+	public List<Complication> getComplications();
 
 }

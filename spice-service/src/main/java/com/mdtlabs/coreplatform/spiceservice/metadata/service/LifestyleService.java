@@ -14,30 +14,24 @@ import com.mdtlabs.coreplatform.common.service.GenericService;
  * @author VigneshKumar created on Jun 30, 2022
  */
 public interface LifestyleService extends GenericService<Lifestyle> {
-
-	/**
-	 * Retrieves list of Lifestyle for which isDelete is false 
-	 * and is active is true.
-	 *
-	 * @return List of Lifestyle - list of entity
-	 */	
-	public List<Lifestyle> findByIsDeletedFalseAndIsActiveTrue();
 	
 	/**
-	 * Retrieves list of Lifestyle for list of ids.
-	 *
-	 * @param  ids               - list of ids
-	 * @return List of Lifestyle - list of entity
-	 */	
-	public List<Lifestyle> getLifestylesByIds(List<Long> ids);
-
-	/**
 	 * <p>
-	 * Retrieves list of Lifestyle for culture id.
+	 * Retrieves list of Lifestyles.
 	 * </p>
 	 *
-	 * @param  cultureId
 	 * @return List of Lifestyle - list of entity
 	 */	
-	public List<Lifestyle> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId);
+	public List<Lifestyle> getLifestyles();
+	
+	/**
+	 * <p>
+	 * Retrieves list of Lifestyles by id's.
+	 * </p>
+	 *
+	 * @param lifestyleIds
+	 * @return List of Lifestyle - list of entity
+	 */
+    public List<Lifestyle> getLifestylesByIds(List<Long> lifestyleIds);
+
 }

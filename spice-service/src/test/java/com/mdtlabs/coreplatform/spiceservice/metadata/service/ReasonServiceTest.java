@@ -58,7 +58,7 @@ class ReasonServiceTest {
         when(reasonRepository.findByIsDeletedFalseAndIsActiveTrue()).thenReturn(reasons);
 
         //then
-        List<Reason> reasonList = reasonService.getReasons(1L);
+        List<Reason> reasonList = reasonService.getReasons();
         Assertions.assertNotNull(reasonList);
     }
 }

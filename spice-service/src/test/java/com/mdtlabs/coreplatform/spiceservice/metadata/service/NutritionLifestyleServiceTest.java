@@ -75,7 +75,7 @@ class NutritionLifestyleServiceTest {
         when(nutritionLifestyleRepository.findByIsDeletedFalseAndIsActiveTrue()).thenReturn(nutritionLifestyles);
 
         //then
-        List<NutritionLifestyle> nutritionLifestyleList = nutritionLifestyleService.getNutritionLifestyles(1L);
+        Set<NutritionLifestyle> nutritionLifestyleList = nutritionLifestyleService.getNutritionLifestyleByIds(Set.of(1L));
         Assertions.assertNotNull(nutritionLifestyleList);
     }
 }

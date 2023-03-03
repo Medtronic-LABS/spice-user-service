@@ -24,12 +24,4 @@ public interface ComplicationRepository extends GenericRepository<Complication> 
 	 */
 	List<Complication> findByIsDeletedFalseAndIsActiveTrue();
 
-	/**
-	 * <p>
-	 * Gets Complication entity list by isDeleted and isActive fields and culture id.
-	 * </p>
-	 *
-	 * @return List of Complication entities.
-	 */
-	List<Complication> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId);
 }

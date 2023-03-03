@@ -31,16 +31,6 @@ public interface ComplaintsRepository extends GenericRepository<Complaints> {
 	 */
 	public List<Complaints> findByIsDeletedFalseAndIsActiveTrue();
 
-    /**
-	 * <p>
-	 * This method used to get the list of compliants based on cluture id.
-	 * </p>
-	 *
-	 * @param cultureId
-	 * @return List of Complaints
-	 */
-	public List<Complaints> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId);
-
 	/**
 	 * <p>
 	 * This method used to get the list of compliants.

@@ -333,7 +333,7 @@ public class UserControllerTest {
         when(userService.searchUser(searchRequestDTO)).thenReturn(responseListDTO);
 
         //then
-        SuccessResponse<List<UserDTO>> successResponse = userController.searchUser(searchRequestDTO);
+        SuccessResponse<List<UserListDTO>> successResponse = userController.searchUser(searchRequestDTO);
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
     }
 
@@ -348,7 +348,7 @@ public class UserControllerTest {
         when(userService.searchUser(searchRequestDTO)).thenReturn(responseListDTO);
 
         //then
-        SuccessResponse<List<UserDTO>> successResponse = userController.searchUser(searchRequestDTO);
+        SuccessResponse<List<UserListDTO>> successResponse = userController.searchUser(searchRequestDTO);
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
     }
 
@@ -362,7 +362,7 @@ public class UserControllerTest {
         when(userService.searchUser(searchRequestDTO)).thenReturn(responseListDTO);
 
         //then
-        SuccessResponse<List<UserDTO>> successResponse = userController.searchUser(searchRequestDTO);
+        SuccessResponse<List<UserListDTO>> successResponse = userController.searchUser(searchRequestDTO);
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
     }
 

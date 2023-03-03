@@ -23,10 +23,7 @@ import com.mdtlabs.coreplatform.common.repository.GenericRepository;
  */
 @Repository
 public interface NutritionLifestyleRepository extends GenericRepository<NutritionLifestyle> {
-    
-	public static final String GET_NUTRITION_LIFESTYLE_BY_CULTURE = " select nutritionLifestyle from NutritionLifestyle nutritionLifestyle where nutritionLifestyle.cultureId = :cultureId Order "
-            + "by nutritionLifestyle.displayOrder ASC";
-
+   
     /**
 	 * <p>
 	 * This method used to get the list of lifestyle.
@@ -35,17 +32,6 @@ public interface NutritionLifestyleRepository extends GenericRepository<Nutritio
 	 * @return List of NutritionLifestyle
 	 */
 	public List<NutritionLifestyle> findByIsDeletedFalseAndIsActiveTrue();
-
-	/**
-	 * <p>
-	 * This method used to get the list of NutritionLifestyle based on cluture id.
-	 * </p>
-	 *
-	 * @param cultureId
-	 * @return List of NutritionLifestyle
-	 */
-	@Query(value = GET_NUTRITION_LIFESTYLE_BY_CULTURE)
-    public List<NutritionLifestyle> getNutritionLifestyleByCulture(Long cultureId);
 
 	/**
 	 * <p>

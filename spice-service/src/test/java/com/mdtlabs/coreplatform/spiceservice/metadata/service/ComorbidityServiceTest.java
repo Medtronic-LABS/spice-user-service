@@ -45,20 +45,8 @@ class ComorbidityServiceTest {
         when(comorbidityRepository.findByIsDeletedFalseAndIsActiveTrue()).thenReturn(comorbidities);
 
         //then
-        List<Comorbidity> comorbidityList = comorbidityService.findByIsDeletedFalseAndIsActiveTrue();
+        List<Comorbidity> comorbidityList = comorbidityService.getComorbidities();
         Assertions.assertEquals(comorbidities.size(), comorbidityList.size());
     }
 
-    @Test
-    void findByCultureIdAndIsDeletedFalseAndIsActiveTrue() {
-        //given
-        List<Comorbidity> comorbidities = List.of(TestDataProvider.getComorbidity());
-
-        //when
-        when(comorbidityRepository.findByIsDeletedFalseAndIsActiveTrue()).thenReturn(comorbidities);
-
-        //then
-        List<Comorbidity> comorbidityList = comorbidityService.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(1L);
-        Assertions.assertEquals(comorbidities.size(), comorbidityList.size());
-    }
 }

@@ -55,11 +55,11 @@ class ModelQuestionsServiceTest {
         List<ModelQuestions> modelQuestions = List.of(TestDataProvider.getModelQuestions());
 
         //when
-        when(modelQuestionsRepository.findByCountryIdAndCultureIdAndIsDeleted(1L,
-                1L, Boolean.FALSE)).thenReturn(modelQuestions);
+        when(modelQuestionsRepository.findByCountryIdAndIsDeleted(1L,
+                 Boolean.FALSE)).thenReturn(modelQuestions);
 
         //then
-        List<ModelQuestions> modelQuestionsList = modelQuestionsService.getModelQuestions(1L, 1L);
+        List<ModelQuestions> modelQuestionsList = modelQuestionsService.getModelQuestions(1L);
         Assertions.assertNotNull(modelQuestionsList);
     }
 

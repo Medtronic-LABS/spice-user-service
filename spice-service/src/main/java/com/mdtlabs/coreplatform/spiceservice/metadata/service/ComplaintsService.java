@@ -32,13 +32,11 @@ public interface ComplaintsService extends GenericService<Complaints> {
 	public Set<Complaints> getComplaintsByIds(Set<Long> ids);
 
     /**
-     * <p>
-	 * This service retrieves complaints by culture id.
-     * </p>
-	 *
-	 * @param cultureId
-	 * @return Complaints List
-	 */
-    List<Complaints> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId);
+     * This service retrieves complaints by Id's.
+     * 
+     * @param ids
+     * @return Complaints List
+     */
+    public List<Complaints> getCompliants();
 
 }

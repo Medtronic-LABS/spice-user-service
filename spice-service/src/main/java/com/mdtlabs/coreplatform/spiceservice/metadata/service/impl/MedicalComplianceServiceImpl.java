@@ -36,14 +36,5 @@ public class MedicalComplianceServiceImpl extends GenericServiceImpl<MedicalComp
         return Constants.MEDICAL_COMPLIANCES;
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    public List<MedicalCompliance> getMedicalCompliances(Long cultureId) {
-        if (Constants.MEDICAL_COMPLIANCES.isEmpty()) {
-            Constants.MEDICAL_COMPLIANCES = medicalComplianceRepository.findByIsDeletedFalseAndIsActiveTrue();
-        }
-        return Constants.MEDICAL_COMPLIANCES.stream().filter(obj -> cultureId.equals(obj.getCultureId())).toList();
-    }
     
 }

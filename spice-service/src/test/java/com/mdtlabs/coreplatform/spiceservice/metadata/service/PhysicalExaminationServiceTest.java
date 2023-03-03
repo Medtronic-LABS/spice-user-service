@@ -46,8 +46,7 @@ class PhysicalExaminationServiceTest {
         when(physicalExaminationRepository.findByIsDeletedFalseAndIsActiveTrue()).thenReturn(physicalExaminations);
 
         //then
-        List<PhysicalExamination> physicalExaminationList = physicalExaminationService
-                .findByIsDeletedFalseAndIsActiveTrue();
+        List<PhysicalExamination> physicalExaminationList = physicalExaminationService.getPhysicalExamination();
         Assertions.assertNotNull(physicalExaminationList);
     }
 
@@ -55,10 +54,10 @@ class PhysicalExaminationServiceTest {
     void getPhysicalExaminationByIds() {
         //given
         Set<Long> ids = Set.of(1L,2L);
-        Set<PhysicalExamination> physicalExaminations = Set.of(TestDataProvider.getPhysicalExamination());
+        List<PhysicalExamination> physicalExaminations = List.of(TestDataProvider.getPhysicalExamination());
 
         //when
-        when(physicalExaminationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(ids))
+        when(physicalExaminationRepository.findByIsDeletedFalseAndIsActiveTrue())
                 .thenReturn(physicalExaminations);
 
         //then
@@ -66,17 +65,4 @@ class PhysicalExaminationServiceTest {
         Assertions.assertNotNull(physicalExaminationSet);
     }
 
-    @Test
-    void findByCultureIdAndIsDeletedFalseAndIsActiveTrue() {
-        //given
-        List<PhysicalExamination> physicalExaminations = List.of(TestDataProvider.getPhysicalExamination());
-
-        //when
-        when(physicalExaminationRepository.findByIsDeletedFalseAndIsActiveTrue()).thenReturn(physicalExaminations);
-
-        //then
-        List<PhysicalExamination> physicalExaminationList = physicalExaminationService
-                .findByCultureIdAndIsDeletedFalseAndIsActiveTrue(1L);
-        Assertions.assertNotNull(physicalExaminationList);
-    }
 }

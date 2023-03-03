@@ -38,8 +38,8 @@ public class StaticDataController {
 	 * @return StaticDataDTO containing required data.
 	 */
 	@GetMapping
-	public SuccessResponse<StaticDataDTO> getStaticData() {
-		return new SuccessResponse<>(SuccessCode.GET_STATIC_DATA, staticDataService.getStaticData(),
+	public SuccessResponse<StaticDataDTO> getStaticData(@RequestParam("cultureId") Long cultureId) {
+		return new SuccessResponse<>(SuccessCode.GET_STATIC_DATA, staticDataService.getStaticData(cultureId),
 			HttpStatus.OK);
 	}
 
@@ -56,7 +56,7 @@ public class StaticDataController {
 				staticDataService.getMedicalReviewStaticData(cultureId), HttpStatus.OK);
 	}
 	
-	/**
+	/**    
 	 * <p>
 	 * Fetch meta form data based on form name.
 	 * </p>

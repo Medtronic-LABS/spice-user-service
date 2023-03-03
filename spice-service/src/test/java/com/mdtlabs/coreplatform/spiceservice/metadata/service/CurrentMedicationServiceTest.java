@@ -46,18 +46,4 @@ class CurrentMedicationServiceTest {
         Assertions.assertEquals(currentMedications.size(), medicationList.size());
     }
 
-    @Test
-    void findByCultureIdAndIsDeletedFalseAndIsActiveTrue() {
-        //given
-        List<CurrentMedication> currentMedications = List.of(TestDataProvider.getCurrentMedication());
-
-        //when
-        when(currentMedicationRespository.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(1L))
-                .thenReturn(currentMedications);
-
-        //then
-        List<CurrentMedication> medicationList = currentMedicationService
-                .findByCultureIdAndIsDeletedFalseAndIsActiveTrue(1L);
-        Assertions.assertEquals(currentMedications.size(), medicationList.size());
-    }
 }

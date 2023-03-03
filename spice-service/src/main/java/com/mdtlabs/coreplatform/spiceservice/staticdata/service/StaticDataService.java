@@ -21,7 +21,7 @@ public interface StaticDataService {
 	 * 
 	 * @return StaticDataDTO - entity
 	 */
-	StaticDataDTO getStaticData();
+	StaticDataDTO getStaticData(Long cultureId);
 
 	/**
 	 * <p>

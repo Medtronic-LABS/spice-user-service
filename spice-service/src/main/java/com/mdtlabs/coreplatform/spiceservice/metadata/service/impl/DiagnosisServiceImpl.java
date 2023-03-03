@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import com.mdtlabs.coreplatform.common.Constants;
@@ -30,11 +29,11 @@ public class DiagnosisServiceImpl extends GenericServiceImpl<Diagnosis> implemen
     /**
      * {@inheritDoc}
      */
-    public List<Diagnosis> getDiagnosis(Sort sort) {
+    public List<Diagnosis> getDiagnosis() {
         if (Constants.DIAGNOSIS.isEmpty()) {
-            Constants.DIAGNOSIS = diagnosisRepository.findAll(sort);
+            Constants.DIAGNOSIS = diagnosisRepository.findByIsDeletedFalseAndIsActiveTrue();
         }
         return Constants.DIAGNOSIS;
     }
-    
+        
 }

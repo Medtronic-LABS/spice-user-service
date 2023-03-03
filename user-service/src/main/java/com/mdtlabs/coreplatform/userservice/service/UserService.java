@@ -6,6 +6,7 @@ import java.util.Set;
 
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.CultureRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PaginateDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
@@ -342,4 +343,13 @@ public interface UserService {
      * @return List(UserOrganizationDTO) - List of users
      */
     public List<User> getUserListByRole(CommonRequestDTO requestDTO);
+    
+    /**
+     * <p>
+     * This method used to update culture for user.
+     * </p>
+     *
+     * @param requestDTO
+     */
+    public void updateCulture(CultureRequestDTO requestDTO);
 }

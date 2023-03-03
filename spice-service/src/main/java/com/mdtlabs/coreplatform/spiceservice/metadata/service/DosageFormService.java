@@ -15,18 +15,14 @@ import com.mdtlabs.coreplatform.common.service.GenericService;
  */
 public interface DosageFormService extends GenericService<DosageForm> {
 
+    
     /**
-     * Gets a dosage form by name not like other.
-     * 
-     * @return list of DosageForm entites
+     * <p>
+     * Gets dosage forms.
+     * </p>
+     *
+     * @return list of DosageForm entities.
      */
     public List<DosageForm> getDosageFormNotOther();
-
-    /**
-     * Gets a dosage forms.
-     * 
-     * @return list of DosageForm entites
-     */
-    public List<DosageForm> findByIsDeletedFalseAndIsActiveTrue();
 
 }

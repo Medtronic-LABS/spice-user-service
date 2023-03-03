@@ -64,16 +64,4 @@ class ComplaintsServiceTest {
         Assertions.assertNotNull(complaintsSet);
     }
 
-    @Test
-    void findByCultureIdAndIsDeletedFalseAndIsActiveTrue() {
-        //given
-        List<Complaints> complaints = List.of(TestDataProvider.getComplaints());
-
-        //when
-        when(complaintsRepository.findByIsDeletedFalseAndIsActiveTrue()).thenReturn(complaints);
-
-        //then
-        List<Complaints> complaintsList = complaintsService.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(1L);
-        Assertions.assertNotNull(complaintsList);
-    }
 }

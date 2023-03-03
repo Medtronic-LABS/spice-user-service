@@ -6,6 +6,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
 import java.util.stream.Stream;
@@ -358,7 +359,6 @@ public class TestDataProvider {
     public static Frequency getFrequency() {
         Frequency frequency = new Frequency();
         frequency.setId(1l);
-        frequency.setCultureId(1l);
         frequency.setName(Constants.NAME);
         frequency.setType(Constants.DEFAULT);
         frequency.setPeriod(Constants.MONTH);
@@ -712,7 +712,7 @@ public class TestDataProvider {
 
     public static NutritionLifestyleResponseDTO getNutritionLifestyleResponseDTO() {
         NutritionLifestyleResponseDTO responseDTO = new NutritionLifestyleResponseDTO();
-        responseDTO.setLifestyle(List.of("Lifestyle Test1", "Lifestyle Test2"));
+        responseDTO.setLifestyle(List.of(Map.of(FieldConstants.NAME, "Lifestyle Test1", Constants.CULTURE_VALUE, "Lifestyle Test2")));
         responseDTO.setId(1l);
         responseDTO.setClinicianNote("nothing");
         responseDTO.setLifestyleAssessment("LifestyleAssessment Test");
@@ -973,7 +973,6 @@ public class TestDataProvider {
     public static Comorbidity getComorbidity() {
         Comorbidity comorbidity = new Comorbidity();
         comorbidity.setId(1L);
-        comorbidity.setCultureId(1L);
         return comorbidity;
     }
 
@@ -1024,14 +1023,12 @@ public class TestDataProvider {
     public static Lifestyle getLifestyle() {
         Lifestyle lifestyle = new Lifestyle();
         lifestyle.setId(1L);
-        lifestyle.setCultureId(1L);
         return lifestyle;
     }
 
     public static MedicalCompliance getMedicalCompliance() {
         MedicalCompliance medicalCompliance = new MedicalCompliance();
         medicalCompliance.setId(1L);
-        medicalCompliance.setCultureId(1L);
         return medicalCompliance;
     }
 

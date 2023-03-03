@@ -45,7 +45,7 @@ class LifestyleServiceTest {
         when(lifestyleRepository.findByIsDeletedFalseAndIsActiveTrue()).thenReturn(lifestyles);
 
         //then
-        List<Lifestyle> lifestyleList = lifestyleService.findByIsDeletedFalseAndIsActiveTrue();
+        List<Lifestyle> lifestyleList = lifestyleService.getLifestyles();
         Assertions.assertEquals(lifestyles.size(), lifestyleList.size());
     }
 
@@ -61,18 +61,5 @@ class LifestyleServiceTest {
         //then
         List<Lifestyle> lifestyleList = lifestyleService.getLifestylesByIds(ids);
         Assertions.assertNotNull(lifestyleList);
-    }
-
-    @Test
-    void findByCultureIdAndIsDeletedFalseAndIsActiveTrue() {
-        //given
-        List<Lifestyle> lifestyles = List.of(TestDataProvider.getLifestyle());
-
-        //when
-        when(lifestyleRepository.findByIsDeletedFalseAndIsActiveTrue()).thenReturn(lifestyles);
-
-        //then
-        List<Lifestyle> lifestyleList = lifestyleService.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(1L);
-        Assertions.assertEquals(lifestyles.get(0).getCultureId(), lifestyleList.get(0).getCultureId());
     }
 }

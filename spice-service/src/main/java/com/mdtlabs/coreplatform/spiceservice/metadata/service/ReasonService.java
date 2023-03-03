@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.spiceservice.metadata.service;
 
 import java.util.List;
+import java.util.Set;
 
 import com.mdtlabs.coreplatform.common.model.entity.spice.Reason;
 import com.mdtlabs.coreplatform.common.service.GenericService;
@@ -16,19 +17,11 @@ import com.mdtlabs.coreplatform.common.service.GenericService;
 public interface ReasonService extends GenericService<Reason> {
 
     /**
-     * Gets all reasons by cultureId
-     * 
-     * @param cultureId
-     * @return List of reasons
-     */
-    public List<Reason> getReasons(Long cultureId);
-
-    /**
      * Gets all reasons
      * 
      * @param cultureId
      * @return List of reasons
      */
     public List<Reason> getReasons();
-    
+        
 }

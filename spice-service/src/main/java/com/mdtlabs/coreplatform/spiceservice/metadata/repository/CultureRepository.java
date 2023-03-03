@@ -1,9 +1,12 @@
 package com.mdtlabs.coreplatform.spiceservice.metadata.repository;
 
+import java.util.List;
+
 import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.common.model.entity.Culture;
 import com.mdtlabs.coreplatform.common.repository.GenericRepository;
+
 
 /**
  * <p>
@@ -17,5 +20,24 @@ import com.mdtlabs.coreplatform.common.repository.GenericRepository;
  */
 @Repository
 public interface CultureRepository extends GenericRepository<Culture> {
+    
+    /**
+     * <p>
+     * To get the active cultures.
+     * </p>
+     * 
+     * @return List of culture entities.
+     */
+    public List<Culture> findByIsDeletedFalseAndIsActiveTrue();
+    
+    /**
+     * <p>
+     * To get culture by name.
+     * <p>
+     *
+     * @param name
+     * @return Culture entity.
+     */
+    public Culture findByNameIgnoreCase(String name);
 
 }

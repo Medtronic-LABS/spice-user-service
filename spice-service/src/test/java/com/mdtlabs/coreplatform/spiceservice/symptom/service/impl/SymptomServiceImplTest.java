@@ -76,7 +76,6 @@ public class SymptomServiceImplTest {
         Constants.SYMPTOMS = new ArrayList<Symptom>();
         Symptom symptomOne = TestDataProvider.getSymptomData();
         Symptom symptomTwo = TestDataProvider.getSymptomData();
-        symptomTwo.setCultureId(1l);
         List<Symptom> symptomList = new ArrayList<Symptom>();
         symptomList.add(symptomOne);
         symptomList.add(symptomTwo);
@@ -85,7 +84,7 @@ public class SymptomServiceImplTest {
         when(symptomRepository.findByIsDeletedFalseAndIsActiveTrue()).thenReturn(symptomList);
         
         //then
-        List<Symptom> symptoms = symptomServiceImpl.getSymptoms(1l);
+        List<Symptom> symptoms = symptomServiceImpl.getSymptoms();
         Assertions.assertNotNull(symptoms);
         Assertions.assertNotEquals(symptoms.size(), symptomList.size());
         Assertions.assertEquals(Constants.ONE, symptoms.size());
@@ -97,14 +96,13 @@ public class SymptomServiceImplTest {
         //given
         Symptom symptomOne = TestDataProvider.getSymptomData();
         Symptom symptomTwo = TestDataProvider.getSymptomData();
-        symptomTwo.setCultureId(1l);
         List<Symptom> symptomList = new ArrayList<Symptom>();
         symptomList.add(symptomOne);
         symptomList.add(symptomTwo);
         Constants.SYMPTOMS = symptomList;
 
         //then
-        List<Symptom> symptoms = symptomServiceImpl.getSymptoms(1l);
+        List<Symptom> symptoms = symptomServiceImpl.getSymptoms();
         Assertions.assertNotNull(symptoms);
         Assertions.assertNotEquals(symptoms.size(), symptomList.size());
         Assertions.assertEquals(Constants.ONE, symptoms.size());

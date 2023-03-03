@@ -1,6 +1,5 @@
 package com.mdtlabs.coreplatform.spiceservice.metadata.service.impl;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,33 +24,25 @@ public class LifestyleServiceImpl extends GenericServiceImpl<Lifestyle> implemen
 
 	@Autowired
 	private LifestyleRepository lifestyleRepository;
-	
+
 	/**
      * {@inheritDoc}
      */
-	public List<Lifestyle> findByIsDeletedFalseAndIsActiveTrue() {
-		if(Constants.LIFESTYLES.isEmpty())
-		    Constants.LIFESTYLES = lifestyleRepository.findByIsDeletedFalseAndIsActiveTrue();
+	public List<Lifestyle> getLifestyles() {
+		if (Constants.LIFESTYLES.isEmpty()) {
+			Constants.LIFESTYLES = lifestyleRepository.findByIsDeletedFalseAndIsActiveTrue();
+		}
 		return Constants.LIFESTYLES;
 	}
 	
 	/**
      * {@inheritDoc}
      */
-	public List<Lifestyle> getLifestylesByIds(List<Long> ids) {
-		if (Constants.LIFESTYLES.isEmpty()) {
-		    Constants.LIFESTYLES = findByIsDeletedFalseAndIsActiveTrue();
-		}
-		return Constants.LIFESTYLES.stream().filter(lifestyle -> ids.contains(lifestyle.getId())).toList();
-	}
+    public List<Lifestyle> getLifestylesByIds(List<Long> ids) {
+        if (Constants.LIFESTYLES.isEmpty()) {
+            Constants.LIFESTYLES = lifestyleRepository.findByIsDeletedFalseAndIsActiveTrue();
+        }
+        return Constants.LIFESTYLES.stream().filter(lifestyle -> ids.contains(lifestyle.getId())).toList();
+    }
 
-    /**
-     * {@inheritDoc}
-     */
-	public List<Lifestyle> findByCultureIdAndIsDeletedFalseAndIsActiveTrue(Long cultureId) {
-		if (Constants.LIFESTYLES.isEmpty()) {
-		    Constants.LIFESTYLES = findByIsDeletedFalseAndIsActiveTrue();
-		} 
-		return Constants.LIFESTYLES.stream().filter(lifestyle -> cultureId.equals(lifestyle.getCultureId())).toList();
-	}
 }

@@ -168,15 +168,15 @@ public class FrequencyServiceImplTest {
         when(frequencyRepository.findByIsDeletedFalseAndIsActiveTrueOrderByDisplayOrderAsc()).thenReturn(frequencyList);
         //then
         Assertions.assertTrue(frequencies.isEmpty());
-        actualFrequencies = frequencyService.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(cultureId);
+        actualFrequencies = frequencyService.getFrequencies();
         Assertions.assertTrue(frequencies.isEmpty());
-        Assertions.assertEquals(frequencyList.get(0).getCultureId(), actualFrequencies.get(0).getCultureId());
+        Assertions.assertEquals(frequencyList.get(0), actualFrequencies.get(0));
         //given
         frequencies = List.of(frequency);
         Assertions.assertFalse(frequencies.isEmpty());
-        actualFrequencies = frequencyService.findByCultureIdAndIsDeletedFalseAndIsActiveTrue(cultureId);
+        actualFrequencies = frequencyService.getFrequencies();
         Assertions.assertEquals(frequencies.size(), actualFrequencies.size());
-        Assertions.assertEquals(frequencies.get(0).getCultureId(), actualFrequencies.get(0).getCultureId());
+        Assertions.assertEquals(frequencies.get(0), actualFrequencies.get(0));
     }
 
 

@@ -33,6 +33,7 @@ import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.UserProfileDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.CultureRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PaginateDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
@@ -285,7 +286,7 @@ public class UserController {
      */
     @ApiValidation
     @PostMapping("/admin-users")
-    public SuccessResponse<List<UserDTO>> searchUser(@RequestBody SearchRequestDTO requestDTO) {
+    public SuccessResponse<List<UserListDTO>> searchUser(@RequestBody SearchRequestDTO requestDTO) {
         ResponseListDTO response = userService.searchUser(requestDTO);
         if (Objects.isNull(response.getTotalCount()) || 0L == response.getTotalCount()) {
             return new SuccessResponse(SuccessCode.GET_USERS, response.getData(), HttpStatus.OK);
@@ -534,4 +535,18 @@ public class UserController {
 	    List<User> response = userService.getUserListByRole(requestDTO);
 		return new SuccessResponse(SuccessCode.GET_USERS, response, response.size() , HttpStatus.OK);
 	}
+	
+	/**
+     * <p>
+     * Update User details like password, name etc.
+     * </p>
+     *
+     * @param user - user to be updated
+     * @return User - response of the updated user
+     */
+    @PostMapping("/update-culture")
+    public SuccessResponse<String> updateCulture(@RequestBody CultureRequestDTO requestDto) {
+        userService.updateCulture(requestDto);
+        return new SuccessResponse<>(SuccessCode.USER_UPDATE, HttpStatus.OK);
+    }
 }

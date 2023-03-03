@@ -2,8 +2,6 @@ package com.mdtlabs.coreplatform.spiceservice.metadata.service;
 
 import java.util.List;
 
-import org.springframework.data.domain.Sort;
-
 import com.mdtlabs.coreplatform.common.model.entity.spice.Diagnosis;
 import com.mdtlabs.coreplatform.common.service.GenericService;
 
@@ -20,9 +18,8 @@ public interface DiagnosisService extends GenericService<Diagnosis> {
     /**
      * Gets all Diagnosis
      * 
-     * @param sort
      * @return List of Diagnosis entities
      */
-    public List<Diagnosis> getDiagnosis(Sort sort);
+    public List<Diagnosis> getDiagnosis();
     
 }
