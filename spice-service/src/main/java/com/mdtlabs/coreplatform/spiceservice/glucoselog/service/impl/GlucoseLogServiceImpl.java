@@ -24,9 +24,11 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.GlucoseLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientGlucoseLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientAssessment;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientSymptom;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTreatmentPlan;
 import com.mdtlabs.coreplatform.common.util.Pagination;
+import com.mdtlabs.coreplatform.spiceservice.assessment.repository.PatientAssessmentRepository;
 import com.mdtlabs.coreplatform.spiceservice.glucoselog.repository.GlucoseLogRepository;
 import com.mdtlabs.coreplatform.spiceservice.glucoselog.service.GlucoseLogService;
 import com.mdtlabs.coreplatform.spiceservice.patientsymptom.service.PatientSymptomService;
@@ -54,6 +56,9 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
     
     @Autowired
     private PatientTreatmentPlanService patientTreatmentPlanService; 
+
+    @Autowired
+    private PatientAssessmentRepository patientAssessmentRepository;
 
     /**
      * {@inheritDoc}
@@ -86,10 +91,12 @@ public class GlucoseLogServiceImpl implements GlucoseLogService {
 				nextBgAssessmentDate = patientTreatmentPlanService
 					.getTreatmentPlanFollowupDate(patientTreatmentPlan.getBgCheckFrequency(), 
 				    Constants.DEFAULT);
-			}
-			patientTrackerService.updatePatientTrackerForGlucoseLog(glucoseLog.getPatientTrackId(), 
-				glucoseLog,
-				nextBgAssessmentDate);
+            }
+            patientTrackerService.updatePatientTrackerForGlucoseLog(glucoseLog.getPatientTrackId(), glucoseLog,
+                    nextBgAssessmentDate);
+            patientAssessmentRepository.save(new PatientAssessment(null, glucoseLog.getId(), Constants.MEDICAL_REVIEW,
+                    glucoseLog.getTenantId(), glucoseLog.getPatientTrackId()));
+
 		}
 		return glucoseLogResponse;
 	}

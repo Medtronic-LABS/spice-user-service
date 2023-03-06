@@ -43,12 +43,14 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.BpLogDetails;
 import com.mdtlabs.coreplatform.common.model.entity.spice.GlucoseLog;
 import com.mdtlabs.coreplatform.common.model.entity.spice.MentalHealth;
 import com.mdtlabs.coreplatform.common.model.entity.spice.MentalHealthDetails;
+import com.mdtlabs.coreplatform.common.model.entity.spice.PatientAssessment;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientDiagnosis;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
 import com.mdtlabs.coreplatform.common.model.entity.spice.ScreeningLog;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.common.util.ConversionUtil;
 import com.mdtlabs.coreplatform.spiceservice.AdminApiInterface;
+import com.mdtlabs.coreplatform.spiceservice.assessment.repository.PatientAssessmentRepository;
 import com.mdtlabs.coreplatform.spiceservice.bplog.service.BpLogService;
 import com.mdtlabs.coreplatform.spiceservice.common.mapper.ScreeningMapper;
 import com.mdtlabs.coreplatform.spiceservice.common.repository.PatientDiagnosisRepository;
@@ -103,6 +105,9 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
     @Autowired
     private ScreeningMapper screeningMapper;
 
+    @Autowired
+    private PatientAssessmentRepository patientAssessmentRepository;
+
     /**
      * {@inheritDoc}
      */
@@ -124,32 +129,49 @@ public class ScreeningLogServiceImpl implements ScreeningLogService {
         BpLog bpLog = createBpLog(screeningLogDto, patientTracker);
         bpLog.setScreeningId(screeningLogResponse.getId());
         bpLogService.addBpLog(bpLog, Constants.BOOLEAN_FALSE);
+        GlucoseLog glucoseLog = addGlucoseLog(screeningLogDto, patientTracker, screeningLogResponse);
+        Long glucoseId = Objects.isNull(glucoseLog) ? null : glucoseLog.getId();
+        patientAssessmentRepository.save(new PatientAssessment(bpLog.getId(), glucoseId, Constants.SCREENING,
+            screeningLogData.getTenantId(), patientTracker.getId()));
         checkScreeningLogDto(screeningLogDto, patientTracker, screeningLogResponse);
         return screeningLogResponse;
     }
 
     /**
-     * Checks screening log dot values and sets glucose log and creates customized modules.
+     * Checks screening log dot values and sets glucose log and creates customized
+     * modules.
      *
-     * @param screeningLogDto - screening log dto
-     * @param patientTracker - entity
+     * @param screeningLogDto      - screening log dto
+     * @param patientTracker       - entity
      * @param screeningLogResponse - entity
      */
     private void checkScreeningLogDto(ScreeningLogDTO screeningLogDto, PatientTracker patientTracker,
             ScreeningLog screeningLogResponse) {
-        if (!Objects.isNull(screeningLogDto.getGlucoseLog())
-                && (!Objects.isNull(screeningLogDto.getGlucoseLog().getGlucoseValue())
-                || !Objects.isNull(screeningLogDto.getGlucoseLog().getHba1c()))) {
-            GlucoseLog glucoseLog = createGlucoseLog(screeningLogDto, patientTracker);
-            glucoseLog.setScreeningId(screeningLogResponse.getId());
-            glucoseLogService.addGlucoseLog(glucoseLog, Constants.BOOLEAN_FALSE);
-        }
-
         if (!Objects.isNull(screeningLogDto.getCustomizedWorkflows())
                 && !screeningLogDto.getCustomizedWorkflows().isEmpty()) {
             customizedModulesService.createCustomizedModules(screeningLogDto.getCustomizedWorkflows(),
                     Constants.WORKFLOW_SCREENING, patientTracker.getId());
         }
+    }
+
+    /**
+     * This method adds the glucoselog value for a patient.
+     *
+     * @param screeningLogDto      - screening log dto
+     * @param patientTracker       - entity
+     * @param screeningLogResponse - entity
+     */
+    private GlucoseLog addGlucoseLog(ScreeningLogDTO screeningLogDto, PatientTracker patientTracker,
+            ScreeningLog screeningLogResponse) {
+        GlucoseLog glucoseLog = null;
+        if (!Objects.isNull(screeningLogDto.getGlucoseLog())
+                && (!Objects.isNull(screeningLogDto.getGlucoseLog().getGlucoseValue())
+                        || !Objects.isNull(screeningLogDto.getGlucoseLog().getHba1c()))) {
+            glucoseLog = createGlucoseLog(screeningLogDto, patientTracker);
+            glucoseLog.setScreeningId(screeningLogResponse.getId());
+            glucoseLogService.addGlucoseLog(glucoseLog, Constants.BOOLEAN_FALSE);
+        }
+        return glucoseLog;
     }
 
     /**

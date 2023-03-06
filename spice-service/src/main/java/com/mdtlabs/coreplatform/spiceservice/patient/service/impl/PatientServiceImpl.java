@@ -388,12 +388,7 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
      */
     private void constructEnrollmentResponse(EnrollmentRequestDTO data, EnrollmentResponseDTO response,
         Patient enrolledPatient, Long virtualId, PatientTracker patientTracker) {
-        GlucoseLog glucoseLog = null;
-        if (!Objects.isNull(data.getGlucoseLog())
-                && (!Objects.isNull(data.getGlucoseLog().getGlucoseValue())
-                || !Objects.isNull(data.getGlucoseLog().getHba1c()))) {
-            glucoseLog = addGlucoseLog(data, patientTracker);
-        }
+        GlucoseLog glucoseLog = addGlucoseLog(data, patientTracker);
         List<Map<String, String>> treatmentPlanDurations = patientTreatmentPlanService
             .createProvisionalTreatmentPlan(patientTracker, data.getCvdRiskLevel(), enrolledPatient.getTenantId());
         response.setTreatmentPlan(treatmentPlanDurations);
@@ -402,6 +397,9 @@ public class PatientServiceImpl extends GenericServiceImpl<Patient> implements P
                 glucoseLog.getGlucoseUnit()));
         }
         BpLog bpLog = addBpLog(data, patientTracker);
+        Long glucoseId = Objects.isNull(glucoseLog) ? null : glucoseLog.getId();
+        patientAssessmentRepository.save(new PatientAssessment(bpLog.getId(),
+            glucoseId, Constants.ENROLLMENT, data.getTenantId(), patientTracker.getId()));
         response.setBpLog(new BpLogDTO(bpLog.getAvgSystolic(), bpLog.getAvgDiastolic(), bpLog.getBmi(),
             bpLog.getCvdRiskLevel(), bpLog.getCvdRiskScore()));
         response.setConfirmDiagnosis(patientTracker.getConfirmDiagnosis());

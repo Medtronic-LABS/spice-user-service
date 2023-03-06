@@ -152,7 +152,7 @@ public class AssessmentServiceImpl implements AssessmentService {
         BpLog bpLog = constructBpLog(assessmentDto, response, riskLevel);
         Long glucoseId = constructGlucoseLog(assessmentDto, response);
         Long assessmentLogId = patientAssessmentRepository.save(new PatientAssessment(bpLog.getId(), glucoseId,
-            assessmentDto.getTenantId(), assessmentDto.getPatientTrackId())).getId();
+                Constants.ASSESSMENT, assessmentDto.getTenantId(), assessmentDto.getPatientTrackId())).getId();
         if (Constants.HIGH.equals(riskLevel)) {
             addRedRiskNotification(patientTracker, assessmentDto.getBpLog().getId(), glucoseId, assessmentLogId);
         }
@@ -577,6 +577,8 @@ public class AssessmentServiceImpl implements AssessmentService {
             && !Objects.isNull(bpLog.getBpTakenOn()) && bpLog.getBpTakenOn().before(existingBpLog.getBpTakenOn())) {
             bpLog.setLatest(Constants.BOOLEAN_FALSE);
             bpLogService.addBpLog(bpLog, Constants.BOOLEAN_FALSE);
+            patientAssessmentRepository.save(new PatientAssessment(bpLog.getId(), null, Constants.MEDICAL_REVIEW,
+                    bpLog.getTenantId(), bpLog.getPatientTrackId()));
         } else {
             PatientTracker patientTracker = patientTrackerService.getPatientTrackerById(bpLog.getPatientTrackId());
             String riskLevel = Constants.EMPTY;
@@ -671,6 +673,8 @@ public class AssessmentServiceImpl implements AssessmentService {
             && glucoseLog.getBgTakenOn().after(existingGlucoseLog.getBgTakenOn())) {
             glucoseLog.setType(Constants.ASSESSMENT);
             glucoseLog = glucoseLogService.addGlucoseLog(glucoseLog, Constants.BOOLEAN_FALSE);
+            patientAssessmentRepository.save(new PatientAssessment(null, glucoseLog.getId(), Constants.MEDICAL_REVIEW,
+                    glucoseLog.getTenantId(), glucoseLog.getPatientTrackId()));
         } else {
             PatientTracker patientTracker = patientTrackerService.getPatientTrackerById(glucoseLog.getPatientTrackId());
             String riskLevel = Constants.EMPTY;
