@@ -1,10 +1,8 @@
 package com.mdtlabs.coreplatform.spiceadminservice.regioncustomization.service.impl;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
-import com.mdtlabs.coreplatform.common.model.dto.spice.CultureDTO;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,7 +11,6 @@ import org.springframework.stereotype.Service;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
-import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RegionCustomization;
 import com.mdtlabs.coreplatform.spiceadminservice.regioncustomization.repository.RegionCustomizationRepository;
@@ -72,13 +69,8 @@ public class RegionCustomizationServiceImpl implements RegionCustomizationServic
     /**
      * {@inheritDoc}
      */
-    public List<RegionCustomization> getRegionCustomizations() {
+    public List<RegionCustomization> getRegionCustomizations(long cultureId) {
         Long countryId = UserContextHolder.getUserDto().getCountry().getId();
-        Long cultureId = UserContextHolder.getUserDto().getCultureId();
-        if(null == cultureId) {
-            CultureDTO culture = Constants.CULTURE_LIST.stream().filter(dto -> dto.getName().equalsIgnoreCase(Constants.DEFAULT_CULTURE_VALUE)).findFirst().orElseThrow();
-             cultureId = culture.getId();
-        }
-        return regionCustomizationRepository.findByCountryIdAndCultureId(countryId,cultureId);
+        return regionCustomizationRepository.findByCountryIdAndCultureId(countryId, cultureId);
     }
 }

@@ -129,11 +129,11 @@ public class RegionCustomizationServiceTest {
 
         //when
         userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userDto);
-        when(regionCustomizationRepository.findByCountryId(TestConstants.ONE)).thenReturn(regionCustomizations);
+        when(regionCustomizationRepository.findByCountryIdAndCultureId(TestConstants.ONE, TestConstants.ONE)).thenReturn(regionCustomizations);
 
         //then
         List<RegionCustomization> actualRegionCustomizations = regionCustomizationService
-                .getRegionCustomizations();
+                .getRegionCustomizations(TestConstants.ONE);
         userContextHolder.close();
         assertNotNull(actualRegionCustomizations);
         assertEquals(regionCustomizations.size(), actualRegionCustomizations.size());

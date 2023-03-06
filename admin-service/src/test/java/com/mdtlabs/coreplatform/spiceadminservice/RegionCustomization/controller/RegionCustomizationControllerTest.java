@@ -20,6 +20,7 @@ import com.mdtlabs.coreplatform.common.model.entity.spice.RegionCustomization;
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.spiceadminservice.regioncustomization.controller.RegionCustomizationController;
 import com.mdtlabs.coreplatform.spiceadminservice.regioncustomization.service.impl.RegionCustomizationServiceImpl;
+import com.mdtlabs.coreplatform.spiceadminservice.util.TestConstants;
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestDataProvider;
 
 /**
@@ -99,11 +100,11 @@ public class RegionCustomizationControllerTest {
         List<RegionCustomization> regionCustomizations = List.of(regionCustomization, secondRegionCustomization);
 
         //when
-        when(regionCustomizationService.getRegionCustomizations()).thenReturn(regionCustomizations);
+        when(regionCustomizationService.getRegionCustomizations(TestConstants.ONE)).thenReturn(regionCustomizations);
 
         //then
         List<RegionCustomization> actualRegionCustomizations = regionCustomizationController
-                .getRegionCustomizations();
+                .getRegionCustomizations(TestConstants.ONE);
         assertNotNull(actualRegionCustomizations);
         assertEquals(regionCustomizations.size(), actualRegionCustomizations.size());
         assertEquals(regionCustomizations.contains(regionCustomization), actualRegionCustomizations.contains(regionCustomization));

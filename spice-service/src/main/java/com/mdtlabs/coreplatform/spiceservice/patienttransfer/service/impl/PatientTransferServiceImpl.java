@@ -431,7 +431,7 @@ public class PatientTransferServiceImpl implements PatientTransferService {
         SimpleJdbcCall jdbcCall = new SimpleJdbcCall(dataSource).withFunctionName(Constants.UPDATE_VIRTUAL_ID);
         SqlParameterSource in = new MapSqlParameterSource()
                 .addValue(Constants.INPUT_ID, patientTransfer.getPatientTracker().getPatientId())
-                .addValue(Constants.INPUT_TENANT_ID, patientTransfer.getPatientTracker().getTenantId());
+                .addValue(Constants.INPUT_TENANT_ID, patientTransfer.getPatientTracker().getCountryId());
         return jdbcCall.executeFunction(Long.class, in);
     }
 

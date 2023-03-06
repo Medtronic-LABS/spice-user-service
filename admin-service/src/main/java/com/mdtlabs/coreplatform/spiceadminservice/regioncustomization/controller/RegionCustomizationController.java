@@ -8,13 +8,14 @@ import javax.validation.Valid;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
 import com.mdtlabs.coreplatform.common.annotations.UserTenantValidation;
+import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CustomizationRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RegionCustomizationDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RegionCustomization;
@@ -98,8 +99,8 @@ public class RegionCustomizationController {
      * @param requestData {@link Map} Request data map
      * @return {@link List} List of RegionCustomizations
      */
-    @PostMapping("/static-data/get-list")
-    public List<RegionCustomization> getRegionCustomizations() {
-        return regionCustomizationService.getRegionCustomizations();
+    @PostMapping("/static-data/get-list/{cultureId}")
+    public List<RegionCustomization> getRegionCustomizations(@PathVariable(Constants.CULTURE_ID) long cultureId) {
+        return regionCustomizationService.getRegionCustomizations(cultureId);
     }
 }

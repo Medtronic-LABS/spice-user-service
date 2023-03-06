@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultDTO;
+import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OtherMedicationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
@@ -76,9 +77,9 @@ public interface AdminApiInterface {
     public List<AccountCustomization> getAccountCustomization(@RequestHeader("Authorization") String token,
         @RequestHeader("TenantId") Long tenantId, @RequestBody Map<String, Object> requestData);
 
-    @PostMapping("/region-customization/static-data/get-list")
+    @PostMapping("/region-customization/static-data/get-list/{cultureId}")
     public List<RegionCustomization> getRegionCustomizations(@RequestHeader("Authorization") String token,
-        @RequestHeader("TenantId") long tenantId);
+        @RequestHeader("TenantId") long tenantId, @PathVariable(Constants.CULTURE_ID) Long cultureId);
 
     @GetMapping("/site/get-by-ou-id/{operatingUnitId}")
     public List<Site> getSitesByOperatingUnitId(@RequestHeader("Authorization") String token,

@@ -201,11 +201,11 @@ public class StaticDataServiceImpl implements StaticDataService {
 		response.setCultures(cultureService.getAllCultures());
 		response.setOperatingSites(
             adminApiInterface.getSitesByOperatingUnitId(token, tenantId, sites.get(0).getOperatingUnit().getId()));
-        
+        cultureId = (Objects.isNull(cultureId) || Constants.ZERO == cultureId) ? 
+                cultureService.getCultureByName(Constants.DEFAULT_CULTURE_VALUE).getId() : cultureId;
         setMetaData(response, userDto.getCountry().getId(), token, tenantId, userRoles,
-               (Objects.isNull(cultureId) || Constants.ZERO == cultureId) ? 
-                 cultureService.getCultureByName(Constants.DEFAULT_CULTURE_VALUE).getId() : cultureId);
-        getAccountCustomization(defaultSite, response, token, tenantId, unselectedWorkflowNames, account.getCustomizedWorkflows());
+               cultureId);
+        getAccountCustomization(defaultSite, response, token, tenantId, unselectedWorkflowNames, account.getCustomizedWorkflows(), cultureId);
         return response;
     }
 
@@ -323,7 +323,7 @@ public class StaticDataServiceImpl implements StaticDataService {
      * @return List - list of account customization entity
      */
     private List<AccountCustomization> getAccountCustomization(Site defaultSite, StaticDataDTO response, String token,
-        long tenantId, List<String> unselectedWorkflowNames, List<AccountWorkflow> customizdWorkflows) {
+        long tenantId, List<String> unselectedWorkflowNames, List<AccountWorkflow> customizdWorkflows, long cultureId) {
             // Map<Long, List<String>> flows = customizdWorkflows.stream().map(obj -> obj).collect(Collectors.toMap(BaseEntity::getId, AccountCustomization::getViewScreens))
             List<String> screenTypes = new ArrayList<>(Arrays.asList(Constants.WORKFLOW_ENROLLMENT,
                     Constants.WORKFLOW_SCREENING, Constants.WORKFLOW_ASSESSMENT, Constants.MODULE));
@@ -358,7 +358,7 @@ public class StaticDataServiceImpl implements StaticDataService {
                     Constants.REGION_CONSENT_FORM_TYPES, category);
 
             if (!regionConsentFormTypes.isEmpty()) {
-                constructRegionCustomization(token, tenantId, unselectedWorkflowNames, requestData, response, accountConsentForms);
+                constructRegionCustomization(token, tenantId, unselectedWorkflowNames, requestData, response, accountConsentForms, cultureId);
             }
             return accountCustomizations;
     }
@@ -375,8 +375,8 @@ public class StaticDataServiceImpl implements StaticDataService {
 	 * @param response - static data response
 	 */
 	private void constructRegionCustomization(String token, long tenantId, List<String> unselectedWorkflowNames,
-		Map<String, Object> requestData, StaticDataDTO response, List<AccountCustomization> accountConsentForms) {
-        List<RegionCustomization> regionCustomizations = adminApiInterface.getRegionCustomizations(token, tenantId);
+		Map<String, Object> requestData, StaticDataDTO response, List<AccountCustomization> accountConsentForms, long cultureId) {
+        List<RegionCustomization> regionCustomizations = adminApiInterface.getRegionCustomizations(token, tenantId, cultureId);
         Map<String, String> accountConsentFormTypes = new HashMap<>();
         if (!accountConsentForms.isEmpty()) {
             accountConsentForms.stream().forEach( consentForms ->

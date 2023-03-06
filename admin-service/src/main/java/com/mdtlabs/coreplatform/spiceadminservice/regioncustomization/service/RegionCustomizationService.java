@@ -55,5 +55,5 @@ public interface RegionCustomizationService {
      * @param requestData {@link Map<String, Object>} Request data containing country Id, tenantId, etc.,
      * @return {@link List<RegionCustomization>} List of RegionCustomization Entity.
      */
-    public List<RegionCustomization> getRegionCustomizations();
+    public List<RegionCustomization> getRegionCustomizations(long cultureId);
 }
