@@ -76,12 +76,13 @@ public interface RegionCustomizationRepository extends JpaRepository<RegionCusto
 
     /**
      * <p>
-     *   Gets list of RegionCustomization by countryId.
+     * Gets list of RegionCustomization by countryId and cultureId.
      * </p>
-     * 
+     *
      * @param countryId
+     * @param cultureId
      * @return
      */
-    public List<RegionCustomization> findByCountryId(Long countryId);
+    public List<RegionCustomization> findByCountryIdAndCultureId(Long countryId, Long cultureId);
 
 }

@@ -2,6 +2,7 @@ package com.mdtlabs.coreplatform.spiceservice.metadata.service.impl;
 
 import java.util.List;
 
+import com.mdtlabs.coreplatform.common.Constants;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -32,8 +33,11 @@ public class CultureServiceImpl extends GenericServiceImpl<Culture> implements C
      */
     public List<CultureDTO> getAllCultures(){
         List<Culture> cultures = cultureRepository.findByIsDeletedFalseAndIsActiveTrue();
-        return new ModelMapper().map(cultures.stream().toList(), new TypeToken<List<CultureDTO>>() {
-        }.getType());
+        ModelMapper modelMapper = new ModelMapper();
+        List<CultureDTO> cultureList = modelMapper.map(cultures.stream().toList(),  new TypeToken<List<CultureDTO>>() {
+        }.getType()) ;
+        Constants.CULTURE_LIST = cultureList;
+        return Constants.CULTURE_LIST;
     }
     
     /**

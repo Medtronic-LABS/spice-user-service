@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import com.mdtlabs.coreplatform.common.model.dto.spice.CultureDTO;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -73,6 +74,11 @@ public class RegionCustomizationServiceImpl implements RegionCustomizationServic
      */
     public List<RegionCustomization> getRegionCustomizations() {
         Long countryId = UserContextHolder.getUserDto().getCountry().getId();
-        return regionCustomizationRepository.findByCountryId(countryId);
+        Long cultureId = UserContextHolder.getUserDto().getCultureId();
+        if(null == cultureId) {
+            CultureDTO culture = Constants.CULTURE_LIST.stream().filter(dto -> dto.getName().equalsIgnoreCase(Constants.DEFAULT_CULTURE_VALUE)).findFirst().orElseThrow();
+             cultureId = culture.getId();
+        }
+        return regionCustomizationRepository.findByCountryIdAndCultureId(countryId,cultureId);
     }
 }
