@@ -30,13 +30,13 @@ import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.model.dto.spice.GetRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResultDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResultRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResultResponseDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTest;
-import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResult;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTest;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTestResult;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
@@ -222,7 +222,7 @@ public class PatientLabTestServiceImplTest {
         //given
         Long labTestId = 1l;
         Long id = 1l;
-        List<LabTestResult> result = List.of(TestDataProvider.getLabTestResult());
+        List<LabTestResultDTO> result = List.of(TestDataProvider.getLabTestResultDTO());
         String token = Constants.AUTH_TOKEN_SUBJECT;
         commonUtil = mockStatic(CommonUtil.class);
         userSelectedTenantContextHolder = mockStatic(UserSelectedTenantContextHolder.class);
@@ -231,7 +231,7 @@ public class PatientLabTestServiceImplTest {
         userSelectedTenantContextHolder.when(UserSelectedTenantContextHolder::get).thenReturn(id);
         when(adminApiInterface.getLabtestResults(token, id, labTestId)).thenReturn(result);
         //then
-        List<LabTestResult> actualResults = patientLabTestService.getLabtestResults(labTestId);
+        List<LabTestResultDTO> actualResults = patientLabTestService.getLabtestResults(labTestId);
         commonUtil.close();
         userSelectedTenantContextHolder.close();
         Assertions.assertEquals(result, actualResults);
@@ -353,7 +353,7 @@ public class PatientLabTestServiceImplTest {
         Long patientLabTestId = requestDTO.getPatientLabTestId();
         requestDTO.setPatientLabTestResults(List.of(TestDataProvider.getPatientLabTestResultDto()));
         PatientLabTest patientLabTest = TestDataProvider.getPatientLabTest();
-        List<LabTestResult> labTestResults = List.of(TestDataProvider.getLabTestResult());
+        List<LabTestResultDTO> labTestResults = List.of(TestDataProvider.getLabTestResultDTO());
         List<Long> ids = List.of(1l);
         PatientLabTestResultDTO result = requestDTO.getPatientLabTestResults().get(0);
         commonUtil = mockStatic(CommonUtil.class);

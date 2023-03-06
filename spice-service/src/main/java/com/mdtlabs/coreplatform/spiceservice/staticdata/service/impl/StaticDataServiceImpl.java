@@ -413,7 +413,11 @@ public class StaticDataServiceImpl implements StaticDataService {
 		            	Logger.logError(" Error while contruct JSON object : " + e.getMessage());
 		            	throw new Validation(1001);
 		            }
-		        }
+		        } else if (accountConsentFormTypes.keySet().contains(customization.getType()))  {
+                    customization.setFormInput(
+                            accountConsentFormTypes.get(customization.getType())
+                    );
+                }
 		        setScreening(assessment, enrollment, screening, customization);
 		    }
 		}

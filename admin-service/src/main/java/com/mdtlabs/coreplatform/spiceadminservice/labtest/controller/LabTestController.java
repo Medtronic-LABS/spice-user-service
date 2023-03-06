@@ -26,11 +26,11 @@ import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.annotations.ApiValidation;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTest;
-import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResult;
 import com.mdtlabs.coreplatform.spiceadminservice.labtest.service.LabTestService;
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
@@ -160,7 +160,7 @@ public class LabTestController {
      * @return LabTest Entity
      */
     @GetMapping("/labtest-result/{id}")
-    public List<LabTestResult> getLabTestResultsById(@PathVariable(value = Constants.ID) long labTestId) {
+    public List<LabTestResultDTO> getLabTestResultsById(@PathVariable(value = Constants.ID) long labTestId) {
         Logger.logInfo("In Labtest Controller, getting a labtest results");
         return labTestService.getLabTestResultsById(labTestId);
     }

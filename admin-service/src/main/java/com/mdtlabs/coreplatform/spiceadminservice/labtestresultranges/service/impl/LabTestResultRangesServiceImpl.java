@@ -1,7 +1,9 @@
 package com.mdtlabs.coreplatform.spiceadminservice.labtestresultranges.service.impl;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -213,5 +215,20 @@ public class LabTestResultRangesServiceImpl implements LabTestResultRangesServic
      */
     public List<LabTestResultRange> getLabTestResultRange(long labTestResultId) {
         return labTestResultRangesRepository.findByLabTestResultIdAndIsDeletedOrderByDisplayOrderAsc(labTestResultId, false);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public Map<Long, List<LabTestResultRangeDTO>> getLabTestResultRange(List<Long> labTestResultIds) {
+        List<LabTestResultRange> labtestRanges = labTestResultRangesRepository.findByLabTestResultIdInAndIsDeletedOrderByDisplayOrderAsc(labTestResultIds, false);
+        Map<Long, List<LabTestResultRangeDTO>> labtestRangesMap = new HashMap<>();
+        labtestRanges.stream().forEach(ranges -> {
+            if (!labtestRangesMap.keySet().contains(ranges.getLabTestResultId())) {
+                labtestRangesMap.put(ranges.getLabTestResultId(), new ArrayList<>());
+            }
+            labtestRangesMap.get(ranges.getLabTestResultId()).add(modelMapper.map(ranges, LabTestResultRangeDTO.class));
+        });
+        return labtestRangesMap;
     }
 }

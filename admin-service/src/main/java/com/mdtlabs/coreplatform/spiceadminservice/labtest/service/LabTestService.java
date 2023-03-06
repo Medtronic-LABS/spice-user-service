@@ -4,10 +4,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTest;
-import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResult;
 
 /**
  * <p>
@@ -98,7 +98,7 @@ public interface LabTestService {
      * @param labTestId - lab test id
      * @return List - lab test result list
      */
-    public List<LabTestResult> getLabTestResultsById(long labTestId);
+    public List<LabTestResultDTO> getLabTestResultsById(long labTestId);
 
     /**
      * <p>

@@ -19,16 +19,17 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.modelmapper.ModelMapper;
+import org.modelmapper.TypeToken;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTest;
-import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResult;
 import com.mdtlabs.coreplatform.spiceadminservice.labtest.service.impl.LabTestServiceImpl;
 import com.mdtlabs.coreplatform.spiceadminservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.spiceadminservice.util.TestConstants;
@@ -164,13 +165,14 @@ public class LabTestControllerTest {
     @Test
     public void testGetLabTestResultsById() {
         //given
-        List<LabTestResult> labTestResults = List.copyOf(TestDataProvider.getLabTestResults());
+        List<LabTestResultDTO> labTestResults = List.of(new ModelMapper().map(TestDataProvider.getLabTestResults(), new TypeToken<Set<LabTestResultDTO>>() {
+                            }.getType()));
 
         //when
         when(labTestService.getLabTestResultsById(TestConstants.ONE)).thenReturn(labTestResults);
 
         //then
-        List<LabTestResult> actualLabTestResults = labTestController.getLabTestResultsById(TestConstants.ONE);
+        List<LabTestResultDTO> actualLabTestResults = labTestController.getLabTestResultsById(TestConstants.ONE);
         assertNotNull(actualLabTestResults);
         assertFalse(actualLabTestResults.isEmpty());
         assertEquals(labTestResults.size(), actualLabTestResults.size());

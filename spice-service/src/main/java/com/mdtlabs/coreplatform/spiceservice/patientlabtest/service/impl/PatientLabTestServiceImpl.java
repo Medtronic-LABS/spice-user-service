@@ -24,6 +24,7 @@ import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.GetRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResponseDTO;
@@ -33,9 +34,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResultRespo
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ReviewerDetailsDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
-import com.mdtlabs.coreplatform.common.model.entity.BaseEntity;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTest;
-import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResult;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTest;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTestResult;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientTracker;
@@ -481,10 +480,10 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
      * @return List - list of lab test result id
      */
     private List<Long> getLabTestResultsByLabTestId(Long labTestId) {
-        List<LabTestResult> userResponse = adminApiInterface.getLabtestResults(
+        List<LabTestResultDTO> userResponse = adminApiInterface.getLabtestResults(
                 CommonUtil.getAuthToken(),
                 UserSelectedTenantContextHolder.get(), labTestId);
-        return userResponse.stream().map(BaseEntity::getId).toList();
+        return userResponse.stream().map(LabTestResultDTO::getId).toList();
     }
 
     /**
@@ -576,7 +575,7 @@ public class PatientLabTestServiceImpl implements PatientLabTestService {
     /**
      * {@inheritDoc}
      */
-    public List<LabTestResult> getLabtestResults(Long labTestId) {
+    public List<LabTestResultDTO> getLabtestResults(Long labTestId) {
         return adminApiInterface.getLabtestResults(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
                 labTestId);
     }

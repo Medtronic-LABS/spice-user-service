@@ -17,13 +17,13 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 
 import com.mdtlabs.coreplatform.common.model.dto.spice.GetRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResponseDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResultRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResultResponseDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTest;
-import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResult;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTest;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTestResult;
 import com.mdtlabs.coreplatform.spiceservice.UserApiInterface;
@@ -166,12 +166,12 @@ public class PatientLabTestControllerTest {
     void getPatientLabTestResult() {
         //given
         long labTestId = 1l;
-        List<LabTestResult> results = List.of(TestDataProvider.getLabTestResult());
+        List<LabTestResultDTO> results = List.of(TestDataProvider.getLabTestResultDTO());
         //when
         when(patientLabTestService.getLabtestResults(labTestId)).thenReturn(results);
         //then
-        List<LabTestResult> actualResult = patientLabTestService.getLabtestResults(labTestId);
-        SuccessResponse<List<LabTestResult>> successResponse = patientLabTestController
+        List<LabTestResultDTO> actualResult = patientLabTestService.getLabtestResults(labTestId);
+        SuccessResponse<List<LabTestResultDTO>> successResponse = patientLabTestController
                 .getPatientLabTestResults(labTestId);
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
         Assertions.assertEquals(results, actualResult);

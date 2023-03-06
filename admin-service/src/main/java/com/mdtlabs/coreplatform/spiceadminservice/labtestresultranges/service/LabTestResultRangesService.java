@@ -1,7 +1,9 @@
 package com.mdtlabs.coreplatform.spiceadminservice.labtestresultranges.service;
 
 import java.util.List;
+import java.util.Map;
 
+import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultRangeDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultRangeRequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResultRange;
 
@@ -54,5 +56,15 @@ public interface LabTestResultRangesService {
 	 * @return List of LabTestResultRangeDTO
 	 */
 	public List<LabTestResultRange> getLabTestResultRange(long labTestResultId);
+
+	/**
+	 * <p>
+	 * To list the lab test result range by lab test result ids.
+	 * </p>
+	 *
+	 * @param labTestResultId - lab test result ids
+	 * @return Map of LabTestResultRangeDTO
+	 */
+	public Map<Long, List<LabTestResultRangeDTO>> getLabTestResultRange(List<Long> labTestResultIds);
 
 }

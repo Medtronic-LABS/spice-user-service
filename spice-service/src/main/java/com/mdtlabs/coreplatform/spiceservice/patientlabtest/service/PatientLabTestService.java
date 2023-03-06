@@ -3,13 +3,13 @@ package com.mdtlabs.coreplatform.spiceservice.patientlabtest.service;
 import java.util.List;
 
 import com.mdtlabs.coreplatform.common.model.dto.spice.GetRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResponseDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResultRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PatientLabTestResultResponseDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTest;
-import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResult;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTest;
 import com.mdtlabs.coreplatform.common.model.entity.spice.PatientLabTestResult;
 
@@ -121,5 +121,5 @@ public interface PatientLabTestService {
      * @param labTestId - lab test id
      * @return List - list of lab test result
      */
-    public List<LabTestResult> getLabtestResults(Long labTestId);
+    public List<LabTestResultDTO> getLabtestResults(Long labTestId);
 }

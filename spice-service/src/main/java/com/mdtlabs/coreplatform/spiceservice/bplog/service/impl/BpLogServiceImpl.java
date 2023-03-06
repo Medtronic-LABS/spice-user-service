@@ -173,6 +173,7 @@ public class BpLogServiceImpl implements BpLogService {
                 symptom -> !Objects.isNull(symptom.getOtherSymptom()) ? symptom.getOtherSymptom() : symptom.getName())
                 .toList();
             bpLogsDto.getLatestBpLog().setSymptoms(names);
+
         }
     }
 

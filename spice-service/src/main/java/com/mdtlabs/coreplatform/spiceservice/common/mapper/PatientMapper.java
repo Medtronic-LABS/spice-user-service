@@ -53,6 +53,7 @@ public class PatientMapper {
             patient.setInsuranceStatus(bioData.getInsuranceStatus());
             patient.setInsuranceType(bioData.getInsuranceType());
             patient.setInsuranceId(bioData.getInsuranceId());
+            patient.setOtherInsurance(bioData.getOtherInsurance());
             patient.setProgramId(bioData.getProgramId());
             patient.setInitial(bioData.getInitial());
         }

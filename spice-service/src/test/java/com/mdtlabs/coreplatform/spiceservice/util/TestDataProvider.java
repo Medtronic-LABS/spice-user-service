@@ -89,6 +89,8 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.FrequencyDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.GetRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.GlucoseLogDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.InitialMedicalReviewDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultRangeDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.MedicalReviewDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.MedicalReviewResponseDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.MentalHealthDTO;
@@ -1392,4 +1394,22 @@ public class TestDataProvider {
         return diagnosisDTO;
     }
 
+    public static LabTestResultDTO getLabTestResultDTO() {
+        LabTestResultDTO result = new LabTestResultDTO();
+        result.setLabTestId(1l);
+        result.setTenantId(4l);
+        result.setId(1l);
+        result.setName("Bp Test");
+        result.setLabTestResultRanges(List.of(getLabTestResultRange()));
+        return result;
+    }
+
+    public static LabTestResultRangeDTO getLabTestResultRange() {
+        LabTestResultRangeDTO result = new LabTestResultRangeDTO();
+        result.setLabTestId(1l);
+        result.setId(1l);
+        result.setMaximumValue(10);
+        result.setMinimumValue(1);
+        return result;
+    }
 }

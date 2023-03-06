@@ -1,8 +1,10 @@
 package com.mdtlabs.coreplatform.spiceadminservice.labtest.service.impl;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -26,6 +28,8 @@ import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultRangeDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.entity.BaseEntity;
@@ -35,6 +39,7 @@ import com.mdtlabs.coreplatform.common.util.Pagination;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.spiceadminservice.labtest.repository.LabTestRepository;
 import com.mdtlabs.coreplatform.spiceadminservice.labtest.service.LabTestService;
+import com.mdtlabs.coreplatform.spiceadminservice.labtestresultranges.service.LabTestResultRangesService;
 
 /**
  * <p>
@@ -49,6 +54,9 @@ public class LabTestServiceImpl implements LabTestService {
 
     @Autowired
     private LabTestRepository labTestRepository;
+
+    @Autowired
+    private LabTestResultRangesService labTestResultRangesService;
 
     private ModelMapper mapper = new ModelMapper();
 
@@ -224,8 +232,11 @@ public class LabTestServiceImpl implements LabTestService {
             Logger.logError(ErrorConstants.LABTEST_NOT_FOUND + requestDto.getId());
             throw new DataNotFoundException(18013, requestDto.getId().toString());
         }
-        labTest.setLabTestResults(labTest.getLabTestResults().stream()
-            .filter(labTestResult -> !labTestResult.isDeleted()).collect(Collectors.toSet()));
+        
+        labTest.setLabTestResults(labTest.getLabTestResults().stream().filter(labTestResult -> !labTestResult.isDeleted())
+            .sorted(Comparator.comparingInt(LabTestResult::getDisplayOrder))
+            .collect(Collectors.toCollection(LinkedHashSet::new)));
+
         return labTest;
     }
 
@@ -258,10 +269,21 @@ public class LabTestServiceImpl implements LabTestService {
     /**
      * {@inheritDoc}
      */
-    public List<LabTestResult> getLabTestResultsById(long labTestId) {
+    public List<LabTestResultDTO> getLabTestResultsById(long labTestId) {
         Set<LabTestResult> labTestResults = labTestRepository.findByIdAndIsDeleted(labTestId, false)
             .getLabTestResults();
-        return labTestResults.stream().filter(BaseEntity::isActive).toList();
+        List<LabTestResultDTO> labTestResultDTOs = new ArrayList<>();
+        if (!Objects.isNull(labTestResults) && !labTestResults.isEmpty()) {
+            Map<Long, List<LabTestResultRangeDTO>> labTestResultRanges = labTestResultRangesService.getLabTestResultRange(labTestResults.stream().map(BaseEntity::getId).toList());
+            labTestResults.stream().forEach(result -> {
+                if (!result.isDeleted()) {
+                    LabTestResultDTO resultDTO = mapper.map(result, LabTestResultDTO.class);
+                    resultDTO.setLabTestResultRanges(labTestResultRanges.get(result.getId()));
+                    labTestResultDTOs.add(resultDTO);
+                }
+            });
+        }        
+        return labTestResultDTOs;
     }
 
     /**

@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 
+import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OtherMedicationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
@@ -23,7 +24,6 @@ import com.mdtlabs.coreplatform.common.model.entity.Subcounty;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountCustomization;
 import com.mdtlabs.coreplatform.common.model.entity.spice.AccountWorkflow;
 import com.mdtlabs.coreplatform.common.model.entity.spice.LabTest;
-import com.mdtlabs.coreplatform.common.model.entity.spice.LabTestResult;
 import com.mdtlabs.coreplatform.common.model.entity.spice.RegionCustomization;
 import io.swagger.v3.oas.annotations.parameters.RequestBody;
 
@@ -97,7 +97,7 @@ public interface AdminApiInterface {
         @RequestHeader("TenantId") Long tenantId, @RequestBody RequestDTO request);
 
     @GetMapping(value = "/labtest/labtest-result/{id}")
-    public List<LabTestResult> getLabtestResults(@RequestHeader("Authorization") String token,
+    public List<LabTestResultDTO> getLabtestResults(@RequestHeader("Authorization") String token,
         @RequestHeader("TenantId") Long tenantId, @PathVariable(value = "id") Long id);
 
     @GetMapping(value = "/site/get-by-refid/{refId}")

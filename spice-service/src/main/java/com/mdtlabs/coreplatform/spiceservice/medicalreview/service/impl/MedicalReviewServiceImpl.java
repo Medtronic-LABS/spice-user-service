@@ -537,9 +537,6 @@ public class MedicalReviewServiceImpl implements MedicalReviewService {
             }
 
         }
-        if (Objects.isNull(medicalReviewListDto.getPatientVisitId())) {
-            throw new DataNotAcceptableException(1508);
-        }
         if (Objects.isNull(latestPatientVisit)) {
             latestPatientVisit = patientVisitService.getPatientVisitById(medicalReviewListDto.getPatientVisitId());
         }

@@ -37,7 +37,7 @@ public class StaticDataController {
 	 *
 	 * @return StaticDataDTO containing required data.
 	 */
-	@GetMapping
+	@GetMapping("/details")
 	public SuccessResponse<StaticDataDTO> getStaticData(@RequestParam("cultureId") Long cultureId) {
 		return new SuccessResponse<>(SuccessCode.GET_STATIC_DATA, staticDataService.getStaticData(cultureId),
 			HttpStatus.OK);

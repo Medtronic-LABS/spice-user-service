@@ -39,6 +39,7 @@ import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.LabTestResultDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
 import com.mdtlabs.coreplatform.common.model.entity.BaseEntity;
@@ -245,7 +246,7 @@ public class LabTestServiceTest {
         when(labTestRepository.findByIdAndIsDeleted(TestConstants.ONE, Constants.BOOLEAN_FALSE)).thenReturn(labTest);
 
         //then
-        List<LabTestResult> actualLabTestResults = labTestService.getLabTestResultsById(TestConstants.ONE);
+        List<LabTestResultDTO> actualLabTestResults = labTestService.getLabTestResultsById(TestConstants.ONE);
         assertNotNull(actualLabTestResults);
         assertFalse(actualLabTestResults.isEmpty());
         assertEquals(labTestResultList.get(0).getName(), actualLabTestResults.get(0).getName());
