@@ -90,8 +90,8 @@ services:
   adminservice:
     image: admin-service
     build:
-      context: ${PROJECT_PATH}/admin-service
-      dockerfile: ${PROJECT_PATH}/admin-service/Dockerfile
+      context: ${SPICE_PROJECT_PATH}/admin-service
+      dockerfile: ${SPICE_PROJECT_PATH}/admin-service/Dockerfile
     ports:
       - "8086:8086"
     links:
@@ -118,8 +118,8 @@ services:
   spiceservice:
     image: spice-service
     build:
-      context: ${PROJECT_PATH}/spice-service
-      dockerfile: ${PROJECT_PATH}/spice-service/Dockerfile
+      context: ${SPICE_PROJECT_PATH}/spice-service
+      dockerfile: ${SPICE_PROJECT_PATH}/spice-service/Dockerfile
     ports:
       - "8087:8087"
     restart: always

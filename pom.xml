@@ -29,8 +29,6 @@
 		<module>user-service</module>
 		<module>servicediscovery</module>
 		<module>gateway-service</module>
-		<module>spice-service</module>
-		<module>admin-service</module>
 	</modules>
 
 </project>
