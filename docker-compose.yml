@@ -1,5 +1,17 @@
 version: '3'
 services:
+  redisservice:
+    image: redis:alpine
+    ports:
+      - 6379:6379
+    command: >
+      --requirepass ${REDIS_PASSWORD}
+    volumes: 
+      - cache:/data
+    restart: always
+    networks:
+     - spice-app-db-network
+
   authservice:
     image: auth-service
     build:
@@ -8,14 +20,22 @@ services:
     ports:
       - "8089:8089"
     restart: always
+    links:
+      - redisservice
     depends_on:
+      - redisservice
       - mypostgres
     environment:
-      - SPRING_DATASOURCE_URL=${DATABASE_URL}
-      - SPRING_DATASOURCE_USERNAME=${DATABASE_USERNAME}
-      - SPRING_DATASOURCE_PASSWORD=${DATABASE_PASSWORD}
+      - DATABASE_URL=${DATABASE_URL}
+      - DATABASE_USERNAME=${DATABASE_USERNAME}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    volumes:
+      - ${PROJECT_PATH}/log:/log
     networks:
-      - telecounselor-app-db-network    
+      - spice-app-db-network    
        
   userservice:
     image: user-service
@@ -25,11 +45,150 @@ services:
     ports:
       - "8085:8085"
     restart: always
+    links:
+      - redisservice
     depends_on:
       - mypostgres
+      - redisservice
     environment:
-      - SPRING_DATASOURCE_URL=${DATABASE_URL}
-      - SPRING_DATASOURCE_USERNAME=${DATABASE_USERNAME}
-      - SPRING_DATASOURCE_PASSWORD=${DATABASE_PASSWORD}
+      - DATABASE_URL=${DATABASE_URL}
+      - DATABASE_USERNAME=${DATABASE_USERNAME}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    volumes:
+      - ${PROJECT_PATH}/log:/log
     networks:
-      - telecounselor-app-db-network
+      - spice-app-db-network
+
+  notificationservice:
+    image: notification-service
+    build:
+      context: ${NOTIFICATION_PROJECT_PATH}/notification-service
+      dockerfile: ${NOTIFICATION_PROJECT_PATH}/notification-service/Dockerfile
+    ports:
+      - "8084:8084"
+    restart: always
+    links:
+      - redisservice
+    volumes:
+      - ${PROJECT_PATH}/log:/log
+    depends_on:
+      - redisservice
+      - mypostgres
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - DATABASE_USERNAME=${DATABASE_USERNAME}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    networks:
+      - spice-app-db-network
+
+  adminservice:
+    image: admin-service
+    build:
+      context: ${SPICE_PROJECT_PATH}/admin-service
+      dockerfile: ${SPICE_PROJECT_PATH}/admin-service/Dockerfile
+    ports:
+      - "8086:8086"
+    links:
+      - redisservice
+    restart: always
+    volumes:
+      - ${PROJECT_PATH}/log:/log
+    depends_on:
+      - redisservice
+      - mypostgres
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - DATABASE_USERNAME=${DATABASE_USERNAME}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - HERE_MAP_API_KEY=${HERE_MAP_API_KEY}
+      - IS_CLOUD=${IS_CLOUD}
+      - API_KEY_PATH=${API_KEY_PATH}
+    networks:
+      - spice-app-db-network
+
+  spiceservice:
+    image: spice-service
+    build:
+      context: ${SPICE_PROJECT_PATH}/spice-service
+      dockerfile: ${SPICE_PROJECT_PATH}/spice-service/Dockerfile
+    ports:
+      - "8087:8087"
+    restart: always
+    links:
+      - redisservice
+    volumes:
+      - ${PROJECT_PATH}/log:/log
+    depends_on:
+      - redisservice
+      - mypostgres
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - DATABASE_USERNAME=${DATABASE_USERNAME}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    networks:
+      - spice-app-db-network
+
+  servicediscovery:
+    image: eureka-server
+    build:
+      context: ${PROJECT_PATH}/servicediscovery
+      dockerfile: ${PROJECT_PATH}/servicediscovery/Dockerfile
+    ports:
+      - "8761:8761"
+    links:
+      - redisservice
+    restart: always
+    networks:
+      - spice-app-db-network
+      
+  mypostgres:
+    image: postgres
+    restart: always
+    ports:
+     - "5432:5432"
+    links:
+      - redisservice
+    depends_on:
+     - redisservice
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - DATABASE_USERNAME=${DATABASE_USERNAME}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - POSTGRES_PASSWORD=${DATABASE_PASSWORD}
+      - POSTGRES_USER=${DATABASE_USERNAME}
+      - POSTGRES_DB=${DATABASE_NAME}
+    networks:
+      - spice-app-db-network
+      
+  gatewayservice:
+    image: gateway-service
+    build:
+      context: ${PROJECT_PATH}/gateway-service
+      dockerfile: ${PROJECT_PATH}/gateway-service/Dockerfile
+    ports:
+      - "8762:8762"
+    restart: always
+    networks:
+      - spice-app-db-network
+      
+networks:
+  spice-app-db-network:
+    driver: bridge
+
+volumes:
+  cache:
+    driver: local
+  mypostgres:
+    driver: local

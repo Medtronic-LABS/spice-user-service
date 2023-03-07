@@ -1,82 +1,66 @@
 server:
    servlet:
-      contextPath: /user-service
+      #contextPath: /user-service
+      contextPath: /
    port: 8085
 
 #DB Config
 spring:
    application:
-      name: user
+      name: user-service
    main:
       allow-bean-definition-overriding: true
+      allow-circular-references: true
    datasource:
       driver-class-name: org.postgresql.Driver
-      url: jdbc:postgresql://mypostgres:5432/telecounselor?serverTimezone=UTC
-      username : postgres
-      password : root
+      url: ${DATABASE_URL}
+      username : ${DATABASE_USERNAME}
+      password : ${DATABASE_PASSWORD}
    flyway:
       locations: classpath:db/migration
-      url: jdbc:postgresql://mypostgres:5432/telecounselor?serverTimezone=UTC
-      user : postgres
-      password : root
+      url: ${DATABASE_URL}
+      user : ${DATABASE_USERNAME}
+      password : ${DATABASE_PASSWORD}
       baseline-on-migrate: true
       out-of-order: true
-   servlet:
-      multipart:
-         max-file-size: 15MB
-         max-request-size: 15MB
    jpa:
-      show-sql: true
+      show-sql: false
       properties:
          hibernate:
             dialect: org.hibernate.dialect.PostgreSQLDialect
             format_sql: true
-   jackson:
-      serialization:
-         FAIL_ON_EMPTY_BEANS: false
    redis:
-      host: localhost
-      port: 6379
-      password: null
-      jedis:
-         pool:
-            max-active: 7
-            max-idle: 7
-            min-idle: 2
-            max-wait: -1ms
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+      password: ${REDIS_PASSWORD}
+            
+springdoc:
+  packagesToScan: com.mdtlabs.coreplatform.userservice
 
 eureka:
    client:
       serviceUrl:
          defaultZone: http://servicediscovery:8761/eureka/
 
-logging:
-   file: ${LOG_PATH:/usr/local/telecounselor/log/TelecounselorUserService.log}
-   pattern:
-      console: '%clr(%d{yyyy-MM-dd HH:mm:ss}){faint} %clr(${LOG_LEVEL_PATTERN:-%5p}) %clr(%-40.40logger{39}){cyan} %clr(:){faint}
-         %m%n${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}'
-      file: '%clr(%d{yyyy-MM-dd HH:mm:ss}){faint} %clr(${LOG_LEVEL_PATTERN:-%5p}) %clr(%-40.40logger{39}){cyan} %clr(:){faint}
-         %m%n${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}'
-   level:
-      org.springframework: WARN
-      org.hibernate: WARN
 app:
    url: http://localhost
-   sendgrid-apikey: REMOVED
-   mail-from: notifications@test.com
-   mail-host: ${MAIL_HOST:smtp.sendgrid.net}
-   mail-port: ${MAIL_PORT:587}
+   swagger-server-url: http://localhost:8085/
    mail-user: ${MAIL_USER:apikey}
-   mail-password: ${MAIL_PASSWORD:REMOVED}
-   file-path: /home/ideas2it/Desktop
-   mail-send: ${MAIL_SEND:true}
    page-count: ${PAGE_COUNT:10}
-   time-limit-in-hour: ${TIME_LIMIT_IN_HOUR:1}
+   login-time-limit-in-hour: ${LOGIN_TIME_LIMIT_IN_HOUR:1}
    login-count-limit: ${LOGIN_COUNT_LIMIT:5}
-   reset-password-count-limit: ${RESET_PASSWORD_COUNT_LIMIT:5}
+   forgot-password-time-limit-in-minutes: ${FORGOT_PASSWORD_TIME_LIMIT_IN_MINUTES:60}
    forget-password-count-limit: ${FORGET_PASSWORD_COUNT_LIMIT:5}
+   reset-password-count-limit: ${RESET_PASSWORD_COUNT_LIMIT:5}
+   reset-password-time-limit-in-minutes: ${RESET_PASSWORD_TIME_LIMIT_IN_MINUTES:60}
    email-app-url: ${EMAIL_APP_URL:http://3.7.123.198:3000/reset-password/}
-   user-role: ${USER_ROLE:TELE_USER}
-   admin-role: ${ADMIN_ROLE:TELE_ADMIN}
    public-key: public_key.der
    private-key: private_key.der
+   
+spicelog: 
+   fileName: './log/SpiceApplicationLog.log'
+   fileNamePattern: './log/SpiceApplicationLog.%d{yyyy-MM-dd}.log.gz'
+   consolePattern: '%white(%d{ISO8601}) %highlight(%-5level) [%yellow(%t)] :  %msg%n%throwable'
+   filePattern: ' %d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n'
+   maxHistory: 30
+   totalSizeCap: 3GB
