@@ -23,11 +23,9 @@ import com.mdtlabs.coreplatform.common.model.entity.EmailTemplate;
 public interface NotificationApiInterface {
 
     @GetMapping("/email/email-type/{type}")
-    public ResponseEntity<EmailTemplate> getEmailTemplate(@RequestHeader("Authorization") String token,
-        @RequestHeader("TenantId") Long tenantId, @PathVariable(Constants.TYPE) String type);
+    public ResponseEntity<EmailTemplate> getEmailTemplate(@PathVariable(Constants.TYPE) String type);
 
     @PostMapping("/email/create")
-    public ResponseEntity<Boolean> createOutBoundEmail(@RequestHeader("Authorization") String token,
-            @RequestHeader("TenantId") long tenantId, @RequestBody OutBoundEmailDTO emailDto);
+    public ResponseEntity<Boolean> createOutBoundEmail(@RequestBody OutBoundEmailDTO emailDto);
     
 }

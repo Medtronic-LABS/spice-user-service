@@ -188,7 +188,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             throw new DataNotAcceptableException(1016);
         }
         User existingUser = getUserById(user.getId());
-        if (UserContextHolder.getUserDto().getId() != user.getId()) {
+        if (!Objects.equals(UserContextHolder.getUserDto().getId(), user.getId())) {
             throw new SpiceValidation(1104);
         }
         userMapper.setExistingUser(user, existingUser);
@@ -316,7 +316,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     public void sendEmail(User user, String jweToken, boolean isFromCreation) {
         try {      
             ResponseEntity<EmailTemplate> emailTemplateResponse = notificationApiInterface.getEmailTemplate(
-                    CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
                     (isFromCreation ? Constants.NEW_USER_CREATION : Constants.FORGOT_PASSWORD_USER));
             if (null == emailTemplateResponse.getBody()) {
                 throw new SpiceValidation(3010);
@@ -396,8 +395,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      */
     private void createOutBoundEmail(EmailDTO emailDto) {
         OutBoundEmailDTO outBoundEmailDto = modelMapper.map(emailDto, OutBoundEmailDTO.class);
-        ResponseEntity<Boolean> emailResponse = notificationApiInterface.createOutBoundEmail(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), outBoundEmailDto);
+        ResponseEntity<Boolean> emailResponse = notificationApiInterface.createOutBoundEmail(outBoundEmailDto);
         if (!emailResponse.getBody()) {
             throw new SpiceValidation(3011);
         }
