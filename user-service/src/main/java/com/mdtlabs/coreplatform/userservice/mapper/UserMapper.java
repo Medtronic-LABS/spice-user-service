@@ -54,6 +54,7 @@ public class UserMapper {
         existingUser.setLastName(user.getLastName());
         existingUser.setCountryCode(user.getCountryCode());
         existingUser.setPhoneNumber(user.getPhoneNumber());
+        existingUser.setCultureId(user.getCultureId());
     }
     
     /**
