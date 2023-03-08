@@ -30,8 +30,6 @@ CREATE TABLE country (
   ref_id VARCHAR
 );
 
-insert into country(created_by,updated_by, name, country_code, unit_measurement ,tenant_id) values(1,1,'uk', '123', 'metric', 1);
-
 CREATE TABLE timezone (
   id SERIAL PRIMARY KEY,
   description VARCHAR,

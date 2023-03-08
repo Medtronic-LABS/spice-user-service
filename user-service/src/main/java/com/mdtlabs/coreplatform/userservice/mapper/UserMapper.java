@@ -72,7 +72,7 @@ public class UserMapper {
             Map<String, String> data) {
         emailDto.setBody(StringUtil.parseEmailTemplate(emailTemplate.getBody(), data));
         emailDto.setEmailTemplate(emailTemplate);
-        emailDto.setSubject(Constants.RESET_NOTIFICATION_SUBJECT);
+        emailDto.setSubject(Constants.CREATION_NOTIFICATION_SUBJECT);
         emailDto.setTo(user.getUsername());
         emailDto.setFormDataId(user.getId());
         emailDto.setFormName(Constants.EMAIL_FORM_USER);

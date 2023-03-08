@@ -13,6 +13,7 @@ import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.convention.MatchingStrategies;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,8 +21,6 @@ import com.google.common.reflect.TypeToken;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
-import com.mdtlabs.coreplatform.common.exception.BadRequestException;
-import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountOrganizationDTO;
@@ -77,6 +76,9 @@ public class OrganizationServiceImpl implements OrganizationService {
     private UserMapper userMapper;
 
     private ModelMapper modelMapper = new ModelMapper();
+    
+    @Autowired
+    private RedisTemplate<String, List<Organization>> redisTemplate;
 
     /**
      * <p>
@@ -87,7 +89,9 @@ public class OrganizationServiceImpl implements OrganizationService {
      * @return
      */
     private Organization addOrganization(Organization organization) {
-        return organizationRepository.save(organization);
+        organization = organizationRepository.save(organization);
+        redisTemplate.delete(Constants.ORGANIZATION_REDIS_KEY);
+        return organization;
     }
 
     /**
@@ -114,7 +118,8 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     public void validateParentOrganization(Long parentOrganizationId, User user) {
-        List<Long> parentOrganizationIds = user.getOrganizations().stream().map(Organization::getParentOrganizationId).toList();
+        List<Long> parentOrganizationIds = user.getOrganizations().stream().map(Organization::getParentOrganizationId)
+            .toList();
         if (!parentOrganizationIds.contains(parentOrganizationId)) {
             throw new DataNotAcceptableException(5002);
         }
