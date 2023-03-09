@@ -232,7 +232,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * {@inheritDoc}
      */
     public List<UserOrganizationDTO> getUsersByTenantIds(List<Long> tenantIds) {
-        List<User> users = userRepository.findUsersByTenantIds(tenantIds);
+        List<User> users = userRepository.findUsersByTenantIds(tenantIds, Boolean.TRUE);
         List<UserOrganizationDTO> userDtos = null;
         if (!Objects.isNull(users)) {
             userDtos = modelMapper.map(users, new TypeToken<List<UserOrganizationDTO>>() {
@@ -257,8 +257,8 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * {@inheritDoc}
      */
     public Boolean forgotPassword(String emailId, User user, boolean isFromCreation) {
-         user = (null == user) ? userRepository.getUserByUsername(emailId, Boolean.TRUE) : user;
-         if (null != user) {
+        user = (null == user) ? userRepository.getUserByUsername(emailId, Boolean.TRUE) : user;
+        if (null != user) {
             boolean forgotPasswordLimitExceed = checkForgotPasswordLimitExceed(user, isFromCreation);
             if (user.getIsBlocked()) {
                 Logger.logError(StringUtil.constructString(ErrorConstants.ERROR_ACCOUNT_DISABLED));
@@ -569,11 +569,12 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         if (Objects.isNull(pageable)) {
             users = userRepository.searchSuperAdminUsers(role.getId(), searchTerm);
         } else {
-            Page<User> usersList = userRepository.searchSuperAdminUsersWithPagination(role.getId(), searchTerm, pageable);
+            Page<User> usersList = userRepository.searchSuperAdminUsersWithPagination(role.getId(), searchTerm,
+                pageable);
             if (!Objects.isNull(usersList)) {
                 if (Constants.ZERO == searchRequest.getSkip()) {
                     responseMap.put(Constants.TOTAL_COUNT,
-                            (Constants.ZERO == searchRequest.getSkip()) ? usersList.getTotalElements() : null);
+                        (Constants.ZERO == searchRequest.getSkip()) ? usersList.getTotalElements() : null);
                 }
                 users = usersList.stream().toList();
             }  
@@ -614,7 +615,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         user = userMapper.setSuperAdminUser(userDto, user);
         if (!Objects.isNull(userDto.getTimezoneId())) {
             Timezone timezone = timezoneRepository.findById(userDto.getTimezoneId())
-                    .orElseThrow(() -> new DataNotFoundException(5005));
+                .orElseThrow(() -> new DataNotFoundException(5005));
             user.setTimezone(timezone);
         }
         userRepository.save(user);
@@ -635,7 +636,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * {@inheritDoc}
      */
     public Boolean activateDeactivateUser(List<Long> tenantIds, boolean isActive) {
-        List<User> users = userRepository.findUsersByTenantIds(tenantIds);
+        List<User> users = userRepository.findUsersByTenantIds(tenantIds, !isActive);
         if (!users.isEmpty()) {
             users.stream().forEach(user -> user.setActive(isActive));
             users = userRepository.saveAll(users);
@@ -646,24 +647,24 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     /**
      * {@inheritDoc}
      */
-    public ResponseListDTO searchUser(SearchRequestDTO requestDTO) {
+    public ResponseListDTO searchUser(SearchRequestDTO requestDto) {
         ResponseListDTO response = new ResponseListDTO();
-        String searchTerm = requestDTO.getSearchTerm().strip();
+        String searchTerm = requestDto.getSearchTerm().strip();
         if (!CommonUtil.isValidSearchData(searchTerm, Constants.USER_SEARCH_TERM)) {
             response.setTotalCount(0L);
             return response;
         }
-        Organization organization = organizationService.getOrganizationById(requestDTO.getTenantId());
+        Organization organization = organizationService.getOrganizationById(requestDto.getTenantId());
         Page<User> users = null;
         Map<String, List<Long>> childIds;
         if (!Objects.isNull(organization)) {
-            childIds = organizationService.getChildOrganizations(requestDTO.getTenantId(), organization.getFormName());
+            childIds = organizationService.getChildOrganizations(requestDto.getTenantId(), organization.getFormName());
             List<Long> tenantIds = childIds.values().stream().flatMap(List::stream).collect(Collectors.toList());
-            tenantIds.add(requestDTO.getTenantId());
-            Pageable pageable = Pagination.setPagination(requestDTO.getSkip(), requestDTO.getLimit(), Constants.UPDATED_AT,
-                    Constants.BOOLEAN_FALSE);
+            tenantIds.add(requestDto.getTenantId());
+            Pageable pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit(),
+                Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
             users = userRepository.searchUsersByTenantIds(tenantIds, searchTerm,
-                    requestDTO.getUserType(), pageable);
+                    requestDto.getUserType(), pageable);
         }
         if (!Objects.isNull(users) && !users.isEmpty()) {
             response.setData(modelMapper.map(users.stream().toList(), new TypeToken<List<UserListDTO>>(){}.getType()));
