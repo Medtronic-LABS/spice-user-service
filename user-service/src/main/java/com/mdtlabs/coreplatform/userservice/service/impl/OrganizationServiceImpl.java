@@ -166,7 +166,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * {@inheritDoc}
      */
-    public User addAdminUsers(User user) {
+    public User addAdminUsers(User user, boolean isRedRisk) {
         Organization organization = organizationRepository.findByIdAndIsDeletedFalse(user.getTenantId());
         if (Objects.isNull(organization)) {
             throw new DataNotFoundException(5001);
@@ -179,14 +179,14 @@ public class OrganizationServiceImpl implements OrganizationService {
         } else {
             User existingUser = userService.getUserById(user.getId());
             userMapper.setExistingUser(user, existingUser, organization);
-            Set<String> existingRoleNames = existingUser.getRoles().stream().map(Role::getName).collect(Collectors.toSet());
-            roles.stream().forEach(
-                role -> {
-                    if (!existingRoleNames.contains(role.getName())) {
-                        existingUser.getRoles().add(role);
-                    }
+            userService.redRiskUserUpdate(existingUser, isRedRisk);
+            Set<String> existingRoleNames = existingUser.getRoles().stream().map(Role::getName)
+                .collect(Collectors.toSet());
+            roles.stream().forEach(role -> {
+                if (!existingRoleNames.contains(role.getName())) {
+                    existingUser.getRoles().add(role);
                 }
-            );
+            });
             return userService.addUser(existingUser);
         }
         return userService.addUser(user);

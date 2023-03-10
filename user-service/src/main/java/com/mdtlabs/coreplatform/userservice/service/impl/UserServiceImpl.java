@@ -613,11 +613,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         }
         User user = userRepository.findById(userDto.getId()).orElseThrow(() -> new DataNotFoundException(1102));
         user = userMapper.setSuperAdminUser(userDto, user);
-        if (!Objects.isNull(userDto.getTimezoneId())) {
-            Timezone timezone = timezoneRepository.findById(userDto.getTimezoneId())
-                .orElseThrow(() -> new DataNotFoundException(5005));
-            user.setTimezone(timezone);
-        }
         userRepository.save(user);
     }
 
@@ -812,7 +807,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * @param userToUpdate - user Object containing details to update
      * @param isRedRisk    - isRedRisk value
      */
-    private void redRiskUserUpdate(User existingUser, boolean isRedRisk) {
+    public void redRiskUserUpdate(User existingUser, boolean isRedRisk) {
         boolean isRedRiskUser = existingUser.getRoles().stream()
                 .anyMatch(role -> role.getName().equalsIgnoreCase(Constants.ROLE_RED_RISK_USER));
 

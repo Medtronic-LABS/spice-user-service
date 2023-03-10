@@ -202,7 +202,7 @@ public class OrganizationServiceTest {
         when(userService.addUser(user)).thenReturn(user);
 
         //then
-        User addAdminUsers = organizationService.addAdminUsers(user);
+        User addAdminUsers = organizationService.addAdminUsers(user, Boolean.FALSE);
         Assertions.assertEquals(user.getFirstName(), addAdminUsers.getFirstName());
         Assertions.assertNotNull(user);
         Assertions.assertNotNull(roles);
@@ -217,7 +217,7 @@ public class OrganizationServiceTest {
         when(organizationRepository.findByIdAndIsDeletedFalse(user.getTenantId())).thenReturn(null);
 
         //then
-        assertThrows(DataNotFoundException.class, () -> {organizationService.addAdminUsers(user);});
+        assertThrows(DataNotFoundException.class, () -> {organizationService.addAdminUsers(user, Boolean.FALSE);});
     }
 
     @ParameterizedTest
@@ -233,7 +233,7 @@ public class OrganizationServiceTest {
         when(userService.addUser(user)).thenReturn(user);
 
         //then
-        User adminUser = organizationService.addAdminUsers(user);
+        User adminUser = organizationService.addAdminUsers(user, Boolean.FALSE);
         Assertions.assertEquals(user.getFirstName(), adminUser.getFirstName());
         Assertions.assertNull(user.getFirstName());
     }

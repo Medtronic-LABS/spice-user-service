@@ -320,7 +320,7 @@ public interface UserService {
      * To create a super admin user.
      * </p>
      *
-     * @param usersList
+     * @param usersList - List of users
      */
     void createSuperAdmin(List<User> usersList);
     
@@ -328,8 +328,8 @@ public interface UserService {
      * <p>
      * To add new users.
      * </p>
-     * @param users
-     * @param newUsernames
+     * @param users - List of users to add
+     * @param newUsernames - List of new users
      */
     public void addUsers(List<User> users, List<String> newUsernames);
 
@@ -352,4 +352,15 @@ public interface UserService {
      * @param requestDTO
      */
     public void updateCulture(CultureRequestDTO requestDTO);
+    
+    /**
+     * <p>
+     * Update red risk value for an user.
+     * </p>
+     * 
+     * @param existingUser - Existng user
+     * @param isRedRisk - red risk value
+     */
+    public void redRiskUserUpdate(User existingUser, boolean isRedRisk);
+
 }

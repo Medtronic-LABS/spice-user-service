@@ -557,7 +557,6 @@ public class UserServiceTest {
         //given
         User user = TestDataProvider.getUser();
         UserSuperAdminDto userSuperAdminDto = TestDataProvider.getUserSuperAdminDto();
-        userSuperAdminDto.setTimezoneId(TestConstants.ONE);
         Timezone timezone = TestDataProvider.getTimezone();
 
         //when
@@ -570,7 +569,6 @@ public class UserServiceTest {
         userService.updateSuperAdmin(userSuperAdminDto);
         verify(userRepository, atLeastOnce()).findById(userSuperAdminDto.getId());
         verify(userMapper, atLeastOnce()).setSuperAdminUser(userSuperAdminDto, user);
-        verify(timezoneRepository, atLeastOnce()).findById(userSuperAdminDto.getId());
         verify(userRepository, atLeastOnce()).save(user);
     }
 

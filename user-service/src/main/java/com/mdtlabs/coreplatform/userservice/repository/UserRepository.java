@@ -62,7 +62,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 	public static final String GET_USERS_BY_ROLENAME = "select user from User as user join user.roles "
         + "as role where role.name=:roleName and user.isActive=true";
 
-    public static final String GET_LOCKED_USERS = "select user from User user join user.organizations "
+    public static final String GET_LOCKED_USERS = "select distinct user from User user join user.organizations "
         + "as org where org.id in (:tenantIds)  AND user.isBlocked = true AND user.isDeleted = false "
         + SEARCH_TERM_CHECK;
 
@@ -70,7 +70,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
         + " AND user.isDeleted = false "
         + SEARCH_TERM_CHECK;
 
-    public static final String GET_LOCKED_USERS_COUNT = "select count(user.id) from User user join "
+    public static final String GET_LOCKED_USERS_COUNT = "select distinct count(user.id) from User user join "
         + "user.organizations as org where org.id in (:tenantIds)  AND user.isBlocked = true AND "
         + "user.isDeleted = false "
         + SEARCH_TERM_CHECK;

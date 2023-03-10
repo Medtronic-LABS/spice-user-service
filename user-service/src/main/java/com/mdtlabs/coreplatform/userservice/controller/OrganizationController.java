@@ -94,9 +94,10 @@ public class OrganizationController {
      */
     @UserTenantValidation
     @PostMapping("/add-admin-user")
-    public ResponseEntity<User> addAdminUsers(@RequestBody UserDetailsDTO userDto) {
+    public ResponseEntity<User> addAdminUsers(@RequestBody UserDetailsDTO userDto, @RequestParam boolean isRedRisk) {
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
-        return ResponseEntity.ok().body(organizationService.addAdminUsers(modelMapper.map(userDto, User.class)));
+        return ResponseEntity.ok()
+            .body(organizationService.addAdminUsers(modelMapper.map(userDto, User.class), isRedRisk));
     }
 
     /**
@@ -218,8 +219,9 @@ public class OrganizationController {
     
     @GetMapping("/details/{formDataId}/{formName}")
     public ResponseEntity<Organization> getOrganizationByFormDataIdAndName(
-            @PathVariable(Constants.FORM_DATA_ID) long organizationId,  @PathVariable(Constants.FORM_NAME) String formName) {
-        return ResponseEntity.ok().body(organizationService.getOrganizationByFormDataIdAndName(organizationId, formName));
+        @PathVariable(Constants.FORM_DATA_ID) long organizationId,
+        @PathVariable(Constants.FORM_NAME) String formName) {
+        return ResponseEntity.ok()
+                .body(organizationService.getOrganizationByFormDataIdAndName(organizationId, formName));
     }
-
 }

@@ -62,7 +62,7 @@ public interface OrganizationService {
 	 * @param user - user details
 	 * @return user - User entity.
 	 */
-	User addAdminUsers(User user);
+	User addAdminUsers(User user, boolean isRedRisk);
 
 	/**
 	 * <p>
