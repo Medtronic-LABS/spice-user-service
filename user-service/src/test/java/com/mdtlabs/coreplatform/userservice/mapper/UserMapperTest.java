@@ -1,13 +1,10 @@
 package com.mdtlabs.coreplatform.userservice.mapper;
 
-import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.model.dto.EmailDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
-import com.mdtlabs.coreplatform.common.model.entity.EmailTemplate;
-import com.mdtlabs.coreplatform.common.model.entity.Organization;
-import com.mdtlabs.coreplatform.common.model.entity.User;
-import com.mdtlabs.coreplatform.common.util.StringUtil;
-import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -15,10 +12,16 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Map;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.model.dto.EmailDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
+import com.mdtlabs.coreplatform.common.model.entity.EmailTemplate;
+import com.mdtlabs.coreplatform.common.model.entity.Organization;
+import com.mdtlabs.coreplatform.common.model.entity.Timezone;
+import com.mdtlabs.coreplatform.common.model.entity.User;
+import com.mdtlabs.coreplatform.common.util.StringUtil;
+import com.mdtlabs.coreplatform.userservice.util.TestConstants;
+import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
 
 /**
  * <p>
@@ -104,7 +107,9 @@ class UserMapperTest {
         userSuperAdminDto.setCountryCode(countryCode);
         userSuperAdminDto.setLastName(lastName);
         userSuperAdminDto.setPhoneNumber(phoneNumber);
+        userSuperAdminDto.setTimezone(new Timezone(TestConstants.ONE));
         User user = TestDataProvider.getUser();
+        user.setTimezone(new Timezone(TestConstants.ONE));
 
         //then
         User actualUser = userMapper.setSuperAdminUser(userSuperAdminDto, user);
