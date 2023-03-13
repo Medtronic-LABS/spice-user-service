@@ -92,7 +92,6 @@ public class OrganizationController {
      * @param user - user details.
      * @return ResponseEntity(User) - User entity
      */
-    @UserTenantValidation
     @PostMapping("/add-admin-user")
     public ResponseEntity<User> addAdminUsers(@RequestBody UserDetailsDTO userDto, @RequestParam boolean isRedRisk) {
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);

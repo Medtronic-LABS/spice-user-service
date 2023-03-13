@@ -357,8 +357,8 @@ CREATE TABLE lab_test_result (
 
 CREATE TABLE lab_test_result_range (
   id SERIAL PRIMARY KEY,
-  minimum_value INT,
-  maximum_value INT,
+  minimum_value float,
+  maximum_value float,
   display_order INT,
   unit VARCHAR,
   display_name VARCHAR,
@@ -993,7 +993,6 @@ CREATE EXTENSION IF NOT EXISTS citext;
 CREATE TABLE medication_country_detail (
   id SERIAL PRIMARY KEY,
   type VARCHAR,
-  status BOOLEAN,
   display_order INT,
   classification_name VARCHAR,
   medication_name citext,
@@ -1652,6 +1651,51 @@ CREATE TABLE public.culture_values (
 	is_active bool NOT NULL DEFAULT true,
 	is_deleted bool NOT NULL DEFAULT false,
 	json_culture_value jsonb NULL,
-	CONSTRAINT culture_values_pkey PRIMARY KEY (id)
 );
+
+CREATE INDEX idx_username ON "user" (username);
+CREATE INDEX idx_phone_number ON "user" (phone_number);
+CREATE INDEX bp_log_track_id ON bp_log (patient_track_id);
+CREATE INDEX idx_device_id ON device_details (device_id);
+CREATE INDEX glucose_log_track_id ON glucose_log (patient_track_id);
+CREATE INDEX idx_validate ON medication_country_detail (medication_name,dosage_form_id,brand_id,classification_id,country_id);
+CREATE INDEX idx_classification_brand ON classification_brand (country_id,brand_id,classification_id);
+CREATE INDEX idx_national_id ON patient (national_id);
+CREATE INDEX patient_phone_number ON patient (phone_number);
+CREATE INDEX idx_virtual_id ON patient (virtual_id);
+CREATE INDEX assessment_track_id ON patient_assessment (patient_track_id);
+CREATE INDEX complication_track_id ON patient_complication (patient_track_id);
+CREATE INDEX current_medication_track_id ON patient_current_medication (patient_track_id);
+CREATE INDEX diagnosis_track_id ON patient_diagnosis (patient_track_id);
+CREATE INDEX lab_test_track_id ON patient_lab_test (patient_track_id);
+CREATE INDEX lab_test_result_track_id ON patient_lab_test_result (patient_track_id);
+CREATE INDEX idx_patient_lab_test_id ON patient_lab_test_result (patient_lab_test_id);
+CREATE INDEX lifestyle_track_id ON patient_lifestyle (patient_track_id);
+CREATE INDEX medical_compliance_track_id ON patient_medical_compliance (patient_track_id);
+CREATE INDEX medical_review_track_id ON patient_medical_review (patient_track_id);
+CREATE INDEX nutrition_lifestyle_track_id ON patient_nutrition_lifestyle (patient_track_id);
+CREATE INDEX pregnancy_track_id ON patient_pregnancy_details (patient_track_id);
+CREATE INDEX symptoms_track_id ON patient_symptom (patient_track_id);
+CREATE INDEX transfer_track_id ON patient_transfer (patient_track_id);
+CREATE INDEX treatment_plan_track_id ON patient_treatment_plan (patient_track_id);
+CREATE INDEX visit_track_id ON patient_visit (patient_track_id);
+CREATE INDEX prescription_track_id ON prescription (patient_track_id);
+CREATE INDEX idx_patient_visit_id ON prescription (patient_visit_id);
+CREATE INDEX prescription_history_track_id ON prescription_history (patient_track_id);
+CREATE INDEX prescription_history_visit_id ON prescription_history (patient_visit_id);
+CREATE INDEX notification_track_id ON red_risk_notification (patient_track_id);
+-- CREATE INDEX idx_patient_track_id ON patient_visit (patient_track_id);
+CREATE INDEX screening_log_national_id ON screening_log (national_id);
+CREATE INDEX screening_log_phone_number ON screening_log (phone_number);
+CREATE INDEX tracker_phone_number ON patient_tracker(phone_number);
+CREATE INDEX tracker_national_id ON patient_tracker(national_id);
+CREATE INDEX tracker_program_id ON patient_tracker(program_id);
+CREATE INDEX tracker_patient_id ON patient_tracker(patient_id);
+CREATE INDEX tracker_screening_id ON patient_tracker(screening_id);
+CREATE INDEX tracker_first_name ON patient_tracker(first_name);
+CREATE INDEX tracker_last_name ON patient_tracker(last_name);
+CREATE INDEX patient_first_name ON patient(first_name);
+CREATE INDEX patient_last_name ON patient(last_name);
+create index result_id on lab_test_result_range(lab_test_result_id);
+
 
