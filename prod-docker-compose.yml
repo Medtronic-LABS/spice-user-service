@@ -89,6 +89,8 @@ services:
       - MAIL_PASSWORD=${MAIL_PASSWORD}
       - MAIL_FROM=${MAIL_FROM}
       - MAIL_HOST=${MAIL_HOST}
+      - MAIL_SEND=${MAIL_SEND}
+      - ENABLE_SMS_NOTIFICATION=${ENABLE_SMS_NOTIFICATION}
     networks:
       - spice-app-db-network
 

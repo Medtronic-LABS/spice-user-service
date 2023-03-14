@@ -144,6 +144,9 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
     @Value("${app.reset-password-time-limit-in-minutes}")
     private int resetPasswordtimeLimitInMinutes;
+    
+    @Value("${app.app-version}")
+    private String appVersion;
 
     private ModelMapper modelMapper = new ModelMapper();
 
@@ -896,5 +899,16 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         User user = userRepository.findById(requestDTO.getUserId()).orElseThrow(() -> new DataNotFoundException(1010));
         user.setCultureId(requestDTO.getCultureId());
         userRepository.save(user);
+    }
+    
+    /**
+     * {@inheritDoc}
+     */  
+    public void checkAppVersion(String appVersionReq) {
+        if(null != appVersionReq) {
+            if(!appVersion.equals(appVersionReq)) {
+                throw new BadRequestException(2054, appVersion);
+            }
+        }
     }
 }

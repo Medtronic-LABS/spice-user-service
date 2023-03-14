@@ -58,6 +58,7 @@ services:
       - REDIS_PORT=${REDIS_PORT}
       - REDIS_PASSWORD=${REDIS_PASSWORD}
       - EMAIL_APP_URL=${EMAIL_APP_URL}
+      - APP_VERSION=${APP_VERSION}
     volumes:
       - ${PROJECT_PATH}/log:/log
     networks:
@@ -89,6 +90,8 @@ services:
       - MAIL_PASSWORD=${MAIL_PASSWORD}
       - MAIL_FROM=${MAIL_FROM}
       - MAIL_HOST=${MAIL_HOST}
+      - MAIL_SEND=${MAIL_SEND}
+      - ENABLE_SMS_NOTIFICATION=${ENABLE_SMS_NOTIFICATION}
     networks:
       - spice-app-db-network
 
