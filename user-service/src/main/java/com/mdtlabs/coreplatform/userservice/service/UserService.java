@@ -363,4 +363,13 @@ public interface UserService {
      */
     public void redRiskUserUpdate(User existingUser, boolean isRedRisk);
 
+
+    /**
+     * <p>
+     * This method used to validate app version from mobile.
+     * </p>
+     *
+     * @param appVersion
+     */
+    public void checkAppVersion(String appVersion);
 }
