@@ -21,19 +21,8 @@ spring:
         corsConfigurations:
           '[/**]':
               allowedOrigins: "*"
-              allowedMethods: 
-                 - GET
-                 - POST
-                 - PUT
-                 - DELETE
-                 - PATCH
-              allowedHeaders: 
-                 - Cache-Control
-                 - Access-Control-Expose-Headers
-                 - client
-                 - Authorization
-                 - RefreshToken
-                 - TenantId
+              allowedMethods: "*"
+              allowedHeaders: "*"
       discovery:
         locator:
           enabled: true

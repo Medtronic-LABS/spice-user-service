@@ -1639,7 +1639,7 @@ CREATE TABLE user_token (
 );
 
 CREATE TABLE public.culture_values (
-	id serial4 NOT NULL,
+	id SERIAL PRIMARY KEY,
 	form_data_id int8 NULL,
 	form_name varchar NULL,
 	culture_id int8 NULL,
@@ -1650,7 +1650,7 @@ CREATE TABLE public.culture_values (
 	updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	is_active bool NOT NULL DEFAULT true,
 	is_deleted bool NOT NULL DEFAULT false,
-	json_culture_value jsonb NULL,
+	json_culture_value jsonb NULL
 );
 
 CREATE INDEX idx_username ON "user" (username);
