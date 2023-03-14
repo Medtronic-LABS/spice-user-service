@@ -52,9 +52,9 @@ public interface OrganizationService {
      * @param formName organization form name
      * @return Map(String, List(Long)) - collection of child organization id's.
      */
-    Map<String, List<Long>> getChildOrganizations(long tenantId, String formName);
+	Map<String, List<Long>> getChildOrganizations(long tenantId, String formName);
 	
-    /**
+	/**
      * <p>
 	 * Creates an admin user for an organization.
 	 * </p>
@@ -82,7 +82,7 @@ public interface OrganizationService {
 	 * @param requestDto - request data containing user id and tenantId
 	 * @return Boolean 
 	 */
-	Boolean deleteAdminUsers(CommonRequestDTO requestDTO);
+	Boolean deleteAdminUsers(CommonRequestDTO requestDto);
 	
 	/**
 	 * <p>
@@ -90,7 +90,7 @@ public interface OrganizationService {
 	 * </p>
 	 *
 	 * @param parentOrganizationId - parent organization Id
-	 * @param User - user
+	 * @param user - user
 	 */
 	void validateParentOrganization(Long parentOrganizationId, User user);
 
@@ -99,7 +99,7 @@ public interface OrganizationService {
 	 * To activate or deactivate an organization by id.
 	 * </p>
 	 *
-	 * @param tenantId - tenantId
+	 * @param tenantIds - tenantId
 	 * @param isActive - active status
 	 * @return Map(String,List) - Collection of child organization Ids
 	 */
@@ -110,38 +110,34 @@ public interface OrganizationService {
      * Creates an country organization.
      * </p>
      *
-     * @param CountryOrganizationDTO - country details
-     * @return CountryOrganizationDTO - response of adding country organization
+     * @param countryOrganizationDto - country details
      */
-    void createCountry(CountryOrganizationDTO countryOrganizationDTO);
+    void createCountry(CountryOrganizationDTO countryOrganizationDto);
 
     /**
      * <p>
      * Creates an operating unit organization.
      * </p>
      *
-     * @param OperatingUnitOrganizationDTO - operating unit details
-     * @return OperatingUnitOrganizationDTO - response of adding operating unit organization
+     * @param operatingUnitDto - operating unit details
      */
-    void createOU(OperatingUnitOrganizationDTO operatingUnitDTO);
+    void createOU(OperatingUnitOrganizationDTO operatingUnitDto);
 
     /**
      * <p>
      * Creates an account organization.
      * </p>
      *
-     * @param AccountOrganizationDTO - account details
-     * @return AccountOrganizationDTO - response of adding account organization
+     * @param accountDTO - account details
      */
-    void createAccount(AccountOrganizationDTO accountDTO);
+    void createAccount(AccountOrganizationDTO accountDto);
 
     /**
      * <p>
      * Creates an site organization.
      * </p>
      *
-     * @param SiteOrganizationDTO - site details
-     * @return SiteOrganizationDTO - response of adding site organization
+     * @param siteDto - site details
      */
     void createSite(SiteOrganizationDTO siteDto);
     
@@ -160,7 +156,7 @@ public interface OrganizationService {
      * To get an organization by id's form data id and name.
      * </p>
      *
-     * @param formDataId
+     * @param formDataId - form data Id
      * @return Organization entity
      */
     public Organization getOrganizationByFormDataIdAndName(long formDataId, String formName);

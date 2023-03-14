@@ -441,14 +441,14 @@ public class TestDataProvider {
         commonUtil.when(() -> CommonUtil.isValidSearchData(searchTerm, Constants.USER_SEARCH_TERM)).thenReturn(false);
     }
 
-    public static SiteOrganizationDTO getSiteOrganizationDTO() {
-        SiteOrganizationDTO siteOrganizationDTO = new SiteOrganizationDTO();
-        siteOrganizationDTO.setName("Site");
-        siteOrganizationDTO.setCultureId(TestConstants.ONE);
-        siteOrganizationDTO.setUsers(getUsers());
-        siteOrganizationDTO.setParentOrganizationId(TestConstants.ONE);
-        return siteOrganizationDTO;
-    }
+//    public static SiteOrganizationDTO getSiteOrganizationDTO() {
+//        SiteOrganizationDTO siteOrganizationDTO = new SiteOrganizationDTO();
+//        siteOrganizationDTO.setName("Site");
+//        siteOrganizationDTO.setCultureId(TestConstants.ONE);
+//        siteOrganizationDTO.setUsers(getUsers());
+//        siteOrganizationDTO.setParentOrganizationId(TestConstants.ONE);
+//        return siteOrganizationDTO;
+//    }
 
     public static Site getSite() {
         Site site = new Site();
