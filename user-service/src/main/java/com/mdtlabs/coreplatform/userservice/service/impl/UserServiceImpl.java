@@ -830,7 +830,10 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         validateUsers(usersList.stream().map(User::getUsername).toList());
         Role role = roleService.getRoleByName(Constants.ROLE_SUPER_ADMIN);
         usersList.stream().forEach(user -> user.getRoles().add(role));
-        addUsers(usersList, null);
+        List<User> userResponse = userRepository.saveAll(usersList);
+        for (User user : userResponse) {
+            forgotPassword(user.getUsername(), user, Boolean.TRUE);
+        }
     }
 
     /**
