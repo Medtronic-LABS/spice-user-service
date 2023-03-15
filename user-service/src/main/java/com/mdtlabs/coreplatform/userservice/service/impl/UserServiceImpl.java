@@ -49,6 +49,10 @@ import com.mdtlabs.coreplatform.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.EmailDTO;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
+import com.mdtlabs.coreplatform.common.model.dto.cfr.CfrRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.cfr.CfrUserListDTO;
+import com.mdtlabs.coreplatform.common.model.dto.cfr.RoleDTO;
+import com.mdtlabs.coreplatform.common.model.dto.cfr.SiteListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CultureRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OutBoundEmailDTO;
@@ -63,7 +67,6 @@ import com.mdtlabs.coreplatform.common.model.entity.EmailTemplate;
 import com.mdtlabs.coreplatform.common.model.entity.EmailTemplateValue;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
-import com.mdtlabs.coreplatform.common.model.entity.Timezone;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.common.repository.TimezoneRepository;
 import com.mdtlabs.coreplatform.common.service.UserTokenService;
@@ -910,5 +913,160 @@ public class UserServiceImpl implements UserService, UserDetailsService {
                 throw new BadRequestException(2054, appVersion);
             }
         }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public List<RoleDTO> getUserRolesByUserId(Long userId) {
+        Set<Role> roles = userRepository.findRolesById(userId);
+        return roles.isEmpty() ? new ArrayList<>() :
+                roles.stream().map(role -> new ModelMapper().map(role, RoleDTO.class)).toList();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Map<String, Object> getUserList(CfrRequestDTO requestDTO) {
+        if (Objects.isNull(requestDTO.getCountryId())) {
+            throw new BadRequestException(1003);
+        }
+        long countryId = requestDTO.getCountryId();
+        int limit = Objects.isNull(requestDTO.getLimit()) ? 10 : requestDTO.getLimit();
+        int skip = Objects.isNull(requestDTO.getSkip()) ? 0 : requestDTO.getSkip();
+        String searchTerm = Objects.isNull(requestDTO.getSearchTerm()) ? null : requestDTO.getSearchTerm().replaceAll(
+                Constants.SEARCH_TERM, "");
+        Pageable pageable = Pagination.setPagination(skip, limit);
+        Page<Map<String, Object>> users = userRepository.findUsers(countryId, searchTerm, pageable);
+        List<CfrUserListDTO> cfrUserListDTOs = users.stream().map(userList -> {
+            CfrUserListDTO cfrUserListDTO = new ModelMapper().map(userList, CfrUserListDTO.class);
+            if (Objects.nonNull(userList.get("user"))) {
+                User user = (User) userList.get("user");
+                String applicationName = (String) userList.get("applicationName");
+                cfrUserListDTO.setId(user.getId());
+                cfrUserListDTO.setEmail(user.getUsername());
+                cfrUserListDTO.setFirstName(user.getFirstName());
+                cfrUserListDTO.setLastName(user.getLastName());
+                cfrUserListDTO.setIsAssigned(isAssignedUser(user, applicationName));
+            }
+            return cfrUserListDTO;
+        }).toList();
+        long totalCount = users.getTotalElements();
+        return Map.of(Constants.DATA, cfrUserListDTOs, Constants.COUNT, totalCount);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public List<SiteListDTO> getSiteList(CfrRequestDTO requestDTO) {
+        if (Objects.isNull(requestDTO.getId())) {
+            throw new BadRequestException(1000);
+        }
+        return modelMapper.map(userRepository.findSiteListByUserId(requestDTO.getId()),
+                new org.modelmapper.TypeToken<List<SiteListDTO>>() {
+                }.getType());
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void assignRole(CfrRequestDTO requestDTO) {
+        if (Objects.isNull(requestDTO.getId())) {
+            throw new BadRequestException(1000);
+        }
+        boolean isRoleRemoved = Objects.nonNull(requestDTO.getIsRoleRemoved()) ? requestDTO.getIsRoleRemoved() :
+                Constants.BOOLEAN_FALSE;
+        Map<String, Object> userApplicationName = userRepository.findUserAndOrganizationByUserId(requestDTO.getId());
+        User user = (User) userApplicationName.get("user");
+        String applicationName = (String) userApplicationName.get("applicationName");
+        Role role = null;
+        if (Constants.REGION.equalsIgnoreCase(applicationName)) {
+            role = roleService.getRoleByName(Constants.ROLE_EMR_REGION_ADMIN);
+        } else if (Constants.ACCOUNT.equalsIgnoreCase(applicationName)) {
+            role = roleService.getRoleByName(Constants.ROLE_EMR_ACCOUNT_ADMIN);
+        } else if (Constants.OPERATING_UNIT.equalsIgnoreCase(applicationName)) {
+            role = roleService.getRoleByName(Constants.ROLE_EMR_OPERATING_UNIT_ADMIN);
+        } else if (Constants.SITE.equalsIgnoreCase(applicationName)) {
+            role = roleService.getRoleByName(Constants.ROLE_EMR_SITE_ADMIN);
+            updateSitesUser(requestDTO, user, role);
+            return;
+        }
+        if (!isRoleRemoved) {
+            Logger.logInfo("Added EMR admin role to the user");
+            user.getRoles().add(role);
+        } else {
+            Logger.logInfo("Removed EMR admin role from the user");
+            user.getRoles().remove(role);
+        }
+        userRepository.save(user);
+    }
+
+    /**
+     * <p>
+     * Update the user's organization based on the user and tenant ids.
+     * </p>
+     *
+     * @param requestDTO {@link CfrRequestDTO} contains the user id, siteTenants, etc.
+     * @param user The {@link User} to update.
+     * @param role The {@link Role} to update in user.
+     */
+    private void updateSitesUser(CfrRequestDTO requestDTO, User user, Role role) {
+        List<Long> siteTenants = Objects.isNull(
+                requestDTO.getSiteTenants()) ? new ArrayList<>() : requestDTO.getSiteTenants();
+        List<Long> removedSiteTenants = Objects.isNull(requestDTO.getRemovedSites()) ? new ArrayList<>() :
+                requestDTO.getRemovedSites();
+        Set<Organization> userOrganizations = user.getOrganizations();
+        List<Long> tenantIds = new ArrayList<>();
+        tenantIds.addAll(siteTenants);
+        tenantIds.addAll(removedSiteTenants);
+        List<Organization> organizations = organizationService.getOrganizationsByIds(tenantIds);
+        organizations.forEach(organization -> {
+            if (siteTenants.contains(organization.getId())) {
+                userOrganizations.add(organization);
+            } else if (removedSiteTenants.contains(organization.getId())) {
+                userOrganizations.remove(organization);
+            }
+        });
+        if (userOrganizations.isEmpty()) {
+            Logger.logInfo("Removed EMR Site admin role from the user");
+            user.getRoles().remove(role);
+        } else {
+            Logger.logInfo("Added EMR Site admin role to the user");
+            user.getRoles().add(role);
+        }
+        user.setOrganizations(userOrganizations);
+        userRepository.save(user);
+    }
+
+    /**
+     * <p>
+     * Checks if the user is assigned to the role based on the given application name.
+     * </p>
+     *
+     * @param user The {@link User} to check.
+     * @param applicationName Application name of the organization.
+     * @return true if the user is assigned to the role otherwise false.
+     */
+    private boolean isAssignedUser(User user, String applicationName) {
+        String roleName;
+        if (Objects.isNull(applicationName) || applicationName.isEmpty()) {
+            return Constants.BOOLEAN_FALSE;
+        }
+        if (Constants.REGION.equalsIgnoreCase(applicationName)) {
+            roleName = Constants.ROLE_EMR_REGION_ADMIN;
+        } else if (Constants.ACCOUNT.equalsIgnoreCase(applicationName)) {
+            roleName = Constants.ROLE_EMR_ACCOUNT_ADMIN;
+        } else if (Constants.OPERATING_UNIT.equalsIgnoreCase(applicationName)) {
+            roleName = Constants.ROLE_EMR_OPERATING_UNIT_ADMIN;
+        } else if (Constants.SITE.equalsIgnoreCase(applicationName)) {
+            roleName = Constants.ROLE_EMR_SITE_ADMIN;
+        } else {
+            return false;
+        }
+        return user.getRoles().stream().anyMatch(role -> role.getName().equalsIgnoreCase(roleName));
     }
 }
