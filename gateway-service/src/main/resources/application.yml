@@ -57,6 +57,12 @@ spring:
         - Path=/notification-service/**
         filters:
         - RewritePath=/notification-service/(?<path>.*), /$\{path}
+      - id: cfr-service
+        uri: lb://cfr-service
+        predicates:
+        - Path=/cfr-service/**
+        filters:
+        - RewritePath=/cfr-service/(?<path>.*), /$\{path}
       - id: openapi
         uri: http://localhost:${server.port}
         predicates:
@@ -77,3 +83,5 @@ springdoc:
         url: /v3/api-docs/admin-service
       - name: notification-service
         url: /v3/api-docs/notification-service
+      - name: cfr-service
+        url: /v3/api-docs/cfr-service
