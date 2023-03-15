@@ -116,14 +116,4 @@ public interface OrganizationRepository
 	 */
     public Organization findByFormDataIdAndFormNameAndIsDeleted(long formDataId, String country, Boolean booleanFalse);
 
-	/**
-	 * <p>
-	 * Get the organizations based on the id.
-	 * </p>
-	 *
-	 * @param organizationIds Organization's ids.
-	 * @return List of {@link Organization} entity.
-	 * @author Vishwaeaswaran M.
-	 */
-	List<Organization> findByIsDeletedFalseAndIdIn(List<Long> organizationIds);
 }

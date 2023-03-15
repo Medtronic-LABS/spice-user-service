@@ -427,12 +427,4 @@ public class OrganizationServiceImpl implements OrganizationService {
     public Organization getOrganizationByFormDataIdAndName(long formDataId, String formName) {
         return organizationRepository.findByFormDataIdAndFormNameAndIsDeleted(formDataId, formName, Constants.BOOLEAN_FALSE);
     }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public List<Organization> getOrganizationsByIds(List<Long> organizationIds) {
-        return organizationRepository.findByIsDeletedFalseAndIdIn(organizationIds);
-    }
 }

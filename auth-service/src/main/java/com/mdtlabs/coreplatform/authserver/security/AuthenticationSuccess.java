@@ -108,8 +108,6 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                             user = assignUserRole(Constants.SPICE_MOBILE_ROLES, user);
                         } else if (Constants.CLIENT_SPICE_WEB.equalsIgnoreCase(client)) {
                             user = assignUserRole(Constants.SPICE_WEB_ROLES, user);
-                        } else if (Constants.CLIENT_CFR_WEB.equalsIgnoreCase(client)) {
-                            user = assignUserRole(Constants.CFR_WEB_ROLES, user);
                         }
                     }
                     user.setCurrentDate(new Date().getTime());

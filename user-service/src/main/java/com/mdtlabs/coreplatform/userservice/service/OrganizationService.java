@@ -42,7 +42,7 @@ public interface OrganizationService {
 	 * @return Organization - organization entity
 	 */
 	Organization getOrganizationById(long organizationId);
-
+	
 	/**
 	 * <p>
      * Gets child organization id's of an organization.
@@ -53,7 +53,7 @@ public interface OrganizationService {
      * @return Map(String, List(Long)) - collection of child organization id's.
      */
 	Map<String, List<Long>> getChildOrganizations(long tenantId, String formName);
-
+	
 	/**
      * <p>
 	 * Creates an admin user for an organization.
@@ -80,10 +80,10 @@ public interface OrganizationService {
 	 * </p>
 	 *
 	 * @param requestDto - request data containing user id and tenantId
-	 * @return Boolean
+	 * @return Boolean 
 	 */
 	Boolean deleteAdminUsers(CommonRequestDTO requestDto);
-
+	
 	/**
 	 * <p>
 	 * To validate parent organization.
@@ -104,7 +104,7 @@ public interface OrganizationService {
 	 * @return Map(String,List) - Collection of child organization Ids
 	 */
 	Boolean activateOrDeactivateOrganization(List<Long> tenantIds, boolean isActive);
-
+	
     /**
      * <p>
      * Creates an country organization.
@@ -140,7 +140,7 @@ public interface OrganizationService {
      * @param siteDto - site details
      */
     void createSite(SiteOrganizationDTO siteDto);
-
+    
     /**
      * <p>
      * To update an site user for an organization.
@@ -150,7 +150,7 @@ public interface OrganizationService {
      * @return user - user entity
      */
     User updateSiteUser(SiteUserDTO user);
-
+    
     /**
      * <p>
      * To get an organization by id's form data id and name.
@@ -161,14 +161,4 @@ public interface OrganizationService {
      */
     public Organization getOrganizationByFormDataIdAndName(long formDataId, String formName);
 
-	/**
-	 * <p>
-	 * Get the organizations based on its id.
-	 * </p>
-	 *
-	 * @param organizationIds List of organization's IDs.
-	 * @return List of {@link Organization} entities.
-	 * @author Vishwaeaswaran M.
-	 */
-	List<Organization> getOrganizationsByIds(List<Long> organizationIds);
 }

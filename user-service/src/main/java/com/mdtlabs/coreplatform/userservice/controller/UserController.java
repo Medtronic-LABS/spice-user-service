@@ -33,8 +33,6 @@ import com.mdtlabs.coreplatform.common.annotations.UserTenantValidation;
 import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.UserProfileDTO;
-import com.mdtlabs.coreplatform.common.model.dto.cfr.CfrRequestDTO;
-import com.mdtlabs.coreplatform.common.model.dto.cfr.SiteListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CultureRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PaginateDTO;
@@ -564,54 +562,5 @@ public class UserController {
     public SuccessResponse<String> checkAppVersion(@RequestHeader("App-Version") String appVersion) {
         userService.checkAppVersion(appVersion);
         return new SuccessResponse<>(SuccessCode.VALIDATE_APP_VERSION, HttpStatus.OK);
-    }
-
-    /**
-     * <p>
-     * Get list of users based on the country id.
-     * </p>
-     *
-     * @param requestDTO {@link CfrRequestDTO} containing the country id.
-     * @return List of {@link UserDTO} as {@link SuccessResponse<UserDTO>}.
-     * @author Vishwaeaswaran M.
-     */
-    @PostMapping("/user-list")
-    SuccessResponse<UserDTO> getUserList(@RequestBody CfrRequestDTO requestDTO) {
-        Map<String, Object> response = userService.getUserList(requestDTO);
-        List<UserDTO> userDTOs = Objects.isNull(
-                response.get(Constants.DATA)) ? new ArrayList<>() : (List<UserDTO>) response.get(Constants.DATA);
-        long totalCount = Objects.isNull(response.get(Constants.COUNT)) ? 0 :
-                (long) response.get(Constants.COUNT);
-        return new SuccessResponse<>(SuccessCode.GET_USERS, userDTOs, totalCount, HttpStatus.OK);
-    }
-
-    /**
-     * <p>
-     * Get list of sites based on the user id.
-     * </p>
-     *
-     * @param requestDTO {@link CfrRequestDTO} containing the user id.
-     * @return List of {@link SiteListDTO} as {@link SuccessResponse<SiteListDTO>}.
-     * @author Vishwaeaswaran M.
-     */
-    @PostMapping("/site-list")
-    SuccessResponse<SiteListDTO> getSiteList(@RequestBody CfrRequestDTO requestDTO) {
-        List<SiteListDTO> siteListDTOs = userService.getSiteList(requestDTO);
-        return new SuccessResponse<>(SuccessCode.GET_SITE, siteListDTOs, HttpStatus.OK);
-    }
-
-    /**
-     * <p>
-     * Assign an EMR role to a user.
-     * </p>
-     *
-     * @param requestDTO {@link CfrRequestDTO} containing the user id, role removed etc.
-     * @return {@link SuccessResponse} with message.
-     * @author Vishwaeaswaran M.
-     */
-    @PostMapping("/assign-role")
-    SuccessResponse assignRole(@RequestBody CfrRequestDTO requestDTO) {
-        userService.assignRole(requestDTO);
-        return new SuccessResponse<>(SuccessCode.ASSIGN_ROLE, HttpStatus.OK);
     }
 }

@@ -1,7 +1,6 @@
 package com.mdtlabs.coreplatform.userservice.repository;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import org.springframework.data.domain.Page;
@@ -14,7 +13,6 @@ import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
-import com.mdtlabs.coreplatform.common.model.entity.Role;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 
 /**
@@ -96,24 +94,6 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
     public static final String GET_USERS_BY_ROLE_IDS = "Select user from User user join user.roles as role "
         + "join user.organizations as org where org.id=:tenantId AND (:searchTerm is null or lower(user.username) "
         + "LIKE CONCAT('%',lower(:searchTerm),'%')) AND role.id in :roleIds AND user.isDeleted=false";
-
-	String GET_ROLES_BY_USER_ID = "select u.roles from User u where u.id = :userId";
-
-	String GET_USERS = "select u as user, "
-			+ "o.formName as applicationName, o.name as orgName, o.parentOrganizationId as parentOrganization from "
-			+ "User u left outer join Organization o on u.tenantId=o.id where "
-			+ "u.country.id = :countryId and u.isDeleted = false and u.tenantId is not null and "
-			+ "(:searchTerm is null or lower(u.username) LIKE CONCAT('%',lower(:searchTerm),'%')) order by u.updatedBy";
-
-	String GET_SITE_LIST_BY_USER_ID = "select s.name as name, s.tenant_Id as tenantId, s.id as id, "
-			+ "s.tenant_id = any(array_agg(uo.organization_id)) as isAssigned, "
-			+ "case when (s.tenant_Id = u.tenant_Id) is null then false else (s.tenant_Id = u.tenant_Id) "
-			+ "end as isDefault from \"user\" u inner join site s on u.country_id = s.country_Id left outer join "
-			+ "user_organization uo on u.id = uo.user_id where u.id = :userId and u.is_Deleted = false and "
-			+ "s.is_Deleted = false group by s.name, s.id, u.tenant_id, uo.user_id order by s.name";
-
-	String GET_USER_AND_ORGANIZATION_BY_USER_ID = "select u as user, o.formName as applicationName from User u left "
-			+ "outer join Organization o on u.tenantId=o.id where u.id = :userId and u.isDeleted = false ";
 
 	/**
 	 * <p>
@@ -390,54 +370,4 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
     public List<User> findUsersByRoleIdS(@Param("roleIds") List<Long> roleIds, @Param("tenantId") Long tenantId,
         @Param("searchTerm") String searchTerm);
 
-	/**
-	 * <p>
-	 * Get user's set of roles by userId.
-	 * </p>
-	 *
-	 * @param userId userId of the user.
-	 * @return Set of {@link Role}.
-	 * @author Vishwaeaswaran M.
-	 */
-	@Query(value = GET_ROLES_BY_USER_ID)
-	Set<Role> findRolesById(@Param("userId") Long userId);
-
-	/**
-	 * <p>
-	 * Find list of users based on the countryId and search term.
-	 * </p>
-	 *
-	 * @param countryId countryId of the user.
-	 * @param searchTerm search term of the user.
-	 * @param pageable pageable of the user.
-	 * @return List of users.
-	 * @author Vishwaeaswaran M.
-	 */
-	@Query(value = GET_USERS)
-	Page<Map<String, Object>> findUsers(@Param("countryId") Long countryId, @Param("searchTerm") String searchTerm,
-			Pageable pageable);
-
-	/**
-	 * <p>
-	 * Get list of sites based on the userId.
-	 * </p>
-	 *
-	 * @param userId userId of the user.
-	 * @return List of sites.
-	 * @author Vishwaeaswaran M.
-	 */
-	@Query(value = GET_SITE_LIST_BY_USER_ID, nativeQuery = true)
-	List<Map<String, Object>> findSiteListByUserId(@Param("userId") Long userId);
-
-	/**
-	 * <p>
-	 * Get the user based on the userId and is deleted false.
-	 * </p>
-	 *
-	 * @param id ID of the user.
-	 * @return {@link User} entity.
-	 * @author Vishwaeaswaran M.
-	 */
-	@Query(value = GET_USER_AND_ORGANIZATION_BY_USER_ID)
-	Map<String, Object> findUserAndOrganizationByUserId(@Param("userId") Long id);
 }

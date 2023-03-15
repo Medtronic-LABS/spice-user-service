@@ -5,9 +5,6 @@ import java.util.Map;
 import java.util.Set;
 
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
-import com.mdtlabs.coreplatform.common.model.dto.cfr.CfrRequestDTO;
-import com.mdtlabs.coreplatform.common.model.dto.cfr.RoleDTO;
-import com.mdtlabs.coreplatform.common.model.dto.cfr.SiteListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CultureRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PaginateDTO;
@@ -375,47 +372,4 @@ public interface UserService {
      * @param appVersion
      */
     public void checkAppVersion(String appVersion);
-
-    /**
-     * <p>
-     * Get list of role details based on userId.
-     * </p>
-     *
-     * @param userId userId of the user.
-     * @return List of role information as {@link RoleDTO}.
-     * @author Vishweaswaran M.
-     */
-    List<RoleDTO> getUserRolesByUserId(Long userId);
-
-    /**
-     * <p>
-     * Get list of user details based on countryId.
-     * </p>
-     *
-     * @param requestDTO {@link CfrRequestDTO} contains the request parameters like countryId, etc.
-     * @return Map of {@link UserDTO} list with count.
-     * @author Vishwaeaswaran M.
-     */
-    Map<String, Object> getUserList(CfrRequestDTO requestDTO);
-
-    /**
-     * <p>
-     * Get list of site details based on userId.
-     * </p>
-     *
-     * @param requestDTO {@link CfrRequestDTO} contains the request parameters like userId.
-     * @return List of {@link SiteListDTO}.
-     * @author Vishwaeaswaran M.
-     */
-    List<SiteListDTO> getSiteList(CfrRequestDTO requestDTO);
-
-    /**
-     * <p>
-     * Assign an EMR role to a user based on userId.
-     * </p>
-     *
-     * @param requestDTO {@link CfrRequestDTO} contains the request parameters like userId.
-     * @author Vishwaeaswaran M.
-     */
-    void assignRole(CfrRequestDTO requestDTO);
 }
