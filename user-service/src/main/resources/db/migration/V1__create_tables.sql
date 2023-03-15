@@ -1561,7 +1561,7 @@ INSERT INTO sms_template (body,"type",created_at,updated_at) VALUES
 
 INSERT INTO sms_template_values ("key",sms_template_id,created_at,updated_at) VALUES
 	 ('name',2,'2022-12-16 12:57:17.811','2022-12-16 12:57:17.811'),
-	 ('orgname',2,'2022-12-16 12:57:17.815','2022-12-16 12:57:17.815'),
+	 ('country',2,'2022-12-16 12:57:17.815','2022-12-16 12:57:17.815'),
 	 ('patient_id',2,'2022-12-16 12:57:17.816','2022-12-16 12:57:17.816');
 
 CREATE TABLE classification_brand (
