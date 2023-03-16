@@ -30,8 +30,6 @@ CREATE TABLE country (
   ref_id VARCHAR
 );
 
-insert into country(created_by,updated_by, name, country_code, unit_measurement ,tenant_id) values(1,1,'uk', '123', 'metric', 1);
-
 CREATE TABLE timezone (
   id SERIAL PRIMARY KEY,
   description VARCHAR,
@@ -199,8 +197,7 @@ CREATE TABLE clinical_workflow (
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   is_active BOOLEAN DEFAULT true,
   is_deleted BOOLEAN DEFAULT false,
-  ref_id VARCHAR,
-  CONSTRAINT  name_and_country_id UNIQUE (name, country_id)
+  ref_id VARCHAR
 );
 
 CREATE TABLE account (
@@ -360,8 +357,8 @@ CREATE TABLE lab_test_result (
 
 CREATE TABLE lab_test_result_range (
   id SERIAL PRIMARY KEY,
-  minimum_value INT,
-  maximum_value INT,
+  minimum_value float,
+  maximum_value float,
   display_order INT,
   unit VARCHAR,
   display_name VARCHAR,
@@ -996,7 +993,6 @@ CREATE EXTENSION IF NOT EXISTS citext;
 CREATE TABLE medication_country_detail (
   id SERIAL PRIMARY KEY,
   type VARCHAR,
-  status BOOLEAN,
   display_order INT,
   classification_name VARCHAR,
   medication_name citext,
@@ -1446,7 +1442,8 @@ CREATE TABLE country_customization (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     is_deleted BOOLEAN DEFAULT false,
-    is_active BOOLEAN DEFAULT true
+    is_active BOOLEAN DEFAULT true,
+    culture_id BIGINT
 );
 
 CREATE Table device_details (
@@ -1502,14 +1499,12 @@ CREATE TABLE sms_template_values(
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
-INSERT INTO country ("name",country_code,unit_measurement,tenant_id,created_by,updated_by,created_at,updated_at,is_active,is_deleted,ref_id) VALUES
-	 ('India','91','metric',1,1,1,'2022-12-08 19:10:06.739','2022-12-08 19:10:06.739',true,false,NULL);
 
 INSERT INTO timezone (description,abbreviation,"offset",created_by,updated_by,created_at,updated_at,is_active,is_deleted) VALUES
      ('(UTC+05:30) Chennai, Kolkata, Mumbai, New Delhi','IST','+05:30',1,1,'2022-12-09 00:41:09.138+05:30','2022-12-09 00:41:09.138+05:30',true,false);
  
-INSERT INTO "user" (first_name,last_name,middle_name,gender,phone_number,address,username,"password",country_code,is_blocked,blocked_date,forget_password_token,forget_password_time,forget_password_count,invalid_login_attempts,invalid_login_time,invalid_reset_time,is_password_reset_enabled,password_reset_attempts,is_license_acceptance,last_logged_in,last_logged_out,country_id,timezone_id,created_by,updated_by,created_at,updated_at,is_active,is_deleted,ref_id,tenant_id) VALUES
-	 ('test','user','m','Male','98764321',NULL,'superuser@test.com','\xc30d040703021e2a37bef1a7243f61d2b101cd17bf7f7db36e4e9270c0a587d01272e49b2c54eafd4e86fc00e048d3c93e763808ab2599ffd3d5a914130bbe28132852951b58e1c3c389523b46821eb4cd8d5cc4809844a3c008c020858e9994407d70933745ea9c083030e2f6ac1386ea05549c64c75ebceee058fa68f49fd189e9b99e4aaca19dd50f8290a1b4048300119745c58f99be07138a527f4dad7ea9b74a3bad9c65d611799e4e371f04173cf4f87ed9a3bbc46722708e7815b78305d5',NULL,false,NULL,'1','2022-12-08 14:38:17.115',0,0,'2022-12-08 14:38:17.115','2022-12-08 14:38:17.115',true,0,false,NULL,NULL,1,1,1,1,'2022-12-08 14:38:17.115','2022-12-08 14:38:17.115',true,false,NULL,0);
+INSERT INTO "user" (first_name,last_name,middle_name,gender,phone_number,address,username,"password",country_code,is_blocked,blocked_date,forget_password_token,forget_password_time,forget_password_count,invalid_login_attempts,invalid_login_time,invalid_reset_time,is_password_reset_enabled,password_reset_attempts,is_license_acceptance,last_logged_in,last_logged_out,timezone_id,created_by,updated_by,created_at,updated_at,is_active,is_deleted,ref_id,tenant_id) VALUES
+	 ('test','user','m','Male','98764321',NULL,'superuser@test.com','\xc30d040703021e2a37bef1a7243f61d2b101cd17bf7f7db36e4e9270c0a587d01272e49b2c54eafd4e86fc00e048d3c93e763808ab2599ffd3d5a914130bbe28132852951b58e1c3c389523b46821eb4cd8d5cc4809844a3c008c020858e9994407d70933745ea9c083030e2f6ac1386ea05549c64c75ebceee058fa68f49fd189e9b99e4aaca19dd50f8290a1b4048300119745c58f99be07138a527f4dad7ea9b74a3bad9c65d611799e4e371f04173cf4f87ed9a3bbc46722708e7815b78305d5',NULL,false,NULL,'1','2022-12-08 14:38:17.115',0,0,'2022-12-08 14:38:17.115','2022-12-08 14:38:17.115',true,0,false,NULL,NULL,1,1,1,'2022-12-08 14:38:17.115','2022-12-08 14:38:17.115',true,false,NULL,0);
 
 
 INSERT INTO "role" ("name","level",created_by,updated_by,created_at,updated_at,is_active,is_deleted) VALUES
@@ -1566,7 +1561,7 @@ INSERT INTO sms_template (body,"type",created_at,updated_at) VALUES
 
 INSERT INTO sms_template_values ("key",sms_template_id,created_at,updated_at) VALUES
 	 ('name',2,'2022-12-16 12:57:17.811','2022-12-16 12:57:17.811'),
-	 ('orgname',2,'2022-12-16 12:57:17.815','2022-12-16 12:57:17.815'),
+	 ('country',2,'2022-12-16 12:57:17.815','2022-12-16 12:57:17.815'),
 	 ('patient_id',2,'2022-12-16 12:57:17.816','2022-12-16 12:57:17.816');
 
 CREATE TABLE classification_brand (
@@ -1643,7 +1638,7 @@ CREATE TABLE user_token (
 );
 
 CREATE TABLE public.culture_values (
-	id serial4 NOT NULL,
+	id SERIAL PRIMARY KEY,
 	form_data_id int8 NULL,
 	form_name varchar NULL,
 	culture_id int8 NULL,
@@ -1654,7 +1649,52 @@ CREATE TABLE public.culture_values (
 	updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	is_active bool NOT NULL DEFAULT true,
 	is_deleted bool NOT NULL DEFAULT false,
-	json_culture_value jsonb NULL,
-	CONSTRAINT culture_values_pkey PRIMARY KEY (id)
+	json_culture_value jsonb NULL
 );
+
+CREATE INDEX idx_username ON "user" (username);
+CREATE INDEX idx_phone_number ON "user" (phone_number);
+CREATE INDEX bp_log_track_id ON bp_log (patient_track_id);
+CREATE INDEX idx_device_id ON device_details (device_id);
+CREATE INDEX glucose_log_track_id ON glucose_log (patient_track_id);
+CREATE INDEX idx_validate ON medication_country_detail (medication_name,dosage_form_id,brand_id,classification_id,country_id);
+CREATE INDEX idx_classification_brand ON classification_brand (country_id,brand_id,classification_id);
+CREATE INDEX idx_national_id ON patient (national_id);
+CREATE INDEX patient_phone_number ON patient (phone_number);
+CREATE INDEX idx_virtual_id ON patient (virtual_id);
+CREATE INDEX assessment_track_id ON patient_assessment (patient_track_id);
+CREATE INDEX complication_track_id ON patient_complication (patient_track_id);
+CREATE INDEX current_medication_track_id ON patient_current_medication (patient_track_id);
+CREATE INDEX diagnosis_track_id ON patient_diagnosis (patient_track_id);
+CREATE INDEX lab_test_track_id ON patient_lab_test (patient_track_id);
+CREATE INDEX lab_test_result_track_id ON patient_lab_test_result (patient_track_id);
+CREATE INDEX idx_patient_lab_test_id ON patient_lab_test_result (patient_lab_test_id);
+CREATE INDEX lifestyle_track_id ON patient_lifestyle (patient_track_id);
+CREATE INDEX medical_compliance_track_id ON patient_medical_compliance (patient_track_id);
+CREATE INDEX medical_review_track_id ON patient_medical_review (patient_track_id);
+CREATE INDEX nutrition_lifestyle_track_id ON patient_nutrition_lifestyle (patient_track_id);
+CREATE INDEX pregnancy_track_id ON patient_pregnancy_details (patient_track_id);
+CREATE INDEX symptoms_track_id ON patient_symptom (patient_track_id);
+CREATE INDEX transfer_track_id ON patient_transfer (patient_track_id);
+CREATE INDEX treatment_plan_track_id ON patient_treatment_plan (patient_track_id);
+CREATE INDEX visit_track_id ON patient_visit (patient_track_id);
+CREATE INDEX prescription_track_id ON prescription (patient_track_id);
+CREATE INDEX idx_patient_visit_id ON prescription (patient_visit_id);
+CREATE INDEX prescription_history_track_id ON prescription_history (patient_track_id);
+CREATE INDEX prescription_history_visit_id ON prescription_history (patient_visit_id);
+CREATE INDEX notification_track_id ON red_risk_notification (patient_track_id);
+-- CREATE INDEX idx_patient_track_id ON patient_visit (patient_track_id);
+CREATE INDEX screening_log_national_id ON screening_log (national_id);
+CREATE INDEX screening_log_phone_number ON screening_log (phone_number);
+CREATE INDEX tracker_phone_number ON patient_tracker(phone_number);
+CREATE INDEX tracker_national_id ON patient_tracker(national_id);
+CREATE INDEX tracker_program_id ON patient_tracker(program_id);
+CREATE INDEX tracker_patient_id ON patient_tracker(patient_id);
+CREATE INDEX tracker_screening_id ON patient_tracker(screening_id);
+CREATE INDEX tracker_first_name ON patient_tracker(first_name);
+CREATE INDEX tracker_last_name ON patient_tracker(last_name);
+CREATE INDEX patient_first_name ON patient(first_name);
+CREATE INDEX patient_last_name ON patient(last_name);
+create index result_id on lab_test_result_range(lab_test_result_id);
+
 

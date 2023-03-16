@@ -31,7 +31,7 @@ public interface AdminApiInterface {
 
     @PostMapping("/data/country/create")
     public ResponseEntity<Country> createCountry(@RequestHeader("Authorization") String token,
-            @RequestHeader("TenantId") long tenantId, @RequestBody CountryDTO countryDto);
+            @RequestHeader("TenantId") Long tenantId, @RequestBody CountryDTO countryDto);
 
     @PostMapping("/account/create")
     public Account createAccount(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") Long tenantId,
@@ -39,9 +39,9 @@ public interface AdminApiInterface {
 
     @PostMapping("/operating-unit/create")
     public Operatingunit createOperatingUnit(@RequestHeader("Authorization") String token,
-            @RequestHeader("TenantId") long tenantId, @RequestBody OperatingUnitDTO operatingunitDto);
+            @RequestHeader("TenantId") Long tenantId, @RequestBody OperatingUnitDTO operatingunitDto);
 
     @PostMapping("/site/create")
-    public Site createSite(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") long tenantId,
+    public Site createSite(@RequestHeader("Authorization") String token, @RequestHeader("TenantId") Long tenantId,
             @RequestBody SiteDTO siteDto);
 }

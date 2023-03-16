@@ -121,12 +121,12 @@ public class OrganizationControllerTest {
 
         //when
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
-        when(organizationService.addAdminUsers(user)).thenReturn(user);
+        when(organizationService.addAdminUsers(user, Boolean.FALSE)).thenReturn(user);
         when(modelMapper.map(userDTO, User.class)).thenReturn(user);
 
         //then
-        ResponseEntity<User> responseEntity = organizationController.addAdminUsers(userDTO);
-        Assertions.assertEquals(TestConstants.FIRST_NAME, organizationService.addAdminUsers(user)
+        ResponseEntity<User> responseEntity = organizationController.addAdminUsers(userDTO, Boolean.FALSE);
+        Assertions.assertEquals(TestConstants.FIRST_NAME, organizationService.addAdminUsers(user, Boolean.FALSE)
                 .getFirstName());
         Assertions.assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
     }

@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.google.common.reflect.TypeToken;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.annotations.UserTenantValidation;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
@@ -59,13 +58,13 @@ public class OrganizationController {
      * Update Organization details like change the name.
      * </p>
      *
-     * @param organization - organization information to be updated
+     * @param organizationDto - organization information to be updated
      * @return Organization - response of the updated organization
      */
     @PutMapping("/update")
     public SuccessResponse<Organization> updateOrganization(@RequestBody OrganizationDTO organizationDto) {
         Organization updatedOrganization = organizationService
-                .updateOrganization(modelMapper.map(organizationDto, Organization.class));
+            .updateOrganization(modelMapper.map(organizationDto, Organization.class));
         return new SuccessResponse<>(
                 (null == updatedOrganization) ? SuccessCode.ORGANIZATION_UPDATE_ERROR : SuccessCode.ORGANIZATION_UPDATE,
                 updatedOrganization, HttpStatus.OK);
@@ -81,7 +80,7 @@ public class OrganizationController {
      */
     @GetMapping("/details/{id}")
     public ResponseEntity<Organization> getOrganizationById(
-            @PathVariable(value = Constants.ID) long organizationId) {
+        @PathVariable(value = Constants.ID) long organizationId) {
         return ResponseEntity.ok().body(organizationService.getOrganizationById(organizationId));
     }
 
@@ -90,14 +89,15 @@ public class OrganizationController {
      * Creates an admin user for an organization.
      * </p>
      *
-     * @param user - user details.
+     * @param userDto - user details.
+     * @param isRedRisk - redrisk value
      * @return ResponseEntity(User) - User entity
      */
-    @UserTenantValidation
     @PostMapping("/add-admin-user")
-    public ResponseEntity<User> addAdminUsers(@RequestBody UserDetailsDTO userDto) {
+    public ResponseEntity<User> addAdminUsers(@RequestBody UserDetailsDTO userDto, @RequestParam boolean isRedRisk) {
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
-        return ResponseEntity.ok().body(organizationService.addAdminUsers(modelMapper.map(userDto, User.class)));
+        return ResponseEntity.ok()
+            .body(organizationService.addAdminUsers(modelMapper.map(userDto, User.class), isRedRisk));
     }
 
     /**
@@ -105,7 +105,7 @@ public class OrganizationController {
      * Updates an admin user for an organization.
      * </p>
      *
-     * @param user - user details.
+     * @param userDto - user details.
      * @return ResponseEntity(User) - User entity
      */
     @PutMapping("/update-admin-user")
@@ -131,7 +131,7 @@ public class OrganizationController {
      * To activate or deactivate an organization by id.
      * </p>
      *
-     * @param tenantId - tenantId
+     * @param tenantIds - tenantId
      * @param isActive - active status
      * @return Map(String,List) - Collection of child organization Ids
      */
@@ -151,7 +151,7 @@ public class OrganizationController {
      */
     @PostMapping("/create-country")
     public SuccessResponse<CountryOrganizationDTO> createCountry(
-            @Valid @RequestBody CountryOrganizationDTO countryOrganizationDTO) {
+        @Valid @RequestBody CountryOrganizationDTO countryOrganizationDTO) {
         organizationService.createCountry(countryOrganizationDTO);
         return new SuccessResponse<>(SuccessCode.ORGANIZATION_SAVE, HttpStatus.CREATED);
     }
@@ -161,14 +161,14 @@ public class OrganizationController {
      * Creates an account organization.
      * </p>
      *
-     * @param AccountOrganizationDTO - account details
+     * @param accountOrganizationDto - account details
      * @return AccountOrganizationDTO - response of adding account organization
      */
     @UserTenantValidation
     @PostMapping("/create-account")
     public SuccessResponse<AccountOrganizationDTO> createAccount(
-            @Valid @RequestBody AccountOrganizationDTO accountOrganizationDTO) {
-        organizationService.createAccount(accountOrganizationDTO);
+        @Valid @RequestBody AccountOrganizationDTO accountOrganizationDto) {
+        organizationService.createAccount(accountOrganizationDto);
         return new SuccessResponse<>(SuccessCode.ORGANIZATION_SAVE, HttpStatus.CREATED);
     }
 
@@ -219,8 +219,9 @@ public class OrganizationController {
     
     @GetMapping("/details/{formDataId}/{formName}")
     public ResponseEntity<Organization> getOrganizationByFormDataIdAndName(
-            @PathVariable(Constants.FORM_DATA_ID) long organizationId,  @PathVariable(Constants.FORM_NAME) String formName) {
-        return ResponseEntity.ok().body(organizationService.getOrganizationByFormDataIdAndName(organizationId, formName));
+        @PathVariable(Constants.FORM_DATA_ID) long organizationId,
+        @PathVariable(Constants.FORM_NAME) String formName) {
+        return ResponseEntity.ok()
+                .body(organizationService.getOrganizationByFormDataIdAndName(organizationId, formName));
     }
-
 }

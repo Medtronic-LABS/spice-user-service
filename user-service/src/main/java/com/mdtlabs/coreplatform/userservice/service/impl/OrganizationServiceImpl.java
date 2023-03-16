@@ -13,6 +13,7 @@ import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.convention.MatchingStrategies;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,8 +21,6 @@ import com.google.common.reflect.TypeToken;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
-import com.mdtlabs.coreplatform.common.exception.BadRequestException;
-import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountOrganizationDTO;
@@ -77,6 +76,9 @@ public class OrganizationServiceImpl implements OrganizationService {
     private UserMapper userMapper;
 
     private ModelMapper modelMapper = new ModelMapper();
+    
+    @Autowired
+    private RedisTemplate<String, List<Organization>> redisTemplate;
 
     /**
      * <p>
@@ -87,7 +89,9 @@ public class OrganizationServiceImpl implements OrganizationService {
      * @return
      */
     private Organization addOrganization(Organization organization) {
-        return organizationRepository.save(organization);
+        organization = organizationRepository.save(organization);
+        redisTemplate.delete(Constants.ORGANIZATION_REDIS_KEY);
+        return organization;
     }
 
     /**
@@ -114,7 +118,8 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     public void validateParentOrganization(Long parentOrganizationId, User user) {
-        List<Long> parentOrganizationIds = user.getOrganizations().stream().map(Organization::getParentOrganizationId).toList();
+        List<Long> parentOrganizationIds = user.getOrganizations().stream().map(Organization::getParentOrganizationId)
+            .toList();
         if (!parentOrganizationIds.contains(parentOrganizationId)) {
             throw new DataNotAcceptableException(5002);
         }
@@ -161,7 +166,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * {@inheritDoc}
      */
-    public User addAdminUsers(User user) {
+    public User addAdminUsers(User user, boolean isRedRisk) {
         Organization organization = organizationRepository.findByIdAndIsDeletedFalse(user.getTenantId());
         if (Objects.isNull(organization)) {
             throw new DataNotFoundException(5001);
@@ -174,14 +179,14 @@ public class OrganizationServiceImpl implements OrganizationService {
         } else {
             User existingUser = userService.getUserById(user.getId());
             userMapper.setExistingUser(user, existingUser, organization);
-            Set<String> existingRoleNames = existingUser.getRoles().stream().map(Role::getName).collect(Collectors.toSet());
-            roles.stream().forEach(
-                role -> {
-                    if (!existingRoleNames.contains(role.getName())) {
-                        existingUser.getRoles().add(role);
-                    }
+            userService.redRiskUserUpdate(existingUser, isRedRisk);
+            Set<String> existingRoleNames = existingUser.getRoles().stream().map(Role::getName)
+                .collect(Collectors.toSet());
+            roles.stream().forEach(role -> {
+                if (!existingRoleNames.contains(role.getName())) {
+                    existingUser.getRoles().add(role);
                 }
-            );
+            });
             return userService.addUser(existingUser);
         }
         return userService.addUser(user);
@@ -212,7 +217,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     public Boolean activateOrDeactivateOrganization(List<Long> formdataIdList, boolean doActivate) {
         if (!Objects.isNull(formdataIdList)) {
             Set<Organization> organizations = organizationRepository.findByIsDeletedFalseAndIsActiveAndIdIn(!doActivate,
-                    formdataIdList);
+                formdataIdList);
             List<Organization> savedOrganizations = new ArrayList<>();
             if (!Objects.isNull(organizations)) {
                 organizations.stream().forEach(organization -> organization.setActive(doActivate));
@@ -227,22 +232,23 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     @Transactional
-    public void createCountry(CountryOrganizationDTO countryDto) {
-        Organization organization = new Organization(Constants.COUNTRY, countryDto.getName(), null, null);
+    public void createCountry(CountryOrganizationDTO countryRequestDto) {
+        Organization organization = new Organization(Constants.COUNTRY, countryRequestDto.getName(), null, null);
         organization = addOrganization(organization);
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
-        CountryDTO countryDTO = modelMapper.map(countryDto, CountryDTO.class);
-        countryDTO.setTenantId(organization.getId());
+        CountryDTO countryDto = modelMapper.map(countryRequestDto, CountryDTO.class);
+        countryDto.setTenantId(organization.getId());
         Country countryResponse = adminApiInterface
-                .createCountry(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), countryDTO).getBody();
+            .createCountry(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), countryDto).getBody();
         if (!Objects.isNull(countryResponse)) {
             organization.setFormDataId(countryResponse.getId());
-            List<User> users = modelMapper.map(countryDto.getUsers(), new TypeToken<List<User>>() {
+            List<User> users = modelMapper.map(countryRequestDto.getUsers(), new TypeToken<List<User>>() {
             }.getType());
             for (User user : users) {
                 user.setCountry(countryResponse);
             }
-            addOrganizationUsers(users, List.of(Constants.ROLE_REGION_ADMIN), organization, Constants.BOOLEAN_FALSE);
+            addOrganizationUsers(users, List.of(Constants.ROLE_REGION_ADMIN), organization, 
+                Constants.BOOLEAN_FALSE, null);
             addOrganization(organization);
         }
     }
@@ -253,7 +259,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     @Transactional
     public void createAccount(AccountOrganizationDTO accountDto) {
         Organization organization = new Organization(Constants.ACCOUNT, accountDto.getName(),
-                accountDto.getParentOrganizationId(), accountDto.getParentOrganizationId());
+            accountDto.getParentOrganizationId(), accountDto.getParentOrganizationId());
         organization = addOrganization(organization);
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
         AccountWorkflowDTO account = modelMapper.map(accountDto, AccountWorkflowDTO.class);
@@ -261,12 +267,13 @@ public class OrganizationServiceImpl implements OrganizationService {
         account.setClinicalWorkflow(accountDto.getClinicalWorkflow());
         account.setCustomizedWorkflow(accountDto.getCustomizedWorkflow());
         Account accountResponse = adminApiInterface.createAccount(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), account);
+            UserSelectedTenantContextHolder.get(), account);
         if (!Objects.isNull(accountResponse)) {
             organization.setFormDataId(accountResponse.getId());
             List<User> users = modelMapper.map(accountDto.getUsers(), new TypeToken<List<User>>() {
             }.getType());
-            addOrganizationUsers(users, List.of(Constants.ROLE_ACCOUNT_ADMIN), organization, Constants.BOOLEAN_FALSE);
+            addOrganizationUsers(users, List.of(Constants.ROLE_ACCOUNT_ADMIN), organization, 
+                Constants.BOOLEAN_FALSE, null);
             addOrganization(organization);
         }
     }
@@ -275,21 +282,21 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     @Transactional
-    public void createOU(OperatingUnitOrganizationDTO operatingUnitDto) {
-        Organization organization = new Organization(Constants.OPERATING_UNIT, operatingUnitDto.getName(),
-                operatingUnitDto.getParentOrganizationId(), operatingUnitDto.getParentOrganizationId());
+    public void createOU(OperatingUnitOrganizationDTO operatingUnitRequestDto) {
+        Organization organization = new Organization(Constants.OPERATING_UNIT, operatingUnitRequestDto.getName(),
+            operatingUnitRequestDto.getParentOrganizationId(), operatingUnitRequestDto.getParentOrganizationId());
         organization = addOrganization(organization);
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
-        OperatingUnitDTO operatingunitDTO = modelMapper.map(operatingUnitDto, OperatingUnitDTO.class);
-        operatingunitDTO.setTenantId(organization.getId());
+        OperatingUnitDTO operatingunitDto = modelMapper.map(operatingUnitRequestDto, OperatingUnitDTO.class);
+        operatingunitDto.setTenantId(organization.getId());
         Operatingunit operatingunitResponse = adminApiInterface.createOperatingUnit(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), operatingunitDTO);
+            UserSelectedTenantContextHolder.get(), operatingunitDto);
         if (!Objects.isNull(operatingunitResponse)) {
             organization.setFormDataId(operatingunitResponse.getId());
-            List<User> users = modelMapper.map(operatingUnitDto.getUsers(), new TypeToken<List<User>>() {
+            List<User> users = modelMapper.map(operatingUnitRequestDto.getUsers(), new TypeToken<List<User>>() {
             }.getType());
             addOrganizationUsers(users, List.of(Constants.ROLE_OPERATING_UNIT_ADMIN), organization,
-                    Constants.BOOLEAN_FALSE);
+                Constants.BOOLEAN_FALSE, null);
             addOrganization(organization);
         }
     }
@@ -298,20 +305,28 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     @Transactional
-    public void createSite(SiteOrganizationDTO siteDto) {
-        Organization organization = new Organization(Constants.SITE, siteDto.getName(),
-                siteDto.getParentOrganizationId(), siteDto.getParentOrganizationId());
+    public void createSite(SiteOrganizationDTO siteRequestDto) {
+        Organization organization = new Organization(Constants.SITE, siteRequestDto.getName(),
+            siteRequestDto.getParentOrganizationId(), siteRequestDto.getParentOrganizationId());
         organization = addOrganization(organization);
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
-        SiteDTO siteDTO = modelMapper.map(siteDto, SiteDTO.class);
-        siteDTO.setCulture(new Culture(siteDto.getCultureId()));
-        siteDTO.setTenantId(organization.getId());
-        Site siteResponse = adminApiInterface.createSite(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
-                siteDTO);
+        SiteDTO siteDto = modelMapper.map(siteRequestDto, SiteDTO.class);
+        siteDto.setCulture(new Culture(siteRequestDto.getCultureId()));
+        siteDto.setTenantId(organization.getId());
+        Site siteResponse = adminApiInterface.createSite(CommonUtil.getAuthToken(),
+            UserSelectedTenantContextHolder.get(), siteDto);
         if (!Objects.isNull(siteResponse)) {
             organization.setFormDataId(siteResponse.getId());
-            addOrganizationUsers(siteDto.getUsers(), List.of(Constants.ROLE_OPERATING_UNIT_ADMIN), organization,
-                    Constants.BOOLEAN_TRUE);
+            Map<Long, Boolean> redRisks = new HashMap<>();
+            siteRequestDto.getUsers().forEach(user -> {
+                if (user.isRedRisk()) {
+                    user.getRoles().add(new Role(null, Constants.ROLE_RED_RISK_USER));
+                }
+                redRisks.put(user.getId(), user.isRedRisk());
+            });
+            addOrganizationUsers(modelMapper.map(siteRequestDto.getUsers(), new TypeToken<List<User>>() {
+            }.getType()), null, organization,
+                Constants.BOOLEAN_TRUE, redRisks);
             addOrganization(organization);
         }
     }
@@ -327,7 +342,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      * @param isSiteUser
      */
     private void addOrganizationUsers(List<User> organizationUsers, List<String> roles, Organization organization,
-            Boolean isSiteUser) {
+            Boolean isSiteUser, Map<Long, Boolean> redRisks) {
         if (Objects.isNull(organizationUsers) || organizationUsers.isEmpty()) {
             throw new DataNotAcceptableException(5000);
         }
@@ -350,7 +365,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
         Map<Long, User> existingUsers = !existingUserIds.isEmpty() ? userService.getUserByIds(existingUserIds)
                 : new HashMap<>();
-        addUsers(organizationUsers, organization, existingUsers, newUsernames, role, isSiteUser);
+        addUsers(organizationUsers, organization, existingUsers, newUsernames, role, isSiteUser, redRisks);
         
     }
     
@@ -367,7 +382,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      * @param isSiteUser
      */
     private void addUsers(List<User> organizationUsers, Organization organization, Map<Long, User> existingUsers,
-            List<String> newUsernames, Role role, Boolean isSiteUser) {
+        List<String> newUsernames, Role role, Boolean isSiteUser, Map<Long, Boolean> redRisks) {
         List<User> users = new ArrayList<>();
         Set<Role> siteUserRoles;
         for (User user : organizationUsers) {
@@ -385,6 +400,9 @@ public class OrganizationServiceImpl implements OrganizationService {
             } else {
                 User existingUser = existingUsers.get(user.getId());
                 userMapper.setExistingUser(user, existingUser, organization);
+                if(isSiteUser) {
+                    userService.redRiskUserUpdate(existingUser, redRisks.get(user.getId()));
+                }
                 users.add(existingUser);
             }
         }

@@ -376,7 +376,7 @@ public class UserServiceTest {
         List<UserDTO> userDTOS = TestDataProvider.getUserDTOS();
 
         //when
-        when(userRepository.findUsersByTenantIds(tenantIds)).thenReturn(users);
+        when(userRepository.findUsersByTenantIds(tenantIds, Boolean.TRUE)).thenReturn(users);
         when(modelMapper.map(users, new TypeToken<List<UserOrganizationDTO>>() {
         }.getType())).thenReturn(userDTOS);
 
@@ -392,7 +392,7 @@ public class UserServiceTest {
         List<Long> tenantIds = TestDataProvider.getTenantIds();
 
         //when
-        when(userRepository.findUsersByTenantIds(tenantIds)).thenReturn(null);
+        when(userRepository.findUsersByTenantIds(tenantIds, Boolean.TRUE)).thenReturn(null);
 
         //then
         List<UserOrganizationDTO> responses = userService.getUsersByTenantIds(tenantIds);
@@ -557,7 +557,6 @@ public class UserServiceTest {
         //given
         User user = TestDataProvider.getUser();
         UserSuperAdminDto userSuperAdminDto = TestDataProvider.getUserSuperAdminDto();
-        userSuperAdminDto.setTimezoneId(TestConstants.ONE);
         Timezone timezone = TestDataProvider.getTimezone();
 
         //when
@@ -570,7 +569,6 @@ public class UserServiceTest {
         userService.updateSuperAdmin(userSuperAdminDto);
         verify(userRepository, atLeastOnce()).findById(userSuperAdminDto.getId());
         verify(userMapper, atLeastOnce()).setSuperAdminUser(userSuperAdminDto, user);
-        verify(timezoneRepository, atLeastOnce()).findById(userSuperAdminDto.getId());
         verify(userRepository, atLeastOnce()).save(user);
     }
 
@@ -808,7 +806,7 @@ public class UserServiceTest {
         List<User> users = TestDataProvider.getUsers();
 
         //when
-        when(userRepository.findUsersByTenantIds(tenantIds)).thenReturn(users);
+        when(userRepository.findUsersByTenantIds(tenantIds, Boolean.TRUE)).thenReturn(users);
         when(userRepository.saveAll(users)).thenReturn(users);
 
         //then
@@ -824,7 +822,7 @@ public class UserServiceTest {
         List<Long> tenantIds = TestDataProvider.getTenantIds();
 
         //when
-        when(userRepository.findUsersByTenantIds(tenantIds)).thenReturn(users);
+        when(userRepository.findUsersByTenantIds(tenantIds, Boolean.TRUE)).thenReturn(users);
 
         //then
         Boolean booleanResponse = userService.activateDeactivateUser(tenantIds, Boolean.FALSE);

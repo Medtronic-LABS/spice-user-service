@@ -41,7 +41,6 @@ import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.ErrorConstants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
-import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
@@ -51,8 +50,8 @@ import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.EmailDTO;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.OutBoundEmailDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CultureRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.OutBoundEmailDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PaginateDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
@@ -63,7 +62,6 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.common.model.entity.EmailTemplate;
 import com.mdtlabs.coreplatform.common.model.entity.EmailTemplateValue;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
-import com.mdtlabs.coreplatform.common.model.entity.OutBoundEmail;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
 import com.mdtlabs.coreplatform.common.model.entity.Timezone;
 import com.mdtlabs.coreplatform.common.model.entity.User;
@@ -146,6 +144,9 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
     @Value("${app.reset-password-time-limit-in-minutes}")
     private int resetPasswordtimeLimitInMinutes;
+    
+    @Value("${app.app-version}")
+    private String appVersion;
 
     private ModelMapper modelMapper = new ModelMapper();
 
@@ -234,7 +235,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * {@inheritDoc}
      */
     public List<UserOrganizationDTO> getUsersByTenantIds(List<Long> tenantIds) {
-        List<User> users = userRepository.findUsersByTenantIds(tenantIds);
+        List<User> users = userRepository.findUsersByTenantIds(tenantIds, Boolean.TRUE);
         List<UserOrganizationDTO> userDtos = null;
         if (!Objects.isNull(users)) {
             userDtos = modelMapper.map(users, new TypeToken<List<UserOrganizationDTO>>() {
@@ -259,8 +260,8 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * {@inheritDoc}
      */
     public Boolean forgotPassword(String emailId, User user, boolean isFromCreation) {
-         user = (null == user) ? userRepository.getUserByUsername(emailId, Boolean.TRUE) : user;
-         if (null != user) {
+        user = (null == user) ? userRepository.getUserByUsername(emailId, Boolean.TRUE) : user;
+        if (null != user) {
             boolean forgotPasswordLimitExceed = checkForgotPasswordLimitExceed(user, isFromCreation);
             if (user.getIsBlocked()) {
                 Logger.logError(StringUtil.constructString(ErrorConstants.ERROR_ACCOUNT_DISABLED));
@@ -349,6 +350,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         for (EmailTemplateValue emailTemplateValue : emailTemplate.getEmailTemplateValues()) {
             if (Constants.APP_URL_EMAIL.equalsIgnoreCase(emailTemplateValue.getName())) {
                 data.put(Constants.APP_URL_EMAIL, appUrl + jwtToken);
+                data.put(Constants.EMAIL, user.getUsername());
                 emailTemplateValue.setValue(appUrl + jwtToken);
             }
         }
@@ -570,11 +572,12 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         if (Objects.isNull(pageable)) {
             users = userRepository.searchSuperAdminUsers(role.getId(), searchTerm);
         } else {
-            Page<User> usersList = userRepository.searchSuperAdminUsersWithPagination(role.getId(), searchTerm, pageable);
+            Page<User> usersList = userRepository.searchSuperAdminUsersWithPagination(role.getId(), searchTerm,
+                pageable);
             if (!Objects.isNull(usersList)) {
                 if (Constants.ZERO == searchRequest.getSkip()) {
                     responseMap.put(Constants.TOTAL_COUNT,
-                            (Constants.ZERO == searchRequest.getSkip()) ? usersList.getTotalElements() : null);
+                        (Constants.ZERO == searchRequest.getSkip()) ? usersList.getTotalElements() : null);
                 }
                 users = usersList.stream().toList();
             }  
@@ -613,11 +616,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         }
         User user = userRepository.findById(userDto.getId()).orElseThrow(() -> new DataNotFoundException(1102));
         user = userMapper.setSuperAdminUser(userDto, user);
-        if (!Objects.isNull(userDto.getTimezoneId())) {
-            Timezone timezone = timezoneRepository.findById(userDto.getTimezoneId())
-                    .orElseThrow(() -> new DataNotFoundException(5005));
-            user.setTimezone(timezone);
-        }
         userRepository.save(user);
     }
 
@@ -636,7 +634,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * {@inheritDoc}
      */
     public Boolean activateDeactivateUser(List<Long> tenantIds, boolean isActive) {
-        List<User> users = userRepository.findUsersByTenantIds(tenantIds);
+        List<User> users = userRepository.findUsersByTenantIds(tenantIds, !isActive);
         if (!users.isEmpty()) {
             users.stream().forEach(user -> user.setActive(isActive));
             users = userRepository.saveAll(users);
@@ -647,24 +645,24 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     /**
      * {@inheritDoc}
      */
-    public ResponseListDTO searchUser(SearchRequestDTO requestDTO) {
+    public ResponseListDTO searchUser(SearchRequestDTO requestDto) {
         ResponseListDTO response = new ResponseListDTO();
-        String searchTerm = requestDTO.getSearchTerm().strip();
+        String searchTerm = requestDto.getSearchTerm().strip();
         if (!CommonUtil.isValidSearchData(searchTerm, Constants.USER_SEARCH_TERM)) {
             response.setTotalCount(0L);
             return response;
         }
-        Organization organization = organizationService.getOrganizationById(requestDTO.getTenantId());
+        Organization organization = organizationService.getOrganizationById(requestDto.getTenantId());
         Page<User> users = null;
         Map<String, List<Long>> childIds;
         if (!Objects.isNull(organization)) {
-            childIds = organizationService.getChildOrganizations(requestDTO.getTenantId(), organization.getFormName());
+            childIds = organizationService.getChildOrganizations(requestDto.getTenantId(), organization.getFormName());
             List<Long> tenantIds = childIds.values().stream().flatMap(List::stream).collect(Collectors.toList());
-            tenantIds.add(requestDTO.getTenantId());
-            Pageable pageable = Pagination.setPagination(requestDTO.getSkip(), requestDTO.getLimit(), Constants.UPDATED_AT,
-                    Constants.BOOLEAN_FALSE);
+            tenantIds.add(requestDto.getTenantId());
+            Pageable pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit(),
+                Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
             users = userRepository.searchUsersByTenantIds(tenantIds, searchTerm,
-                    requestDTO.getUserType(), pageable);
+                    requestDto.getUserType(), pageable);
         }
         if (!Objects.isNull(users) && !users.isEmpty()) {
             response.setData(modelMapper.map(users.stream().toList(), new TypeToken<List<UserListDTO>>(){}.getType()));
@@ -812,7 +810,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * @param userToUpdate - user Object containing details to update
      * @param isRedRisk    - isRedRisk value
      */
-    private void redRiskUserUpdate(User existingUser, boolean isRedRisk) {
+    public void redRiskUserUpdate(User existingUser, boolean isRedRisk) {
         boolean isRedRiskUser = existingUser.getRoles().stream()
                 .anyMatch(role -> role.getName().equalsIgnoreCase(Constants.ROLE_RED_RISK_USER));
 
@@ -835,7 +833,10 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         validateUsers(usersList.stream().map(User::getUsername).toList());
         Role role = roleService.getRoleByName(Constants.ROLE_SUPER_ADMIN);
         usersList.stream().forEach(user -> user.getRoles().add(role));
-        addUsers(usersList, null);
+        List<User> userResponse = userRepository.saveAll(usersList);
+        for (User user : userResponse) {
+            forgotPassword(user.getUsername(), user, Boolean.TRUE);
+        }
     }
 
     /**
@@ -898,5 +899,16 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         User user = userRepository.findById(requestDTO.getUserId()).orElseThrow(() -> new DataNotFoundException(1010));
         user.setCultureId(requestDTO.getCultureId());
         userRepository.save(user);
+    }
+    
+    /**
+     * {@inheritDoc}
+     */  
+    public void checkAppVersion(String appVersionReq) {
+        if(null != appVersionReq) {
+            if(!appVersion.equals(appVersionReq)) {
+                throw new BadRequestException(2054, appVersion);
+            }
+        }
     }
 }

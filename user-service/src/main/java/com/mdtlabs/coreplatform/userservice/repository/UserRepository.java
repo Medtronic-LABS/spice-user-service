@@ -28,63 +28,72 @@ import com.mdtlabs.coreplatform.common.model.entity.User;
 @Repository
 public interface UserRepository extends JpaRepository<User, Long>, PagingAndSortingRepository<User, Long> {
     
-    public static final String SEARCH_TERM_CHECK = "AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) ";
+    public static final String SEARCH_TERM_CHECK = "AND (:searchTerm is null or lower(user.username) "
+        + "LIKE CONCAT('%',lower(:searchTerm),'%')) ";
 
     public static final String GET_ALL_USERS = "select user from User as user where user.isActive =:status";
 
 	public static final String GET_USER_BY_ID = "select user from User as user where"
-			+ " user.id =:userId and user.isActive =:status and user.isDeleted=false";
+		+ " user.id =:userId and user.isActive =:status and user.isDeleted=false";
 	
 	public static final String GET_USER_BY_USERNAME = "select user from User as user "
-			+ "where user.username =:username and user.isActive =:status and user.isDeleted=false";
+		+ "where user.username =:username and user.isActive =:status and user.isDeleted=false";
 	
 	public static final String GET_USERS_BY_TENANT_IDS = "select user from User user "
-			+ "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false and user.isActive=true";
+		+ "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false"
+		+ " and user.isActive=:isActive";
 	
 	public static final String GET_USER_BY_SEARCHTERM_AND_TENANTID = "select user from User as user "
-			+ "join user.organizations as org where org.id=:tenantId AND user.isDeleted=false "
-			+ "AND ((:searchTerm is null or lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
-			+ "OR (:searchTerm is null or lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
-			+ "OR (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')))";
+		+ "join user.organizations as org where org.id=:tenantId AND user.isDeleted=false "
+		+ "AND ((:searchTerm is null or lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
+		+ "OR (:searchTerm is null or lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
+		+ "OR (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')))";
 
-	public static final String GET_USERS_BY_ROLE_ID = "Select user from User user join user.roles as role where role.id = :roleId AND user.isDeleted=false";
+	public static final String GET_USERS_BY_ROLE_ID = "Select user from User user join user.roles as "
+        + "role where role.id = :roleId AND user.isDeleted=false";
 
 	public static final String SEARCH_USERS = "select distinct user from User user "
-			+ "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false and user.isActive=true "
-			+ "AND ((:searchTerm is null or lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
-			+ "OR (:searchTerm is null or lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
-			+ "OR (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%'))) "
-			+ "AND org.formName=:type";
+		+ "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false and "
+		+ "user.isActive=true AND ((:searchTerm is null or lower(user.firstName) LIKE"
+		+ " CONCAT('%',lower(:searchTerm),'%')) OR (:searchTerm is null or lower(user.lastName) LIKE "
+		+ "CONCAT('%',lower(:searchTerm),'%')) OR (:searchTerm is null or lower(user.username) LIKE "
+		+ "CONCAT('%',lower(:searchTerm),'%'))) AND org.formName=:type";
 
-	public static final String GET_USERS_BY_ROLENAME = "select user from User as user join user.roles as role where role.name=:roleName and user.isActive=true";
+	public static final String GET_USERS_BY_ROLENAME = "select user from User as user join user.roles "
+        + "as role where role.name=:roleName and user.isActive=true";
 
-    public static final String GET_LOCKED_USERS = "select user from User user "
-            + "join user.organizations as org where org.id in (:tenantIds)  AND user.isBlocked = true AND user.isDeleted = false "
-            + SEARCH_TERM_CHECK;
+    public static final String GET_LOCKED_USERS = "select distinct user from User user join user.organizations "
+        + "as org where org.id in (:tenantIds)  AND user.isBlocked = true AND user.isDeleted = false "
+        + SEARCH_TERM_CHECK;
 
-    public static final String GET_BLOCKED_USERS = "select user from User user where user.isBlocked = true AND user.isDeleted = false "
-            + SEARCH_TERM_CHECK;
+    public static final String GET_BLOCKED_USERS = "select user from User user where user.isBlocked = true"
+        + " AND user.isDeleted = false "
+        + SEARCH_TERM_CHECK;
 
-    public static final String GET_LOCKED_USERS_COUNT = "select count(user.id) from User user "
-            + "join user.organizations as org where org.id in (:tenantIds)  AND user.isBlocked = true AND user.isDeleted = false "
-            + SEARCH_TERM_CHECK;
+    public static final String GET_LOCKED_USERS_COUNT = "select distinct count(user.id) from User user join "
+        + "user.organizations as org where org.id in (:tenantIds)  AND user.isBlocked = true AND "
+        + "user.isDeleted = false "
+        + SEARCH_TERM_CHECK;
 
-    public static final String GET_BLOCKED_USERS_COUNT = "select count(user.id) from User user where user.isBlocked = true AND user.isDeleted = false "
-            + SEARCH_TERM_CHECK;
+    public static final String GET_BLOCKED_USERS_COUNT = "select count(user.id) from User user where "
+        + "user.isBlocked = true AND user.isDeleted = false "
+        + SEARCH_TERM_CHECK;
 	
 	public static final String SEARCH_SUPER_ADMIN_USERS = "select user from User as user join user.roles as role"
-			+ " WHERE role.id=:roleId AND user.isActive=true AND user.isDeleted=false "
-			+ " AND ((:searchTerm is null) or (lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%') "
-			+ " OR (lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
-			+ " OR (lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')))) ";
+		+ " WHERE role.id=:roleId AND user.isActive=true AND user.isDeleted=false "
+		+ " AND ((:searchTerm is null) or (lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%') "
+		+ " OR (lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
+		+ " OR (lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')))) ";
 
-    public static final String SEARCH_SUPER_ADMIN_USERS_COUNT = "select count(user.id) from User as user join user.roles as role"
-            + " WHERE role.id=:roleId AND user.isActive=true"
-            + " AND ((:searchTerm is null) OR ((lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
-            + " OR (lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
-            + " OR (lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')))) " + SEARCH_TERM_CHECK;
+    public static final String SEARCH_SUPER_ADMIN_USERS_COUNT = "select count(user.id) from User as user join "
+        + " user.roles as role WHERE role.id=:roleId AND user.isActive=true"
+        + " AND ((:searchTerm is null) OR ((lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
+        + " OR (lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
+        + " OR (lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')))) " + SEARCH_TERM_CHECK;
 
-	public static final String GET_USERS_BY_ROLE_IDS = "Select user from User user join user.roles as role join user.organizations as org where org.id=:tenantId AND (:searchTerm is null or lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')) AND role.id in :roleIds AND user.isDeleted=false";
+    public static final String GET_USERS_BY_ROLE_IDS = "Select user from User user join user.roles as role "
+        + "join user.organizations as org where org.id=:tenantId AND (:searchTerm is null or lower(user.username) "
+        + "LIKE CONCAT('%',lower(:searchTerm),'%')) AND role.id in :roleIds AND user.isDeleted=false";
 
 	/**
 	 * <p>
@@ -96,7 +105,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 	 * @return User - user entity
 	 */
 	@Query(value = GET_USER_BY_ID)
-	public User getUserById(@Param(Constants.USER_ID_PARAM) long userId, @Param(FieldConstants.STATUS) Boolean status);
+    public User getUserById(@Param(Constants.USER_ID_PARAM) long userId, @Param(FieldConstants.STATUS) Boolean status);
 
 	/**
 	 * <p>
@@ -109,7 +118,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 	 */
 	@Query(value = GET_USER_BY_USERNAME)
 	public User getUserByUsername(@Param(FieldConstants.USERNAME) String username,
-			@Param(FieldConstants.STATUS) Boolean status);
+		@Param(FieldConstants.STATUS) Boolean status);
 
 	/**
 	 * <p>
@@ -153,7 +162,8 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 	 * @return List(User) - list of users
 	 */
 	@Query(value = GET_USERS_BY_TENANT_IDS)
-	public List<User> findUsersByTenantIds(@Param(Constants.TENANT_IDS) List<Long> tenantIds);
+    public List<User> findUsersByTenantIds(@Param(Constants.TENANT_IDS) List<Long> tenantIds,
+        @Param(Constants.IS_ACTIVE) boolean isActive);
 
 	/**
 	 * <p>
@@ -210,17 +220,17 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 	 */
 	@Query(value = SEARCH_USERS)
 	public Page<User> searchUsersByTenantIds(@Param(Constants.TENANT_IDS) List<Long> tenantIds,
-			@Param(Constants.SEARCH_TERM_FIELD) String searchTerm, @Param(Constants.TYPE) String userType,
-			Pageable pageable);
+		@Param(Constants.SEARCH_TERM_FIELD) String searchTerm, @Param(Constants.TYPE) String userType,
+		Pageable pageable);
 
 	/**
-	 * <p>
-	 * Find user by id's
-	 * </p>
-	 *
-	 * @param ids
-	 * @return List<User> list of entity
-	 */
+     * <p>
+     * Find user by id's.
+     * </p>
+     *
+     * @param ids - user IDs
+     * @return List(User) list of entity
+     */
 	public List<User> findByIdIn(Set<Long> ids);
 
 	/**
@@ -293,7 +303,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 	 */
 	@Query(value = GET_LOCKED_USERS_COUNT)
 	public Integer getLockedUsersCount(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
-			@Param(Constants.TENANT_IDS) List<Long> tenantIds);
+		@Param(Constants.TENANT_IDS) List<Long> tenantIds);
 
 	/**
 	 * <p>
@@ -317,7 +327,8 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 	 * @return List<User> list of entity
 	 */
 	@Query(value = SEARCH_SUPER_ADMIN_USERS)
-	public List<User> searchSuperAdminUsers(@Param(Constants.ROLE_ID_CLAIM) Long roleId, @Param("searchTerm") String searchTerm);
+    public List<User> searchSuperAdminUsers(@Param(Constants.ROLE_ID_CLAIM) Long roleId,
+        @Param("searchTerm") String searchTerm);
 
     /**
      * <p>
@@ -329,7 +340,8 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
      * @return List<User> list of entity
      */
     @Query(value = SEARCH_SUPER_ADMIN_USERS_COUNT)
-    public int searchSuperAdminUsersCount(@Param(Constants.ROLE_ID_CLAIM) Long roleId, @Param("searchTerm") String searchTerm);
+    public int searchSuperAdminUsersCount(@Param(Constants.ROLE_ID_CLAIM) Long roleId,
+        @Param("searchTerm") String searchTerm);
 
     /**
      * <p>
@@ -343,7 +355,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
      */
     @Query(value = SEARCH_SUPER_ADMIN_USERS)
     public Page<User> searchSuperAdminUsersWithPagination(@Param(Constants.ROLE_ID_CLAIM) Long roleId,
-            @Param("searchTerm") String searchTerm, Pageable pageable);
+        @Param("searchTerm") String searchTerm, Pageable pageable);
 
     /**
      * <p>
@@ -355,7 +367,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
      * @return List<User> list of entity
      */
 	@Query(value = GET_USERS_BY_ROLE_IDS)
-	public List<User> findUsersByRoleIdS(@Param("roleIds") List<Long> roleIds, @Param("tenantId") Long tenantId, @Param("searchTerm") String searchTerm);
-
+    public List<User> findUsersByRoleIdS(@Param("roleIds") List<Long> roleIds, @Param("tenantId") Long tenantId,
+        @Param("searchTerm") String searchTerm);
 
 }

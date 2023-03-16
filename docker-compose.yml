@@ -57,6 +57,8 @@ services:
       - REDIS_HOST=${REDIS_HOST}
       - REDIS_PORT=${REDIS_PORT}
       - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - EMAIL_APP_URL=${EMAIL_APP_URL}
+      - APP_VERSION=${APP_VERSION}
     volumes:
       - ${PROJECT_PATH}/log:/log
     networks:
@@ -84,6 +86,20 @@ services:
       - REDIS_HOST=${REDIS_HOST}
       - REDIS_PORT=${REDIS_PORT}
       - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - MAIL_USER=${MAIL_USER}
+      - MAIL_PASSWORD=${MAIL_PASSWORD}
+      - MAIL_FROM=${MAIL_FROM}
+      - MAIL_HOST=${MAIL_HOST}
+      - MAIL_SEND=${MAIL_SEND}
+      - ENABLE_SMS_NOTIFICATION=${ENABLE_SMS_NOTIFICATION}
+      - ENABLE_SMS_NOTIFICATION_SNS=${ENABLE_SMS_NOTIFICATION_SNS}
+      - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
+      - AWS_SECRET_KEY=${AWS_SECRET_KEY}
+      - TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID}
+      - TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN}
+      - TWILIO_FROM_PHONENO=${TWILIO_FROM_PHONENO}
+      - SERVER_REGION=${SERVER_REGION}
+      - ENABLE_SMS_NOTIFICATION_TWILIO=${ENABLE_SMS_NOTIFICATION_TWILIO}
     networks:
       - spice-app-db-network
 
@@ -112,6 +128,7 @@ services:
       - HERE_MAP_API_KEY=${HERE_MAP_API_KEY}
       - IS_CLOUD=${IS_CLOUD}
       - API_KEY_PATH=${API_KEY_PATH}
+      - SERVER_REGION=${SERVER_REGION}
     networks:
       - spice-app-db-network
 
@@ -137,6 +154,8 @@ services:
       - REDIS_HOST=${REDIS_HOST}
       - REDIS_PORT=${REDIS_PORT}
       - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - SERVER_REGION=${SERVER_REGION}
+      - BUCKET_NAME=${BUCKET_NAME}
     networks:
       - spice-app-db-network
 

@@ -10,6 +10,7 @@ import com.mdtlabs.coreplatform.common.model.dto.EmailDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.common.model.entity.EmailTemplate;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
+import com.mdtlabs.coreplatform.common.model.entity.Timezone;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.common.util.StringUtil;
 
@@ -72,7 +73,7 @@ public class UserMapper {
             Map<String, String> data) {
         emailDto.setBody(StringUtil.parseEmailTemplate(emailTemplate.getBody(), data));
         emailDto.setEmailTemplate(emailTemplate);
-        emailDto.setSubject(Constants.RESET_NOTIFICATION_SUBJECT);
+        emailDto.setSubject(Constants.CREATION_NOTIFICATION_SUBJECT);
         emailDto.setTo(user.getUsername());
         emailDto.setFormDataId(user.getId());
         emailDto.setFormName(Constants.EMAIL_FORM_USER);
@@ -127,6 +128,9 @@ public class UserMapper {
         }
         if (!Objects.isNull(userDto.getCountryCode())) {
             user.setCountryCode(userDto.getCountryCode());
+        }
+        if (!Objects.isNull(userDto.getTimezone())) {
+            user.setTimezone(new Timezone(userDto.getTimezone().getId()));;
         }
         return user;
     }
