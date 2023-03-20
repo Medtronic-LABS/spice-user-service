@@ -103,15 +103,15 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 			+ "o.formName as applicationName, o.name as orgName, o.parentOrganizationId as parentOrganization from "
 			+ "User u left outer join Organization o on u.tenantId=o.id where "
 			+ "u.country.id = :countryId and u.isDeleted = false and u.isActive = true and u.tenantId is not null and "
-			+ "(:searchTerm is null or lower(u.username) LIKE CONCAT('%',lower(:searchTerm),'%')) order by u.updatedBy";
+			+ "(:searchTerm is null or lower(u.username) LIKE CONCAT('%',:searchTerm,'%')) ";
 
-	String GET_SITE_LIST_BY_USER_ID = "select s.name as name, s.tenant_Id as tenantId, s.id as id, "
-			+ "s.tenant_id = any(array_agg(uo.organization_id)) as isAssigned, "
-			+ "case when (s.tenant_Id = u.tenant_Id) is null then false else (s.tenant_Id = u.tenant_Id) "
-			+ "end as isDefault from \"user\" u inner join site s on u.country_id = s.country_Id left outer join "
-			+ "user_organization uo on u.id = uo.user_id where u.id = :userId and u.is_Deleted = false and "
-			+ "s.is_Deleted = false and s.is_Active = true group by s.name, s.id, u.tenant_id, uo.user_id order by "
-			+ "s.name";
+	String GET_SITE_LIST_BY_USER_ID = "select s.\"name\", s.tenant_id as tenantId, s.id, "
+			+ "(select r.\"name\" from user_organization uo, \"user\" u1, user_role ur, \"role\" r "
+			+ "where u1.id = uo.user_id and u1.id = ur.user_id and ur.role_id = r.id and u1.id = u.id "
+			+ "and uo.organization_id = s.tenant_id and r.\"name\" = 'EMR_SITE_ADMIN') is not null as isAssigned, "
+			+ "s.tenant_id = u.tenant_id as isDefault from  \"user\" u, site s where  u.country_id = s.country_id "
+			+ "and u.id = :userId and u.is_deleted = false and s.is_deleted = false and s.is_active = true "
+			+ "order by s.\"name\"";
 
 	String GET_USER_AND_ORGANIZATION_BY_USER_ID = "select u as user, o.formName as applicationName from User u left "
 			+ "outer join Organization o on u.tenantId=o.id where u.id = :userId and u.isDeleted = false ";

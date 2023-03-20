@@ -936,9 +936,9 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         long countryId = requestDTO.getCountryId();
         int limit = Objects.isNull(requestDTO.getLimit()) ? 10 : requestDTO.getLimit();
         int skip = Objects.isNull(requestDTO.getSkip()) ? 0 : requestDTO.getSkip();
-        String searchTerm = Objects.isNull(requestDTO.getSearchTerm()) ? null : requestDTO.getSearchTerm().replaceAll(
-                Constants.SEARCH_TERM, "");
-        Pageable pageable = Pagination.setPagination(skip, limit);
+        String searchTerm = Objects.isNull(requestDTO.getSearchTerm()) || requestDTO.getSearchTerm().isBlank() ?
+                null : requestDTO.getSearchTerm().strip().toLowerCase();
+        Pageable pageable = Pagination.setPagination(skip, limit, Constants.UPDATED_AT, Constants.BOOLEAN_TRUE);
         Page<Map<String, Object>> users = userRepository.findUsers(countryId, searchTerm, pageable);
         List<CfrUserListDTO> cfrUserListDTOs = users.stream().map(userList -> {
             CfrUserListDTO cfrUserListDTO = new ModelMapper().map(userList, CfrUserListDTO.class);
