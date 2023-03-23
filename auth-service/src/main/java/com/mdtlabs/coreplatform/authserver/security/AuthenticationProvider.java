@@ -49,6 +49,9 @@ public class AuthenticationProvider implements org.springframework.security.auth
 
     @Value("${app.login-count-limit}")
     private int loginCountLimit;
+    
+    @Autowired
+    CustomDateSerializer customDateSerializer;
 
     /**
      * <p>
@@ -98,7 +101,7 @@ public class AuthenticationProvider implements org.springframework.security.auth
         }
         if (null != user.getTimezone()) {
             ModelMapper modelMapper = new ModelMapper();
-            CustomDateSerializer.USER_ZONE_ID = modelMapper.map(user.getTimezone(), TimezoneDTO.class).getOffset();
+            customDateSerializer.setUserZoneId(modelMapper.map(user.getTimezone(), TimezoneDTO.class).getOffset());
         }
         if (isAuthenticated) {
             Set<GrantedAuthority> authorityList = user.getAuthorities();
