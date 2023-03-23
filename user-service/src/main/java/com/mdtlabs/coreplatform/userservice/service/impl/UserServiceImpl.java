@@ -40,6 +40,7 @@ import com.mdtlabs.coreplatform.AuthenticationFilter;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.ErrorConstants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
+import com.mdtlabs.coreplatform.common.constants.cfr.CfrConstants;
 import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataConflictException;
@@ -123,7 +124,10 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     
     @Value("${app.email-app-url}")
     private String appUrl;
-    
+
+    @Value("${app.cfr-email-app-url}")
+    private String cfrAppUrl;
+
     @Value("${app.forget-password-count-limit}")
     private int forgotPasswordCountLimit;
     
@@ -166,7 +170,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
                 user.setForgetPasswordCount(Constants.ZERO);
                 user.setUsername(user.getUsername().toLowerCase());
                 updatedUser = userRepository.save(user);
-                forgotPassword(updatedUser.getUsername(), updatedUser, Boolean.TRUE);
+                forgotPassword(updatedUser.getUsername(), updatedUser, Boolean.TRUE, Constants.SPICE);
             } else {
                 updatedUser = userRepository.save(user);
             }
@@ -262,9 +266,12 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     /**
      * {@inheritDoc}
      */
-    public Boolean forgotPassword(String emailId, User user, boolean isFromCreation) {
+    public Boolean forgotPassword(String emailId, User user, boolean isFromCreation, String appType) {
         user = (null == user) ? userRepository.getUserByUsername(emailId, Boolean.TRUE) : user;
         if (null != user) {
+            if (Objects.isNull(appType) || appType.isEmpty()) {
+                throw new BadRequestException(3013);
+            }
             boolean forgotPasswordLimitExceed = checkForgotPasswordLimitExceed(user, isFromCreation);
             if (user.getIsBlocked()) {
                 Logger.logError(StringUtil.constructString(ErrorConstants.ERROR_ACCOUNT_DISABLED));
@@ -274,7 +281,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
                 String jwtToken = null;
                 try {
                     jwtToken = forgotPasswordTokenCreation(user);
-                    sendEmail(user, jwtToken, isFromCreation);
+                    sendEmail(user, jwtToken, isFromCreation, appType);
                     user.setForgetPasswordToken(jwtToken);
                     userRepository.save(user);
                     return Boolean.TRUE;
@@ -317,10 +324,10 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     /**
      * {@inheritDoc}
      */
-    public void sendEmail(User user, String jweToken, boolean isFromCreation) {
+    public void sendEmail(User user, String jweToken, boolean isFromCreation, String appType) {
         try {      
             ResponseEntity<EmailTemplate> emailTemplateResponse = notificationApiInterface.getEmailTemplate(
-                    (isFromCreation ? Constants.NEW_USER_CREATION : Constants.FORGOT_PASSWORD_USER));
+                    (isFromCreation ? Constants.NEW_USER_CREATION : Constants.FORGOT_PASSWORD_USER), appType);
             if (null == emailTemplateResponse.getBody()) {
                 throw new SpiceValidation(3010);
             } else {
@@ -328,9 +335,10 @@ public class UserServiceImpl implements UserService, UserDetailsService {
                 Map<String, String> data = new HashMap<>();
                 if (isFromCreation) {
                     emailDto = constructUserCreationEmail(user, jweToken, data, emailDto,
-                            emailTemplateResponse.getBody());
+                            emailTemplateResponse.getBody(), appType);
                 } else {
-                    emailDto = constructForgotEmail(user, jweToken, data, emailDto, emailTemplateResponse.getBody());
+                    emailDto = constructForgotEmail(user, jweToken, data, emailDto, emailTemplateResponse.getBody(),
+                            appType);
                 }
                 createOutBoundEmail(emailDto);
             }
@@ -346,13 +354,18 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * @param jwtToken              - jwt token
      * @param data                  - content of email
      * @param emailDto              - email entity
-     * @param emailTemplateResponse - email template response
+     * @param emailTemplate         - email template response
+     * @param appType               - application type
      */
     private EmailDTO constructUserCreationEmail(User user, String jwtToken, Map<String, String> data, EmailDTO emailDto,
-            EmailTemplate emailTemplate) {
+            EmailTemplate emailTemplate, String appType) {
+        String url = "";
+        switch (appType) {
+            case Constants.SPICE -> url = appUrl;
+        }
         for (EmailTemplateValue emailTemplateValue : emailTemplate.getEmailTemplateValues()) {
             if (Constants.APP_URL_EMAIL.equalsIgnoreCase(emailTemplateValue.getName())) {
-                data.put(Constants.APP_URL_EMAIL, appUrl + jwtToken);
+                data.put(Constants.APP_URL_EMAIL, url + jwtToken);
                 data.put(Constants.EMAIL, user.getUsername());
                 emailTemplateValue.setValue(appUrl + jwtToken);
             }
@@ -369,11 +382,17 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * @param jwtToken              - jwt token
      * @param data                  - mail content
      * @param emailDto              - email dto
-     * @param emailTemplateResponse - email template response
+     * @param emailTemplate         - email template response
+     * @param appType               - application type
      */
     private EmailDTO constructForgotEmail(User user, String jwtToken, Map<String, String> data, EmailDTO emailDto,
-            EmailTemplate emailTemplate) {        
-        StringBuilder appUrlWithTime = new StringBuilder().append(appUrl).append(jwtToken).append(Constants.EXPIRES)
+            EmailTemplate emailTemplate, String appType) {
+        String url = "";
+        switch (appType) {
+            case Constants.SPICE -> url = appUrl;
+            case CfrConstants.CFR -> url = cfrAppUrl;
+        }
+        StringBuilder appUrlWithTime = new StringBuilder().append(url).append(jwtToken).append(Constants.EXPIRES)
                 .append(ZonedDateTime.now(ZoneId.of(FieldConstants.UTC)).plusMinutes(forgotPasswordtimeLimitInMinutes)
                         .toInstant().toEpochMilli())
                 .append(Constants.RESET_PASSWORD);
@@ -841,7 +860,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         });
         List<User> userResponse = userRepository.saveAll(usersList);
         for (User user : userResponse) {
-            forgotPassword(user.getUsername(), user, Boolean.TRUE);
+            forgotPassword(user.getUsername(), user, Boolean.TRUE, Constants.SPICE);
         }
     }
 
@@ -852,7 +871,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         List<User> userResponse = userRepository.saveAll(users);
         for (User user : userResponse) {
             if (!Objects.isNull(newUsernames) && newUsernames.contains(user.getUsername())) {
-                forgotPassword(user.getUsername(), user, Boolean.TRUE);
+                forgotPassword(user.getUsername(), user, Boolean.TRUE, Constants.SPICE);
             }
         }
     }
@@ -941,7 +960,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         int skip = Objects.isNull(requestDTO.getSkip()) ? 0 : requestDTO.getSkip();
         String searchTerm = Objects.isNull(requestDTO.getSearchTerm()) || requestDTO.getSearchTerm().isBlank() ?
                 null : requestDTO.getSearchTerm().strip().toLowerCase();
-        Pageable pageable = Pagination.setPagination(skip, limit, Constants.UPDATED_AT, Constants.BOOLEAN_TRUE);
+        Pageable pageable = Pagination.setPagination(skip, limit, Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
         Page<Map<String, Object>> users = userRepository.findUsers(countryId, searchTerm, pageable);
         List<CfrUserListDTO> cfrUserListDTOs = users.stream().map(userList -> {
             CfrUserListDTO cfrUserListDTO = new ModelMapper().map(userList, CfrUserListDTO.class);

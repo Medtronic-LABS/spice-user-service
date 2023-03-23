@@ -231,11 +231,11 @@ public class UserControllerTest {
         boolean response = Boolean.FALSE;
 
         //when
-        when(userService.forgotPassword(TestConstants.USER_NAME, null, Boolean.FALSE)).thenReturn(response);
+        when(userService.forgotPassword(TestConstants.USER_NAME, null, Boolean.FALSE, Constants.SPICE)).thenReturn(response);
 
         //then
         SuccessResponse<String> successResponse = userController
-                .forgotPasswordValidation(TestConstants.USER_NAME);
+                .forgotPasswordValidation(TestConstants.USER_NAME, Constants.SPICE);
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
     }
 
@@ -245,11 +245,11 @@ public class UserControllerTest {
         boolean response = Boolean.TRUE;
 
         //when
-        when(userService.forgotPassword(TestConstants.USER_NAME, null, Boolean.FALSE)).thenReturn(response);
+        when(userService.forgotPassword(TestConstants.USER_NAME, null, Boolean.FALSE, Constants.SPICE)).thenReturn(response);
 
         //then
         SuccessResponse<String> successResponse = userController
-                .forgotPasswordValidation(TestConstants.USER_NAME);
+                .forgotPasswordValidation(TestConstants.USER_NAME, Constants.SPICE);
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
     }
 

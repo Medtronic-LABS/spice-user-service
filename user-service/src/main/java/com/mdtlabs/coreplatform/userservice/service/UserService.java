@@ -83,12 +83,13 @@ public interface UserService {
      * This method is used to reset or update password.
      * </p>
      *
-     * @param email
-     * @param user
-     * @param isFromCreation
+     * @param email - Email id of the user.
+     * @param user - User entity.
+     * @param isFromCreation - Is the user from creation.
+     * @param appType - Application type.
      * @return boolean 
      */
-    Boolean forgotPassword(String email, User user, boolean isFromCreation);
+    Boolean forgotPassword(String email, User user, boolean isFromCreation, String appType);
 
     /**
      * <p>

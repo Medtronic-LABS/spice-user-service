@@ -423,7 +423,8 @@ public class UserServiceTest {
         when(userRepository.getUserByUsername(TestConstants.USER_NAME, Boolean.TRUE)).thenReturn(null);
 
         //then
-        Boolean booleanResponse = userService.forgotPassword(TestConstants.USER_NAME, null, Boolean.TRUE);
+        Boolean booleanResponse = userService.forgotPassword(TestConstants.USER_NAME, null, Boolean.TRUE,
+                Constants.SPICE);
         Assertions.assertEquals(Boolean.TRUE, booleanResponse);
     }
 
@@ -452,7 +453,7 @@ public class UserServiceTest {
 
         //then
         assertThrows(BadCredentialsException.class, () -> {
-            userService.forgotPassword(TestConstants.USER_NAME, user, Boolean.TRUE);
+            userService.forgotPassword(TestConstants.USER_NAME, user, Boolean.TRUE, Constants.SPICE);
         });
     }
 

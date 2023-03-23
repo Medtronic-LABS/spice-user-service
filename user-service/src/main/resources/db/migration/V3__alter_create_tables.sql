@@ -1,0 +1,41 @@
+ALTER TABLE email_template ADD app_type varchar NULL;
+ALTER TABLE email_template ADD subject varchar NULL;
+
+UPDATE email_template SET app_type = 'spice', subject = 'Spice User Creation' WHERE id = 3;
+UPDATE email_template SET app_type = 'spice', subject = 'Spice Forgot Password' WHERE id = 4;
+
+INSERT INTO email_template (id, type, vm_content, body, title, app_url, app_type, subject) VALUES
+(5, 'Forgot_Password', 'vmContent', '<div style="word-wrap: break-word; font-family: calibri; font-size: 12pt" >
+    <p><img src="https://mdt-shruti.s3.ap-south-1.amazonaws.com/logo/spiceInsights.png" style="height:15%;width:30%;">
+    </p><hr>    <p style="font-size: 11pt">Dear CFR Application User,<br><br>    <p>We have received a request to reset
+    your CFR account password. It was initiated after you selected “Forgot Password” in the CFR software application.
+    <br><br>    <strong>Please click on this <a href="{{app_url_email}}" target="_blank">LINK</a> to reset your
+    password. The link will expire in 60 minutes.If it is expires before the reset is completed, click on Forgot
+    Password in the application to reset it again.</strong>    <br><br>    If you did not initiate an account password
+    reset process or have a CFR software application account associated with this email address, it is possible that
+    someone else might be trying to access your account. If so, please notify Medtronic LABS Support Team at
+    support@medtroniclabs.org.    <br><br>    If you have any additional questions, please contact the Medtronic LABS
+    Support Team at support@medtroniclabs.org.    <br>      <br>    Sincerely,    <br>    The Medtronic LABS SPICE
+    Insights Platform Support Team<p><img src="https://mdt-shruti.s3.ap-south-1.amazonaws.com/logo/logo2.png"
+    style="height:5%;width:10%;"></p></div>', 'Email_notification', 'app_url_email', 'cfr', 'Cfr Forgot Password');
+
+INSERT INTO email_template_value (id, name, email_template_id) VALUES (4, 'app_url_email', 5);
+
+
+DROP FUNCTION If EXISTS update_virtual_id(IN in_id bigint, IN in_tenant_id bigint);
+
+CREATE FUNCTION update_virtual_id(in_tenant_id bigint)
+ RETURNS bigint
+ LANGUAGE plpgsql
+AS $function$
+    DECLARE out_virtualId bigint;
+    BEGIN
+       update organization set "sequence"  = sequence+1 where id = in_tenant_id;
+      select "sequence" into out_virtualId from organization where id =  in_tenant_id;
+    RETURN out_virtualId;
+    EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE 'Error in updating virtual id for patient';
+    RETURN -1;
+    END;
+$function$
+;

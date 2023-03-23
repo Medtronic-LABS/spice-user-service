@@ -21,8 +21,9 @@ import com.mdtlabs.coreplatform.common.model.entity.EmailTemplate;
 @FeignClient(name = "notification-service")
 public interface NotificationApiInterface {
 
-    @GetMapping("/email/email-type/{type}")
-    public ResponseEntity<EmailTemplate> getEmailTemplate(@PathVariable(Constants.TYPE) String type);
+    @GetMapping("/email/email-type/{type}/{appType}")
+    public ResponseEntity<EmailTemplate> getEmailTemplate(@PathVariable(Constants.TYPE) String type,
+            @PathVariable(Constants.APP_TYPE) String appType);
 
     @PostMapping("/email/create")
     public ResponseEntity<Boolean> createOutBoundEmail(@RequestBody OutBoundEmailDTO emailDto);

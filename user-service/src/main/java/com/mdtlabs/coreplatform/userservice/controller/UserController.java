@@ -198,13 +198,15 @@ public class UserController {
      * Return false if user exceed the forget passowrd limit.
      * </p>
      *
+     * @param username - username of the user.
+     * @param appType - application type.
      * @return User Entity
      * @throws Exception - exception
      */
-    @GetMapping(value="/forgot-password/{username}", produces = "application/json")
+    @GetMapping(value="/forgot-password/{username}/{appType}", produces = "application/json")
     public SuccessResponse<String> forgotPasswordValidation(
-            @PathVariable(FieldConstants.USERNAME) String username) {
-        Boolean response = userService.forgotPassword(username, null, Constants.BOOLEAN_FALSE);
+            @PathVariable(FieldConstants.USERNAME) String username, @PathVariable(Constants.APP_TYPE) String appType) {
+        Boolean response = userService.forgotPassword(username, null, Constants.BOOLEAN_FALSE, appType);
         return Boolean.TRUE.equals(response)
                 ? new SuccessResponse<>(SuccessCode.SEND_EMAIL_USING_SMTP, response, HttpStatus.OK)
                 : new SuccessResponse<>(SuccessCode.FORGOT_LIMIT_EXCEEDED, response, HttpStatus.OK);
