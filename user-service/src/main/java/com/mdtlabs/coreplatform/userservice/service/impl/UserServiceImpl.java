@@ -835,7 +835,10 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     public void createSuperAdmin(List<User> usersList) {
         validateUsers(usersList.stream().map(User::getUsername).toList());
         Role role = roleService.getRoleByName(Constants.ROLE_SUPER_ADMIN);
-        usersList.stream().forEach(user -> user.getRoles().add(role));
+        usersList.stream().forEach(user -> {
+        	user.getRoles().add(role);
+			user.setTenantId(null);
+        });
         List<User> userResponse = userRepository.saveAll(usersList);
         for (User user : userResponse) {
             forgotPassword(user.getUsername(), user, Boolean.TRUE);
