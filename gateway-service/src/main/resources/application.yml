@@ -72,6 +72,7 @@ spring:
 
 springdoc:
   swagger-ui:
+    enabled: ${SWAGGER_ENABLED}
     urls:
       - name: auth-service
         url: /v3/api-docs/auth-service

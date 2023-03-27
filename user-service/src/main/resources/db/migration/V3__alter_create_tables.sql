@@ -57,4 +57,3 @@ VALUES
 ('Dear {{name}},\nJust a quick reminder of your appointment with the doctor tomorrow at the {{site_name}}. Please make sure to visit the {{site_name}}.', 'NEXT_MEDICAL_REVIEW_NOTIFICATION', '2023-03-17 12:04:57.549', '2023-03-17 12:04:57.549'),
 ('Dear {{name}},\nJust a quick reminder of your Blood Pressure Check tomorrow. Please make sure to get your Blood Pressure levels checked.', 'NEXT_BP_ASSESSMENT_NOTIFICATION', '2023-03-17 12:04:57.573', '2023-03-17 12:04:57.573'),
 ('Dear {{name}},\nJust a quick reminder of your Blood Glucose Check tomorrow. Please make sure to get your Blood Glucose levels checked.', 'NEXT_BG_ASSESSMENT_NOTIFICATION', '2023-03-17 12:04:57.585', '2023-03-17 12:04:57.585');
-);
