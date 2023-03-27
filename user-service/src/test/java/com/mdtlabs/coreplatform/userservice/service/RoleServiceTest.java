@@ -32,7 +32,7 @@ import static org.mockito.Mockito.when;
  * @author JohnKennedy created on Feb 06, 2023
  */
 @ExtendWith(MockitoExtension.class)
-public class RoleServiceTest {
+class RoleServiceTest {
 
     @InjectMocks
     private RoleServiceImpl roleService;

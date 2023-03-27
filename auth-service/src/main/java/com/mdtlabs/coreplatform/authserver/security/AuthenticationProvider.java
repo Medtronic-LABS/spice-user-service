@@ -141,7 +141,7 @@ public class AuthenticationProvider implements org.springframework.security.auth
             if (user.getPassword().equals(password)) {
                 setUserValues(user, Constants.ZERO, Boolean.FALSE, null);
                 userRepository.save(user);
-            } else if (user.getIsBlocked() && (!user.getPassword().equals(password))) {
+            } else if (Boolean.TRUE.equals(user.getIsBlocked()) && (!user.getPassword().equals(password))) {
                 setUserValues(user, Constants.ONE, Boolean.FALSE, null);
                 userRepository.save(user);
             } else if (updateAccBlockStatus(user)) {
@@ -161,7 +161,7 @@ public class AuthenticationProvider implements org.springframework.security.auth
      */
     public boolean isLoginWithinTimeLimit(User user) {
         boolean isLoginWithinTimeLimit = false;
-        if (user.getIsBlocked()) {
+        if (Boolean.TRUE.equals(user.getIsBlocked())) {
             int invalidLoginAttempts = user.getInvalidLoginAttempts();
             Logger.logInfo("invalidLoginAttempts== isLoginLimitExceed " + invalidLoginAttempts);
             Date invalidLoginTime = DateUtil.formatDate(user.getBlockedDate());

@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.mdtlabs.coreplatform.common.model.entity.BaseEntity;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.convention.MatchingStrategies;
@@ -136,7 +137,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         List<Long> childOrgIdsToDelete = new ArrayList<>();
         if (formName.equalsIgnoreCase(FieldConstants.COUNTRY)) {
             childOrgs = organizationRepository.findByParentOrganizationId(tenantId);
-            childOrgIds = childOrgs.stream().map(account -> account.getId()).toList();
+            childOrgIds = childOrgs.stream().map(BaseEntity::getId).toList();
             childIds.put(Constants.ACCOUNT_IDS, childOrgIds);
             childOrgIdsToDelete.addAll(childOrgIds);
         }
@@ -146,7 +147,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             } else {
                 childOrgs = organizationRepository.findByParentOrganizationIdIn(childOrgIds);
             }
-            childOrgIds = childOrgs.stream().map(operatingUnit -> operatingUnit.getId()).toList();
+            childOrgIds = childOrgs.stream().map(BaseEntity::getId).toList();
             childIds.put(Constants.OPERATING_UNIT_IDS, childOrgIds);
             childOrgIdsToDelete.addAll(childOrgIds);
         }
@@ -157,7 +158,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             } else {
                 childOrgs = organizationRepository.findByParentOrganizationIdIn(childOrgIds);
             }
-            childOrgIds = childOrgs.stream().map(site -> site.getId()).toList();
+            childOrgIds = childOrgs.stream().map(BaseEntity::getId).toList();
             childIds.put(Constants.SITE_IDS, childOrgIds);
             childOrgIdsToDelete.addAll(childOrgIds);
         }
@@ -391,7 +392,7 @@ public class OrganizationServiceImpl implements OrganizationService {
                 user.setUsername(user.getUsername().toLowerCase());
                 user.setTenantId(organization.getId());
                 user.getOrganizations().add(organization);
-                if (!isSiteUser) {
+                if (!Boolean.TRUE.equals(isSiteUser)) {
                     user.setRoles(Set.of(role));
                 } else {
                     siteUserRoles = roleService.getRolesByName(user.getRoles().stream().map(Role::getName).toList());
@@ -401,7 +402,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             } else {
                 User existingUser = existingUsers.get(user.getId());
                 userMapper.setExistingUser(user, existingUser, organization);
-                if(isSiteUser) {
+                if(Boolean.TRUE.equals(isSiteUser)) {
                     userService.redRiskUserUpdate(existingUser, redRisks.get(user.getId()));
                 }
                 users.add(existingUser);
