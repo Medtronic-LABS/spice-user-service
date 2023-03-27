@@ -163,17 +163,16 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
      * @return AuthUserDTO - user information
      */
     private void responseHeaderUser(HttpServletResponse response, AuthUserDTO user, String client) {
-        // init();
         Map<String, Object> userInfo = new ObjectMapper().convertValue(user, Map.class);
         String authToken = null;
         try {
             authToken = authTokenCreation(user, userInfo);
+            createUserToken(authToken, client);
+            response.setHeader(Constants.AUTHORIZATION, authToken);
+            response.setHeader(Constants.HEADER_TENANT_ID, String.valueOf(user.getTenantId()));
         } catch (JOSEException execption) {
             Logger.logError(ErrorConstants.ERROR_JWE_TOKEN, execption);
         }
-        createUserToken(authToken, client);
-        response.setHeader(Constants.AUTHORIZATION, authToken);
-        response.setHeader(Constants.HEADER_TENANT_ID, String.valueOf(user.getTenantId()));
     }
 
     /**
@@ -217,8 +216,9 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
      */
     private void createUserToken(String jwtToken, String client) {
         AuthUserDTO user = getLoggedInUser();
-        userTokenService.saveUserToken(jwtToken.substring(Constants.BEARER.length(), jwtToken.length()),
-                user.getUsername(), client, user.getId());
+        if(user != null) {
+        	 userTokenService.saveUserToken(jwtToken.substring(Constants.BEARER.length(), jwtToken.length()),user.getUsername(), client, user.getId());	
+        }
     }
 
     /**
