@@ -103,7 +103,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 			+ "o.formName as applicationName, o.name as orgName, o.parentOrganizationId as parentOrganization from "
 			+ "User u left outer join Organization o on u.tenantId=o.id where "
 			+ "u.country.id = :countryId and u.isDeleted = false and u.isActive = true and u.tenantId is not null and "
-			+ "(:searchTerm is null or lower(u.username) LIKE CONCAT('%',:searchTerm,'%')) ";
+			+ "(:searchTerm is null or u.username LIKE CONCAT('%',:searchTerm,'%')) ";
 
 	String GET_SITE_LIST_BY_USER_ID = "select s.\"name\", s.tenant_id as tenantId, s.id, "
 			+ "(select r.\"name\" from user_organization uo, \"user\" u1, user_role ur, \"role\" r "
