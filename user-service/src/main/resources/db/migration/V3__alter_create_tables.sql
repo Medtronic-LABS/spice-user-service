@@ -1,5 +1,9 @@
 ALTER TABLE email_template ADD app_type varchar NULL;
 ALTER TABLE email_template ADD subject varchar NULL;
+ALTER TABLE site
+ALTER COLUMN postal_code TYPE varchar;
+ALTER TABLE patient
+ALTER COLUMN zip_code TYPE varchar;
 
 UPDATE email_template SET app_type = 'spice', subject = 'Spice User Creation' WHERE id = 3;
 UPDATE email_template SET app_type = 'spice', subject = 'Spice Forgot Password' WHERE id = 4;
