@@ -89,6 +89,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      * @return
      */
     private Organization addOrganization(Organization organization) {
+        organization.setSequence(0L);
         organization = organizationRepository.save(organization);
         redisTemplate.delete(Constants.ORGANIZATION_REDIS_KEY);
         return organization;
