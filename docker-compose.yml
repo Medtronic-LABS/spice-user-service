@@ -4,8 +4,8 @@ services:
     image: redis:alpine
     ports:
       - 6379:6379
-    command: >
-      --requirepass ${REDIS_PASSWORD}
+#    command: >
+#      --requirepass ${REDIS_PASSWORD}
     volumes: 
       - cache:/data
     restart: always
@@ -31,7 +31,7 @@ services:
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
       - REDIS_HOST=${REDIS_HOST}
       - REDIS_PORT=${REDIS_PORT}
-      - REDIS_PASSWORD=${REDIS_PASSWORD}
+#      - REDIS_PASSWORD=${REDIS_PASSWORD}
     volumes:
       - ${PROJECT_PATH}/log:/log
     networks:
@@ -56,7 +56,7 @@ services:
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
       - REDIS_HOST=${REDIS_HOST}
       - REDIS_PORT=${REDIS_PORT}
-      - REDIS_PASSWORD=${REDIS_PASSWORD}
+#      - REDIS_PASSWORD=${REDIS_PASSWORD}
       - EMAIL_APP_URL=${EMAIL_APP_URL}
       - CFR_EMAIL_APP_URL=${CFR_EMAIL_APP_URL}
       - APP_VERSION=${APP_VERSION}
@@ -86,7 +86,7 @@ services:
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
       - REDIS_HOST=${REDIS_HOST}
       - REDIS_PORT=${REDIS_PORT}
-      - REDIS_PASSWORD=${REDIS_PASSWORD}
+#      - REDIS_PASSWORD=${REDIS_PASSWORD}
       - MAIL_USER=${MAIL_USER}
       - MAIL_PASSWORD=${MAIL_PASSWORD}
       - MAIL_FROM=${MAIL_FROM}
@@ -129,7 +129,7 @@ services:
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
       - REDIS_HOST=${REDIS_HOST}
       - REDIS_PORT=${REDIS_PORT}
-      - REDIS_PASSWORD=${REDIS_PASSWORD}
+#      - REDIS_PASSWORD=${REDIS_PASSWORD}
       - HERE_MAP_API_KEY=${HERE_MAP_API_KEY}
       - IS_CLOUD=${IS_CLOUD}
       - API_KEY_PATH=${API_KEY_PATH}
@@ -158,7 +158,7 @@ services:
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
       - REDIS_HOST=${REDIS_HOST}
       - REDIS_PORT=${REDIS_PORT}
-      - REDIS_PASSWORD=${REDIS_PASSWORD}
+#      - REDIS_PASSWORD=${REDIS_PASSWORD}
       - SERVER_REGION=${SERVER_REGION}
       - BUCKET_NAME=${BUCKET_NAME}
       - IS_NEXT_MEDICAL_REVIEW_JOB=${IS_NEXT_MEDICAL_REVIEW_JOB}
