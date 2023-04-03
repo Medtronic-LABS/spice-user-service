@@ -35,6 +35,7 @@ import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.UserProfileDTO;
 import com.mdtlabs.coreplatform.common.model.dto.cfr.CfrRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.cfr.CfrUserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.cfr.RoleDTO;
 import com.mdtlabs.coreplatform.common.model.dto.cfr.SiteListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
@@ -624,14 +625,14 @@ public class UserController {
      * Gets logged-in user details.
      * </p>
      *
-     * @return User details as {@link com.mdtlabs.coreplatform.common.model.dto.cfr.UserDTO}.
+     * @return User details as {@link CfrUserDTO}.
      * @author Vishwaeaswaran M.
      */
     @GetMapping(value = "/logged-in-user")
-    public SuccessResponse<com.mdtlabs.coreplatform.common.model.dto.cfr.UserDTO> getLoggedInUser() {
-        com.mdtlabs.coreplatform.common.model.dto.UserDTO loggedInUserDTO = UserContextHolder.getUserDto();
+    public SuccessResponse<CfrUserDTO> getLoggedInUser() {
+        UserDTO loggedInUserDTO = UserContextHolder.getUserDto();
         Logger.logInfo("Got logged-in user");
-        return new SuccessResponse<>(SuccessCode.GET_USER, new ModelMapper().map(loggedInUserDTO, com.mdtlabs.coreplatform.common.model.dto.cfr.UserDTO.class),
+        return new SuccessResponse<>(SuccessCode.GET_USER, new ModelMapper().map(loggedInUserDTO, CfrUserDTO.class),
                 HttpStatus.OK);
     }
 

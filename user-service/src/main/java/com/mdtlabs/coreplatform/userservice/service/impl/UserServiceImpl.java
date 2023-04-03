@@ -956,11 +956,10 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             throw new BadRequestException(1003);
         }
         long countryId = requestDTO.getCountryId();
-        int limit = Objects.isNull(requestDTO.getLimit()) ? 10 : requestDTO.getLimit();
-        int skip = Objects.isNull(requestDTO.getSkip()) ? 0 : requestDTO.getSkip();
         String searchTerm = Objects.isNull(requestDTO.getSearchTerm()) || requestDTO.getSearchTerm().isBlank() ?
                 null : requestDTO.getSearchTerm().strip().toLowerCase();
-        Pageable pageable = Pagination.setPagination(skip, limit, Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
+        Pageable pageable = Pagination.setPagination(requestDTO.getSkip(), requestDTO.getLimit(), Constants.UPDATED_AT,
+                Constants.BOOLEAN_FALSE);
         Page<Map<String, Object>> users = userRepository.findUsers(countryId, searchTerm, pageable);
         List<CfrUserListDTO> cfrUserListDTOs = users.stream().map(userList -> {
             CfrUserListDTO cfrUserListDTO = new ModelMapper().map(userList, CfrUserListDTO.class);
