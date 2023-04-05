@@ -4,6 +4,8 @@ ALTER TABLE site
 ALTER COLUMN postal_code TYPE varchar;
 ALTER TABLE patient
 ALTER COLUMN zip_code TYPE varchar;
+ALTER TABLE glucose_log 
+ADD hba1c_date_time timestamp;
 
 UPDATE email_template SET app_type = 'spice', subject = 'Spice User Creation' WHERE id = 3;
 UPDATE email_template SET app_type = 'spice', subject = 'Spice Forgot Password' WHERE id = 4;
