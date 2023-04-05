@@ -5,8 +5,10 @@ import java.security.KeyFactory;
 import java.security.interfaces.RSAPublicKey;
 import java.security.spec.X509EncodedKeySpec;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -34,9 +36,9 @@ import com.mdtlabs.coreplatform.authservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.ErrorConstants;
 import com.mdtlabs.coreplatform.common.logger.Logger;
+import com.mdtlabs.coreplatform.common.model.dto.AuthOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.AuthUserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.RoleDTO;
-import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.common.service.UserTokenService;
@@ -184,14 +186,9 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
      */
 
     private String authTokenCreation(AuthUserDTO user, Map<String, Object> userInfo) throws JOSEException {
-        Set<Long> tenantIds = new HashSet<>();
+        List<Long> tenantIds = new ArrayList<>();
         if (!user.getOrganizations().isEmpty()) {
-            for (Organization organization : user.getOrganizations()) {
-                if (!tenantIds.contains(organization.getId())) {
-                    tenantIds.addAll(organizationService.getChildOrganizations(organization.getId(),
-                            organization.getFormName()));
-                }
-            }
+            tenantIds = user.getOrganizations().stream().map(AuthOrganizationDTO::getId).toList();
         }
 
         JWTClaimsSet.Builder claimsSet = new JWTClaimsSet.Builder();

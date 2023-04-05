@@ -1022,6 +1022,10 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         } else {
             Logger.logInfo("Removed EMR admin role from the user");
             user.getRoles().remove(role);
+            if (user.getRoles().isEmpty()) {
+                Logger.logWarn("The user has no role, so the user has been deleted");
+                user.setDeleted(Constants.BOOLEAN_TRUE);
+            }
         }
         userRepository.save(user);
     }
@@ -1055,6 +1059,8 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         if (userOrganizations.isEmpty()) {
             Logger.logInfo("Removed EMR Site admin role from the user");
             user.getRoles().remove(role);
+            Logger.logWarn("The user has no organization, so the user has been deleted.");
+            user.setDeleted(Constants.BOOLEAN_TRUE);
         } else {
             Logger.logInfo("Added EMR Site admin role to the user");
             user.getRoles().add(role);
