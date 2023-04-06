@@ -556,20 +556,6 @@ public class UserController {
         userService.updateCulture(requestDto);
         return new SuccessResponse<>(SuccessCode.USER_UPDATE, HttpStatus.OK);
     }
-    
-    /**
-     * <p>
-     * Validate app version for mobile API
-     * </p>
-     *
-     * @param appVersion - app version from mobile
-     * @return User - response of the updated user
-     */
-    @PostMapping("/app-version")
-    public SuccessResponse<String> checkAppVersion(@RequestHeader("App-Version") String appVersion) {
-        userService.checkAppVersion(appVersion);
-        return new SuccessResponse<>(SuccessCode.VALIDATE_APP_VERSION, HttpStatus.OK);
-    }
 
     /**
      * <p>

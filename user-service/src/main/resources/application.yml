@@ -52,7 +52,6 @@ app:
    cfr-email-app-url: ${CFR_EMAIL_APP_URL}
    public-key: public_key.der
    private-key: private_key.der
-   app-version: ${APP_VERSION}
    
 spicelog: 
    fileName: './log/SpiceApplicationLog.log'

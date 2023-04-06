@@ -1125,4 +1125,5 @@ public class UserServiceTest {
         TestDataProvider.cleanUp();
         Assertions.assertNotNull(responseMap);
     }
+
 }

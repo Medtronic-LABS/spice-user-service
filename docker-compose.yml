@@ -59,7 +59,6 @@ services:
 #      - REDIS_PASSWORD=${REDIS_PASSWORD}
       - EMAIL_APP_URL=${EMAIL_APP_URL}
       - CFR_EMAIL_APP_URL=${CFR_EMAIL_APP_URL}
-      - APP_VERSION=${APP_VERSION}
     volumes:
       - ${PROJECT_PATH}/log:/log
     networks:
@@ -166,6 +165,7 @@ services:
       - IS_NEXT_BG_JOB=${IS_NEXT_BG_JOB}
       - SHEDLOCK_OUTBOUND_START=${SHEDLOCK_OUTBOUND_START}
       - SHEDLOCK_OUTBOUND_STOP=${SHEDLOCK_OUTBOUND_STOP}
+      - APP_VERSION=${APP_VERSION}
     networks:
       - spice-app-db-network
 

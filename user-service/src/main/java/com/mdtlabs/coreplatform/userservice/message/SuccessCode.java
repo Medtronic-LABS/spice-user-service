@@ -61,9 +61,8 @@ public enum SuccessCode {
     DELETE_ADMIN_USER(5007),
     UPDATE_USER_STATUS(5008),
     UPDATE_ORGANIZATION_STATUS(5009),
-    CHANGE_SITE_USER_PASSWORD(5010),
-    VALIDATE_APP_VERSION(5011);
-
+    CHANGE_SITE_USER_PASSWORD(5010);
+	
 	private int key;
 
 	SuccessCode(int key) {
