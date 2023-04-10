@@ -42,6 +42,7 @@ import com.mdtlabs.coreplatform.common.ErrorConstants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.constants.cfr.CfrConstants;
 import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
+import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
@@ -75,6 +76,7 @@ import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.common.util.DateUtil;
 import com.mdtlabs.coreplatform.common.util.Pagination;
 import com.mdtlabs.coreplatform.common.util.StringUtil;
+import com.mdtlabs.coreplatform.userservice.CfrApiInterface;
 import com.mdtlabs.coreplatform.userservice.NotificationApiInterface;
 import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
@@ -121,7 +123,10 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     
     @Autowired
     private UserTokenService userTokenService;
-    
+
+    @Autowired
+    private CfrApiInterface cfrApiInterface;
+
     @Value("${app.email-app-url}")
     private String appUrl;
 
@@ -971,6 +976,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
                 cfrUserListDTO.setFirstName(user.getFirstName());
                 cfrUserListDTO.setLastName(user.getLastName());
                 cfrUserListDTO.setIsAssigned(isAssignedUser(user, applicationName));
+                cfrUserListDTO.setIsQuicksightUser(isQuicksightUser(user));
             }
             return cfrUserListDTO;
         }).toList();
@@ -1001,11 +1007,22 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         }
         boolean isRoleRemoved = Objects.nonNull(requestDTO.getIsRoleRemoved()) ? requestDTO.getIsRoleRemoved() :
                 Constants.BOOLEAN_FALSE;
+        boolean isQuicksightRoleAssign = Objects.nonNull(requestDTO.getIsQuicksightRoleAssign())
+                ? requestDTO.getIsQuicksightRoleAssign() : Constants.BOOLEAN_FALSE;
+        boolean isQuicksightRoleRemove = Objects.nonNull(requestDTO.getIsQuicksightRoleRemove())
+                ? requestDTO.getIsQuicksightRoleRemove() : Constants.BOOLEAN_FALSE;
+
         Map<String, Object> userApplicationName = userRepository.findUserAndOrganizationByUserId(requestDTO.getId());
         User user = (User) userApplicationName.get("user");
         String applicationName = (String) userApplicationName.get("applicationName");
         Role role = null;
-        if (Constants.REGION.equalsIgnoreCase(applicationName)) {
+        if (isQuicksightRoleAssign) {
+            assignQuicksightRole(user, Constants.BOOLEAN_TRUE);
+            return;
+        } else if (isQuicksightRoleRemove) {
+            assignQuicksightRole(user, Constants.BOOLEAN_FALSE);
+            return;
+        } else if (Constants.REGION.equalsIgnoreCase(applicationName)) {
             role = roleService.getRoleByName(Constants.ROLE_EMR_REGION_ADMIN);
         } else if (Constants.ACCOUNT.equalsIgnoreCase(applicationName)) {
             role = roleService.getRoleByName(Constants.ROLE_EMR_ACCOUNT_ADMIN);
@@ -1092,8 +1109,50 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         } else if (Constants.SITE.equalsIgnoreCase(applicationName)) {
             roleName = Constants.ROLE_EMR_SITE_ADMIN;
         } else {
-            return false;
+            return Constants.BOOLEAN_FALSE;
         }
         return user.getRoles().stream().anyMatch(role -> role.getName().equalsIgnoreCase(roleName));
+    }
+
+    /**
+     * <p>
+     * Assign the Quicksight role to the user and register the user in Quicksight.
+     * </p>
+     *
+     * @param user the user to be assigned.
+     * @param isQuicksightAssign determines whether the user assign or removed for the role.
+     */
+    private void assignQuicksightRole(User user, boolean isQuicksightAssign) {
+        Role role = roleService.getRoleByName(Constants.ROLE_EMR_QUICKSIGHT_ADMIN);
+        if (isQuicksightAssign) {
+            Logger.logInfo("Added EMR Quicksight admin role to the user");
+            user.getRoles().add(role);
+            cfrApiInterface.registerQuicksightUserByUsername(CommonUtil.getAuthToken(),
+                    UserSelectedTenantContextHolder.get(), user.getUsername());
+        } else {
+            Logger.logInfo("Removed EMR Quicksight admin role to the user");
+            user.getRoles().remove(role);
+            cfrApiInterface.deleteQuicksightUserByUsername(CommonUtil.getAuthToken(),
+                    UserSelectedTenantContextHolder.get(), user.getUsername());
+            if (user.getRoles().isEmpty()) {
+                Logger.logWarn("The user has no role, so the user has been deleted");
+                user.setDeleted(Constants.BOOLEAN_TRUE);
+            }
+        }
+        userRepository.save(user);
+    }
+    /**
+     * <p>
+     * Checks if the user is assigned to the EMR_QUICKSIGHT_ADMIN.
+     * </p>
+     *
+     * @param user The {@link User} to check.
+     * @return true if the user is assigned to the role otherwise false.
+     */
+    private boolean isQuicksightUser(User user) {
+        if (Objects.nonNull(user) && !user.getRoles().isEmpty()) {
+            return user.getRoles().stream().anyMatch(role -> role.getName().equals(Constants.ROLE_EMR_QUICKSIGHT_ADMIN));
+        }
+        return Constants.BOOLEAN_FALSE;
     }
 }

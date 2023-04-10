@@ -692,6 +692,11 @@ public class UserServiceTest {
         RequestDTO requestData = TestDataProvider.getRequestDTO();
         User user = TestDataProvider.getUser();
         UserListDTO userDTO = TestDataProvider.getUserListDTO();
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_ACCOUNT_ADMIN);
+        Set<Role> roles = new HashSet<>();
+        roles.add(role);
+        userDTO.setRoles(roles);
 
         //when
         when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail()))
@@ -730,7 +735,12 @@ public class UserServiceTest {
         requestData.setParentOrganizationId(TestConstants.FIVE);
         requestData.setIgnoreTenantId(TestConstants.ZERO);
         User user = TestDataProvider.getUser();
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_ACCOUNT_ADMIN);
+        Set<Role> roles = new HashSet<>();
+        roles.add(role);
         UserListDTO userDTO = TestDataProvider.getUserListDTO();
+        userDTO.setRoles(roles);
 
         //when
         when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail()))

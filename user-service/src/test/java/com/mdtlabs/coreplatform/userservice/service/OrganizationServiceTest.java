@@ -444,6 +444,7 @@ public class OrganizationServiceTest {
         Organization ouOrganization = new Organization(Constants.OPERATING_UNIT, operatingUnitOrganizationDTO.getName(),
                 operatingUnitOrganizationDTO.getParentOrganizationId(),
                 operatingUnitOrganizationDTO.getParentOrganizationId());
+        ouOrganization.setSequence(0L);
         Operatingunit operatingunit = TestDataProvider.getOperatingUnit();
         OperatingUnitDTO operatingUnitDTO = TestDataProvider.getOperatingUnitDTO();
         operatingUnitDTO.setTenantId(TestConstants.ONE);
@@ -484,6 +485,7 @@ public class OrganizationServiceTest {
         Organization ouOrganization = new Organization(Constants.OPERATING_UNIT, operatingUnitOrganizationDTO.getName(),
                 operatingUnitOrganizationDTO.getParentOrganizationId(),
                 operatingUnitOrganizationDTO.getParentOrganizationId());
+        ouOrganization.setSequence(0L);
         Operatingunit operatingunit = TestDataProvider.getOperatingUnit();
         OperatingUnitDTO operatingUnitDTO = TestDataProvider.getOperatingUnitDTO();
         operatingUnitDTO.setTenantId(TestConstants.ONE);
@@ -511,6 +513,7 @@ public class OrganizationServiceTest {
         AccountOrganizationDTO accountOrganizationDTO = TestDataProvider.getAccountOrganizationDTO();
         Organization ouOrganization = new Organization(Constants.ACCOUNT, accountOrganizationDTO.getName(),
                 accountOrganizationDTO.getParentOrganizationId(), accountOrganizationDTO.getParentOrganizationId());
+        ouOrganization.setSequence(0L);
         AccountWorkflowDTO accountWorkflowDTO = TestDataProvider.getAccountworkFlowDto();
         accountWorkflowDTO.setTenantId(ouOrganization.getId());
         List<String> newUserNames = List.of(TestConstants.USER_NAME.toLowerCase());
@@ -550,6 +553,7 @@ public class OrganizationServiceTest {
         AccountOrganizationDTO accountOrganizationDTO = TestDataProvider.getAccountOrganizationDTO();
         Organization ouOrganization = new Organization(Constants.ACCOUNT, accountOrganizationDTO.getName(),
                 accountOrganizationDTO.getParentOrganizationId(), accountOrganizationDTO.getParentOrganizationId());
+        ouOrganization.setSequence(0L);
         AccountWorkflowDTO accountWorkflowDTO = TestDataProvider.getAccountworkFlowDto();
         accountWorkflowDTO.setTenantId(ouOrganization.getId());
         List<User> users = TestDataProvider.getUsers();
@@ -578,6 +582,7 @@ public class OrganizationServiceTest {
         CountryOrganizationDTO countryOrganizationDTO = TestDataProvider.getCountryOrganizationDTO();
         Organization ouOrganization = new Organization(Constants.COUNTRY,
                 countryOrganizationDTO.getName(), null, null);
+        ouOrganization.setSequence(0L);
         Country country = TestDataProvider.getCountry();
         CountryDTO countryDTO = TestDataProvider.getCountryDTO();
         country.setTenantId(ouOrganization.getId());
@@ -618,6 +623,7 @@ public class OrganizationServiceTest {
         CountryOrganizationDTO countryOrganizationDTO = TestDataProvider.getCountryOrganizationDTO();
         Organization ouOrganization = new Organization(Constants.COUNTRY,
                 countryOrganizationDTO.getName(), null, null);
+        ouOrganization.setSequence(0L);
         Country country = null;
         CountryDTO countryDTO = TestDataProvider.getCountryDTO();
         ResponseEntity<Country> countryResponse = new ResponseEntity<>(country, HttpStatus.OK);
@@ -644,6 +650,7 @@ public class OrganizationServiceTest {
         CountryOrganizationDTO countryOrganizationDTO = TestDataProvider.getCountryOrganizationDTO();
         Organization ouOrganization = new Organization(Constants.COUNTRY,
                 countryOrganizationDTO.getName(), null, null);
+        ouOrganization.setSequence(0L);
         Country country = TestDataProvider.getCountry();
         CountryDTO countryDTO = TestDataProvider.getCountryDTO();
         country.setTenantId(ouOrganization.getId());
@@ -685,6 +692,7 @@ public class OrganizationServiceTest {
         CountryOrganizationDTO countryOrganizationDTO = TestDataProvider.getCountryOrganizationDTO();
         Organization ouOrganization = new Organization(Constants.COUNTRY,
                 countryOrganizationDTO.getName(), null, null);
+        ouOrganization.setSequence(0L);
         Country country = TestDataProvider.getCountry();
         CountryDTO countryDTO = TestDataProvider.getCountryDTO();
         country.setTenantId(ouOrganization.getId());
@@ -728,6 +736,7 @@ public class OrganizationServiceTest {
         CountryOrganizationDTO countryOrganizationDTO = TestDataProvider.getCountryOrganizationDTO();
         Organization ouOrganization = new Organization(Constants.COUNTRY,
                 countryOrganizationDTO.getName(), null, null);
+        ouOrganization.setSequence(0L);
         Country country = TestDataProvider.getCountry();
         CountryDTO countryDTO = TestDataProvider.getCountryDTO();
         country.setTenantId(ouOrganization.getId());
@@ -761,6 +770,7 @@ public class OrganizationServiceTest {
         AccountOrganizationDTO accountOrganizationDTO = TestDataProvider.getAccountOrganizationDTO();
         Organization ouOrganization = new Organization(Constants.ACCOUNT, accountOrganizationDTO.getName(),
                 accountOrganizationDTO.getParentOrganizationId(), accountOrganizationDTO.getParentOrganizationId());
+        ouOrganization.setSequence(0L);
         AccountWorkflowDTO accountWorkflowDTO = TestDataProvider.getAccountworkFlowDto();
         accountWorkflowDTO.setTenantId(ouOrganization.getId());
         Account account = TestDataProvider.getAccount();

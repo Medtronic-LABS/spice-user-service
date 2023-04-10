@@ -282,9 +282,9 @@ public class OrganizationControllerTest {
                         TestConstants.ADDRESS_USE, TestConstants.ADDRESS1, TestConstants.LATITUDE,
                         TestConstants.LONGITUDE, TestConstants.CITY, TestConstants.PHONE_NUMBER,
                         TestConstants.SITE_TYPE, TestConstants.ONE, TestConstants.ONE, TestConstants.ONE,
-                        TestConstants.ONE, operatingunit, TestConstants.ONE, Constants.ZERO),
+                        TestConstants.ONE, operatingunit, TestConstants.ONE, Constants.ONE),
                 Arguments.of(null, null, null, null, null, null, null, null, null, TestConstants.ZERO,
-                        TestConstants.ZERO, TestConstants.ZERO, TestConstants.ZERO, null, TestConstants.ZERO, 10));
+                        TestConstants.ZERO, TestConstants.ZERO, TestConstants.ZERO, null, TestConstants.ZERO, 11));
     }
 
     @Test
