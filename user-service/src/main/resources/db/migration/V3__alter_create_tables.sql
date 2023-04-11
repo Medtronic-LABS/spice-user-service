@@ -59,3 +59,7 @@ VALUES
 ('Dear {{name}},\nJust a quick reminder of your Blood Glucose Check tomorrow. Please make sure to get your Blood Glucose levels checked.', 'NEXT_BG_ASSESSMENT_NOTIFICATION', '2023-03-17 12:04:57.585', '2023-03-17 12:04:57.585');
 
 ALTER TABLE patient_tracker ADD COLUMN qr_code VARCHAR;
+
+ALTER TABLE patient_tracker ADD COLUMN village VARCHAR;
+
+ALTER TABLE "user" ADD COLUMN village VARCHAR;
