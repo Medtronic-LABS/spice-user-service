@@ -171,7 +171,7 @@ class RoleControllerTest {
         //then
         SuccessResponse<Role> successResponse = roleController.getRoleById(TestConstants.ONE);
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
-        Assertions.assertEquals(TestConstants.NAME, roleService.getRoleById(TestConstants.ONE).getName());
+        Assertions.assertEquals(TestConstants.ACCOUNT_ADMIN, roleService.getRoleById(TestConstants.ONE).getName());
     }
 
     @Test

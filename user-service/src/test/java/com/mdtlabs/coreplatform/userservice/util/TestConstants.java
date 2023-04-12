@@ -17,12 +17,14 @@ public class TestConstants {
     public static final String COUNTRY_CODE = "+91";
     public static final String UNIT_MEASUREMENT = "testMeasurement";
     public static final String NAME = "testName";
+    public static final String ACCOUNT_ADMIN = "ACCOUNT_ADMIN";
     public static final String ADDRESS_TYPE = "testAddressType";
     public static final String ADDRESS_USE = "testAddressUse";
     public static final String ADDRESS1 = "testAddress1";
     public static final String LATITUDE = "testLatitude";
     public static final String LONGITUDE = "testLongitude";
     public static final String CITY = "testCity";
+    public static final String POSTAL_CODE = "108001";
     public static final String PHONE_NUMBER = "9876543210";
     public static final String SITE_TYPE = "testSiteType";
     public static final String LEVEL = "testLevel";

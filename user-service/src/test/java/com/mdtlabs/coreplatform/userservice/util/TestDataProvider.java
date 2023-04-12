@@ -183,6 +183,7 @@ public class TestDataProvider {
         user.setCountryCode(TestConstants.COUNTRY_CODE);
         user.setRoles(Set.of(getRole()));
         user.setOrganizations(getSetOrganizations());
+        user.setTimezone(getTimezone());
         return user;
     }
 
@@ -225,7 +226,7 @@ public class TestDataProvider {
     public static Role getRole() {
         Role role = new Role();
         role.setId(TestConstants.ONE);
-        role.setName(TestConstants.NAME);
+        role.setName(TestConstants.ACCOUNT_ADMIN);
         role.setLevel(TestConstants.LEVEL);
         return role;
     }

@@ -250,7 +250,7 @@ public class OrganizationControllerTest {
     void testCreateSite(String name, String addressType, String addressUse, String address1, String latitude,
                         String longitude, String city, String phoneNumber, String siteType, Long countryId,
                         Long countyId, Long subCountyId, Long accountId, Operatingunit operatingunit,
-                        Long cultureId, int violationSize) {
+                        Long cultureId, String postalCode, int violationSize) {
         validate();
         SiteOrganizationDTO siteOrganizationDTO = new SiteOrganizationDTO();
         siteOrganizationDTO.setName(name);
@@ -268,6 +268,7 @@ public class OrganizationControllerTest {
         siteOrganizationDTO.setAccountId(accountId);
         siteOrganizationDTO.setOperatingUnit(operatingunit);
         siteOrganizationDTO.setCultureId(cultureId);
+        siteOrganizationDTO.setPostalCode(postalCode);
         Set<ConstraintViolation<SiteOrganizationDTO>> violations = validator.validate(siteOrganizationDTO);
         assertThat(violations).hasSize(violationSize);
         SuccessResponse<SiteOrganizationDTO> successResponse = organizationController
@@ -282,9 +283,9 @@ public class OrganizationControllerTest {
                         TestConstants.ADDRESS_USE, TestConstants.ADDRESS1, TestConstants.LATITUDE,
                         TestConstants.LONGITUDE, TestConstants.CITY, TestConstants.PHONE_NUMBER,
                         TestConstants.SITE_TYPE, TestConstants.ONE, TestConstants.ONE, TestConstants.ONE,
-                        TestConstants.ONE, operatingunit, TestConstants.ONE, Constants.ONE),
+                        TestConstants.ONE, operatingunit, TestConstants.ONE, TestConstants.POSTAL_CODE, Constants.ZERO),
                 Arguments.of(null, null, null, null, null, null, null, null, null, TestConstants.ZERO,
-                        TestConstants.ZERO, TestConstants.ZERO, TestConstants.ZERO, null, TestConstants.ZERO, 11));
+                        TestConstants.ZERO, TestConstants.ZERO, TestConstants.ZERO, null, TestConstants.ZERO, null, 11));
     }
 
     @Test

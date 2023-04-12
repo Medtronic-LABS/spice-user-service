@@ -458,6 +458,7 @@ class OrganizationServiceTest {
 
         //when
         TestDataProvider.getStaticMock();
+        ouOrganization.setSequence(0L);
         when(organizationRepository.save(ouOrganization)).thenReturn(ouOrganization);
         when(redisTemplate.delete(Constants.ORGANIZATION_REDIS_KEY)).thenReturn(Boolean.TRUE);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
@@ -478,6 +479,7 @@ class OrganizationServiceTest {
         TestDataProvider.cleanUp();
     }
 
+
     @Test
     void toVerifyCreateOU() {
         //given
@@ -494,6 +496,7 @@ class OrganizationServiceTest {
 
         //when
         TestDataProvider.getStaticMock();
+        ouOrganization.setSequence(0L);
         when(organizationRepository.save(ouOrganization)).thenReturn(ouOrganization);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(operatingUnitOrganizationDTO, OperatingUnitDTO.class)).thenReturn(operatingUnitDTO);
@@ -526,6 +529,7 @@ class OrganizationServiceTest {
 
         //when
         TestDataProvider.getStaticMock();
+        ouOrganization.setSequence(0L);
         when(organizationRepository.save(ouOrganization)).thenReturn(ouOrganization);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(accountOrganizationDTO, AccountWorkflowDTO.class)).thenReturn(accountWorkflowDTO);
@@ -561,6 +565,7 @@ class OrganizationServiceTest {
 
         //when
         TestDataProvider.getStaticMock();
+        ouOrganization.setSequence(0L);
         when(organizationRepository.save(ouOrganization)).thenReturn(ouOrganization);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(accountOrganizationDTO, AccountWorkflowDTO.class)).thenReturn(accountWorkflowDTO);
@@ -596,6 +601,7 @@ class OrganizationServiceTest {
 
         //when
         TestDataProvider.getStaticMock();
+        ouOrganization.setSequence(0L);
         when(organizationRepository.save(ouOrganization)).thenReturn(ouOrganization);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(countryOrganizationDTO, CountryDTO.class)).thenReturn(countryDTO);
@@ -631,6 +637,7 @@ class OrganizationServiceTest {
 
         //when
         TestDataProvider.getStaticMock();
+        ouOrganization.setSequence(0L);
         when(organizationRepository.save(ouOrganization)).thenReturn(ouOrganization);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(countryOrganizationDTO, CountryDTO.class)).thenReturn(countryDTO);
@@ -667,6 +674,7 @@ class OrganizationServiceTest {
 
         //when
         TestDataProvider.getStaticMock();
+        ouOrganization.setSequence(0L);
         when(organizationRepository.save(ouOrganization)).thenReturn(ouOrganization);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(countryOrganizationDTO, CountryDTO.class)).thenReturn(countryDTO);
@@ -711,6 +719,7 @@ class OrganizationServiceTest {
         TestDataProvider.getStaticMock();
         when(organizationRepository
                 .findByNameIgnoreCaseAndIsDeletedFalse(ouOrganization.getName().strip())).thenReturn(null);
+        ouOrganization.setSequence(0L);
         when(organizationRepository.save(ouOrganization)).thenReturn(ouOrganization);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(countryOrganizationDTO, CountryDTO.class)).thenReturn(countryDTO);
@@ -749,6 +758,7 @@ class OrganizationServiceTest {
         TestDataProvider.getStaticMock();
         when(organizationRepository
                 .findByNameIgnoreCaseAndIsDeletedFalse(ouOrganization.getName().strip())).thenReturn(null);
+                ouOrganization.setSequence(0L);
         when(organizationRepository.save(ouOrganization)).thenReturn(ouOrganization);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(countryOrganizationDTO, CountryDTO.class)).thenReturn(countryDTO);
@@ -778,6 +788,7 @@ class OrganizationServiceTest {
 
         //when
         TestDataProvider.getStaticMock();
+        ouOrganization.setSequence(0L);
         when(organizationRepository.save(ouOrganization)).thenReturn(ouOrganization);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(accountOrganizationDTO, AccountWorkflowDTO.class)).thenReturn(accountWorkflowDTO);
