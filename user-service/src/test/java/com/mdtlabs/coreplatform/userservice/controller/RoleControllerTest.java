@@ -34,7 +34,7 @@ import static org.mockito.Mockito.when;
  * @author JohnKennedy created on Jan 25, 2023
  */
 @ExtendWith(MockitoExtension.class)
-public class RoleControllerTest {
+class RoleControllerTest {
 
     @InjectMocks
     private RoleController roleController;

@@ -130,7 +130,7 @@ public class UserMapper {
             user.setCountryCode(userDto.getCountryCode());
         }
         if (!Objects.isNull(userDto.getTimezone())) {
-            user.setTimezone(new Timezone(userDto.getTimezone().getId()));;
+            user.setTimezone(new Timezone(userDto.getTimezone().getId()));
         }
         return user;
     }

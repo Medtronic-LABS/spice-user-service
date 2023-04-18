@@ -4,20 +4,17 @@ import java.security.KeyFactory;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.text.ParseException;
-import java.util.Objects;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 import org.apache.commons.lang3.StringUtils;
-import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.logout.LogoutHandler;
 import org.springframework.util.FileCopyUtils;
 
@@ -29,9 +26,7 @@ import com.mdtlabs.coreplatform.common.ErrorConstants;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.exception.Validation;
 import com.mdtlabs.coreplatform.common.logger.Logger;
-import com.mdtlabs.coreplatform.common.model.dto.AuthUserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
-import com.mdtlabs.coreplatform.common.repository.UserTokenRepository;
 import com.mdtlabs.coreplatform.common.service.UserTokenService;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.crypto.RSADecrypter;
@@ -71,13 +66,13 @@ public class LogoutSuccess implements LogoutHandler {
         UserDTO userDetail = null;
         try {
             userDetail = getUserDetails(token.substring(Constants.BEARER.length(), token.length()));
+            String redisKey = new StringBuilder().append(Constants.SPICE).append(Constants.COLON).append(Constants.LOGIN)
+                    .append(Constants.COLON).append(userDetail.getUsername()).append(Constants.COLON)
+                    .append(token.substring(Constants.BEARER.length(), token.length())).toString();
+            userTokenService.deleteUserTokenByToken(redisKey, token.substring(Constants.BEARER.length(), token.length()));
         } catch (JsonProcessingException | ParseException e) {
-            e.printStackTrace();
+            Logger.logError(e);
         }
-        String redisKey = new StringBuilder().append(Constants.SPICE).append(Constants.COLON).append(Constants.LOGIN)
-                .append(Constants.COLON).append(userDetail.getUsername()).append(Constants.COLON)
-                .append(token.substring(Constants.BEARER.length(), token.length())).toString();
-        userTokenService.deleteUserTokenByToken(redisKey, token.substring(Constants.BEARER.length(), token.length()));
     }
 
     private UserDTO getUserDetails(String jwtToken) throws ParseException, JsonProcessingException, JsonMappingException {

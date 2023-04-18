@@ -68,7 +68,7 @@ import static org.mockito.Mockito.when;
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
-public class OrganizationServiceTest {
+class OrganizationServiceTest {
 
     @InjectMocks
     private OrganizationServiceImpl organizationService;
@@ -110,7 +110,7 @@ public class OrganizationServiceTest {
     }
 
     @Test
-    public void checkNull() {
+    void checkNull() {
         //given
         List<Long> formdataIdList = null;
 

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.mdtlabs.coreplatform.common.model.entity.BaseEntity;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -38,7 +39,7 @@ public class OrganzationServiceImpl implements OrganizationService {
 
         if (formName.equalsIgnoreCase(Constants.COUNTRY)) {
             childOrgs = organizationRepository.findByParentOrganizationId(tenantId);
-            childOrgIds = childOrgs.stream().map(account -> account.getId()).collect(Collectors.toSet());
+            childOrgIds = childOrgs.stream().map(BaseEntity::getId).collect(Collectors.toSet());
             childIds.addAll(childOrgIds);
 
         }
@@ -48,7 +49,7 @@ public class OrganzationServiceImpl implements OrganizationService {
             } else {
                 childOrgs = organizationRepository.findByParentOrganizationIdIn(childOrgIds);
             }
-            childOrgIds = childOrgs.stream().map(operatingUnit -> operatingUnit.getId()).collect(Collectors.toSet());
+            childOrgIds = childOrgs.stream().map(BaseEntity::getId).collect(Collectors.toSet());
             childIds.addAll(childOrgIds);
 
         }
@@ -61,7 +62,7 @@ public class OrganzationServiceImpl implements OrganizationService {
                 childOrgs = organizationRepository.findByParentOrganizationIdIn(childOrgIds);
             }
 
-            childOrgIds = childOrgs.stream().map(site -> site.getId()).collect(Collectors.toSet());
+            childOrgIds = childOrgs.stream().map(BaseEntity::getId).collect(Collectors.toSet());
             childIds.addAll(childOrgIds);
 
         }

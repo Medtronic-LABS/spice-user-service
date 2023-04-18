@@ -275,7 +275,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
                 throw new BadRequestException(3013);
             }
             boolean forgotPasswordLimitExceed = checkForgotPasswordLimitExceed(user, isFromCreation);
-            if (user.getIsBlocked()) {
+            if (Boolean.TRUE.equals(user.getIsBlocked())) {
                 Logger.logError(StringUtil.constructString(ErrorConstants.ERROR_ACCOUNT_DISABLED));
                 throw new BadCredentialsException(ErrorConstants.ERROR_ACCOUNT_DISABLED);
             }
@@ -362,8 +362,8 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     private EmailDTO constructUserCreationEmail(User user, String jwtToken, Map<String, String> data, EmailDTO emailDto,
             EmailTemplate emailTemplate, String appType) {
         String url = "";
-        switch (appType) {
-            case Constants.SPICE -> url = appUrl;
+        if (Constants.SPICE.equals(appType)) {
+            url = appUrl;
         }
         for (EmailTemplateValue emailTemplateValue : emailTemplate.getEmailTemplateValues()) {
             if (Constants.APP_URL_EMAIL.equalsIgnoreCase(emailTemplateValue.getName())) {
@@ -393,6 +393,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         switch (appType) {
             case Constants.SPICE -> url = appUrl;
             case CfrConstants.CFR -> url = cfrAppUrl;
+            default -> {break;}
         }
         StringBuilder appUrlWithTime = new StringBuilder().append(url).append(jwtToken).append(Constants.EXPIRES)
                 .append(ZonedDateTime.now(ZoneId.of(FieldConstants.UTC)).plusMinutes(forgotPasswordtimeLimitInMinutes)
@@ -422,7 +423,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     private void createOutBoundEmail(EmailDTO emailDto) {
         OutBoundEmailDTO outBoundEmailDto = modelMapper.map(emailDto, OutBoundEmailDTO.class);
         ResponseEntity<Boolean> emailResponse = notificationApiInterface.createOutBoundEmail(outBoundEmailDto);
-        if (!emailResponse.getBody()) {
+        if (!Boolean.TRUE.equals(emailResponse.getBody())) {
             throw new SpiceValidation(3011);
         }
     }
@@ -534,7 +535,10 @@ public class UserServiceImpl implements UserService, UserDetailsService {
                 existingUser.getId());
             existingUser.setDeleted(Constants.BOOLEAN_TRUE);
         } else {
-            existingUser.setTenantId(existingUser.getOrganizations().stream().findFirst().get().getId());
+            Organization org = existingUser.getOrganizations().stream().findFirst().orElse(null);
+            if (org != null) {
+                existingUser.setTenantId(org.getId());
+            }
         }
         userRepository.save(existingUser);
         return true;
@@ -732,7 +736,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         if (Objects.isNull(user)) {
             throw new DataNotFoundException(1010);
         }
-        if (!user.getIsBlocked()) {
+        if (!Boolean.TRUE.equals(user.getIsBlocked())) {
             throw new BadRequestException(1018);
         }
         user.setIsBlocked(Constants.BOOLEAN_FALSE);
