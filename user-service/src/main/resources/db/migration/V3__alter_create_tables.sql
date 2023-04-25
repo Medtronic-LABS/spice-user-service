@@ -63,3 +63,28 @@ ALTER TABLE patient_tracker ADD COLUMN qr_code VARCHAR;
 ALTER TABLE patient_tracker ADD COLUMN village VARCHAR;
 
 ALTER TABLE "user" ADD COLUMN village VARCHAR;
+
+ALTER TABLE public."user" ADD "comments" varchar NULL;
+
+ALTER TABLE public.patient ADD is_script_updated bool NULL;
+ALTER TABLE public.patient_tracker ADD is_script_updated bool NULL;
+ALTER TABLE public.patient_visit ADD is_script_updated bool NULL;
+ALTER TABLE public.prescription ADD is_script_updated bool NULL;
+ALTER TABLE public.prescription_history ADD is_script_updated bool NULL;
+ALTER TABLE public.patient_lab_test ADD is_script_updated bool NULL;
+ALTER TABLE public.patient_lab_test_result ADD is_script_updated bool NULL;
+ALTER TABLE public.patient_assessment ADD is_script_updated bool NULL;
+ALTER TABLE public.patient_comorbidity ADD is_script_updated bool NULL;
+ALTER TABLE public.patient_complication ADD is_script_updated bool NULL;
+ALTER TABLE public.patient_diagnosis ADD is_script_updated bool NULL;
+ALTER TABLE public.patient_lifestyle ADD is_script_updated bool NULL;
+ALTER TABLE public.patient_medical_compliance ADD is_script_updated bool NULL;
+ALTER TABLE public.patient_medical_review ADD is_script_updated bool NULL;
+ALTER TABLE public.patient_nutrition_lifestyle ADD is_script_updated bool NULL;
+ALTER TABLE public.patient_pregnancy_details ADD is_script_updated bool NULL;
+ALTER TABLE public.patient_symptom ADD is_script_updated bool NULL;
+ALTER TABLE public.patient_transfer ADD is_script_updated bool NULL;
+ALTER TABLE public.patient_treatment_plan ADD is_script_updated bool NULL;
+ALTER TABLE public.screening_log ADD is_script_updated bool NULL;
+ALTER TABLE public.bp_log ADD is_script_updated bool NULL;
+ALTER TABLE public.glucose_log ADD is_script_updated bool NULL;
