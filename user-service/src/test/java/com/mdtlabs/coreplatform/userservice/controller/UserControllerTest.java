@@ -4,6 +4,10 @@ import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.UserProfileDTO;
+import com.mdtlabs.coreplatform.common.model.dto.cfr.CfrRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.cfr.CfrUserDTO;
+import com.mdtlabs.coreplatform.common.model.dto.cfr.RoleDTO;
+import com.mdtlabs.coreplatform.common.model.dto.cfr.SiteListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PaginateDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
@@ -43,6 +47,8 @@ import java.util.Map;
 import java.util.Set;
 
 import static com.mdtlabs.coreplatform.userservice.util.TestDataProvider.getUserDTO;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -668,5 +674,104 @@ class UserControllerTest {
         //then
         SuccessResponse<List<User>> successResponse = userController.getUserListByRole(commonRequestDTO);
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
+    }
+
+    @Test
+    void testGetUserList() {
+        //given
+        CfrRequestDTO cfrRequestDTO = TestDataProvider.getCfrRequestDTO();
+        Map<String, Object> users = TestDataProvider.getUsersMap();
+
+        //when
+        when(userService.getUserList(cfrRequestDTO)).thenReturn(users);
+
+        //then
+        SuccessResponse<UserDTO> actualResponse = userController.getUserList(cfrRequestDTO);
+        assertNotNull(actualResponse);
+        assertEquals(HttpStatus.OK, actualResponse.getStatusCode());
+    }
+
+    @Test
+    void testGetUserListIsEmpty() {
+        //given
+        CfrRequestDTO cfrRequestDTO = TestDataProvider.getCfrRequestDTO();
+        Map<String, Object> users = new HashMap<>();
+
+        //when
+        when(userService.getUserList(cfrRequestDTO)).thenReturn(users);
+
+        //then
+        SuccessResponse<UserDTO> actualResponse = userController.getUserList(cfrRequestDTO);
+        assertNotNull(actualResponse);
+        assertEquals(HttpStatus.OK, actualResponse.getStatusCode());
+    }
+
+    @Test
+    void testGetSiteList() {
+        //given
+        CfrRequestDTO cfrRequestDTO = TestDataProvider.getCfrRequestDTO();
+        List<SiteListDTO> siteListDTOs = TestDataProvider.getSiteListDTOs();
+
+        //when
+        when(userService.getSiteList(cfrRequestDTO)).thenReturn(siteListDTOs);
+
+        //then
+        SuccessResponse<SiteListDTO> actualResponse = userController.getSiteList(cfrRequestDTO);
+        assertNotNull(actualResponse);
+        assertEquals(HttpStatus.OK, actualResponse.getStatusCode());
+    }
+
+    @Test
+    void testAssignRole() {
+        //given
+        CfrRequestDTO cfrRequestDTO = TestDataProvider.getCfrRequestDTO();
+
+        //when
+        doNothing().when(userService).assignRole(cfrRequestDTO);
+
+        //then
+        SuccessResponse actualResponse = userController.assignRole(cfrRequestDTO);
+        assertNotNull(actualResponse);
+        assertEquals(HttpStatus.OK, actualResponse.getStatusCode());
+    }
+
+    @Test
+    void testGetLoggedInUser() {
+        //given
+        TestDataProvider.init();
+        //when
+        TestDataProvider.getStaticMock();
+        when(modelMapper.map(UserContextHolder.getUserDto(), CfrUserDTO.class)).thenReturn(new CfrUserDTO());
+        //then
+        SuccessResponse<CfrUserDTO> successResponse = userController.getLoggedInUser();
+        assertNotNull(successResponse);
+        assertEquals(HttpStatus.OK, successResponse.getStatusCode());
+
+        //given
+        UserDTO loggedInUserDTO = TestDataProvider.getUserDTO();
+        loggedInUserDTO.setCountry(TestDataProvider.getCountry());
+        //when
+        when(UserContextHolder.getUserDto()).thenReturn(loggedInUserDTO);
+        when(modelMapper.map(UserContextHolder.getUserDto(), CfrUserDTO.class)).thenReturn(new CfrUserDTO());
+        //then
+        successResponse = userController.getLoggedInUser();
+        TestDataProvider.cleanUp();
+        assertNotNull(successResponse);
+        assertEquals(HttpStatus.OK, successResponse.getStatusCode());
+    }
+
+    @Test
+    void testGetUserRoles() {
+        //given
+        TestDataProvider.init();
+
+        //when
+        TestDataProvider.getStaticMock();
+
+        //then
+        SuccessResponse<RoleDTO> actualResponse = userController.getUserRoles();
+        TestDataProvider.cleanUp();
+        assertNotNull(actualResponse);
+        assertEquals(HttpStatus.OK, actualResponse.getStatusCode());
     }
 }

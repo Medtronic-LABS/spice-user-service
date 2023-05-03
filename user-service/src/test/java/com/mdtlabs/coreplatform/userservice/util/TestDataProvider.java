@@ -7,6 +7,8 @@ import com.mdtlabs.coreplatform.common.model.dto.EmailDTO;
 import com.mdtlabs.coreplatform.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.UserProfileDTO;
+import com.mdtlabs.coreplatform.common.model.dto.cfr.CfrRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.cfr.SiteListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountWorkflowDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
@@ -512,5 +514,42 @@ public class TestDataProvider {
     public static UserDetailsDTO getUserDetailsDTO() {
         ModelMapper mapper = new ModelMapper();
         return mapper.map(getUserDTO(), UserDetailsDTO.class);
+    }
+
+    public static CfrRequestDTO getCfrRequestDTO() {
+        CfrRequestDTO cfrRequestDTO = new CfrRequestDTO();
+        cfrRequestDTO.setCountryId(TestConstants.ONE);
+        cfrRequestDTO.setSearchTerm(TestConstants.SEARCH_TERM);
+        cfrRequestDTO.setId(TestConstants.ONE);
+        cfrRequestDTO.setSiteTenants(List.of(TestConstants.ONE));
+        return cfrRequestDTO;
+    }
+
+    public static Map<String, Object> getUsersMap() {
+        Map<String, Object> usersMap = new HashMap<>();
+        usersMap.put(Constants.DATA, getUsers());
+        usersMap.put(Constants.COUNT, TestConstants.ONE);
+        return usersMap;
+    }
+
+    public static List<SiteListDTO> getSiteListDTOs() {
+        SiteListDTO siteListDTO = new SiteListDTO();
+        siteListDTO.setId(TestConstants.ONE);
+        siteListDTO.setName(TestConstants.NAME);
+        siteListDTO.setTenantId(TestConstants.TWO);
+        siteListDTO.setIsAssigned(Constants.BOOLEAN_FALSE);
+        siteListDTO.setIsDefault(Constants.BOOLEAN_FALSE);
+        List<SiteListDTO> siteListDTOs = new ArrayList<>();
+        siteListDTOs.add(siteListDTO);
+        return siteListDTOs;
+    }
+
+    public static Map<String, Object> getUserMap() {
+        Map<String, Object> userMap = new HashMap<>();
+        userMap.put("user", TestDataProvider.getUser());
+        userMap.put("applicationName", TestConstants.APPLICATION_NAME);
+        userMap.put("orgName", TestConstants.ORG_NAME);
+        userMap.put("parentOrganization", TestConstants.TWO);
+        return userMap;
     }
 }

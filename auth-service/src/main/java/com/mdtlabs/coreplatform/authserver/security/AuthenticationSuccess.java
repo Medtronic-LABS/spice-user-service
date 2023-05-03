@@ -111,7 +111,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                         } else if (Constants.CLIENT_SPICE_WEB.equalsIgnoreCase(client)) {
                             user = assignUserRole(Constants.SPICE_WEB_ROLES, user);
                         } else if (Constants.CLIENT_CFR_WEB.equalsIgnoreCase(client)) {
-                            user = assignUserRole(Constants.CFR_WEB_ROLES, user);
+                            user = assignCfrUserRole(Constants.CFR_WEB_ROLES, user);
                         }
                     }
                     user.setCurrentDate(new Date().getTime());
@@ -147,6 +147,32 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                 break;
             }
         }
+        if (!isExist) {
+            throw new BadCredentialsException(ErrorConstants.ERROR_USER_DOESNT_ROLE);
+        }
+        return user;
+    }
+
+    /**
+     * <p>
+     * Assign the role of logged in cfr user.
+     * </p>
+     *
+     * @param roleMap The roleMap contains the roles.
+     * @param user The user to assign the role.
+     * @return AuthUserDTO - user information
+     */
+    private AuthUserDTO assignCfrUserRole(Map<String, String> roleMap, AuthUserDTO user) {
+        boolean isExist = false;
+        Set<Role> roles = new HashSet<>();
+        for (RoleDTO roleDto : user.getRoles()) {
+            if (null != roleMap.get(roleDto.getName())) {
+                isExist = true;
+                Role role = new Role(roleDto.getId(), roleDto.getName());
+                roles.add(role);
+            }
+        }
+        user.setRoles(roles);
         if (!isExist) {
             throw new BadCredentialsException(ErrorConstants.ERROR_USER_DOESNT_ROLE);
         }

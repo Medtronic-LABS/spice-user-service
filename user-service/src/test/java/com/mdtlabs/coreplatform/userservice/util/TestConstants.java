@@ -47,6 +47,8 @@ public class TestConstants {
     public static final String OFFSET = "testOffset";
     public static final String ACCOUNT_NAME = "Novo Kenya";
     public static final String GRID_DISPLAY_VALUE = "gridDisplayValue";
+    public static final String APPLICATION_NAME = "testApplicationName";
+    public static final String ORG_NAME = "testOrgName";
     public static final Long ONE = 1L;
     public static final Long TWO = 2L;
     public static final Long ZERO = 0L;

@@ -1140,7 +1140,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * @return true if the user is assigned to the role otherwise false.
      */
     private boolean isQuicksightUser(User user) {
-        if (Objects.nonNull(user) && !user.getRoles().isEmpty()) {
+        if (!user.getRoles().isEmpty()) {
             return user.getRoles().stream().anyMatch(role -> role.getName().equals(Constants.ROLE_EMR_QUICKSIGHT_ADMIN));
         }
         return Constants.BOOLEAN_FALSE;

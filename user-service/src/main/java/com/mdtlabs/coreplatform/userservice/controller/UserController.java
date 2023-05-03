@@ -618,8 +618,10 @@ public class UserController {
     public SuccessResponse<CfrUserDTO> getLoggedInUser() {
         UserDTO loggedInUserDTO = UserContextHolder.getUserDto();
         Logger.logInfo("Got logged-in user");
-        return new SuccessResponse<>(SuccessCode.GET_USER, new ModelMapper().map(loggedInUserDTO, CfrUserDTO.class),
-                HttpStatus.OK);
+        CfrUserDTO userDTO = new ModelMapper().map(loggedInUserDTO, CfrUserDTO.class);
+        Long countryId = Objects.nonNull(loggedInUserDTO.getCountry()) ? loggedInUserDTO.getCountry().getId() : null;
+        userDTO.setCountryId(countryId);
+        return new SuccessResponse<>(SuccessCode.GET_USER, userDTO, HttpStatus.OK);
     }
 
     /**
@@ -632,7 +634,7 @@ public class UserController {
      */
     @GetMapping(value = "/get-user-roles")
     public SuccessResponse<RoleDTO> getUserRoles() {
-        com.mdtlabs.coreplatform.common.model.dto.UserDTO loggedInUserDTO = UserContextHolder.getUserDto();
+        UserDTO loggedInUserDTO = UserContextHolder.getUserDto();
         List<RoleDTO> roles = userService.getUserRolesByUserId(loggedInUserDTO.getId());
         Logger.logInfo("Got list of user's roles");
         return new SuccessResponse<>(SuccessCode.GET_ROLES, roles, HttpStatus.OK);
