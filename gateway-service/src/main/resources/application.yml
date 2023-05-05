@@ -63,6 +63,12 @@ spring:
         - Path=/cfr-service/**
         filters:
         - RewritePath=/cfr-service/(?<path>.*), /$\{path}
+        - id: spice-connect
+          uri: lb://spice-connect
+          predicates:
+            - Path=/spice-connect/**
+          filters:
+            - RewritePath=/spice-connect/(?<path>.*), /$\{path}
       - id: openapi
         uri: http://localhost:${server.port}
         predicates:
@@ -86,3 +92,5 @@ springdoc:
         url: /v3/api-docs/notification-service
       - name: cfr-service
         url: /v3/api-docs/cfr-service
+      - name: spice-connect
+        url: /v3/api-docs/spice-connect
