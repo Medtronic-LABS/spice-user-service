@@ -109,9 +109,9 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 			+ "(select r.\"name\" from user_organization uo, \"user\" u1, user_role ur, \"role\" r "
 			+ "where u1.id = uo.user_id and u1.id = ur.user_id and ur.role_id = r.id and u1.id = u.id "
 			+ "and uo.organization_id = s.tenant_id and r.\"name\" = 'EMR_SITE_ADMIN') is not null as isAssigned, "
-			+ "s.tenant_id = u.tenant_id as isDefault from  \"user\" u, site s where  u.country_id = s.country_id "
-			+ "and u.id = :userId and u.is_deleted = false and s.is_deleted = false and s.is_active = true "
-			+ "order by s.\"name\"";
+			+ "s.tenant_id = u.tenant_id as isDefault from  \"user\" u, site s where  u.id = :userId "
+			+ "and s.operating_unit_id = (select site.operating_unit_id from site where site.tenant_id = u.tenant_id) "
+			+ "and u.is_deleted = false and s.is_deleted = false and s.is_active = true order by s.\"name\"";
 
 	String GET_USER_AND_ORGANIZATION_BY_USER_ID = "select u as user, o.formName as applicationName from User u left "
 			+ "outer join Organization o on u.tenantId=o.id where u.id = :userId and u.isDeleted = false ";

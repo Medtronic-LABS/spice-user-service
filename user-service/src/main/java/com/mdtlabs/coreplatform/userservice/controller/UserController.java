@@ -52,6 +52,7 @@ import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.common.util.spice.UserInfo;
 import com.mdtlabs.coreplatform.userservice.AdminApiInterface;
+import com.mdtlabs.coreplatform.userservice.CfrApiInterface;
 import com.mdtlabs.coreplatform.userservice.SpiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
@@ -76,6 +77,9 @@ public class UserController {
     
     @Autowired
     private SpiceApiInterface spiceApiInterface;
+
+    @Autowired
+    private CfrApiInterface cfrApiInterface;
 
     @Autowired
     private UserService userService;
@@ -227,6 +231,7 @@ public class UserController {
         String token = CommonUtil.getAuthToken();
         adminApiInterface.clearApiPermissions(token);
         spiceApiInterface.clearApiPermissions(token);
+        cfrApiInterface.clearApiPermissions(token);
         return new SuccessResponse<>(SuccessCode.API_PERMISSION_CLEARED, Constants.API_ROLES_MAP_CLEARED,
                 HttpStatus.OK);
     }

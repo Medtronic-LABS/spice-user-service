@@ -2,6 +2,7 @@ package com.mdtlabs.coreplatform.userservice;
 
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -27,4 +28,7 @@ public interface CfrApiInterface {
     ResponseEntity<String> deleteQuicksightUserByUsername(@RequestHeader(Constants.AUTHORIZATION) String authToken,
                                                           @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId,
                                                           @RequestBody String username);
+
+    @GetMapping(value = "/user/clear-api")
+    ResponseEntity<Boolean> clearApiPermissions(@RequestHeader("Authorization") String token);
 }

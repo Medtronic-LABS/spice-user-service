@@ -19,6 +19,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.UserResponseDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.userservice.AdminApiInterface;
+import com.mdtlabs.coreplatform.userservice.CfrApiInterface;
 import com.mdtlabs.coreplatform.userservice.SpiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.userservice.service.impl.UserServiceImpl;
@@ -80,6 +81,9 @@ class UserControllerTest {
 
     @Mock
     private SpiceApiInterface spiceApiInterface;
+
+    @Mock
+    private CfrApiInterface cfrApiInterface;
 
     private User user = TestDataProvider.getUser();
     private List<User> users = TestDataProvider.getUsers();
@@ -271,6 +275,7 @@ class UserControllerTest {
         TestDataProvider.getStaticMock();
         when(adminApiInterface.clearApiPermissions(TestConstants.TOKEN)).thenReturn(clearApiPermissions);
         when(spiceApiInterface.clearApiPermissions(TestConstants.TOKEN)).thenReturn(clearApiPermission);
+        when(cfrApiInterface.clearApiPermissions(TestConstants.TOKEN)).thenReturn(clearApiPermission);
 
         //then
         SuccessResponse<Boolean> successResponse = userController.clearApiPermissions();
