@@ -236,6 +236,17 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     /**
      * {@inheritDoc}
      */
+    public User getUserDetailsById(long userId) {
+        User user = userRepository.getUserDetailsById(userId);
+        if (Objects.isNull(user)) {
+            throw new DataNotFoundException(1010);
+        }
+        return user;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public User getUserByUsername(String username) {
         return userRepository.getUserByUsername(username, Boolean.TRUE);
     }

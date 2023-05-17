@@ -68,6 +68,14 @@ public interface UserService {
     User getUserById(long userId);
 
     /**
+     * This method is used to get user details with respect to id.
+     *
+     * @param userId - user id
+     * @return User - user entity
+     */
+    User getUserDetailsById(long userId);
+
+    /**
      * <p>
      * This method will retrieve user based on user name. Used for spring security
      * authentication.

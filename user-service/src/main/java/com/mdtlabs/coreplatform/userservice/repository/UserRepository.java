@@ -37,6 +37,9 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 
 	public static final String GET_USER_BY_ID = "select user from User as user where"
 		+ " user.id =:userId and user.isActive =:status and user.isDeleted=false";
+
+	public static final String GET_USER_DETAILS_BY_ID = "select user from User as user where"
+			+ " user.id =:userId";
 	
 	public static final String GET_USER_BY_USERNAME = "select user from User as user "
 		+ "where user.username =:username and user.isActive =:status and user.isDeleted=false";
@@ -127,6 +130,17 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 	 */
 	@Query(value = GET_USER_BY_ID)
     public User getUserById(@Param(Constants.USER_ID_PARAM) long userId, @Param(FieldConstants.STATUS) Boolean status);
+
+	/**
+	 * <p>
+	 * This method is used to get user with respect to id.
+	 * </p>
+	 *
+	 * @param userId - id of the user
+	 * @return User - user entity
+	 */
+	@Query(value = GET_USER_DETAILS_BY_ID)
+	public User getUserDetailsById(@Param(Constants.USER_ID_PARAM) long userId);
 
 	/**
 	 * <p>

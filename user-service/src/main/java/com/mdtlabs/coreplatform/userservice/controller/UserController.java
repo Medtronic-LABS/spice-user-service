@@ -169,6 +169,21 @@ public class UserController {
 
     /**
      * <p>
+     * This method is used to get user details by id.
+     * </p>
+     *
+     * @param userId - id of the user
+     * @return User - response of the user
+     */
+    @GetMapping("/user-details/{id}")
+    public UserListDTO getUserDetailsById(@PathVariable(Constants.ID) long userId) {
+        modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
+        User user = userService.getUserDetailsById(userId);
+        return modelMapper.map(user, UserListDTO.class);
+    }
+
+    /**
+     * <p>
      * This method is used to get user profile by id.
      * </p>
      *
