@@ -9,6 +9,7 @@ import com.mdtlabs.coreplatform.common.model.dto.cfr.CfrUserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.cfr.RoleDTO;
 import com.mdtlabs.coreplatform.common.model.dto.cfr.SiteListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.CultureRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PaginateDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
@@ -25,6 +26,7 @@ import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.userservice.service.impl.UserServiceImpl;
 import com.mdtlabs.coreplatform.userservice.util.TestConstants;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
+
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -187,6 +189,22 @@ class UserControllerTest {
         //then
         UserListDTO userDTO = userController.getUserById(TestConstants.ONE);
         Assertions.assertEquals(userDTO.getFirstName(), user.getFirstName());
+    }
+
+    @Test
+    void testGetUserDetailsById() {
+        //given
+        UserListDTO userListDTO = TestDataProvider.getUserListDTO();
+
+        //when
+        when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
+        when(userService.getUserDetailsById(TestConstants.ONE)).thenReturn(user);
+        when(modelMapper.map(user, UserListDTO.class)).thenReturn(userListDTO);
+
+        //then
+        UserListDTO response = userController.getUserDetailsById(TestConstants.ONE);
+        Assertions.assertEquals(TestConstants.ONE, response.getId());
+        Assertions.assertNotNull(response.getOrganizations());
     }
 
     @Test
@@ -678,6 +696,19 @@ class UserControllerTest {
 
         //then
         SuccessResponse<List<User>> successResponse = userController.getUserListByRole(commonRequestDTO);
+        Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
+    }
+
+    @Test
+    void testUpdateCulture() {
+        //given
+        CultureRequestDTO requestDTO = TestDataProvider.getCultureRequestDTO();
+
+        //when
+        doNothing().when(userService).updateCulture(requestDTO);
+
+        //then
+        SuccessResponse<String> successResponse = userController.updateCulture(requestDTO);
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
     }
 

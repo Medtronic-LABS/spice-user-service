@@ -1,6 +1,5 @@
 package com.mdtlabs.coreplatform.authservice.service.impl;
 
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -34,7 +33,7 @@ public class OrganzationServiceImpl implements OrganizationService {
      */
     public Set<Long> getChildOrganizations(long tenantId, String formName) {
         Set<Long> childIds = new HashSet<>();
-        List<Organization> childOrgs = new ArrayList<>();
+        List<Organization> childOrgs;
         Set<Long> childOrgIds = new HashSet<>();
 
         if (formName.equalsIgnoreCase(Constants.COUNTRY)) {

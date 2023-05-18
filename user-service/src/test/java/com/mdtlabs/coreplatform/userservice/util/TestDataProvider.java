@@ -14,6 +14,7 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.AccountWorkflowDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.CultureRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OrganizationDTO;
@@ -551,5 +552,21 @@ public class TestDataProvider {
         userMap.put("orgName", TestConstants.ORG_NAME);
         userMap.put("parentOrganization", TestConstants.TWO);
         return userMap;
+    }
+
+    public static SiteOrganizationDTO getSiteOrganizationDTO() {
+        SiteOrganizationDTO siteOrganizationDTO = new SiteOrganizationDTO();
+        siteOrganizationDTO.setName("Site");
+        siteOrganizationDTO.setCultureId(TestConstants.ONE);
+        siteOrganizationDTO.setUsers(List.of(getSiteUserDTO()));
+        siteOrganizationDTO.setParentOrganizationId(TestConstants.ONE);
+        return siteOrganizationDTO;
+    }
+
+    public static CultureRequestDTO getCultureRequestDTO() {
+        CultureRequestDTO cultureRequestDTO = new CultureRequestDTO();
+        cultureRequestDTO.setUserId(1l);
+        cultureRequestDTO.setCultureId(1l);
+        return cultureRequestDTO;
     }
 }

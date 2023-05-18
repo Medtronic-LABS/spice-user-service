@@ -19,7 +19,6 @@ import org.springframework.security.web.authentication.logout.LogoutHandler;
 import org.springframework.util.FileCopyUtils;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.ErrorConstants;
@@ -75,7 +74,7 @@ public class LogoutSuccess implements LogoutHandler {
         }
     }
 
-    private UserDTO getUserDetails(String jwtToken) throws ParseException, JsonProcessingException, JsonMappingException {
+    private UserDTO getUserDetails(String jwtToken) throws ParseException, JsonProcessingException {
         if (StringUtils.isBlank(jwtToken)) {
             jwtToken = Constants.SPACE;
         }

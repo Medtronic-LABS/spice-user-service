@@ -368,6 +368,31 @@ class UserServiceTest {
     }
 
     @Test
+    void testGetUserDetailsById() {
+        //given
+        User user = TestDataProvider.getUser();
+
+        //when
+        when(userRepository.getUserDetailsById(TestConstants.ONE)).thenReturn(user);
+
+        //then
+        User response = userService.getUserDetailsById(TestConstants.ONE);
+        Assertions.assertEquals(TestConstants.FIRST_NAME, response.getFirstName());
+        Assertions.assertNotNull(response);
+    }
+
+    @Test
+    void testGetUserDetailsByIdWithNull() {
+        //when
+        when(userRepository.getUserDetailsById(TestConstants.ONE)).thenReturn(null);
+
+        //then
+        assertThrows(DataNotFoundException.class, () -> {
+            userService.getUserDetailsById(TestConstants.ONE);
+        });
+    }
+
+    @Test
     void testGetUserByUserName() {
         //given
         User user = TestDataProvider.getUser();

@@ -5,6 +5,7 @@ import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
 import com.mdtlabs.coreplatform.userservice.repository.RoleRepository;
 import com.mdtlabs.coreplatform.userservice.service.impl.RoleServiceImpl;
+import com.mdtlabs.coreplatform.userservice.util.TestConstants;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -91,7 +92,7 @@ class RoleServiceTest {
         when(roleRepository.findById(role.getId())).thenReturn(Optional.ofNullable(null));
 
         //then
-        assertThrows(DataNotFoundException.class, () -> roleService.deleteRoleById(role.getId()));
+        assertThrows(DataNotFoundException.class, () -> roleService.deleteRoleById(TestConstants.ONE));
     }
 
     @Test

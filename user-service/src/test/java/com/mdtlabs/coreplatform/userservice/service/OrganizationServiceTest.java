@@ -51,6 +51,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
@@ -377,65 +378,72 @@ class OrganizationServiceTest {
         Assertions.assertEquals(organization.getName(), organizationByFormDataIdAndName.getName());
     }
 
-//    @Test
-//    void testCreateSite() {
-//        //given
-//        SiteOrganizationDTO siteOrganizationDTO = TestDataProvider.getSiteOrganizationDTO();
-//        Organization siteOrganization = new Organization(Constants.SITE, siteOrganizationDTO.getName(),
-//                siteOrganizationDTO.getParentOrganizationId(), siteOrganizationDTO.getParentOrganizationId());
-//        Site site = TestDataProvider.getSite();
-//        site.setCulture(new Culture(siteOrganizationDTO.getCultureId()));
-//        site.setTenantId(siteOrganization.getId());
-//        List<String> newUserNames = List.of(TestConstants.USER_NAME.toLowerCase());
-//        Role role = TestDataProvider.getRole();
-//        SiteDTO siteDTO = TestDataProvider.getSiteDTO();
-//        TestDataProvider.init();
-//
-//        //when
-//        TestDataProvider.getStaticMock();
-//        when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
-//        when(modelMapper.map(siteOrganizationDTO, SiteDTO.class)).thenReturn(siteDTO);
-//        when(modelMapper.map(siteOrganizationDTO, Site.class)).thenReturn(site);
-//        when(adminApiInterface.createSite(TestConstants.TOKEN, TestConstants.ONE, siteDTO)).thenReturn(site);
-//        doNothing().when(userService).validateUsers(newUserNames);
-//        when(roleService.getRoleByName(role.getName())).thenReturn(role);
-//        when(organizationRepository.save(siteOrganization)).thenReturn(siteOrganization);
-//
-//        //then
-//        organizationService.createSite(siteOrganizationDTO);
-//        Assertions.assertNotNull(siteOrganization);
-//        verify(organizationRepository, atLeastOnce()).save(siteOrganization);
-//        TestDataProvider.cleanUp();
-//    }
+    @Test
+    void testCreateSite() {
+        //given
+        SiteOrganizationDTO siteOrganizationDTO = TestDataProvider.getSiteOrganizationDTO();
+        Organization siteOrganization = new Organization(Constants.SITE, siteOrganizationDTO.getName(),
+                siteOrganizationDTO.getParentOrganizationId(), siteOrganizationDTO.getParentOrganizationId());
+        siteOrganization.setSequence(0L);
+        Site site = TestDataProvider.getSite();
+        site.setCulture(new Culture(siteOrganizationDTO.getCultureId()));
+        site.setTenantId(siteOrganization.getId());
+        List<String> newUserNames = List.of(TestConstants.USER_NAME.toLowerCase());
+        Role role = TestDataProvider.getRole();
+        SiteDTO siteDTO = TestDataProvider.getSiteDTO();
+        User user = TestDataProvider.getUser();
+        List<User> users = TestDataProvider.getUsers();
+        TestDataProvider.init();
 
-//    @Test
-//    void toVerifyCreateSite() {
-//        //given
-//        SiteOrganizationDTO siteOrganizationDTO = TestDataProvider.getSiteOrganizationDTO();
-//        Organization siteOrganization = new Organization(Constants.SITE, siteOrganizationDTO.getName(),
-//                siteOrganizationDTO.getParentOrganizationId(), siteOrganizationDTO.getParentOrganizationId());
-//        Site site = TestDataProvider.getSite();
-//        site.setCulture(new Culture(siteOrganizationDTO.getCultureId()));
-//        site.setTenantId(siteOrganization.getId());
-//        SiteDTO siteDTO = TestDataProvider.getSiteDTO();
-//        siteDTO.setCulture(new Culture(siteOrganizationDTO.getCultureId()));
-//        siteDTO.setTenantId(siteOrganization.getId());
-//        TestDataProvider.init();
-//
-//        //when
-//        TestDataProvider.getStaticMock();
-//        when(organizationRepository.save(siteOrganization)).thenReturn(siteOrganization);
-//        when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
-//        when(modelMapper.map(siteOrganizationDTO, SiteDTO.class)).thenReturn(siteDTO);
-//        when(modelMapper.map(siteOrganizationDTO, Site.class)).thenReturn(site);
-//        when(adminApiInterface.createSite(TestConstants.TOKEN, TestConstants.ONE, siteDTO)).thenReturn(null);
-//
-//        //then
-//        organizationService.createSite(siteOrganizationDTO);
-//        Assertions.assertNotNull(siteOrganization);
-//        verify(organizationRepository, atLeastOnce()).save(siteOrganization);
-//        TestDataProvider.cleanUp();
-//    }
+        //when
+        TestDataProvider.getStaticMock();
+        when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
+        when(modelMapper.map(siteOrganizationDTO, SiteDTO.class)).thenReturn(siteDTO);
+        when(adminApiInterface.createSite(TestConstants.TOKEN, TestConstants.ONE, siteDTO)).thenReturn(site);
+        when(modelMapper.map(siteOrganizationDTO.getUsers(), new TypeToken<List<User>>() {
+        }.getType())).thenReturn(users);
+        when(modelMapper.map(siteOrganizationDTO, Site.class)).thenReturn(site);
+        doNothing().when(userService).validateUsers(newUserNames);
+        when(roleService.getRoleByName(role.getName())).thenReturn(role);
+        when(organizationRepository.save(siteOrganization)).thenReturn(siteOrganization);
+
+        //then
+        organizationService.createSite(siteOrganizationDTO);
+        Assertions.assertNotNull(siteOrganization);
+        verify(organizationRepository, atLeastOnce()).save(siteOrganization);
+        TestDataProvider.cleanUp();
+    }
+
+
+    @Test
+    void toVerifyCreateSite() {
+        //given
+        SiteOrganizationDTO siteOrganizationDTO = TestDataProvider.getSiteOrganizationDTO();
+        Organization siteOrganization = new Organization(Constants.SITE, siteOrganizationDTO.getName(),
+                siteOrganizationDTO.getParentOrganizationId(), siteOrganizationDTO.getParentOrganizationId());
+        siteOrganization.setSequence(0L);
+        Site site = TestDataProvider.getSite();
+        site.setCulture(new Culture(siteOrganizationDTO.getCultureId()));
+        site.setTenantId(siteOrganization.getId());
+        SiteDTO siteDTO = TestDataProvider.getSiteDTO();
+        siteDTO.setCulture(new Culture(siteOrganizationDTO.getCultureId()));
+        siteDTO.setTenantId(siteOrganization.getId());
+        TestDataProvider.init();
+
+        //when
+        TestDataProvider.getStaticMock();
+        when(organizationRepository.save(siteOrganization)).thenReturn(siteOrganization);
+        when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
+        when(modelMapper.map(siteOrganizationDTO, SiteDTO.class)).thenReturn(siteDTO);
+        when(modelMapper.map(siteOrganizationDTO, Site.class)).thenReturn(site);
+        when(adminApiInterface.createSite(TestConstants.TOKEN, TestConstants.ONE, siteDTO)).thenReturn(null);
+
+        //then
+        organizationService.createSite(siteOrganizationDTO);
+        Assertions.assertNotNull(siteOrganization);
+        verify(organizationRepository, atLeastOnce()).save(siteOrganization);
+        TestDataProvider.cleanUp();
+    }
 
     @Test
     void testCreateOU() {
@@ -802,5 +810,18 @@ class OrganizationServiceTest {
             organizationService.createAccount(accountOrganizationDTO);
         });
         TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void testGetOrganizationsByIds() {
+        //given
+        List<Organization> organizations = TestDataProvider.getAllOrganization();
+        List<Long> organizationIds = TestDataProvider.getOrganizationIds();
+
+        //when
+        when(organizationRepository.findByIsDeletedFalseAndIdIn(organizationIds)).thenReturn(organizations);
+
+        //then
+        assertEquals(organizationService.getOrganizationsByIds(organizationIds), organizations);
     }
 }
