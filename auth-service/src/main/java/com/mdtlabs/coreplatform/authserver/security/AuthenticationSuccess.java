@@ -32,9 +32,9 @@ import org.springframework.util.FileCopyUtils;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectWriter;
-import com.mdtlabs.coreplatform.authservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.ErrorConstants;
+import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.AuthOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.AuthUserDTO;
@@ -68,9 +68,6 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
 
     @Autowired
     private UserTokenService userTokenService;
-
-    @Autowired
-    private OrganizationService organizationService;
 
     /**
      * This method is generates and configures the public key.
@@ -210,16 +207,19 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
      * @throws JOSEException - jose exception
      */
 
-    private String authTokenCreation(AuthUserDTO user, Map<String, Object> userInfo) throws JOSEException {
+	private String authTokenCreation(AuthUserDTO user, Map<String, Object> userInfo) throws JOSEException {
         List<Long> tenantIds = new ArrayList<>();
         if (!user.getOrganizations().isEmpty()) {
             tenantIds = user.getOrganizations().stream().map(AuthOrganizationDTO::getId).toList();
         }
-
         JWTClaimsSet.Builder claimsSet = new JWTClaimsSet.Builder();
+        Set<String> keysToRemove = Set.of(Constants.CREATED_BY, Constants.UPDATED_BY, Constants.CREATED_AT, Constants.UPDATED_AT, 
+        		FieldConstants.GENDER, Constants.ACTIVE, Constants.ACCOUNT_EXPIRED, Constants.ACCOUNT_LOCKED, Constants.CREDENTIALS_EXPIRED, Constants.CURRENT_DATE,
+        		Constants.MIDDLE_NAME, FieldConstants.SUBJECT, Constants.PARAM_PHONE_NUMBER, Constants.COUNTRY_CODE, Constants.IS_BLOCKED, Constants.DEVICE_INFO_ID, Constants.MIDDLE_NAME);
+        userInfo.keySet().removeAll(keysToRemove);
+        
         claimsSet.issuer(Constants.TOKEN_ISSUER);
         claimsSet.subject(Constants.AUTH_TOKEN_SUBJECT);
-        claimsSet.claim(Constants.USER_ID_PARAM, user.getId());
         claimsSet.claim(Constants.USER_DATA, userInfo);
         claimsSet.claim(Constants.TENANT_IDS_CLAIM, tenantIds);
         claimsSet.claim(Constants.APPLICATION_TYPE, Constants.WEB);
