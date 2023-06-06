@@ -1,8 +1,52 @@
 package com.mdtlabs.coreplatform.userservice.service;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+import org.modelmapper.ModelMapper;
+import org.modelmapper.TypeToken;
+import org.modelmapper.internal.InheritingConfiguration;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.test.util.ReflectionTestUtils;
+
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
-import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataConflictException;
@@ -38,59 +82,6 @@ import com.mdtlabs.coreplatform.userservice.service.impl.OrganizationServiceImpl
 import com.mdtlabs.coreplatform.userservice.service.impl.UserServiceImpl;
 import com.mdtlabs.coreplatform.userservice.util.TestConstants;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.MockedStatic;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.mockito.junit.jupiter.MockitoSettings;
-import org.mockito.quality.Strictness;
-import org.modelmapper.ModelMapper;
-import org.modelmapper.TypeToken;
-import org.modelmapper.internal.InheritingConfiguration;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.test.util.ReflectionTestUtils;
-
-import javax.crypto.spec.SecretKeySpec;
-import javax.xml.bind.DatatypeConverter;
-import java.security.Key;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.Set;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.atLeastOnce;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 /**
  * <p>
@@ -1037,7 +1028,7 @@ class UserServiceTest {
                 searchRequestDTO.getUserType(), pageable)).thenReturn(null);
 
         //then
-        ResponseListDTO responseListDTO = userService.searchUser(searchRequestDTO);
+        ResponseListDTO<UserListDTO> responseListDTO = userService.searchUser(searchRequestDTO);
         TestDataProvider.cleanUp();
         assertNotNull(responseListDTO);
     }
@@ -1052,7 +1043,7 @@ class UserServiceTest {
         TestDataProvider.getStaticMockValidationFalse(TestConstants.SEARCH_TERM);
 
         //then
-        ResponseListDTO responseListDTO = userService.searchUser(searchRequestDTO);
+        ResponseListDTO<UserListDTO> responseListDTO = userService.searchUser(searchRequestDTO);
         TestDataProvider.cleanUp();
         assertNotNull(responseListDTO);
     }
@@ -1069,7 +1060,7 @@ class UserServiceTest {
         Page<User> users = new PageImpl<>(usersList);
         Pageable pageable = PageRequest.of(Constants.ZERO, TestConstants.TEN,
                 Sort.by(Constants.UPDATED_AT).descending());
-        UserListDTO userListDTO = TestDataProvider.getUserListDTO();
+        List<UserListDTO> userListDTO = List.of(TestDataProvider.getUserListDTO());
 
         //when
         TestDataProvider.getStaticMockValidation(TestConstants.SEARCH_TERM);
@@ -1084,7 +1075,7 @@ class UserServiceTest {
                 new com.google.common.reflect.TypeToken<List<UserListDTO>>(){}.getType())).thenReturn(userListDTO);
 
         //then
-        ResponseListDTO responseListDTO = userService.searchUser(searchRequestDTO);
+        ResponseListDTO<UserListDTO> responseListDTO = userService.searchUser(searchRequestDTO);
         TestDataProvider.cleanUp();
         assertNotNull(responseListDTO);
     }

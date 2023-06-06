@@ -242,7 +242,7 @@ public interface UserService {
      * @param requestDTO - request object containing tenantId and search term.
      * @return List(USerDTO) - List of admin users
      */
-    ResponseListDTO searchUser(SearchRequestDTO requestDTO);
+    ResponseListDTO<UserListDTO> searchUser(SearchRequestDTO requestDTO);
 
     /**
      * <p>

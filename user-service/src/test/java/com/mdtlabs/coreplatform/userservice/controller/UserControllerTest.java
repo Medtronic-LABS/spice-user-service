@@ -130,7 +130,7 @@ class UserControllerTest {
         }.getType())).thenReturn(userDTOS);
 
         //then
-        SuccessResponse<List<UserDTO>> successResponse = userController.getUsers(Constants.ZERO);
+        SuccessResponse<UserDTO> successResponse = userController.getUsers(Constants.ZERO);
         Assertions.assertNotNull(users);
         Assertions.assertNotNull(userDTOS);
         Assertions.assertEquals(users.size(), userDTOS.size());
@@ -146,7 +146,7 @@ class UserControllerTest {
         when(userService.getUsers(Constants.ZERO)).thenReturn(newUsers);
 
         //then
-        SuccessResponse<List<UserDTO>> successResponse = userController.getUsers(Constants.ZERO);
+        SuccessResponse<UserDTO> successResponse = userController.getUsers(Constants.ZERO);
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
     }
 
@@ -362,7 +362,7 @@ class UserControllerTest {
         when(userService.searchUser(searchRequestDTO)).thenReturn(responseListDTO);
 
         //then
-        SuccessResponse<List<UserListDTO>> successResponse = userController.searchUser(searchRequestDTO);
+        SuccessResponse<UserListDTO> successResponse = userController.searchUser(searchRequestDTO);
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
     }
 
@@ -377,7 +377,7 @@ class UserControllerTest {
         when(userService.searchUser(searchRequestDTO)).thenReturn(responseListDTO);
 
         //then
-        SuccessResponse<List<UserListDTO>> successResponse = userController.searchUser(searchRequestDTO);
+        SuccessResponse<UserListDTO> successResponse = userController.searchUser(searchRequestDTO);
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
     }
 
@@ -391,7 +391,7 @@ class UserControllerTest {
         when(userService.searchUser(searchRequestDTO)).thenReturn(responseListDTO);
 
         //then
-        SuccessResponse<List<UserListDTO>> successResponse = userController.searchUser(searchRequestDTO);
+        SuccessResponse<UserListDTO> successResponse = userController.searchUser(searchRequestDTO);
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
     }
 
@@ -405,7 +405,7 @@ class UserControllerTest {
                 .getSearchTerm())).thenReturn(users);
 
         //then
-        SuccessResponse<List<User>> successResponse = userController
+        SuccessResponse<User> successResponse = userController
                 .getUserBySearchTermAndTenantId(requestDTO);
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
     }
@@ -421,7 +421,7 @@ class UserControllerTest {
                 Constants.USER_DATA, List.of(userSuperAdminDto)));
 
         //then
-        SuccessResponse<List<UserSuperAdminDto>> successResponse = userController.getSuperAdminUsers(paginateDTO);
+        SuccessResponse<UserSuperAdminDto> successResponse = userController.getSuperAdminUsers(paginateDTO);
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
     }
 
@@ -434,7 +434,7 @@ class UserControllerTest {
         when(userService.getSuperAdminUsers(paginateDTO)).thenReturn(new HashMap<>());
 
         //then
-        SuccessResponse<List<UserSuperAdminDto>> successResponse = userController.getSuperAdminUsers(paginateDTO);
+        SuccessResponse<UserSuperAdminDto> successResponse = userController.getSuperAdminUsers(paginateDTO);
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
     }
 
@@ -595,7 +595,7 @@ class UserControllerTest {
         when(userService.getLockedUsers(requestDTO)).thenReturn(lockedUser);
 
         //then
-        SuccessResponse<List<UserOrganizationDTO>> responseEntity = userController
+        SuccessResponse<UserOrganizationDTO> responseEntity = userController
                 .getLockedUsers(requestDTO);
         Assertions.assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
     }
@@ -611,7 +611,7 @@ class UserControllerTest {
         when(userService.getLockedUsers(requestDTO)).thenReturn(lockedUser);
 
         //then
-        SuccessResponse<List<UserOrganizationDTO>> successResponse = userController
+        SuccessResponse<UserOrganizationDTO> successResponse = userController
                 .getLockedUsers(requestDTO);
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
     }
@@ -626,7 +626,7 @@ class UserControllerTest {
         when(userService.getLockedUsers(requestDTO)).thenReturn(lockedUser);
 
         //then
-        SuccessResponse<List<UserOrganizationDTO>> successResponse = userController
+        SuccessResponse<UserOrganizationDTO> successResponse = userController
                 .getLockedUsers(requestDTO);
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
     }
@@ -695,7 +695,7 @@ class UserControllerTest {
         when(userService.getUserListByRole(commonRequestDTO)).thenReturn(users);
 
         //then
-        SuccessResponse<List<User>> successResponse = userController.getUserListByRole(commonRequestDTO);
+        SuccessResponse<User> successResponse = userController.getUserListByRole(commonRequestDTO);
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
     }
 

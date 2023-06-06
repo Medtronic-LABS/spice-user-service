@@ -113,14 +113,14 @@ public class UserController {
      * @return List(User) - list response of the users
      */
     @GetMapping("/all/{pageNumber}")
-    public SuccessResponse<List<UserDTO>> getUsers(@PathVariable(Constants.PAGE_NUMBER) int pageNumber) {
+    public SuccessResponse<UserDTO> getUsers(@PathVariable(Constants.PAGE_NUMBER) int pageNumber) {
         List<User> allUsers = userService.getUsers(pageNumber);
         if (allUsers.isEmpty()) {
-            return new SuccessResponse(SuccessCode.GET_USERS, Constants.NO_DATA_LIST, HttpStatus.OK);
+            return new SuccessResponse<>(SuccessCode.GET_USERS, new ArrayList<>(), null, HttpStatus.OK);
         }
         List<UserDTO> users = modelMapper.map(allUsers, new TypeToken<List<UserDTO>>() {
         }.getType());
-        return new SuccessResponse(SuccessCode.GET_USERS, users, userService.getTotalSize(), HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.GET_USERS, users, (long) userService.getTotalSize(), HttpStatus.OK);
     }
 
     /**
@@ -313,12 +313,12 @@ public class UserController {
      */
     @UserTenantValidation
     @PostMapping("/admin-users")
-    public SuccessResponse<List<UserListDTO>> searchUser(@RequestBody SearchRequestDTO requestDTO) {
-        ResponseListDTO response = userService.searchUser(requestDTO);
+    public SuccessResponse<UserListDTO> searchUser(@RequestBody SearchRequestDTO requestDTO) {
+        ResponseListDTO<UserListDTO> response = userService.searchUser(requestDTO);
         if (Objects.isNull(response.getTotalCount()) || 0L == response.getTotalCount()) {
-            return new SuccessResponse(SuccessCode.GET_USERS, response.getData(), HttpStatus.OK);
+            return new SuccessResponse<>(SuccessCode.GET_USERS, response.getData(), null, HttpStatus.OK);
         }
-        return new SuccessResponse(SuccessCode.GET_USERS, response.getData(), response.getTotalCount(), HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.GET_USERS, response.getData(), response.getTotalCount(), HttpStatus.OK);
     }
 
     /**
@@ -331,10 +331,10 @@ public class UserController {
      */
     @UserTenantValidation
     @PostMapping("/list")
-    public SuccessResponse<List<User>> getUserBySearchTermAndTenantId(@RequestBody RequestDTO requestObject) {
-        return new SuccessResponse(SuccessCode.GET_USERS,
+    public SuccessResponse<User> getUserBySearchTermAndTenantId(@RequestBody RequestDTO requestObject) {
+        return new SuccessResponse<>(SuccessCode.GET_USERS,
                 userService.getUserBySearchTermAndTenantId(requestObject.getTenantId(), requestObject.getSearchTerm()),
-                Constants.ZERO, HttpStatus.OK);
+                Constants.LONG_ZERO, HttpStatus.OK);
     }
 
     /**
@@ -345,7 +345,7 @@ public class UserController {
      * @return List of UserSuperAdminDto entity.
      */
     @PostMapping("/super-admin/list")
-    public SuccessResponse<List<UserSuperAdminDto>> getSuperAdminUsers(@RequestBody PaginateDTO searchRequest) {
+    public SuccessResponse<UserSuperAdminDto> getSuperAdminUsers(@RequestBody PaginateDTO searchRequest) {
         Map<String, Object> responseMap = userService.getSuperAdminUsers(searchRequest);
 
         List<UserSuperAdminDto> usersData = (List<UserSuperAdminDto>) responseMap.get(Constants.USER_DATA);
@@ -354,9 +354,9 @@ public class UserController {
                 ? Long.parseLong(responseMap.get(Constants.TOTAL_COUNT).toString())
                 : null;
         if (Objects.isNull(totalCount)) {
-            return new SuccessResponse(SuccessCode.GET_SUPER_ADMIN_USER, usersData, HttpStatus.OK);
+            return new SuccessResponse<>(SuccessCode.GET_SUPER_ADMIN_USER, usersData, null, HttpStatus.OK);
         }
-        return new SuccessResponse(SuccessCode.GET_SUPER_ADMIN_USER, usersData, totalCount, HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.GET_SUPER_ADMIN_USER, usersData, totalCount, HttpStatus.OK);
     }
 
     /**
@@ -477,7 +477,7 @@ public class UserController {
      */
     @UserTenantValidation
     @PostMapping("/locked-users")
-    public SuccessResponse<List<UserOrganizationDTO>> getLockedUsers(@RequestBody RequestDTO requestObject) {
+    public SuccessResponse<UserOrganizationDTO> getLockedUsers(@RequestBody RequestDTO requestObject) {
         Map<String, Object> response = userService.getLockedUsers(requestObject);
         List<UserOrganizationDTO> userList = response.containsKey(Constants.DATA)
                 ? (List<UserOrganizationDTO>) response.get(Constants.DATA)
@@ -485,7 +485,7 @@ public class UserController {
         Long totalCount = (response.containsKey(Constants.COUNT) && !Objects.isNull(response.get(Constants.COUNT)))
                 ? Long.parseLong(response.get(Constants.COUNT).toString())
                 : 0;
-        return new SuccessResponse(SuccessCode.GET_USERS, userList, totalCount, HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.GET_USERS, userList, totalCount, HttpStatus.OK);
     }
 
     /**
@@ -557,9 +557,9 @@ public class UserController {
      * @return user list
      */
 	@PostMapping("/role-user-list")
-	public SuccessResponse<List<User>> getUserListByRole(@RequestBody CommonRequestDTO requestDTO) {
+	public SuccessResponse<User> getUserListByRole(@RequestBody CommonRequestDTO requestDTO) {
 	    List<User> response = userService.getUserListByRole(requestDTO);
-		return new SuccessResponse(SuccessCode.GET_USERS, response, response.size() , HttpStatus.OK);
+		return new SuccessResponse<>(SuccessCode.GET_USERS, response, (long) response.size() , HttpStatus.OK);
 	}
 	
 	/**
@@ -620,7 +620,7 @@ public class UserController {
      * @author Vishwaeaswaran M.
      */
     @PostMapping("/assign-role")
-    SuccessResponse assignRole(@RequestBody CfrRequestDTO requestDTO) {
+    SuccessResponse<String> assignRole(@RequestBody CfrRequestDTO requestDTO) {
         userService.assignRole(requestDTO);
         return new SuccessResponse<>(SuccessCode.ASSIGN_ROLE, HttpStatus.OK);
     }

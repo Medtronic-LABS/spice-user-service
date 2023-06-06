@@ -86,7 +86,7 @@ class RoleControllerTest {
         when(roleService.getAllRoles()).thenReturn(roles);
 
         //then
-        SuccessResponse<List<Role>> successResponse = roleController.getAllRoles();
+        SuccessResponse<Role> successResponse = roleController.getAllRoles();
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
     }
 
@@ -99,7 +99,7 @@ class RoleControllerTest {
         when(roleService.getAllRoles()).thenReturn(newRoles);
 
         //then
-        SuccessResponse<List<Role>> successResponse = roleController.getAllRoles();
+        SuccessResponse<Role> successResponse = roleController.getAllRoles();
         Assertions.assertEquals(Boolean.TRUE, newRoles.isEmpty());
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
     }

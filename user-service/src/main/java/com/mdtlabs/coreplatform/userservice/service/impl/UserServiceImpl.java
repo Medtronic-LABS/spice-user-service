@@ -684,8 +684,8 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     /**
      * {@inheritDoc}
      */
-    public ResponseListDTO searchUser(SearchRequestDTO requestDto) {
-        ResponseListDTO response = new ResponseListDTO();
+    public ResponseListDTO<UserListDTO> searchUser(SearchRequestDTO requestDto) {
+        ResponseListDTO<UserListDTO> response = new ResponseListDTO<>();
         String searchTerm = requestDto.getSearchTerm().strip();
         if (!CommonUtil.isValidSearchData(searchTerm, Constants.USER_SEARCH_TERM)) {
             response.setTotalCount(0L);

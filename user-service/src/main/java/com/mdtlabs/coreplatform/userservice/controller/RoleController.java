@@ -15,13 +15,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.mdtlabs.coreplatform.userservice.message.SuccessCode;
-import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
-import com.mdtlabs.coreplatform.userservice.service.RoleService;
+import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
-import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.userservice.message.SuccessCode;
+import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
+import com.mdtlabs.coreplatform.userservice.service.RoleService;
 
 /**
  * <p>
@@ -63,10 +63,10 @@ public class RoleController {
 	 * @return List(Role) - List of Role Entity
 	 */
 	@GetMapping
-	public SuccessResponse<List<Role>> getAllRoles() {
+	public SuccessResponse<Role> getAllRoles() {
 		List<Role> roleList = roleService.getAllRoles();
-		return new SuccessResponse((roleList.isEmpty()) 
-			? SuccessCode.GET_ROLES_ERROR : SuccessCode.GET_ROLES, roleList, HttpStatus.OK);
+		return new SuccessResponse<>((roleList.isEmpty()) 
+			? SuccessCode.GET_ROLES_ERROR : SuccessCode.GET_ROLES, roleList, null, HttpStatus.OK);
 	}
 
 	/**
