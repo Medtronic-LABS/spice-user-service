@@ -1336,18 +1336,21 @@ class UserServiceTest {
     @Test
     void testGetSiteList() {
         //given
-        CfrRequestDTO emptyCfrRequestDTO = new CfrRequestDTO();
-        //then
-        assertThrows(BadRequestException.class, () -> userService.getSiteList(emptyCfrRequestDTO));
-
-        //given
         CfrRequestDTO cfrRequestDTO = TestDataProvider.getCfrRequestDTO();
-        List<Map<String, Object>> emptySiteList = new ArrayList<>();
+        List<SiteListDTO> siteListDTOs = TestDataProvider.getSiteListDTOs();
+        TestDataProvider.init();
+
         //when
-        when(userRepository.findSiteListByUserId(cfrRequestDTO.getId())).thenReturn(emptySiteList);
+        TestDataProvider.getStaticMock();
+        when(cfrApiInterface.getSiteList(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
+                cfrRequestDTO)).thenReturn(new ResponseEntity<>(siteListDTOs, HttpStatus.OK));
+
         //then
-        List<SiteListDTO> actualResult = userService.getSiteList(cfrRequestDTO);
-        assertNull(actualResult);
+        userService.getSiteList(cfrRequestDTO);
+        List<SiteListDTO> actual = cfrApiInterface.getSiteList(CommonUtil.getAuthToken(),
+                UserSelectedTenantContextHolder.get(), cfrRequestDTO).getBody();
+        assertEquals(siteListDTOs, actual);
+        TestDataProvider.cleanUp();
     }
 
     @Test

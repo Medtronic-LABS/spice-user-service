@@ -108,14 +108,6 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 			+ "u.country.id = :countryId and u.isDeleted = false and u.isActive = true and u.tenantId is not null and "
 			+ "(:searchTerm is null or u.username LIKE CONCAT('%',:searchTerm,'%')) ";
 
-	String GET_SITE_LIST_BY_USER_ID = "select s.\"name\", s.tenant_id as tenantId, s.id, "
-			+ "(select r.\"name\" from user_organization uo, \"user\" u1, user_role ur, \"role\" r "
-			+ "where u1.id = uo.user_id and u1.id = ur.user_id and ur.role_id = r.id and u1.id = u.id "
-			+ "and uo.organization_id = s.tenant_id and r.\"name\" = 'EMR_SITE_ADMIN') is not null as isAssigned, "
-			+ "s.tenant_id = u.tenant_id as isDefault from  \"user\" u, site s where  u.id = :userId "
-			+ "and s.operating_unit_id = (select site.operating_unit_id from site where site.tenant_id = u.tenant_id) "
-			+ "and u.is_deleted = false and s.is_deleted = false and s.is_active = true order by s.\"name\"";
-
 	String GET_USER_AND_ORGANIZATION_BY_USER_ID = "select u as user, o.formName as applicationName from User u left "
 			+ "outer join Organization o on u.tenantId=o.id where u.id = :userId and u.isDeleted = false ";
 
@@ -431,18 +423,6 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 	@Query(value = GET_USERS)
 	Page<Map<String, Object>> findUsers(@Param("countryId") Long countryId, @Param("searchTerm") String searchTerm,
 			Pageable pageable);
-
-	/**
-	 * <p>
-	 * Get list of sites based on the userId.
-	 * </p>
-	 *
-	 * @param userId userId of the user.
-	 * @return List of sites.
-	 * @author Vishwaeaswaran M.
-	 */
-	@Query(value = GET_SITE_LIST_BY_USER_ID, nativeQuery = true)
-	List<Map<String, Object>> findSiteListByUserId(@Param("userId") Long userId);
 
 	/**
 	 * <p>

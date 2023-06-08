@@ -1,5 +1,7 @@
 package com.mdtlabs.coreplatform.userservice;
 
+import java.util.List;
+
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -8,6 +10,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.model.dto.cfr.CfrRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.cfr.SiteListDTO;
 
 /**
  * <p>
@@ -30,5 +34,9 @@ public interface CfrApiInterface {
                                                           @RequestBody String username);
 
     @GetMapping(value = "/user/clear-api")
-    ResponseEntity<Boolean> clearApiPermissions(@RequestHeader("Authorization") String token);
+    ResponseEntity<Boolean> clearApiPermissions(@RequestHeader(Constants.AUTHORIZATION) String authToken);
+
+    @PostMapping(value = "/user/site-list")
+    ResponseEntity<List<SiteListDTO>> getSiteList(@RequestHeader(Constants.AUTHORIZATION) String authToken,
+            @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId, @RequestBody CfrRequestDTO cfrRequestDTO);
 }

@@ -990,12 +990,8 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      */
     @Override
     public List<SiteListDTO> getSiteList(CfrRequestDTO requestDTO) {
-        if (Objects.isNull(requestDTO.getId())) {
-            throw new BadRequestException(1000);
-        }
-        return modelMapper.map(userRepository.findSiteListByUserId(requestDTO.getId()),
-                new org.modelmapper.TypeToken<List<SiteListDTO>>() {
-                }.getType());
+        return cfrApiInterface
+                .getSiteList(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), requestDTO).getBody();
     }
 
     /**
