@@ -717,21 +717,7 @@ class UserControllerTest {
         //given
         CfrRequestDTO cfrRequestDTO = TestDataProvider.getCfrRequestDTO();
         Map<String, Object> users = TestDataProvider.getUsersMap();
-
-        //when
-        when(userService.getUserList(cfrRequestDTO)).thenReturn(users);
-
-        //then
-        SuccessResponse<UserDTO> actualResponse = userController.getUserList(cfrRequestDTO);
-        assertNotNull(actualResponse);
-        assertEquals(HttpStatus.OK, actualResponse.getStatusCode());
-    }
-
-    @Test
-    void testGetUserListIsEmpty() {
-        //given
-        CfrRequestDTO cfrRequestDTO = TestDataProvider.getCfrRequestDTO();
-        Map<String, Object> users = new HashMap<>();
+        users.put(Constants.TOTAL_COUNT, Constants.ONE);
 
         //when
         when(userService.getUserList(cfrRequestDTO)).thenReturn(users);

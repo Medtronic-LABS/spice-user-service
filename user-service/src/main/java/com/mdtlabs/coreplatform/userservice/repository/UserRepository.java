@@ -1,7 +1,6 @@
 package com.mdtlabs.coreplatform.userservice.repository;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import org.springframework.data.domain.Page;
@@ -102,14 +101,6 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 
 	String GET_ROLES_BY_USER_ID = "select u.roles from User u where u.id = :userId";
 
-	String GET_USERS = "select u as user, "
-			+ "o.formName as applicationName, o.name as orgName, o.parentOrganizationId as parentOrganization from "
-			+ "User u left outer join Organization o on u.tenantId=o.id where "
-			+ "u.country.id = :countryId and u.isDeleted = false and u.isActive = true and u.tenantId is not null and "
-			+ "(:searchTerm is null or u.username LIKE CONCAT('%',:searchTerm,'%')) ";
-
-	String GET_USER_AND_ORGANIZATION_BY_USER_ID = "select u as user, o.formName as applicationName from User u left "
-			+ "outer join Organization o on u.tenantId=o.id where u.id = :userId and u.isDeleted = false ";
 
 	/**
 	 * <p>
@@ -408,31 +399,4 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 	 */
 	@Query(value = GET_ROLES_BY_USER_ID)
 	Set<Role> findRolesById(@Param("userId") Long userId);
-
-	/**
-	 * <p>
-	 * Find list of users based on the countryId and search term.
-	 * </p>
-	 *
-	 * @param countryId countryId of the user.
-	 * @param searchTerm search term of the user.
-	 * @param pageable pageable of the user.
-	 * @return List of users.
-	 * @author Vishwaeaswaran M.
-	 */
-	@Query(value = GET_USERS)
-	Page<Map<String, Object>> findUsers(@Param("countryId") Long countryId, @Param("searchTerm") String searchTerm,
-			Pageable pageable);
-
-	/**
-	 * <p>
-	 * Get the user based on the userId and is deleted false.
-	 * </p>
-	 *
-	 * @param id ID of the user.
-	 * @return {@link User} entity.
-	 * @author Vishwaeaswaran M.
-	 */
-	@Query(value = GET_USER_AND_ORGANIZATION_BY_USER_ID)
-	Map<String, Object> findUserAndOrganizationByUserId(@Param("userId") Long id);
 }

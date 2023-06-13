@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.userservice;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
@@ -23,20 +24,18 @@ import com.mdtlabs.coreplatform.common.model.dto.cfr.SiteListDTO;
 @FeignClient(name = "cfr-service")
 public interface CfrApiInterface {
 
-    @PostMapping(value = "/quicksight/register-user")
-    ResponseEntity<String> registerQuicksightUserByUsername(@RequestHeader(Constants.AUTHORIZATION) String authToken,
-                                                            @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId,
-                                                            @RequestBody String username);
-
-    @PostMapping(value = "/quicksight/delete-user")
-    ResponseEntity<String> deleteQuicksightUserByUsername(@RequestHeader(Constants.AUTHORIZATION) String authToken,
-                                                          @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId,
-                                                          @RequestBody String username);
-
     @GetMapping(value = "/user/clear-api")
     ResponseEntity<Boolean> clearApiPermissions(@RequestHeader(Constants.AUTHORIZATION) String authToken);
 
+    @PostMapping(value = "/user/user-list")
+    ResponseEntity<Map<String, Object>> getUserList(@RequestHeader(Constants.AUTHORIZATION) String authToken,
+            @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId, @RequestBody CfrRequestDTO cfrRequestDTO);
+
     @PostMapping(value = "/user/site-list")
     ResponseEntity<List<SiteListDTO>> getSiteList(@RequestHeader(Constants.AUTHORIZATION) String authToken,
+            @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId, @RequestBody CfrRequestDTO cfrRequestDTO);
+
+    @PostMapping(value = "/user/assign-role")
+    void assignRole(@RequestHeader(Constants.AUTHORIZATION) String authToken,
             @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId, @RequestBody CfrRequestDTO cfrRequestDTO);
 }

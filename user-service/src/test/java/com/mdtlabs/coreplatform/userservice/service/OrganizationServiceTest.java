@@ -811,17 +811,4 @@ class OrganizationServiceTest {
         });
         TestDataProvider.cleanUp();
     }
-
-    @Test
-    void testGetOrganizationsByIds() {
-        //given
-        List<Organization> organizations = TestDataProvider.getAllOrganization();
-        List<Long> organizationIds = TestDataProvider.getOrganizationIds();
-
-        //when
-        when(organizationRepository.findByIsDeletedFalseAndIdIn(organizationIds)).thenReturn(organizations);
-
-        //then
-        assertEquals(organizationService.getOrganizationsByIds(organizationIds), organizations);
-    }
 }

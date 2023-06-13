@@ -588,11 +588,8 @@ public class UserController {
     @PostMapping("/user-list")
     SuccessResponse<UserDTO> getUserList(@RequestBody CfrRequestDTO requestDTO) {
         Map<String, Object> response = userService.getUserList(requestDTO);
-        List<UserDTO> userDTOs = Objects.isNull(
-                response.get(Constants.DATA)) ? new ArrayList<>() : (List<UserDTO>) response.get(Constants.DATA);
-        long totalCount = Objects.isNull(response.get(Constants.COUNT)) ? 0 :
-                (long) response.get(Constants.COUNT);
-        return new SuccessResponse<>(SuccessCode.GET_USERS, userDTOs, totalCount, HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.GET_USERS, (List<UserDTO>) response.get(Constants.DATA),
+                ((Integer) response.get(Constants.TOTAL_COUNT)).longValue(), HttpStatus.OK);
     }
 
     /**

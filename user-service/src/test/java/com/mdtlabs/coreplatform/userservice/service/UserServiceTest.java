@@ -59,6 +59,7 @@ import com.mdtlabs.coreplatform.common.model.dto.cfr.CfrUserListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.cfr.RoleDTO;
 import com.mdtlabs.coreplatform.common.model.dto.cfr.SiteListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.CultureRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.PaginateDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
@@ -1190,147 +1191,21 @@ class UserServiceTest {
     }
 
     @Test
-    void testGetUserListEmpty() {
-        //given
-        CfrRequestDTO emptyCfrRequestDTO = new CfrRequestDTO();
-
-        //then
-        assertThrows(BadRequestException.class, () -> userService.getUserList(emptyCfrRequestDTO));
-    }
-
-    @Test
     void testGetUserList() {
         //given
         CfrRequestDTO cfrRequestDTO = TestDataProvider.getCfrRequestDTO();
-        Map<String, Object> userMap = TestDataProvider.getUserMap();
-        Page<Map<String, Object>> users = new PageImpl<>(List.of(userMap));
-        Pageable pageable = PageRequest.of(Constants.ZERO, TestConstants.TEN, Sort.by(Constants.UPDATED_AT)
-                .descending());
-        //when
-        when(userRepository.findUsers(cfrRequestDTO.getCountryId(), cfrRequestDTO.getSearchTerm().strip()
-                .toLowerCase(), pageable)).thenReturn(users);
-        //then
-        Map<String, Object> actualResult = userService.getUserList(cfrRequestDTO);
-        assertFalse(actualResult.isEmpty());
-
-        //given
-        userMap.replace("applicationName", Constants.EMPTY);
-        users = new PageImpl<>(List.of(userMap));
-        //when
-        when(userRepository.findUsers(cfrRequestDTO.getCountryId(), cfrRequestDTO.getSearchTerm().strip()
-                .toLowerCase(), pageable)).thenReturn(users);
-        //then
-        actualResult = userService.getUserList(cfrRequestDTO);
-        assertFalse(actualResult.isEmpty());
-
-        //given
-        User user = new User();
-        user.setRoles(Set.of());
-        userMap.replace("user", user);
-        users = new PageImpl<>(List.of(userMap));
-        //when
-        when(userRepository.findUsers(cfrRequestDTO.getCountryId(), cfrRequestDTO.getSearchTerm().strip()
-                .toLowerCase(), pageable)).thenReturn(users);
-        //then
-        actualResult = userService.getUserList(cfrRequestDTO);
-        assertFalse(actualResult.isEmpty());
-
-        //given
-        cfrRequestDTO.setSearchTerm(null);
-        userMap.remove("applicationName");
-        users = new PageImpl<>(List.of(userMap));
-        //when
-        when(userRepository.findUsers(cfrRequestDTO.getCountryId(), null, pageable)).thenReturn(users);
-        //then
-        actualResult = userService.getUserList(cfrRequestDTO);
-        assertFalse(actualResult.isEmpty());
-
-        //given
-        cfrRequestDTO.setSearchTerm(Constants.EMPTY);
-        userMap.remove("user");
-        Page<Map<String, Object>> emptyUsers = new PageImpl<>(List.of(userMap));
-        //when
-        when(userRepository.findUsers(cfrRequestDTO.getCountryId(), null, pageable)).thenReturn(emptyUsers);
-        //then
-        actualResult = userService.getUserList(cfrRequestDTO);
-        List<CfrUserListDTO> resultData = (List<CfrUserListDTO>) actualResult.get(Constants.DATA);
-        assertFalse(resultData.isEmpty());
-    }
-
-    @Test
-    void testGetUserListByRegion() {
-        //given
-        CfrRequestDTO cfrRequestDTO = TestDataProvider.getCfrRequestDTO();
-        Map<String, Object> userMap = TestDataProvider.getUserMap();
-        userMap.replace("applicationName", Constants.REGION);
-        Page<Map<String, Object>> users = new PageImpl<>(List.of(userMap));
-        Pageable pageable = PageRequest.of(Constants.ZERO, TestConstants.TEN, Sort.by(Constants.UPDATED_AT)
-                .descending());
+        Map<String, Object> userListMap = TestDataProvider.getUsersMap();
+        TestDataProvider.init();
 
         //when
-        when(userRepository.findUsers(cfrRequestDTO.getCountryId(), cfrRequestDTO.getSearchTerm().strip()
-                .toLowerCase(), pageable)).thenReturn(users);
+        TestDataProvider.getStaticMock();
+        when(cfrApiInterface.getUserList(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(),
+                cfrRequestDTO)).thenReturn(new ResponseEntity<>(userListMap, HttpStatus.OK));
 
         //then
-        Map<String, Object> actualResult = userService.getUserList(cfrRequestDTO);
-        assertFalse(actualResult.isEmpty());
-    }
-
-    @Test
-    void testGetUserListByAccount() {
-        //given
-        CfrRequestDTO cfrRequestDTO = TestDataProvider.getCfrRequestDTO();
-        Map<String, Object> userMap = TestDataProvider.getUserMap();
-        userMap.replace("applicationName", Constants.ACCOUNT);
-        Page<Map<String, Object>> users = new PageImpl<>(List.of(userMap));
-        Pageable pageable = PageRequest.of(Constants.ZERO, TestConstants.TEN, Sort.by(Constants.UPDATED_AT)
-                .descending());
-
-        //when
-        when(userRepository.findUsers(cfrRequestDTO.getCountryId(), cfrRequestDTO.getSearchTerm().strip()
-                .toLowerCase(), pageable)).thenReturn(users);
-
-        //then
-        Map<String, Object> actualResult = userService.getUserList(cfrRequestDTO);
-        assertFalse(actualResult.isEmpty());
-    }
-
-    @Test
-    void testGetUserListByOperatingUnit() {
-        //given
-        CfrRequestDTO cfrRequestDTO = TestDataProvider.getCfrRequestDTO();
-        Map<String, Object> userMap = TestDataProvider.getUserMap();
-        userMap.replace("applicationName", Constants.OPERATING_UNIT);
-        Page<Map<String, Object>> users = new PageImpl<>(List.of(userMap));
-        Pageable pageable = PageRequest.of(Constants.ZERO, TestConstants.TEN, Sort.by(Constants.UPDATED_AT)
-                .descending());
-
-        //when
-        when(userRepository.findUsers(cfrRequestDTO.getCountryId(), cfrRequestDTO.getSearchTerm().strip()
-                .toLowerCase(), pageable)).thenReturn(users);
-
-        //then
-        Map<String, Object> actualResult = userService.getUserList(cfrRequestDTO);
-        assertFalse(actualResult.isEmpty());
-    }
-
-    @Test
-    void testGetUserListBySite() {
-        //given
-        CfrRequestDTO cfrRequestDTO = TestDataProvider.getCfrRequestDTO();
-        Map<String, Object> userMap = TestDataProvider.getUserMap();
-        userMap.replace("applicationName", Constants.SITE);
-        Page<Map<String, Object>> users = new PageImpl<>(List.of(userMap));
-        Pageable pageable = PageRequest.of(Constants.ZERO, TestConstants.TEN, Sort.by(Constants.UPDATED_AT)
-                .descending());
-
-        //when
-        when(userRepository.findUsers(cfrRequestDTO.getCountryId(), cfrRequestDTO.getSearchTerm().strip()
-                .toLowerCase(), pageable)).thenReturn(users);
-
-        //then
-        Map<String, Object> actualResult = userService.getUserList(cfrRequestDTO);
-        assertFalse(actualResult.isEmpty());
+        Map<String, Object> actual = userService.getUserList(cfrRequestDTO);
+        assertEquals(userListMap, actual);
+        TestDataProvider.cleanUp();
     }
 
     @Test
@@ -1354,263 +1229,60 @@ class UserServiceTest {
     }
 
     @Test
-    void testAssignRoleEmpty() {
+    void testAssignRole() {
         //given
-        CfrRequestDTO emptyCfrRequestDTO = new CfrRequestDTO();
-        //then
-        assertThrows(BadRequestException.class, () -> userService.assignRole(emptyCfrRequestDTO));
-
-        //given
-        CfrRequestDTO cfrRequestDTO = TestDataProvider.getCfrRequestDTO();
-        String roleName = Constants.ROLE_EMR_REGION_ADMIN;
-        User user = TestDataProvider.getUser();
-        Role role = TestDataProvider.getRole();
-        role.setName(roleName);
-        Set<Role> roles = TestDataProvider.getRolesSet();
-        roles.add(role);
-        user.setRoles(roles);
-        Map<String, Object> userApplication = Map.of("user", user,
-                "applicationName", TestConstants.APPLICATION_NAME);
-        //when
-        when(userRepository.findUserAndOrganizationByUserId(cfrRequestDTO.getId())).thenReturn(userApplication);
-        when(roleService.getRoleByName(roleName)).thenReturn(role);
-        when(userRepository.save(user)).thenReturn(user);
-        //then
-        userService.assignRole(cfrRequestDTO);
-        verify(userRepository, atLeastOnce()).save(user);
-    }
-
-    @Test
-    void testAssignEMRRegionAdminRole() {
-        //given
-        CfrRequestDTO cfrRequestDTO = TestDataProvider.getCfrRequestDTO();
-        String roleName = Constants.ROLE_EMR_REGION_ADMIN;
-        User user = TestDataProvider.getUser();
-        Role role = TestDataProvider.getRole();
-        role.setName(roleName);
-        Set<Role> roles = TestDataProvider.getRolesSet();
-        roles.add(role);
-        user.setRoles(roles);
-        Map<String, Object> userApplication = Map.of("user", user, "applicationName", Constants.REGION);
-
-        //when
-        when(userRepository.findUserAndOrganizationByUserId(cfrRequestDTO.getId())).thenReturn(userApplication);
-        when(roleService.getRoleByName(roleName)).thenReturn(role);
-        when(userRepository.save(user)).thenReturn(user);
-
-        //then
-        userService.assignRole(cfrRequestDTO);
-        verify(userRepository, atLeastOnce()).save(user);
-    }
-
-    @Test
-    void testAssignEMRAccountAdminRole() {
-        //given
-        CfrRequestDTO cfrRequestDTO = TestDataProvider.getCfrRequestDTO();
-        User user = TestDataProvider.getUser();
-        Role role = TestDataProvider.getRole();
-        String roleName = Constants.ROLE_EMR_ACCOUNT_ADMIN;
-        role.setName(roleName);
-        Set<Role> roles = TestDataProvider.getRolesSet();
-        roles.add(role);
-        user.setRoles(roles);
-        Map<String, Object> userApplication = Map.of("user", user, "applicationName", Constants.ACCOUNT);
-
-        //when
-        when(userRepository.findUserAndOrganizationByUserId(cfrRequestDTO.getId())).thenReturn(userApplication);
-        when(roleService.getRoleByName(roleName)).thenReturn(role);
-        when(userRepository.save(user)).thenReturn(user);
-
-        //then
-        userService.assignRole(cfrRequestDTO);
-        verify(userRepository, atLeastOnce()).save(user);
-    }
-
-    @Test
-    void testAssignEMROperatingUnitAdminRole() {
-        //given
-        CfrRequestDTO cfrRequestDTO = TestDataProvider.getCfrRequestDTO();
-        String roleName = Constants.ROLE_EMR_OPERATING_UNIT_ADMIN;
-        User user = TestDataProvider.getUser();
-        Role role = TestDataProvider.getRole();
-        role.setName(roleName);
-        Set<Role> roles = TestDataProvider.getRolesSet();
-        roles.add(role);
-        user.setRoles(roles);
-        Map<String, Object> userApplication = Map.of("user", user, "applicationName", Constants.OPERATING_UNIT);
-
-        //when
-        when(userRepository.findUserAndOrganizationByUserId(cfrRequestDTO.getId())).thenReturn(userApplication);
-        when(roleService.getRoleByName(roleName)).thenReturn(role);
-        when(userRepository.save(user)).thenReturn(user);
-
-        //then
-        userService.assignRole(cfrRequestDTO);
-        verify(userRepository, atLeastOnce()).save(user);
-    }
-
-    @Test
-    void testAssignEMRSiteAdminRole() {
-        //given
-        CfrRequestDTO cfrRequestDTO = TestDataProvider.getCfrRequestDTO();
-        String roleName = Constants.ROLE_EMR_SITE_ADMIN;
-        User user = TestDataProvider.getUser();
-        Role role = TestDataProvider.getRole();
-        role.setName(roleName);
-        Set<Role> roles = TestDataProvider.getRolesSet();
-        roles.add(role);
-        user.setRoles(roles);
-        Map<String, Object> userApplication = Map.of("user", user, "applicationName", Constants.SITE);
-        //when
-        when(userRepository.findUserAndOrganizationByUserId(cfrRequestDTO.getId())).thenReturn(userApplication);
-        when(roleService.getRoleByName(roleName)).thenReturn(role);
-        when(organizationService.getOrganizationsByIds(List.of(TestConstants.ONE)))
-                .thenReturn(TestDataProvider.getAllOrganization());
-        when(userRepository.save(user)).thenReturn(user);
-        //then
-        userService.assignRole(cfrRequestDTO);
-        verify(userRepository, atLeastOnce()).save(user);
-
-        //given
-        cfrRequestDTO.setSiteTenants(null);
-        //when
-        when(organizationService.getOrganizationsByIds(new ArrayList<>()))
-                .thenReturn(TestDataProvider.getAllOrganization());
-        //then
-        userService.assignRole(cfrRequestDTO);
-        verify(userRepository, atLeastOnce()).save(user);
-    }
-
-    @Test
-    void testAssignEMRQuicksightAdminRole() {
-        //given
-        CfrRequestDTO cfrRequestDTO = TestDataProvider.getCfrRequestDTO();
-        cfrRequestDTO.setIsQuicksightRoleAssign(Constants.BOOLEAN_TRUE);
-        String roleName = Constants.ROLE_EMR_QUICKSIGHT_ADMIN;
-        User user = TestDataProvider.getUser();
-        Role role = TestDataProvider.getRole();
-        role.setName(roleName);
-        Set<Role> roles = TestDataProvider.getRolesSet();
-        roles.add(role);
-        user.setRoles(roles);
-        Map<String, Object> userApplication = Map.of("user", user, "applicationName",
-                TestConstants.APPLICATION_NAME);
+        CfrRequestDTO cfrRequestDTO = new CfrRequestDTO();
         TestDataProvider.init();
 
         //when
         TestDataProvider.getStaticMock();
-        when(userRepository.findUserAndOrganizationByUserId(cfrRequestDTO.getId())).thenReturn(userApplication);
-        when(roleService.getRoleByName(roleName)).thenReturn(role);
-        when(userRepository.save(user)).thenReturn(user);
-        when(cfrApiInterface.registerQuicksightUserByUsername(TestConstants.TOKEN,
-                TestConstants.ONE, user.getUsername())).thenReturn(new ResponseEntity<>(HttpStatus.OK));
+        doNothing().when(cfrApiInterface).assignRole(TestConstants.TOKEN, TestConstants.ONE,
+                cfrRequestDTO);
 
         //then
         userService.assignRole(cfrRequestDTO);
-        verify(userRepository, atLeastOnce()).save(user);
+        verify(cfrApiInterface, atLeastOnce()).assignRole(CommonUtil.getAuthToken(),
+                UserSelectedTenantContextHolder.get(), cfrRequestDTO);
         TestDataProvider.cleanUp();
     }
 
     @Test
-    void testRemoveEMRQuicksightAdminRole() {
+    void addUsers() {
         //given
-        CfrRequestDTO cfrRequestDTO = TestDataProvider.getCfrRequestDTO();
-        cfrRequestDTO.setIsQuicksightRoleRemove(Constants.BOOLEAN_TRUE);
-        String roleName = Constants.ROLE_EMR_QUICKSIGHT_ADMIN;
-        User user = TestDataProvider.getUser();
-        Role role = TestDataProvider.getRole();
-        role.setName(roleName);
-        Set<Role> roles = TestDataProvider.getRolesSet();
-        roles.add(role);
-        user.setRoles(roles);
-        Map<String, Object> userApplication = Map.of("user", user, "applicationName",
-                TestConstants.APPLICATION_NAME);
-        TestDataProvider.init();
+        List<User> users = TestDataProvider.getUsers();
+        List<String> userNames = null;
         //when
-        TestDataProvider.getStaticMock();
-        when(userRepository.findUserAndOrganizationByUserId(cfrRequestDTO.getId())).thenReturn(userApplication);
-        when(roleService.getRoleByName(roleName)).thenReturn(role);
-        when(userRepository.save(user)).thenReturn(user);
-        when(cfrApiInterface.registerQuicksightUserByUsername(CommonUtil.getAuthToken(),
-                UserSelectedTenantContextHolder.get(), user.getUsername()))
-                .thenReturn(new ResponseEntity<>(HttpStatus.OK));
+        when(userRepository.saveAll(users)).thenReturn(users);
         //then
-        userService.assignRole(cfrRequestDTO);
-        verify(userRepository, atLeastOnce()).save(user);
+        userService.addUsers(users, userNames);
+        verify(userRepository, atLeastOnce()).saveAll(users);
 
         //given
-        roles = new HashSet<>();
-        roles.add(role);
-        user.setRoles(roles);
-        userApplication = Map.of("user", user, "applicationName", TestConstants.APPLICATION_NAME);
-        //when
-        when(userRepository.findUserAndOrganizationByUserId(cfrRequestDTO.getId())).thenReturn(userApplication);
-        when(roleService.getRoleByName(roleName)).thenReturn(role);
-        when(userRepository.save(user)).thenReturn(user);
+        userNames = List.of(TestConstants.NAME);
         //then
-        userService.assignRole(cfrRequestDTO);
-        verify(userRepository, atLeastOnce()).save(user);
-        TestDataProvider.cleanUp();
+        userService.addUsers(users, userNames);
+        verify(userRepository, atLeastOnce()).saveAll(users);
+
+        //given
+        userNames = List.of(TestConstants.USER_NAME);
+        //then
+        userService.addUsers(users, userNames);
+        verify(userRepository, atLeastOnce()).saveAll(users);
     }
 
     @Test
-    void testRemoveRole() {
+    void updateCulture() {
         //given
-        CfrRequestDTO cfrRequestDTO = TestDataProvider.getCfrRequestDTO();
-        cfrRequestDTO.setIsRoleRemoved(Boolean.TRUE);
+        CultureRequestDTO requestDTO = TestDataProvider.getCultureRequestDTO();
         User user = TestDataProvider.getUser();
-        Role role = TestDataProvider.getRole();
-        role.setName(Constants.ROLE_EMR_REGION_ADMIN);
-        Set<Role> roles = TestDataProvider.getRolesSet();
-        roles.add(role);
-        user.setRoles(roles);
-        Map<String, Object> userApplication = Map.of("user", user, "applicationName", Constants.REGION);
-        //when
-        when(userRepository.findUserAndOrganizationByUserId(cfrRequestDTO.getId())).thenReturn(userApplication);
-        when(roleService.getRoleByName(Constants.ROLE_EMR_REGION_ADMIN)).thenReturn(role);
-        when(userRepository.save(user)).thenReturn(user);
-        //then
-        userService.assignRole(cfrRequestDTO);
-        verify(userRepository, atLeastOnce()).save(user);
-
-        //given
-        roles = new HashSet<>();
-        roles.add(role);
-        user.setRoles(roles);
-        userApplication = Map.of("user", user, "applicationName", Constants.REGION);
-        //when
-        when(userRepository.findUserAndOrganizationByUserId(cfrRequestDTO.getId())).thenReturn(userApplication);
-        when(roleService.getRoleByName(Constants.ROLE_EMR_REGION_ADMIN)).thenReturn(role);
-        when(userRepository.save(user)).thenReturn(user);
-        //then
-        userService.assignRole(cfrRequestDTO);
-        verify(userRepository, atLeastOnce()).save(user);
-    }
-
-    @Test
-    void testRemoveEMRSiteAdminRole() {
-        //given
-        CfrRequestDTO cfrRequestDTO = TestDataProvider.getCfrRequestDTO();
-        cfrRequestDTO.setSiteTenants(null);
-        cfrRequestDTO.setRemovedSites(List.of(TestConstants.ONE));
-        String roleName = Constants.ROLE_EMR_SITE_ADMIN;
-        User user = TestDataProvider.getUser();
-        Role role = TestDataProvider.getRole();
-        role.setName(roleName);
-        Set<Role> roles = TestDataProvider.getRolesSet();
-        roles.add(role);
-        user.setRoles(roles);
-        Map<String, Object> userApplication = Map.of("user", user, "applicationName", Constants.SITE);
+        user.setCultureId(requestDTO.getCultureId());
 
         //when
-        when(userRepository.findUserAndOrganizationByUserId(cfrRequestDTO.getId())).thenReturn(userApplication);
-        when(roleService.getRoleByName(roleName)).thenReturn(role);
-        when(organizationService.getOrganizationsByIds(List.of(TestConstants.ONE)))
-                .thenReturn(TestDataProvider.getAllOrganization());
+        when(userRepository.findById(requestDTO.getUserId())).thenReturn(Optional.of(user));
         when(userRepository.save(user)).thenReturn(user);
 
         //then
-        userService.assignRole(cfrRequestDTO);
+        userService.updateCulture(requestDTO);
         verify(userRepository, atLeastOnce()).save(user);
     }
 }

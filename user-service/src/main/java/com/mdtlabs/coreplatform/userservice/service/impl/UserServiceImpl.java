@@ -52,7 +52,6 @@ import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.EmailDTO;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.cfr.CfrRequestDTO;
-import com.mdtlabs.coreplatform.common.model.dto.cfr.CfrUserListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.cfr.RoleDTO;
 import com.mdtlabs.coreplatform.common.model.dto.cfr.SiteListDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
@@ -958,31 +957,8 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      */
     @Override
     public Map<String, Object> getUserList(CfrRequestDTO requestDTO) {
-        if (Objects.isNull(requestDTO.getCountryId())) {
-            throw new BadRequestException(1003);
-        }
-        long countryId = requestDTO.getCountryId();
-        String searchTerm = Objects.isNull(requestDTO.getSearchTerm()) || requestDTO.getSearchTerm().isBlank() ?
-                null : requestDTO.getSearchTerm().strip().toLowerCase();
-        Pageable pageable = Pagination.setPagination(requestDTO.getSkip(), requestDTO.getLimit(), Constants.UPDATED_AT,
-                Constants.BOOLEAN_FALSE);
-        Page<Map<String, Object>> users = userRepository.findUsers(countryId, searchTerm, pageable);
-        List<CfrUserListDTO> cfrUserListDTOs = users.stream().map(userList -> {
-            CfrUserListDTO cfrUserListDTO = new ModelMapper().map(userList, CfrUserListDTO.class);
-            if (Objects.nonNull(userList.get("user"))) {
-                User user = (User) userList.get("user");
-                String applicationName = (String) userList.get("applicationName");
-                cfrUserListDTO.setId(user.getId());
-                cfrUserListDTO.setEmail(user.getUsername());
-                cfrUserListDTO.setFirstName(user.getFirstName());
-                cfrUserListDTO.setLastName(user.getLastName());
-                cfrUserListDTO.setIsAssigned(isAssignedUser(user, applicationName));
-                cfrUserListDTO.setIsQuicksightUser(isQuicksightUser(user));
-            }
-            return cfrUserListDTO;
-        }).toList();
-        long totalCount = users.getTotalElements();
-        return Map.of(Constants.DATA, cfrUserListDTOs, Constants.COUNT, totalCount);
+        return cfrApiInterface
+                .getUserList(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), requestDTO).getBody();
     }
 
     /**
@@ -999,157 +975,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      */
     @Override
     public void assignRole(CfrRequestDTO requestDTO) {
-        if (Objects.isNull(requestDTO.getId())) {
-            throw new BadRequestException(1000);
-        }
-        boolean isRoleRemoved = Objects.nonNull(requestDTO.getIsRoleRemoved()) ? requestDTO.getIsRoleRemoved() :
-                Constants.BOOLEAN_FALSE;
-        boolean isQuicksightRoleAssign = Objects.nonNull(requestDTO.getIsQuicksightRoleAssign())
-                ? requestDTO.getIsQuicksightRoleAssign() : Constants.BOOLEAN_FALSE;
-        boolean isQuicksightRoleRemove = Objects.nonNull(requestDTO.getIsQuicksightRoleRemove())
-                ? requestDTO.getIsQuicksightRoleRemove() : Constants.BOOLEAN_FALSE;
-
-        Map<String, Object> userApplicationName = userRepository.findUserAndOrganizationByUserId(requestDTO.getId());
-        User user = (User) userApplicationName.get("user");
-        String applicationName = (String) userApplicationName.get("applicationName");
-        Role role = null;
-        if (isQuicksightRoleAssign) {
-            assignQuicksightRole(user, Constants.BOOLEAN_TRUE);
-            return;
-        } else if (isQuicksightRoleRemove) {
-            assignQuicksightRole(user, Constants.BOOLEAN_FALSE);
-            return;
-        } else if (Constants.REGION.equalsIgnoreCase(applicationName)) {
-            role = roleService.getRoleByName(Constants.ROLE_EMR_REGION_ADMIN);
-        } else if (Constants.ACCOUNT.equalsIgnoreCase(applicationName)) {
-            role = roleService.getRoleByName(Constants.ROLE_EMR_ACCOUNT_ADMIN);
-        } else if (Constants.OPERATING_UNIT.equalsIgnoreCase(applicationName)) {
-            role = roleService.getRoleByName(Constants.ROLE_EMR_OPERATING_UNIT_ADMIN);
-        } else if (Constants.SITE.equalsIgnoreCase(applicationName)) {
-            role = roleService.getRoleByName(Constants.ROLE_EMR_SITE_ADMIN);
-            updateSitesUser(requestDTO, user, role);
-            return;
-        }
-        if (!isRoleRemoved) {
-            Logger.logInfo("Added EMR admin role to the user");
-            user.getRoles().add(role);
-        } else {
-            Logger.logInfo("Removed EMR admin role from the user");
-            user.getRoles().remove(role);
-            if (user.getRoles().isEmpty()) {
-                Logger.logWarn("The user has no role, so the user has been deleted");
-                user.setDeleted(Constants.BOOLEAN_TRUE);
-            }
-        }
-        userRepository.save(user);
-    }
-
-    /**
-     * <p>
-     * Update the user's organization based on the user and tenant ids.
-     * </p>
-     *
-     * @param requestDTO {@link CfrRequestDTO} contains the user id, siteTenants, etc.
-     * @param user The {@link User} to update.
-     * @param role The {@link Role} to update in user.
-     */
-    private void updateSitesUser(CfrRequestDTO requestDTO, User user, Role role) {
-        List<Long> siteTenants = Objects.isNull(
-                requestDTO.getSiteTenants()) ? new ArrayList<>() : requestDTO.getSiteTenants();
-        List<Long> removedSiteTenants = Objects.isNull(requestDTO.getRemovedSites()) ? new ArrayList<>() :
-                requestDTO.getRemovedSites();
-        Set<Organization> userOrganizations = user.getOrganizations();
-        List<Long> tenantIds = new ArrayList<>();
-        tenantIds.addAll(siteTenants);
-        tenantIds.addAll(removedSiteTenants);
-        List<Organization> organizations = organizationService.getOrganizationsByIds(tenantIds);
-        organizations.forEach(organization -> {
-            if (siteTenants.contains(organization.getId())) {
-                userOrganizations.add(organization);
-            } else if (removedSiteTenants.contains(organization.getId())) {
-                userOrganizations.remove(organization);
-            }
-        });
-        if (userOrganizations.isEmpty()) {
-            Logger.logInfo("Removed EMR Site admin role from the user");
-            user.getRoles().remove(role);
-            Logger.logWarn("The user has no organization, so the user has been deleted.");
-            user.setDeleted(Constants.BOOLEAN_TRUE);
-        } else {
-            Logger.logInfo("Added EMR Site admin role to the user");
-            user.getRoles().add(role);
-        }
-        user.setOrganizations(userOrganizations);
-        userRepository.save(user);
-    }
-
-    /**
-     * <p>
-     * Checks if the user is assigned to the role based on the given application name.
-     * </p>
-     *
-     * @param user The {@link User} to check.
-     * @param applicationName Application name of the organization.
-     * @return true if the user is assigned to the role otherwise false.
-     */
-    private boolean isAssignedUser(User user, String applicationName) {
-        String roleName;
-        if (Objects.isNull(applicationName) || applicationName.isEmpty()) {
-            return Constants.BOOLEAN_FALSE;
-        }
-        if (Constants.REGION.equalsIgnoreCase(applicationName)) {
-            roleName = Constants.ROLE_EMR_REGION_ADMIN;
-        } else if (Constants.ACCOUNT.equalsIgnoreCase(applicationName)) {
-            roleName = Constants.ROLE_EMR_ACCOUNT_ADMIN;
-        } else if (Constants.OPERATING_UNIT.equalsIgnoreCase(applicationName)) {
-            roleName = Constants.ROLE_EMR_OPERATING_UNIT_ADMIN;
-        } else if (Constants.SITE.equalsIgnoreCase(applicationName)) {
-            roleName = Constants.ROLE_EMR_SITE_ADMIN;
-        } else {
-            return Constants.BOOLEAN_FALSE;
-        }
-        return user.getRoles().stream().anyMatch(role -> role.getName().equalsIgnoreCase(roleName));
-    }
-
-    /**
-     * <p>
-     * Assign the Quicksight role to the user and register the user in Quicksight.
-     * </p>
-     *
-     * @param user the user to be assigned.
-     * @param isQuicksightAssign determines whether the user assign or removed for the role.
-     */
-    private void assignQuicksightRole(User user, boolean isQuicksightAssign) {
-        Role role = roleService.getRoleByName(Constants.ROLE_EMR_QUICKSIGHT_ADMIN);
-        if (isQuicksightAssign) {
-            Logger.logInfo("Added EMR Quicksight admin role to the user");
-            user.getRoles().add(role);
-            cfrApiInterface.registerQuicksightUserByUsername(CommonUtil.getAuthToken(),
-                    UserSelectedTenantContextHolder.get(), user.getUsername());
-        } else {
-            Logger.logInfo("Removed EMR Quicksight admin role to the user");
-            user.getRoles().remove(role);
-            cfrApiInterface.deleteQuicksightUserByUsername(CommonUtil.getAuthToken(),
-                    UserSelectedTenantContextHolder.get(), user.getUsername());
-            if (user.getRoles().isEmpty()) {
-                Logger.logWarn("The user has no role, so the user has been deleted");
-                user.setDeleted(Constants.BOOLEAN_TRUE);
-            }
-        }
-        userRepository.save(user);
-    }
-    /**
-     * <p>
-     * Checks if the user is assigned to the EMR_QUICKSIGHT_ADMIN.
-     * </p>
-     *
-     * @param user The {@link User} to check.
-     * @return true if the user is assigned to the role otherwise false.
-     */
-    private boolean isQuicksightUser(User user) {
-        if (!user.getRoles().isEmpty()) {
-            return user.getRoles().stream().anyMatch(role -> role.getName().equals(Constants.ROLE_EMR_QUICKSIGHT_ADMIN));
-        }
-        return Constants.BOOLEAN_FALSE;
+        cfrApiInterface.assignRole(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), requestDTO);
     }
 }

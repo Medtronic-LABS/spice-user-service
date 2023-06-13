@@ -529,7 +529,7 @@ public class TestDataProvider {
     public static Map<String, Object> getUsersMap() {
         Map<String, Object> usersMap = new HashMap<>();
         usersMap.put(Constants.DATA, getUsers());
-        usersMap.put(Constants.COUNT, TestConstants.ONE);
+        usersMap.put(Constants.TOTAL_COUNT, TestConstants.ONE);
         return usersMap;
     }
 
@@ -543,15 +543,6 @@ public class TestDataProvider {
         List<SiteListDTO> siteListDTOs = new ArrayList<>();
         siteListDTOs.add(siteListDTO);
         return siteListDTOs;
-    }
-
-    public static Map<String, Object> getUserMap() {
-        Map<String, Object> userMap = new HashMap<>();
-        userMap.put("user", TestDataProvider.getUser());
-        userMap.put("applicationName", TestConstants.APPLICATION_NAME);
-        userMap.put("orgName", TestConstants.ORG_NAME);
-        userMap.put("parentOrganization", TestConstants.TWO);
-        return userMap;
     }
 
     public static SiteOrganizationDTO getSiteOrganizationDTO() {

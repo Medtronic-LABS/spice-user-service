@@ -160,15 +160,4 @@ public interface OrganizationService {
      * @return Organization entity
      */
     public Organization getOrganizationByFormDataIdAndName(long formDataId, String formName);
-
-	/**
-	 * <p>
-	 * Get the organizations based on its id.
-	 * </p>
-	 *
-	 * @param organizationIds List of organization's IDs.
-	 * @return List of {@link Organization} entities.
-	 * @author Vishwaeaswaran M.
-	 */
-	List<Organization> getOrganizationsByIds(List<Long> organizationIds);
 }
