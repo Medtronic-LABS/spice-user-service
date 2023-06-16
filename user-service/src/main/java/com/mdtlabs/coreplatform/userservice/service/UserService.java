@@ -417,4 +417,13 @@ public interface UserService {
      * @author Vishwaeaswaran M.
      */
     void assignRole(CfrRequestDTO requestDTO);
+
+    /**
+     * <p>
+     * To change admin user password
+     * </p>
+     *
+     * @param requestObject - request object containing new and old passwords.
+     */
+    void changeAdminPassword(RequestDTO requestObject);
 }

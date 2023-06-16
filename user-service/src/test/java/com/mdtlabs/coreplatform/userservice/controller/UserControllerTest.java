@@ -796,4 +796,17 @@ class UserControllerTest {
         assertNotNull(actualResponse);
         assertEquals(HttpStatus.OK, actualResponse.getStatusCode());
     }
+
+    @Test
+    void validateOldPassword() {
+        //given
+        RequestDTO requestDTO = TestDataProvider.getRequestDTO();
+        requestDTO.setOldPassword("testOldPassword");
+        //when
+        doNothing().when(userService).changeAdminPassword(requestDTO);
+        //then
+        SuccessResponse<Boolean> successResponse = userController.changeAdminUserPassword(requestDTO);
+        Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
+    }
+
 }

@@ -655,4 +655,19 @@ public class UserController {
         Logger.logInfo("Got list of user's roles");
         return new SuccessResponse<>(SuccessCode.GET_ROLES, roles, HttpStatus.OK);
     }
+
+    /**
+     * <p>
+     * Update admin users password based on emailId.
+     * </p>
+     *
+     * @param request - request data containing search term, pagination details,
+     *                etc.,
+     * @return Success Message
+     */
+    @PostMapping("/change-admin-password")
+    public SuccessResponse<Boolean> changeAdminUserPassword(@RequestBody RequestDTO request) {
+        userService.changeAdminPassword(request);
+        return new SuccessResponse<>(SuccessCode.CHANGE_SITE_USER_PASSWORD, HttpStatus.OK);
+    }
 }

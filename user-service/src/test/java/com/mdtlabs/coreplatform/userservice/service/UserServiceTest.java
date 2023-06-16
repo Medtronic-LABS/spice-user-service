@@ -1285,4 +1285,98 @@ class UserServiceTest {
         userService.updateCulture(requestDTO);
         verify(userRepository, atLeastOnce()).save(user);
     }
+
+    @Test
+    void updatePasswordTest() {
+        //given
+        RequestDTO request = TestDataProvider.getRequestDTO();
+        request.setOldPassword("testOldPassword");
+        request.setNewPassword("testNewPassword");
+        request.setUsername("username");
+        User user = TestDataProvider.getUser();
+        user.setPassword("testOldPassword");
+        //when
+        when(userRepository.getUserByUsername(request.getUsername(), Boolean.TRUE)).thenReturn(user);
+        when(userRepository.save(user)).thenReturn(user);
+        //then
+        userService.changeAdminPassword(request);
+        verify(userRepository, atLeastOnce()).save(user);
+    }
+
+    @Test
+    void updatePasswordNullTest() {
+        //given
+        RequestDTO request = TestDataProvider.getRequestDTO();
+        //then
+        request.setOldPassword("testOldPassword");
+        request.setNewPassword("testNewPassword");
+        request.setUsername(null);
+        assertThrows(DataNotAcceptableException.class, () -> {
+            userService.changeAdminPassword(request);
+        });
+
+        //then
+        request.setOldPassword("testOldPassword");
+        request.setNewPassword(null);
+        request.setUsername("username");
+        assertThrows(DataNotAcceptableException.class, () -> {
+            userService.changeAdminPassword(request);
+        });
+
+        //then
+        request.setOldPassword(null);
+        request.setNewPassword("testNewPassword");
+        request.setUsername("username");
+        assertThrows(DataNotAcceptableException.class, () -> {
+            userService.changeAdminPassword(request);
+        });
+        
+    }
+
+    @Test
+    void updatePasswordUserNullTest() {
+        //given
+        RequestDTO request = TestDataProvider.getRequestDTO();
+        request.setOldPassword("testOldPassword");
+        request.setNewPassword("testNewPassword");
+        request.setUsername("username");
+        //when
+        when(userRepository.getUserByUsername(request.getUsername(), Boolean.TRUE)).thenReturn(null);
+        assertThrows(DataNotAcceptableException.class, () -> {
+            userService.changeAdminPassword(request);
+        });
+    }
+
+    @Test
+    void updatePasswordUserPasswordTest() {
+        //given
+        RequestDTO request = TestDataProvider.getRequestDTO();
+        request.setOldPassword("testOldPassword");
+        request.setNewPassword("testNewPassword");
+        request.setUsername("username");
+        User user = TestDataProvider.getUser();
+        user.setPassword("test1OldPassword");
+        //when
+        when(userRepository.getUserByUsername(request.getUsername(), Boolean.TRUE)).thenReturn(user);
+        assertThrows(DataConflictException.class, () -> {
+            userService.changeAdminPassword(request);
+        });
+    }
+
+    @Test
+    void updatePasswordUserNewPasswordTest() {
+        //given
+        RequestDTO request = TestDataProvider.getRequestDTO();
+        request.setOldPassword("testOldPassword");
+        request.setNewPassword("testOldPassword");
+        request.setUsername("username");
+        User user = TestDataProvider.getUser();
+        user.setPassword("testOldPassword");
+        //when
+        when(userRepository.getUserByUsername(request.getUsername(), Boolean.TRUE)).thenReturn(user);
+        assertThrows(SpiceValidation.class, () -> {
+            userService.changeAdminPassword(request);
+        });
+    }
+
 }

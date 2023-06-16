@@ -977,4 +977,32 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     public void assignRole(CfrRequestDTO requestDTO) {
         cfrApiInterface.assignRole(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), requestDTO);
     }
+
+    @Override
+    public void changeAdminPassword(RequestDTO requestObject) {
+        if (Objects.isNull(requestObject) 
+                || Objects.isNull(requestObject.getUsername())
+                || Objects.isNull(requestObject.getNewPassword()) 
+                || Objects.isNull(requestObject.getOldPassword()) ) {
+            throw new DataNotAcceptableException(1106);
+        }
+
+        User user = userRepository.getUserByUsername(requestObject.getUsername(), Boolean.TRUE);
+
+        if (Objects.isNull(user)) {
+            throw new DataNotAcceptableException(1010);
+        }
+
+        if (!user.getPassword().equals(requestObject.getOldPassword())) {
+            throw new DataConflictException(1015);
+        }
+
+        if (requestObject.getOldPassword().equals(requestObject.getNewPassword())) {
+            Logger.logError(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
+            throw new SpiceValidation(1012);
+        }
+        
+        user.setPassword(requestObject.getNewPassword());
+        userRepository.save(user);
+    }
 }
