@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.mdtlabs.coreplatform.common.logger.Logger;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.convention.MatchingStrategies;
@@ -90,9 +91,13 @@ public class OrganizationServiceImpl implements OrganizationService {
      * @return
      */
     private Organization addOrganization(Organization organization) {
-        organization.setSequence(0L);
-        organization = organizationRepository.save(organization);
-        redisTemplate.delete(Constants.ORGANIZATION_REDIS_KEY);
+        try {
+            organization.setSequence(0L);
+            organization = organizationRepository.save(organization);
+            redisTemplate.delete(Constants.ORGANIZATION_REDIS_KEY);
+        } catch (Exception exception) {
+            Logger.logError(exception.getMessage(), exception);
+        }
         return organization;
     }
 
