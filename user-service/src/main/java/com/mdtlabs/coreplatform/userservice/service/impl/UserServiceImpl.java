@@ -539,6 +539,9 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             throw new DataNotFoundException(1010);
         }
 
+        if(existingUser.isDeleted()) {
+            return false;
+        }
         existingUser.getOrganizations().removeIf(organization -> Objects.equals(organization.getId(), tenantId));
         if (existingUser.getOrganizations().isEmpty()) {
             userTokenService.deleteUserTokenByUserName(existingUser.getUsername(),
