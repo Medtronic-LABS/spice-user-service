@@ -38,4 +38,8 @@ public interface CfrApiInterface {
     @PostMapping(value = "/user/assign-role")
     void assignRole(@RequestHeader(Constants.AUTHORIZATION) String authToken,
             @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId, @RequestBody CfrRequestDTO cfrRequestDTO);
+
+    @PostMapping(value = "/quicksight/delete-user")
+    ResponseEntity<String> deleteQuickSightUser(@RequestHeader(Constants.AUTHORIZATION) String authToken,
+                    @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId, @RequestBody String username);
 }

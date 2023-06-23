@@ -218,9 +218,19 @@ public class UserServiceImpl implements UserService, UserDetailsService {
                 user.setUpdatedBy(userDto.getId());
                 userRepository.save(user);
                 userTokenService.deleteUserTokenByUserName(user.getUsername(), user.getId());
+                try {
+                    user.getRoles().stream().forEach(role -> {
+                        if (role.getName().equalsIgnoreCase(Constants.ROLE_EMR_QUICKSIGHT_ADMIN)) {
+                            cfrApiInterface.deleteQuickSightUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), user.getUsername());
+                        }
+                    });
+                } catch (Exception exception) {
+                    throw new SpiceValidation(5006);
+                }
+
                 return Boolean.TRUE;
             }
-            return  Boolean.FALSE;
+            return Boolean.FALSE;
         }
         throw new SpiceValidation(1011);
     }
