@@ -209,7 +209,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      */
     public boolean deleteUserById(long userId) {
         UserDTO userDto = UserContextHolder.getUserDto();
-        if (null != userDto.getRoles()) {
+        if (!userDto.getRoles().isEmpty()) {
             User user = getUserById(userId);
             if (null != user) {
                 user.setActive(Boolean.FALSE);

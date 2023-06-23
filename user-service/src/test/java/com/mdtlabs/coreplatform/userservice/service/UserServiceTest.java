@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -21,6 +22,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,6 +30,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -339,11 +342,65 @@ class UserServiceTest {
         doNothing().when(userTokenService).deleteUserTokenByUserName(user.getUsername(), user.getId());
         when(userRepository.save(user)).thenReturn(deletedUser);
 
+        //when
+        when(cfrApiInterface.deleteQuickSightUser(TestConstants.TOKEN, TestConstants.ONE,
+                user.getUsername())).thenReturn(TestDataProvider.getDeleteResponse());
+
         //then
         boolean deletedUsers = userService.deleteUserById(TestConstants.ONE);
         TestDataProvider.cleanUp();
         Assertions.assertEquals(Boolean.TRUE, deletedUsers);
         Assertions.assertNull(deletedUser);
+    }
+
+    @Test
+    void testDeleteUserByIdQuickSightException() {
+        //given
+        User user = TestDataProvider.getUser();
+        user.setRoles(Set.of(TestDataProvider.getEMRQuickSightAdminRole(), TestDataProvider.getRole()));
+        User deletedUser = null;
+        TestDataProvider.init();
+
+        //when
+        TestDataProvider.getStaticMock();
+        when(userRepository.getUserById(user.getId(), Boolean.TRUE)).thenReturn(user);
+        doNothing().when(userTokenService).deleteUserTokenByUserName(user.getUsername(), user.getId());
+        when(userRepository.save(user)).thenReturn(deletedUser);
+        when(cfrApiInterface.deleteQuickSightUser(TestConstants.TOKEN, TestConstants.ONE,
+                user.getUsername())).thenThrow(SpiceValidation.class);
+
+        //then
+        assertThrows(SpiceValidation.class, () -> userService.deleteUserById(TestConstants.ONE));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void testDeleteUserByIdUserRolesNullException() {
+        //given
+        MockedStatic<UserContextHolder> userContextHolder = mockStatic(UserContextHolder.class);
+        UserDTO userDTO = TestDataProvider.getUserDTO();
+        userDTO.setRoles(null);
+        userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userDTO);
+
+        //then
+        assertThrows(SpiceValidation.class, () -> userService.deleteUserById(Constants.ONE));
+        userContextHolder.close();
+    }
+
+    @Test
+    void testDeleteUserByIdUserNullException() {
+        //given
+        User user = TestDataProvider.getUser();
+        user.setRoles(Set.of(TestDataProvider.getEMRQuickSightAdminRole(), TestDataProvider.getRole()));
+        TestDataProvider.init();
+
+        //when
+        TestDataProvider.getStaticMock();
+        when(userRepository.getUserById(user.getId(), Boolean.TRUE)).thenReturn(null);
+        Assertions.assertEquals(Boolean.FALSE, userService.deleteUserById(Constants.ONE));
+
+        //then
+        TestDataProvider.cleanUp();
     }
 
     @Test

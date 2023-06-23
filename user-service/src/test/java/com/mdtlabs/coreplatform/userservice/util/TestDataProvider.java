@@ -43,6 +43,10 @@ import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import org.mockito.MockedStatic;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -230,6 +234,14 @@ public class TestDataProvider {
         Role role = new Role();
         role.setId(TestConstants.ONE);
         role.setName(TestConstants.ACCOUNT_ADMIN);
+        role.setLevel(TestConstants.LEVEL);
+        return role;
+    }
+
+    public static Role getEMRQuickSightAdminRole() {
+        Role role = new Role();
+        role.setId(TestConstants.TWO);
+        role.setName(TestConstants.ROLE_EMR_QUICKSIGHT_ADMIN);
         role.setLevel(TestConstants.LEVEL);
         return role;
     }
@@ -559,5 +571,15 @@ public class TestDataProvider {
         cultureRequestDTO.setUserId(1l);
         cultureRequestDTO.setCultureId(1l);
         return cultureRequestDTO;
+    }
+
+    public static ResponseEntity<String> getDeleteResponse() {
+        HttpHeaders header = new HttpHeaders();
+        header.setContentType(MediaType.APPLICATION_JSON);
+        return new ResponseEntity<>(
+                TestConstants.DELETE_RESPONSE,
+                header,
+                HttpStatus.OK
+        );
     }
 }
