@@ -56,6 +56,7 @@ import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.exception.SpiceValidation;
+import com.mdtlabs.coreplatform.common.exception.Validation;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.cfr.CfrRequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.cfr.CfrUserListDTO;
@@ -1347,9 +1348,11 @@ class UserServiceTest {
     void updatePasswordTest() {
         //given
         RequestDTO request = TestDataProvider.getRequestDTO();
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
         request.setOldPassword("testOldPassword");
         request.setNewPassword("testNewPassword");
-        request.setUsername("username");
+        request.setUsername(TestConstants.USER_NAME);
         User user = TestDataProvider.getUser();
         user.setPassword("testOldPassword");
         //when
@@ -1358,6 +1361,7 @@ class UserServiceTest {
         //then
         userService.changeAdminPassword(request);
         verify(userRepository, atLeastOnce()).save(user);
+        TestDataProvider.cleanUp();
     }
 
     @Test
@@ -1387,30 +1391,51 @@ class UserServiceTest {
         assertThrows(DataNotAcceptableException.class, () -> {
             userService.changeAdminPassword(request);
         });
-        
     }
 
     @Test
     void updatePasswordUserNullTest() {
         //given
         RequestDTO request = TestDataProvider.getRequestDTO();
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
         request.setOldPassword("testOldPassword");
         request.setNewPassword("testNewPassword");
-        request.setUsername("username");
+        request.setUsername(TestConstants.USER_NAME);
         //when
         when(userRepository.getUserByUsername(request.getUsername(), Boolean.TRUE)).thenReturn(null);
         assertThrows(DataNotAcceptableException.class, () -> {
             userService.changeAdminPassword(request);
         });
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void updatePasswordMismatchUsername() {
+        //given
+        RequestDTO request = TestDataProvider.getRequestDTO();
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        request.setOldPassword("testOldPassword");
+        request.setNewPassword("testNewPassword");
+        request.setUsername("Test");
+        //when
+        when(userRepository.getUserByUsername(request.getUsername(), Boolean.TRUE)).thenReturn(null);
+        assertThrows(Validation.class, () -> {
+            userService.changeAdminPassword(request);
+        });
+        TestDataProvider.cleanUp();
     }
 
     @Test
     void updatePasswordUserPasswordTest() {
         //given
         RequestDTO request = TestDataProvider.getRequestDTO();
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
         request.setOldPassword("testOldPassword");
         request.setNewPassword("testNewPassword");
-        request.setUsername("username");
+        request.setUsername(TestConstants.USER_NAME);
         User user = TestDataProvider.getUser();
         user.setPassword("test1OldPassword");
         //when
@@ -1418,15 +1443,18 @@ class UserServiceTest {
         assertThrows(DataConflictException.class, () -> {
             userService.changeAdminPassword(request);
         });
+        TestDataProvider.cleanUp();
     }
 
     @Test
     void updatePasswordUserNewPasswordTest() {
         //given
         RequestDTO request = TestDataProvider.getRequestDTO();
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
         request.setOldPassword("testOldPassword");
         request.setNewPassword("testOldPassword");
-        request.setUsername("username");
+        request.setUsername(TestConstants.USER_NAME);
         User user = TestDataProvider.getUser();
         user.setPassword("testOldPassword");
         //when
@@ -1434,6 +1462,7 @@ class UserServiceTest {
         assertThrows(SpiceValidation.class, () -> {
             userService.changeAdminPassword(request);
         });
+        TestDataProvider.cleanUp();
     }
 
 }

@@ -48,6 +48,7 @@ import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.common.exception.SpiceValidation;
+import com.mdtlabs.coreplatform.common.exception.Validation;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.EmailDTO;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
@@ -993,11 +994,16 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
     @Override
     public void changeAdminPassword(RequestDTO requestObject) {
+        UserDTO userDto = UserContextHolder.getUserDto();
         if (Objects.isNull(requestObject) 
                 || Objects.isNull(requestObject.getUsername())
                 || Objects.isNull(requestObject.getNewPassword()) 
                 || Objects.isNull(requestObject.getOldPassword()) ) {
             throw new DataNotAcceptableException(1106);
+        }
+
+        if (!userDto.getUsername().equals(requestObject.getUsername())) {
+            throw new Validation(20005);
         }
 
         User user = userRepository.getUserByUsername(requestObject.getUsername(), Boolean.TRUE);
