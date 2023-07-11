@@ -604,7 +604,7 @@ public class UserController {
     @PostMapping("/site-list")
     SuccessResponse<SiteListDTO> getSiteList(@RequestBody CfrRequestDTO requestDTO) {
         List<SiteListDTO> siteListDTOs = userService.getSiteList(requestDTO);
-        return new SuccessResponse<>(SuccessCode.GET_SITE, siteListDTOs, HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.GET_SITE, siteListDTOs, null, HttpStatus.OK);
     }
 
     /**
@@ -653,7 +653,7 @@ public class UserController {
         UserDTO loggedInUserDTO = UserContextHolder.getUserDto();
         List<RoleDTO> roles = userService.getUserRolesByUserId(loggedInUserDTO.getId());
         Logger.logInfo("Got list of user's roles");
-        return new SuccessResponse<>(SuccessCode.GET_ROLES, roles, HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.GET_ROLES, roles, null, HttpStatus.OK);
     }
 
     /**
