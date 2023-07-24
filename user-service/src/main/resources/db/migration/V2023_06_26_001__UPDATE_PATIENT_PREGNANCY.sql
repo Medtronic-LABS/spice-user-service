@@ -1,1 +1,0 @@
-ALTER TABLE public.patient_pregnancy_details ADD is_initial_review bool;
