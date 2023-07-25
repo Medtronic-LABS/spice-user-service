@@ -4,6 +4,3 @@ INSERT INTO public.frequency_type(
 	
 ALTER TABLE public.patient_treatment_plan
 ADD COLUMN cho_check_frequency character varying;
-    
-ALTER TABLE public.patient_pregnancy_details
-ADD COLUMN is_danger_symptom boolean;
