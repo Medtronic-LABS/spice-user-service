@@ -39,7 +39,6 @@ import com.mdtlabs.coreplatform.common.logger.Logger;
 import com.mdtlabs.coreplatform.common.model.dto.AuthOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.AuthUserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.RoleDTO;
-import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
 import com.mdtlabs.coreplatform.common.model.entity.User;
 import com.mdtlabs.coreplatform.common.service.UserTokenService;
@@ -103,21 +102,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                 AuthUserDTO user = getLoggedInUser();
                 if (user != null) {
                     String client = request.getHeader(Constants.HEADER_CLIENT);
-                    if (StringUtils.isNotBlank(client)) {
-                        if (Constants.CLIENT_SPICE_MOBILE.equalsIgnoreCase(client)) {
-                            user = assignUserRole(Constants.SPICE_MOBILE_ROLES, user);
-                            for (AuthOrganizationDTO organization : user.getOrganizations()) {
-                            	if (user.getTenantId() == organization.getId()) {
-                            		user.setSiteId(organization.getFormDataId());
-                            		user.setSiteName(organization.getName());
-                            	}
-                            }
-                        } else if (Constants.CLIENT_SPICE_WEB.equalsIgnoreCase(client)) {
-                            user = assignUserRole(Constants.SPICE_WEB_ROLES, user);
-                        } else if (Constants.CLIENT_CFR_WEB.equalsIgnoreCase(client)) {
-                            user = assignCfrUserRole(Constants.CFR_WEB_ROLES, user);
-                        }
-                    }
+                    user = assignUserRoleByClient(client, user);
                     user.setCurrentDate(new Date().getTime());
                     ObjectWriter objectWriter = new ObjectMapper().writer().withDefaultPrettyPrinter();
                     String json = objectWriter.writeValueAsString(user);
@@ -132,6 +117,25 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
 
         }
         clearAuthenticationAttributes(request);
+    }
+
+    private AuthUserDTO assignUserRoleByClient(String client, AuthUserDTO user) {
+        if (StringUtils.isNotBlank(client)) {
+            if (Constants.CLIENT_SPICE_MOBILE.equalsIgnoreCase(client)) {
+                assignUserRole(Constants.SPICE_MOBILE_ROLES, user);
+                for (AuthOrganizationDTO organization : user.getOrganizations()) {
+                    if (user.getTenantId() == organization.getId()) {
+                        user.setSiteId(organization.getFormDataId());
+                        user.setSiteName(organization.getName());
+                    }
+                }
+            } else if (Constants.CLIENT_SPICE_WEB.equalsIgnoreCase(client)) {
+                assignUserRole(Constants.SPICE_WEB_ROLES, user);
+            } else if (Constants.CLIENT_CFR_WEB.equalsIgnoreCase(client)) {
+                assignCfrUserRole(Constants.CFR_WEB_ROLES, user);
+            }
+        }
+        return user;
     }
 
     /**
