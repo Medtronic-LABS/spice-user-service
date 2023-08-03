@@ -578,6 +578,10 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         User user = userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail());
         UserListDTO userDTO = null;
         if (!Objects.isNull(user)) {
+            if (Objects.isNull(requestData.getIgnoreTenantId())
+                    && Objects.isNull(requestData.getParentOrganizationId())) {
+                throw new DataConflictException(1103);
+            }
             if (!Objects.isNull(requestData.getParentOrganizationId()) && (user.getOrganizations().stream()
                 .map(Organization::getId).toList().contains(requestData.getIgnoreTenantId()))) {
                 throw new DataConflictException(1103);

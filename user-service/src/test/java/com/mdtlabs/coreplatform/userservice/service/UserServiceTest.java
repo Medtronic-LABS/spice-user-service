@@ -773,10 +773,11 @@ class UserServiceTest {
         });
     }
 
-   // @Test
+    @Test
     void testValidateUser() {
         //given
         RequestDTO requestData = TestDataProvider.getRequestDTO();
+        requestData.setIgnoreTenantId(TestConstants.ONE);
         User user = TestDataProvider.getUser();
         UserListDTO userDTO = TestDataProvider.getUserListDTO();
         Role role = TestDataProvider.getRole();
@@ -784,15 +785,22 @@ class UserServiceTest {
         Set<Role> roles = new HashSet<>();
         roles.add(role);
         userDTO.setRoles(roles);
-
         //when
         when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail()))
                 .thenReturn(user);
         when(modelMapper.map(user, UserListDTO.class)).thenReturn(userDTO);
-
         //then
         UserListDTO userDTOResponse = userService.validateUser(requestData);
         Assertions.assertEquals(userDTO.getFirstName(), userDTOResponse .getFirstName());
+        Assertions.assertEquals(user.getUsername(), userDTO.getUsername());
+        assertNotNull(user);
+
+        //given
+        requestData.setIgnoreTenantId(null);
+        requestData.setParentOrganizationId(TestConstants.ONE);
+        //then
+        userDTOResponse = userService.validateUser(requestData);
+        Assertions.assertEquals(userDTO.getFirstName(), userDTOResponse.getFirstName());
         Assertions.assertEquals(user.getUsername(), userDTO.getUsername());
         assertNotNull(user);
     }
@@ -812,7 +820,7 @@ class UserServiceTest {
         Assertions.assertNull(userDTO);
     }
 
-   // @Test
+    @Test
     void toVerifyValidateUser() {
         //given
         RequestDTO requestData = new RequestDTO();
@@ -849,21 +857,23 @@ class UserServiceTest {
         requestData.setUserId(TestConstants.ONE);
         requestData.setEmail(TestConstants.USER_NAME);
         requestData.setNewPassword(TestConstants.PASSWORD);
-        requestData.setParentOrganizationId(5L);
-        requestData.setIgnoreTenantId(TestConstants.ONE);
         User user = TestDataProvider.getUser();
         UserDTO userDTO = TestDataProvider.getUserDTO();
-
         //when
         when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail()))
                 .thenReturn(user);
         when(modelMapper.map(user, UserDTO.class)).thenReturn(userDTO);
-
         //then
         assertNotNull(requestData);
-        assertThrows(DataConflictException.class, () -> {
-            userService.validateUser(requestData);
-        });
+        assertThrows(DataConflictException.class, () -> userService.validateUser(requestData));
+
+        //given
+        requestData.setParentOrganizationId(5L);
+        requestData.setIgnoreTenantId(TestConstants.ONE);
+        //then
+        assertNotNull(requestData);
+        assertThrows(DataConflictException.class, () -> userService.validateUser(requestData));
+
     }
 
     @Test
