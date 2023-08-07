@@ -1,0 +1,2 @@
+UPDATE API_ROLE_PERMISSION
+SET ROLES = CONCAT(ROLES,',SITE_ADMIN') WHERE API IN ('/user/locked-users', '/user/unlock');

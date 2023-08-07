@@ -582,4 +582,15 @@ public class TestDataProvider {
                 HttpStatus.OK
         );
     }
+
+    public static UserListDTO getUserListDTO(User user){
+        ModelMapper mapper = new ModelMapper();
+        return mapper.map(user, UserListDTO.class);
+    }
+
+    public static List<UserOrganizationDTO> getUsersOrganizationDTO(List<User> users){
+        ModelMapper mapper = new ModelMapper();
+        return mapper.map(users,  new TypeToken<List<UserOrganizationDTO>>() {
+        }.getType());
+    }
 }

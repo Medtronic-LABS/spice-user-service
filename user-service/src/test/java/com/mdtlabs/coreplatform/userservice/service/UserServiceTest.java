@@ -23,6 +23,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
+import com.mdtlabs.coreplatform.common.model.entity.Site;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -130,6 +131,9 @@ class UserServiceTest {
 
     @Mock
     private CfrApiInterface cfrApiInterface;
+
+    private static MockedStatic<CommonUtil> commonUtil;
+    private static MockedStatic<UserSelectedTenantContextHolder> userSelectedTenantContextHolder;
 
     @Test
     void testAddUser() {
@@ -1159,6 +1163,7 @@ class UserServiceTest {
         Organization organization = TestDataProvider.getOrganization();
         Map<String, List<Long>> childIds = TestDataProvider.getChildIds();
         List<User> users = TestDataProvider.getUsers();
+        Page<User> userPage = new PageImpl<>(users);
         UserOrganizationDTO userOrganizationDTO = TestDataProvider.getUserOrganizationDTO();
 
         //when
@@ -1167,12 +1172,10 @@ class UserServiceTest {
         when(organizationService.getChildOrganizations(TestConstants.ONE, organization.getFormName()))
                 .thenReturn(childIds);
         when(userRepository.getLockedUsers(TestConstants.SEARCH_TERM, List.of(TestConstants.ONE, TestConstants.TWO,
-                TestConstants.ONE), pageable)).thenReturn(users);
+                TestConstants.ONE), pageable)).thenReturn(userPage);
         when(modelMapper.map(users,
                 new com.google.common.reflect.TypeToken<List<UserOrganizationDTO>>(){}.getType()))
                 .thenReturn(List.of(userOrganizationDTO));
-        when(userRepository.getLockedUsersCount(TestConstants.SEARCH_TERM,
-                List.of(TestConstants.ONE, TestConstants.TWO, TestConstants.ONE))).thenReturn(Constants.ONE);
 
         //then
         Map<String, Object> responseMap = userService.getLockedUsers(requestObject);
@@ -1207,11 +1210,12 @@ class UserServiceTest {
         Pageable pageable = PageRequest.of(Constants.ZERO,
                 TestConstants.TEN, Sort.by(Constants.UPDATED_AT).descending());
         List<User> users = TestDataProvider.getUsers();
+        Page<User> userPage = new PageImpl<>(users);
         UserOrganizationDTO userOrganizationDTO = TestDataProvider.getUserOrganizationDTO();
 
         //when
         TestDataProvider.getStaticMockValidation(TestConstants.SEARCH_TERM);
-        when(userRepository.getBlockedUsers(TestConstants.SEARCH_TERM, pageable)).thenReturn(users);
+        when(userRepository.getBlockedUsers(TestConstants.SEARCH_TERM, pageable)).thenReturn(userPage);
         when(userRepository.getBlockedUsersCount(TestConstants.SEARCH_TERM)).thenReturn(Constants.ONE);
         when(modelMapper.map(users,
                 new com.google.common.reflect.TypeToken<List<UserOrganizationDTO>>(){}.getType()))
@@ -1473,6 +1477,55 @@ class UserServiceTest {
             userService.changeAdminPassword(request);
         });
         TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void testSiteAdminLockedUsers() {
+        //given
+        RequestDTO requestDTO = TestDataProvider.getRequestDTO();
+        requestDTO.setSearchTerm("");
+        requestDTO.setRoleType(Constants.ROLE_SITE_ADMIN);
+        Pageable pageable = PageRequest.of(Constants.ZERO, TestConstants.TEN,
+                Sort.by(Constants.UPDATED_AT).descending());
+
+        UserDTO userDTO = TestDataProvider.getUserDTO();
+        userDTO.setId(20l);
+
+        User user = TestDataProvider.getUser();
+        user.setId(20l);
+        Organization organization = TestDataProvider.getOrganization();
+        user.setOrganizations(Set.of(organization));
+        user.setTimezone(new Timezone());
+        List<Long> ids = user.getOrganizations().stream().map(org -> org.getId()).toList();
+        UserListDTO userList = TestDataProvider.getUserListDTO(user);
+        List<User> users = TestDataProvider.getUsers();
+        Page<User> userPage = new PageImpl<>(users);
+        List<UserOrganizationDTO> userOrganizationDTO = TestDataProvider.getUsersOrganizationDTO(users);
+        long tenantId = TestConstants.ONE;
+        String token = TestConstants.TOKEN;
+
+        //when
+        MockedStatic<UserContextHolder> userContextHolder = mockStatic(UserContextHolder.class);
+        userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userDTO);
+        commonUtil = mockStatic(CommonUtil.class);
+        commonUtil.when(CommonUtil::getAuthToken).thenReturn(token);
+        userSelectedTenantContextHolder = mockStatic(UserSelectedTenantContextHolder.class);
+        userSelectedTenantContextHolder.when(UserSelectedTenantContextHolder::get).thenReturn(tenantId);
+        when(CommonUtil.isValidSearchData(requestDTO.getSearchTerm(), Constants.USER_SEARCH_TERM)).thenReturn(true);
+        when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
+        when(userRepository.getUserById(userDTO.getId(), Constants.BOOLEAN_TRUE)).thenReturn(user);
+        when(modelMapper.map(user, UserListDTO.class)).thenReturn(userList);
+        when(userRepository.getLockedUsers(requestDTO.getSearchTerm(), ids, pageable)).thenReturn(userPage);
+        when(modelMapper.map(userPage.stream().toList(), new com.google.common.reflect.TypeToken<List<UserOrganizationDTO>>() {
+        }.getType())).thenReturn(userOrganizationDTO);
+
+        //then
+        Map<String, Object> responseMap = userService.getLockedUsers(requestDTO);
+        assertEquals(1l, responseMap.get(Constants.COUNT));
+        assertEquals(userOrganizationDTO, responseMap.get(Constants.DATA));
+        commonUtil.close();
+        userSelectedTenantContextHolder.close();
+        userContextHolder.close();
     }
 
 }

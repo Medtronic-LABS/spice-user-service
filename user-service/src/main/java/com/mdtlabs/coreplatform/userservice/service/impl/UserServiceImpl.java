@@ -782,26 +782,32 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         }
         Pageable pageable = Pagination.setPagination(requestObject.getSkip(), requestObject.getLimit(),
                 Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
-        List<User> lockedUsers;
-        List<Long> tenantIdList;
-        int totalCount = 0;
-        if (null == requestObject.getTenantId()) {
+        Page<User> lockedUsers = null;
+        long totalCount = 0;
+        if (Objects.nonNull(requestObject.getRoleType()) && requestObject.getRoleType().equals(Constants.ROLE_SITE_ADMIN)) {
+            Long userId = UserContextHolder.getUserDto().getId();
+            modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
+            User user = this.getUserById(userId);
+            UserListDTO userList = modelMapper.map(user, UserListDTO.class);
+            List<Long> ids = userList.getOrganizations().stream().map(Organization::getId).toList();
+            lockedUsers = userRepository.getLockedUsers(searchTerm, ids, pageable);
+        } else if (null == requestObject.getTenantId()) {
             lockedUsers = userRepository.getBlockedUsers(searchTerm, pageable);
-            totalCount = userRepository.getBlockedUsersCount(searchTerm);
-            lockedUsersDtos = modelMapper.map(lockedUsers, new TypeToken<List<UserOrganizationDTO>>() {
-            }.getType());
-        }else {
+        } else {
             Organization organization = organizationService.getOrganizationById(requestObject.getTenantId());
             if (!Objects.isNull(organization)) {
+                List<Long> tenantIdList;
                 Map<String, List<Long>> childIds = organizationService
                         .getChildOrganizations(requestObject.getTenantId(), organization.getFormName());
                 tenantIdList = childIds.values().stream().flatMap(List::stream).collect(Collectors.toList());
                 tenantIdList.add(requestObject.getTenantId());
                 lockedUsers = userRepository.getLockedUsers(searchTerm, tenantIdList, pageable);
-                lockedUsersDtos = modelMapper.map(lockedUsers, new TypeToken<List<UserOrganizationDTO>>() {
-                }.getType());
-                totalCount = userRepository.getLockedUsersCount(searchTerm, tenantIdList);
             }
+        }
+        if(!Objects.isNull(lockedUsers)){
+            lockedUsersDtos = modelMapper.map(lockedUsers.stream().toList(), new TypeToken<List<UserOrganizationDTO>>() {
+            }.getType());
+            totalCount = lockedUsers.getTotalElements();
         }
         return Map.of(Constants.COUNT, totalCount, Constants.DATA, lockedUsersDtos);
     }

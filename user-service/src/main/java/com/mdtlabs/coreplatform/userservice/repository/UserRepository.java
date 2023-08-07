@@ -294,7 +294,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 	 * @return list of users
 	 */
 	@Query(value = GET_LOCKED_USERS)
-	public List<User> getLockedUsers(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
+	public Page<User> getLockedUsers(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
 			@Param(Constants.TENANT_IDS) List<Long> tenantIds, Pageable pageable);
 
 	/**
@@ -308,7 +308,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 	 * @return list of users
 	 */
 	@Query(value = GET_BLOCKED_USERS)
-	public List<User> getBlockedUsers(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm, Pageable pageable);
+	public Page<User> getBlockedUsers(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm, Pageable pageable);
 
 	/**
 	 * <p>
