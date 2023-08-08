@@ -18,7 +18,7 @@ import com.mdtlabs.coreplatform.common.model.entity.EmailTemplate;
  *
  * @author Jeyaharini T A created on Feb 14, 2023
  */
-@FeignClient(name = "notification-service")
+@FeignClient(name = "notification-service", url = "${app.notificationService}")
 public interface NotificationApiInterface {
 
     @GetMapping("/email/email-type/{type}/{appType}")

@@ -56,9 +56,9 @@ services:
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
       - REDIS_HOST=${REDIS_HOST}
       - REDIS_PORT=${REDIS_PORT}
-#      - REDIS_PASSWORD=${REDIS_PASSWORD}
       - EMAIL_APP_URL=${EMAIL_APP_URL}
       - CFR_EMAIL_APP_URL=${CFR_EMAIL_APP_URL}
+#      - REDIS_PASSWORD=${REDIS_PASSWORD}
     volumes:
       - ${PROJECT_PATH}/log:/log
     networks:

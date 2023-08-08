@@ -23,7 +23,7 @@ import com.mdtlabs.coreplatform.common.model.entity.Site;
  *
  * @author Prabu created on Feb 10, 2023
  */
-@FeignClient(name = "admin-service")
+@FeignClient(name = "admin-service", url = "${app.adminService}")
 public interface AdminApiInterface {
 
     @GetMapping("/account/clear")

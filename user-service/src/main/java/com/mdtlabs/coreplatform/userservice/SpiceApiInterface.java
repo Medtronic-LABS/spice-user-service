@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
  *
  * @author Prabu created on Feb 10, 2023
  */
-@FeignClient(name = "spice-service")
+@FeignClient(name = "spice-service", url = "${app.spiceService}")
 public interface SpiceApiInterface {
 
 	@GetMapping("/assessment/clear")

@@ -21,7 +21,7 @@ import com.mdtlabs.coreplatform.common.model.dto.cfr.SiteListDTO;
  *
  * @author Vishwaeaswaran M.
  */
-@FeignClient(name = "cfr-service")
+@FeignClient(name = "cfr-service", url = "${app.cfrService}")
 public interface CfrApiInterface {
 
     @GetMapping(value = "/user/clear-api")

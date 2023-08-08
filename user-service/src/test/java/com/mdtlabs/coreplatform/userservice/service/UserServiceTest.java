@@ -1163,7 +1163,7 @@ class UserServiceTest {
                 TestConstants.SEARCH_TERM,
                 searchRequestDTO.getUserType(), null, pageable)).thenReturn(users);
         when(modelMapper.map(users.stream().toList(),
-                new com.google.common.reflect.TypeToken<List<UserListDTO>>(){}.getType())).thenReturn(userListDTO);
+                new org.modelmapper.TypeToken<List<UserListDTO>>(){}.getType())).thenReturn(userListDTO);
 
         //then
         ResponseListDTO<UserListDTO> responseListDTO = userService.searchUser(searchRequestDTO);
@@ -1192,7 +1192,7 @@ class UserServiceTest {
         when(userRepository.getLockedUsers(TestConstants.SEARCH_TERM, List.of(TestConstants.ONE, TestConstants.TWO,
                 TestConstants.ONE), pageable)).thenReturn(userPage);
         when(modelMapper.map(users,
-                new com.google.common.reflect.TypeToken<List<UserOrganizationDTO>>(){}.getType()))
+                new org.modelmapper.TypeToken<List<UserOrganizationDTO>>(){}.getType()))
                 .thenReturn(List.of(userOrganizationDTO));
 
         //then
@@ -1236,7 +1236,7 @@ class UserServiceTest {
         when(userRepository.getBlockedUsers(TestConstants.SEARCH_TERM, pageable)).thenReturn(userPage);
         when(userRepository.getBlockedUsersCount(TestConstants.SEARCH_TERM)).thenReturn(Constants.ONE);
         when(modelMapper.map(users,
-                new com.google.common.reflect.TypeToken<List<UserOrganizationDTO>>(){}.getType()))
+                new org.modelmapper.TypeToken<List<UserOrganizationDTO>>(){}.getType()))
                 .thenReturn(List.of(userOrganizationDTO));
 
         //then
@@ -1534,7 +1534,7 @@ class UserServiceTest {
         when(userRepository.getUserById(userDTO.getId(), Constants.BOOLEAN_TRUE)).thenReturn(user);
         when(modelMapper.map(user, UserListDTO.class)).thenReturn(userList);
         when(userRepository.getLockedUsers(requestDTO.getSearchTerm(), ids, pageable)).thenReturn(userPage);
-        when(modelMapper.map(userPage.stream().toList(), new com.google.common.reflect.TypeToken<List<UserOrganizationDTO>>() {
+        when(modelMapper.map(userPage.stream().toList(), new org.modelmapper.TypeToken<List<UserOrganizationDTO>>() {
         }.getType())).thenReturn(userOrganizationDTO);
 
         //then

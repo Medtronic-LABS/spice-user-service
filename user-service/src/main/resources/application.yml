@@ -32,11 +32,6 @@ spring:
 springdoc:
   packagesToScan: com.mdtlabs.coreplatform.userservice
 
-eureka:
-   client:
-      serviceUrl:
-         defaultZone: http://servicediscovery:8761/eureka/
-
 app:
    url: http://localhost
    swagger-server-url: http://localhost:8085/
@@ -52,6 +47,10 @@ app:
    cfr-email-app-url: ${CFR_EMAIL_APP_URL}
    public-key: public_key.der
    private-key: private_key.der
+   spiceService: ${SPICE_SERVICE}
+   adminService: ${ADMIN_SERVICE}
+   notificationService: ${NOTIFICATION_SERVICE}
+   cfrService: ${CFR_SERVICE}
    
 spicelog: 
    fileName: './log/SpiceApplicationLog.log'

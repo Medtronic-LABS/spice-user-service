@@ -88,7 +88,8 @@ public class SecurityConfig {
 	 */
 	@Bean
 	public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-		http.cors().and().authorizeRequests().anyRequest()
+		http.cors().and().authorizeRequests()
+                .antMatchers(HttpMethod.GET, "/health-check").permitAll().anyRequest()
 				.authenticated().and().formLogin().loginProcessingUrl("/session")
 				.usernameParameter(FieldConstants.USERNAME).passwordParameter(FieldConstants.PASSWORD)
 				.successHandler(authenticationSuccess()).failureHandler(authenticationFailure()).and()

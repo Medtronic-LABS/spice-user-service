@@ -670,4 +670,11 @@ public class UserController {
         userService.changeAdminPassword(request);
         return new SuccessResponse<>(SuccessCode.CHANGE_SITE_USER_PASSWORD, HttpStatus.OK);
     }
+
+
+    @GetMapping(value = "/health-check")
+	public SuccessResponse<Boolean> healthCheck() {
+		return new SuccessResponse(SuccessCode.HEALTH_CHECK, 
+				Boolean.TRUE, HttpStatus.OK);
+	}
 }
