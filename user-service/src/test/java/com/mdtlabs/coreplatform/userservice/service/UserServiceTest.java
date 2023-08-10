@@ -1098,7 +1098,7 @@ class UserServiceTest {
         when(organizationService.getChildOrganizations(TestConstants.ONE, organization.getFormName()))
                 .thenReturn(childIds);
         when(userRepository.searchUsersByTenantIds(List.of(TestConstants.ONE), TestConstants.SEARCH_TERM,
-                searchRequestDTO.getUserType(), pageable)).thenReturn(null);
+                searchRequestDTO.getUserType(), null, pageable)).thenReturn(null);
 
         //then
         ResponseListDTO<UserListDTO> responseListDTO = userService.searchUser(searchRequestDTO);
@@ -1143,7 +1143,7 @@ class UserServiceTest {
                 .thenReturn(childIds);
         when(userRepository.searchUsersByTenantIds(List.of(TestConstants.ONE, TestConstants.TWO, TestConstants.ONE),
                 TestConstants.SEARCH_TERM,
-                searchRequestDTO.getUserType(), pageable)).thenReturn(users);
+                searchRequestDTO.getUserType(), null, pageable)).thenReturn(users);
         when(modelMapper.map(users.stream().toList(),
                 new com.google.common.reflect.TypeToken<List<UserListDTO>>(){}.getType())).thenReturn(userListDTO);
 
@@ -1526,6 +1526,75 @@ class UserServiceTest {
         commonUtil.close();
         userSelectedTenantContextHolder.close();
         userContextHolder.close();
+    }
+
+    @Test
+    void testSearchSiteUser() {
+        //given
+        TestDataProvider.init();
+        SearchRequestDTO searchRequestDTO = TestDataProvider.getSearchRequestDTO();
+        searchRequestDTO.setUserType("site");
+        searchRequestDTO.setRoleType(Constants.SITE_USERS);
+        Organization organization = TestDataProvider.getOrganization();
+        Map<String, List<Long>> childIds = TestDataProvider.getChildIds();
+        List<User> usersList = TestDataProvider.getUsers();
+        Page<User> users = new PageImpl<>(usersList);
+        Pageable pageable = PageRequest.of(Constants.ZERO, TestConstants.TEN,
+                Sort.by(Constants.UPDATED_AT).descending());
+        UserListDTO userListDTO = TestDataProvider.getUserListDTO();
+
+        //when
+        TestDataProvider.getStaticMockValidation(TestConstants.SEARCH_TERM);
+        when(organizationService.getOrganizationById(TestConstants.ONE)).thenReturn(organization);
+        when(organizationService.getChildOrganizations(TestConstants.ONE, organization.getFormName()))
+                .thenReturn(childIds);
+        when(userRepository.searchSiteUsersByTenantIds(List.of(TestConstants.ONE, TestConstants.TWO, TestConstants.ONE), TestConstants.SEARCH_TERM,
+                searchRequestDTO.getUserType(), Constants.ROLE_SITE_ADMIN, pageable)).thenReturn(users);
+
+        when(modelMapper.map(users.stream().toList(), new TypeToken<List<UserListDTO>>() {
+        }.getType())).thenReturn(List.of(userListDTO));
+
+        //then
+        ResponseListDTO<UserListDTO> responseListDTO = userService.searchUser(searchRequestDTO);
+        System.out.println(responseListDTO);
+        assertEquals(users.getTotalElements(), responseListDTO.getTotalCount());
+        assertEquals(List.of(userListDTO), responseListDTO.getData());
+        TestDataProvider.cleanUp();
+        assertNotNull(responseListDTO);
+    }
+
+    @Test
+    void testSearchSiteAdminUser() {
+        //given
+        TestDataProvider.init();
+        SearchRequestDTO searchRequestDTO = TestDataProvider.getSearchRequestDTO();
+        searchRequestDTO.setUserType("site");
+        searchRequestDTO.setRoleType(Constants.ROLE_SITE_ADMIN);
+        Organization organization = TestDataProvider.getOrganization();
+        Map<String, List<Long>> childIds = TestDataProvider.getChildIds();
+        List<User> usersList = TestDataProvider.getUsers();
+        Page<User> users = new PageImpl<>(usersList);
+        Pageable pageable = PageRequest.of(Constants.ZERO, TestConstants.TEN,
+                Sort.by(Constants.UPDATED_AT).descending());
+        UserListDTO userListDTO = TestDataProvider.getUserListDTO();
+
+        //when
+        TestDataProvider.getStaticMockValidation(TestConstants.SEARCH_TERM);
+        when(organizationService.getOrganizationById(TestConstants.ONE)).thenReturn(organization);
+        when(organizationService.getChildOrganizations(TestConstants.ONE, organization.getFormName()))
+                .thenReturn(childIds);
+        when(userRepository.searchUsersByTenantIds(List.of(TestConstants.ONE, TestConstants.TWO, TestConstants.ONE), TestConstants.SEARCH_TERM,
+                searchRequestDTO.getUserType(), searchRequestDTO.getRoleType(), pageable)).thenReturn(users);
+
+        when(modelMapper.map(users.stream().toList(), new TypeToken<List<UserListDTO>>() {
+        }.getType())).thenReturn(List.of(userListDTO));
+
+        //then
+        ResponseListDTO<UserListDTO> responseListDTO = userService.searchUser(searchRequestDTO);
+        assertEquals(users.getTotalElements(), responseListDTO.getTotalCount());
+        assertEquals(List.of(userListDTO), responseListDTO.getData());
+        TestDataProvider.cleanUp();
+        assertNotNull(responseListDTO);
     }
 
 }

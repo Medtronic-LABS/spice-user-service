@@ -717,12 +717,18 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             List<Long> tenantIds = childIds.values().stream().flatMap(List::stream).collect(Collectors.toList());
             tenantIds.add(requestDto.getTenantId());
             Pageable pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit(),
-                Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
-            users = userRepository.searchUsersByTenantIds(tenantIds, searchTerm,
-                    requestDto.getUserType(), pageable);
+                    Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
+            if (Objects.nonNull(requestDto.getRoleType()) && requestDto.getRoleType().equals(Constants.SITE_USERS)) {
+                users = userRepository.searchSiteUsersByTenantIds(tenantIds, searchTerm,
+                        requestDto.getUserType(), Constants.ROLE_SITE_ADMIN, pageable);
+            } else {
+                users = userRepository.searchUsersByTenantIds(tenantIds, searchTerm,
+                        requestDto.getUserType(), requestDto.getRoleType(), pageable);
+            }
         }
         if (!Objects.isNull(users) && !users.isEmpty()) {
-            response.setData(modelMapper.map(users.stream().toList(), new TypeToken<List<UserListDTO>>(){}.getType()));
+            response.setData(modelMapper.map(users.stream().toList(), new TypeToken<List<UserListDTO>>() {
+            }.getType()));
             response.setTotalCount(users.getTotalElements());
         }
         return response;

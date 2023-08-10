@@ -56,12 +56,15 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 	public static final String GET_USERS_BY_ROLE_ID = "Select user from User user join user.roles as "
         + "role where role.id = :roleId AND user.isDeleted=false";
 
-	public static final String SEARCH_USERS = "select distinct user from User user "
-		+ "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false and "
-		+ "user.isActive=true AND ((:searchTerm is null or lower(user.firstName) LIKE"
-		+ " CONCAT('%',lower(:searchTerm),'%')) OR (:searchTerm is null or lower(user.lastName) LIKE "
-		+ "CONCAT('%',lower(:searchTerm),'%')) OR (:searchTerm is null or lower(user.username) LIKE "
-		+ "CONCAT('%',lower(:searchTerm),'%'))) AND org.formName=:type";
+	public static final String SEARCH_USERS_BY_FORM_NAME = "select distinct user from User user join user.roles as role "
+			+ "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false and "
+			+ "user.isActive=true AND ((:searchTerm is null or lower(user.firstName) LIKE"
+			+ " CONCAT('%',lower(:searchTerm),'%')) OR (:searchTerm is null or lower(user.lastName) LIKE "
+			+ "CONCAT('%',lower(:searchTerm),'%')) OR (:searchTerm is null or lower(user.username) LIKE "
+			+ "CONCAT('%',lower(:searchTerm),'%'))) AND org.formName=:type";
+	public static final String SEARCH_USERS = SEARCH_USERS_BY_FORM_NAME + " AND (:roleType is null OR role.name = :roleType)";
+
+	public static final String SEARCH_SITE_USERS = SEARCH_USERS_BY_FORM_NAME + " AND role.name != :roleType";
 
 	public static final String GET_USERS_BY_ROLENAME = "select user from User as user join user.roles "
         + "as role where role.name=:roleName and user.isActive=true";
@@ -239,7 +242,21 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 	@Query(value = SEARCH_USERS)
 	public Page<User> searchUsersByTenantIds(@Param(Constants.TENANT_IDS) List<Long> tenantIds,
 		@Param(Constants.SEARCH_TERM_FIELD) String searchTerm, @Param(Constants.TYPE) String userType,
-		Pageable pageable);
+											 @Param("roleType") String roleType, Pageable pageable);
+
+	/**
+	 * <p>
+	 * This method is used to find site users by tenant id's, user name, first name or
+	 * last name.
+	 * </p>
+	 *
+	 * @param tenantIds - tenant IDs
+	 * @return List(User) - list of users
+	 */
+	@Query(value = SEARCH_SITE_USERS)
+	public Page<User> searchSiteUsersByTenantIds(@Param(Constants.TENANT_IDS) List<Long> tenantIds,
+											 @Param(Constants.SEARCH_TERM_FIELD) String searchTerm, @Param(Constants.TYPE) String userType,
+											 @Param("roleType") String roleType, Pageable pageable);
 
 	/**
      * <p>
