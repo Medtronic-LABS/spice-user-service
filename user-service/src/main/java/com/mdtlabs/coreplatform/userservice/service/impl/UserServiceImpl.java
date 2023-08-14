@@ -43,6 +43,7 @@ import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.constants.cfr.CfrConstants;
 import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
+import com.mdtlabs.coreplatform.common.contexts.UserTenantsContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
@@ -894,10 +895,12 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     public void createSuperAdmin(List<User> usersList) {
         validateUsers(usersList.stream().map(User::getUsername).toList());
         Role role = roleService.getRoleByName(Constants.ROLE_SUPER_ADMIN);
-        usersList.stream().forEach(user -> {
-        	user.getRoles().add(role);
-			user.setTenantId(null);
+        usersList.stream().forEach(user -> 
+        {
+            user.getRoles().add(role);
+            user.setTenantId(Constants.LONG_ZERO);
         });
+        UserSelectedTenantContextHolder.set(null);
         List<User> userResponse = userRepository.saveAll(usersList);
         for (User user : userResponse) {
             forgotPassword(user.getUsername(), user, Boolean.TRUE, Constants.SPICE);
