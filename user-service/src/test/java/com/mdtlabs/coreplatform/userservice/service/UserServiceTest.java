@@ -1597,4 +1597,19 @@ class UserServiceTest {
         assertNotNull(responseListDTO);
     }
 
+    @Test
+    void testDeleteDefaultOrganizationUser() {
+        //given
+        CommonRequestDTO commonRequestDTO = TestDataProvider.getCommonRequestDTO();
+        commonRequestDTO.setTenantId(5l);
+        User user = TestDataProvider.getUser();
+
+        //when
+        when(userRepository.findByIdAndIsActiveTrue(commonRequestDTO.getId())).thenReturn(user);
+        when(userRepository.save(user)).thenReturn(user);
+
+        //then
+        Boolean booleanResponse = userService.deleteOrganizationUser(commonRequestDTO);
+        Assertions.assertEquals(Boolean.TRUE, booleanResponse);
+    }
 }

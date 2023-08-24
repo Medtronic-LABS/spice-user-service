@@ -559,7 +559,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             userTokenService.deleteUserTokenByUserName(existingUser.getUsername(),
                 existingUser.getId());
             existingUser.setDeleted(Constants.BOOLEAN_TRUE);
-        } else {
+        } else if (existingUser.getTenantId().equals(tenantId)) {
             Organization org = existingUser.getOrganizations().stream().findFirst().orElse(null);
             if (org != null) {
                 existingUser.setTenantId(org.getId());
