@@ -19,6 +19,7 @@ import javax.crypto.spec.SecretKeySpec;
 import javax.transaction.Transactional;
 import javax.xml.bind.DatatypeConverter;
 
+import com.mdtlabs.coreplatform.common.exception.InvalidPathException;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -559,7 +560,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             userTokenService.deleteUserTokenByUserName(existingUser.getUsername(),
                 existingUser.getId());
             existingUser.setDeleted(Constants.BOOLEAN_TRUE);
-        } else {
+        } else if (existingUser.getTenantId().equals(tenantId)) {
             Organization org = existingUser.getOrganizations().stream().findFirst().orElse(null);
             if (org != null) {
                 existingUser.setTenantId(org.getId());
@@ -593,6 +594,10 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             userDTO = modelMapper.map(user, UserListDTO.class);
             if (Constants.SPICE_EMR_ROLES.values().contains(userDTO.getDefaultRoleName())) {
                 throw new BadRequestException(1105);
+            }
+            if (UserContextHolder.getUserDto().getRoles().stream().anyMatch(role -> role.getName().equals(Constants.ROLE_SITE_ADMIN))
+                    && userDTO.getDefaultRoleName().equals(Constants.ROLE_SITE_ADMIN)) {
+                throw new InvalidPathException(5007);
             }
         }
         return userDTO;
