@@ -1,0 +1,1 @@
+ALTER TABLE patient_tracker ADD COLUMN referred_reasons VARCHAR[];
