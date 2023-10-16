@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.logger.Logger;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
@@ -24,6 +25,7 @@ import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountWorkflowDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
@@ -31,9 +33,12 @@ import com.mdtlabs.coreplatform.common.model.dto.spice.CountryDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CountryOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.OperatingUnitOrganizationDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.SiteUserDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserListDTO;
+import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.entity.Account;
 import com.mdtlabs.coreplatform.common.model.entity.BaseEntity;
 import com.mdtlabs.coreplatform.common.model.entity.Country;
@@ -240,6 +245,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     @Transactional
     public void createCountry(CountryOrganizationDTO countryRequestDto) {
+        validateAdminUsers(countryRequestDto.getUsers());
         Organization organization = new Organization(Constants.COUNTRY, countryRequestDto.getName(), null, null);
         organization = addOrganization(organization);
         modelMapper.getConfiguration().setMatchingStrategy(MatchingStrategies.STRICT);
@@ -265,6 +271,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     @Transactional
     public void createAccount(AccountOrganizationDTO accountDto) {
+        validateAdminUsers(accountDto.getUsers());
         Organization organization = new Organization(Constants.ACCOUNT, accountDto.getName(),
             accountDto.getParentOrganizationId(), accountDto.getParentOrganizationId());
         organization = addOrganization(organization);
@@ -290,6 +297,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     @Transactional
     public void createOU(OperatingUnitOrganizationDTO operatingUnitRequestDto) {
+        validateAdminUsers(operatingUnitRequestDto.getUsers());
         Organization organization = new Organization(Constants.OPERATING_UNIT, operatingUnitRequestDto.getName(),
             operatingUnitRequestDto.getParentOrganizationId(), operatingUnitRequestDto.getParentOrganizationId());
         organization = addOrganization(organization);
@@ -313,6 +321,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     @Transactional
     public void createSite(SiteOrganizationDTO siteRequestDto) {
+        validateSiteUsers(siteRequestDto);
         Organization organization = new Organization(Constants.SITE, siteRequestDto.getName(),
             siteRequestDto.getParentOrganizationId(), siteRequestDto.getParentOrganizationId());
         organization = addOrganization(organization);
@@ -407,7 +416,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             } else {
                 User existingUser = existingUsers.get(user.getId());
                 userMapper.setExistingUser(user, existingUser, organization);
-                if(Boolean.TRUE.equals(isSiteUser)) {
+                if (Boolean.TRUE.equals(isSiteUser)) {
                     userService.redRiskUserUpdate(existingUser, redRisks.get(user.getId()));
                 }
                 users.add(existingUser);
@@ -433,5 +442,50 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     public Organization getOrganizationByFormDataIdAndName(long formDataId, String formName) {
         return organizationRepository.findByFormDataIdAndFormNameAndIsDeleted(formDataId, formName, Constants.BOOLEAN_FALSE);
+    }
+
+    /**
+     * <p>
+     * The function validates a list of admin users by checking for duplicate usernames and calling a user service to
+     * validate each user.
+     * </p>
+     *
+     * @param users {@link List} A list of UserOrganizationDTO objects, which contain information about users in an organization.
+     */
+    private void validateAdminUsers(List<UserOrganizationDTO> users) {
+        List<String> userNames = new ArrayList<>();
+        users.forEach(user->{
+            RequestDTO requestDto = new RequestDTO(user.getUsername());
+            if (!userNames.isEmpty() && userNames.contains(user.getUsername())) {
+                throw new DataConflictException(5008);
+            }
+            userNames.add(user.getUsername());
+            userService.validateUser(requestDto);
+        });
+    }
+
+    /**
+     * <p>
+     * The function validates a list of site users by checking for duplicate usernames and retrieving user information from
+     * a user service.
+     * </p>
+     * 
+     * @param siteRequestDto {@link SiteOrganizationDTO} The `siteRequestDto` is an object of type `SiteOrganizationDTO`. It contains information about
+     * a site organization, including a list of users associated with the organization.
+     */
+    private void validateSiteUsers(SiteOrganizationDTO siteRequestDto) {
+        List<String> userNames = new ArrayList<>();
+        siteRequestDto.getUsers().forEach(user -> {
+            RequestDTO requestDto = new RequestDTO(user.getUsername(), siteRequestDto.getParentOrganizationId());
+            if (!userNames.isEmpty() && userNames.contains(user.getUsername())) {
+                throw new DataConflictException(5008);
+            }
+            userNames.add(user.getUsername());
+            UserListDTO userListDTO = userService.validateUser(requestDto);
+            if (Objects.nonNull(userListDTO)) {
+                user.setId(userListDTO.getId());
+                user.setRoles(userListDTO.getRoles().stream().map(role -> new ModelMapper().map(role, Role.class)).collect(Collectors.toSet()));
+            }
+        });
     }
 }

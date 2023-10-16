@@ -226,7 +226,7 @@ public class TestDataProvider {
         siteUserDTO.setId(TestConstants.ONE);
         siteUserDTO.setFirstName(TestConstants.FIRST_NAME);
         siteUserDTO.setLastName(TestConstants.LAST_NAME);
-        siteUserDTO.isRedRisk();
+        siteUserDTO.setUsername(TestConstants.USER_NAME);
         return siteUserDTO;
     }
 
@@ -591,6 +591,12 @@ public class TestDataProvider {
     public static List<UserOrganizationDTO> getUsersOrganizationDTO(List<User> users){
         ModelMapper mapper = new ModelMapper();
         return mapper.map(users,  new TypeToken<List<UserOrganizationDTO>>() {
+        }.getType());
+    }
+
+    public static List<SiteUserDTO> getSiteUserDTOs(List<User> users){
+        ModelMapper mapper = new ModelMapper();
+        return mapper.map(users,  new TypeToken<List<SiteUserDTO>>() {
         }.getType());
     }
 }
