@@ -64,7 +64,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 			+ "CONCAT('%',lower(:searchTerm),'%'))) AND org.formName=:type";
 	public static final String SEARCH_USERS = SEARCH_USERS_BY_FORM_NAME + " AND (:roleType is null OR role.name = :roleType)";
 
-	public static final String SEARCH_SITE_USERS = SEARCH_USERS_BY_FORM_NAME + " AND role.name != :roleType";
+	public static final String SEARCH_SITE_USERS = SEARCH_USERS_BY_FORM_NAME + " AND role.name not in (:roles)";
 
 	public static final String GET_USERS_BY_ROLENAME = "select user from User as user join user.roles "
         + "as role where role.name=:roleName and user.isActive=true";
@@ -256,7 +256,7 @@ public interface UserRepository extends JpaRepository<User, Long>, PagingAndSort
 	@Query(value = SEARCH_SITE_USERS)
 	public Page<User> searchSiteUsersByTenantIds(@Param(Constants.TENANT_IDS) List<Long> tenantIds,
 											 @Param(Constants.SEARCH_TERM_FIELD) String searchTerm, @Param(Constants.TYPE) String userType,
-											 @Param("roleType") String roleType, Pageable pageable);
+											 @Param("roles") List<String> roles, Pageable pageable);
 
 	/**
      * <p>
