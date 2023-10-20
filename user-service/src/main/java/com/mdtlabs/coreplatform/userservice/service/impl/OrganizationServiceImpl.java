@@ -9,8 +9,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import com.mdtlabs.coreplatform.common.exception.DataConflictException;
-import com.mdtlabs.coreplatform.common.logger.Logger;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.convention.MatchingStrategies;
@@ -55,6 +53,11 @@ import com.mdtlabs.coreplatform.userservice.repository.OrganizationRepository;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
+import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
+import com.mdtlabs.coreplatform.common.exception.BadRequestException;
+import com.mdtlabs.coreplatform.common.exception.DataConflictException;
+import com.mdtlabs.coreplatform.common.exception.SpiceValidation;
+import com.mdtlabs.coreplatform.common.logger.Logger;
 
 /**
  * <p>
@@ -183,8 +186,9 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (Objects.isNull(organization)) {
             throw new DataNotFoundException(5001);
         }
+        Map<String, String> loggedUserRole = getLoggedUserDefaultRole();
         List<String> roleNames = user.getRoles().stream().map(Role::getName).toList();
-        Set<Role> roles = !roleNames.isEmpty() ? roleService.getRolesByName(roleNames) : new HashSet<>();
+        Set<Role> roles = getRoles(roleNames, loggedUserRole.get(Constants.LOGGED_USER_ROLE_NAME), Integer.parseInt(loggedUserRole.get(Constants.ROLE_LEVEL)));
         if (Objects.isNull(user.getId()) || Constants.ZERO == user.getId()) {
             user.getOrganizations().add(organization);
             user.setRoles(roles);
@@ -469,13 +473,16 @@ public class OrganizationServiceImpl implements OrganizationService {
      * The function validates a list of site users by checking for duplicate usernames and retrieving user information from
      * a user service.
      * </p>
-     * 
+     *
      * @param siteRequestDto {@link SiteOrganizationDTO} The `siteRequestDto` is an object of type `SiteOrganizationDTO`. It contains information about
      * a site organization, including a list of users associated with the organization.
      */
     private void validateSiteUsers(SiteOrganizationDTO siteRequestDto) {
         List<String> userNames = new ArrayList<>();
+        Map<String, String> loggedUserRole = getLoggedUserDefaultRole();
         siteRequestDto.getUsers().forEach(user -> {
+            List<String> roleNames = user.getRoles().stream().map(Role::getName).toList();
+            getRoles(roleNames, loggedUserRole.get(Constants.LOGGED_USER_ROLE_NAME), Integer.parseInt(loggedUserRole.get(Constants.ROLE_LEVEL)));
             RequestDTO requestDto = new RequestDTO(user.getUsername(), siteRequestDto.getParentOrganizationId());
             if (!userNames.isEmpty() && userNames.contains(user.getUsername())) {
                 throw new DataConflictException(5008);
@@ -487,5 +494,44 @@ public class OrganizationServiceImpl implements OrganizationService {
                 user.setRoles(userListDTO.getRoles().stream().map(role -> new ModelMapper().map(role, Role.class)).collect(Collectors.toSet()));
             }
         });
+    }
+
+    /**
+     * <p>
+     * The function retrieves the default role of the logged-in user and returns it as a map.
+     * </p>
+     *
+     * @return {@link Map} A Map<String, String> is being returned.
+     */
+    private Map<String, String> getLoggedUserDefaultRole() {
+        RoleDTO roleDTO = UserContextHolder.getUserDto().getDefaultRole();
+        if (Objects.isNull(roleDTO) || Objects.isNull(roleDTO.getLevel())) {
+            throw new DataNotFoundException(2002);
+        }
+        return Map.of(Constants.ROLE_LEVEL, roleDTO.getLevel(), Constants.LOGGED_USER_ROLE_NAME, roleDTO.getName());
+    }
+
+    /**
+     * <p>
+     * The function takes a list of role names, a logged user's role name, and a role level, and returns a set of roles
+     * based on certain conditions.
+     * </p>
+     *
+     * @param roleNames {@link List<String>} A list of role names that need to be retrieved.
+     * @param loggedUserRoleName {@link String} The parameter "loggedUserRoleName" represents the name of the role that the user is
+     * currently logged in as.
+     * @param roleLevel {@link Integer} The roleLevel parameter is an Integer that represents the level of the role.
+     * @return {@link Set<Role>} The method is returning a Set of Role objects.
+     */
+    private Set<Role> getRoles(List<String> roleNames, String loggedUserRoleName, Integer roleLevel) {
+        Set<Role> roles = !roleNames.isEmpty() ? roleService.getRolesByName(roleNames) : new HashSet<>();
+        if (roles.isEmpty()) {
+            throw new BadRequestException(5009);
+        }
+        if (roles.stream().anyMatch(role -> Objects.nonNull(role.getLevel()) && (Integer.parseInt(role.getLevel()) <= roleLevel))
+                && !(loggedUserRoleName.equals(Constants.ROLE_SUPER_ADMIN) && roleNames.contains(loggedUserRoleName))) {
+            throw new SpiceValidation(20005);
+        }
+        return roles;
     }
 }

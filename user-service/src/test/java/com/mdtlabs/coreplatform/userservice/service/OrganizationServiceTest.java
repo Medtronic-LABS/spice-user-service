@@ -1,9 +1,13 @@
 package com.mdtlabs.coreplatform.userservice.service;
 
 import com.mdtlabs.coreplatform.common.Constants;
+import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
+import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.common.exception.SpiceValidation;
+import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountOrganizationDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.AccountWorkflowDTO;
 import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
@@ -40,6 +44,7 @@ import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -58,6 +63,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -197,8 +203,10 @@ class OrganizationServiceTest {
         User user = TestDataProvider.getUser();
         List<String> roleNames = user.getRoles().stream().map(Role::getName).toList();
         Set<Role> roles = TestDataProvider.getRolesSet();
+        TestDataProvider.init();
 
         //when
+        TestDataProvider.getStaticMock();
         when(organizationRepository.findByIdAndIsDeletedFalse(user.getTenantId())).thenReturn(organization);
         when(roleService.getRolesByName(roleNames)).thenReturn(roles);
         when(userService.getUserById(user.getId())).thenReturn(user);
@@ -210,6 +218,7 @@ class OrganizationServiceTest {
         Assertions.assertEquals(user.getFirstName(), addAdminUsers.getFirstName());
         Assertions.assertNotNull(user);
         Assertions.assertNotNull(roles);
+        TestDataProvider.cleanUp();
     }
 
     @Test
@@ -231,15 +240,16 @@ class OrganizationServiceTest {
         //given
         User user = new User();
         user.setId(id);
+        TestDataProvider.init();
 
         //when
+        TestDataProvider.getStaticMock();
         when(organizationRepository.findByIdAndIsDeletedFalse(user.getTenantId())).thenReturn(organization);
         when(userService.addUser(user)).thenReturn(user);
 
         //then
-        User adminUser = organizationService.addAdminUsers(user, Boolean.FALSE);
-        Assertions.assertEquals(user.getFirstName(), adminUser.getFirstName());
-        Assertions.assertNull(user.getFirstName());
+        Assertions.assertThrows(BadRequestException.class, ()->organizationService.addAdminUsers(user,Boolean.FALSE));
+        TestDataProvider.cleanUp();
     }
 
     @Test
@@ -396,10 +406,12 @@ class OrganizationServiceTest {
         SiteDTO siteDTO = TestDataProvider.getSiteDTO();
         User user = TestDataProvider.getUser();
         List<User> users = TestDataProvider.getUsers();
+        Set<Role> roles = TestDataProvider.getRolesSet();
         TestDataProvider.init();
 
         //when
         TestDataProvider.getStaticMock();
+        when(roleService.getRolesByName(List.of(Constants.ROLE_SUPER_ADMIN))).thenReturn(roles);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(siteOrganizationDTO, SiteDTO.class)).thenReturn(siteDTO);
         when(adminApiInterface.createSite(TestConstants.TOKEN, TestConstants.ONE, siteDTO)).thenReturn(site);
@@ -431,10 +443,12 @@ class OrganizationServiceTest {
         SiteDTO siteDTO = TestDataProvider.getSiteDTO();
         siteDTO.setCulture(new Culture(siteOrganizationDTO.getCultureId()));
         siteDTO.setTenantId(siteOrganization.getId());
+        Set<Role> roles = TestDataProvider.getRolesSet();
         TestDataProvider.init();
 
         //when
         TestDataProvider.getStaticMock();
+        when(roleService.getRolesByName(List.of(Constants.ROLE_SUPER_ADMIN))).thenReturn(roles);
         when(organizationRepository.save(siteOrganization)).thenReturn(siteOrganization);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(siteOrganizationDTO, SiteDTO.class)).thenReturn(siteDTO);
@@ -827,7 +841,12 @@ class OrganizationServiceTest {
         countryOrganizationDTO.setUsers(userOrganizationDTOs);
         SiteOrganizationDTO siteOrganizationDTO = TestDataProvider.getSiteOrganizationDTO();
         siteOrganizationDTO.setUsers(TestDataProvider.getSiteUserDTOs(users));
+        Set<Role> roles = TestDataProvider.getRolesSet();
+        TestDataProvider.init();
 
+        //when
+        TestDataProvider.getStaticMock();
+        when(roleService.getRolesByName(List.of(Constants.ROLE_SUPER_ADMIN))).thenReturn(roles);
 
         //then
         assertThrows(DataConflictException.class, () -> {
@@ -836,6 +855,7 @@ class OrganizationServiceTest {
         assertThrows(DataConflictException.class, () -> {
             organizationService.createSite(siteOrganizationDTO);
         });
+        TestDataProvider.cleanUp();
     }
 
     @Test
@@ -853,10 +873,12 @@ class OrganizationServiceTest {
         SiteDTO siteDTO = TestDataProvider.getSiteDTO();
         User user = TestDataProvider.getUser();
         List<User> users = TestDataProvider.getUsers();
+        Set<Role> roles = TestDataProvider.getRolesSet();
         TestDataProvider.init();
 
         //when
         TestDataProvider.getStaticMock();
+        when(roleService.getRolesByName(List.of(Constants.ROLE_SUPER_ADMIN))).thenReturn(roles);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(siteOrganizationDTO, SiteDTO.class)).thenReturn(siteDTO);
         when(adminApiInterface.createSite(TestConstants.TOKEN, TestConstants.ONE, siteDTO)).thenReturn(site);
@@ -892,9 +914,11 @@ class OrganizationServiceTest {
         TestDataProvider.init();
         UserListDTO userListDTO = TestDataProvider.getUserListDTO();
         RequestDTO requestDTO = new RequestDTO(user.getUsername(), siteOrganizationDTO.getParentOrganizationId());
+        Set<Role> roles = TestDataProvider.getRolesSet();
 
         //when
         TestDataProvider.getStaticMock();
+        when(roleService.getRolesByName(List.of(Constants.ROLE_SUPER_ADMIN))).thenReturn(roles);
         when(userService.validateUser(requestDTO)).thenReturn(userListDTO);
         when(modelMapper.getConfiguration()).thenReturn(new InheritingConfiguration());
         when(modelMapper.map(siteOrganizationDTO, SiteDTO.class)).thenReturn(siteDTO);
@@ -910,6 +934,71 @@ class OrganizationServiceTest {
         organizationService.createSite(siteOrganizationDTO);
         Assertions.assertNotNull(siteOrganization);
         verify(organizationRepository, atLeastOnce()).save(siteOrganization);
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void throwDataNotFoundException() {
+        //given
+        SiteOrganizationDTO siteOrganizationDTO = TestDataProvider.getSiteOrganizationDTO();
+        MockedStatic<UserContextHolder> userContextHolder = mockStatic(UserContextHolder.class);
+        UserDTO userDTO = TestDataProvider.getUserDTO();
+        userDTO.setRoles(Set.of(new Role(1L, Constants.ROLE_SITE_ADMIN)));
+        User user = TestDataProvider.getUser();
+
+        //when
+        userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userDTO);
+
+        //then
+        assertThrows(DataNotFoundException.class, () -> {
+            organizationService.createSite(siteOrganizationDTO);
+        });
+        assertThrows(DataNotFoundException.class, () -> {
+            organizationService.addAdminUsers(user, Constants.BOOLEAN_FALSE);
+        });
+        userContextHolder.close();
+    }
+
+    @Test
+    void testCreateSiteWithNullRoles() {
+        //given
+        SiteOrganizationDTO siteOrganizationDTO = TestDataProvider.getSiteOrganizationDTO();
+        TestDataProvider.init();
+
+        //when
+        TestDataProvider.getStaticMock();
+
+        //then
+        assertThrows(BadRequestException.class, () -> {
+            organizationService.createSite(siteOrganizationDTO);
+        });
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void throwSpiceValidationException() {
+        //given
+        SiteOrganizationDTO siteOrganizationDTO = TestDataProvider.getSiteOrganizationDTO();
+        SiteUserDTO siteUserDTO = TestDataProvider.getSiteUserDTO();
+        Set<Role> roles = Set.of(new Role(TestConstants.ONE, Constants.ROLE_SUPER_USER, Constants.STRING_ZERO));
+        siteUserDTO.setRoles(roles);
+        siteOrganizationDTO.setUsers(List.of(siteUserDTO));
+        User user = TestDataProvider.getUser();
+        user.setRoles(roles);
+        TestDataProvider.init();
+
+        //when
+        TestDataProvider.getStaticMock();
+        when(organizationRepository.findByIdAndIsDeletedFalse(user.getTenantId())).thenReturn(organization);
+        when(roleService.getRolesByName(List.of(Constants.ROLE_SUPER_USER))).thenReturn(roles);
+
+        //then
+        assertThrows(SpiceValidation.class, () -> {
+            organizationService.createSite(siteOrganizationDTO);
+        });
+        assertThrows(SpiceValidation.class, () -> {
+            organizationService.addAdminUsers(user, Constants.BOOLEAN_FALSE);
+        });
         TestDataProvider.cleanUp();
     }
 }

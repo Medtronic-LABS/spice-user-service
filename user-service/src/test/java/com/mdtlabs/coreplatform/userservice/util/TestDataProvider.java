@@ -227,14 +227,15 @@ public class TestDataProvider {
         siteUserDTO.setFirstName(TestConstants.FIRST_NAME);
         siteUserDTO.setLastName(TestConstants.LAST_NAME);
         siteUserDTO.setUsername(TestConstants.USER_NAME);
+        siteUserDTO.setRoles(getRolesSet());
         return siteUserDTO;
     }
 
     public static Role getRole() {
         Role role = new Role();
         role.setId(TestConstants.ONE);
-        role.setName(TestConstants.ACCOUNT_ADMIN);
-        role.setLevel(TestConstants.LEVEL);
+        role.setName(Constants.ROLE_SUPER_ADMIN);
+        role.setLevel(Constants.STRING_THREE);
         return role;
     }
 

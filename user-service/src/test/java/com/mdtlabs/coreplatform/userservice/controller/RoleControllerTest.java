@@ -171,18 +171,18 @@ class RoleControllerTest {
         //then
         SuccessResponse<Role> successResponse = roleController.getRoleById(TestConstants.ONE);
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
-        Assertions.assertEquals(TestConstants.ACCOUNT_ADMIN, roleService.getRoleById(TestConstants.ONE).getName());
+        Assertions.assertEquals(Constants.ROLE_SUPER_ADMIN, roleService.getRoleById(TestConstants.ONE).getName());
     }
 
     @Test
     void testGetRoleByName() {
         //when
-        when(roleService.getRoleByName(TestConstants.NAME)).thenReturn(role);
+        when(roleService.getRoleByName(Constants.ROLE_SUPER_ADMIN)).thenReturn(role);
 
         //then
-        SuccessResponse<Role> successResponse = roleController.getRoleByName(TestConstants.NAME);
+        SuccessResponse<Role> successResponse = roleController.getRoleByName(Constants.ROLE_SUPER_ADMIN);
         Assertions.assertEquals(HttpStatus.OK, successResponse.getStatusCode());
-        Assertions.assertEquals(TestConstants.LEVEL, roleService.getRoleByName(TestConstants.NAME).getLevel());
+        Assertions.assertEquals(Constants.STRING_THREE, roleService.getRoleByName(Constants.ROLE_SUPER_ADMIN).getLevel());
     }
 
     @Test
