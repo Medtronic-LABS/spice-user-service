@@ -12,8 +12,8 @@ CREATE TABLE public.category (
 );
 
 insert into public.category (id, name, created_by, updated_by, is_deleted, is_active)
-values (1, 'BP',1,1, false, true);
+values (1, 'HTN',1,1, false, true);
 insert into public.category (id, name, created_by, updated_by, is_deleted, is_active)
-values (2, 'BG',1,1, false, true);
+values (2, 'DM',1,1, false, true);
 insert into public.category (id, name, created_by, updated_by, is_deleted, is_active)
 values (3, 'Others',1,1, false, true);
