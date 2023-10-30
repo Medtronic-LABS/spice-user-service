@@ -11,9 +11,9 @@ CREATE TABLE public.category (
     CONSTRAINT category_id PRIMARY KEY (id)
 );
 
-insert into public.category (id, name, created_by, updated_by, is_deleted, is_active)
-values (1, 'HTN',1,1, false, true);
-insert into public.category (id, name, created_by, updated_by, is_deleted, is_active)
-values (2, 'DM',1,1, false, true);
-insert into public.category (id, name, created_by, updated_by, is_deleted, is_active)
-values (3, 'Others',1,1, false, true);
+insert into public.category (id, name, created_by, updated_by, is_deleted, is_active, display_order)
+values (1, 'HTN',1,1, false, true, 2);
+insert into public.category (id, name, created_by, updated_by, is_deleted, is_active, display_order)
+values (2, 'DM',1,1, false, true, 1);
+insert into public.category (id, name, created_by, updated_by, is_deleted, is_active, display_order)
+values (3, 'Other',1,1, false, true,3);
