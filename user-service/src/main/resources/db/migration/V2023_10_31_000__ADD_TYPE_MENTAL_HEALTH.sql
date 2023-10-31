@@ -1,0 +1,1 @@
+ALTER table mental_health ADD COLUMN type VARCHAR;
