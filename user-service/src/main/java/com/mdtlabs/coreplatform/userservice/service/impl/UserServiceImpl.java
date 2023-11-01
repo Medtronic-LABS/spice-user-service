@@ -560,6 +560,15 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             userTokenService.deleteUserTokenByUserName(existingUser.getUsername(),
                 existingUser.getId());
             existingUser.setDeleted(Constants.BOOLEAN_TRUE);
+            try {
+                existingUser.getRoles().stream().forEach(role -> {
+                    if (role.getName().equalsIgnoreCase(Constants.ROLE_EMR_QUICKSIGHT_ADMIN)) {
+                        cfrApiInterface.deleteQuickSightUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), existingUser.getUsername());
+                    }
+                });
+            } catch (Exception exception) {
+                Logger.logError("CFR Service Unavailabe\n" + exception.getMessage());
+            }
         } else if (existingUser.getTenantId().equals(tenantId)) {
             Organization org = existingUser.getOrganizations().stream().findFirst().orElse(null);
             if (org != null) {
