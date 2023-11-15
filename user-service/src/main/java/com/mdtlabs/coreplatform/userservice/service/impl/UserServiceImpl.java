@@ -222,7 +222,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
                 userTokenService.deleteUserTokenByUserName(user.getUsername(), user.getId());
                 try {
                     user.getRoles().stream().forEach(role -> {
-                        if (role.getName().equalsIgnoreCase(Constants.ROLE_EMR_QUICKSIGHT_ADMIN)) {
+                        if (role.getName().equalsIgnoreCase(Constants.ROLE_EMR_QUICKSIGHT_SPICE_ADMIN)||role.getName().equalsIgnoreCase(Constants.ROLE_EMR_QUICKSIGHT_TC_ADMIN)) {
                             cfrApiInterface.deleteQuickSightUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), user.getUsername());
                         }
                     });
@@ -561,7 +561,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             existingUser.setDeleted(Constants.BOOLEAN_TRUE);
             try {
                 existingUser.getRoles().stream().forEach(role -> {
-                    if (role.getName().equalsIgnoreCase(Constants.ROLE_EMR_QUICKSIGHT_ADMIN)) {
+                    if (role.getName().equalsIgnoreCase(Constants.ROLE_EMR_QUICKSIGHT_SPICE_ADMIN) || role.getName().equalsIgnoreCase(Constants.ROLE_EMR_QUICKSIGHT_TC_ADMIN)) {
                         cfrApiInterface.deleteQuickSightUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), existingUser.getUsername());
                     }
                 });
