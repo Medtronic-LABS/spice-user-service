@@ -363,7 +363,7 @@ class UserServiceTest {
     void testDeleteUserByIdQuickSightException() {
         //given
         User user = TestDataProvider.getUser();
-        user.setRoles(Set.of(TestDataProvider.getEMRQuickSightAdminRole(), TestDataProvider.getRole()));
+        user.setRoles(Set.of(TestDataProvider.getEMRQuickSightSpiceAdminRole(), TestDataProvider.getRole()));
         User deletedUser = null;
         TestDataProvider.init();
 
@@ -397,7 +397,7 @@ class UserServiceTest {
     void testDeleteUserByIdUserNullException() {
         //given
         User user = TestDataProvider.getUser();
-        user.setRoles(Set.of(TestDataProvider.getEMRQuickSightAdminRole(), TestDataProvider.getRole()));
+        user.setRoles(Set.of(TestDataProvider.getEMRQuickSightSpiceAdminRole(), TestDataProvider.getRole()));
         TestDataProvider.init();
 
         //when

@@ -239,10 +239,10 @@ public class TestDataProvider {
         return role;
     }
 
-    public static Role getEMRQuickSightAdminRole() {
+    public static Role getEMRQuickSightSpiceAdminRole() {
         Role role = new Role();
         role.setId(TestConstants.TWO);
-        role.setName(TestConstants.ROLE_EMR_QUICKSIGHT_ADMIN);
+        role.setName(TestConstants.ROLE_EMR_QUICKSIGHT_SPICE_ADMIN);
         role.setLevel(TestConstants.LEVEL);
         return role;
     }
