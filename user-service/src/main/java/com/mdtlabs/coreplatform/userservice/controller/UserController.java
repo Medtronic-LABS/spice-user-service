@@ -636,7 +636,9 @@ public class UserController {
         Logger.logInfo("Got logged-in user");
         CfrUserDTO userDTO = new ModelMapper().map(loggedInUserDTO, CfrUserDTO.class);
         Long countryId = Objects.nonNull(loggedInUserDTO.getCountry()) ? loggedInUserDTO.getCountry().getId() : null;
+        String countryCode = Objects.nonNull(loggedInUserDTO.getCountry()) ? loggedInUserDTO.getCountry().getCountryCode() : null;
         userDTO.setCountryId(countryId);
+        userDTO.setCountryCode(countryCode);
         return new SuccessResponse<>(SuccessCode.GET_USER, userDTO, HttpStatus.OK);
     }
 
