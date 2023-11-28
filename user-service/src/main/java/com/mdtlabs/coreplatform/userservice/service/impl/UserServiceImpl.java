@@ -670,6 +670,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         if (user.isDeleted()) {
             throw new DataConflictException(5004);
         }
+        user.setTenantId(Constants.LONG_ZERO);
         user.setDeleted(Constants.BOOLEAN_TRUE);
         userRepository.save(user);
     }
@@ -685,6 +686,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             throw new DataNotAcceptableException(1102);
         }
         User user = userRepository.findById(userDto.getId()).orElseThrow(() -> new DataNotFoundException(1102));
+        user.setTenantId(Constants.LONG_ZERO);
         user = userMapper.setSuperAdminUser(userDto, user);
         userRepository.save(user);
     }
@@ -919,7 +921,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
             user.getRoles().add(role);
             user.setTenantId(Constants.LONG_ZERO);
         });
-        UserSelectedTenantContextHolder.set(null);
         List<User> userResponse = userRepository.saveAll(usersList);
         for (User user : userResponse) {
             forgotPassword(user.getUsername(), user, Boolean.TRUE, Constants.SPICE);
