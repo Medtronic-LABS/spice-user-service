@@ -22,9 +22,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
-import com.mdtlabs.coreplatform.common.exception.InvalidPathException;
-import com.mdtlabs.coreplatform.common.model.entity.Site;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -52,11 +49,14 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.FieldConstants;
+import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.common.exception.ForbiddenException;
+import com.mdtlabs.coreplatform.common.exception.InvalidPathException;
 import com.mdtlabs.coreplatform.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.common.exception.Validation;
 import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
@@ -758,7 +758,7 @@ class UserServiceTest {
             userService
                     .deleteOrganizationUser(commonRequestDTO);
         });
-        assertThrows(DataNotFoundException.class, () -> {
+        assertThrows(ForbiddenException.class, () -> {
             userService.resetUserPassword(TestConstants.TOKEN, userInfo);
         });
     }
@@ -773,7 +773,7 @@ class UserServiceTest {
         when(userRepository.findByForgetPasswordToken(TestConstants.TOKEN)).thenReturn(null);
 
         //then
-        assertThrows(DataNotFoundException.class, () -> {
+        assertThrows(ForbiddenException.class, () -> {
             userService.setUserPassword(TestConstants.TOKEN, userInfo);
         });
     }

@@ -40,6 +40,7 @@ import org.modelmapper.TypeToken;
 import com.mdtlabs.coreplatform.AuthenticationFilter;
 import com.mdtlabs.coreplatform.common.Constants;
 import com.mdtlabs.coreplatform.common.ErrorConstants;
+import com.mdtlabs.coreplatform.common.exception.ForbiddenException;
 import com.mdtlabs.coreplatform.common.FieldConstants;
 import com.mdtlabs.coreplatform.common.constants.cfr.CfrConstants;
 import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
@@ -85,6 +86,7 @@ import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
@@ -944,20 +946,19 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * @return User valid user
      */
     private User validateToken(String token) {
-        User user = userRepository.findByForgetPasswordToken(token);
-        if (Objects.isNull(user)) {
-            throw new DataNotFoundException(3012);
-        }
-        user.setForgetPasswordToken(null);
-        Key secretKeySpec = secretKeySpecCreation();
-        Claims body = Jwts.parser().setSigningKey(secretKeySpec).parseClaimsJws(token).getBody();
-
-        if (ZonedDateTime.ofInstant(body.getExpiration().toInstant(), ZoneId.of(FieldConstants.UTC))
-                .isBefore(ZonedDateTime.now(ZoneId.of(FieldConstants.UTC)))) {
+        try {
+            User user = userRepository.findByForgetPasswordToken(token);
+            if (Objects.isNull(user)) {
+                throw new ForbiddenException(3009);
+            }
+            user.setForgetPasswordToken(null);
+            Key secretKeySpec = secretKeySpecCreation();
+            Jwts.parser().setSigningKey(secretKeySpec).parseClaimsJws(token).getBody();
+            return user;
+        } catch (ExpiredJwtException exception) {
             Logger.logError(StringUtil.constructString(ErrorConstants.LINK_EXPIRED));
-            throw new SpiceValidation(3009);
+            throw new ForbiddenException(3009);
         }
-        return user;
     }
 
     /**
