@@ -4,6 +4,14 @@ server:
       contextPath: /
    port: 8085
 
+#fhir-aws
+aws:
+  accessKeyId: ${AWS_ACCESS_KEY_ID}
+  secretAccessKey: ${AWS_SECRET_ACCESS_KEY}
+  region: ${AWS_REGION}
+  spiceMessageQueueUrl: ${AWS_SQS_SPICE_MESSAGE_QUEUE_URL}
+  spiceMessageGroupId: ${AWS_SQS_SPICE_MESSAGE_GROUP_ID}
+
 #DB Config
 spring:
    application:
@@ -51,6 +59,7 @@ app:
    adminService: ${ADMIN_SERVICE}
    notificationService: ${NOTIFICATION_SERVICE}
    cfrService: ${CFR_SERVICE}
+   enableFhir: ${ENABLE_FHIR}
    
 spicelog: 
    fileName: './log/SpiceApplicationLog.log'
