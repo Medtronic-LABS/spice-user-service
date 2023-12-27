@@ -71,7 +71,6 @@ import com.mdtlabs.coreplatform.common.model.entity.EmailTemplateValue;
 import com.mdtlabs.coreplatform.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.common.model.entity.Role;
 import com.mdtlabs.coreplatform.common.model.entity.User;
-import com.mdtlabs.coreplatform.common.repository.TimezoneRepository;
 import com.mdtlabs.coreplatform.common.service.UserTokenService;
 import com.mdtlabs.coreplatform.common.util.CommonUtil;
 import com.mdtlabs.coreplatform.common.util.DateUtil;
@@ -112,9 +111,6 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     
     @Autowired
     private RoleService roleService;
-    
-    @Autowired
-    private TimezoneRepository timezoneRepository;
     
     @Autowired
     private UserMapper userMapper;
