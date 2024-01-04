@@ -733,7 +733,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
                     Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
             if (Objects.nonNull(requestDto.getRoleType()) && requestDto.getRoleType().equals(Constants.SITE_USERS)) {
                 users = userRepository.searchSiteUsersByTenantIds(tenantIds, searchTerm,
-                        requestDto.getUserType(), List.of(Constants.ROLE_SITE_ADMIN, Constants.ROLE_EMR_SITE_ADMIN), pageable);
+                        requestDto.getUserType(), Constants.SITE_ADMIN_ROLES, pageable);
             } else {
                 users = userRepository.searchUsersByTenantIds(tenantIds, searchTerm,
                         requestDto.getUserType(), requestDto.getRoleType(), pageable);

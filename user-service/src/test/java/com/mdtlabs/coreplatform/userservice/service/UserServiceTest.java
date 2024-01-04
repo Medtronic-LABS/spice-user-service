@@ -1567,7 +1567,7 @@ class UserServiceTest {
         when(organizationService.getChildOrganizations(TestConstants.ONE, organization.getFormName()))
                 .thenReturn(childIds);
         when(userRepository.searchSiteUsersByTenantIds(List.of(TestConstants.ONE, TestConstants.TWO, TestConstants.ONE), TestConstants.SEARCH_TERM,
-                searchRequestDTO.getUserType(), List.of(Constants.ROLE_SITE_ADMIN, Constants.ROLE_EMR_SITE_ADMIN), pageable)).thenReturn(users);
+                searchRequestDTO.getUserType(), Constants.SITE_ADMIN_ROLES, pageable)).thenReturn(users);
 
         when(modelMapper.map(users.stream().toList(), new TypeToken<List<UserListDTO>>() {
         }.getType())).thenReturn(List.of(userListDTO));
