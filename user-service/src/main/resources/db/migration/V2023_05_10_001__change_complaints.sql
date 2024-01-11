@@ -1,1 +1,0 @@
-UPDATE culture_values SET form_name = 'Complaints' WHERE form_name = 'Compliants';

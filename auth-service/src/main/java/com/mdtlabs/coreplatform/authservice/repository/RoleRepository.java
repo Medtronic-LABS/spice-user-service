@@ -4,13 +4,9 @@ import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.PagingAndSortingRepository;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import com.mdtlabs.coreplatform.common.FieldConstants;
-import com.mdtlabs.coreplatform.common.model.entity.Role;
-
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 
 /**
  * <p>
@@ -24,18 +20,12 @@ import com.mdtlabs.coreplatform.common.model.entity.Role;
  * @author VigneshKumar
  */
 @Repository
-public interface RoleRepository extends JpaRepository<Role, Long>, PagingAndSortingRepository<Role, Long> {
+public interface RoleRepository extends JpaRepository<Role, Long> {
 
-	public static final String GET_ALL_ROLES = "select role from Role as role where role.isActive =:status ";
+    public static final String GET_ALL_ROLES = "select role from Role as role where role.isActive =true ";
 
-	/**
-	 * <p>
-	 * This method get all the active role details from the database.
-	 * </p>
-	 *
-	 * @param status - the status of the role
-	 * @return List(Role) - List of Role Entity
-	 */
-	@Query(value = GET_ALL_ROLES)
-	public List<Role> getAllRoles(@Param(FieldConstants.STATUS) boolean status);
-}
+    @Query(value = GET_ALL_ROLES)
+    List<Role> getActiveRoles();
+
+    
+} 

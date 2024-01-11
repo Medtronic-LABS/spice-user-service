@@ -1,1 +1,0 @@
-ALTER TABLE offline_log ADD COLUMN patient_track_id BIGINT;

@@ -1,14 +1,16 @@
 package com.mdtlabs.coreplatform.userservice.service.impl;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
-import com.mdtlabs.coreplatform.common.model.entity.Role;
+import com.mdtlabs.coreplatform.commonservice.common.Constants;
+import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.userservice.repository.RoleRepository;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 
@@ -21,8 +23,8 @@ import com.mdtlabs.coreplatform.userservice.service.RoleService;
  * @author VigneshKumar created on Jun 30, 2022
  */
 @Service
-public class RoleServiceImpl implements RoleService {
-
+public class RoleServiceImpl implements RoleService  {
+    
     @Autowired
     private RoleRepository roleRepository;
 
@@ -83,6 +85,15 @@ public class RoleServiceImpl implements RoleService {
      */
     public Set<Role> getRolesByIds(List<Long> roleIds) {
         return roleRepository.findByIsDeletedFalseAndIsActiveTrueAndIdIn(roleIds);
+    }
+
+    public Map<Long, Role> getRoleMap(List<Long> ids) {
+        Map<Long, Role> rolesMap = new HashMap<>();
+        List<Role> roles = roleRepository.findByIdIn(ids);
+        for (Role role : roles) {
+            rolesMap.put(role.getId(), role);
+        }
+        return rolesMap;
     }
 
 }

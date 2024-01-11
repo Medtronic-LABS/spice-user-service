@@ -1,1 +1,0 @@
-ALTER TABLE public.bp_log ADD assessment_type varchar NULL;

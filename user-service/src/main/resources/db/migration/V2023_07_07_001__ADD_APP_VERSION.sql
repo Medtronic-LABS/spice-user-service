@@ -1,1 +1,0 @@
-ALTER TABLE screening_log ADD COLUMN app_version varchar;

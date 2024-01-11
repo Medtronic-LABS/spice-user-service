@@ -1,1 +1,0 @@
-ALTER TABLE bp_log DROP CONSTRAINT bp_log_uuid_key;

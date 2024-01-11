@@ -1,22 +1,14 @@
 package com.mdtlabs.coreplatform.userservice.service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
-import com.mdtlabs.coreplatform.common.model.entity.Role;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 
-
-/**
- * <p>
- * This an interface class for role module you can implemented this class in any
- * class.
- * </p>
- *
- * @author VigneshKumar created on Jun 30, 2022
- */
 public interface RoleService {
 
-	/**
+    /**
 	 * <p>
 	 * This method used to add a role detail.
 	 * </p>
@@ -91,4 +83,7 @@ public interface RoleService {
 	 */
 	Set<Role> getRolesByIds(List<Long> roleIds);
 
+    Map<Long, Role> getRoleMap(List<Long> ids);
+
+    
 }

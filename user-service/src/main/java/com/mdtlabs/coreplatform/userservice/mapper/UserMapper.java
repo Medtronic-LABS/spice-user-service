@@ -5,14 +5,15 @@ import java.util.Objects;
 
 import org.springframework.stereotype.Component;
 
-import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.model.dto.EmailDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
-import com.mdtlabs.coreplatform.common.model.entity.EmailTemplate;
-import com.mdtlabs.coreplatform.common.model.entity.Organization;
-import com.mdtlabs.coreplatform.common.model.entity.Timezone;
-import com.mdtlabs.coreplatform.common.model.entity.User;
-import com.mdtlabs.coreplatform.common.util.StringUtil;
+import com.mdtlabs.coreplatform.commonservice.common.Constants;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.EmailDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplate;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Timezone;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
+import com.mdtlabs.coreplatform.commonservice.common.util.StringUtil;
 
 /**
  * <p>
@@ -34,7 +35,7 @@ public class UserMapper {
      * @param existingUser
      * @param organization
      */
-    public void setExistingUser(User user, User existingUser, Organization organization) {
+    public void setExistingUser(UserRequestDTO user, User existingUser, Organization organization) {
         setExistingUser(user, existingUser);
         existingUser.getOrganizations().add(organization);
     }
@@ -48,17 +49,16 @@ public class UserMapper {
      * @param existingUser
      * @param organization
      */
-    public void setExistingUser(User user, User existingUser) {
-        existingUser.setTimezone(user.getTimezone());
+    public void setExistingUser(UserRequestDTO user, User existingUser) {
+        // existingUser.setTimezone(user.getTimezone());
         existingUser.setGender(user.getGender());
         existingUser.setFirstName(user.getFirstName());
         existingUser.setLastName(user.getLastName());
         existingUser.setCountryCode(user.getCountryCode());
         existingUser.setPhoneNumber(user.getPhoneNumber());
-        existingUser.setCultureId(user.getCultureId());
-        existingUser.setVillage(user.getVillage());
-        existingUser.setCommunityUnion(user.getCommunityUnion());
-        existingUser.setCatchmentArea(user.getCatchmentArea());
+        if (!Objects.isNull(user.getVillages())) {
+            existingUser.setVillages(user.getVillages());
+        }
     }
     
     /**

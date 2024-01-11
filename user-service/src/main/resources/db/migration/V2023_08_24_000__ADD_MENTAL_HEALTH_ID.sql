@@ -1,1 +1,0 @@
-ALTER table patient_assessment ADD COLUMN mental_health_id BIGINT;

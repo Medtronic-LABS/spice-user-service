@@ -1,14 +1,9 @@
 package com.mdtlabs.coreplatform.userservice.util;
 
-/**
- * <p>
- *   To define the common static parameter used all over the application.
- * </p>
- *
- * @author JohnKennedy created on Fed 08, 2023
- */
 public class TestConstants {
-
+    public static final String ARGUMENT = "argument";
+    public static final String MESSAGE = "message";
+    public static final String INVALID_TOKEN = "Invalid token.";
     public static final String FORM_NAME = "country";
     public static final String ORGANIZATION_NAME = "kenya";
     public static final String FIRST_NAME = "testFirstName";

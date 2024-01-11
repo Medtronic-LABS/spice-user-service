@@ -1,1 +1,0 @@
-ALTER TABLE public.mental_health ADD COLUMN assessment_date timestamp;

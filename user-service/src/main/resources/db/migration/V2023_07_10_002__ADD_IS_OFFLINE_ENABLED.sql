@@ -1,1 +1,0 @@
-ALTER TABLE country ADD COLUMN is_offline_enabled bool default false;

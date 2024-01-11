@@ -1,1 +1,0 @@
-ALTER TABLE glucose_log DROP CONSTRAINT glucose_log_uuid_key;

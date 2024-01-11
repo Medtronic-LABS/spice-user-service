@@ -4,92 +4,71 @@ import java.security.Key;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import javax.crypto.spec.SecretKeySpec;
-import javax.transaction.Transactional;
+import javax.crypto.SecretKey;
 import javax.xml.bind.DatatypeConverter;
 
-import com.mdtlabs.coreplatform.common.exception.InvalidPathException;
+import org.apache.commons.lang3.StringUtils;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
+import org.modelmapper.TypeToken;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
-import org.modelmapper.TypeToken;
-import com.mdtlabs.coreplatform.AuthenticationFilter;
-import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.ErrorConstants;
-import com.mdtlabs.coreplatform.common.exception.ForbiddenException;
-import com.mdtlabs.coreplatform.common.FieldConstants;
-import com.mdtlabs.coreplatform.common.constants.cfr.CfrConstants;
-import com.mdtlabs.coreplatform.common.contexts.UserContextHolder;
-import com.mdtlabs.coreplatform.common.contexts.UserSelectedTenantContextHolder;
-import com.mdtlabs.coreplatform.common.exception.BadRequestException;
-import com.mdtlabs.coreplatform.common.exception.DataConflictException;
-import com.mdtlabs.coreplatform.common.exception.DataNotAcceptableException;
-import com.mdtlabs.coreplatform.common.exception.DataNotFoundException;
-import com.mdtlabs.coreplatform.common.exception.SpiceValidation;
-import com.mdtlabs.coreplatform.common.exception.Validation;
-import com.mdtlabs.coreplatform.common.logger.Logger;
-import com.mdtlabs.coreplatform.common.model.dto.EmailDTO;
-import com.mdtlabs.coreplatform.common.model.dto.UserDTO;
-import com.mdtlabs.coreplatform.common.model.dto.cfr.CfrRequestDTO;
-import com.mdtlabs.coreplatform.common.model.dto.cfr.RoleDTO;
-import com.mdtlabs.coreplatform.common.model.dto.cfr.SiteListDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.CommonRequestDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.CultureRequestDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.OutBoundEmailDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.PaginateDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.RequestDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.ResponseListDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.SearchRequestDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.UserListDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.UserOrganizationDTO;
-import com.mdtlabs.coreplatform.common.model.dto.spice.UserSuperAdminDto;
-import com.mdtlabs.coreplatform.common.model.entity.EmailTemplate;
-import com.mdtlabs.coreplatform.common.model.entity.EmailTemplateValue;
-import com.mdtlabs.coreplatform.common.model.entity.Organization;
-import com.mdtlabs.coreplatform.common.model.entity.Role;
-import com.mdtlabs.coreplatform.common.model.entity.User;
-import com.mdtlabs.coreplatform.common.service.UserTokenService;
-import com.mdtlabs.coreplatform.common.util.CommonUtil;
-import com.mdtlabs.coreplatform.common.util.DateUtil;
-import com.mdtlabs.coreplatform.common.util.Pagination;
-import com.mdtlabs.coreplatform.common.util.StringUtil;
-import com.mdtlabs.coreplatform.userservice.CfrApiInterface;
-import com.mdtlabs.coreplatform.userservice.NotificationApiInterface;
+import com.mdtlabs.coreplatform.commonservice.common.CommonUtil;
+import com.mdtlabs.coreplatform.commonservice.common.Constants;
+import com.mdtlabs.coreplatform.commonservice.common.ErrorConstants;
+import com.mdtlabs.coreplatform.commonservice.common.FieldConstants;
+import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
+import com.mdtlabs.coreplatform.commonservice.common.contexts.UserSelectedTenantContextHolder;
+import com.mdtlabs.coreplatform.commonservice.common.contexts.UserTenantsContextHolder;
+import com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException;
+import com.mdtlabs.coreplatform.commonservice.common.exception.DataConflictException;
+import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotAcceptableException;
+import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
+import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.EmailDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.OutBoundEmailDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.PaginateDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplate;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplateValue;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
+import com.mdtlabs.coreplatform.commonservice.common.service.UserTokenService;
+import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
+import com.mdtlabs.coreplatform.commonservice.common.util.Pagination;
+import com.mdtlabs.coreplatform.commonservice.common.util.StringUtil;
+import com.mdtlabs.coreplatform.userservice.apiinterface.NotificationInterface;
 import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
-import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 
 import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.Jwts.SIG;
+import io.jsonwebtoken.security.Keys;
+import io.jsonwebtoken.security.MacAlgorithm;
 
 /**
  * <p>
@@ -100,46 +79,25 @@ import io.jsonwebtoken.SignatureAlgorithm;
  * @author VigneshKumar created on Jun 30, 2022
  */
 @Service
-public class UserServiceImpl implements UserService, UserDetailsService {
-    
-    @Autowired
-    private AuthenticationFilter authenticationFilter;
-    
-    @Autowired
-    private NotificationApiInterface notificationApiInterface;
-    
-    @Autowired
-    private OrganizationService organizationService;
-    
-    @Autowired
-    private RoleService roleService;
-    
-    @Autowired
-    private UserMapper userMapper;
+public class UserServiceImpl implements UserService {
 
     @Autowired
     private UserRepository userRepository;
-    
-    @Autowired
-    private UserTokenService userTokenService;
 
-    @Autowired
-    private CfrApiInterface cfrApiInterface;
+    // @Autowired
+    // private NotificationInterface notificationInterface;
+
+    @Autowired 
+    private UserTokenService userTokenService;
 
     @Value("${app.email-app-url}")
     private String appUrl;
-
-    @Value("${app.cfr-email-app-url}")
-    private String cfrAppUrl;
 
     @Value("${app.forget-password-count-limit}")
     private int forgotPasswordCountLimit;
     
     @Value("${app.forgot-password-time-limit-in-minutes}")
     private int forgotPasswordtimeLimitInMinutes;
-    
-    @Value("${app.page-count}")
-    private int gridDisplayValue;
     
     @Value("${app.login-count-limit}")
     private int loginCountLimit;
@@ -158,152 +116,63 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
     private ModelMapper modelMapper = new ModelMapper();
 
-    /**
-     * {@inheritDoc}
-     */
-    public User addUser(User user) {
-        User updatedUser = null;
-        if (!user.getRoles().isEmpty()) {
-            if (Objects.isNull(user.getId()) || Constants.ZERO == user.getId()) {
-                if (null != userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(user.getUsername())) {
-                    throw new SpiceValidation(1009);
-                }
-                user.setForgetPasswordCount(Constants.ZERO);
-                user.setUsername(user.getUsername().toLowerCase());
-                updatedUser = userRepository.save(user);
-                forgotPassword(updatedUser.getUsername(), updatedUser, Boolean.TRUE, Constants.SPICE);
-            } else {
-                updatedUser = userRepository.save(user);
-            }
-            return updatedUser;
-        }
-        throw new SpiceValidation(1007);
-    }
+    @Autowired
+    private UserMapper userMapper;
+
+    @Autowired
+    private RoleService roleService;
+
 
     /**
      * {@inheritDoc}
      */
-    public List<User> getUsers(int pageNumber) {
-        Pageable pageable = PageRequest.of(pageNumber - Constants.ONE, gridDisplayValue);
-        Page<User> users = userRepository.getUsers(Boolean.TRUE, pageable);
-        return Objects.nonNull(users) ? users.stream().toList() : Collections.emptyList();
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public User updateUser(User user) {
-        if (Objects.isNull(user.getId())) {
-            throw new DataNotAcceptableException(1016);
-        }
-        User existingUser = getUserById(user.getId());
-        if (!Objects.equals(UserContextHolder.getUserDto().getId(), user.getId())) {
-            throw new SpiceValidation(1104);
-        }
-        userMapper.setExistingUser(user, existingUser);
-        return userRepository.save(existingUser);       
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public boolean deleteUserById(long userId) {
-        UserDTO userDto = UserContextHolder.getUserDto();
-        if (!userDto.getRoles().isEmpty()) {
-            User user = getUserById(userId);
-            if (null != user) {
-                user.setActive(Boolean.FALSE);
-                user.setDeleted(Boolean.TRUE);
-                user.setOrganizations(null);
-                user.setUpdatedBy(userDto.getId());
-                userRepository.save(user);
-                userTokenService.deleteUserTokenByUserName(user.getUsername(), user.getId());
-                try {
-                    user.getRoles().stream().forEach(role -> {
-                        if (role.getName().equalsIgnoreCase(Constants.ROLE_EMR_QUICKSIGHT_SPICE_ADMIN)||role.getName().equalsIgnoreCase(Constants.ROLE_EMR_QUICKSIGHT_TC_ADMIN)) {
-                            cfrApiInterface.deleteQuickSightUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), user.getUsername());
-                        }
-                    });
-                } catch (Exception exception) {
-                    throw new SpiceValidation(5006);
-                }
-
-                return Boolean.TRUE;
-            }
-            return Boolean.FALSE;
-        }
-        throw new SpiceValidation(1011);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public User getUserById(long userId) {
-        return userRepository.getUserById(userId, Boolean.TRUE);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public User getUserDetailsById(long userId) {
-        User user = userRepository.getUserDetailsById(userId);
-        if (Objects.isNull(user)) {
-            throw new DataNotFoundException(1010);
-        }
+    public User createUser(User user) {
+        validateUser(user);
+        System.out.println(UserContextHolder.getUserDto());
+        forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient());
+        userRepository.save(user);
         return user;
     }
 
     /**
-     * {@inheritDoc}
+     * Va;idates user
+     * 
+     * @param user
      */
-    public User getUserByUsername(String username) {
-        return userRepository.getUserByUsername(username, Boolean.TRUE);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public List<UserOrganizationDTO> getUsersByTenantIds(List<Long> tenantIds) {
-        List<User> users = userRepository.findUsersByTenantIds(tenantIds, Boolean.TRUE);
-        List<UserOrganizationDTO> userDtos = null;
-        if (!Objects.isNull(users)) {
-            userDtos = modelMapper.map(users, new TypeToken<List<UserOrganizationDTO>>() {
-            }.getType());
+    private void validateUser(User user) {
+        if (Objects.isNull(user) 
+                || Objects.isNull(user.getUsername()) 
+                || (Objects.isNull(user.getRoles()) || user.getRoles().isEmpty())
+                || StringUtils.isEmpty(user.getPhoneNumber())
+                || !user.getPhoneNumber().matches(Constants.NUMBER_REGEX)) {
+            throw new BadRequestException(2001);
         }
-        return userDtos;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public void validateUsers(List<String> requestUsers) {
-        if (requestUsers.isEmpty()) {
-            List<User> validatedUsers = userRepository.findByUsernameInAndIsDeletedFalse(requestUsers);
-            if (!Objects.isNull(validatedUsers) && !validatedUsers.isEmpty()) {
-                throw new DataConflictException(1103);
-            }  
+        User existingUser = userRepository.getUserByUsernameOrPhoneNumber(user.getUsername().toLowerCase(), user.getPhoneNumber());
+        if (!Objects.isNull(existingUser)) {
+            throw new SpiceValidation(2002);
         }
+
     }
 
     /**
-     * {@inheritDoc}
+     * 
+     * @param user
+     * @param isFromCreation
+     * @param appType
+     * @return
      */
-    public Boolean forgotPassword(String emailId, User user, boolean isFromCreation, String appType) {
-        user = (null == user) ? userRepository.getUserByUsername(emailId, Boolean.TRUE) : user;
+    private Boolean forgotPassword(User user, boolean isFromCreation, String appType) {
         if (null != user) {
-            if (Objects.isNull(appType) || appType.isEmpty()) {
-                throw new BadRequestException(3013);
-            }
-            boolean forgotPasswordLimitExceed = checkForgotPasswordLimitExceed(user, isFromCreation);
             if (Boolean.TRUE.equals(user.getIsBlocked())) {
                 Logger.logError(StringUtil.constructString(ErrorConstants.ERROR_ACCOUNT_DISABLED));
                 throw new BadCredentialsException(ErrorConstants.ERROR_ACCOUNT_DISABLED);
             }
+            boolean forgotPasswordLimitExceed = checkForgotPasswordLimitExceed(user, isFromCreation);
             if (!forgotPasswordLimitExceed) {
                 String jwtToken = null;
                 try {
                     jwtToken = forgotPasswordTokenCreation(user);
-                    sendEmail(user, jwtToken, isFromCreation, appType);
+                    // sendEmail(user, jwtToken, isFromCreation, appType);
                     user.setForgetPasswordToken(jwtToken);
                     userRepository.save(user);
                     return Boolean.TRUE;
@@ -316,6 +185,45 @@ public class UserServiceImpl implements UserService, UserDetailsService {
         return Boolean.TRUE;
     }
 
+
+    /**
+     * <p>
+     * Common method both api like limit check and forgot password.
+     * </p>
+     *
+     * @param user           - User object
+     * @param isFromCreation - From user creation
+     * @return Boolean - True or False
+     */
+    private Boolean checkForgotPasswordLimitExceed(User user, boolean isFromCreation) {
+        int forgotPasswordCount = user.getForgetPasswordCount(); //5
+        Date forgotPasswordTime = DateUtil.formatDate(user.getForgetPasswordTime());
+        Date currentDate = DateUtil.formatDate(new Date());
+        long getDateDiffInMinutes = DateUtil.getDateDiffInMinutes(forgotPasswordTime, currentDate);
+        if (getDateDiffInMinutes >= forgotPasswordtimeLimitInMinutes) { //60
+            user.setForgetPasswordTime(currentDate);
+            user.setForgetPasswordCount(Constants.ONE);
+            user.setIsBlocked(Boolean.FALSE);
+        } else {
+            if (Constants.ZERO == forgotPasswordCount) {
+                user.setForgetPasswordTime(currentDate);
+            }
+            if (forgotPasswordCount < forgotPasswordCountLimit && forgotPasswordCount >= 0 && !isFromCreation) {
+                user.setForgetPasswordCount(++forgotPasswordCount);
+            }
+            if (forgotPasswordCount == forgotPasswordCountLimit) {
+                user.setIsBlocked(Boolean.TRUE);
+                user.setForgetPasswordCount(Constants.ZERO);
+                user.setBlockedDate(currentDate);
+                userRepository.save(user);
+                return Boolean.TRUE;
+            }
+        }
+        userRepository.save(user);
+        return Boolean.FALSE;
+    }
+
+
     /**
      * <p>
      * Generate forgot password token.
@@ -325,49 +233,54 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * @return String - forgot password token
      */
     private String forgotPasswordTokenCreation(User user) {
-        SignatureAlgorithm signatureAlgorithm = SignatureAlgorithm.HS256;
+        MacAlgorithm signatureAlgorithm = SIG.HS256;
         byte[] apiKeySecretBytes = DatatypeConverter.parseBase64Binary(Constants.AES_KEY_TOKEN);
-        Key secretKeySpec = new SecretKeySpec(apiKeySecretBytes, signatureAlgorithm.getJcaName());
         Map<String, Object> userInfo = new HashMap<>();
-        userInfo.put(FieldConstants.USERNAME, user.getUsername());
-        JwtBuilder jwtBuilder = Jwts.builder().setClaims(userInfo).signWith(signatureAlgorithm, secretKeySpec);
-        return jwtBuilder.setId(String.valueOf(user.getId()))
-                .setExpiration(Date.from(ZonedDateTime.now().plusHours(Constants.TWENTY_FOUR).toInstant()))
-                .setIssuedAt(Date.from(ZonedDateTime.now().toInstant())).setIssuer(Constants.ISSUER).compact();
+        userInfo.put(Constants.USERNAME, user.getUsername());
+        JwtBuilder jwt = Jwts.builder().claims(userInfo).
+        signWith(Keys.hmacShaKeyFor(apiKeySecretBytes),signatureAlgorithm).id(user.getId().toString()).expiration(DateUtil.addMinutesToCurrentDate(60)).issuedAt(new Date()).issuer(Constants.ISSUER);
+        return jwt.compact();
     }
 
     /**
      * {@inheritDoc}
      */
-    public int getTotalSize() {
-        return userRepository.getUsers(Boolean.TRUE).size();
+    public Boolean forgetPassword(String username, String appType) {
+        User user = userRepository.getUserByUsername(username);
+        if (Objects.isNull(user)) {
+            throw new DataNotFoundException(2003);
+        }
+        return forgotPassword(user, Boolean.FALSE, appType);
     }
 
-    /**
+     /**
      * {@inheritDoc}
      */
     public void sendEmail(User user, String jweToken, boolean isFromCreation, String appType) {
-        try {      
-            ResponseEntity<EmailTemplate> emailTemplateResponse = notificationApiInterface.getEmailTemplate(
-                    (isFromCreation ? Constants.NEW_USER_CREATION : Constants.FORGOT_PASSWORD_USER), appType);
-            if (null == emailTemplateResponse.getBody()) {
-                throw new SpiceValidation(3010);
+        
+        ResponseEntity<EmailTemplate> emailTemplateResponse = null;
+        // notificationInterface
+        //         .getEmailTemplate((isFromCreation ? Constants.NEW_USER_CREATION : Constants.FORGOT_PASSWORD_USER), 
+        //         appType);
+        if (Objects.isNull(emailTemplateResponse) || Objects.isNull(emailTemplateResponse.getBody())) {
+            throw new SpiceValidation(2004);
+        }
+        EmailDTO emailDto = new EmailDTO();
+        Map<String, String> data = new HashMap<>();
+        try {
+            if (isFromCreation && null != emailTemplateResponse.getBody()) {
+                emailDto = constructUserCreationEmail(user, jweToken, data, emailDto, emailTemplateResponse.getBody(), 
+                        appType);
             } else {
-                EmailDTO emailDto = new EmailDTO();
-                Map<String, String> data = new HashMap<>();
-                if (isFromCreation) {
-                    emailDto = constructUserCreationEmail(user, jweToken, data, emailDto,
-                            emailTemplateResponse.getBody(), appType);
-                } else {
-                    emailDto = constructForgotEmail(user, jweToken, data, emailDto, emailTemplateResponse.getBody(),
-                            appType);
-                }
-                createOutBoundEmail(emailDto);
+                emailDto = constructForgotEmail(user, jweToken, data, emailDto, emailTemplateResponse.getBody(), 
+                        appType);
             }
         } catch (Exception e) {
             e.getMessage();
         }
+        createOutBoundEmail(emailDto);
     }
+
 
     /**
      * This method is used to construct the email.
@@ -381,19 +294,20 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      */
     private EmailDTO constructUserCreationEmail(User user, String jwtToken, Map<String, String> data, EmailDTO emailDto,
             EmailTemplate emailTemplate, String appType) {
-        String url = "";
-        if (Constants.SPICE.equals(appType)) {
+        String url = Constants.EMPTY;
+        if (appType.equals(Constants.SPICE)) {
             url = appUrl;
         }
         for (EmailTemplateValue emailTemplateValue : emailTemplate.getEmailTemplateValues()) {
             if (Constants.APP_URL_EMAIL.equalsIgnoreCase(emailTemplateValue.getName())) {
                 data.put(Constants.APP_URL_EMAIL, url + jwtToken);
                 data.put(Constants.EMAIL, user.getUsername());
-                emailTemplateValue.setValue(appUrl + jwtToken);
+                emailTemplateValue.setValue(url + jwtToken);
             }
         }
         return userMapper.setUserCreationEmailTemplate(user, emailTemplate, emailDto, data);
     }
+
 
     /**
      * <p>
@@ -409,12 +323,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      */
     private EmailDTO constructForgotEmail(User user, String jwtToken, Map<String, String> data, EmailDTO emailDto,
             EmailTemplate emailTemplate, String appType) {
-        String url = "";
-        switch (appType) {
-            case Constants.SPICE -> url = appUrl;
-            case CfrConstants.CFR -> url = cfrAppUrl;
-            default -> {break;}
-        }
+        String url = Constants.EMPTY;
         StringBuilder appUrlWithTime = new StringBuilder().append(url).append(jwtToken).append(Constants.EXPIRES)
                 .append(ZonedDateTime.now(ZoneId.of(FieldConstants.UTC)).plusMinutes(forgotPasswordtimeLimitInMinutes)
                         .toInstant().toEpochMilli())
@@ -442,219 +351,268 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      */
     private void createOutBoundEmail(EmailDTO emailDto) {
         OutBoundEmailDTO outBoundEmailDto = modelMapper.map(emailDto, OutBoundEmailDTO.class);
-        ResponseEntity<Boolean> emailResponse = notificationApiInterface.createOutBoundEmail(outBoundEmailDto);
-        if (!Boolean.TRUE.equals(emailResponse.getBody())) {
-            throw new SpiceValidation(3011);
+        ResponseEntity<Boolean> emailResponse = null;
+        // notificationInterface.createOutBoundEmail(outBoundEmailDto);
+        if (Boolean.FALSE.equals(emailResponse.getBody())) {
+            throw new SpiceValidation(2006);
         }
     }
 
     /**
      * {@inheritDoc}
      */
-    @Transactional
-    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        User user = userRepository.getUserByUsername(username, Boolean.TRUE);
-        Set<GrantedAuthority> grantedAuthorities = new HashSet<>();
-        user.getRoles().stream().forEach(role -> grantedAuthorities.add(new SimpleGrantedAuthority(role.getName())));
-        return new org.springframework.security.core.userdetails.User(user.getUsername(), user.getPassword(),
-                grantedAuthorities);
-    }
-    
-    /**
-     * <p>
-     * Common method both api like limit check and forgot password.
-     * </p>
-     *
-     * @param user           - User object
-     * @param isFromCreation - From user creation
-     * @return Boolean - True or False
-     */
-    private Boolean checkForgotPasswordLimitExceed(User user, boolean isFromCreation) {
-        int forgotPasswordCount = user.getForgetPasswordCount();
-        Date forgotPasswordTime = DateUtil.formatDate(user.getForgetPasswordTime());
-        Date currentDate = DateUtil.formatDate(new Date());
-        long getDateDiffInMinutes = DateUtil.getDateDiffInMinutes(forgotPasswordTime, currentDate);
-        if (getDateDiffInMinutes >= forgotPasswordtimeLimitInMinutes) {
-            user.setForgetPasswordTime(currentDate);
-            user.setForgetPasswordCount(Constants.ONE);
-            user.setIsBlocked(Boolean.FALSE);
-        } else {
-            if (Constants.ZERO == forgotPasswordCount) {
-                user.setForgetPasswordTime(currentDate);
-            }
-            if (forgotPasswordCount < forgotPasswordCountLimit && forgotPasswordCount >= 0 && !isFromCreation) {
-                user.setForgetPasswordCount(++forgotPasswordCount);
-            }
-            if (forgotPasswordCount == forgotPasswordCountLimit) {
-                user.setIsBlocked(Boolean.TRUE);
-                user.setForgetPasswordCount(Constants.ZERO);
-                user.setBlockedDate(currentDate);
-                userRepository.save(user);
-                return Boolean.TRUE;
-            }
-        }
-        userRepository.save(user);
-        return Boolean.FALSE;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public void clearApiPermissions() {
-        authenticationFilter.apiPermissionMap.clear();
-    }
-
-    /**
-     * <p>
-     * This method is used to generate secret key.
-     * </p>
-     *
-     * @return Key - secret key
-     */
-    private Key secretKeySpecCreation() {
-        SignatureAlgorithm signatureAlgorithm = SignatureAlgorithm.HS256;
+    public User verifyJwtToken(String token) {
+        User user = userRepository.findByForgetPasswordToken(token);
+        if (Objects.isNull(user)) {
+            throw new DataNotFoundException(2007);
+        }  
         byte[] apiKeySecretBytes = DatatypeConverter.parseBase64Binary(Constants.AES_KEY_TOKEN);
-        return new SecretKeySpec(apiKeySecretBytes, signatureAlgorithm.getJcaName());
+        Key secretKeySpec = Keys.hmacShaKeyFor(apiKeySecretBytes);
+        Claims body = Jwts.parser().verifyWith((SecretKey) secretKeySpec).build().parseSignedClaims(user.getForgetPasswordToken()).getPayload();
+        System.out.println(body.getExpiration());
+        System.out.println("4567890-");
+        if (body.getExpiration().before(new Date())) {
+            Logger.logError(StringUtil.constructString(ErrorConstants.LINK_EXPIRED));
+            throw new SpiceValidation(2008);
+        }
+        return user;
     }
 
     /**
      * {@inheritDoc}
      */
-    public User updateOrganizationUser(User user, boolean isSiteUser, boolean isRedRisk) {
+    public Boolean updatePassword(String token, Map<String, String> userInfo) {
+        if (Objects.isNull(userInfo.get(FieldConstants.PASSWORD))) {
+            throw new DataNotAcceptableException(2009);
+        }
+        User user = verifyJwtToken(token);
+        if (!Objects.isNull(user.getPassword()) && user.getPassword().equals(userInfo.get(FieldConstants.PASSWORD))) {
+            Logger.logError(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
+            throw new SpiceValidation(2010);
+        }
+        user.setPassword(userInfo.get(FieldConstants.PASSWORD));
+        userRepository.save(user);
+        return Boolean.TRUE;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public Boolean changeSiteUserPassword(Long userId, String newPassword) {
+        if (Objects.isNull(userId) || Objects.isNull(newPassword)) {
+            throw new DataNotAcceptableException(2011);
+        }
+        User user = userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId);
+        if (Objects.isNull(user)) {
+            throw new DataNotAcceptableException(2003);
+        }
+
+        if (!user.getSuiteAccess().stream().anyMatch(app -> app.equals("spice mobile"))) {
+            throw new DataNotAcceptableException(2012);
+        }
+        user.setPassword(newPassword);
+        userRepository.save(user);
+        return Boolean.TRUE;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public void validateUsers(List<UserRequestDTO> users) {
+        boolean isValidUser = true;
+        List<String> usernames = new ArrayList<>();
+        List<String> phoneNumbers = new ArrayList<>();
+
+        for (UserRequestDTO user : users) {
+            if (Objects.isNull(user.getUsername()) 
+                    || (Objects.isNull(user.getRoleIds()) || user.getRoleIds().isEmpty())
+                    || Objects.isNull(user.getPhoneNumber()) 
+                    || !user.getPhoneNumber().matches(Constants.NUMBER_REGEX)) {
+                isValidUser = false;
+                break;
+            } else {
+                usernames.add(user.getUsername());
+                phoneNumbers.add(user.getPhoneNumber());
+            }
+        }
+        if (!isValidUser) {
+            throw new BadRequestException(2001);
+        }
+        List<User> existingUsers = userRepository.getUsersByUsernameOrPhoneNumber(usernames,phoneNumbers);
+        if (!Objects.isNull(existingUsers) && !existingUsers.isEmpty()) {
+            throw new SpiceValidation(2001);
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public void createUsers(List<User> users, List<Long> existingUserIds) {
+        List<User> userResponse =  null;
+        userResponse = userRepository.saveAll(users);
+        for (User user : userResponse) {
+            if (!existingUserIds.contains(user.getId())) {
+                forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient());
+            }
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public void createUsers(List<User> users) {
+        List<User> userResponse =  null;
+        userResponse = userRepository.saveAll(users);
+        for (User user : userResponse) {
+            forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient());
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public void addOrganizationForUsers(List<Long> linkedSupervisorIds, Organization organization) {
+        List<User> users = userRepository.findByIdIn(linkedSupervisorIds);
+        for (User user : users) {
+            user.getOrganizations().add(organization);
+        }
+        userRepository.saveAll(users);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<User> getUsersByIds(List<Long> ids) {
+        List<User> users = userRepository.findByIdInAndIsDeletedAndIsActive(ids, false, true);
+        return Objects.isNull(users) ? new ArrayList<>() : users;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public User getUserById(Long id) {
+        User user = userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(id);
+        if (Objects.isNull(user)) {
+            throw new DataNotFoundException(2003);
+        }
+        return user;
+
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public UserResponseDTO updateOrganizationUser(UserRequestDTO request) {
+        if (Objects.isNull(request.getId())) {
+            throw new DataNotAcceptableException(2001);
+        }
+        User existingUser = getUserById(request.getId());
+        userMapper.setExistingUser(request, existingUser);
+
+        existingUser = userRepository.save(existingUser);
+        return new ModelMapper().map(existingUser, UserResponseDTO.class);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public ResponseListDTO<UserResponseDTO> getUsersByTenants(SearchRequestDTO request) {
+        ResponseListDTO<UserResponseDTO> response = new ResponseListDTO<>();
+        String searchTerm = request.getSearchTerm().strip();
+        if (!CommonUtil.isValidSearchData(searchTerm, Constants.USER_SEARCH_TERM)) { 
+            response.setTotalCount(0L);
+            return response;
+        }
+        Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
+                    Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
+        Page<User> users = userRepository.getUsers(
+            // request.isAdmin() ? "" : "", 
+            UserTenantsContextHolder.get(),
+             request.getCountryId(), searchTerm, pageable); //constants for access name
+
+        if (!Objects.isNull(users) && !users.isEmpty()) {
+            response.setData(modelMapper.map(users.stream().toList(), new TypeToken<List<UserResponseDTO>>() {}.getType()));
+            response.setTotalCount(users.getTotalElements());
+        }
+        return response;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public Boolean unlockUser(SearchRequestDTO request) {
+        if (Objects.isNull(request.getId())) {
+            throw new DataNotAcceptableException(2013);
+        }
+        User user = getUserById(request.getId());
+        if (!Boolean.TRUE.equals(user.getIsBlocked())) {
+            throw new BadRequestException(2014);
+        }
+        user.setIsBlocked(Constants.BOOLEAN_FALSE);
+        user.setInvalidLoginAttempts(Constants.ZERO);
+        user.setActive(Constants.BOOLEAN_TRUE);
+        user.setBlockedDate(null);
+        return !Objects.isNull(userRepository.save(user));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public void createSuperAdmin(List<UserRequestDTO> usersList) {
+        ModelMapper mapper = new ModelMapper();
+        validateUsers(usersList);
+        List<User> users = new ArrayList<>();        
+        usersList.stream().forEach(userRequest -> 
+        {
+            Set<Role> roles = roleService.getRolesByIds(userRequest.getRoleIds());
+            User user = mapper.map(userRequest, User.class);
+            user.getRoles().addAll(roleService.getRolesByIds(userRequest.getRoleIds()));
+            user.getSuiteAccess().addAll(roles.stream().map(Role::getSuiteAccessName).collect(Collectors.toSet()));
+            users.add(user);
+        });
+        UserSelectedTenantContextHolder.set(null);
+        List<User> userResponse = userRepository.saveAll(users);
+        for (User user : userResponse) {
+            forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient());
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public User userProfileUpdate(UserRequestDTO user) {
         if (Objects.isNull(user.getId())) {
-            throw new DataNotAcceptableException(1016);
+            throw new DataNotAcceptableException(2013);
         }
-        User existingUser = userRepository.findByIdAndTenantIdAndIsActiveTrue(user.getId(), user.getTenantId());
-        if (Objects.isNull(existingUser)) {
-            throw new DataNotFoundException(1010);
-        }
-        if (isSiteUser) {
-            redRiskUserUpdate(existingUser, isRedRisk);
+        User existingUser = getUserById(user.getId());
+        if (!Objects.equals(UserContextHolder.getUserDto().getId(), user.getId())) {
+            throw new SpiceValidation(2015);
         }
         userMapper.setExistingUser(user, existingUser);
-        return userRepository.save(existingUser);
+        return userRepository.save(existingUser);       
     }
 
     /**
      * {@inheritDoc}
      */
-    public Boolean deleteOrganizationUser(CommonRequestDTO requestData) {
-        Long userId = requestData.getId();
-        Long tenantId = requestData.getTenantId();
-        if (Objects.isNull(userId)) {
-            throw new DataNotAcceptableException(1016);
+    public UserResponseDTO deleteOrganizationUser(SearchRequestDTO request) {
+        if (Objects.isNull(request.getId())) {
+            throw new DataNotAcceptableException(2013);
         }
-        User existingUser = userRepository.findByIdAndIsActiveTrue(userId);
-        if (Objects.isNull(existingUser)) {
-            throw new DataNotFoundException(1010);
-        }
-
-        if(existingUser.isDeleted()) {
-            return false;
-        }
-        existingUser.getOrganizations().removeIf(organization -> Objects.equals(organization.getId(), tenantId));
+        User existingUser = getUserById(request.getId());
+        existingUser.getOrganizations().removeIf(organization -> Objects.equals(organization.getId(), request.getTenantId()));
         if (existingUser.getOrganizations().isEmpty()) {
             userTokenService.deleteUserTokenByUserName(existingUser.getUsername(),
                 existingUser.getId());
             existingUser.setDeleted(Constants.BOOLEAN_TRUE);
-            try {
-                existingUser.getRoles().stream().forEach(role -> {
-                    if (role.getName().equalsIgnoreCase(Constants.ROLE_EMR_QUICKSIGHT_SPICE_ADMIN) || role.getName().equalsIgnoreCase(Constants.ROLE_EMR_QUICKSIGHT_TC_ADMIN)) {
-                        cfrApiInterface.deleteQuickSightUser(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), existingUser.getUsername());
-                    }
-                });
-            } catch (Exception exception) {
-                Logger.logError("CFR Service Unavailabe\n" + exception.getMessage());
-            }
-        } else if (existingUser.getTenantId().equals(tenantId)) {
+        } else if (existingUser.getTenantId().equals(request.getTenantId())) {
             Organization org = existingUser.getOrganizations().stream().findFirst().orElse(null);
             if (org != null) {
                 existingUser.setTenantId(org.getId());
             }
         }
         userRepository.save(existingUser);
-        return true;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public UserListDTO validateUser(RequestDTO requestData) {
-        if (requestData.getEmail().isBlank()) {
-            throw new DataNotAcceptableException(5003);
-        }
-        User user = userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail());
-        UserListDTO userDTO = null;
-        if (!Objects.isNull(user)) {
-            if (Objects.isNull(requestData.getIgnoreTenantId())
-                    && Objects.isNull(requestData.getParentOrganizationId())) {
-                throw new DataConflictException(1103);
-            }
-            if (!Objects.isNull(requestData.getParentOrganizationId()) && (user.getOrganizations().stream()
-                .map(Organization::getId).toList().contains(requestData.getIgnoreTenantId()))) {
-                throw new DataConflictException(1103);
-            }
-            if (!Objects.isNull(requestData.getParentOrganizationId())) {
-                organizationService.validateParentOrganization(requestData.getParentOrganizationId(), user);
-            }
-            userDTO = modelMapper.map(user, UserListDTO.class);
-            if (Constants.SPICE_EMR_ROLES.values().contains(userDTO.getDefaultRoleName())) {
-                throw new BadRequestException(1105);
-            }
-            if (UserContextHolder.getUserDto().getRoles().stream().anyMatch(role -> role.getName().equals(Constants.ROLE_SITE_ADMIN))
-                    && userDTO.getDefaultRoleName().equals(Constants.ROLE_SITE_ADMIN)) {
-                throw new InvalidPathException(5007);
-            }
-        }
-        return userDTO;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public List<User> getUserBySearchTermAndTenantId(Long tenantId, String searchTerm) {
-        return userRepository.findUserBySerchTermAndTenantId(searchTerm, tenantId);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public Map<String, Object> getSuperAdminUsers(PaginateDTO searchRequest) {
-        Role role = roleService.getRoleByName(Constants.ROLE_SUPER_ADMIN);
-        if (Objects.isNull(role)) {
-            throw new DataNotFoundException(2005);
-        }
-        Map<String, Object> responseMap = new HashMap<>();
-        Pageable pageable = null;
-        String searchTerm = null;
-        if (!Objects.isNull(searchRequest)) {
-            searchTerm = searchRequest.getSearchTerm();
-            if (!CommonUtil.isValidSearchData(searchTerm, Constants.USER_SEARCH_TERM)) {
-                return Map.of(Constants.TOTAL_COUNT, Constants.ZERO, Constants.USER_DATA, new ArrayList<>());
-            }
-            pageable = Pagination.setPagination(searchRequest.getSkip(), searchRequest.getLimit(), Constants.UPDATED_AT,
-                    Constants.BOOLEAN_FALSE);
-
-        }
-        List<User> users = null;
-        if (Objects.isNull(pageable)) {
-            users = userRepository.searchSuperAdminUsers(role.getId(), searchTerm);
-        } else {
-            Page<User> usersList = userRepository.searchSuperAdminUsersWithPagination(role.getId(), searchTerm,
-                pageable);
-            if (!Objects.isNull(usersList)) {
-                if (Constants.ZERO == searchRequest.getSkip()) {
-                    responseMap.put(Constants.TOTAL_COUNT,
-                        (Constants.ZERO == searchRequest.getSkip()) ? usersList.getTotalElements() : null);
-                }
-                users = usersList.stream().toList();
-            }  
-        }
-        modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
-        List<UserSuperAdminDto> usersList = modelMapper.map(users, new TypeToken<List<UserSuperAdminDto>>() {
-        }.getType());
-        responseMap.put(Constants.USER_DATA, usersList);
-        return responseMap;
+        return new ModelMapper().map(existingUser, UserResponseDTO.class);
     }
 
     /**
@@ -662,11 +620,11 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      */
     public void removeSuperAdmin(Long id) {
         if (Objects.isNull(id)) {
-            throw new DataNotAcceptableException(1102);
+            throw new DataNotAcceptableException(2013);
         }
         User user = userRepository.findById(id).orElseThrow(() -> new DataNotFoundException(1102));
         if (user.isDeleted()) {
-            throw new DataConflictException(5004);
+            throw new DataConflictException(2016);
         }
         user.setTenantId(Constants.LONG_ZERO);
         user.setDeleted(Constants.BOOLEAN_TRUE);
@@ -677,11 +635,8 @@ public class UserServiceImpl implements UserService, UserDetailsService {
      * {@inheritDoc}
      */
     public void updateSuperAdmin(UserSuperAdminDto userDto) {
-        if (Objects.isNull(userDto)) {
-            throw new DataNotAcceptableException(20004);
-        }
         if (Objects.isNull(userDto.getId())) {
-            throw new DataNotAcceptableException(1102);
+            throw new DataNotAcceptableException(2013);
         }
         User user = userRepository.findById(userDto.getId()).orElseThrow(() -> new DataNotFoundException(1102));
         user.setTenantId(Constants.LONG_ZERO);
@@ -692,366 +647,69 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     /**
      * {@inheritDoc}
      */
-    public UserSuperAdminDto getSuperAdminById(Long id) {
-        if (Objects.isNull(id)) {
-            throw new DataNotAcceptableException(1102);
+    public UserResponseDTO validateUser(SearchRequestDTO requestData) {
+        if (requestData.getEmail().isBlank()) {
+            throw new DataNotAcceptableException(2017);
         }
-        User user = userRepository.findById(id).orElseThrow(() -> new DataNotFoundException(1102));
-        return modelMapper.map(user, UserSuperAdminDto.class);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public Boolean activateDeactivateUser(List<Long> tenantIds, boolean isActive) {
-        List<User> users = userRepository.findUsersByTenantIds(tenantIds, !isActive);
-        if (!users.isEmpty()) {
-            users.stream().forEach(user -> user.setActive(isActive));
-            users = userRepository.saveAll(users);
-        }
-        return null != users;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public ResponseListDTO<UserListDTO> searchUser(SearchRequestDTO requestDto) {
-        ResponseListDTO<UserListDTO> response = new ResponseListDTO<>();
-        String searchTerm = requestDto.getSearchTerm().strip();
-        if (!CommonUtil.isValidSearchData(searchTerm, Constants.USER_SEARCH_TERM)) {
-            response.setTotalCount(0L);
-            return response;
-        }
-        Organization organization = organizationService.getOrganizationById(requestDto.getTenantId());
-        Page<User> users = null;
-        Map<String, List<Long>> childIds;
-        if (!Objects.isNull(organization)) {
-            childIds = organizationService.getChildOrganizations(requestDto.getTenantId(), organization.getFormName());
-            List<Long> tenantIds = childIds.values().stream().flatMap(List::stream).collect(Collectors.toList());
-            tenantIds.add(requestDto.getTenantId());
-            Pageable pageable = Pagination.setPagination(requestDto.getSkip(), requestDto.getLimit(),
-                    Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
-            if (Objects.nonNull(requestDto.getRoleType()) && requestDto.getRoleType().equals(Constants.SITE_USERS)) {
-                users = userRepository.searchSiteUsersByTenantIds(tenantIds, searchTerm,
-                        requestDto.getUserType(), Constants.SITE_ADMIN_ROLES, pageable);
-            } else {
-                users = userRepository.searchUsersByTenantIds(tenantIds, searchTerm,
-                        requestDto.getUserType(), requestDto.getRoleType(), pageable);
+        User user = userRepository.getUserByUsername(requestData.getEmail().toLowerCase());
+        UserResponseDTO userDTO = null;
+        if (!Objects.isNull(user)) {
+            if (Objects.isNull(requestData.getSiteTenantId())
+                    && Objects.isNull(requestData.getChifedomTenantId())) {
+                throw new DataConflictException(2001);
             }
+            if (!Objects.isNull(requestData.getSiteTenantId()) && user.getOrganizations().stream().anyMatch(
+                        org -> org.getId().equals(requestData.getSiteTenantId()))) {
+                throw new DataConflictException(2002);
+            }
+            if (!Objects.isNull(requestData.getChifedomTenantId()) && !user.getOrganizations().stream().anyMatch(
+                        org -> org.getParentOrganizationId().equals(requestData.getSiteTenantId()))) {  
+                    throw new DataNotAcceptableException(2002);
+            }
+            userDTO = modelMapper.map(user, UserResponseDTO.class);
         }
-        if (!Objects.isNull(users) && !users.isEmpty()) {
-            response.setData(modelMapper.map(users.stream().toList(), new TypeToken<List<UserListDTO>>() {
-            }.getType()));
-            response.setTotalCount(users.getTotalElements());
+        return userDTO;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public Map<Long, User> getUsersByIdsAsMap(List<Long> ids) {
+        List<User> users = getUsersByIds(ids);
+        Map<Long, User> usersMap = new HashMap<>();
+        users.forEach(user ->{
+            usersMap.put(user.getId(), user);
+        });
+        return usersMap;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public ResponseListDTO<UserSuperAdminDto> getSuperAdminUsers(SearchRequestDTO searchRequest) {
+        ResponseListDTO<UserSuperAdminDto> response = new ResponseListDTO<>();
+        Pageable pageable = null;
+        String searchTerm = null;
+        if (!Objects.isNull(searchRequest)) {
+            searchTerm = searchRequest.getSearchTerm();
+            if (!CommonUtil.isValidSearchData(searchTerm, Constants.USER_SEARCH_TERM)) {
+                return response;
+            }
+            pageable = Pagination.setPagination(searchRequest.getSkip(), searchRequest.getLimit(), Constants.UPDATED_AT,
+                    Constants.BOOLEAN_FALSE);
+
         }
+        Page<User> usersList = userRepository.getSuperAdminUsers(Constants.ROLE_SUPER_ADMIN, searchTerm,
+                pageable);
+        modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
+        List<UserSuperAdminDto> users = modelMapper.map(usersList.stream().toList(), new TypeToken<List<UserSuperAdminDto>>() {
+        }.getType());
+        response.setData(users);
+        response.setTotalCount(usersList.getTotalElements());
         return response;
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    public Map<Long, User> getUserByIds(Set<Long> ids) {
-        List<User> users = userRepository.findByIdIn(ids);
-        Map<Long, User> userMap = new HashMap<>();
-        users.stream().forEach(user -> userMap.put(user.getId(), user));
-        return userMap;
-    }
+    
 
-    /**
-     * {@inheritDoc}
-     */
-    public List<User> getUserByRoleName(String roleName) {
-        return userRepository.getUsersByRoleName(roleName);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public Map<String, Object> verifySetPassword(String token) {
-        validateToken(token);
-        Boolean isPasswordSet = Constants.BOOLEAN_FALSE;
-        return Map.of(Constants.IS_PASSWORD_SET, isPasswordSet);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public Boolean unlockUser(CommonRequestDTO requestDto) {
-        if (Objects.isNull(requestDto.getId())) {
-            throw new DataNotAcceptableException(1016);
-        }
-        User user = userRepository.findByIdAndIsDeletedFalse(requestDto.getId());
-        if (Objects.isNull(user)) {
-            throw new DataNotFoundException(1010);
-        }
-        if (!Boolean.TRUE.equals(user.getIsBlocked())) {
-            throw new BadRequestException(1018);
-        }
-        user.setIsBlocked(Constants.BOOLEAN_FALSE);
-        user.setInvalidLoginAttempts(Constants.ZERO);
-        user.setActive(Constants.BOOLEAN_TRUE);
-        user.setBlockedDate(null);
-        return !Objects.isNull(userRepository.save(user));
-    }
-
-    public Map<String, Object> getLockedUsers(RequestDTO requestObject) {
-        String searchTerm = requestObject.getSearchTerm();
-        List<UserDTO> lockedUsersDtos = new ArrayList<>();
-        if (!CommonUtil.isValidSearchData(searchTerm, Constants.USER_SEARCH_TERM)) {
-            return Map.of(Constants.COUNT, Constants.ZERO, Constants.DATA, lockedUsersDtos);
-        }
-        Pageable pageable = Pagination.setPagination(requestObject.getSkip(), requestObject.getLimit(),
-                Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
-        Page<User> lockedUsers = null;
-        long totalCount = 0;
-        if (Objects.nonNull(requestObject.getRoleType()) && requestObject.getRoleType().equals(Constants.ROLE_SITE_ADMIN)) {
-            Long userId = UserContextHolder.getUserDto().getId();
-            modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
-            User user = this.getUserById(userId);
-            UserListDTO userList = modelMapper.map(user, UserListDTO.class);
-            List<Long> ids = userList.getOrganizations().stream().map(Organization::getId).toList();
-            lockedUsers = userRepository.getLockedUsers(searchTerm, ids, pageable);
-        } else if (null == requestObject.getTenantId()) {
-            lockedUsers = userRepository.getBlockedUsers(searchTerm, pageable);
-        } else {
-            Organization organization = organizationService.getOrganizationById(requestObject.getTenantId());
-            if (!Objects.isNull(organization)) {
-                List<Long> tenantIdList;
-                Map<String, List<Long>> childIds = organizationService
-                        .getChildOrganizations(requestObject.getTenantId(), organization.getFormName());
-                tenantIdList = childIds.values().stream().flatMap(List::stream).collect(Collectors.toList());
-                tenantIdList.add(requestObject.getTenantId());
-                lockedUsers = userRepository.getLockedUsers(searchTerm, tenantIdList, pageable);
-            }
-        }
-        if(!Objects.isNull(lockedUsers)){
-            lockedUsersDtos = modelMapper.map(lockedUsers.stream().toList(), new TypeToken<List<UserOrganizationDTO>>() {
-            }.getType());
-            totalCount = lockedUsers.getTotalElements();
-        }
-        return Map.of(Constants.COUNT, totalCount, Constants.DATA, lockedUsersDtos);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public void changeSiteUserPassword(Long userId, String newPassword) {
-        if (Objects.isNull(userId) || Objects.isNull(newPassword)) {
-            throw new DataNotAcceptableException(1021);
-        }
-        User user = userRepository.findByIdAndIsDeletedFalse(userId);
-        if (Objects.isNull(user)) {
-            throw new DataNotAcceptableException(1010);
-        }
-        Organization organization = user.getOrganizations().iterator().next();
-        if (!organization.getFormName().equals(Constants.SITE)) {
-            throw new DataNotAcceptableException(1021);
-        }
-        user.setPassword(newPassword);
-        userRepository.save(user);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public Map<String, Object> setUserPassword(String token, Map<String, String> userInfo) {
-        if (Objects.isNull(userInfo.get(FieldConstants.PASSWORD))) {
-            throw new DataNotAcceptableException(1019);
-        }
-        User user = validateToken(token);
-        if (Objects.isNull(user.getPassword()) || user.getPassword().isBlank()) {
-            user.setPassword(userInfo.get(FieldConstants.PASSWORD));
-            user.setForgetPasswordToken(null);
-            userRepository.save(user);
-            return Map.of(Constants.IS_PASSWORD_SET, Constants.BOOLEAN_FALSE);
-        }
-        return Map.of(Constants.IS_PASSWORD_SET, Constants.BOOLEAN_TRUE);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public Map<String, Object> resetUserPassword(String token, Map<String, String> userInfo) {
-        if (Objects.isNull(userInfo.get(FieldConstants.PASSWORD))) {
-            throw new DataNotAcceptableException(1019);
-        }
-        User user = validateToken(token);
-        if (!Objects.isNull(user.getPassword()) && user.getPassword().equals(userInfo.get(FieldConstants.PASSWORD))) {
-            Logger.logError(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
-            throw new SpiceValidation(1012);
-        }
-        user.setPassword(userInfo.get(FieldConstants.PASSWORD));
-        userRepository.save(user);
-        return Map.of(Constants.IS_PASSWORD_SET, Constants.BOOLEAN_TRUE);
-    }
-
-    /**
-     * To update Red risk user details.
-     * 
-     * @param existingUser - existing user
-     * @param userToUpdate - user Object containing details to update
-     * @param isRedRisk    - isRedRisk value
-     */
-    public void redRiskUserUpdate(User existingUser, boolean isRedRisk) {
-        boolean isRedRiskUser = existingUser.getRoles().stream()
-                .anyMatch(role -> role.getName().equalsIgnoreCase(Constants.ROLE_RED_RISK_USER));
-
-        if (isRedRisk) {
-            if (!isRedRiskUser) {
-                Role role = roleService.getRoleByName(Constants.ROLE_RED_RISK_USER);
-                existingUser.getRoles().add(role);
-            }
-        } else {
-            if (isRedRiskUser) {
-                existingUser.getRoles().removeIf(role -> role.getName().equalsIgnoreCase(Constants.ROLE_RED_RISK_USER));
-            }
-        }
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public void createSuperAdmin(List<User> usersList) {
-        validateUsers(usersList.stream().map(User::getUsername).toList());
-        Role role = roleService.getRoleByName(Constants.ROLE_SUPER_ADMIN);
-        usersList.stream().forEach(user -> 
-        {
-            user.getRoles().add(role);
-            user.setTenantId(Constants.LONG_ZERO);
-        });
-        List<User> userResponse = userRepository.saveAll(usersList);
-        for (User user : userResponse) {
-            forgotPassword(user.getUsername(), user, Boolean.TRUE, Constants.SPICE);
-        }
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public void addUsers(List<User> users, List<String> newUsernames) {
-        List<User> userResponse = userRepository.saveAll(users);
-        for (User user : userResponse) {
-            if (!Objects.isNull(newUsernames) && newUsernames.contains(user.getUsername())) {
-                forgotPassword(user.getUsername(), user, Boolean.TRUE, Constants.SPICE);
-            }
-        }
-    }
-
-    /**
-     * <p>
-     * This method used to validate the token
-     * </p>
-     *
-     * @param token 
-     * @return User valid user
-     */
-    private User validateToken(String token) {
-        try {
-            User user = userRepository.findByForgetPasswordToken(token);
-            if (Objects.isNull(user)) {
-                throw new ForbiddenException(3009);
-            }
-            user.setForgetPasswordToken(null);
-            Key secretKeySpec = secretKeySpecCreation();
-            Jwts.parser().setSigningKey(secretKeySpec).parseClaimsJws(token).getBody();
-            return user;
-        } catch (ExpiredJwtException exception) {
-            Logger.logError(StringUtil.constructString(ErrorConstants.LINK_EXPIRED));
-            throw new ForbiddenException(3009);
-        }
-    }
-
-    /**
-     * {@inheritDoc}
-     */    
-    public List<User> getUserListByRole(CommonRequestDTO requestDto) {
-        List<String> roleNames = Objects.isNull(requestDto.getRoleNames()) 
-                ? new ArrayList<>(Arrays.asList(Constants.ROLE_PROVIDER, Constants.ROLE_PHYSICIAN_PRESCRIBER)) 
-                        : requestDto.getRoleNames() ;
-    	Set<Role> siteUserRoles = roleService
-                .getRolesByName(roleNames);
-    	List<Long> roleIds = new ArrayList<>();
-    	for(Role role: siteUserRoles) {
-    		roleIds.add(role.getId());
-    	}
-    	return userRepository.findUsersByRoleIdS(roleIds, requestDto.getTenantId(), requestDto.getSearchTerm());
-    }
-
-    /**
-     * {@inheritDoc}
-     */  
-    public void updateCulture(CultureRequestDTO requestDTO) {
-        User user = userRepository.findById(requestDTO.getUserId()).orElseThrow(() -> new DataNotFoundException(1010));
-        user.setCultureId(requestDTO.getCultureId());
-        userRepository.save(user);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public List<RoleDTO> getUserRolesByUserId(Long userId) {
-        Set<Role> roles = userRepository.findRolesById(userId);
-        return roles.isEmpty() ? new ArrayList<>() :
-                roles.stream().map(role -> new ModelMapper().map(role, RoleDTO.class)).toList();
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public Map<String, Object> getUserList(CfrRequestDTO requestDTO) {
-        return cfrApiInterface
-                .getUserList(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), requestDTO).getBody();
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public List<SiteListDTO> getSiteList(CfrRequestDTO requestDTO) {
-        return cfrApiInterface
-                .getSiteList(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), requestDTO).getBody();
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public void assignRole(CfrRequestDTO requestDTO) {
-        cfrApiInterface.assignRole(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), requestDTO);
-    }
-
-    @Override
-    public void changeAdminPassword(RequestDTO requestObject) {
-        UserDTO userDto = UserContextHolder.getUserDto();
-        if (Objects.isNull(requestObject) 
-                || Objects.isNull(requestObject.getUsername())
-                || Objects.isNull(requestObject.getNewPassword()) 
-                || Objects.isNull(requestObject.getOldPassword()) ) {
-            throw new DataNotAcceptableException(1106);
-        }
-
-        if (!userDto.getUsername().equals(requestObject.getUsername())) {
-            throw new Validation(20005);
-        }
-
-        User user = userRepository.getUserByUsername(requestObject.getUsername(), Boolean.TRUE);
-
-        if (Objects.isNull(user)) {
-            throw new DataNotAcceptableException(1010);
-        }
-
-        if (!user.getPassword().equals(requestObject.getOldPassword())) {
-            throw new DataConflictException(1015);
-        }
-
-        if (requestObject.getOldPassword().equals(requestObject.getNewPassword())) {
-            Logger.logError(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
-            throw new SpiceValidation(1012);
-        }
-        
-        user.setPassword(requestObject.getNewPassword());
-        userRepository.save(user);
-    }
+    
 }

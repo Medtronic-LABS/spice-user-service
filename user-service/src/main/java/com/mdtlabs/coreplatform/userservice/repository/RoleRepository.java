@@ -5,13 +5,13 @@ import java.util.Set;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.PagingAndSortingRepository;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import com.mdtlabs.coreplatform.common.Constants;
-import com.mdtlabs.coreplatform.common.FieldConstants;
-import com.mdtlabs.coreplatform.common.model.entity.Role;
+import com.mdtlabs.coreplatform.commonservice.common.Constants;
+import com.mdtlabs.coreplatform.commonservice.common.FieldConstants;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.SuiteAccess;
 
 /**
  * <p>
@@ -24,8 +24,8 @@ import com.mdtlabs.coreplatform.common.model.entity.Role;
  * @author VigneshKumar created on Jan 30, 2022
  */
 @Repository
-public interface RoleRepository extends JpaRepository<Role, Long>, PagingAndSortingRepository<Role, Long> {
-
+public interface RoleRepository extends JpaRepository<Role, Long> {
+ 
     public static final String GET_ALL_ROLES = "select role from Role as role" + " where role.isActive =:status ";
        
     public static final String GET_ROLE_BY_ID = "select role from Role as role " + "where role.id =:roleId ";
@@ -85,5 +85,7 @@ public interface RoleRepository extends JpaRepository<Role, Long>, PagingAndSort
      * @return Set(Role) - Set of Role Entities
      */
     public Set<Role> findByIsDeletedFalseAndIsActiveTrueAndIdIn(List<Long> roleIds);
+
+    public List<Role> findByIdIn(List<Long> ids);
 
 }
