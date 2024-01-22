@@ -2,9 +2,12 @@ package com.mdtlabs.coreplatform.authservice;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+
+import com.mdtlabs.coreplatform.commonservice.common.Constants;
 
 /**
  * <p>
@@ -14,9 +17,10 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
  * @since Jun 30, 2022
  * @author Vigneshkumar
  */
-@EnableJpaRepositories(value = "com.mdtlabs.coreplatform")
 @SpringBootApplication
-@ComponentScan(value =  "com.mdtlabs.coreplatform")
+@EnableFeignClients
+@ComponentScan(value =  Constants.PACKAGE_CORE_PLATFORM)
+@EnableJpaRepositories(value = Constants.PACKAGE_CORE_PLATFORM)
 public class AuthServiceApplication {
 
 	public static void main(String[] args) {

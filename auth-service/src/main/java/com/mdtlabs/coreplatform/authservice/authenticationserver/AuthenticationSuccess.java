@@ -6,6 +6,7 @@ import java.security.interfaces.RSAPublicKey;
 import java.security.spec.X509EncodedKeySpec;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -110,6 +111,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                 AuthUserDTO user = getLoggedInUser();
                 if (user != null) {
                     String client = request.getHeader(Constants.HEADER_CLIENT);
+                    user.setClient(client);
                     validateApplication(client, user);
                     user = assignUserRoleByClient(client, user);
                     user.setCurrentDate(new Date().getTime());
@@ -142,8 +144,9 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
         if (StringUtils.isEmpty(client)) {
             throw new BadCredentialsException(ErrorConstants.INVALID_CLINT);
         }
+        List<RoleDTO> userRoles = user.getRoles().stream().sorted((role2, role1) -> Long.compare(role1.getLevel(), role2.getLevel())).toList();
         Set<Role> roles = new HashSet<>();
-        for (RoleDTO userRole: user.getRoles()) {
+        for (RoleDTO userRole: userRoles) {
             if (applicationRoles.get(client).contains(userRole.getName())) {
                 isExist = true;
                 Role role = new Role(userRole.getId(), userRole.getName(), userRole.getLevel());

@@ -1,56 +1,47 @@
-package com.mdtlabs.coreplatform.authservice;
+package com.mdtlabs.coreplatform.userservice;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.mdtlabs.coreplatform.commonservice.common.Constants;
-import com.mdtlabs.coreplatform.commonservice.common.CustomDateSerializer;
-import com.mdtlabs.coreplatform.commonservice.common.ErrorConstants;
-import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
-import com.mdtlabs.coreplatform.commonservice.common.contexts.UserSelectedTenantContextHolder;
-import com.mdtlabs.coreplatform.commonservice.common.exception.Validation;
-import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
-import com.mdtlabs.coreplatform.commonservice.common.repository.ApiRolePermissionRepository;
-import com.nimbusds.jose.JOSEException;
-import com.nimbusds.jose.crypto.RSADecrypter;
-import com.nimbusds.jwt.EncryptedJWT;
-import io.jsonwebtoken.ExpiredJwtException;
-import jakarta.annotation.PostConstruct;
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.io.UnsupportedEncodingException;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
+
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.core.io.Resource;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
-import org.springframework.util.FileCopyUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.ContentCachingRequestWrapper;
 import org.springframework.web.util.ContentCachingResponseWrapper;
 
-import java.io.IOException;
-import java.io.UnsupportedEncodingException;
-import java.security.KeyFactory;
-import java.security.interfaces.RSAPrivateKey;
-import java.security.spec.PKCS8EncodedKeySpec;
-import java.text.ParseException;
-import java.util.*;
-import java.util.concurrent.TimeUnit;
-import java.util.stream.Stream;
+import com.mdtlabs.coreplatform.commonservice.common.Constants;
+import com.mdtlabs.coreplatform.commonservice.common.CustomDateSerializer;
+import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
+import com.mdtlabs.coreplatform.commonservice.common.contexts.UserSelectedTenantContextHolder;
+import com.mdtlabs.coreplatform.commonservice.common.contexts.UserTenantsContextHolder;
+import com.mdtlabs.coreplatform.commonservice.common.exception.Validation;
+import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.ContextsDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
+import com.mdtlabs.coreplatform.commonservice.common.repository.ApiRolePermissionRepository;
+import com.mdtlabs.coreplatform.userservice.apiinterface.AuthServiceApiInterface;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * <p>
@@ -62,12 +53,10 @@ import java.util.stream.Stream;
 @Component
 public class AuthenticationFilter extends OncePerRequestFilter {
 
-    private RSAPrivateKey privateRsaKey = null;
-
-    @Value("${app.private-key}")
-	private String privateKey;
-
     public Map<String, Map<String, List<String>>> apiPermissionMap = new HashMap<>();
+
+	@Autowired
+	private AuthServiceApiInterface authServiceApiInterface;
 
     @Autowired
     private ApiRolePermissionRepository apiRolePermissionRepository;
@@ -76,9 +65,6 @@ public class AuthenticationFilter extends OncePerRequestFilter {
 			MediaType.APPLICATION_FORM_URLENCODED, MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML,
 			MediaType.valueOf(Constants.APPLICATIONJSON), MediaType.valueOf(Constants.APPLICATION_XML),
 			MediaType.MULTIPART_FORM_DATA);
-
-	@Autowired
-	private RedisTemplate<String, String> redisTemplate;
 
 	org.apache.logging.log4j.Logger log = LogManager.getLogger(AuthenticationFilter.class);
 
@@ -95,18 +81,18 @@ public class AuthenticationFilter extends OncePerRequestFilter {
 			String token = request.getHeader(HttpHeaders.AUTHORIZATION);
 			if (StringUtils.isNotBlank(token) && token.startsWith(Constants.BEARER)) {
 				String tenantId = request.getHeader(Constants.HEADER_TENANT_ID);
-				UserDTO userDto;
 				try {
-					userDto = validateAspect(token.substring(Constants.BEARER.length()));
-					setAuthenticationInSecurityContext(userDto, tenantId);
+					ContextsDTO userContexts = authServiceApiInterface.validateToken(token.substring(Constants.BEARER.length()));
+					System.out.println("after authentication done ++++++++++++++++++++++++++++++++++++");
+					setAuthenticationInSecurityContext(userContexts, tenantId);
 					setApiRolesAgainstMethod();
-					boolean isExist = isValidRoleExist(userDto, request);
+					boolean isExist = isValidRoleExist(userContexts.getUserDetail(), request);
 					if (isExist) {
 						doLogApi(wrapRequest(request), wrapResponse(response), filterChain);
 					} else {
 						throw new Validation(20001);
 					}
-				} catch (JsonProcessingException | ParseException e) {
+				} catch (Exception e) {
 					Logger.logError(e);
 					throw new Validation(20001);
 				}
@@ -115,85 +101,6 @@ public class AuthenticationFilter extends OncePerRequestFilter {
 			}
 		}
     }
-
-    /**
-	 * <p>
-	 *     Used to validate the authentication token
-	 * </p>
-	 * @param jwtToken - jwt token of the logged in user
-	 * @return UserDTO - user information
-	 * @throws ParseException
-	 * @throws JsonProcessingException
-	 */
-	public UserDTO validateAspect(String jwtToken)
-			throws ParseException, JsonProcessingException {
-
-		if (StringUtils.isBlank(jwtToken)) {
-			jwtToken = Constants.SPACE;
-		}
-		if (null == privateRsaKey) {
-			tokenDecrypt();
-		}
-
-		EncryptedJWT jwt;
-		try {
-			jwt = EncryptedJWT.parse(jwtToken);
-		} catch (ParseException e) {
-			Logger.logError(e);
-			throw new Validation(20002);
-		}
-		RSADecrypter decrypter = new RSADecrypter(privateRsaKey);
-		try {
-			jwt.decrypt(decrypter);
-		} catch (JOSEException e) {
-			Logger.logError(e);
-			throw new Validation(20002);
-		}
-		// Object tenants = jwt.getJWTClaimsSet().getClaim(Constants.TENANT_IDS_CLAIM);
-		UserDTO userDetail = null;
-		Object rawJson = jwt.getJWTClaimsSet().getClaim(Constants.USER_DATA);
-
-		ObjectMapper objectMapper = new ObjectMapper();
-		userDetail = objectMapper.convertValue(rawJson, UserDTO.class);
-		userDetail.setAuthorization(jwtToken);
-        // if (tenants instanceof List) {
-        //     List<Long> tenantIds = (List<Long>) tenants;
-        //     UserTenantsContextHolder.set(tenantIds);
-
-        // }
-		if (null != userDetail.getTimezone()) {
-			CustomDateSerializer.USER_ZONE_ID = userDetail.getTimezone().getOffset();
-		}
-        String key = Constants.SPICE + Constants.COLON +
-				Constants.LOGIN + Constants.COLON + userDetail.getUsername() +
-				Constants.COLON + userDetail.getAuthorization();
-		List<String> redisKeyList = redisTemplate.opsForList().range(key, Constants.ZERO, Constants.ONE);
-		if(null == redisKeyList || redisKeyList.isEmpty()) {
-		    throw new ExpiredJwtException(null, null, ErrorConstants.TOKEN_EXPIRED);
-		}
-		redisTemplate.expire(key, Constants.AUTH_TOKEN_EXPIRY_MINUTES, TimeUnit.MINUTES);
-		UserContextHolder.setUserDto(userDetail);
-		return userDetail;
-	}
-
-	/**
-	 * <p>
-	 * 		Decrypt given jwe token using private key.
-	 * </p>
-	 */
-	@PostConstruct
-	private void tokenDecrypt() {
-		try {
-			Resource resource = new ClassPathResource(privateKey);
-			byte[] bdata = FileCopyUtils.copyToByteArray(resource.getInputStream());
-			PKCS8EncodedKeySpec privateKeySpec = new PKCS8EncodedKeySpec(bdata);
-			KeyFactory kf = KeyFactory.getInstance(Constants.RSA);
-			this.privateRsaKey = (RSAPrivateKey) kf.generatePrivate(privateKeySpec);
-		} catch (Exception exception) {
-			Logger.logError(ErrorConstants.EXCEPTION_DURING_TOKEN_UTIL, exception);
-		}
-
-	}
 
 	/**
 	 * <p>
@@ -449,7 +356,6 @@ public class AuthenticationFilter extends OncePerRequestFilter {
 				|| request.getRequestURI().contains("/static-data/health-check")
 				|| request.getRequestURI().contains("/data/health-check")
 				|| request.getRequestURI().contains("/email/health-check")
-				|| request.getRequestURI().contains("/user/health-check")
 				|| request.getRequestURI().contains("/health-check");
 	}
 
@@ -460,7 +366,17 @@ public class AuthenticationFilter extends OncePerRequestFilter {
 	 * @param userDto
 	 * @param tenantId
 	 */
-	private void setAuthenticationInSecurityContext(UserDTO userDto, String tenantId) {
+	private void setAuthenticationInSecurityContext(ContextsDTO userContexts, String tenantId) {
+		UserDTO userDto = userContexts.getUserDetail();
+		Object tenants = userContexts.getTenants();
+		if (null != userDto.getTimezone()) {
+			CustomDateSerializer.USER_ZONE_ID = userDto.getTimezone().getOffset();
+		}
+		UserContextHolder.setUserDto(userDto);
+		if (tenants instanceof List) {
+            List<Long> tenantIds = (List<Long>) tenants;
+            UserTenantsContextHolder.set(tenantIds);
+        }
 		if (null != userDto.getAuthorization()) {
 			String username = userDto.getUsername();
 			if (username != null) {

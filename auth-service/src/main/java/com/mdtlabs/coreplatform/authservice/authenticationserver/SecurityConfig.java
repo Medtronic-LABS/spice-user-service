@@ -79,7 +79,7 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity request) throws Exception {
 
         request.authorizeHttpRequests((requests) -> 
-                requests.anyRequest().authenticated()
+                requests.requestMatchers("/authenticate").permitAll().anyRequest().authenticated()
         ).formLogin((form) -> form
                 .loginProcessingUrl("/session").usernameParameter("username").passwordParameter("password")
                 .successHandler(authenticationSuccess()).failureHandler(authenticationFailure())
@@ -87,7 +87,6 @@ public class SecurityConfig {
                 .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
         ).logout((logout) -> logout
                 .logoutUrl("/logout").deleteCookies("JSESSIONID").invalidateHttpSession(true)
-				// .addLogoutHandler(logoutSuccess())
                 .logoutSuccessHandler(logoutSuccess())
         ).csrf((csrf) -> csrf.disable());
 
