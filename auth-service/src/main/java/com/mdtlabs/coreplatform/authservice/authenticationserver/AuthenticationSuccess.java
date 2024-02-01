@@ -6,7 +6,6 @@ import java.security.interfaces.RSAPublicKey;
 import java.security.spec.X509EncodedKeySpec;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -32,15 +31,15 @@ import org.springframework.util.FileCopyUtils;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectWriter;
+import com.mdtlabs.coreplatform.authservice.ErrorConstants;
 import com.mdtlabs.coreplatform.authservice.repository.RoleRepository;
+import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
-import com.mdtlabs.coreplatform.commonservice.common.ErrorConstants;
 import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.AuthUserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
-import com.mdtlabs.coreplatform.commonservice.common.service.UserTokenService;
 import com.nimbusds.jose.EncryptionMethod;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWEAlgorithm;
@@ -151,9 +150,6 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                 isExist = true;
                 Role role = new Role(userRole.getId(), userRole.getName(), userRole.getLevel());
                 roles.add(role);
-                if (client.equals("cfr")) {
-                    break;
-                }
             }
         }
         user.setRoles(roles);
@@ -236,8 +232,8 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
         claimsSet.claim(Constants.USER_DATA, userInfo);
         // claimsSet.claim(Constants.TENANT_IDS_CLAIM, tenantIds);
         claimsSet.claim(Constants.APPLICATION_TYPE, Constants.WEB);
-        claimsSet.expirationTime(
-                Date.from(ZonedDateTime.now().plusMinutes(Constants.AUTH_TOKEN_EXPIRY_MINUTES).toInstant()));
+                        claimsSet.expirationTime(
+                    Date.from(ZonedDateTime.now().plusMinutes(Constants.AUTH_TOKEN_EXPIRY_MINUTES).toInstant()));
         claimsSet.notBeforeTime(new Date());
         claimsSet.jwtID(UUID.randomUUID().toString());
         JWEHeader header = new JWEHeader(JWEAlgorithm.RSA_OAEP_256, EncryptionMethod.A128GCM);

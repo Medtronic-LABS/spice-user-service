@@ -21,8 +21,14 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
 @Repository
 public interface VillageRepository extends JpaRepository<Village, Long> {
 
+    /**
+     * Finds a villages by ids
+     * 
+     * @param linkedVillageIds
+     * @param b
+     * @param c
+     * @return
+     */
+    List<Village> findByIdInAndIsDeletedAndIsActive(List<Long> linkedVillageIds, boolean isDeleted, boolean isActive);
 
-    List<Village> findByIdInAndIsDeletedAndIsActive(List<Long> linkedVillageIds, boolean b, boolean c);
-
-    
 }

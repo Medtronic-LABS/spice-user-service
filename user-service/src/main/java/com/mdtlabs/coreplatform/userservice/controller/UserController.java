@@ -25,10 +25,12 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.userservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
+
 
 
 /**
@@ -46,7 +48,7 @@ public class UserController {
     @Autowired
     private UserService userService;
 
-    private ModelMapper modelMapper;
+    private ModelMapper modelMapper = new ModelMapper();
 
     /**
      * <p>
@@ -56,14 +58,14 @@ public class UserController {
      * @return UserProfileDTO - response of user profile
      */
     @PostMapping("/profile")
-    public SuccessResponse<UserResponseDTO> getUserProfileById() {
-        UserDTO userDto = UserContextHolder.getUserDto();
-        User user = userService.getUserById(userDto.getId());
+    public SuccessResponse<UserDTO> getUserProfileById() {
+        UserDTO userDto = null ;
+        User user = userService.getUserById(UserContextHolder.getUserDto().getId());
         if (null != user) {
-            UserResponseDTO userProfileDto = modelMapper.map(user, UserResponseDTO.class);
-            return new SuccessResponse<>(SuccessCode.GET_USER, userProfileDto, HttpStatus.OK);
+            userDto = modelMapper.map(user, UserDTO.class);
+            return new SuccessResponse<>(SuccessCode.GET_USER, userDto, HttpStatus.OK);
         }
-        return new SuccessResponse<>(SuccessCode.USER_NOT_FOUND, user, HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.USER_NOT_FOUND, userDto, HttpStatus.OK);
     }
 
     /**
@@ -143,11 +145,9 @@ public class UserController {
      * @param userId - id of the user
      * @return User - response of the user
      */
-    @GetMapping("/details/{id}")
-    public UserResponseDTO getUserById(@PathVariable(Constants.ID) long userId) {
-        modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
-        User user = userService.getUserById(userId);
-        return modelMapper.map(user, UserResponseDTO.class);
+    @PostMapping("/details/{id}")
+    public SuccessResponse<UserResponseDTO> getUserById(@PathVariable(Constants.ID) Long userId) {
+        return new SuccessResponse<>(SuccessCode.GET_USER, userService.getUserDetails(userId), HttpStatus.OK);
     }
 
     /**
@@ -236,7 +236,7 @@ public class UserController {
         return new SuccessResponse<>(SuccessCode.USER_UNLOCK, HttpStatus.OK);
     }
 
-     /**
+    /**
      * <p>
      * Create super admin user details
      * </p>
@@ -248,6 +248,20 @@ public class UserController {
     public SuccessResponse<String> createSuperAdminUser(@RequestBody List<UserRequestDTO> usersList) {
         userService.createSuperAdmin(usersList);
         return new SuccessResponse<>(SuccessCode.CREATE_SUPER_ADMIN_USER, HttpStatus.CREATED);
+    }
+
+    /**
+     * <p>
+     * Create super admin user details
+     * </p>
+     *
+     * @param userSuperAdminDto
+     * @return Success Message
+     */
+    @PostMapping("/roles-list")
+    public SuccessResponse<Map<String, List<Role>>> getRolesMeta() {
+        Map<String, List<Role>> roles = userService.getRoleGroupes();
+        return new SuccessResponse<>(SuccessCode.GET_ROLE_GROUP, roles, HttpStatus.OK);
     }
 
 }

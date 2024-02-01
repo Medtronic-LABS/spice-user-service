@@ -23,11 +23,23 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     public static String GET_USER_BY_USERNAME = "FROM User as user where user.username=:username and user.isDeleted=false";
 
+    /**
+     * Gets a user by username.
+     * 
+     * @param username
+     * @return User
+     */
     @Query(value = GET_USER_BY_USERNAME)
     public User getUserByUsername(@Param("username") String username);
 
     public static String GET_USER_BY_PHONENUMBER = "FROM User as user where user.phoneNumber=:phoneNumber and user.isDeleted=false";
 
+    /**
+     * Gets User by Phonenumber
+     * 
+     * @param phoneNumber
+     * @return
+     */
     @Query(value = GET_USER_BY_PHONENUMBER)
     public User getUserByPhonenumber(@Param("phoneNumber") String phoneNumber);
 } 

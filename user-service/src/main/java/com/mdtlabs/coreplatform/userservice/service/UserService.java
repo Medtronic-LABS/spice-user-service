@@ -9,6 +9,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 
 /**
@@ -77,14 +78,14 @@ public interface UserService {
      * @param users
      * @param existingIds
      */
-    void createUsers(List<User> users, List<Long> existingIds);
+    List<User> createUsers(List<User> users, List<Long> existingIds);
 
     /**
      * Creates a list of users
      * 
      * @param users
      */
-    void createUsers(List<User> users);
+    List<User> createUsers(List<User> users);
 
     /**
      * Adds organization in User
@@ -116,7 +117,7 @@ public interface UserService {
      * @param request
      * @return UserResponseDTO
      */
-    UserResponseDTO updateOrganizationUser(UserRequestDTO request);
+    User updateOrganizationUser(UserRequestDTO request);
 
     /**
      * Deletes a User
@@ -185,4 +186,19 @@ public interface UserService {
      * @param usersList
      */
     void createSuperAdmin(List<UserRequestDTO> usersList);
+
+    /**
+     * Gets roles meta 
+     * 
+     * @return
+     */
+    Map<String, List<Role>> getRoleGroupes();
+
+    /**
+     * Gets a user details
+     * 
+     * @param userId
+     * @return
+     */
+    UserResponseDTO getUserDetails(Long userId);
 }

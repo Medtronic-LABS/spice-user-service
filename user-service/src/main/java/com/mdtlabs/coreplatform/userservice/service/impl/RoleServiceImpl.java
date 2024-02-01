@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.userservice.service.impl;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -87,6 +88,9 @@ public class RoleServiceImpl implements RoleService  {
         return roleRepository.findByIsDeletedFalseAndIsActiveTrueAndIdIn(roleIds);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     public Map<Long, Role> getRoleMap(List<Long> ids) {
         Map<Long, Role> rolesMap = new HashMap<>();
         List<Role> roles = roleRepository.findByIdIn(ids);
@@ -94,6 +98,21 @@ public class RoleServiceImpl implements RoleService  {
             rolesMap.put(role.getId(), role);
         }
         return rolesMap;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public Map<String, List<Role>> getRoleGroupes() {
+        List<Role> roles = getAllRoles();
+        Map<String, List<Role>> roleMap = new HashMap<>();
+        roles.forEach(role -> {
+            if (!roleMap.containsKey(role.getGroupName())) {
+                roleMap.put(role.getGroupName(), new ArrayList<>());
+            }
+            roleMap.get(role.getGroupName()).add(role);
+        });
+        return roleMap;
     }
 
 }

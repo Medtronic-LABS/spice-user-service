@@ -14,7 +14,7 @@ public class TestDataProvider {
         Role role = new Role();
         role.setId(TestConstants.ONE);
         role.setName(TestConstants.ROLE_NAME);
-        role.setLevel(TestConstants.LEVEL);
+        role.setLevel(1000l);
         return role;
     }
 
@@ -32,7 +32,9 @@ public class TestDataProvider {
         user.setTenantId(TestConstants.ONE);
         user.setCountryCode(TestConstants.COUNTRY_CODE);
         user.setRoles(Set.of(getRole()));
-        // user.setOrganizations(getSetOrganizations());
+        user.getSuiteAccess().add(Constants.CLIENT_SPICE_WEB);
+        user.getSuiteAccess().add(Constants.CLIENT_CFR_WEB);        
+        user.getSuiteAccess().add(Constants.CLIENT_SPICE_MOBILE);
         user.setTimezone(new Timezone());
         return user;
     }

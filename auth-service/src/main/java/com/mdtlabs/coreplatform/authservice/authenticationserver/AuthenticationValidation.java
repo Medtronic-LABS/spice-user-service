@@ -18,8 +18,8 @@ import org.springframework.util.FileCopyUtils;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mdtlabs.coreplatform.authservice.ErrorConstants;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
-import com.mdtlabs.coreplatform.commonservice.common.ErrorConstants;
 import com.mdtlabs.coreplatform.commonservice.common.exception.Validation;
 import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ContextsDTO;
@@ -51,7 +51,7 @@ public class AuthenticationValidation {
 	 * @throws ParseException
 	 * @throws JsonProcessingException
 	 */
-	public ContextsDTO validateAspect(String jwtToken)
+	public ContextsDTO validateAspect(String jwtToken, String client)
 			throws ParseException, JsonProcessingException {
 		if (StringUtils.isBlank(jwtToken)) {
 			jwtToken = Constants.SPACE;
@@ -87,6 +87,9 @@ public class AuthenticationValidation {
 		List<String> redisKeyList = redisTemplate.opsForList().range(key, Constants.ZERO, Constants.ONE);
 		if(null == redisKeyList || redisKeyList.isEmpty()) {
 		    throw new ExpiredJwtException(null, null, ErrorConstants.TOKEN_EXPIRED);
+		}
+		if (!userDetail.getClient().equals(client)) {
+			throw new Validation(20002);
 		}
 		redisTemplate.expire(key, Constants.AUTH_TOKEN_EXPIRY_MINUTES, TimeUnit.MINUTES);
 		return new ContextsDTO(userDetail, tenants);

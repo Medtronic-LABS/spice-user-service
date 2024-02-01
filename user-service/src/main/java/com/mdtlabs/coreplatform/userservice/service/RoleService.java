@@ -83,7 +83,20 @@ public interface RoleService {
 	 */
 	Set<Role> getRolesByIds(List<Long> roleIds);
 
+	/**
+	 * Getting roles a Map
+	 * 
+	 * @param ids
+	 * @return Map<Long, Role>
+	 */
     Map<Long, Role> getRoleMap(List<Long> ids);
+
+	/**
+	 * Gets a role meta
+	 * 
+	 * @return Map<String, List<Role>>
+	 */
+	Map<String, List<Role>> getRoleGroupes();
 
     
 }

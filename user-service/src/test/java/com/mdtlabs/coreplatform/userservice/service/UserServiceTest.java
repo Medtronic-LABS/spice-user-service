@@ -1,11 +1,12 @@
 package com.mdtlabs.coreplatform.userservice.service;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -15,6 +16,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import javax.xml.bind.DatatypeConverter;
@@ -24,30 +26,41 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.modelmapper.ModelMapper;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.test.util.ReflectionTestUtils;
 
-
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
+import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException;
+import com.mdtlabs.coreplatform.commonservice.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.EmailDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplate;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Timezone;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
 import com.mdtlabs.coreplatform.userservice.apiinterface.NotificationInterface;
+import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
+import com.mdtlabs.coreplatform.userservice.service.impl.OrganizationServiceImpl;
 import com.mdtlabs.coreplatform.userservice.service.impl.UserServiceImpl;
 import com.mdtlabs.coreplatform.userservice.util.TestConstants;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
 
-import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
@@ -66,6 +79,15 @@ public class UserServiceTest {
 
     @Mock
     NotificationInterface notificationApiInterface;
+
+    @Mock
+    OrganizationServiceImpl organizationService;
+
+    @Mock
+    UserMapper userMapper;
+
+    @Mock
+    RoleService roleService;
 
     @Test
     void testAddUser() {
@@ -352,33 +374,135 @@ public class UserServiceTest {
         assertNotNull(isUserUnlocked);
     }
 
+    @Test
+     void unlockUserExceptions() {
+        //given
+        User userToUnlock = TestDataProvider.getUser();
+        userToUnlock.setIsBlocked(Boolean.FALSE);
+        SearchRequestDTO commonRequestDTO = TestDataProvider.getSearchRequestDTO();
+        commonRequestDTO.setId(null);
+        SearchRequestDTO secondCommonRequestDTO = TestDataProvider.getSearchRequestDTO();
+        secondCommonRequestDTO.setId(TestConstants.TWO);
+        SearchRequestDTO thirdCommonRequestDTO = TestDataProvider.getSearchRequestDTO();
+
+        //when
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(TestConstants.TWO)).thenReturn(null);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(thirdCommonRequestDTO.getId())).thenReturn(userToUnlock);
+
+        //then
+        assertThrows(DataNotAcceptableException.class, () -> userService.unlockUser(commonRequestDTO));
+        assertThrows(DataNotFoundException.class, () -> userService.unlockUser(secondCommonRequestDTO));
+        assertThrows(BadRequestException.class, () -> userService.unlockUser(thirdCommonRequestDTO));
+    }
+
+    @Test
+    void toVerifySiteAdminValidateUser() {
+        //given
+        SearchRequestDTO requestData = new SearchRequestDTO();
+        requestData.setEmail(TestConstants.USER_NAME);
+        requestData.setChifedomTenantId(10l);
+        requestData.setHealthFacilityTenantId(TestConstants.FIVE);
+        User user = TestDataProvider.getUser();
+        
+
+        //when
+        when(userRepository.getUserByUsername(requestData.getEmail().toLowerCase()))
+                .thenReturn(user);
+        //then
+        UserResponseDTO userDTOResponse = userService.validateUser(requestData);
+        assertNotNull(userDTOResponse);
+
+        when(userRepository.getUserByUsername(requestData.getEmail().toLowerCase()))
+                .thenReturn(null);
+
+        userDTOResponse = userService.validateUser(requestData);
+        Assertions.assertEquals(null, userDTOResponse);
+    }
+
+    @Test
+    void toVerifySiteAdminValidateUserException() {
+        //given
+        SearchRequestDTO requestData = new SearchRequestDTO();
+        requestData.setEmail(TestConstants.USER_NAME);
+        
+        User user = TestDataProvider.getUser();
+
+        //when
+        when(userRepository.getUserByUsername(requestData.getEmail().toLowerCase()))
+                .thenReturn(user);
+
+        //then
+        assertThrows(DataConflictException.class, () -> {
+            userService.validateUser(requestData);
+        });
+        requestData.setHealthFacilityId(1l);
+        assertThrows(DataConflictException.class, () -> {
+            userService.validateUser(requestData);
+        });
+
+        requestData.setHealthFacilityId(null);
+        requestData.setChifedomTenantId(2l);
+        assertThrows(DataNotAcceptableException.class, () -> {
+            userService.validateUser(requestData);
+        });
+    }
+
+    @Test
+    void testUpdateSuperAdmin() {
+        //given
+        User user = TestDataProvider.getUser();
+        UserSuperAdminDto userSuperAdminDto = TestDataProvider.getUserSuperAdminDto();
+
+        //when
+        when(userRepository.findById(userSuperAdminDto.getId())).thenReturn(Optional.of(user));
+        when(userMapper.setSuperAdminUser(userSuperAdminDto, user)).thenReturn(user);
+        when(userRepository.save(user)).thenReturn(user);
+
+        //then
+        userService.updateSuperAdmin(userSuperAdminDto);
+        verify(userRepository, atLeastOnce()).findById(userSuperAdminDto.getId());
+        verify(userMapper, atLeastOnce()).setSuperAdminUser(userSuperAdminDto, user);
+        verify(userRepository, atLeastOnce()).save(user);
+    }
+
+    @Test
+    void toVerifyUpdateSuperAdmin() {
+        //given
+        User user = TestDataProvider.getUser();
+        UserSuperAdminDto userSuperAdminDto = TestDataProvider.getUserSuperAdminDto();
+
+        //when
+        when(userRepository.findById(userSuperAdminDto.getId())).thenReturn(Optional.of(user));
+        when(userMapper.setSuperAdminUser(userSuperAdminDto, user)).thenReturn(user);
+        when(userRepository.save(user)).thenReturn(user);
+
+        //then
+        userService.updateSuperAdmin(userSuperAdminDto);
+        verify(userRepository, atLeastOnce()).findById(userSuperAdminDto.getId());
+        verify(userMapper, atLeastOnce()).setSuperAdminUser(userSuperAdminDto, user);
+        verify(userRepository, atLeastOnce()).save(user);
+    }
+
     // @Test
-    //  void unlockUserExceptions() {
-    //     //given
-    //     User userToUnlock = TestDataProvider.getUser();
-    //     userToUnlock.setIsBlocked(Boolean.FALSE);
-    //     SearchRequestDTO commonRequestDTO = TestDataProvider.getSearchRequestDTO();
-    //     commonRequestDTO.setId(null);
-    //     SearchRequestDTO secondCommonRequestDTO = TestDataProvider.getSearchRequestDTO();
-    //     secondCommonRequestDTO.setId(TestConstants.TWO);
-    //     SearchRequestDTO thirdCommonRequestDTO = TestDataProvider.getSearchRequestDTO();
+    void testCreateSuperAdmin() {
+        //given
+        User user = new User();
+        user.setUsername(TestConstants.USER_NAME);
+        Role role = TestDataProvider.getRole();
 
-    //     //when
-    //     when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(TestConstants.TWO)).thenReturn(null);
-    //     when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(thirdCommonRequestDTO.getId())).thenReturn(userToUnlock);
+        List<UserRequestDTO> userRequestDTOs = List.of(TestDataProvider.getUserRequestDTO());
+        List<User> userList = List.of(new ModelMapper().map(TestDataProvider.getUserRequestDTO(), User.class));
+        userList.get(0).getRoles().add(role);
+        userList.get(0).getSuiteAccess().add("Admin");
 
-    //     //then
-    //     assertThrows(DataNotAcceptableException.class, () -> userService.unlockUser(commonRequestDTO));
-    //     assertThrows(DataNotFoundException.class, () -> userService.unlockUser(secondCommonRequestDTO));
-    //     assertThrows(BadRequestException.class, () -> userService.unlockUser(thirdCommonRequestDTO));
-    // }
-
-
-
-
-
-
-
-
-    
+        //when
+        when(roleService.getRolesByIds(userRequestDTOs.get(0).getRoleIds())).thenReturn(Set.of(role));
+        when(userRepository.saveAll(userList)).thenReturn(userList);
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        //then
+        userService.createSuperAdmin(userRequestDTOs);
+        verify(userRepository, atLeastOnce()).saveAll(userList);
+        TestDataProvider.cleanUp();
+    }
 }

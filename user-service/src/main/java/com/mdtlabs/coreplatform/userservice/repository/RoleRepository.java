@@ -11,7 +11,6 @@ import org.springframework.stereotype.Repository;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.FieldConstants;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.SuiteAccess;
 
 /**
  * <p>
@@ -26,7 +25,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.SuiteAccess;
 @Repository
 public interface RoleRepository extends JpaRepository<Role, Long> {
  
-    public static final String GET_ALL_ROLES = "select role from Role as role" + " where role.isActive =:status ";
+    public static final String GET_ALL_ROLES = "select role from Role as role" + " where role.isActive =:status AND role.groupName is not null";
        
     public static final String GET_ROLE_BY_ID = "select role from Role as role " + "where role.id =:roleId ";
     
@@ -86,6 +85,12 @@ public interface RoleRepository extends JpaRepository<Role, Long> {
      */
     public Set<Role> findByIsDeletedFalseAndIsActiveTrueAndIdIn(List<Long> roleIds);
 
+    /**
+     * Gets Roles by list of ids
+     * 
+     * @param ids
+     * @return List<Role>
+     */
     public List<Role> findByIdIn(List<Long> ids);
 
 }

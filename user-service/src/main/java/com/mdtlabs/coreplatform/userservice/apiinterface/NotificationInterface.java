@@ -12,6 +12,13 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.OutBoundEmailDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplate;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 
+/**
+ * <p>
+ * This interface is used for notification service feign.
+ * </p>
+ *
+ * @author Karthick M.
+ */
 // @FeignClient(name = "notification-service")
 // @Component
 public interface NotificationInterface {

@@ -42,7 +42,6 @@ import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.EmailDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OutBoundEmailDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.PaginateDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
@@ -53,13 +52,14 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplateV
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
-import com.mdtlabs.coreplatform.commonservice.common.service.UserTokenService;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserSupervisor;
 import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
 import com.mdtlabs.coreplatform.commonservice.common.util.Pagination;
 import com.mdtlabs.coreplatform.commonservice.common.util.StringUtil;
-import com.mdtlabs.coreplatform.userservice.apiinterface.NotificationInterface;
+import com.mdtlabs.coreplatform.userservice.apiinterface.AuthServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
+import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 
@@ -87,8 +87,11 @@ public class UserServiceImpl implements UserService {
     // @Autowired
     // private NotificationInterface notificationInterface;
 
-    @Autowired 
-    private UserTokenService userTokenService;
+    @Autowired
+    private AuthServiceApiInterface authServiceApiInterface;
+
+    @Autowired
+    private UserSupervisorRepository userSupervisorRepository;
 
     @Value("${app.email-app-url}")
     private String appUrl;
@@ -128,7 +131,6 @@ public class UserServiceImpl implements UserService {
      */
     public User createUser(User user) {
         validateUser(user);
-        System.out.println(UserContextHolder.getUserDto());
         forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient());
         userRepository.save(user);
         return user;
@@ -205,9 +207,6 @@ public class UserServiceImpl implements UserService {
             user.setForgetPasswordCount(Constants.ONE);
             user.setIsBlocked(Boolean.FALSE);
         } else {
-            if (Constants.ZERO == forgotPasswordCount) {
-                user.setForgetPasswordTime(currentDate);
-            }
             if (forgotPasswordCount < forgotPasswordCountLimit && forgotPasswordCount >= 0 && !isFromCreation) {
                 user.setForgetPasswordCount(++forgotPasswordCount);
             }
@@ -219,6 +218,7 @@ public class UserServiceImpl implements UserService {
                 return Boolean.TRUE;
             }
         }
+        user.setForgetPasswordTime(currentDate);
         userRepository.save(user);
         return Boolean.FALSE;
     }
@@ -369,8 +369,6 @@ public class UserServiceImpl implements UserService {
         byte[] apiKeySecretBytes = DatatypeConverter.parseBase64Binary(Constants.AES_KEY_TOKEN);
         Key secretKeySpec = Keys.hmacShaKeyFor(apiKeySecretBytes);
         Claims body = Jwts.parser().verifyWith((SecretKey) secretKeySpec).build().parseSignedClaims(user.getForgetPasswordToken()).getPayload();
-        System.out.println(body.getExpiration());
-        System.out.println("4567890-");
         if (body.getExpiration().before(new Date())) {
             Logger.logError(StringUtil.constructString(ErrorConstants.LINK_EXPIRED));
             throw new SpiceValidation(2008);
@@ -447,7 +445,7 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
-    public void createUsers(List<User> users, List<Long> existingUserIds) {
+    public List<User> createUsers(List<User> users, List<Long> existingUserIds) {
         List<User> userResponse =  null;
         userResponse = userRepository.saveAll(users);
         for (User user : userResponse) {
@@ -455,17 +453,19 @@ public class UserServiceImpl implements UserService {
                 forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient());
             }
         }
+        return userResponse;
     }
 
     /**
      * {@inheritDoc}
      */
-    public void createUsers(List<User> users) {
+    public List<User> createUsers(List<User> users) {
         List<User> userResponse =  null;
         userResponse = userRepository.saveAll(users);
         for (User user : userResponse) {
             forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient());
         }
+        return userResponse;
     }
 
     /**
@@ -496,13 +496,25 @@ public class UserServiceImpl implements UserService {
             throw new DataNotFoundException(2003);
         }
         return user;
-
     }
 
     /**
      * {@inheritDoc}
      */
-    public UserResponseDTO updateOrganizationUser(UserRequestDTO request) {
+    public UserResponseDTO getUserDetails(Long id) {
+        User user = getUserById(id);
+        UserResponseDTO userResponse = modelMapper.map(user, UserResponseDTO.class);
+        UserSupervisor userSupervisor = userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(id);
+        if (!Objects.isNull(userSupervisor)) {
+            userResponse.setSupervisor(modelMapper.map(user, UserResponseDTO.class));
+        }
+        return userResponse;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public User updateOrganizationUser(UserRequestDTO request) {
         if (Objects.isNull(request.getId())) {
             throw new DataNotAcceptableException(2001);
         }
@@ -510,7 +522,7 @@ public class UserServiceImpl implements UserService {
         userMapper.setExistingUser(request, existingUser);
 
         existingUser = userRepository.save(existingUser);
-        return new ModelMapper().map(existingUser, UserResponseDTO.class);
+        return existingUser;
     }
 
     /**
@@ -525,10 +537,10 @@ public class UserServiceImpl implements UserService {
         }
         Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
                     Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
+        List<Long> tenantIds =  request.isUserBased() ? UserTenantsContextHolder.get() : null;
         Page<User> users = userRepository.getUsers(
-            // request.isAdmin() ? "" : "", 
-            UserTenantsContextHolder.get(),
-             request.getCountryId(), searchTerm, pageable); //constants for access name
+            Constants.GROUP_NAME_SPICE, 
+            tenantIds, request.getCountryId(), searchTerm, pageable);
 
         if (!Objects.isNull(users) && !users.isEmpty()) {
             response.setData(modelMapper.map(users.stream().toList(), new TypeToken<List<UserResponseDTO>>() {}.getType()));
@@ -602,8 +614,12 @@ public class UserServiceImpl implements UserService {
         User existingUser = getUserById(request.getId());
         existingUser.getOrganizations().removeIf(organization -> Objects.equals(organization.getId(), request.getTenantId()));
         if (existingUser.getOrganizations().isEmpty()) {
-            userTokenService.deleteUserTokenByUserName(existingUser.getUsername(),
-                existingUser.getId());
+            try {
+                authServiceApiInterface.deleteUserToken(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(), 
+                        existingUser.getUsername(), existingUser.getId());
+            } catch (Exception e) {
+                Logger.logError("Error while deleting token for username" + existingUser.getUsername() + "\n" +String.valueOf(e));
+            }
             existingUser.setDeleted(Constants.BOOLEAN_TRUE);
         } else if (existingUser.getTenantId().equals(request.getTenantId())) {
             Organization org = existingUser.getOrganizations().stream().findFirst().orElse(null);
@@ -654,16 +670,16 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.getUserByUsername(requestData.getEmail().toLowerCase());
         UserResponseDTO userDTO = null;
         if (!Objects.isNull(user)) {
-            if (Objects.isNull(requestData.getSiteTenantId())
+            if (Objects.isNull(requestData.getHealthFacilityTenantId())
                     && Objects.isNull(requestData.getChifedomTenantId())) {
                 throw new DataConflictException(2001);
             }
-            if (!Objects.isNull(requestData.getSiteTenantId()) && user.getOrganizations().stream().anyMatch(
-                        org -> org.getId().equals(requestData.getSiteTenantId()))) {
+            if (!Objects.isNull(requestData.getHealthFacilityTenantId()) && user.getOrganizations().stream().anyMatch(
+                        org -> org.getId().equals(requestData.getHealthFacilityTenantId()))) {
                 throw new DataConflictException(2002);
             }
             if (!Objects.isNull(requestData.getChifedomTenantId()) && !user.getOrganizations().stream().anyMatch(
-                        org -> org.getParentOrganizationId().equals(requestData.getSiteTenantId()))) {  
+                        org -> org.getParentOrganizationId().equals(requestData.getChifedomTenantId()))) {  
                     throw new DataNotAcceptableException(2002);
             }
             userDTO = modelMapper.map(user, UserResponseDTO.class);
@@ -697,7 +713,6 @@ public class UserServiceImpl implements UserService {
             }
             pageable = Pagination.setPagination(searchRequest.getSkip(), searchRequest.getLimit(), Constants.UPDATED_AT,
                     Constants.BOOLEAN_FALSE);
-
         }
         Page<User> usersList = userRepository.getSuperAdminUsers(Constants.ROLE_SUPER_ADMIN, searchTerm,
                 pageable);
@@ -709,7 +724,10 @@ public class UserServiceImpl implements UserService {
         return response;
     }
 
-    
-
-    
+    /**
+     * {@inheritDoc}
+     */
+    public Map<String, List<Role>> getRoleGroupes() {
+        return roleService.getRoleGroupes();
+    }
 }

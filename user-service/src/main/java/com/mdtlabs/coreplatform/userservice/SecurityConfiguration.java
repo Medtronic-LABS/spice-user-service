@@ -54,7 +54,8 @@ public class SecurityConfiguration {
 	@Bean
     public SecurityFilterChain filterChain(HttpSecurity http, AuthenticationFilter authenticationFilter) throws Exception {
 
-        http
+        http.cors(Customizer.withDefaults())
+		.authorizeHttpRequests((requests) -> requests.anyRequest().authenticated())
 		.addFilterBefore(authenticationFilter, UsernamePasswordAuthenticationFilter.class)
 		.exceptionHandling((exception) -> exception
         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))).sessionManagement((session) -> {

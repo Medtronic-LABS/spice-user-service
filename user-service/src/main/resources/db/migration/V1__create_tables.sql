@@ -1,0 +1,261 @@
+CREATE TABLE organization (
+  id SERIAL PRIMARY KEY,
+  form_data_id BIGINT,
+  name VARCHAR,
+  sequence BIGINT,
+  form_name VARCHAR,
+  parent_organization_id BIGINT,
+  created_by BIGINT,
+  updated_by BIGINT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  is_active BOOLEAN DEFAULT true,
+  is_deleted BOOLEAN DEFAULT false
+);
+
+CREATE TABLE country (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR,
+  phone_number_code VARCHAR,
+  region_code VARCHAR ,
+  unit_measurement VARCHAR ,
+  tenant_id BIGINT,
+  created_by BIGINT, 
+  updated_by BIGINT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  is_active BOOLEAN DEFAULT true,
+  is_deleted BOOLEAN DEFAULT false
+);
+
+CREATE TABLE timezone (
+  id SERIAL PRIMARY KEY,
+  description VARCHAR,
+  abbreviation VARCHAR,
+  "offset" VARCHAR,
+  created_by BIGINT,
+  updated_by BIGINT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  is_active BOOLEAN DEFAULT true,
+  is_deleted BOOLEAN DEFAULT false
+);
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+CREATE TABLE district(
+    id SERIAL PRIMARY KEY,
+    name VARCHAR,
+    code VARCHAR,
+    country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id),
+    tenant_id BIGINT,
+    created_by BIGINT ,
+    updated_by BIGINT ,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    is_active BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false
+);
+
+CREATE TABLE chiefdom(
+    id SERIAL PRIMARY KEY,
+    name VARCHAR,
+    code VARCHAR,
+    country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id),
+    district_id BIGINT, FOREIGN KEY (district_id) REFERENCES district(id),
+    tenant_id BIGINT,
+    created_by BIGINT ,
+    updated_by BIGINT ,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    is_active BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false
+);
+
+CREATE TABLE health_facility(
+    id SERIAL PRIMARY KEY,
+    name VARCHAR,
+    type VARCHAR,
+    address VARCHAR,
+    phu_focal_person_name VARCHAR,
+    phu_focal_person_number VARCHAR,
+    latitude VARCHAR,
+    longitude VARCHAR,
+    postal_code VARCHAR,
+    language VARCHAR,
+    city_id BIGINT,
+    code VARCHAR,
+    district_id BIGINT, FOREIGN KEY (district_id) REFERENCES district(id),
+    chiefdom_id BIGINT, FOREIGN KEY (chiefdom_id) REFERENCES chiefdom(id),
+    country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id),
+    tenant_id BIGINT,
+    created_by BIGINT,
+    updated_by BIGINT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    is_active BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false
+);
+
+CREATE TABLE village(
+    id SERIAL PRIMARY KEY,
+    name VARCHAR,
+    code VARCHAR,
+    type VARCHAR,
+    country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id),
+    district_id BIGINT, FOREIGN KEY (district_id) REFERENCES district(id),
+    chiefdom_id BIGINT, FOREIGN KEY (chiefdom_id) REFERENCES chiefdom(id),
+    health_facility_id BIGINT, FOREIGN KEY (health_facility_id) REFERENCES health_facility(id),
+    tenant_id BIGINT,
+    created_by BIGINT ,
+    updated_by BIGINT ,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    is_active BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false
+);
+
+CREATE TABLE "user" (
+    id SERIAL PRIMARY KEY,
+    first_name VARCHAR,
+    last_name VARCHAR,
+    middle_name VARCHAR,
+    gender VARCHAR,
+    phone_number VARCHAR,
+    address VARCHAR,
+    username VARCHAR,
+    password VARCHAR,
+    is_blocked BOOLEAN,
+    blocked_date timestamptz,
+    country_code VARCHAR,
+    forget_password_token VARCHAR,
+    forget_password_time TIMESTAMP WITH TIME ZONE DEFAULT (CURRENT_TIMESTAMP),
+    forget_password_count INT,
+    invalid_login_attempts INT,
+    suite_access varchar[],
+    invalid_login_time timestamptz DEFAULT (CURRENT_TIMESTAMP),
+    invalid_reset_time timestamptz DEFAULT (CURRENT_TIMESTAMP),
+    is_password_reset_enabled BOOLEAN,
+    password_reset_attempts INT,
+    country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id),
+    timezone_id BIGINT, FOREIGN KEY (timezone_id) REFERENCES timezone(id),
+    tenant_id BIGINT,
+    created_by BIGINT,
+    updated_by BIGINT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    is_active BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false
+);
+
+CREATE TABLE role (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR,
+  level VARCHAR,
+  display_name VARCHAR,
+  suite_access_name VARCHAR,
+  group_name VARCHAR,
+  created_by BIGINT,
+  updated_by BIGINT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  is_active BOOLEAN DEFAULT true,
+  is_deleted BOOLEAN DEFAULT false
+);
+
+CREATE TABLE user_role (
+  user_id BIGINT, FOREIGN KEY (user_id) REFERENCES "user"(id),
+  role_id BIGINT, FOREIGN KEY (role_id) REFERENCES role(id)
+);
+
+CREATE TABLE user_organization (
+  user_id BIGINT, FOREIGN KEY (user_id) REFERENCES "user"(id),
+  organization_id BIGINT, FOREIGN KEY (organization_id) REFERENCES organization(id)
+);
+
+CREATE TABLE user_village (
+  user_id BIGINT, FOREIGN KEY (user_id) REFERENCES "user"(id),
+  village_id BIGINT, FOREIGN KEY (village_id) REFERENCES village(id)
+);
+
+CREATE TABLE user_supervisor (
+  id SERIAL PRIMARY KEY,
+  user_id BIGINT, FOREIGN KEY (user_id) REFERENCES "user"(id),
+  supervisor_id BIGINT, FOREIGN KEY (user_id) REFERENCES "user"(id),
+  created_by BIGINT,
+  updated_by BIGINT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  is_active BOOLEAN DEFAULT true,
+  is_deleted BOOLEAN DEFAULT false
+);
+
+
+CREATE TABLE user_token (
+  id SERIAL PRIMARY KEY,
+  user_id BIGINT,
+  auth_token VARCHAR,
+  client VARCHAR,
+  last_logged_in TIMESTAMP WITH TIME ZONE,
+  last_logged_out TIMESTAMP WITH TIME ZONE,
+  created_by BIGINT,
+  updated_by BIGINT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  is_active BOOLEAN DEFAULT true,
+  is_deleted BOOLEAN DEFAULT false
+);
+
+CREATE TABLE health_facility_village(
+  health_facility_id BIGINT, FOREIGN KEY (health_facility_id) REFERENCES health_facility(id),
+  village_id BIGINT, FOREIGN KEY (village_id) REFERENCES village(id)
+);
+
+CREATE TABLE api_role_permission (
+    id SERIAL PRIMARY KEY,
+    method VARCHAR,
+    api VARCHAR,
+    roles VARCHAR[],
+    service_name VARCHAR
+);
+
+CREATE TABLE clinical_workflow(
+  id SERIAL PRIMARY KEY,
+  name VARCHAR,
+  module_type VARCHAR,
+  workflow_name VARCHAR,
+  country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id)
+  created_by BIGINT,
+  updated_by BIGINT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  is_active BOOLEAN DEFAULT true,
+  is_deleted BOOLEAN DEFAULT false
+);
+
+CREATE TABLE health_facility_clinical_workflow(
+  health_facility_id BIGINT, FOREIGN KEY (health_facility_id) REFERENCES health_facility(id),
+  clinical_workflow_id BIGINT, FOREIGN KEY (clinical_workflow_id) REFERENCES clinical_workflow(id)
+);
+
+INSERT INTO role(
+	name, level, display_name, suite_access_name, group_name, created_by, updated_by)
+	VALUES ('SUPER_USER', 1, 'Super user', 'admin', 'SPICE', 1, 1);
+
+INSERT INTO organization (name, form_name, form_data_id) VALUES('SL', 'country', 1);
+
+INSERT INTO country(name, region_code, phone_number_code, tenant_id)  VALUES('SL', '', '+21', 1);
+
+INSERT INTO timezone(description, "offset", abbreviation) VALUES ('Indian Time', '+05:30', 'IST');
+
+INSERT INTO public."user"(
+	first_name, last_name, phone_number, username, password, is_blocked, country_code, forget_password_count, invalid_login_attempts, suite_access, is_password_reset_enabled, password_reset_attempts, country_id, timezone_id)
+	VALUES ('test', 'user', '8522432431', 'superuser@test.com', '', false, '+21', 0, 0, Array['admin'], false , 0, 1, 1);
+
+INSERT INTO public.user_role(
+	user_id, role_id)
+	VALUES (1, 1);
+
+UPDATE "user" SET password = PGP_SYM_ENCRYPT('REMOVED', 'REMOVED');
+
+

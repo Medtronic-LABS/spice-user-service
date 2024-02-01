@@ -27,14 +27,15 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     String GET_USER_BY_USERNAME = "FROM User as user where user.username=:username and user.isDeleted=false and user.isActive=false";
 
-    String GET_USERS = "select distinct user from User user "
-    + "join user.organizations as org WHERE (org.id in (:tenantIds) OR (:countryId is null OR user.country.id = :countryId)) "
-    + "AND user.isDeleted=false AND "
+    String GET_USERS = "select distinct user FROM User user join user.roles as role"
+    + " join user.organizations as org WHERE (:tenantIds is null OR org.id in (:tenantIds)) AND (:countryId is null OR user.country.id = :countryId)"
+    + " AND user.isDeleted=false AND user.isActive=true"
+    + " AND role.groupName=:groupName AND role.name not in ('SUPER_USER', 'SUPER_ADMIN')"
     // + ":accessName MEMBER OF user.suiteAccess AND "
-    + "user.isActive=true AND ((:searchTerm is null or lower(user.firstName) LIKE"
-    + " CONCAT('%',lower(:searchTerm),'%')) OR (:searchTerm is null or lower(user.lastName) LIKE "
-    + "CONCAT('%',lower(:searchTerm),'%')) OR (:searchTerm is null or lower(user.username) LIKE "
-    + "CONCAT('%',lower(:searchTerm),'%'))) ";
+    + " AND ((:searchTerm is null or lower(user.firstName) LIKE"
+    + " CONCAT('%',lower(:searchTerm),'%')) OR (:searchTerm is null or lower(user.lastName) LIKE"
+    + " CONCAT('%',lower(:searchTerm),'%')) OR (:searchTerm is null or lower(user.username) LIKE"
+    + " CONCAT('%',lower(:searchTerm),'%'))) ";
 
     String GET_USERNAME_AND_PHONE_NUMBER = "FROM User as user where (user.username=:username OR user.phoneNumber = :phoneNumber) and user.isDeleted=false and user.isActive=true";
 
@@ -46,32 +47,103 @@ public interface UserRepository extends JpaRepository<User, Long> {
 		+ " OR (lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
 		+ " OR (lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')))) ";
 
-
+    /**
+     * Gets User by username
+     * 
+     * @param username
+     * @return User
+     */
     @Query(value = GET_USER_BY_USERNAME)
     User getUserByUsername(@Param("username") String username);
 
+    /**
+     * Gets a User id and isDeleted and isActive
+     * 
+     * @param id
+     * @return User
+     */
     User findByIdAndIsDeletedFalseAndIsActiveTrue(Long id);
 
+    /**
+     * Gets User by forgetpassword token
+     * 
+     * @param token
+     * @return User
+     */
     User findByForgetPasswordToken(String token);
 
-    List<User> findByUsernameInAndIsDeletedAndIsActive(List<String> list, boolean b, boolean c);
+    /**
+     * Finds a List of users by usernames and isDeleted and isActive
+     * 
+     * @param list
+     * @param isDeleted
+     * @param isActive
+     * @return List<User>
+     */
+    List<User> findByUsernameInAndIsDeletedAndIsActive(List<String> list, boolean isDeleted, boolean isActive);
 
+    /**
+     * Find a List of Users by ids
+     * 
+     * @param linkedSupervisorIds
+     * @return List<User>
+     */
     List<User> findByIdIn(List<Long> linkedSupervisorIds);
 
-    List<User> findByIdInAndIsDeletedAndIsActive(List<Long> ids, boolean b, boolean c);
+    /**
+     * Finds List of user by ids
+     * 
+     * @param ids
+     * @param isDeleted
+     * @param isActive
+     * @return List<User>
+     */
+    List<User> findByIdInAndIsDeletedAndIsActive(List<Long> ids, boolean isDeleted, boolean isActive);
 
+    /**
+     * Gets users by groupName and tenantIds and countryId.
+     * 
+     * @param groupName
+     * @param tenantIds
+     * @param countryId
+     * @param searchTerm
+     * @param pageable
+     * @return Page<User>
+     */
     @Query(value = GET_USERS)
     Page<User> getUsers(
-        // @Param("accessName") String accessName, 
+        @Param("groupName") String groupName, 
     @Param("tenantIds") List<Long> tenantIds, 
                         @Param("countryId")Long countryId, @Param("searchTerm") String searchTerm, Pageable pageable);
     
+    /**
+     * Gets a user by username and phonenumber.
+     * 
+     * @param username
+     * @param phoneNumber
+     * @return User
+     */
     @Query(value = GET_USERNAME_AND_PHONE_NUMBER)
     User getUserByUsernameOrPhoneNumber(@Param("username") String username, @Param("phoneNumber") String phoneNumber);
 
+    /**
+     * Gets a users by usernames and phonenumbers.
+     * 
+     * @param username
+     * @param phoneNumber
+     * @return List<User>
+     */
     @Query(value = GET_USERNAME_AND_PHONE_NUMBER_IN)
     List<User> getUsersByUsernameOrPhoneNumber(@Param("usernames") List<String> username, @Param("phoneNumbers") List<String> phoneNumber);
 
+    /**
+     * Gets a list super admins
+     * 
+     * @param roleSuperAdmin
+     * @param searchTerm
+     * @param pageable
+     * @return Page<User>
+     */
     @Query(value = SUPER_ADMIN_USERS)
     Page<User> getSuperAdminUsers(@Param("roleName") String roleSuperAdmin, @Param("searchTerm") String searchTerm, Pageable pageable);
 

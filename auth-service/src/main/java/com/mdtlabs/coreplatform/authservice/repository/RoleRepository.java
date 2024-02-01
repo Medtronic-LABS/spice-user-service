@@ -24,6 +24,11 @@ public interface RoleRepository extends JpaRepository<Role, Long> {
 
     public static final String GET_ALL_ROLES = "select role from Role as role where role.isActive =true ";
 
+    /**
+     * Gets Active roles.
+     * 
+     * @return List of roles
+     */
     @Query(value = GET_ALL_ROLES)
     List<Role> getActiveRoles();
 

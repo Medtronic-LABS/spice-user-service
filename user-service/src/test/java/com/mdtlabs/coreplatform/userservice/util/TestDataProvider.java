@@ -3,13 +3,11 @@ package com.mdtlabs.coreplatform.userservice.util;
 import static org.mockito.Mockito.mockStatic;
 
 import java.text.MessageFormat;
-import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import org.aspectj.lang.reflect.MethodSignature;
 import org.mockito.MockedStatic;
 import org.modelmapper.ModelMapper;
 
@@ -18,15 +16,21 @@ import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserTenantsContextHolder;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Chiefdom;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.District;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.HealthFacility;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Timezone;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
 
 public class TestDataProvider {
     
@@ -103,7 +107,8 @@ public class TestDataProvider {
         Role role = new Role();
         role.setId(TestConstants.ONE);
         role.setName(Constants.ROLE_SUPER_ADMIN);
-        role.setLevel(Constants.STRING_THREE);
+        role.setLevel(1000l);
+        role.setSuiteAccessName("Admin");
         return role;
     }
 
@@ -143,6 +148,8 @@ public class TestDataProvider {
         user.setTenantId(TestConstants.FIVE);
         user.setCountryCode(TestConstants.COUNTRY_CODE);
         user.setRoleIds(List.of(1l));
+        user.setCountry(getCountry());
+        user.setTimezone(getTimezone());
         return user;
     }
 
@@ -158,8 +165,8 @@ public class TestDataProvider {
         HealthFacilityRequestDTO request = new HealthFacilityRequestDTO();
 
         request.setAddress(null);
-        request.setChiefdomId(1l);
-        request.setDistrictId(1l);
+        request.setChiefdom(new Chiefdom());
+        request.setDistrict(new District());
         request.setLanguage(null);
         request.setLatitude(null);
         request.setLongitide(null);
@@ -173,8 +180,8 @@ public class TestDataProvider {
         HealthFacility request = new HealthFacility();
 
         request.setAddress(null);
-        request.setChiefdomId(1l);
-        request.setDistrictId(1l);
+        request.setChiefdom(new Chiefdom());
+        request.setDistrict(new District());
         request.setLanguage(null);
         request.setLatitude(null);
         request.setLongitide(null);
@@ -182,4 +189,34 @@ public class TestDataProvider {
         request.setTenantId(null);
         return request;
     }
+
+    public static CountryRequestDTO getCountryRequestDTO() {
+        CountryRequestDTO request = new CountryRequestDTO();
+        request.setName("SL");
+        request.setUnitMeasurement("+23");
+        request.setUsers(List.of(getUserRequestDTO()));
+        return request;
+    }
+
+    public static Country getCountry() {
+        Country country = new Country();
+        country.setName("SL");
+        country.setUnitMeasurement("+23");
+        return country;
+    }
+
+    public static Village getVillage() {
+        Village village = new Village();
+        village.setId(1l);
+        village.setName("village 1");
+        return village;
+    }
+
+    public static UserSuperAdminDto getUserSuperAdminDto() {
+        UserSuperAdminDto userSuperAdminDto = new UserSuperAdminDto();
+        userSuperAdminDto.setId(TestConstants.ONE);
+        userSuperAdminDto.setFirstName(TestConstants.FIRST_NAME);
+        return userSuperAdminDto;
+    }
+
 }

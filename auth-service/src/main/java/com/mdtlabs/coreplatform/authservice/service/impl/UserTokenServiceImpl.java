@@ -1,0 +1,89 @@
+package com.mdtlabs.coreplatform.authservice.service.impl;
+
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.stereotype.Service;
+
+import com.mdtlabs.coreplatform.authservice.repository.UserTokenRepository;
+import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
+import com.mdtlabs.coreplatform.commonservice.common.Constants;
+import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserToken;
+
+import java.util.Date;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * 
+ * This an Service class for UserToken
+ * 
+ * @author Jeyaharini T A
+ */
+@Service
+public class UserTokenServiceImpl implements UserTokenService {
+
+    @Autowired
+    private RedisTemplate<String, String> redisTemplate;
+    
+    @Autowired
+    private UserTokenRepository userTokenRepository;
+
+    /**
+     * {@inheritDoc}
+     */
+    public void saveUserToken(String authToken, String username, String client, long userId) {
+        try {
+            String key = new StringBuilder().append(Constants.SPICE).append(Constants.COLON).append(Constants.LOGIN)
+                    .append(Constants.COLON).append(username).append(Constants.COLON).append(authToken).toString();
+            redisTemplate.opsForList().leftPush(key, authToken);
+            redisTemplate.expire(key, Constants.AUTH_TOKEN_EXPIRY_MINUTES, TimeUnit.MINUTES);
+            UserToken usertoken = new UserToken();
+            usertoken.setAuthToken(authToken);
+            usertoken.setClient(client);
+            usertoken.setLastLoggedIn(new Date());
+            usertoken.setUserId(userId);
+            userTokenRepository.save(usertoken);
+        } catch (Exception exception) {
+            Logger.logError(exception.getMessage(), exception);
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public void deleteUserTokenByToken(String redisKey, String token) {
+        try {
+            redisTemplate.delete(redisKey);
+            UserToken userToken = userTokenRepository.findByAuthToken(token);
+            userToken.setActive(Constants.BOOLEAN_FALSE);
+            userToken.setLastLoggedOut(new Date());
+            userToken.setAuthToken(null);
+            userTokenRepository.save(userToken);
+        } catch (Exception exception) {
+            Logger.logError(exception.getMessage(), exception);
+        }
+    }
+    
+    /**
+     * {@inheritDoc}
+     */
+    public void deleteUserTokenByUserName(String username, Long userId) {
+        try {
+            List<UserToken> userTokens = userTokenRepository.findByUserIdAndIsActiveTrue(userId);
+            List<String> tokens =  userTokens.stream().map(authToken -> new StringBuilder().append(Constants.SPICE).append(Constants.COLON).append(Constants.LOGIN)
+                    .append(Constants.COLON).append(username).append(Constants.COLON)
+                    .append(authToken.getAuthToken()).toString()).toList();
+            redisTemplate.delete(tokens);
+            userTokens.stream().forEach(token ->  {
+                token.setActive(Constants.BOOLEAN_FALSE);
+                token.setAuthToken(null);
+            });
+            userTokenRepository.saveAll(userTokens);
+        } catch (Exception exception) {
+            Logger.logError(exception.getMessage(), exception);
+        }
+    }
+    
+}

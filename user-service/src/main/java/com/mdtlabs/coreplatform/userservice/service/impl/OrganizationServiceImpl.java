@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.userservice.service.impl;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -9,7 +10,6 @@ import java.util.stream.Collectors;
 
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
-import org.modelmapper.TypeToken;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -23,15 +23,16 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganiationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.BaseEntity;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.HealthFacility;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserSupervisor;
 import com.mdtlabs.coreplatform.userservice.apiinterface.AdminServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
 import com.mdtlabs.coreplatform.userservice.repository.OrganizationRepository;
+import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
@@ -65,6 +66,9 @@ public class OrganizationServiceImpl implements OrganizationService {
 
     @Autowired
     private VillageRepository villageRepository;
+
+    @Autowired
+    private UserSupervisorRepository userSupervisorRepository;
 
 
     /**
@@ -145,21 +149,38 @@ public class OrganizationServiceImpl implements OrganizationService {
         organization.setFormDataId(healthFacility.getId());
         organization = createOrganization(organization);
         List<User> users = new ArrayList<>();
+
         List<UserRequestDTO> existingUser = new ArrayList<>();
+        List<Long> existingUserIds = new ArrayList<>();
+        Map<String, Long> usernameSupervisorMap = new HashMap<>(); 
+
+        List<Long> roleIds = new ArrayList<>();
+        request.getUsers().forEach(user-> roleIds.addAll(user.getRoleIds()));
+        Map<Long, Role> rolesMap = roleService.getRoleMap(roleIds);
+        List<UserSupervisor> userSupervisors = new ArrayList<>();
+
         for (UserRequestDTO userRequestDTO : request.getUsers()) {
             if (Objects.isNull(userRequestDTO.getId())) {
-                User user = mapUser(userRequestDTO, organization);
+                User user = mapUser(userRequestDTO, organization, userRequestDTO.getRoleIds().stream().map(id -> rolesMap.get(id)).collect(Collectors.toSet()));
                 users.add(user);
             } else {
                 existingUser.add(userRequestDTO);
+                existingUserIds.add(userRequestDTO.getId());
             }
         }
         if (!existingUser.isEmpty()) {
-            users.addAll(mapExistingUsers(existingUser, organization));
+            users.addAll(mapExistingUsers(existingUser, organization, rolesMap, userSupervisors));
         }
-
-        userService.createUsers(users, existingUser.stream().map(UserRequestDTO::getId).toList()); 
-        userService.addOrganizationForUsers(request.getLinkedSupervisorIds(), organization);   
+        users = userService.createUsers(users, existingUserIds); 
+        for (User user : users) {
+            if (!existingUserIds.contains(user.getId()) && !Objects.isNull(usernameSupervisorMap.get(user.getUsername()))) {
+                userSupervisors.add(new UserSupervisor(user.getId(), usernameSupervisorMap.get(user.getUsername())));
+            }
+        }
+        if (!userSupervisors.isEmpty()) {
+            userSupervisorRepository.saveAll(userSupervisors);  
+        }
+        userService.addOrganizationForUsers(request.getLinkedSupervisorIds(), organization); 
         return healthFacility;
     }
 
@@ -175,7 +196,10 @@ public class OrganizationServiceImpl implements OrganizationService {
         Country country = adminServiceApiInterface.createCountry(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), request).getBody();
         organization.setFormDataId(country.getId());
         organization = createOrganization(organization);
-        List<User> users = mapUsers(request.getUsers(), organization);
+        List<Long> roleIds = new ArrayList<>();
+        request.getUsers().forEach(user-> roleIds.addAll(user.getRoleIds()));
+        Map<Long, Role> rolesMap = roleService.getRoleMap(roleIds);
+        List<User> users = mapUsers(request.getUsers(), organization, rolesMap);
         userService.createUsers(users); 
         return country;
     }
@@ -189,12 +213,26 @@ public class OrganizationServiceImpl implements OrganizationService {
             throw new DataNotFoundException(1001);
         }
         if (!Objects.isNull(request.getVillageIds())) {
-            request.setVillages(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, false));
+            request.setVillages(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true));
         }
-        ModelMapper mapper = new ModelMapper();
-        User user = mapUser(request, organization);
+        User user = null;
+        Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
+
+        if (!Objects.isNull(request.getId())) {
+            user = mapExistingUser(request, organization, roles);
+        } else {
+            user = mapUser(request, organization, roles);
+        }
         user = userService.createUser(user);
-        return mapper.map(user, UserResponseDTO.class);  
+        if (!Objects.isNull(request.getSupervisorId()) ) {
+            if (!Objects.isNull(request.getId())) {
+                UserSupervisor userSupervisor =  new UserSupervisor(user.getId(), request.getSupervisorId());
+                userSupervisorRepository.save(userSupervisor);
+            } else {
+                updateSupervisorForUser(user.getId(), request.getSupervisorId());
+            }
+        }
+        return new ModelMapper().map(user, UserResponseDTO.class);  
     }
 
     /**
@@ -206,10 +244,13 @@ public class OrganizationServiceImpl implements OrganizationService {
             throw new DataNotFoundException(1001);
         }
         if (!Objects.isNull(request.getVillageIds())) {
-            request.setVillages(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, false));
+            request.setVillages(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true));
         }
-        // user.getOrganizations().add(organization); // updating village to USER
-        return userService.updateOrganizationUser(request);  
+        User user = userService.updateOrganizationUser(request);
+        if (!Objects.isNull(request.getSupervisorId())) {
+            updateSupervisorForUser(user.getId(), request.getSupervisorId());
+        }
+        return new ModelMapper().map(user, UserResponseDTO.class);
     }
 
     /**
@@ -230,11 +271,11 @@ public class OrganizationServiceImpl implements OrganizationService {
      * @param organization
      * @return List<User>
      */
-    private List<User> mapUsers(List<UserRequestDTO> userRequests, Organization organization) {
+    private List<User> mapUsers(List<UserRequestDTO> userRequests, Organization organization, Map<Long, Role> rolesMap) {
         List<User> users = new ArrayList<>();
         
         for (UserRequestDTO userRequestDTO : userRequests) {
-            User user = mapUser(userRequestDTO, organization);
+            User user = mapUser(userRequestDTO, organization, userRequestDTO.getRoleIds().stream().map(id -> rolesMap.get(id)).collect(Collectors.toSet()));
             users.add(user);
         }
         return users;
@@ -247,55 +288,112 @@ public class OrganizationServiceImpl implements OrganizationService {
      * @param organization
      * @return User
      */
-    private User mapUser(UserRequestDTO userRequestDTO, Organization organization) {
+    private User mapUser(UserRequestDTO userRequestDTO, Organization organization, Set<Role> roles) {
         ModelMapper mapper = new ModelMapper();
         User user = mapper.map(userRequestDTO, User.class);
-        Set<Role> roles = roleService.getRolesByIds(userRequestDTO.getRoleIds());
-        user.getRoles().addAll(roles);
-        user.getSuiteAccess().addAll(roles.stream().map(Role::getSuiteAccessName).collect(Collectors.toSet()));
-        user.getOrganizations().add(organization);
+        setUserRoleAndSuiteAccess(user, organization, roles);
         user.setTenantId(organization.getId());
         return user;
     }
 
     /**
+     * Sets user roles and suite access
+     * 
+     * @param user
+     * @param organization
+     * @param roles
+     */
+    private void setUserRoleAndSuiteAccess(User user, Organization organization, Set<Role> roles) {
+        user.getRoles().addAll(roles);
+        user.getSuiteAccess().addAll(roles.stream().map(Role::getSuiteAccessName).collect(Collectors.toSet()));
+        user.getOrganizations().add(organization);
+    }
+
+    /**
      * Maps the list of UserRequestDTO to existing User
+     * 
      * @param userRequests
      * @param organization
      * @return List<User>
      */
-    private List<User> mapExistingUsers(List<UserRequestDTO> userRequests, Organization organization) {
+    private List<User> mapExistingUsers(List<UserRequestDTO> userRequests, Organization organization, Map<Long, Role> rolesMap, List<UserSupervisor> userSupervisors) {
+        List<Long> existingIds = userRequests.stream().map(UserRequestDTO::getId).toList();
         List<User> users = new ArrayList<>();
-        Map<Long, User> usersMap = userService.getUsersByIdsAsMap(userRequests.stream().map(UserRequestDTO::getId).toList());
+        Map<Long, User> usersMap = userService.getUsersByIdsAsMap(existingIds);
+        Map<Long, UserSupervisor> userSuperVisorMap = getUserSupervisorAsMap(existingIds);
         for (UserRequestDTO userRequest : userRequests) {
             User user = usersMap.get(userRequest.getId());
-            userMapper.setExistingUser(userRequest, user, organization);
-            Set<Role> roles = roleService.getRolesByIds(userRequest.getRoleIds());
-            user.getRoles().addAll(roleService.getRolesByIds(userRequest.getRoleIds()));
-            user.getSuiteAccess().addAll(roles.stream().map(Role::getSuiteAccessName).collect(Collectors.toSet()));
-            user.getOrganizations().add(organization);
+            userMapper.setExistingUser(userRequest, user);
+            setUserRoleAndSuiteAccess(user, organization, userRequest.getRoleIds().stream().map(id -> rolesMap.get(id)).collect(Collectors.toSet()));
             users.add(user);
+            if (Objects.isNull(userRequest.getSupervisorId())) {
+                UserSupervisor userSupervisor = userSuperVisorMap.get(userRequest.getId());
+                if (!Objects.isNull(userSupervisor)) {
+                    if (userSupervisor.getSupervisorId() != userRequest.getSupervisorId()) {
+                        userSupervisor.setActive(false);
+                        userSupervisor.setDeleted(true);
+                        userSupervisors.add(userSupervisor);
+                        userSupervisors.add(new UserSupervisor(user.getId(), userRequest.getSupervisorId()));
+                    }
+                } else {
+                        userSupervisors.add(new UserSupervisor(user.getId(), userRequest.getSupervisorId()));
+                } 
+            }
         }
         return users;
 
     }
 
-
     /**
      * Maps the UserRequestDTO to existing User
+     * 
      * @param userRequest
      * @param organization
      * @return User
      */
-    private User mapExistingUsers(UserRequestDTO userRequest, Organization organization) {
-        List<User> users = new ArrayList<>();
+    private User mapExistingUser(UserRequestDTO userRequest, Organization organization, Set<Role> roles) {
         User user = userService.getUserById(userRequest.getId());
         userMapper.setExistingUser(userRequest, user, organization);
-        Set<Role> roles = roleService.getRolesByIds(userRequest.getRoleIds());
-        user.getRoles().addAll(roleService.getRolesByIds(userRequest.getRoleIds()));
-        user.getSuiteAccess().addAll(roles.stream().map(Role::getSuiteAccessName).collect(Collectors.toSet()));
-        user.getOrganizations().add(organization);
-        users.add(user);
+        setUserRoleAndSuiteAccess(user, organization, roles);
         return user;
     }
+
+    /**
+     * Gets a supervisor as a Map for user
+     * 
+     * @param ids
+     * @return
+     */
+    private Map<Long, UserSupervisor> getUserSupervisorAsMap(List<Long> ids) {
+        List<UserSupervisor> userSupervisors = userSupervisorRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(ids);
+        Map<Long, UserSupervisor> userSupervisorsMap = new HashMap<>();
+        if (!Objects.isNull(userSupervisors) && !userSupervisors.isEmpty()) {
+            userSupervisors.forEach(userSupervisor -> {
+                userSupervisorsMap.put(userSupervisor.getUserId(), userSupervisor);
+            });
+        }
+        return userSupervisorsMap;
+    }
+
+    /**
+     * Updates supervisor for user.
+     * 
+     * @param userId
+     * @param supervisorId
+     */
+    private void updateSupervisorForUser(Long userId, Long supervisorId) {
+        UserSupervisor userSupervisor = userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(supervisorId);
+        if (!Objects.isNull(userSupervisor)) {
+            if (userSupervisor.getSupervisorId() != supervisorId) {
+                userSupervisor.setActive(false);
+                userSupervisor.setDeleted(true); 
+                userSupervisorRepository.save(userSupervisor);  
+                userSupervisorRepository.save(new UserSupervisor(userId, supervisorId));
+            }
+        } else {
+            userSupervisorRepository.save(new UserSupervisor(userId, supervisorId));
+        }
+    }
+
+
 }
