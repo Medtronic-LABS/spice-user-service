@@ -224,7 +224,7 @@ CREATE TABLE clinical_workflow(
   name VARCHAR,
   module_type VARCHAR,
   workflow_name VARCHAR,
-  country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id)
+  country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id),
   created_by BIGINT,
   updated_by BIGINT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,

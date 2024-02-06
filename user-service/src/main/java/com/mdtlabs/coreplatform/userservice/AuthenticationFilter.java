@@ -83,7 +83,7 @@ public class AuthenticationFilter extends OncePerRequestFilter {
 			if (StringUtils.isNotBlank(token) && token.startsWith(Constants.BEARER)) {
 				String tenantId = request.getHeader(Constants.HEADER_TENANT_ID);
 				try {
-					ContextsDTO userContexts = authServiceApiInterface.validateToken(token.substring(Constants.BEARER.length()), client);
+					ContextsDTO userContexts = authServiceApiInterface.validateToken(token, client);
 					setAuthenticationInSecurityContext(userContexts, tenantId);
 					setApiRolesAgainstMethod();
 					boolean isExist = isValidRoleExist(userContexts.getUserDetail(), request);

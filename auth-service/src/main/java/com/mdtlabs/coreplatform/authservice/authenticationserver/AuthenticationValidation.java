@@ -55,6 +55,8 @@ public class AuthenticationValidation {
 			throws ParseException, JsonProcessingException {
 		if (StringUtils.isBlank(jwtToken)) {
 			jwtToken = Constants.SPACE;
+		} else {
+			jwtToken = jwtToken.substring(Constants.BEARER.length());
 		}
 		if (null == privateRsaKey) {
 			tokenDecrypt();
