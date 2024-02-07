@@ -258,4 +258,15 @@ INSERT INTO public.user_role(
 
 UPDATE "user" SET password = PGP_SYM_ENCRYPT('REMOVED', 'REMOVED');
 
-
+CREATE TABLE form_meta (
+    id SERIAL PRIMARY KEY,
+    form_input VARCHAR,
+    form_type VARCHAR,
+    clinical_workflow_id BIGINT, FOREIGN KEY (clinical_workflow_id) REFERENCES clinical_workflow(id),
+    is_active  BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false,
+    created_by bigint,
+    updated_by bigint,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
