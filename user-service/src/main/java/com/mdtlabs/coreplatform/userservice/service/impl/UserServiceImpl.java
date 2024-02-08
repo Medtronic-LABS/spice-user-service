@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
 import javax.xml.bind.DatatypeConverter;
 
 import org.apache.commons.lang3.StringUtils;
@@ -38,6 +39,7 @@ import com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestExcepti
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.commonservice.common.exception.ForbiddenException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.EmailDTO;
@@ -57,6 +59,7 @@ import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
 import com.mdtlabs.coreplatform.commonservice.common.util.Pagination;
 import com.mdtlabs.coreplatform.commonservice.common.util.StringUtil;
 import com.mdtlabs.coreplatform.userservice.apiinterface.AuthServiceApiInterface;
+import com.mdtlabs.coreplatform.userservice.apiinterface.NotificationInterface;
 import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
@@ -64,12 +67,14 @@ import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtBuilder;
+import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.Jwts.SIG;
+import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
 import io.jsonwebtoken.security.MacAlgorithm;
-
 /**
  * <p>
  * This service class contain all the business logic for user module and perform
@@ -84,8 +89,8 @@ public class UserServiceImpl implements UserService {
     @Autowired
     private UserRepository userRepository;
 
-    // @Autowired
-    // private NotificationInterface notificationInterface;
+    @Autowired
+    private NotificationInterface notificationInterface;
 
     @Autowired
     private AuthServiceApiInterface authServiceApiInterface;
@@ -137,7 +142,7 @@ public class UserServiceImpl implements UserService {
     }
 
     /**
-     * Va;idates user
+     * Validates user
      * 
      * @param user
      */
@@ -165,16 +170,16 @@ public class UserServiceImpl implements UserService {
      */
     private Boolean forgotPassword(User user, boolean isFromCreation, String appType) {
         if (null != user) {
-            if (Boolean.TRUE.equals(user.getIsBlocked())) {
-                Logger.logError(StringUtil.constructString(ErrorConstants.ERROR_ACCOUNT_DISABLED));
-                throw new BadCredentialsException(ErrorConstants.ERROR_ACCOUNT_DISABLED);
-            }
+           
             boolean forgotPasswordLimitExceed = checkForgotPasswordLimitExceed(user, isFromCreation);
-            if (!forgotPasswordLimitExceed) {
-                String jwtToken = null;
+            if (forgotPasswordLimitExceed) {
+                Logger.logError(StringUtil.constructString(ErrorConstants.PASSWORD_RESET_ERROR_MESSAGE));
+                throw new ForbiddenException(20007);
+            }else {
+            	String jwtToken = null;
                 try {
                     jwtToken = forgotPasswordTokenCreation(user);
-                    // sendEmail(user, jwtToken, isFromCreation, appType);
+                    sendEmail(user, jwtToken, isFromCreation, appType);
                     user.setForgetPasswordToken(jwtToken);
                     userRepository.save(user);
                     return Boolean.TRUE;
@@ -199,21 +204,20 @@ public class UserServiceImpl implements UserService {
      */
     private Boolean checkForgotPasswordLimitExceed(User user, boolean isFromCreation) {
         int forgotPasswordCount = user.getForgetPasswordCount(); //5
+        forgotPasswordCount++;
         Date forgotPasswordTime = DateUtil.formatDate(user.getForgetPasswordTime());
         Date currentDate = DateUtil.formatDate(new Date());
         long getDateDiffInMinutes = DateUtil.getDateDiffInMinutes(forgotPasswordTime, currentDate);
         if (getDateDiffInMinutes >= forgotPasswordtimeLimitInMinutes) { //60
             user.setForgetPasswordTime(currentDate);
             user.setForgetPasswordCount(Constants.ONE);
-            user.setIsBlocked(Boolean.FALSE);
         } else {
             if (forgotPasswordCount < forgotPasswordCountLimit && forgotPasswordCount >= 0 && !isFromCreation) {
-                user.setForgetPasswordCount(++forgotPasswordCount);
+            	 user.setForgetPasswordTime(currentDate);
+                 user.setForgetPasswordCount(forgotPasswordCount);
             }
-            if (forgotPasswordCount == forgotPasswordCountLimit) {
-                user.setIsBlocked(Boolean.TRUE);
-                user.setForgetPasswordCount(Constants.ZERO);
-                user.setBlockedDate(currentDate);
+            if (forgotPasswordCount >= forgotPasswordCountLimit) {
+                user.setForgetPasswordCount(forgotPasswordCountLimit);
                 userRepository.save(user);
                 return Boolean.TRUE;
             }
@@ -246,7 +250,7 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public Boolean forgetPassword(String username, String appType) {
-        User user = userRepository.getUserByUsername(username);
+        User user = userRepository.getUserByUsername(username, Boolean.TRUE);
         if (Objects.isNull(user)) {
             throw new DataNotFoundException(2003);
         }
@@ -257,11 +261,10 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public void sendEmail(User user, String jweToken, boolean isFromCreation, String appType) {
-        
         ResponseEntity<EmailTemplate> emailTemplateResponse = null;
-        // notificationInterface
-        //         .getEmailTemplate((isFromCreation ? Constants.NEW_USER_CREATION : Constants.FORGOT_PASSWORD_USER), 
-        //         appType);
+        emailTemplateResponse = notificationInterface
+                 .getEmailTemplate((isFromCreation ? Constants.NEW_USER_CREATION : Constants.FORGOT_PASSWORD_USER), 
+                 appType);
         if (Objects.isNull(emailTemplateResponse) || Objects.isNull(emailTemplateResponse.getBody())) {
             throw new SpiceValidation(2004);
         }
@@ -328,7 +331,6 @@ public class UserServiceImpl implements UserService {
                 .append(ZonedDateTime.now(ZoneId.of(FieldConstants.UTC)).plusMinutes(forgotPasswordtimeLimitInMinutes)
                         .toInstant().toEpochMilli())
                 .append(Constants.RESET_PASSWORD);
-
         for (EmailTemplateValue emailTemplateValue : emailTemplate.getEmailTemplateValues()) {
             if (Constants.APP_URL_EMAIL.equals(emailTemplateValue.getName())) {
                 emailTemplateValue.setValue(appUrlWithTime.toString());
@@ -352,7 +354,7 @@ public class UserServiceImpl implements UserService {
     private void createOutBoundEmail(EmailDTO emailDto) {
         OutBoundEmailDTO outBoundEmailDto = modelMapper.map(emailDto, OutBoundEmailDTO.class);
         ResponseEntity<Boolean> emailResponse = null;
-        // notificationInterface.createOutBoundEmail(outBoundEmailDto);
+        notificationInterface.createOutBoundEmail(outBoundEmailDto);
         if (Boolean.FALSE.equals(emailResponse.getBody())) {
             throw new SpiceValidation(2006);
         }
@@ -562,7 +564,11 @@ public class UserServiceImpl implements UserService {
         }
         user.setIsBlocked(Constants.BOOLEAN_FALSE);
         user.setInvalidLoginAttempts(Constants.ZERO);
+        user.setForgetPasswordCount(Constants.ZERO);
+        user.setInvalidLoginTime(null);
+        user.setForgetPasswordTime(null);
         user.setActive(Constants.BOOLEAN_TRUE);
+        user.setDeleted(Constants.BOOLEAN_FALSE);
         user.setBlockedDate(null);
         return !Objects.isNull(userRepository.save(user));
     }
@@ -730,4 +736,48 @@ public class UserServiceImpl implements UserService {
     public Map<String, List<Role>> getRoleGroupes() {
         return roleService.getRoleGroupes();
     }
+    
+    public Map<String, Object> resetUserPassword(String token, Map<String, String> userInfo) {
+        if (Objects.isNull(userInfo.get(FieldConstants.PASSWORD))) {
+            throw new DataNotAcceptableException(1019);
+        }
+        User user = verifyJwtToken(token);
+        if (!Objects.isNull(user.getPassword()) && user.getPassword().equals(userInfo.get(FieldConstants.PASSWORD))) {
+            Logger.logError(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
+            throw new SpiceValidation(1012);
+        }
+        user.setPassword(userInfo.get(FieldConstants.PASSWORD));
+        user.setIsBlocked(Boolean.FALSE);
+        user.setBlockedDate(null);
+        user.setInvalidLoginTime(null);
+        user.setForgetPasswordTime(null);
+        user.setInvalidLoginAttempts(Constants.ZERO);
+        user.setForgetPasswordCount(Constants.ZERO);
+        userRepository.save(user);
+        return Map.of(Constants.IS_PASSWORD_SET, Constants.BOOLEAN_TRUE);
+    }
+                
+    /**
+     * {@inheritDoc}
+     */
+    public Map<String, Object> setUserPassword(String token, Map<String, String> userInfo) {
+        if (Objects.isNull(userInfo.get(FieldConstants.PASSWORD))) {
+            throw new DataNotAcceptableException(1019);
+        }
+        User user = verifyJwtToken(token);
+        if (Objects.isNull(user.getPassword()) || user.getPassword().isBlank()) {
+            user.setPassword(userInfo.get(FieldConstants.PASSWORD));
+            user.setForgetPasswordToken(null);
+            user.setIsBlocked(Boolean.FALSE);
+            user.setBlockedDate(null);
+            user.setInvalidLoginTime(null);
+            user.setForgetPasswordTime(null);
+            user.setInvalidLoginAttempts(Constants.ZERO);
+            user.setForgetPasswordCount(Constants.ZERO);
+            userRepository.save(user);
+            return Map.of(Constants.IS_PASSWORD_SET, Constants.BOOLEAN_FALSE);
+        }
+        return Map.of(Constants.IS_PASSWORD_SET, Constants.BOOLEAN_TRUE);
+    }
+    
 }

@@ -45,8 +45,8 @@ public class AuthenticationProvider implements org.springframework.security.auth
     @Autowired
     private RoleRepository roleRepository;
 
-    @Value("${app.login-time-limit-in-hour}")
-    private int loginTimeLimitInHour;
+    @Value("${app.login-time-limit-in-minutes}")
+    private int loginTimeLimitInMinutes;
 
     @Value("${app.login-count-limit}")
     private int loginCountLimit;
@@ -146,10 +146,10 @@ public class AuthenticationProvider implements org.springframework.security.auth
             throw new BadCredentialsException(ErrorConstants.ERROR_ACCOUNT_DISABLED);
         } else {
             if (user.getPassword().equals(password)) {
-                setUserValues(user, Constants.ZERO, Boolean.FALSE, null);
+                setUserValues(user, Constants.ZERO, Boolean.FALSE, null, null);
                 userRepository.save(user);
             } else if (Boolean.TRUE.equals(user.getIsBlocked()) && (!user.getPassword().equals(password))) {
-                setUserValues(user, Constants.ONE, Boolean.FALSE, null);
+                setUserValues(user, Constants.ONE, Boolean.FALSE, null, DateUtil.formatDate(new Date()));
                 userRepository.save(user);
             } else if (updateAccBlockStatus(user)) {
                 Logger.logError(StringUtil.constructString(ErrorConstants.ERROR_INVALID_ATTEMPTS));
@@ -171,10 +171,10 @@ public class AuthenticationProvider implements org.springframework.security.auth
         if (Boolean.TRUE.equals(user.getIsBlocked())) {
             int invalidLoginAttempts = user.getInvalidLoginAttempts();
             Logger.logInfo("invalidLoginAttempts== isLoginLimitExceed " + invalidLoginAttempts);
-            Date invalidLoginTime = DateUtil.formatDate(user.getBlockedDate());
+            Date invalidLoginTime = DateUtil.formatDate(user.getInvalidLoginTime());
             Date currentDate = DateUtil.formatDate(new Date());
-            long differenceInHours = DateUtil.getDiffInHours(currentDate, invalidLoginTime);
-            if (differenceInHours <= loginTimeLimitInHour) {
+            long differenceInMinutes = DateUtil.getDateDiffInMinutes(invalidLoginTime, currentDate);
+            if (differenceInMinutes <= loginTimeLimitInMinutes) {
                 isLoginWithinTimeLimit = true;
             }
         }
@@ -199,10 +199,10 @@ public class AuthenticationProvider implements org.springframework.security.auth
         if (invalidLoginAttempts >= Constants.ZERO) {
             invalidLoginAttempts++;
             if (invalidLoginAttempts == loginCountLimit) {
-                setUserValues(user, invalidLoginAttempts, Boolean.TRUE, DateUtil.formatDate(new Date()));
+                setUserValues(user, invalidLoginAttempts, Boolean.TRUE, DateUtil.formatDate(new Date()), DateUtil.formatDate(new Date()));
                 isBlocked = Boolean.TRUE;
             } else {
-                setUserValues(user, invalidLoginAttempts, Boolean.FALSE, null);
+                setUserValues(user, invalidLoginAttempts, Boolean.FALSE, null, DateUtil.formatDate(new Date()));
                 isBlocked = Boolean.FALSE;
             }
             userRepository.save(user);
@@ -276,7 +276,7 @@ public class AuthenticationProvider implements org.springframework.security.auth
         Date invalidLoginTime = DateUtil.formatDate(user.getInvalidLoginTime());
         Date currentDate = DateUtil.formatDate(new Date());
         long differenceInHours = DateUtil.getDiffInHours(currentDate, invalidLoginTime);
-        if (differenceInHours >= loginTimeLimitInHour) {
+        if (differenceInHours >= loginTimeLimitInMinutes) {
             user.setInvalidLoginTime(currentDate);
             setUserValues(user, Constants.ONE, Boolean.FALSE, Boolean.TRUE);
         } else {
@@ -301,10 +301,11 @@ public class AuthenticationProvider implements org.springframework.security.auth
      * @param isBlocked            - user blocked or not
      * @param isActive             - user active or not
      */
-    private void setUserValues(User user, int invalidLoginAttempts, boolean isBlocked, Date blockedDate) {
+    private void setUserValues(User user, int invalidLoginAttempts, boolean isBlocked, Date blockedDate, Date invalidLoginTime) {
         user.setInvalidLoginAttempts(invalidLoginAttempts);
         user.setIsBlocked(isBlocked);
         user.setBlockedDate(blockedDate);
+        user.setInvalidLoginTime(invalidLoginTime);
         Logger.logInfo("blocked date " + user.getBlockedDate());
     }
 

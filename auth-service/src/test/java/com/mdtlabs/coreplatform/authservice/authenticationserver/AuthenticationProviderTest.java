@@ -101,7 +101,7 @@ class AuthenticationProviderTest {
         //given
         LocalDate localDate = LocalDate.of(2023, 3, 8);
         Date date = java.sql.Date.valueOf(localDate);
-        ReflectionTestUtils.setField(authenticationProvider, "loginTimeLimitInHour", 2);
+        ReflectionTestUtils.setField(authenticationProvider, "loginTimeLimitInMinutes", 2);
         User user = new User();
         user.setIsBlocked(Boolean.TRUE);
         user.setInvalidLoginAttempts(Constants.FOUR);
@@ -246,7 +246,7 @@ class AuthenticationProviderTest {
     @Test
     void loginWithinTimeLimitTrueException() {
         //given
-        ReflectionTestUtils.setField(authenticationProvider, "loginTimeLimitInHour", 7);
+        ReflectionTestUtils.setField(authenticationProvider, "loginTimeLimitInMinutes", 7);
         LocalDate localDate = LocalDate.of(2023, 3, 8);
         Date date = java.sql.Date.valueOf(localDate);
         Authentication authentication = mock(Authentication.class);

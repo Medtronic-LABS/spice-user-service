@@ -11,7 +11,7 @@ public class ErrorConstants {
     public static final String INVALID_USER_ERROR = "{ \"error\": \"Invalid User\"}";
     public static final String ERROR_USERNAME_PASSWORD_BLANK = "No Username and / or Password Provided";
     public static final String PASSWORD_NOT_EXIST = "Password not set for the user";    
-    public static final String INVALID_CLINT = "You don't have permission to perform this operation";
+    public static final String INVALID_CLIENT = "You don't have permission to perform this operation";
     public static final String TOKEN_EMPTY = "Token not provided";
     public static final String LOGIN_ERROR = "Login Error ";
     public static final String ERROR_USER_DOESNT_ROLE = "You don't have a permission. Please contact administrator";
@@ -19,6 +19,5 @@ public class ErrorConstants {
     public static final String TOKEN_EXPIRED = "Token expired";
     public static final String JOSE_EXCEPTION = "JOSE Excpetion ococcured while loading token utills";
     public static final String EXCEPTION_DURING_TOKEN_UTIL = "Exception occured while loading token utills";
-
 
 }

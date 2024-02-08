@@ -16,7 +16,7 @@ import feign.FeignException;
  *
  * @author Karthick M.
  */
-@FeignClient(name = "auth-service", url = "${auth-service}")
+@FeignClient(name = "auth-service", url = "${app.auth-service}")
 public interface AuthServiceApiInterface {
     
     @PostMapping("/authenticate")

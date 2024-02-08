@@ -249,6 +249,22 @@ public class UserController {
         userService.createSuperAdmin(usersList);
         return new SuccessResponse<>(SuccessCode.CREATE_SUPER_ADMIN_USER, HttpStatus.CREATED);
     }
+    
+    /**
+     * <p>
+     * To reset password for an user using reset password link.
+     * </p>
+     *
+     * @param token    - forget password token
+     * @param userInfo - user information containing new password
+     * @return Map(String, Object) - Password update Status.
+     */
+    @PostMapping("/reset-password/{token}")
+    public SuccessResponse<Map<String, Boolean>> resetUserPassword(@PathVariable(Constants.TOKEN) String token,
+            @RequestBody Map<String, String> userInfo) {
+        return new SuccessResponse<>(SuccessCode.SET_PASSWORD,
+                userService.resetUserPassword(token, userInfo), HttpStatus.OK);
+    }
 
     /**
      * <p>

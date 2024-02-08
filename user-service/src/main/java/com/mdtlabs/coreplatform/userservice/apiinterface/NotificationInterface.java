@@ -19,11 +19,9 @@ import com.mdtlabs.coreplatform.commonservice.common.Constants;
  *
  * @author Karthick M.
  */
-// @FeignClient(name = "notification-service")
-// @Component
+@FeignClient(name = "notification-service",  url = "${app.notification-service}")
 public interface NotificationInterface {
     
-
     @GetMapping("/email/email-type/{type}/{appType}")
     public ResponseEntity<EmailTemplate> getEmailTemplate(@PathVariable(Constants.TYPE) String type,
             @PathVariable(Constants.APP_TYPE) String appType);

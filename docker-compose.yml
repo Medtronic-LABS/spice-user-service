@@ -68,51 +68,53 @@ services:
     networks:
       - spice-app-db-network
 
-  # notificationservice:
-  #   image: notification-service
-  #   build:
-  #     context: ${NOTIFICATION_PROJECT_PATH}/notification-service
-  #     dockerfile: ${NOTIFICATION_PROJECT_PATH}/notification-service/Dockerfile
-  #   ports:
-  #     - "8084:8084"
-  #   restart: always
-  #   links:
-  #     - redisservice
-  #   volumes:
-  #     - ${PROJECT_PATH}/log:/log
-  #   depends_on:
-  #     - redisservice
-  #     - mypostgres
-  #   environment:
-  #     - DATABASE_URL=${DATABASE_URL}
-  #     - DATABASE_USERNAME=${DATABASE_USERNAME}
-  #     - DATABASE_PASSWORD=${DATABASE_PASSWORD}
-  #     - REDIS_HOST=${REDIS_HOST}
-  #     - REDIS_PORT=${REDIS_PORT}
-  #     # - REDIS_PASSWORD=${REDIS_PASSWORD}
-  #     - MAIL_USER=${MAIL_USER}
-  #     - MAIL_PASSWORD=${MAIL_PASSWORD}
-  #     - MAIL_FROM=${MAIL_FROM}
-  #     - MAIL_HOST=${MAIL_HOST}
-  #     - MAIL_SEND=${MAIL_SEND}
-  #     - ENABLE_SMS_NOTIFICATION=${ENABLE_SMS_NOTIFICATION}
-  #     - ENABLE_SMS_NOTIFICATION_SNS=${ENABLE_SMS_NOTIFICATION_SNS}
-  #     - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
-  #     - AWS_SECRET_KEY=${AWS_SECRET_KEY}
-  #     - TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID}
-  #     - TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN}
-  #     - TWILIO_FROM_PHONENO=${TWILIO_FROM_PHONENO}
-  #     - SERVER_REGION=${SERVER_REGION}
-  #     - SHEDLOCK_OUTBOUND_START=${SHEDLOCK_OUTBOUND_START}
-  #     - SHEDLOCK_OUTBOUND_STOP=${SHEDLOCK_OUTBOUND_STOP}
-  #     - SHEDLOCK_SMS_START=${SHEDLOCK_SMS_START}
-  #     - SHEDLOCK_SMS_STOP=${SHEDLOCK_SMS_STOP}
-  #     - ENABLE_SMS_NOTIFICATION_TWILIO=${ENABLE_SMS_NOTIFICATION_TWILIO}
-  #     - SHEDLOCK_EMAIL_START=${SHEDLOCK_EMAIL_START}
-  #     - SHEDLOCK_EMAIL_STOP=${SHEDLOCK_EMAIL_STOP}
-  #     - DB_MAX_POOL_SIZE=${DB_MAX_POOL_SIZE}
-  #   networks:
-  #     - spice-app-db-network
+  notificationservice:
+    image: notification-service
+    build:
+      context: ${NOTIFICATION_PROJECT_PATH}/notification-service-sl
+      dockerfile: ${NOTIFICATION_PROJECT_PATH}/notification-service-sl/Dockerfile
+    ports:
+      - "8084:8084"
+    restart: always
+    links:
+      - redisservice
+    volumes:
+      - ${PROJECT_PATH}/log:/log
+    depends_on:
+      - redisservice
+      - mypostgres
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - DATABASE_USERNAME=${DATABASE_USERNAME}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      #- REDIS_PASSWORD=${REDIS_PASSWORD}
+      - MAIL_USER=${MAIL_USER}
+      - MAIL_PASSWORD=${MAIL_PASSWORD}
+      - MAIL_FROM=${MAIL_FROM}
+      - MAIL_HOST=${MAIL_HOST}
+      - MAIL_SEND=${MAIL_SEND}
+      - ENABLE_SMS_NOTIFICATION=${ENABLE_SMS_NOTIFICATION}
+      - ENABLE_SMS_NOTIFICATION_SNS=${ENABLE_SMS_NOTIFICATION_SNS}
+      - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
+      - AWS_SECRET_KEY=${AWS_SECRET_KEY}
+      - TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID}
+      - TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN}
+      - TWILIO_FROM_PHONENO=${TWILIO_FROM_PHONENO}
+      - SERVER_REGION=${SERVER_REGION}
+      - SHEDLOCK_OUTBOUND_START=${SHEDLOCK_OUTBOUND_START}
+      - SHEDLOCK_OUTBOUND_STOP=${SHEDLOCK_OUTBOUND_STOP}
+      - SHEDLOCK_SMS_START=${SHEDLOCK_SMS_START}
+      - SHEDLOCK_SMS_STOP=${SHEDLOCK_SMS_STOP}
+      - ENABLE_SMS_NOTIFICATION_TWILIO=${ENABLE_SMS_NOTIFICATION_TWILIO}
+      - SHEDLOCK_EMAIL_START=${SHEDLOCK_EMAIL_START}
+      - SHEDLOCK_EMAIL_STOP=${SHEDLOCK_EMAIL_STOP}
+      - DB_MAX_POOL_SIZE=${DB_MAX_POOL_SIZE}
+      - AUTH_SERVICE=${AUTH_SERVICE}
+
+    networks:
+      - spice-app-db-network
 
   adminservice:
     image: admin-service

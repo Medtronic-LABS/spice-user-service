@@ -49,6 +49,7 @@ app:
    private-key: private_key.der
    admin-service: ${ADMIN_SERVICE}
    auth-service: ${AUTH_SERVICE}
+   notification-service: ${NOTIFICATION_SERVICE}
    
 spicelog: 
    fileName: './log/SpiceApplicationLog.log'

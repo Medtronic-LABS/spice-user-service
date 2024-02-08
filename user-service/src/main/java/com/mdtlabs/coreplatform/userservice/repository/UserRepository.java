@@ -26,6 +26,8 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 public interface UserRepository extends JpaRepository<User, Long> {
 
     String GET_USER_BY_USERNAME = "FROM User as user where user.username=:username and user.isDeleted=false and user.isActive=false";
+    
+    String GET_USER_BY_USERNAME_ISACTIVE = "FROM User as user where user.username=:username and user.isDeleted=false and user.isActive=:isActive";
 
     String GET_USERS = "select distinct user FROM User user join user.roles as role"
     + " join user.organizations as org WHERE (:tenantIds is null OR org.id in (:tenantIds)) AND (:countryId is null OR user.country.id = :countryId)"
@@ -146,6 +148,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query(value = SUPER_ADMIN_USERS)
     Page<User> getSuperAdminUsers(@Param("roleName") String roleSuperAdmin, @Param("searchTerm") String searchTerm, Pageable pageable);
-
+    
+    /**
+     * Gets User by username
+     * 
+     * @param username
+     * @return User
+     */
+    @Query(value = GET_USER_BY_USERNAME_ISACTIVE)
+    User getUserByUsername(@Param("username") String username, @Param("isActive") boolean isActive);
     
 }

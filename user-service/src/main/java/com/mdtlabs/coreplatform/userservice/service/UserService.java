@@ -201,4 +201,16 @@ public interface UserService {
      * @return
      */
     UserResponseDTO getUserDetails(Long userId);
+    
+    /**
+     * <p>
+     * To reset password for an user using reset password link.
+     * </p>
+     *
+     * @param token    - forget password token
+     * @param userInfo - user information containing new password
+     * @return Map(String, Object) - Password update Status.
+     */
+    public Map<String, Object> resetUserPassword(String token, Map<String, String> userInfo);
+
 }

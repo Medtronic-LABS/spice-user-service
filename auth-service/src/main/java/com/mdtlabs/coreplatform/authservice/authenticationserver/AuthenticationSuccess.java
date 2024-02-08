@@ -31,15 +31,20 @@ import org.springframework.util.FileCopyUtils;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectWriter;
+
 import com.mdtlabs.coreplatform.authservice.ErrorConstants;
 import com.mdtlabs.coreplatform.authservice.repository.RoleRepository;
 import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
+import com.mdtlabs.coreplatform.authservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.AuthUserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
+import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
+import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
+
 import com.nimbusds.jose.EncryptionMethod;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWEAlgorithm;
@@ -73,6 +78,9 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
 
     @Autowired
     private RoleRepository roleRepository;
+    
+    @Autowired
+    private UserRepository userRepository;
 
     @Autowired
     private RedisTemplate<String, Map<String, List<String>>> redisTemplate;
@@ -141,7 +149,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
         Map<String, List<String>> applicationRoles = initiateRolesMap();
         boolean isExist = false;
         if (StringUtils.isEmpty(client)) {
-            throw new BadCredentialsException(ErrorConstants.INVALID_CLINT);
+            throw new BadCredentialsException(ErrorConstants.INVALID_CLIENT);
         }
         List<RoleDTO> userRoles = user.getRoles().stream().sorted((role2, role1) -> Long.compare(role1.getLevel(), role2.getLevel())).toList();
         Set<Role> roles = new HashSet<>();
@@ -200,6 +208,9 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
         try {
             authToken = authTokenCreation(user, userInfo);
             createUserToken(authToken, client);
+            User existingUser = userRepository.getUserByUsername(user.getUsername(), true);
+            existingUser.setLastLoggedIn(DateUtil.formatDate(new Date()));
+            userRepository.save(existingUser);
             response.setHeader(Constants.AUTHORIZATION, authToken);
             response.setHeader(Constants.HEADER_TENANT_ID, String.valueOf(user.getTenantId()));
         } catch (JOSEException execption) {
@@ -306,7 +317,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
      */
     private void validateApplication(String client, AuthUserDTO user) {
         if (!user.getSuiteAccess().stream().anyMatch(userApp -> userApp.equals(client))) {
-            throw new BadCredentialsException(ErrorConstants.INVALID_CLINT);
+            throw new BadCredentialsException(ErrorConstants.INVALID_CLIENT);
         }
     }
 

@@ -13,7 +13,6 @@ public class TestConstants {
     public static final String USER_NAME = "superuser@test.com";
     public static final String COUNTRY_CODE = "+233";
     public static final String ROLE_NAME = "admin";
-    public static final String LEVEL = "1";
     public static final String TOKEN = "REMOVED" +
             "-iuN2CMWPuKoelr5GlcN-C0gwwJXSCHQl4wdbMZgvlHDcAk9K-uAQODJCebWHPYcAk78n5_pzpQPYxJ4MM89mz3JgA3k4bIqgRt2OHg" +
             "IWUSKIweeC_wdDkZG9TfKkoYY94Y3QOv5_TNUS9jiwO7WYfU8L7d6tZQrAJYlDvKuvT5oR5X2bmfa55aIkadGlOc3c6RTz2eUwNCYjT" +
@@ -32,6 +31,7 @@ public class TestConstants {
             "6EJ7qT9xtxzBd5NYvVOUqwr5_1a8rzH_Mx5oCJPf96Ty2tpNICcdHkwnnRfXHJi9ooHG3Lrt-xmCjzR_njugDwm1wwTjR8HP78_Zu55" +
             "dhb1-CX5_x6QA-10tqDnITO9nPvsJRRft8-DmRVMIEwPw9Z7aw-e-KtML-AXGp3FlHS881kbt9eEBhv3D22m2z0QSrWx_tcq6HGUSsi" +
             "GcivOr0mAlGyIS2aNTt9zXojBCot_M4cYygBjNAwR_lReNB1CBU.b_CUQ9aySmgIEoJpTVfigw";
+    
     public static final BigInteger BIG_INTEGER = new BigInteger("23933818432444313743021423144977234903217280997" +
             "6941360700427350871784716546768330430525150773426239200080148463166977797698839442107053788235550472727" +
             "2206084182570429743757860110438359434017021272883147935826796830300214477736706139996967807814888545474" +
@@ -39,6 +39,8 @@ public class TestConstants {
             "5297820174330954389126464958173886684923538152837850926534159092526276374283110920063868078040217455687" +
             "4529941065661163429897275687214721558862878695740178906728222182485085699701991767182598974383089766798" +
             "2400374652850206410222203345067240825712711422531427953");
+    
+    public static final long LEVEL = 01L;
 
     public static final String REDIS_KEY = "spice:login:superuser@test.com:" + TOKEN;
     public static final String ERROR_TOKEN = "REMOVED" +
