@@ -168,6 +168,7 @@ services:
       - SHEDLOCK_OUTBOUND_STOP=${SHEDLOCK_OUTBOUND_STOP}
       - USER_SERVICE=${USER_SERVICE}
       - ADMIN_SERVICE=${ADMIN_SERVICE}
+      - FHIR_SERVICE=${FHIR_SERVICE}
       - NOTIFICATION_SERVICE=${NOTIFICATION_SERVICE}
       - DB_MAX_POOL_SIZE=${DB_MAX_POOL_SIZE}
       - AUTH_SERVICE=${AUTH_SERVICE}
@@ -186,8 +187,8 @@ services:
   fhirmapper:
     image: fhir-mapper
     build:
-      context: /home/ubuntu/SPICE-SL/fhir-mapper
-      dockerfile: /home/ubuntu/SPICE-SL/fhir-mapper/Dockerfile
+      context: ${FHIR_PROJECT_PATH}
+      dockerfile: ${FHIR_PROJECT_PATH}/Dockerfile
     ports:
       - "8092:8092"
     restart: always
@@ -252,11 +253,11 @@ services:
       - HAPI_FHIR_TESTER_GLOBAL_REFUSE_TO_FETCH_THIRD_PARTY_URLS=${HAPI_FHIR_TESTER_GLOBAL_REFUSE_TO_FETCH_THIRD_PARTY_URLS}
       - HAPI_FHIR_TESTER_GLOBAL_FHIR_VERSION=${HAPI_FHIR_TESTER_GLOBAL_FHIR_VERSION}
       - HAPI_FHIR_INLINE_RESOURCE_STORAGE_BELOW_SIZE=${HAPI_FHIR_INLINE_RESOURCE_STORAGE_BELOW_SIZE}
-    configs:
-      - source: hapi
-        target: /app/config/application.yaml
-      - source: hapi-extra-classes
-        target: /app/extra-classes
+#    configs:
+#      - source: hapi
+#        target: /app/config/application.yaml
+#      - source: hapi-extra-classes
+#        target: /app/extra-classes
     networks:
       - spice-app-db-network
 
