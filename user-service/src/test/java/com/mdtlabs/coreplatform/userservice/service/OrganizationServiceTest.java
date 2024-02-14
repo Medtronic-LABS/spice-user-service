@@ -19,6 +19,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import com.mdtlabs.coreplatform.commonservice.common.CommonUtil;
+import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
@@ -80,7 +81,7 @@ public class OrganizationServiceTest {
         ResponseEntity<HealthFacility> responseEntity = new ResponseEntity<HealthFacility>(healthFacility, HttpStatus.CREATED);
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
-        when(adminServiceApiInterface.createHealthFacility(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), request)).thenReturn(responseEntity);
+        when(adminServiceApiInterface.createHealthFacility(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(), request)).thenReturn(responseEntity);
         List<Long> roleIds =  List.of(1l);
         Set<Role> roles = Set.of(TestDataProvider.getRole());
         when(roleService.getRolesByIds(roleIds)).thenReturn(roles);
@@ -111,7 +112,7 @@ public class OrganizationServiceTest {
         ResponseEntity<Country> responseEntity = new ResponseEntity<Country>(country, HttpStatus.CREATED);
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
-        when(adminServiceApiInterface.createCountry(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), request)).thenReturn(responseEntity);
+        when(adminServiceApiInterface.createCountry(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(), request)).thenReturn(responseEntity);
         List<Long> roleIds =  List.of(1l);
         Set<Role> roles = Set.of(TestDataProvider.getRole());
         when(roleService.getRolesByIds(roleIds)).thenReturn(roles);

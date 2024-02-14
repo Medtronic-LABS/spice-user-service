@@ -224,6 +224,7 @@ CREATE TABLE clinical_workflow(
   name VARCHAR,
   module_type VARCHAR,
   workflow_name VARCHAR,
+  display_order BIGINT,
   country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id),
   created_by BIGINT,
   updated_by BIGINT,
@@ -236,6 +237,20 @@ CREATE TABLE clinical_workflow(
 CREATE TABLE health_facility_clinical_workflow(
   health_facility_id BIGINT, FOREIGN KEY (health_facility_id) REFERENCES health_facility(id),
   clinical_workflow_id BIGINT, FOREIGN KEY (clinical_workflow_id) REFERENCES clinical_workflow(id)
+);
+
+CREATE TABLE menu(
+  id SERIAL PRIMARY KEY,
+  role_name VARCHAR,
+  menu jsonb,
+  meta VARCHAR[],
+  meta_forms VARCHAR[],
+  created_by BIGINT,
+  updated_by BIGINT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  is_active BOOLEAN DEFAULT true,
+  is_deleted BOOLEAN DEFAULT false
 );
 
 INSERT INTO role(
@@ -269,4 +284,12 @@ CREATE TABLE form_meta (
     updated_by bigint,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+
+CREATE TABLE symptom (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR,
+    type VARCHAR,
+    display_order BIGINT
 );

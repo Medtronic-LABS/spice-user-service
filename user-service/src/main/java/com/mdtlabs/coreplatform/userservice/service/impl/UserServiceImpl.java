@@ -49,6 +49,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplate;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplateValue;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
@@ -67,12 +68,9 @@ import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 
 import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtBuilder;
-import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.Jwts.SIG;
-import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
 import io.jsonwebtoken.security.MacAlgorithm;
 /**
@@ -430,7 +428,7 @@ public class UserServiceImpl implements UserService {
                     || !user.getPhoneNumber().matches(Constants.NUMBER_REGEX)) {
                 isValidUser = false;
                 break;
-            } else {
+            } else if(Objects.isNull(user.getId())) {
                 usernames.add(user.getUsername());
                 phoneNumbers.add(user.getPhoneNumber());
             }
@@ -532,7 +530,7 @@ public class UserServiceImpl implements UserService {
      */
     public ResponseListDTO<UserResponseDTO> getUsersByTenants(SearchRequestDTO request) {
         ResponseListDTO<UserResponseDTO> response = new ResponseListDTO<>();
-        String searchTerm = request.getSearchTerm().strip();
+        String searchTerm = request.getSearchTerm();
         if (!CommonUtil.isValidSearchData(searchTerm, Constants.USER_SEARCH_TERM)) { 
             response.setTotalCount(0L);
             return response;
@@ -737,6 +735,9 @@ public class UserServiceImpl implements UserService {
         return roleService.getRoleGroupes();
     }
     
+    /**
+     * {@inheritDoc}
+     */
     public Map<String, Object> resetUserPassword(String token, Map<String, String> userInfo) {
         if (Objects.isNull(userInfo.get(FieldConstants.PASSWORD))) {
             throw new DataNotAcceptableException(1019);
@@ -780,4 +781,16 @@ public class UserServiceImpl implements UserService {
         return Map.of(Constants.IS_PASSWORD_SET, Constants.BOOLEAN_TRUE);
     }
     
+    /**
+     * {@inheritDoc}
+     */
+    public List<VillageDTO> getUserVillages(Long userId) {
+        User user = getUserById(userId);
+        List<VillageDTO> villages = new ArrayList<>();
+        if (!Objects.isNull(user.getVillages()) && !user.getVillages().isEmpty()) {
+            villages = modelMapper.map(user.getVillages(), new TypeToken<List<VillageDTO>>() {
+            }.getType());
+        }
+        return villages;
+    }
 }

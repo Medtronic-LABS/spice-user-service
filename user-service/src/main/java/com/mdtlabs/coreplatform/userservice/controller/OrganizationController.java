@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganiationDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
@@ -50,7 +50,7 @@ public class OrganizationController {
      * @return ResponseEntity<Organization>
      */
     @PostMapping("/create")
-    public ResponseEntity<Organization> createOrganization(@RequestBody OrganiationDTO request) {
+    public ResponseEntity<Organization> createOrganization(@RequestBody OrganizationDTO request) {
         Organization organization = mapper.map(request, Organization.class);
         organization = organizationService.createOrganization(organization);
         return new ResponseEntity<Organization>(organization, HttpStatus.CREATED);
@@ -63,7 +63,7 @@ public class OrganizationController {
      * @return ResponseEntity<Long>
      */
     @PutMapping("/update")
-    public ResponseEntity<Long> updateOrganization(@RequestBody OrganiationDTO request) {
+    public ResponseEntity<Long> updateOrganization(@RequestBody OrganizationDTO request) {
         Long tenantId = organizationService.updateOrganization(request);
         return new ResponseEntity<Long>(tenantId, HttpStatus.CREATED);
     }
@@ -75,9 +75,9 @@ public class OrganizationController {
      * @return ResponseEntity<OrganiationDTO>
      */
     @PostMapping("/details")
-    public ResponseEntity<OrganiationDTO> getOrganization(@RequestParam("tenantId") Long tenantId) {
+    public ResponseEntity<OrganizationDTO> getOrganization(@RequestParam("tenantId") Long tenantId) {
         Organization organization = organizationService.getOrganization(tenantId);
-        return new ResponseEntity<OrganiationDTO>(mapper.map(organization, OrganiationDTO.class), HttpStatus.OK);
+        return new ResponseEntity<OrganizationDTO>(mapper.map(organization, OrganizationDTO.class), HttpStatus.OK);
     }
 
     /**

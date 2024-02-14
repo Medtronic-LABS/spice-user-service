@@ -8,6 +8,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
@@ -213,4 +214,12 @@ public interface UserService {
      */
     public Map<String, Object> resetUserPassword(String token, Map<String, String> userInfo);
 
+
+    /**
+     * Gets a user village details
+     * 
+     * @param userId
+     * @return List<VillageDTO>
+     */
+    List<VillageDTO> getUserVillages(Long userId);
 }

@@ -45,8 +45,6 @@ app:
    reset-password-time-limit-in-minutes: ${RESET_PASSWORD_TIME_LIMIT_IN_MINUTES:60}
    email-app-url: ${EMAIL_APP_URL:http://localhost}
    cfr-email-app-url: ${CFR_EMAIL_APP_URL:http://localhost}
-   public-key: public_key.der
-   private-key: private_key.der
    admin-service: ${ADMIN_SERVICE}
    auth-service: ${AUTH_SERVICE}
    notification-service: ${NOTIFICATION_SERVICE}

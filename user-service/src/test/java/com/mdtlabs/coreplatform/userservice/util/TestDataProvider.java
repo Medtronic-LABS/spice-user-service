@@ -184,7 +184,7 @@ public class TestDataProvider {
         request.setDistrict(new District());
         request.setLanguage(null);
         request.setLatitude(null);
-        request.setLongitide(null);
+        request.setLongitude(null);
         request.setName("abc");
         request.setTenantId(null);
         return request;

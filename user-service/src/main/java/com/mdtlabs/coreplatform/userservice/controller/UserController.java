@@ -4,10 +4,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,6 +25,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.userservice.message.SuccessCode;
@@ -278,6 +279,17 @@ public class UserController {
     public SuccessResponse<Map<String, List<Role>>> getRolesMeta() {
         Map<String, List<Role>> roles = userService.getRoleGroupes();
         return new SuccessResponse<>(SuccessCode.GET_ROLE_GROUP, roles, HttpStatus.OK);
+    }
+
+    /**
+     * Gets User's villages
+     * 
+     * @param userId
+     * @return List<VillageDTO>
+     */
+    @PostMapping("/user-villages/{userId}")
+    public ResponseEntity<List<VillageDTO>> getUserVillages(@PathVariable("userId") Long userId) {
+        return new ResponseEntity<List<VillageDTO>>(userService.getUserVillages(userId), HttpStatus.OK);
     }
 
 }

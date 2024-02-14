@@ -14,12 +14,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.mdtlabs.coreplatform.commonservice.common.CommonUtil;
+import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganiationDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
@@ -82,7 +83,7 @@ public class OrganizationServiceImpl implements OrganizationService {
 
     /**
      * {@inheritDoc}
-     */    public Long updateOrganization(OrganiationDTO organiation) {
+     */    public Long updateOrganization(OrganizationDTO organiation) {
         Organization updatingOrg = organizationRepository.findByIdAndIsDeletedFalse(organiation.getId());
         ModelMapper mapper = new ModelMapper();
         mapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
@@ -145,7 +146,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         Organization organization = new Organization("healthfacility", request.getName(), request.getTenantId());
         organization = createOrganization(organization);
         request.setTenantId(organization.getId());
-        HealthFacility healthFacility = adminServiceApiInterface.createHealthFacility(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), request).getBody();
+        HealthFacility healthFacility = adminServiceApiInterface.createHealthFacility(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(), request).getBody();
         organization.setFormDataId(healthFacility.getId());
         organization = createOrganization(organization);
         List<User> users = new ArrayList<>();
@@ -167,6 +168,7 @@ public class OrganizationServiceImpl implements OrganizationService {
                 existingUser.add(userRequestDTO);
                 existingUserIds.add(userRequestDTO.getId());
             }
+            usernameSupervisorMap.put(userRequestDTO.getUsername(), userRequestDTO.getSupervisorId());
         }
         if (!existingUser.isEmpty()) {
             users.addAll(mapExistingUsers(existingUser, organization, rolesMap, userSupervisors));
@@ -193,7 +195,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         Organization organization = new Organization("country", request.getName(), request.getTenantId());
         organization = createOrganization(organization);
         request.setTenantId(organization.getId());
-        Country country = adminServiceApiInterface.createCountry(CommonUtil.getAuthToken(), UserSelectedTenantContextHolder.get(), request).getBody();
+        Country country = adminServiceApiInterface.createCountry(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(), request).getBody();
         organization.setFormDataId(country.getId());
         organization = createOrganization(organization);
         List<Long> roleIds = new ArrayList<>();

@@ -44,6 +44,8 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
 import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.AuthOrganizationDTO;
+
 
 import com.nimbusds.jose.EncryptionMethod;
 import com.nimbusds.jose.JOSEException;
@@ -228,10 +230,10 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
      */
 
 	private String authTokenCreation(AuthUserDTO user, Map<String, Object> userInfo) throws JOSEException {
-        // List<Long> tenantIds = new ArrayList<>();
-        // if (!user.getOrganizations().isEmpty()) {
-        //     tenantIds = user.getOrganizations().stream().map(AuthOrganizationDTO::getId).toList();
-        // }
+        List<Long> tenantIds = new ArrayList<>();
+        if (!user.getOrganizations().isEmpty()) {
+            tenantIds = user.getOrganizations().stream().map(AuthOrganizationDTO::getId).toList();
+        }
         JWTClaimsSet.Builder claimsSet = new JWTClaimsSet.Builder();
         Set<String> keysToRemove = Set.of(Constants.CREATED_BY, Constants.UPDATED_BY, Constants.CREATED_AT, Constants.UPDATED_AT, 
         		Constants.GENDER, Constants.ACTIVE, Constants.ACCOUNT_EXPIRED, Constants.ACCOUNT_LOCKED, Constants.CREDENTIALS_EXPIRED, Constants.CURRENT_DATE,
@@ -241,7 +243,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
         claimsSet.issuer(Constants.TOKEN_ISSUER);
         claimsSet.subject(Constants.AUTH_TOKEN_SUBJECT);
         claimsSet.claim(Constants.USER_DATA, userInfo);
-        // claimsSet.claim(Constants.TENANT_IDS_CLAIM, tenantIds);
+        claimsSet.claim(Constants.TENANT_IDS_CLAIM, tenantIds);
         claimsSet.claim(Constants.APPLICATION_TYPE, Constants.WEB);
                         claimsSet.expirationTime(
                     Date.from(ZonedDateTime.now().plusMinutes(Constants.AUTH_TOKEN_EXPIRY_MINUTES).toInstant()));

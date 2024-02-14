@@ -59,8 +59,8 @@ class SecurityConfigTest {
 
     @Test
     void corsConfigurationSource() {
-        //then
-        CorsConfigurationSource configurationSource = securityConfig.corsConfigurationSource();
-        assertNotNull(configurationSource);
+    //then
+    CorsConfigurationSource configurationSource = securityConfig.corsConfigurationSource();
+    assertNotNull(configurationSource);
     }
 }

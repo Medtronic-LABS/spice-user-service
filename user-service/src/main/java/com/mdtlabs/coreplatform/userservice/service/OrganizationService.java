@@ -4,7 +4,7 @@ import java.util.List;
 
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganiationDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
@@ -35,7 +35,7 @@ public interface OrganizationService {
      * @param organiation
      * @return Long
      */
-    Long updateOrganization(OrganiationDTO organiation);
+    Long updateOrganization(OrganizationDTO organiation);
 
     /**
      * Gets organization by tenantId

@@ -4,6 +4,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -75,11 +76,11 @@ public class SecurityConfig {
 		return source;
 	}
 
-
+	
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity request) throws Exception {
 
-        request.authorizeHttpRequests((requests) -> 
+        request.cors(Customizer.withDefaults()).authorizeHttpRequests((requests) -> 
                 requests.requestMatchers("/authenticate").permitAll().requestMatchers("/remove-token").permitAll().anyRequest().authenticated()
         ).formLogin((form) -> form
                 .loginProcessingUrl("/session").usernameParameter("username").passwordParameter("password")

@@ -24,11 +24,11 @@ public interface AdminServiceApiInterface {
 
     @PostMapping("/healthfacility/create")
     public ResponseEntity<HealthFacility> createHealthFacility(@RequestHeader(Constants.AUTHORIZATION) String authorization, 
-        @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId, @RequestBody HealthFacilityRequestDTO request);
+        @RequestHeader(Constants.CLIENT) String client, @RequestBody HealthFacilityRequestDTO request);
 
 
     @PostMapping("/country/create")
     public ResponseEntity<Country> createCountry(@RequestHeader(Constants.AUTHORIZATION) String authorization, 
-        @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId, @RequestBody CountryRequestDTO request);
+        @RequestHeader(Constants.CLIENT) String client, @RequestBody CountryRequestDTO request);
     
 }

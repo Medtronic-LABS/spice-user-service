@@ -11,7 +11,7 @@ import feign.FeignException;
 
 /**
  * <p>
- * This interface is used for auth service feign.
+ * This interface is used for admin service feign.
  * </p>
  *
  * @author Karthick M.
