@@ -174,6 +174,41 @@ services:
       - AUTH_SERVICE=${AUTH_SERVICE}
     networks:
       - spice-app-db-network
+
+  offlineservice:
+    image: offline-service
+    build:
+      context: ${OFFLINE_PROJECT_PATH}/offline-service
+      dockerfile: ${OFFLINE_PROJECT_PATH}/offline-service/Dockerfile
+    ports:
+      - "8093:8093"
+    restart: always
+    links:
+      - redisservice
+    volumes:
+      - ${PROJECT_PATH}/log:/log
+    depends_on:
+      - redisservice
+    #      - mypostgres
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - DATABASE_USERNAME=${DATABASE_USERNAME}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - SHEDLOCK_OUTBOUND_START=${SHEDLOCK_OUTBOUND_START}
+      - SHEDLOCK_OUTBOUND_STOP=${SHEDLOCK_OUTBOUND_STOP}
+      - DB_MAX_POOL_SIZE=${DB_MAX_POOL_SIZE}
+      - AUTH_SERVICE=${AUTH_SERVICE}
+      - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
+      - AWS_SECRET_KEY=${AWS_SECRET_KEY}
+      - AWS_REGION=${AWS_REGION}
+      - SQS_REQUEST_QUEUE_URL=${SQS_REQUEST_QUEUE_URL}
+      - SQS_RESPONSE_QUEUE_URL=${SQS_RESPONSE_QUEUE_URL}
+      - SQS_REQUEST_QUEUE_NAME=${SQS_REQUEST_QUEUE_NAME}
+      - SQS_RESPONSE_QUEUE_NAME=${SQS_RESPONSE_QUEUE_NAME}
+      - S3_BUCKET_NAME=${S3_BUCKET_NAME}
+      - FHIR_SERVICE=${FHIR_SERVICE}
+    networks:
+      - spice-app-db-network
       
   nginx:
     image: nginx:1.13-alpine
