@@ -71,8 +71,8 @@ services:
   notificationservice:
     image: notification-service
     build:
-      context: ${NOTIFICATION_PROJECT_PATH}/notification-service-sl
-      dockerfile: ${NOTIFICATION_PROJECT_PATH}/notification-service-sl/Dockerfile
+      context: ${NOTIFICATION_PROJECT_PATH}/notification-service
+      dockerfile: ${NOTIFICATION_PROJECT_PATH}/notification-service/Dockerfile
     ports:
       - "8084:8084"
     restart: always
@@ -189,7 +189,7 @@ services:
       - ${PROJECT_PATH}/log:/log
     depends_on:
       - redisservice
-    #      - mypostgres
+      - mypostgres
     environment:
       - DATABASE_URL=${DATABASE_URL}
       - DATABASE_USERNAME=${DATABASE_USERNAME}
@@ -206,7 +206,7 @@ services:
       - SQS_REQUEST_QUEUE_NAME=${SQS_REQUEST_QUEUE_NAME}
       - SQS_RESPONSE_QUEUE_NAME=${SQS_RESPONSE_QUEUE_NAME}
       - S3_BUCKET_NAME=${S3_BUCKET_NAME}
-      - FHIR_SERVICE=${FHIR_SERVICE}
+      - SPICE_SERVICE=${SPICE_SERVICE}
     networks:
       - spice-app-db-network
       
