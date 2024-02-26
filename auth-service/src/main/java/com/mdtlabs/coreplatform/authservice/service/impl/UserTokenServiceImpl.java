@@ -15,6 +15,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+
 /**
  * 
  * This an Service class for UserToken
@@ -39,6 +40,10 @@ public class UserTokenServiceImpl implements UserTokenService {
                     .append(Constants.COLON).append(username).append(Constants.COLON).append(authToken).toString();
             redisTemplate.opsForList().leftPush(key, authToken);
             redisTemplate.expire(key, Constants.AUTH_TOKEN_EXPIRY_MINUTES, TimeUnit.MINUTES);
+            if(username.equals(Constants.JOB_USER)) {
+                redisTemplate.opsForValue().set(username, authToken);
+                redisTemplate.expire(username, Constants.AUTH_TOKEN_EXPIRY_MINUTES, TimeUnit.MINUTES);
+            }
             UserToken usertoken = new UserToken();
             usertoken.setAuthToken(authToken);
             usertoken.setClient(client);
@@ -85,5 +90,7 @@ public class UserTokenServiceImpl implements UserTokenService {
             Logger.logError(exception.getMessage(), exception);
         }
     }
+
+
     
 }

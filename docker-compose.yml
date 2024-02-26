@@ -112,7 +112,6 @@ services:
       - SHEDLOCK_EMAIL_STOP=${SHEDLOCK_EMAIL_STOP}
       - DB_MAX_POOL_SIZE=${DB_MAX_POOL_SIZE}
       - AUTH_SERVICE=${AUTH_SERVICE}
-
     networks:
       - spice-app-db-network
 
@@ -189,7 +188,7 @@ services:
       - ${PROJECT_PATH}/log:/log
     depends_on:
       - redisservice
-      - mypostgres
+    #      - mypostgres
     environment:
       - DATABASE_URL=${DATABASE_URL}
       - DATABASE_USERNAME=${DATABASE_USERNAME}
@@ -206,6 +205,9 @@ services:
       - SQS_REQUEST_QUEUE_NAME=${SQS_REQUEST_QUEUE_NAME}
       - SQS_RESPONSE_QUEUE_NAME=${SQS_RESPONSE_QUEUE_NAME}
       - S3_BUCKET_NAME=${S3_BUCKET_NAME}
+      - FHIR_SERVICE=${FHIR_SERVICE}
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
       - SPICE_SERVICE=${SPICE_SERVICE}
     networks:
       - spice-app-db-network
