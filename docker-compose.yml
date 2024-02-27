@@ -209,6 +209,7 @@ services:
       - REDIS_HOST=${REDIS_HOST}
       - REDIS_PORT=${REDIS_PORT}
       - SPICE_SERVICE=${SPICE_SERVICE}
+      - JOB_USER_PASSWORD=${JOB_USER_PASSWORD}
     networks:
       - spice-app-db-network
       
