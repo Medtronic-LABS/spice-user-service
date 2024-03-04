@@ -35,6 +35,7 @@ app:
    private-key: private_key.der
    login-time-limit-in-minutes: ${LOGIN_TIME_LIMIT_IN_MINUTES:5}
    login-count-limit: ${LOGIN_COUNT_LIMIT:5}
+   auth-service: ${AUTH_SERVICE}
 
 spicelog: 
    fileName: './log/SpiceApplicationLog.log'

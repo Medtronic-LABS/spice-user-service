@@ -15,6 +15,8 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import com.mdtlabs.coreplatform.commonservice.AuthenticationFilter;
+import com.mdtlabs.coreplatform.commonservice.common.Constants;
 
 @Configuration
 @EnableWebSecurity
@@ -44,7 +46,7 @@ public class SecurityConfiguration {
 		return source;
 	}
 
-    /**
+	/**
 	 * This method is used  to filter request.
 	 *
 	 * @param http - http request
@@ -52,20 +54,19 @@ public class SecurityConfiguration {
 	 * @throws Exception - exception
 	 */
 	@Bean
-    public SecurityFilterChain filterChain(HttpSecurity http, AuthenticationFilter authenticationFilter) throws Exception {
-
-        http.cors(Customizer.withDefaults())
-		.authorizeHttpRequests((requests) -> requests.anyRequest().authenticated())
-		.addFilterBefore(authenticationFilter, UsernamePasswordAuthenticationFilter.class)
-		.exceptionHandling((exception) -> exception
-        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))).sessionManagement((session) -> {
-            session.sessionCreationPolicy(SessionCreationPolicy.STATELESS);
-        }
-        ).csrf((csrf) -> {
-            csrf.disable();
-        }).httpBasic(Customizer.withDefaults());
-        
-        return http.build();
-    }
+	public SecurityFilterChain filterChain(HttpSecurity http, AuthenticationFilter authenticationFilter) throws Exception {
+		authenticationFilter.setServiceName(Constants.USER_SERVICE);
+		http.cors(Customizer.withDefaults())
+				.authorizeHttpRequests((requests) -> requests.anyRequest().authenticated())
+				.addFilterBefore(authenticationFilter, UsernamePasswordAuthenticationFilter.class)
+				.exceptionHandling((exception) -> exception
+						.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))).sessionManagement((session) -> {
+							session.sessionCreationPolicy(SessionCreationPolicy.STATELESS);
+						}
+				).csrf((csrf) -> {
+					csrf.disable();
+				}).httpBasic(Customizer.withDefaults());
+		return http.build();
+	}
     
 }
