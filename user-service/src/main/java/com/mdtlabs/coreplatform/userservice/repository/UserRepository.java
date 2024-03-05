@@ -25,29 +25,35 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
 
-    String GET_USER_BY_USERNAME = "FROM User as user where user.username=:username and user.isDeleted=false and user.isActive=false";
+    String GET_USER_BY_USERNAME = "FROM User as user where user.username=:username and user.isDeleted=false and user.isActive=true";
     
     String GET_USER_BY_USERNAME_ISACTIVE = "FROM User as user where user.username=:username and user.isDeleted=false and user.isActive=:isActive";
 
     String GET_USERS = "select distinct user FROM User user join user.roles as role"
-    + " join user.organizations as org WHERE (:tenantIds is null OR org.id in (:tenantIds)) AND (:countryId is null OR user.country.id = :countryId)"
+    + " join user.organizations as org WHERE (COALESCE(:tenantIds) is null OR org.id in (:tenantIds)) AND (:countryId is null OR user.country.id = :countryId)"
     + " AND user.isDeleted=false AND user.isActive=true"
     + " AND role.groupName=:groupName AND role.name not in ('SUPER_USER', 'SUPER_ADMIN')"
     // + ":accessName MEMBER OF user.suiteAccess AND "
-    + " AND ((:searchTerm is null or lower(user.firstName) LIKE"
-    + " CONCAT('%',lower(:searchTerm),'%')) OR (:searchTerm is null or lower(user.lastName) LIKE"
-    + " CONCAT('%',lower(:searchTerm),'%')) OR (:searchTerm is null or lower(user.username) LIKE"
-    + " CONCAT('%',lower(:searchTerm),'%'))) ";
+    + " AND (COALESCE(:searchTerm) is null OR (lower(user.firstName) LIKE"
+    + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.lastName) LIKE"
+    + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.username) LIKE"
+    + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%'))) ";
 
     String GET_USERNAME_AND_PHONE_NUMBER = "FROM User as user where (user.username=:username OR user.phoneNumber = :phoneNumber) and user.isDeleted=false and user.isActive=true";
 
     String GET_USERNAME_AND_PHONE_NUMBER_IN = "FROM User as user where (user.username in (:usernames) OR user.phoneNumber in (:phoneNumbers)) and user.isDeleted=false and user.isActive=true";
 
+    String GET_USERS_BY_ROLE = "select user from User as user join user.roles as role"
+    + " join user.organizations as org WHERE (COALESCE(:tenantIds) is null OR org.id in (:tenantIds)) "
+		+ " AND role.name=:roleName AND user.isActive=true AND user.isDeleted=false ";
+
     String SUPER_ADMIN_USERS = "select user from User as user join user.roles as role"
 		+ " WHERE role.name=:roleName AND user.isActive=true AND user.isDeleted=false "
-		+ " AND ((:searchTerm is null) or (lower(user.firstName) LIKE CONCAT('%',lower(:searchTerm),'%') "
-		+ " OR (lower(user.lastName) LIKE CONCAT('%',lower(:searchTerm),'%')) "
-		+ " OR (lower(user.username) LIKE CONCAT('%',lower(:searchTerm),'%')))) ";
+    + " AND (COALESCE(:searchTerm) is null OR (lower(user.firstName) LIKE"
+    + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.lastName) LIKE"
+    + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.username) LIKE"
+    + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%'))) ";
+
 
     /**
      * Gets User by username
@@ -113,10 +119,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @return Page<User>
      */
     @Query(value = GET_USERS)
-    Page<User> getUsers(
-        @Param("groupName") String groupName, 
-    @Param("tenantIds") List<Long> tenantIds, 
-                        @Param("countryId")Long countryId, @Param("searchTerm") String searchTerm, Pageable pageable);
+    Page<User> getUsers(@Param("groupName") String groupName, @Param("tenantIds") List<Long> tenantIds, @Param("countryId")Long countryId, 
+              @Param("searchTerm") String searchTerm, Pageable pageable);
     
     /**
      * Gets a user by username and phonenumber.
@@ -157,5 +161,24 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query(value = GET_USER_BY_USERNAME_ISACTIVE)
     User getUserByUsername(@Param("username") String username, @Param("isActive") boolean isActive);
-    
+
+
+    /**
+     * Finds a user by phone number.
+     * 
+     * @param phoneNumber
+     * @return User
+     */
+    User findByPhoneNumberAndIsDeletedFalse(String phoneNumber);
+
+    /**
+     * Gets a user by roleName.
+     * 
+     * @param roleName
+     * @param tenantIds
+     * @return List<User>
+     */
+    @Query(value = GET_USERS_BY_ROLE)
+    List<User> getUsersByRoleName(@Param("roleName") String roleName, @Param("tenantIds") List<Long> tenantIds);
+
 }

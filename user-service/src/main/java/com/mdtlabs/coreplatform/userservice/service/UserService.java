@@ -222,4 +222,27 @@ public interface UserService {
      * @return List<VillageDTO>
      */
     List<VillageDTO> getUserVillages(Long userId);
+
+    /**
+     * Validates the phone number already present for user.
+     * 
+     * @param request
+     */
+    void phoneNumberValidation(SearchRequestDTO request);
+
+    /**
+     * Gets a peer supervisor based on tenantId.
+     * 
+     * @param tenantId
+     * @return List<UserResponseDTO>
+     */
+    List<UserResponseDTO> getPeerSupervisor(Long tenantId);
+
+    /**
+     * Gets a peer supervisor for list of tenants
+     * 
+     * @param tenantIds
+     * @return List<UserResponseDTO>
+     */
+    List<UserResponseDTO> getPeerSupervisor(List<Long> tenantIds);
 }

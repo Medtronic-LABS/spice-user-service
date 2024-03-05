@@ -65,7 +65,7 @@ public interface OrganizationService {
      * 
      * @param name
      */
-    void validateOrganization(String name);
+    void validateOrganization(String name, String formName);
 
     /**
      * Add admin to organization.

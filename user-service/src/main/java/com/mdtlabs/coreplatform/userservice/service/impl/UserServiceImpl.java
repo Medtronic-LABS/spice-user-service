@@ -32,6 +32,7 @@ import com.mdtlabs.coreplatform.commonservice.common.CommonUtil;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.ErrorConstants;
 import com.mdtlabs.coreplatform.commonservice.common.FieldConstants;
+import com.mdtlabs.coreplatform.commonservice.common.OrganizationUtil;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserTenantsContextHolder;
@@ -127,6 +128,9 @@ public class UserServiceImpl implements UserService {
 
     @Autowired
     private RoleService roleService;
+
+    @Autowired
+    private OrganizationUtil organizationUtil;
 
 
     /**
@@ -506,7 +510,7 @@ public class UserServiceImpl implements UserService {
         UserResponseDTO userResponse = modelMapper.map(user, UserResponseDTO.class);
         UserSupervisor userSupervisor = userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(id);
         if (!Objects.isNull(userSupervisor)) {
-            userResponse.setSupervisor(modelMapper.map(user, UserResponseDTO.class));
+            userResponse.setSupervisor(modelMapper.map(getUserById(userSupervisor.getSupervisorId()), UserResponseDTO.class));
         }
         return userResponse;
     }
@@ -538,6 +542,7 @@ public class UserServiceImpl implements UserService {
         Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
                     Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
         List<Long> tenantIds =  request.isUserBased() ? UserTenantsContextHolder.get() : null;
+        tenantIds = request.isTenantBased() ? List.of(request.getTenantId()) : null;
         Page<User> users = userRepository.getUsers(
             Constants.GROUP_NAME_SPICE, 
             tenantIds, request.getCountryId(), searchTerm, pageable);
@@ -674,18 +679,18 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.getUserByUsername(requestData.getEmail().toLowerCase());
         UserResponseDTO userDTO = null;
         if (!Objects.isNull(user)) {
-            if (Objects.isNull(requestData.getHealthFacilityTenantId())
-                    && Objects.isNull(requestData.getChifedomTenantId())) {
-                throw new DataConflictException(2001);
-            }
-            if (!Objects.isNull(requestData.getHealthFacilityTenantId()) && user.getOrganizations().stream().anyMatch(
-                        org -> org.getId().equals(requestData.getHealthFacilityTenantId()))) {
-                throw new DataConflictException(2002);
-            }
-            if (!Objects.isNull(requestData.getChifedomTenantId()) && !user.getOrganizations().stream().anyMatch(
-                        org -> org.getParentOrganizationId().equals(requestData.getChifedomTenantId()))) {  
-                    throw new DataNotAcceptableException(2002);
-            }
+            // if (Objects.isNull(requestData.getHealthFacilityTenantId())
+            //         && Objects.isNull(requestData.getChifedomTenantId())) {
+            //     throw new DataConflictException(2001);
+            // }
+            // if (!Objects.isNull(requestData.getHealthFacilityTenantId()) && user.getOrganizations().stream().anyMatch(
+            //             org -> org.getId().equals(requestData.getHealthFacilityTenantId()))) {
+            //     throw new DataConflictException(2002);
+            // }
+            // if (!Objects.isNull(requestData.getChifedomTenantId()) && !user.getOrganizations().stream().anyMatch(
+            //             org -> org.getParentOrganizationId().equals(requestData.getChifedomTenantId()))) {  
+            //         throw new DataNotAcceptableException(2002);
+            // }
             userDTO = modelMapper.map(user, UserResponseDTO.class);
         }
         return userDTO;
@@ -793,4 +798,35 @@ public class UserServiceImpl implements UserService {
         }
         return villages;
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public void phoneNumberValidation(SearchRequestDTO request) {  
+        User user = userRepository.findByPhoneNumberAndIsDeletedFalse(request.getPhoneNumber());
+        if (request.getPhoneNumber().matches(Constants.NUMBER_REGEX)) {
+            throw new BadRequestException(2019);
+        }
+        if (!Objects.isNull(user) && !user.getId().equals(request.getId())) {
+            throw new DataConflictException(2018);   
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<UserResponseDTO> getPeerSupervisor(Long tenantId) {
+        Map<Long, List<Long>> tenants = organizationUtil.getParentChildTenantMap();
+        List<UserResponseDTO> peerSupervisors = getPeerSupervisor(tenants.get(tenantId));
+        return peerSupervisors;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<UserResponseDTO> getPeerSupervisor(List<Long> tenantIds) {
+        List<User> peerSupervisors = userRepository.getUsersByRoleName(Constants.ROLE_PEER_SUPERVISOR, tenantIds);
+        return modelMapper.map(peerSupervisors, new TypeToken<List<UserResponseDTO>>() {
+            }.getType());
+    }    
 }

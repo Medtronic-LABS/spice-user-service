@@ -292,4 +292,37 @@ public class UserController {
         return new ResponseEntity<List<VillageDTO>>(userService.getUserVillages(userId), HttpStatus.OK);
     }
 
+    /**
+     * Validates phone numbe for user.
+     * 
+     * @param request
+     * @return SuccessResponse<Boolean>
+     */
+    @PostMapping("/validate-phonenumber")
+    public SuccessResponse<Boolean> validatePhoneNumberForUser(@RequestBody SearchRequestDTO request) {
+        userService.phoneNumberValidation(request);
+        return new SuccessResponse<>(SuccessCode.GET_USER, HttpStatus.OK);
+    }
+
+    /**
+     * Gets a peer supervisors based on tenantId.
+     * 
+     * @param request
+     * @return SuccessResponse<UserResponseDTO>
+     */
+    @PostMapping("/peer-supervisors")
+    public SuccessResponse<UserResponseDTO> getPeerSupervisors(@RequestBody SearchRequestDTO request) {
+        return new SuccessResponse<>(SuccessCode.GET_ROLE_GROUP, userService.getPeerSupervisor(request.getTenantId()), HttpStatus.OK);
+    }
+
+    /**
+     * Gets a peer supervisors based on tenantId.
+     * 
+     * @param request
+     * @return ResponseEntity<List<UserResponseDTO>>
+     */
+    @PostMapping("/tenant-peer-supervisors")
+    public ResponseEntity<List<UserResponseDTO>> getPeerSupervisorsByTenant(@RequestBody SearchRequestDTO request) {
+        return new ResponseEntity<List<UserResponseDTO>>(userService.getPeerSupervisor(request.getTenantIds()), HttpStatus.OK);
+    }
 }

@@ -19,6 +19,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import com.mdtlabs.coreplatform.commonservice.common.CommonUtil;
+import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
@@ -69,12 +70,12 @@ public class OrganizationServiceTest {
     void testcreateHealthFacility() {
         Organization organization = TestDataProvider.getOrganization();
         HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTO();
-        when(organizationRepository.findByNameAndIsDeletedAndIsActive(request.getName(), false, true)).thenReturn(organization);
+        when(organizationRepository.findByNameAndFormNameAndIsDeletedAndIsActive(request.getName(),Constants.FORM_NAME_HEALTH_FACILITY,  false, true)).thenReturn(organization);
         assertThrows(SpiceValidation.class, () -> organizationService.createHealthFacility(request));
-        when(organizationRepository.findByNameAndIsDeletedAndIsActive(request.getName(), false, true)).thenReturn(null);
+        when(organizationRepository.findByNameAndFormNameAndIsDeletedAndIsActive(request.getName(),Constants.FORM_NAME_HEALTH_FACILITY, false, true)).thenReturn(null);
         doNothing().when(userService).validateUsers(request.getUsers());
 
-        organization = new Organization("healthfacility", request.getName(), request.getTenantId());
+        organization = new Organization(Constants.FORM_NAME_HEALTH_FACILITY, request.getName(), request.getTenantId());
 
         when(organizationRepository.save(organization)).thenReturn(organization);
         HealthFacility healthFacility = TestDataProvider.getHealthFacility();
@@ -100,12 +101,12 @@ public class OrganizationServiceTest {
     void testcreateRegion() {
         Organization organization = TestDataProvider.getOrganization();
         CountryRequestDTO request = TestDataProvider.getCountryRequestDTO();
-        when(organizationRepository.findByNameAndIsDeletedAndIsActive(request.getName(), false, true)).thenReturn(organization);
+        when(organizationRepository.findByNameAndFormNameAndIsDeletedAndIsActive(request.getName(),Constants.FORM_NAME_COUNTRY, false, true)).thenReturn(organization);
         assertThrows(SpiceValidation.class, () -> organizationService.createRegion(request));
-        when(organizationRepository.findByNameAndIsDeletedAndIsActive(request.getName(), false, true)).thenReturn(null);
+        when(organizationRepository.findByNameAndFormNameAndIsDeletedAndIsActive(request.getName(),Constants.FORM_NAME_COUNTRY, false, true)).thenReturn(null);
         doNothing().when(userService).validateUsers(request.getUsers());
 
-        organization = new Organization("country", request.getName(), request.getTenantId());
+        organization = new Organization(Constants.FORM_NAME_COUNTRY, request.getName(), request.getTenantId());
 
         when(organizationRepository.save(organization)).thenReturn(organization);
         Country country = TestDataProvider.getCountry();

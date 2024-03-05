@@ -11,9 +11,11 @@ import java.util.stream.Collectors;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import com.mdtlabs.coreplatform.commonservice.common.CommonUtil;
+import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
@@ -71,19 +73,24 @@ public class OrganizationServiceImpl implements OrganizationService {
     @Autowired
     private UserSupervisorRepository userSupervisorRepository;
 
+    @Autowired
+    private RedisTemplate<String, Map<Long, List<Long>>> redisTemplate;
+
 
     /**
      * {@inheritDoc}
      */
     public Organization createOrganization(Organization organization) {
         organization = organizationRepository.save(organization);
+        redisTemplate.delete(Constants.ORGANIZATION_REDIS_KEY);
         return organization;
     }
 
 
     /**
      * {@inheritDoc}
-     */    public Long updateOrganization(OrganizationDTO organiation) {
+     */    
+    public Long updateOrganization(OrganizationDTO organiation) {
         Organization updatingOrg = organizationRepository.findByIdAndIsDeletedFalse(organiation.getId());
         ModelMapper mapper = new ModelMapper();
         mapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
@@ -130,8 +137,8 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * {@inheritDoc}
      */
-    public void validateOrganization(String name) {
-        Organization org = organizationRepository.findByNameAndIsDeletedAndIsActive(name, false, true);
+    public void validateOrganization(String name, String formName) {
+        Organization org = organizationRepository.findByNameAndFormNameAndIsDeletedAndIsActive(name, formName, false, true);
         if (!Objects.isNull(org)) {
             throw new SpiceValidation(1002);
         }
@@ -141,9 +148,9 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     public HealthFacility createHealthFacility(HealthFacilityRequestDTO request) {
-        validateOrganization(request.getName());
+        validateOrganization(request.getName(), Constants.FORM_NAME_HEALTH_FACILITY);
         userService.validateUsers(request.getUsers());
-        Organization organization = new Organization("healthfacility", request.getName(), request.getTenantId());
+        Organization organization = new Organization(Constants.FORM_NAME_HEALTH_FACILITY, request.getName(), request.getTenantId());
         organization = createOrganization(organization);
         request.setTenantId(organization.getId());
         HealthFacility healthFacility = adminServiceApiInterface.createHealthFacility(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(), request).getBody();
@@ -190,9 +197,9 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     public Country createRegion(CountryRequestDTO request) {
-        validateOrganization(request.getName());
+        validateOrganization(request.getName(), Constants.FORM_NAME_COUNTRY);
         userService.validateUsers(request.getUsers());
-        Organization organization = new Organization("country", request.getName(), request.getTenantId());
+        Organization organization = new Organization(Constants.FORM_NAME_COUNTRY, request.getName(), request.getTenantId());
         organization = createOrganization(organization);
         request.setTenantId(organization.getId());
         Country country = adminServiceApiInterface.createCountry(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(), request).getBody();
