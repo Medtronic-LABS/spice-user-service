@@ -1,15 +1,5 @@
 package com.mdtlabs.coreplatform.userservice.service;
 
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.atLeastOnce;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
@@ -21,22 +11,32 @@ import java.util.Set;
 
 import javax.xml.bind.DatatypeConverter;
 
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtBuilder;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.Jwts.SIG;
+import io.jsonwebtoken.security.Keys;
+import io.jsonwebtoken.security.MacAlgorithm;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.modelmapper.ModelMapper;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
-import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotAcceptableException;
@@ -44,13 +44,11 @@ import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundExcep
 import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.EmailDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplate;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.Timezone;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
 import com.mdtlabs.coreplatform.userservice.apiinterface.NotificationInterface;
@@ -60,13 +58,6 @@ import com.mdtlabs.coreplatform.userservice.service.impl.OrganizationServiceImpl
 import com.mdtlabs.coreplatform.userservice.service.impl.UserServiceImpl;
 import com.mdtlabs.coreplatform.userservice.util.TestConstants;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
-
-import io.jsonwebtoken.ExpiredJwtException;
-import io.jsonwebtoken.JwtBuilder;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.Jwts.SIG;
-import io.jsonwebtoken.security.Keys;
-import io.jsonwebtoken.security.MacAlgorithm;
 
 @ExtendWith(MockitoExtension.class)
 public class UserServiceTest {
@@ -504,5 +495,21 @@ public class UserServiceTest {
         userService.createSuperAdmin(userRequestDTOs);
         verify(userRepository, atLeastOnce()).saveAll(userList);
         TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void saveAllUsers() {
+        List<User> users =  List.of(TestDataProvider.getUser());
+        when(userRepository.saveAll(users)).thenReturn(users);
+        userService.saveAllUsers(users);
+        assertNotNull(users);
+    }
+
+    @Test
+    void saveUser() {
+        User user = TestDataProvider.getUser();
+        when(userRepository.save(user)).thenReturn(user);
+        userService.saveUser(user);
+        assertNotNull(user);
     }
 }

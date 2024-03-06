@@ -13,9 +13,14 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import javax.crypto.SecretKey;
-import javax.crypto.spec.SecretKeySpec;
 import javax.xml.bind.DatatypeConverter;
 
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtBuilder;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.Jwts.SIG;
+import io.jsonwebtoken.security.Keys;
+import io.jsonwebtoken.security.MacAlgorithm;
 import org.apache.commons.lang3.StringUtils;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
@@ -25,7 +30,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.stereotype.Service;
 
 import com.mdtlabs.coreplatform.commonservice.common.CommonUtil;
@@ -61,6 +65,7 @@ import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
 import com.mdtlabs.coreplatform.commonservice.common.util.Pagination;
 import com.mdtlabs.coreplatform.commonservice.common.util.StringUtil;
 import com.mdtlabs.coreplatform.commonservice.apiinterface.AuthServiceApiInterface;
+import com.mdtlabs.coreplatform.userservice.apiinterface.FhirServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.NotificationInterface;
 import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
@@ -68,12 +73,6 @@ import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwtBuilder;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.Jwts.SIG;
-import io.jsonwebtoken.security.Keys;
-import io.jsonwebtoken.security.MacAlgorithm;
 /**
  * <p>
  * This service class contain all the business logic for user module and perform
@@ -95,6 +94,9 @@ public class UserServiceImpl implements UserService {
     private AuthServiceApiInterface authServiceApiInterface;
 
     @Autowired
+    private FhirServiceApiInterface fhirServiceApiInterface;
+
+    @Autowired
     private UserSupervisorRepository userSupervisorRepository;
 
     @Value("${app.email-app-url}")
@@ -102,10 +104,10 @@ public class UserServiceImpl implements UserService {
 
     @Value("${app.forget-password-count-limit}")
     private int forgotPasswordCountLimit;
-    
+
     @Value("${app.forgot-password-time-limit-in-minutes}")
     private int forgotPasswordtimeLimitInMinutes;
-    
+
     @Value("${app.login-count-limit}")
     private int loginCountLimit;
 
@@ -145,12 +147,12 @@ public class UserServiceImpl implements UserService {
 
     /**
      * Validates user
-     * 
+     *
      * @param user
      */
     private void validateUser(User user) {
-        if (Objects.isNull(user) 
-                || Objects.isNull(user.getUsername()) 
+        if (Objects.isNull(user)
+                || Objects.isNull(user.getUsername())
                 || (Objects.isNull(user.getRoles()) || user.getRoles().isEmpty())
                 || StringUtils.isEmpty(user.getPhoneNumber())
                 || !user.getPhoneNumber().matches(Constants.NUMBER_REGEX)) {
@@ -164,7 +166,7 @@ public class UserServiceImpl implements UserService {
     }
 
     /**
-     * 
+     *
      * @param user
      * @param isFromCreation
      * @param appType
@@ -172,7 +174,7 @@ public class UserServiceImpl implements UserService {
      */
     private Boolean forgotPassword(User user, boolean isFromCreation, String appType) {
         if (null != user) {
-           
+
             boolean forgotPasswordLimitExceed = checkForgotPasswordLimitExceed(user, isFromCreation);
             if (forgotPasswordLimitExceed) {
                 Logger.logError(StringUtil.constructString(ErrorConstants.PASSWORD_RESET_ERROR_MESSAGE));
@@ -265,7 +267,7 @@ public class UserServiceImpl implements UserService {
     public void sendEmail(User user, String jweToken, boolean isFromCreation, String appType) {
         ResponseEntity<EmailTemplate> emailTemplateResponse = null;
         emailTemplateResponse = notificationInterface
-                 .getEmailTemplate((isFromCreation ? Constants.NEW_USER_CREATION : Constants.FORGOT_PASSWORD_USER), 
+                 .getEmailTemplate((isFromCreation ? Constants.NEW_USER_CREATION : Constants.FORGOT_PASSWORD_USER),
                  appType);
         if (Objects.isNull(emailTemplateResponse) || Objects.isNull(emailTemplateResponse.getBody())) {
             throw new SpiceValidation(2004);
@@ -274,10 +276,10 @@ public class UserServiceImpl implements UserService {
         Map<String, String> data = new HashMap<>();
         try {
             if (isFromCreation && null != emailTemplateResponse.getBody()) {
-                emailDto = constructUserCreationEmail(user, jweToken, data, emailDto, emailTemplateResponse.getBody(), 
+                emailDto = constructUserCreationEmail(user, jweToken, data, emailDto, emailTemplateResponse.getBody(),
                         appType);
             } else {
-                emailDto = constructForgotEmail(user, jweToken, data, emailDto, emailTemplateResponse.getBody(), 
+                emailDto = constructForgotEmail(user, jweToken, data, emailDto, emailTemplateResponse.getBody(),
                         appType);
             }
         } catch (Exception e) {
@@ -369,7 +371,7 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.findByForgetPasswordToken(token);
         if (Objects.isNull(user)) {
             throw new DataNotFoundException(2007);
-        }  
+        }
         byte[] apiKeySecretBytes = DatatypeConverter.parseBase64Binary(Constants.AES_KEY_TOKEN);
         Key secretKeySpec = Keys.hmacShaKeyFor(apiKeySecretBytes);
         Claims body = Jwts.parser().verifyWith((SecretKey) secretKeySpec).build().parseSignedClaims(user.getForgetPasswordToken()).getPayload();
@@ -426,9 +428,9 @@ public class UserServiceImpl implements UserService {
         List<String> phoneNumbers = new ArrayList<>();
 
         for (UserRequestDTO user : users) {
-            if (Objects.isNull(user.getUsername()) 
+            if (Objects.isNull(user.getUsername())
                     || (Objects.isNull(user.getRoleIds()) || user.getRoleIds().isEmpty())
-                    || Objects.isNull(user.getPhoneNumber()) 
+                    || Objects.isNull(user.getPhoneNumber())
                     || !user.getPhoneNumber().matches(Constants.NUMBER_REGEX)) {
                 isValidUser = false;
                 break;
@@ -470,6 +472,20 @@ public class UserServiceImpl implements UserService {
             forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient());
         }
         return userResponse;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<User> saveAllUsers(List<User> users) {
+        return userRepository.saveAll(users);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public User saveUser(User user) {
+        return userRepository.save(user);
     }
 
     /**
@@ -582,8 +598,8 @@ public class UserServiceImpl implements UserService {
     public void createSuperAdmin(List<UserRequestDTO> usersList) {
         ModelMapper mapper = new ModelMapper();
         validateUsers(usersList);
-        List<User> users = new ArrayList<>();        
-        usersList.stream().forEach(userRequest -> 
+        List<User> users = new ArrayList<>();
+        usersList.stream().forEach(userRequest ->
         {
             Set<Role> roles = roleService.getRolesByIds(userRequest.getRoleIds());
             User user = mapper.map(userRequest, User.class);
@@ -610,7 +626,7 @@ public class UserServiceImpl implements UserService {
             throw new SpiceValidation(2015);
         }
         userMapper.setExistingUser(user, existingUser);
-        return userRepository.save(existingUser);       
+        return userRepository.save(existingUser);
     }
 
     /**
@@ -624,7 +640,7 @@ public class UserServiceImpl implements UserService {
         existingUser.getOrganizations().removeIf(organization -> Objects.equals(organization.getId(), request.getTenantId()));
         if (existingUser.getOrganizations().isEmpty()) {
             try {
-                authServiceApiInterface.deleteUserToken(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(), 
+                authServiceApiInterface.deleteUserToken(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(),
                         existingUser.getUsername(), existingUser.getId());
             } catch (Exception e) {
                 Logger.logError("Error while deleting token for username" + existingUser.getUsername() + "\n" +String.valueOf(e));
@@ -739,7 +755,7 @@ public class UserServiceImpl implements UserService {
     public Map<String, List<Role>> getRoleGroupes() {
         return roleService.getRoleGroupes();
     }
-    
+
     /**
      * {@inheritDoc}
      */
@@ -762,7 +778,7 @@ public class UserServiceImpl implements UserService {
         userRepository.save(user);
         return Map.of(Constants.IS_PASSWORD_SET, Constants.BOOLEAN_TRUE);
     }
-                
+
     /**
      * {@inheritDoc}
      */
@@ -785,7 +801,7 @@ public class UserServiceImpl implements UserService {
         }
         return Map.of(Constants.IS_PASSWORD_SET, Constants.BOOLEAN_TRUE);
     }
-    
+
     /**
      * {@inheritDoc}
      */

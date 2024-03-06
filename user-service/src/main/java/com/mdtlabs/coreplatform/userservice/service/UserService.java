@@ -25,7 +25,7 @@ public interface UserService {
 
     /**
      * Creates a user
-     * 
+     *
      * @param user
      * @return User
      */
@@ -33,7 +33,7 @@ public interface UserService {
 
     /**
      * creates a token for forgetpassword
-     * 
+     *
      * @param username
      * @param appType
      * @return Boolean
@@ -42,7 +42,7 @@ public interface UserService {
 
     /**
      * Changes a site user password
-     * 
+     *
      * @param userId
      * @param newPassword
      * @return Boolean
@@ -51,7 +51,7 @@ public interface UserService {
 
     /**
      * Updates the password
-     * 
+     *
      * @param token
      * @param userInfo
      * @return Boolean
@@ -60,7 +60,7 @@ public interface UserService {
 
     /**
      * Verifies jwt token.
-     * 
+     *
      * @param token
      * @return User
      */
@@ -68,14 +68,14 @@ public interface UserService {
 
     /**
      * Validates list of users
-     * 
+     *
      * @param users List<UserRequestDTO>
      */
     void validateUsers(List<UserRequestDTO> users);
 
     /**
      * Creates a list of users
-     * 
+     *
      * @param users
      * @param existingIds
      */
@@ -83,14 +83,28 @@ public interface UserService {
 
     /**
      * Creates a list of users
-     * 
+     *
      * @param users
      */
     List<User> createUsers(List<User> users);
 
     /**
+     * Updates a list of users
+     *
+     * @param users
+     */
+    List<User> saveAllUsers(List<User> users);
+
+    /**
+     * Update user
+     *
+     * @param user
+     */
+    User saveUser(User user);
+
+    /**
      * Adds organization in User
-     * 
+     *
      * @param linkedSupervisorIds
      * @param organization
      */
@@ -98,7 +112,7 @@ public interface UserService {
 
     /**
      * Gets Users by ids
-     * 
+     *
      * @param ids
      * @return List<User>
      */
@@ -106,7 +120,7 @@ public interface UserService {
 
     /**
      * Gets Users by id
-     * 
+     *
      * @param id
      * @return User
      */
@@ -114,7 +128,7 @@ public interface UserService {
 
     /**
      * Updates User
-     * 
+     *
      * @param request
      * @return UserResponseDTO
      */
@@ -122,22 +136,22 @@ public interface UserService {
 
     /**
      * Deletes a User
-     * 
+     *
      * @param request
      * @return UserResponseDTO
      */
     UserResponseDTO deleteOrganizationUser(SearchRequestDTO request);
-    
+
     /**
      * Gets user ids.
-     * 
+     *
      * @param ids
      * @return Map<Long, User>
      */
     Map<Long, User> getUsersByIdsAsMap(List<Long> ids);
 
     /**
-     * 
+     *
      * @param request
      * @return
      */
@@ -145,21 +159,21 @@ public interface UserService {
 
     /**
      * Removes a super admin by id
-     * 
+     *
      * @param id
      */
     void removeSuperAdmin(Long id);
 
     /**
-     * Updates a super admin 
-     * 
+     * Updates a super admin
+     *
      * @param userDto
      */
     void updateSuperAdmin(UserSuperAdminDto userDto);
 
     /**
      * Validates user
-     * 
+     *
      * @param requestData
      * @return
      */
@@ -189,20 +203,20 @@ public interface UserService {
     void createSuperAdmin(List<UserRequestDTO> usersList);
 
     /**
-     * Gets roles meta 
-     * 
+     * Gets roles meta
+     *
      * @return
      */
     Map<String, List<Role>> getRoleGroupes();
 
     /**
      * Gets a user details
-     * 
+     *
      * @param userId
      * @return
      */
     UserResponseDTO getUserDetails(Long userId);
-    
+
     /**
      * <p>
      * To reset password for an user using reset password link.
@@ -217,7 +231,7 @@ public interface UserService {
 
     /**
      * Gets a user village details
-     * 
+     *
      * @param userId
      * @return List<VillageDTO>
      */

@@ -51,6 +51,7 @@ app:
    cfr-email-app-url: ${CFR_EMAIL_APP_URL:http://localhost}
    admin-service: ${ADMIN_SERVICE}
    auth-service: ${AUTH_SERVICE}
+   fhir-service: ${FHIR_SERVICE}
    notification-service: ${NOTIFICATION_SERVICE}
    
 spicelog: 

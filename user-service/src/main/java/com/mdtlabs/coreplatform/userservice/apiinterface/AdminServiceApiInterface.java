@@ -3,6 +3,7 @@ package com.mdtlabs.coreplatform.userservice.apiinterface;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 
@@ -23,12 +24,18 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.HealthFacility
 public interface AdminServiceApiInterface {
 
     @PostMapping("/healthfacility/create")
-    public ResponseEntity<HealthFacility> createHealthFacility(@RequestHeader(Constants.AUTHORIZATION) String authorization, 
-        @RequestHeader(Constants.CLIENT) String client, @RequestBody HealthFacilityRequestDTO request);
+    ResponseEntity<HealthFacility> createHealthFacility(@RequestHeader(Constants.AUTHORIZATION) String authorization,
+                                                        @RequestHeader(Constants.CLIENT) String client,
+                                                        @RequestBody HealthFacilityRequestDTO request);
 
 
     @PostMapping("/country/create")
-    public ResponseEntity<Country> createCountry(@RequestHeader(Constants.AUTHORIZATION) String authorization, 
-        @RequestHeader(Constants.CLIENT) String client, @RequestBody CountryRequestDTO request);
-    
+    ResponseEntity<Country> createCountry(@RequestHeader(Constants.AUTHORIZATION) String authorization,
+                                          @RequestHeader(Constants.CLIENT) String client,
+                                          @RequestBody CountryRequestDTO request);
+
+    @PutMapping("/healthfacility/update")
+    ResponseEntity<HealthFacility> updateHealthFacility(@RequestHeader(Constants.AUTHORIZATION) String authorization,
+                                                        @RequestHeader(Constants.CLIENT) String client,
+                                                        @RequestBody HealthFacilityRequestDTO request);
 }
