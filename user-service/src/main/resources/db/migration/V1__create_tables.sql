@@ -89,6 +89,7 @@ CREATE TABLE health_facility(
     chiefdom_id BIGINT, FOREIGN KEY (chiefdom_id) REFERENCES chiefdom(id),
     country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id),
     tenant_id BIGINT,
+    fhir_id VARCHAR,
     created_by BIGINT,
     updated_by BIGINT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -140,6 +141,7 @@ CREATE TABLE "user" (
     country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id),
     timezone_id BIGINT, FOREIGN KEY (timezone_id) REFERENCES timezone(id),
     tenant_id BIGINT,
+    fhir_id VARCHAR,
     created_by BIGINT,
     updated_by BIGINT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -293,4 +295,12 @@ CREATE TABLE symptom (
     name VARCHAR,
     type VARCHAR,
     display_order BIGINT
+);
+
+create table meta_code_details (
+    id SERIAL PRIMARY KEY,
+    name varchar,    
+    code varchar,    
+    system varchar,
+    display varchar
 );
