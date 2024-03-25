@@ -252,7 +252,7 @@ VALUES (4, 'Hypertension', 9, 1, 1);
 INSERT INTO disease_condition (disease_id, name, display_order,  created_by, updated_by) 
 VALUES (4, 'Kidney disorders', 10, 1, 1);
 INSERT INTO disease_condition (disease_id, name, display_order,  created_by, updated_by) 
-VALUES (4, 'Mental disorder (all types), 11, 1, 1);
+VALUES (4, 'Mental disorder (all types)', 11, 1, 1);
 INSERT INTO disease_condition (disease_id, name, display_order,  created_by, updated_by) 
 VALUES (4, 'Other NCD conditions', 12, 1, 1);
 INSERT INTO disease_condition (disease_id, name, display_order,  created_by, updated_by) 

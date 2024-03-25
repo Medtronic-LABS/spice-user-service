@@ -288,8 +288,9 @@ public class UserController {
      * @return List<VillageDTO>
      */
     @PostMapping("/user-villages/{userId}")
-    public ResponseEntity<List<VillageDTO>> getUserVillages(@PathVariable("userId") Long userId) {
-        return new ResponseEntity<List<VillageDTO>>(userService.getUserVillages(userId), HttpStatus.OK);
+    public ResponseEntity<UserResponseDTO> getUserVillages(@PathVariable("userId") Long userId) {
+        UserResponseDTO userResponseDTO = modelMapper.map(userService.getUserById(userId), UserResponseDTO.class);
+        return new ResponseEntity<UserResponseDTO>(userResponseDTO, HttpStatus.OK);
     }
 
     /**
