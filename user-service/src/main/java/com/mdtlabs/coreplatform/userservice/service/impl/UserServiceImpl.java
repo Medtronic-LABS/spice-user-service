@@ -138,9 +138,11 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
-    public User createUser(User user) {
-        validateUser(user);
-        forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient());
+    public User createUser(User user, boolean isValidate) {
+        if (isValidate) {
+            validateUser(user);
+            forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient());
+        }
         userRepository.save(user);
         return user;
     }
@@ -559,9 +561,7 @@ public class UserServiceImpl implements UserService {
                     Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
         List<Long> tenantIds =  request.isUserBased() ? UserTenantsContextHolder.get() : null;
         tenantIds = request.isTenantBased() ? List.of(request.getTenantId()) : null;
-        Page<User> users = userRepository.getUsers(
-            Constants.GROUP_NAME_SPICE, 
-            tenantIds, request.getCountryId(), searchTerm, pageable);
+        Page<User> users = userRepository.getUsers(tenantIds, request.getCountryId(), searchTerm, pageable);
 
         if (!Objects.isNull(users) && !users.isEmpty()) {
             response.setData(modelMapper.map(users.stream().toList(), new TypeToken<List<UserResponseDTO>>() {}.getType()));
@@ -637,7 +637,7 @@ public class UserServiceImpl implements UserService {
             throw new DataNotAcceptableException(2013);
         }
         User existingUser = getUserById(request.getId());
-        existingUser.getOrganizations().removeIf(organization -> Objects.equals(organization.getId(), request.getTenantId()));
+        existingUser.getOrganizations().removeIf(organization -> request.getTenantIds().contains(organization.getId()));
         if (existingUser.getOrganizations().isEmpty()) {
             try {
                 authServiceApiInterface.deleteUserToken(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(),
@@ -653,6 +653,14 @@ public class UserServiceImpl implements UserService {
             }
         }
         userRepository.save(existingUser);
+        List<UserSupervisor> userSupervisors = userSupervisorRepository.findBySupervisorIdAndTenantIdInAndIsDeletedAndIsActive(request.getId(), request.getTenantIds(), false, true);
+        if (!Objects.isNull(userSupervisors) && !userSupervisors.isEmpty()) {
+            userSupervisors.stream().forEach(userSupervisor -> {
+                userSupervisor.setDeleted(true);
+                userSupervisor.setActive(false);
+            });
+            userSupervisorRepository.saveAll(userSupervisors);
+        }
         return new ModelMapper().map(existingUser, UserResponseDTO.class);
     }
 
@@ -820,7 +828,7 @@ public class UserServiceImpl implements UserService {
      */
     public void phoneNumberValidation(SearchRequestDTO request) {  
         User user = userRepository.findByPhoneNumberAndIsDeletedFalse(request.getPhoneNumber());
-        if (request.getPhoneNumber().matches(Constants.NUMBER_REGEX)) {
+        if (!request.getPhoneNumber().matches(Constants.NUMBER_REGEX)) {
             throw new BadRequestException(2019);
         }
         if (!Objects.isNull(user) && !user.getId().equals(request.getId())) {
@@ -831,16 +839,20 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
-    public List<UserResponseDTO> getPeerSupervisor(Long tenantId) {
+    public List<UserResponseDTO> getPeerSupervisor(List<Long> tenantIds) {
+        List<Long> childTenantIds = new ArrayList<>();
         Map<Long, List<Long>> tenants = organizationUtil.getParentChildTenantMap();
-        List<UserResponseDTO> peerSupervisors = getPeerSupervisor(tenants.get(tenantId));
+        tenantIds.forEach(tenantId -> {
+            childTenantIds.addAll(tenants.get(tenantId));
+        });
+        List<UserResponseDTO> peerSupervisors = getPeerSupervisorByTenants(childTenantIds);
         return peerSupervisors;
     }
 
     /**
      * {@inheritDoc}
      */
-    public List<UserResponseDTO> getPeerSupervisor(List<Long> tenantIds) {
+    public List<UserResponseDTO> getPeerSupervisorByTenants(List<Long> tenantIds) {
         List<User> peerSupervisors = userRepository.getUsersByRoleName(Constants.ROLE_PEER_SUPERVISOR, tenantIds);
         return modelMapper.map(peerSupervisors, new TypeToken<List<UserResponseDTO>>() {
             }.getType());

@@ -29,7 +29,7 @@ public interface UserService {
      * @param user
      * @return User
      */
-    User createUser(User user);
+    User createUser(User user, boolean isValidate);
 
     /**
      * creates a token for forgetpassword
@@ -250,7 +250,7 @@ public interface UserService {
      * @param tenantId
      * @return List<UserResponseDTO>
      */
-    List<UserResponseDTO> getPeerSupervisor(Long tenantId);
+    List<UserResponseDTO> getPeerSupervisor(List<Long> tenantId);
 
     /**
      * Gets a peer supervisor for list of tenants
@@ -258,5 +258,5 @@ public interface UserService {
      * @param tenantIds
      * @return List<UserResponseDTO>
      */
-    List<UserResponseDTO> getPeerSupervisor(List<Long> tenantIds);
+    List<UserResponseDTO> getPeerSupervisorByTenants(List<Long> tenantIds);
 }

@@ -184,6 +184,7 @@ CREATE TABLE user_supervisor (
   id SERIAL PRIMARY KEY,
   user_id BIGINT, FOREIGN KEY (user_id) REFERENCES "user"(id),
   supervisor_id BIGINT, FOREIGN KEY (user_id) REFERENCES "user"(id),
+  tenant_id BIGINT,
   created_by BIGINT,
   updated_by BIGINT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -294,6 +295,7 @@ CREATE TABLE symptom (
     id SERIAL PRIMARY KEY,
     name VARCHAR,
     type VARCHAR,
+    category VARCHAR,
     display_order BIGINT
 );
 

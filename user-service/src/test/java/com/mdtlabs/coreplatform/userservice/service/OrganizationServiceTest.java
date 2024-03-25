@@ -136,7 +136,7 @@ public class OrganizationServiceTest {
         user.getRoles().addAll(roles);
         user.getOrganizations().add(organization);
         user.getSuiteAccess().add("Admin");
-        when(userService.createUser(user)).thenReturn(user);
+        when(userService.createUser(user, true)).thenReturn(user);
         UserResponseDTO response = organizationService.addAdmin(request);
         Assertions.assertNotNull(response);
 

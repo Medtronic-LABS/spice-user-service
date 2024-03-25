@@ -79,7 +79,7 @@ public class UserController {
      */
     @PostMapping("/create")
     public SuccessResponse<UserDTO> createUser(@RequestBody UserDTO requestUserDto) {
-        User addUser = userService.createUser(modelMapper.map(requestUserDto, User.class));
+        User addUser = userService.createUser(modelMapper.map(requestUserDto, User.class), true);
         if (null != addUser) {
             UserDTO userDto = modelMapper.map(addUser, UserDTO.class);
             return new SuccessResponse<>(SuccessCode.USER_SAVE, userDto, HttpStatus.CREATED);
@@ -313,7 +313,7 @@ public class UserController {
      */
     @PostMapping("/peer-supervisors")
     public SuccessResponse<UserResponseDTO> getPeerSupervisors(@RequestBody SearchRequestDTO request) {
-        return new SuccessResponse<>(SuccessCode.GET_ROLE_GROUP, userService.getPeerSupervisor(request.getTenantId()), HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.GET_ROLE_GROUP, userService.getPeerSupervisor(request.getTenantIds()), HttpStatus.OK);
     }
 
     /**
@@ -324,6 +324,6 @@ public class UserController {
      */
     @PostMapping("/tenant-peer-supervisors")
     public ResponseEntity<List<UserResponseDTO>> getPeerSupervisorsByTenant(@RequestBody SearchRequestDTO request) {
-        return new ResponseEntity<List<UserResponseDTO>>(userService.getPeerSupervisor(request.getTenantIds()), HttpStatus.OK);
+        return new ResponseEntity<List<UserResponseDTO>>(userService.getPeerSupervisorByTenants(request.getTenantIds()), HttpStatus.OK);
     }
 }

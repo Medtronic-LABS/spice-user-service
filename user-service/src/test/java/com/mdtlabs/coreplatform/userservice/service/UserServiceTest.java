@@ -86,29 +86,29 @@ public class UserServiceTest {
         User mockUser = TestDataProvider.getUser();
 
         userRequest.setUsername(null);
-        assertThrows(BadRequestException.class, () -> userService.createUser(userRequest));
+        assertThrows(BadRequestException.class, () -> userService.createUser(userRequest, true));
 
         userRequest.setUsername(TestConstants.USER_NAME);
         userRequest.setRoles(null);
-        assertThrows(BadRequestException.class, () -> userService.createUser(userRequest));
+        assertThrows(BadRequestException.class, () -> userService.createUser(userRequest, true));
 
         userRequest.setRoles(new HashSet<>());
-        assertThrows(BadRequestException.class, () -> userService.createUser(userRequest));
+        assertThrows(BadRequestException.class, () -> userService.createUser(userRequest, true));
 
         userRequest.setRoles(Set.of(TestDataProvider.getRole()));
         userRequest.setPhoneNumber(null);
-        assertThrows(BadRequestException.class, () -> userService.createUser(userRequest));
+        assertThrows(BadRequestException.class, () -> userService.createUser(userRequest, true));
         userRequest.setPhoneNumber(TestConstants.PHONE_NUMBER);
 
         when(userRepository.getUserByUsernameOrPhoneNumber(userRequest.getUsername().toLowerCase(), userRequest.getPhoneNumber())).thenReturn(mockUser);
-        assertThrows(SpiceValidation.class, () -> userService.createUser(userRequest));
+        assertThrows(SpiceValidation.class, () -> userService.createUser(userRequest, true));
 
         when(userRepository.getUserByUsernameOrPhoneNumber(userRequest.getUsername().toLowerCase(), userRequest.getPhoneNumber())).thenReturn(null);
         when(userRepository.save(userRequest)).thenReturn(mockUser);
 
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
-        User userResponse = userService.createUser(userRequest);
+        User userResponse = userService.createUser(userRequest, true);
         TestDataProvider.cleanUp();
         Assertions.assertNotNull(userResponse);
         // Assertions.assertEquals(mockUser, userResponse);
@@ -474,7 +474,7 @@ public class UserServiceTest {
         verify(userRepository, atLeastOnce()).save(user);
     }
 
-    // @Test
+    @Test
     void testCreateSuperAdmin() {
         //given
         User user = new User();

@@ -207,7 +207,7 @@ public class OrganizationServiceImpl implements OrganizationService {
 
         for (User user : users) {
             if (!existingUserIds.contains(user.getId()) && !Objects.isNull(usernameSupervisorMap.get(user.getUsername()))) {
-                userSupervisors.add(new UserSupervisor(user.getId(), usernameSupervisorMap.get(user.getUsername())));
+                userSupervisors.add(new UserSupervisor(user.getId(), usernameSupervisorMap.get(user.getUsername()), organization.getId()));
             }
         }
         if (!userSupervisors.isEmpty()) {
@@ -258,7 +258,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         } else {
             user = mapUser(request, organization, roles);
         }
-        user = userService.createUser(user);
+        user = userService.createUser(user, Objects.isNull(request.getId()));
         UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),
                 CommonUtil.getClient(),
                 request);
@@ -266,10 +266,10 @@ public class OrganizationServiceImpl implements OrganizationService {
         user = userService.saveUser(user);
         if (!Objects.isNull(request.getSupervisorId())) {
             if (!Objects.isNull(request.getId())) {
-                UserSupervisor userSupervisor = new UserSupervisor(user.getId(), request.getSupervisorId());
+                UserSupervisor userSupervisor = new UserSupervisor(user.getId(), request.getSupervisorId(), organization.getId());
                 userSupervisorRepository.save(userSupervisor);
             } else {
-                updateSupervisorForUser(user.getId(), request.getSupervisorId());
+                updateSupervisorForUser(user.getId(), request.getSupervisorId(), organization.getId());
             }
         }
         return new ModelMapper().map(user, UserResponseDTO.class);
@@ -286,9 +286,13 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (!Objects.isNull(request.getVillageIds())) {
             request.setVillages(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true));
         }
-        User user = userService.updateOrganizationUser(request);
+
+        Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
+        User user = mapExistingUser(request, organization, roles);
+        user = userService.createUser(user, false);
+
         if (!Objects.isNull(request.getSupervisorId())) {
-            updateSupervisorForUser(user.getId(), request.getSupervisorId());
+            updateSupervisorForUser(user.getId(), request.getSupervisorId(), organization.getId());
         }
         return new ModelMapper().map(user, UserResponseDTO.class);
     }
@@ -297,8 +301,8 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     public UserResponseDTO removeAdmin(SearchRequestDTO request) {
-        Organization organization = organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId());
-        if (Objects.isNull(organization)) {
+        List<Organization> organizations = organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getTenantIds());
+        if (Objects.isNull(organizations) || request.getTenantIds().size() != organizations.size()) {
             throw new DataNotFoundException(1001);
         }
         return userService.deleteOrganizationUser(request);
@@ -373,10 +377,10 @@ public class OrganizationServiceImpl implements OrganizationService {
                         userSupervisor.setActive(false);
                         userSupervisor.setDeleted(true);
                         userSupervisors.add(userSupervisor);
-                        userSupervisors.add(new UserSupervisor(user.getId(), userRequest.getSupervisorId()));
+                        userSupervisors.add(new UserSupervisor(user.getId(), userRequest.getSupervisorId(), organization.getId()));
                     }
                 } else {
-                        userSupervisors.add(new UserSupervisor(user.getId(), userRequest.getSupervisorId()));
+                        userSupervisors.add(new UserSupervisor(user.getId(), userRequest.getSupervisorId(), organization.getId()));
                 }
             }
         }
@@ -421,17 +425,17 @@ public class OrganizationServiceImpl implements OrganizationService {
      * @param userId
      * @param supervisorId
      */
-    private void updateSupervisorForUser(Long userId, Long supervisorId) {
-        UserSupervisor userSupervisor = userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(supervisorId);
+    private void updateSupervisorForUser(Long userId, Long supervisorId, Long tenantId) {
+        UserSupervisor userSupervisor = userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId);
         if (!Objects.isNull(userSupervisor)) {
             if (userSupervisor.getSupervisorId() != supervisorId) {
                 userSupervisor.setActive(false);
                 userSupervisor.setDeleted(true);
                 userSupervisorRepository.save(userSupervisor);
-                userSupervisorRepository.save(new UserSupervisor(userId, supervisorId));
+                userSupervisorRepository.save(new UserSupervisor(userId, supervisorId, tenantId));
             }
         } else {
-            userSupervisorRepository.save(new UserSupervisor(userId, supervisorId));
+            userSupervisorRepository.save(new UserSupervisor(userId, supervisorId, tenantId));
         }
     }
 

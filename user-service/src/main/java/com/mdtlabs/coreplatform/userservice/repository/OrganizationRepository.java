@@ -46,5 +46,13 @@ public interface OrganizationRepository extends JpaRepository<Organization, Long
      * @return Organization
      */
     Organization findByNameAndFormNameAndIsDeletedAndIsActive(String name,String formName, boolean isDeleted, boolean isActive);
+
+    /**
+     * Finds a list of organization by ids.
+     * 
+     * @param ids
+     * @return List<Organization>
+     */
+    List<Organization> findByIdInAndIsDeletedFalseAndIsActiveTrue(List<Long> ids);
     
 }

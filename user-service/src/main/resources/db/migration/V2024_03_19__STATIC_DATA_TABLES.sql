@@ -12,35 +12,35 @@ CREATE TABLE presenting_compliants (
 );
 
 INSERT INTO presenting_compliants (name, display_order, age_condition, created_by, updated_by) 
-VALUES ('Headache', 1, 'ABOVE 5Y', 1, 1);
+VALUES ('Headache', 1, '>5Y', 1, 1);
 INSERT INTO presenting_compliants (name, display_order, age_condition, created_by, updated_by) 
-VALUES ('Abdominal Pain', 2, 'ABOVE 5Y', 1, 1);
+VALUES ('Abdominal Pain', 2, '>5Y', 1, 1);
 INSERT INTO presenting_compliants (name, display_order, age_condition, created_by, updated_by) 
-VALUES ('Difficulty in breathing', 3, 'ABOVE 5Y', 1, 1);
+VALUES ('Difficulty in breathing', 3, '>5Y', 1, 1);
 INSERT INTO presenting_compliants (name, display_order, age_condition, created_by, updated_by) 
-VALUES ('Chest pain', 4, 'ABOVE 5Y', 1, 1);
+VALUES ('Chest pain', 4, '>5Y', 1, 1);
 INSERT INTO presenting_compliants (name, display_order, age_condition, created_by, updated_by) 
-VALUES ('Body swelling', 5, 'ABOVE 5Y', 1, 1);
+VALUES ('Body swelling', 5, '>5Y', 1, 1);
 INSERT INTO presenting_compliants (name, display_order, age_condition, created_by, updated_by) 
-VALUES ('Joint/back ache', 6, 'ABOVE 5Y', 1, 1);
+VALUES ('Joint/back ache', 6, '>5Y', 1, 1);
 INSERT INTO presenting_compliants (name, display_order, age_condition, created_by, updated_by) 
-VALUES ('Injury/Cut/bruise', 7, 'ABOVE 5Y', 1, 1);
+VALUES ('Injury/Cut/bruise', 7, '>5Y', 1, 1);
 INSERT INTO presenting_compliants (name, display_order, age_condition, created_by, updated_by) 
-VALUES ('Eye pain/discharge/itchiness/difficulty seeing', 8, 'ABOVE 5Y', 1, 1);
+VALUES ('Eye pain/discharge/itchiness/difficulty seeing', 8, '>5Y', 1, 1);
 INSERT INTO presenting_compliants (name, display_order, age_condition, created_by, updated_by) 
-VALUES ('Skin rash/itchiness', 9, 'ABOVE 5Y', 1, 1);
+VALUES ('Skin rash/itchiness', 9, '>5Y', 1, 1);
 INSERT INTO presenting_compliants (name, display_order, age_condition, created_by, updated_by) 
-VALUES ('Burns', 10, 'ABOVE 5Y', 1, 1);
+VALUES ('Burns', 10, '>5Y', 1, 1);
 INSERT INTO presenting_compliants (name, display_order, age_condition, created_by, updated_by) 
-VALUES ('Geniral pain/swelling/discharge/bleeding', 11, 'ABOVE 5Y', 1, 1);
+VALUES ('Geniral pain/swelling/discharge/bleeding', 11, '>5Y', 1, 1);
 INSERT INTO presenting_compliants (name, display_order, age_condition, created_by, updated_by) 
-VALUES ('Pain on passing urine', 12, 'ABOVE 5Y', 1, 1);
+VALUES ('Pain on passing urine', 12, '>5Y', 1, 1);
 INSERT INTO presenting_compliants (name, display_order, age_condition, created_by, updated_by) 
-VALUES ('Toothache/gum swelling', 13, 'ABOVE 5Y', 1, 1);
+VALUES ('Toothache/gum swelling', 13, '>5Y', 1, 1);
 INSERT INTO presenting_compliants (name, display_order, age_condition, created_by, updated_by) 
-VALUES ('None', 14, 'ABOVE 5Y', 1, 1);
+VALUES ('None', 14, '>5Y', 1, 1);
 INSERT INTO presenting_compliants (name, display_order, age_condition, created_by, updated_by) 
-VALUES ('Other', 15, 'ABOVE 5Y', 1, 1);
+VALUES ('Other', 15, '>5Y', 1, 1);
 
 CREATE TABLE systemic_examinations (
   id SERIAL PRIMARY KEY,
@@ -56,19 +56,19 @@ CREATE TABLE systemic_examinations (
 );
 
 INSERT INTO systemic_examinations (name, display_order, age_condition, created_by, updated_by) 
-VALUES ('Eye Exam', 1, 'ABOVE 5Y', 1, 1);
+VALUES ('Eye Exam', 1, '>5Y', 1, 1);
 INSERT INTO systemic_examinations (name, display_order, age_condition, created_by, updated_by) 
-VALUES ('Oral exam', 2, 'ABOVE 5Y', 1, 1);
+VALUES ('Oral exam', 2, '>5Y', 1, 1);
 INSERT INTO systemic_examinations (name, display_order, age_condition, created_by, updated_by) 
-VALUES ('Cardiovascular', 3, 'ABOVE 5Y', 1, 1);
+VALUES ('Cardiovascular', 3, '>5Y', 1, 1);
 INSERT INTO systemic_examinations (name, display_order, age_condition, created_by, updated_by) 
-VALUES ('Respiratory system', 4, 'ABOVE 5Y', 1, 1);
+VALUES ('Respiratory system', 4, '>5Y', 1, 1);
 INSERT INTO systemic_examinations (name, display_order, age_condition, created_by, updated_by) 
-VALUES ('Abdominal Pelvic', 5, 'ABOVE 5Y', 1, 1);
+VALUES ('Abdominal Pelvic', 5, '>5Y', 1, 1);
 INSERT INTO systemic_examinations (name, display_order, age_condition, created_by, updated_by) 
-VALUES ('Foot exam', 6, 'ABOVE 5Y', 1, 1);
+VALUES ('Foot exam', 6, '>5Y', 1, 1);
 INSERT INTO systemic_examinations (name, display_order, age_condition, created_by, updated_by) 
-VALUES ('Neurological Exam', 7, 'ABOVE 5Y', 1, 1);
+VALUES ('Neurological Exam', 7, '>5Y', 1, 1);
 
 CREATE TABLE patient_status (
   id SERIAL PRIMARY KEY,
@@ -295,6 +295,7 @@ CREATE TABLE examination (
   name VARCHAR,
   display_order INT,
   age_condition VARCHAR,
+  form_input VARCHAR,
   created_by BIGINT NOT NULL,
   updated_by BIGINT NOT NULL,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
