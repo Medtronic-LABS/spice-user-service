@@ -81,7 +81,8 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity request) throws Exception {
 
         request.cors(Customizer.withDefaults()).authorizeHttpRequests((requests) -> 
-                requests.requestMatchers("/authenticate").permitAll().requestMatchers("/remove-token").permitAll().anyRequest().authenticated()
+                requests.requestMatchers("/authenticate").permitAll().requestMatchers("/remove-token").permitAll()
+				.requestMatchers(HttpMethod.GET, "/health-check").permitAll().anyRequest().authenticated()
         ).formLogin((form) -> form
                 .loginProcessingUrl("/session").usernameParameter("username").passwordParameter("password")
                 .successHandler(authenticationSuccess()).failureHandler(authenticationFailure())
