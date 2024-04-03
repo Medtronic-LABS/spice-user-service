@@ -20,6 +20,7 @@ import com.mdtlabs.coreplatform.commonservice.common.Constants;
  * @author Karthick M.
  */
 @FeignClient(name = "notification-service",  url = "${app.notification-service}")
+// @Component
 public interface NotificationInterface {
     
     @GetMapping("/email/email-type/{type}/{appType}")

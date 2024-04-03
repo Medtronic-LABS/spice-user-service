@@ -1,0 +1,97 @@
+package com.mdtlabs.coreplatform.userservice.service;
+
+import static org.junit.Assert.assertNotNull;
+import static org.mockito.Mockito.when;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
+import com.mdtlabs.coreplatform.userservice.repository.RoleRepository;
+import com.mdtlabs.coreplatform.userservice.service.impl.RoleServiceImpl;
+import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
+
+@ExtendWith(MockitoExtension.class)
+public class RoleServiceTest {
+
+    @InjectMocks
+    RoleServiceImpl roleService;
+
+    @Mock
+    RoleRepository roleRepository;
+
+    @Test
+    void addRole() {
+        Role role = TestDataProvider.getRole();
+        when(roleRepository.save(role)).thenReturn(role);
+
+        Role response = roleService.addRole(role);
+        assertNotNull(response);
+    }
+
+    @Test
+    void getAllRoles() {
+        List<Role> roles = List.of(TestDataProvider.getRole());
+        when(roleRepository.getAllRoles(Boolean.TRUE)).thenReturn(roles);
+
+        List<Role> response = roleService.getAllRoles();
+        assertNotNull(response);
+    }
+    
+    @Test
+    void updateRole() {
+        Role role = TestDataProvider.getRole();
+        when(roleRepository.save(role)).thenReturn(role);
+
+        Role response = roleService.updateRole(role);
+        assertNotNull(response);
+    }
+
+    @Test
+    void getRoleById() {
+        Long roleId = 1l;
+        Role role = TestDataProvider.getRole();
+
+        when(roleRepository.getRoleById(roleId)).thenReturn(role);
+        Role response = roleService.getRoleById(roleId);
+        assertNotNull(response);
+    }
+
+    @Test
+    void getRolesByName() {
+        List<String> name = new ArrayList<>();
+        Set<Role> role = Set.of(TestDataProvider.getRole());
+
+        when(roleRepository.findByIsDeletedFalseAndIsActiveTrueAndNameIn(name)).thenReturn(role);
+        Set<Role> response = roleService.getRolesByName(name);
+
+        assertNotNull(response);
+    }
+
+    @Test
+    void getRolesByIds() {
+        List<Long> ids = new ArrayList<>();
+        Set<Role> role = Set.of(TestDataProvider.getRole());
+
+        when(roleRepository.findByIsDeletedFalseAndIsActiveTrueAndIdIn(ids)).thenReturn(role);
+        Set<Role> response = roleService.getRolesByIds(ids);
+        assertNotNull(response);
+    }
+
+    @Test
+    void getRoleGroupes() {
+        List<Role> roles = List.of(TestDataProvider.getRole());
+        when(roleRepository.getAllRoles(Boolean.TRUE)).thenReturn(roles);
+
+        Map<String, List<Role>> response = roleService.getRoleGroupes();
+        assertNotNull(response);
+    }
+}

@@ -359,8 +359,7 @@ public class UserServiceImpl implements UserService {
      */
     private void createOutBoundEmail(EmailDTO emailDto) {
         OutBoundEmailDTO outBoundEmailDto = modelMapper.map(emailDto, OutBoundEmailDTO.class);
-        ResponseEntity<Boolean> emailResponse = null;
-        notificationInterface.createOutBoundEmail(outBoundEmailDto);
+        ResponseEntity<Boolean> emailResponse = notificationInterface.createOutBoundEmail(outBoundEmailDto);
         if (Boolean.FALSE.equals(emailResponse.getBody())) {
             throw new SpiceValidation(2006);
         }
@@ -560,7 +559,7 @@ public class UserServiceImpl implements UserService {
         Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
                     Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
         List<Long> tenantIds =  request.isUserBased() ? UserTenantsContextHolder.get() : null;
-        tenantIds = request.isTenantBased() ? List.of(request.getTenantId()) : null;
+        tenantIds = request.isTenantBased() ? List.of(request.getTenantId()) : tenantIds;
         Page<User> users = userRepository.getUsers(tenantIds, request.getCountryId(), searchTerm, pageable);
 
         if (!Objects.isNull(users) && !users.isEmpty()) {
@@ -769,12 +768,12 @@ public class UserServiceImpl implements UserService {
      */
     public Map<String, Object> resetUserPassword(String token, Map<String, String> userInfo) {
         if (Objects.isNull(userInfo.get(FieldConstants.PASSWORD))) {
-            throw new DataNotAcceptableException(1019);
+            throw new DataNotAcceptableException(1003);
         }
         User user = verifyJwtToken(token);
         if (!Objects.isNull(user.getPassword()) && user.getPassword().equals(userInfo.get(FieldConstants.PASSWORD))) {
             Logger.logError(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
-            throw new SpiceValidation(1012);
+            throw new SpiceValidation(1004);
         }
         user.setPassword(userInfo.get(FieldConstants.PASSWORD));
         user.setIsBlocked(Boolean.FALSE);

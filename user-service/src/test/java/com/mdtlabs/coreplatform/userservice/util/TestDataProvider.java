@@ -18,6 +18,7 @@ import com.mdtlabs.coreplatform.commonservice.common.contexts.UserSelectedTenant
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserTenantsContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
@@ -217,6 +218,17 @@ public class TestDataProvider {
         userSuperAdminDto.setId(TestConstants.ONE);
         userSuperAdminDto.setFirstName(TestConstants.FIRST_NAME);
         return userSuperAdminDto;
+    }
+
+    public static OrganizationDTO getOrganizationDTO() {
+        OrganizationDTO organization = new OrganizationDTO();
+        organization.setId(TestConstants.ONE);
+        organization.setFormDataId(TestConstants.ONE);
+        organization.setName(TestConstants.ORGANIZATION_NAME);
+        organization.setSequence(TestConstants.ZERO);
+        organization.setParentOrganizationId(TestConstants.FIVE);
+        organization.setFormDataId(TestConstants.ONE);
+        return organization;
     }
 
 }

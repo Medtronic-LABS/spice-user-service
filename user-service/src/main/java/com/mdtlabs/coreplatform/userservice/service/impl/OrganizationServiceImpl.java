@@ -152,7 +152,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     public HealthFacility createHealthFacility(HealthFacilityRequestDTO request) {
         validateOrganization(request.getName(), Constants.FORM_NAME_HEALTH_FACILITY);
         userService.validateUsers(request.getUsers());
-        Organization organization = new Organization(Constants.FORM_NAME_HEALTH_FACILITY, request.getName(), request.getTenantId());
+        Organization organization = new Organization(Constants.FORM_NAME_HEALTH_FACILITY, request.getName(), request.getParentTenantId());
         organization = createOrganization(organization);
         request.setTenantId(organization.getId());
         HealthFacility healthFacility = adminServiceApiInterface.createHealthFacility(CommonUtil.getAuthToken(),
@@ -255,7 +255,7 @@ public class OrganizationServiceImpl implements OrganizationService {
 
         if (!Objects.isNull(request.getId())) {
             user = mapExistingUser(request, organization, roles);
-        } else {
+                    } else {
             user = mapUser(request, organization, roles);
         }
         user = userService.createUser(user, Objects.isNull(request.getId()));
@@ -265,7 +265,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         user.setFhirId(userFhirDTO.getFhirId());
         user = userService.saveUser(user);
         if (!Objects.isNull(request.getSupervisorId())) {
-            if (!Objects.isNull(request.getId())) {
+            if (Objects.isNull(request.getId())) {
                 UserSupervisor userSupervisor = new UserSupervisor(user.getId(), request.getSupervisorId(), organization.getId());
                 userSupervisorRepository.save(userSupervisor);
             } else {
@@ -370,7 +370,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             userMapper.setExistingUser(userRequest, user);
             setUserRoleAndSuiteAccess(user, organization, userRequest.getRoleIds().stream().map(id -> rolesMap.get(id)).collect(Collectors.toSet()));
             users.add(user);
-            if (Objects.isNull(userRequest.getSupervisorId())) {
+            if (!Objects.isNull(userRequest.getSupervisorId())) {
                 UserSupervisor userSupervisor = userSuperVisorMap.get(userRequest.getId());
                 if (!Objects.isNull(userSupervisor)) {
                     if (userSupervisor.getSupervisorId() != userRequest.getSupervisorId()) {
@@ -380,7 +380,7 @@ public class OrganizationServiceImpl implements OrganizationService {
                         userSupervisors.add(new UserSupervisor(user.getId(), userRequest.getSupervisorId(), organization.getId()));
                     }
                 } else {
-                        userSupervisors.add(new UserSupervisor(user.getId(), userRequest.getSupervisorId(), organization.getId()));
+                    userSupervisors.add(new UserSupervisor(user.getId(), userRequest.getSupervisorId(), organization.getId()));
                 }
             }
         }

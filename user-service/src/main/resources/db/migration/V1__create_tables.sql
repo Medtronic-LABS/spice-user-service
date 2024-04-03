@@ -306,3 +306,79 @@ create table meta_code_details (
     system varchar,
     display varchar
 );
+
+
+create table medication(
+	  id SERIAL PRIMARY KEY,
+    name varchar,
+    classification_id bigint,
+    brand_id bigint,
+    dosage_form_id bigint,
+    brand_name varchar,
+    classification_name varchar,
+    dosage_form_name varchar,
+    country_id bigint,
+    is_active  BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false,
+    created_by bigint,
+    updated_by bigint,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+create table classification(
+	  id SERIAL PRIMARY KEY,
+    name varchar,
+	  display_order varchar,
+    is_active  BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false,
+    created_by bigint,
+    updated_by bigint,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+create table brand(
+	  id SERIAL PRIMARY KEY,
+    name varchar,
+	  display_order varchar,
+    is_active  BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false,
+    created_by bigint,
+    updated_by bigint,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+create table dosage_form(
+	  id SERIAL PRIMARY KEY,
+    name varchar,
+	  display_order varchar,
+    is_active  BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false,
+    created_by bigint,
+    updated_by bigint,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+create table country_classification(
+	country_id bigint, FOREIGN KEY (country_id) REFERENCES country(id),
+	classification_id bigint, FOREIGN KEY (classification_id) REFERENCES classification(id)
+);
+
+create table classification_brand(
+	brand_id bigint, FOREIGN KEY (brand_id) REFERENCES brand(id),
+	classification_id bigint, FOREIGN KEY (classification_id) REFERENCES classification(id)
+);
+
+create table health_facility_type(
+	  id SERIAL PRIMARY KEY,
+    name varchar,
+    is_active  BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false,
+    created_by bigint,
+    updated_by bigint,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);

@@ -99,7 +99,7 @@ public class OrganizationController {
      * @return ResponseEntity<UserResponseDTO>
      */
     @PostMapping("/add-user")
-    public ResponseEntity<UserResponseDTO> addAdmmin(@RequestBody UserRequestDTO request) {
+    public ResponseEntity<UserResponseDTO> addAdmin(@RequestBody UserRequestDTO request) {
         return new ResponseEntity<>(organizationService.addAdmin(request), HttpStatus.CREATED);
     }
 
@@ -110,7 +110,7 @@ public class OrganizationController {
      * @return ResponseEntity<UserResponseDTO>
      */
     @PostMapping("/update-user")
-    public ResponseEntity<UserResponseDTO> updateAdmmin(@RequestBody UserRequestDTO request) {
+    public ResponseEntity<UserResponseDTO> updateAdmin(@RequestBody UserRequestDTO request) {
         return new ResponseEntity<>(organizationService.updateAdmin(request), HttpStatus.OK);
     }
 
@@ -121,7 +121,7 @@ public class OrganizationController {
      * @return ResponseEntity<UserResponseDTO>
      */
     @PostMapping("/remove-user")
-    public ResponseEntity<UserResponseDTO> deleteAdmmin(@RequestBody SearchRequestDTO request) {
+    public ResponseEntity<UserResponseDTO> deleteAdmin(@RequestBody SearchRequestDTO request) {
         return new ResponseEntity<>(organizationService.removeAdmin(request), HttpStatus.OK);
     }
 
@@ -148,7 +148,7 @@ public class OrganizationController {
      * @return HealthFacility - response of adding health facility organization
      */
     @PostMapping("/create-healthfacility")
-    public SuccessResponse<HealthFacility> createSite(@RequestBody HealthFacilityRequestDTO request) {
+    public SuccessResponse<HealthFacility> createHealthFacility(@RequestBody HealthFacilityRequestDTO request) {
         organizationService.createHealthFacility(request);
         return new SuccessResponse<>(SuccessCode.ORGANIZATION_SAVE, HttpStatus.CREATED);
     }
