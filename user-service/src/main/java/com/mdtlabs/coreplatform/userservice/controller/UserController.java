@@ -225,6 +225,21 @@ public class UserController {
 
     /**
      * <p>
+     * Updates user's Profile
+     * </p>
+     *
+     * @param userRequestDTO
+     * @return Success Message
+     */
+    @PostMapping("/update")
+    public SuccessResponse<String> userProfileUpdate(@RequestBody UserRequestDTO userRequestDTO) {
+        userService.userProfileUpdate(userRequestDTO);
+        return new SuccessResponse<>(SuccessCode.USER_UPDATE, HttpStatus.OK);
+
+    }
+
+    /**
+     * <p>
      * To unlock an blocked user.
      * </p>
      *

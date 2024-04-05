@@ -134,12 +134,22 @@ public interface UserService {
      */
     User updateOrganizationUser(UserRequestDTO request);
 
+
     /**
-     * Deletes a User
+     * Update the User's Profile
      *
      * @param request
-     * @return UserResponseDTO
+     * @return User
      */
+    User userProfileUpdate(UserRequestDTO request);
+
+
+        /**
+         * Deletes a User
+         *
+         * @param request
+         * @return UserResponseDTO
+         */
     UserResponseDTO deleteOrganizationUser(SearchRequestDTO request);
 
     /**
