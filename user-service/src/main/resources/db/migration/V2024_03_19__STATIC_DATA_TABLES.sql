@@ -72,45 +72,6 @@ VALUES ('Foot exam', 6, '>5Y', 1, 1);
 INSERT INTO systemic_examinations (name, display_order, age_condition, created_by, updated_by) 
 VALUES ('Neurological Exam', 7, '>5Y', 1, 1);
 
-CREATE TABLE patient_status (
-  id SERIAL PRIMARY KEY,
-  name VARCHAR,
-  display_order INT,
-  created_by BIGINT NOT NULL,
-  updated_by BIGINT NOT NULL,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
-  is_active BOOLEAN DEFAULT true,
-  is_deleted BOOLEAN DEFAULT false
-);
-
-INSERT INTO patient_status (name, display_order, created_by, updated_by) 
-VALUES ('On Treatment', 1, 1, 1);
-INSERT INTO patient_status (name, display_order, created_by, updated_by) 
-VALUES ('Recovered', 2, 1, 1);
-INSERT INTO patient_status (name, display_order, created_by, updated_by) 
-VALUES ('Referred', 3, 1, 1);
-
-CREATE TABLE medical_supplies (
-  id SERIAL PRIMARY KEY,
-  name VARCHAR,
-  display_order INT,
-  created_by BIGINT NOT NULL,
-  updated_by BIGINT NOT NULL,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
-  is_active BOOLEAN DEFAULT true,
-  is_deleted BOOLEAN DEFAULT false
-);
-
-
-INSERT INTO medical_supplies (name, display_order, created_by, updated_by) 
-VALUES ('Glove, Examination, Dsiposable Piece', 1, 1, 1);
-INSERT INTO medical_supplies (name, display_order, created_by, updated_by) 
-VALUES ('Needle, Disposable, Piece', 2, 1, 1);
-INSERT INTO medical_supplies (name, display_order, created_by, updated_by) 
-VALUES ('Syringe, Disposable, Piece', 3, 1, 1);
-
 CREATE TABLE disease_category (
   id SERIAL PRIMARY KEY,
   name VARCHAR,
@@ -320,30 +281,6 @@ CREATE TABLE examination_qa (
   is_active BOOLEAN DEFAULT true,
   is_deleted BOOLEAN DEFAULT false
 );
-
-CREATE TABLE counselled_on (
-  id SERIAL PRIMARY KEY,
-  name VARCHAR,
-  display_order INT,
-  value VARCHAR,
-  created_by BIGINT NOT NULL,
-  updated_by BIGINT NOT NULL,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
-  is_active BOOLEAN DEFAULT true,
-  is_deleted BOOLEAN DEFAULT false
-);
-
-INSERT INTO counselled_on (name, display_order, created_by, updated_by) 
-VALUES ('Exclusive Breast Feeding', 1, 1, 1);
-INSERT INTO counselled_on (name, display_order, created_by, updated_by) 
-VALUES ('Use of ITN', 2, 1, 1);
-INSERT INTO counselled_on (name, display_order, created_by, updated_by) 
-VALUES ('Keeping the young infant warm', 3, 1, 1);
-INSERT INTO counselled_on (name, display_order, created_by, updated_by) 
-VALUES ('Child Immunisation', 4, 1, 1);
-INSERT INTO counselled_on (name, display_order, created_by, updated_by) 
-VALUES ('On when to return', 5, 1, 1);
 
 INSERT INTO systemic_examinations (name, display_order, age_condition, created_by, updated_by) 
 VALUES ('Eye Exam', 1, '2M < 5Y', 1, 1);

@@ -11,32 +11,6 @@ CREATE TABLE obstetric_examination (
   is_deleted BOOLEAN DEFAULT false
 );
 
-CREATE TABLE pregnancy_history (
-  id SERIAL PRIMARY KEY,
-  name VARCHAR,
-  display_order INT,
-  type VARCHAR,
-  created_by BIGINT NOT NULL,
-  updated_by BIGINT NOT NULL,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
-  is_active BOOLEAN DEFAULT true,
-  is_deleted BOOLEAN DEFAULT false
-);
-
-CREATE TABLE presenting_complaints_anc (
-  id SERIAL PRIMARY KEY,
-  name VARCHAR,
-  display_order INT,
-  type VARCHAR,
-  created_by BIGINT NOT NULL,
-  updated_by BIGINT NOT NULL,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
-  is_active BOOLEAN DEFAULT true,
-  is_deleted BOOLEAN DEFAULT false
-);
-
 INSERT INTO obstetric_examination (name, display_order, type, created_by, updated_by)
 VALUES ('Eye Exam', 1, 'ANC', 1, 1);
 INSERT INTO obstetric_examination (name, display_order, type, created_by, updated_by)
@@ -66,46 +40,49 @@ VALUES ('Fetal movements present', 13, 'ANC', 1, 1);
 INSERT INTO obstetric_examination (name, display_order, type, created_by, updated_by)
 VALUES ('Other', 14, 'ANC', 1, 1);
 
-INSERT INTO pregnancy_history (name, display_order, type, created_by, updated_by)
-VALUES ('Sickle Cell Disease', 1, 'ANC', 1, 1);
-INSERT INTO pregnancy_history (name, display_order, type, created_by, updated_by)
-VALUES ('Ebola Virus Disease Survivor', 2, 'ANC', 1, 1);
-INSERT INTO pregnancy_history (name, display_order, type, created_by, updated_by)
-VALUES ('Disability', 3, 'ANC', 1, 1);
-INSERT INTO pregnancy_history (name, display_order, type, created_by, updated_by)
-VALUES ('Cervical Cancer', 4, 'ANC', 1, 1);
-INSERT INTO pregnancy_history (name, display_order, type, created_by, updated_by)
-VALUES ('Other', 5, 'ANC', 1, 1);
+CREATE TABLE meta (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR,
+  display_order INT,
+  type VARCHAR,
+  category VARCHAR,
+  is_active BOOLEAN DEFAULT true,
+  is_deleted BOOLEAN DEFAULT false
+);
 
-INSERT INTO presenting_complaints_anc (name, display_order, type, created_by, updated_by)
-VALUES ('Focal weakness', 1, 'ANC', 1, 1);
-INSERT INTO presenting_complaints_anc (name, display_order, type, created_by, updated_by)
-VALUES ('Shortness of breath on activity', 2, 'ANC', 1, 1);
-INSERT INTO presenting_complaints_anc (name, display_order, type, created_by, updated_by)
-VALUES ('Difficulty in breathing', 3, 'ANC', 1, 1);
-INSERT INTO presenting_complaints_anc (name, display_order, type, created_by, updated_by)
-VALUES ('Cough', 4, 'ANC', 1, 1);
-INSERT INTO presenting_complaints_anc (name, display_order, type, created_by, updated_by)
-VALUES ('Loss of consciousness', 5, 'ANC', 1, 1);
-INSERT INTO presenting_complaints_anc (name, display_order, type, created_by, updated_by)
-VALUES ('Foot complaints', 6, 'ANC', 1, 1);
-INSERT INTO presenting_complaints_anc (name, display_order, type, created_by, updated_by)
-VALUES ('Palpitations (heart racing)', 7, 'ANC', 1, 1);
-INSERT INTO presenting_complaints_anc (name, display_order, type, created_by, updated_by)
-VALUES ('Recurrent dizziness', 8, 'ANC', 1, 1);
-INSERT INTO presenting_complaints_anc (name, display_order, type, created_by, updated_by)
-VALUES ('Fainting', 9, 'ANC', 1, 1);
-INSERT INTO presenting_complaints_anc (name, display_order, type, created_by, updated_by)
-VALUES ('Blurring of vision', 10, 'ANC', 1, 1);
-INSERT INTO presenting_complaints_anc (name, display_order, type, created_by, updated_by)
-VALUES ('Leg swelling', 11, 'ANC', 1, 1);
-INSERT INTO presenting_complaints_anc (name, display_order, type, created_by, updated_by)
-VALUES ('Swelling in hands/feet/face', 12, 'ANC', 1, 1);
-INSERT INTO presenting_complaints_anc (name, display_order, type, created_by, updated_by)
-VALUES ('Nausea', 13, 'ANC', 1, 1);
-INSERT INTO presenting_complaints_anc (name, display_order, type, created_by, updated_by)
-VALUES ('Abdominal pain', 14, 'ANC', 1, 1);
-INSERT INTO presenting_complaints_anc (name, display_order, type, created_by, updated_by)
-VALUES ('Vaginal bleeding', 14, 'ANC', 1, 1);
-INSERT INTO presenting_complaints_anc (name, display_order, type, created_by, updated_by)
-VALUES ('Other', 15, 'ANC', 1, 1);
+INSERT INTO public.meta (name,"type",category,display_order) VALUES
+     ('Exclusive Breast Feeding','UnderTwoMonths','counselled_on',1),
+     ('Use of ITN','UnderTwoMonths','counselled_on',2),
+     ('Keeping the young infant warm','UnderTwoMonths','counselled_on',3),
+     ('Child Immunisation','UnderTwoMonths','counselled_on',4),
+     ('On when to return','UnderTwoMonths','counselled_on',5);
+
+INSERT INTO public.meta (name,"type",category,display_order) VALUES
+     ('Sickle Cell Disease','ANC','pregnancy_history',1),
+     ('Ebola Virus Disease Survivor','ANC','pregnancy_history',2),
+     ('Disability','ANC','pregnancy_history',3),
+     ('Cervical Cancer','ANC','pregnancy_history',4),
+     ('Other','ANC','pregnancy_history',5);
+
+INSERT INTO public.meta (name,"type",category,display_order) VALUES
+     ('Glove, Examination, Dsiposable Piece','AboveFiveYears','medical_supplies',1),
+     ('Needle, Disposable, Piece','AboveFiveYears','medical_supplies',2),
+     ('Syringe, Disposable, Piece','AboveFiveYears','medical_supplies',3);
+
+INSERT INTO public.meta (name,"type",category,display_order) VALUES
+     ('Free Health Care','AboveFiveYears','cost',1),
+     ('Cost Recovery','AboveFiveYears','cost',2);
+
+INSERT INTO public.meta (name,category,display_order) VALUES
+     ('On Treatment','patient_status',1),
+     ('Recovered','patient_status',2),
+     ('Referred','patient_status',3);
+
+INSERT INTO public.meta (name,category,display_order) VALUES
+     ('A RhD positive (A+)','blood_group',1),
+     ('A RhD negative (A-)','blood_group',2),
+     ('B RhD positive (B+)','blood_group',3),
+     ('B RhD negative (B-)','blood_group',4),
+     ('O RhD positive (O+)','blood_group',5),
+     ('AB RhD positive (AB+)','blood_group',6),
+     ('AB RhD negative (AB-)','blood_group',7);
