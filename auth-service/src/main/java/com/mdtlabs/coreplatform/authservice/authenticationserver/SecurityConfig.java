@@ -1,10 +1,11 @@
 package com.mdtlabs.coreplatform.authservice.authenticationserver;
 
+import java.util.Arrays;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -12,8 +13,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.CorsConfigurationSource;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 /**
  * <p>
@@ -51,36 +50,17 @@ public class SecurityConfig {
 	public LogoutSuccess logoutSuccess() {
 		return new LogoutSuccess();
 	}
-
-	/**
-	 * This method is used to configure cors.
-	 *
-	 * @return CorsConfigurationSource - cors configuration
-	 */
-	@Bean
-	public CorsConfigurationSource corsConfigurationSource() {
-		final UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-		final CorsConfiguration config = new CorsConfiguration();
-		config.setAllowCredentials(Boolean.TRUE);
-		config.addAllowedOriginPattern("*");
-		config.addAllowedHeader("*");
-		config.addAllowedMethod(HttpMethod.HEAD);
-		config.addAllowedMethod(HttpMethod.GET);
-		config.addAllowedMethod(HttpMethod.PUT);
-		config.addAllowedMethod(HttpMethod.POST);
-		config.addAllowedMethod(HttpMethod.DELETE);
-		config.addAllowedMethod(HttpMethod.PATCH);
-		config.addAllowedMethod(HttpMethod.OPTIONS);
-		source.registerCorsConfiguration("*"
-			+ "/" + "*", config);
-		return source;
-	}
-
 	
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity request) throws Exception {
 
-        request.cors(Customizer.withDefaults()).authorizeHttpRequests((requests) -> 
+        request.cors(cors -> cors.configurationSource(r -> {
+			CorsConfiguration configuration = new CorsConfiguration();
+			configuration.setAllowedOrigins(Arrays.asList("*"));
+			configuration.setAllowedMethods(Arrays.asList("*"));
+			configuration.setAllowedHeaders(Arrays.asList("*"));
+			return configuration;
+		})).authorizeHttpRequests((requests) -> 
                 requests.requestMatchers("/authenticate").permitAll().requestMatchers("/remove-token").permitAll()
 				.requestMatchers(HttpMethod.GET, "/health-check").permitAll().anyRequest().authenticated()
         ).formLogin((form) -> form
