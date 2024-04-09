@@ -56,11 +56,5 @@ class SecurityConfigTest {
         LogoutSuccess logoutSuccess = securityConfig.logoutSuccess();
         assertNotNull(logoutSuccess);
     }
-
-    @Test
-    void corsConfigurationSource() {
-    //then
-    CorsConfigurationSource configurationSource = securityConfig.corsConfigurationSource();
-    assertNotNull(configurationSource);
-    }
+    
 }

@@ -46,11 +46,13 @@ import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotAcceptable
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.ForbiddenException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
+import com.mdtlabs.coreplatform.commonservice.common.exception.Validation;
 import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.EmailDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OutBoundEmailDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
@@ -403,19 +405,12 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
-    public Boolean changeSiteUserPassword(Long userId, String newPassword) {
-        if (Objects.isNull(userId) || Objects.isNull(newPassword)) {
+    public Boolean changeSiteUserPassword(SearchRequestDTO request) {
+        if (Objects.isNull(request) || Objects.isNull(request.getUserId()) || Objects.isNull(request.getNewPassword())) {
             throw new DataNotAcceptableException(2011);
         }
-        User user = userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId);
-        if (Objects.isNull(user)) {
-            throw new DataNotAcceptableException(2003);
-        }
-
-        if (!user.getSuiteAccess().stream().anyMatch(app -> app.equals("spice mobile"))) {
-            throw new DataNotAcceptableException(2012);
-        }
-        user.setPassword(newPassword);
+        User user = userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(request.getUserId());
+        user.setPassword(request.getNewPassword());
         userRepository.save(user);
         return Boolean.TRUE;
     }
@@ -807,6 +802,36 @@ public class UserServiceImpl implements UserService {
             return Map.of(Constants.IS_PASSWORD_SET, Constants.BOOLEAN_FALSE);
         }
         return Map.of(Constants.IS_PASSWORD_SET, Constants.BOOLEAN_TRUE);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public void changeOldToNewPassword(SearchRequestDTO requestDTO) {
+        if (Objects.isNull(requestDTO)
+                || Objects.isNull(requestDTO.getUserId())
+                || Objects.isNull(requestDTO.getNewPassword())
+                || Objects.isNull(requestDTO.getOldPassword())) {
+            throw new DataNotAcceptableException(1106);
+        }
+
+        if (!UserContextHolder.getUserDto().getId().equals(requestDTO.getUserId())) {
+            throw new Validation(20005);
+        }
+        User user =
+                userRepository.findById(requestDTO.getUserId()).orElseThrow(() -> new DataNotAcceptableException(1010));
+
+        if (!user.getPassword().equals(requestDTO.getOldPassword())) {
+            throw new DataConflictException(1015);
+        }
+
+        if (requestDTO.getOldPassword().equals(requestDTO.getNewPassword())) {
+            Logger.logError(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
+            throw new SpiceValidation(1012);
+        }
+
+        user.setPassword(requestDTO.getNewPassword());
+        userRepository.save(user);
     }
 
     /**

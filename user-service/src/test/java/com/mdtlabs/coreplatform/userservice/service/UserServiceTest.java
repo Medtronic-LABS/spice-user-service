@@ -24,31 +24,26 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.modelmapper.ModelMapper;
-import org.modelmapper.internal.InheritingConfiguration;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.mdtlabs.coreplatform.commonservice.apiinterface.AuthServiceApiInterface;
-import com.mdtlabs.coreplatform.commonservice.common.CommonUtil;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.FieldConstants;
 import com.mdtlabs.coreplatform.commonservice.common.OrganizationUtil;
-import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
-import com.mdtlabs.coreplatform.commonservice.common.contexts.UserTenantsContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotAcceptableException;
@@ -57,7 +52,6 @@ import com.mdtlabs.coreplatform.commonservice.common.exception.ForbiddenExceptio
 import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.EmailDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OutBoundEmailDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.PaginateDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
@@ -300,29 +294,107 @@ public class UserServiceTest {
     }
 
     @Test
-    void testChangeSiteUserPassword() {
-        Long userId1 = null;
-        String newPassword1 = "kjhui8";
-        assertThrows(DataNotAcceptableException.class, ()-> userService.changeSiteUserPassword(userId1, newPassword1));
+    void shouldChangeOldToNewPasswordSuccessfully() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        SearchRequestDTO requestDTO = new SearchRequestDTO();
+        requestDTO.setUserId(1L);
+        requestDTO.setOldPassword("oldPassword");
+        requestDTO.setNewPassword("newPassword");
 
-        Long userId2 = 1l;
-        String newPassword2 = null;
-        assertThrows(DataNotAcceptableException.class, ()-> userService.changeSiteUserPassword(userId2, newPassword2));
+        User user = new User();
+        user.setId(1L);
+        user.setPassword("oldPassword");
 
-        User user = TestDataProvider.getUser();
-        String newPassword3 = "9876678";
-        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId2)).thenReturn(null);
-        assertThrows(DataNotAcceptableException.class, ()-> userService.changeSiteUserPassword(userId2, newPassword3));
+        UserDTO userDTO = new UserDTO();
+        userDTO.setId(1L);
 
-        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId2)).thenReturn(user);
-        assertThrows(DataNotAcceptableException.class, ()-> userService.changeSiteUserPassword(userId2, newPassword3));
-        user.getSuiteAccess().add("spice mobile");
-        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId2)).thenReturn(user);
-        when(userRepository.save(user)).thenReturn(user);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
-        Boolean response = userService.changeSiteUserPassword(userId2, newPassword3);
-        Assertions.assertNotNull(response);
-        Assertions.assertEquals(Boolean.TRUE, response);
+        userService.changeOldToNewPassword(requestDTO);
+
+        verify(userRepository, times(1)).save(user);
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void shouldThrowExceptionWhenUserIdIsNull() {
+        SearchRequestDTO requestDTO = new SearchRequestDTO();
+        requestDTO.setOldPassword("oldPassword");
+        requestDTO.setNewPassword("newPassword");
+
+        assertThrows(DataNotAcceptableException.class, () -> userService.changeOldToNewPassword(requestDTO));
+    }
+
+    @Test
+    void shouldThrowExceptionWhenOldPasswordIsNull() {
+        SearchRequestDTO requestDTO = new SearchRequestDTO();
+        requestDTO.setUserId(1L);
+        requestDTO.setNewPassword("newPassword");
+
+        assertThrows(DataNotAcceptableException.class, () -> userService.changeOldToNewPassword(requestDTO));
+    }
+
+    @Test
+    void shouldThrowExceptionWhenNewPasswordIsNull() {
+        SearchRequestDTO requestDTO = new SearchRequestDTO();
+        requestDTO.setUserId(1L);
+        requestDTO.setOldPassword("oldPassword");
+
+        assertThrows(DataNotAcceptableException.class, () -> userService.changeOldToNewPassword(requestDTO));
+    }
+
+    @Test
+    void shouldThrowExceptionWhenUserNotFound() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        SearchRequestDTO requestDTO = new SearchRequestDTO();
+        requestDTO.setUserId(1L);
+        requestDTO.setOldPassword("oldPassword");
+        requestDTO.setNewPassword("newPassword");
+
+        when(userRepository.findById(1L)).thenReturn(Optional.empty());
+
+        assertThrows(DataNotAcceptableException.class, () -> userService.changeOldToNewPassword(requestDTO));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void shouldThrowExceptionWhenOldPasswordDoesNotMatch() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        SearchRequestDTO requestDTO = new SearchRequestDTO();
+        requestDTO.setUserId(1L);
+        requestDTO.setOldPassword("oldPassword");
+        requestDTO.setNewPassword("newPassword");
+
+        User user = new User();
+        user.setId(1L);
+        user.setPassword("differentOldPassword");
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+        assertThrows(DataConflictException.class, () -> userService.changeOldToNewPassword(requestDTO));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void shouldThrowExceptionWhenOldPasswordEqualsNewPassword() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        SearchRequestDTO requestDTO = new SearchRequestDTO();
+        requestDTO.setUserId(1L);
+        requestDTO.setOldPassword("oldPassword");
+        requestDTO.setNewPassword("oldPassword");
+
+        User user = new User();
+        user.setId(1L);
+        user.setPassword("oldPassword");
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+        assertThrows(SpiceValidation.class, () -> userService.changeOldToNewPassword(requestDTO));
+        TestDataProvider.cleanUp();
     }
 
     @Test
@@ -441,7 +513,7 @@ public class UserServiceTest {
         //given
         SearchRequestDTO requestData = new SearchRequestDTO();
         requestData.setEmail(TestConstants.USER_NAME);
-        requestData.setChifedomTenantId(10l);
+        requestData.setChiefdomTenantId(10l);
         requestData.setHealthFacilityTenantId(TestConstants.FIVE);
         User user = TestDataProvider.getUser();
         

@@ -115,7 +115,7 @@ public class UserController {
      * @param token - forgetPassword token of an user.
      * @return Boolean - True or false based on the result
      */
-    @GetMapping("/verify-token/{token}")
+    @PostMapping("/verify-token/{token}")
     public SuccessResponse<Map<String, Object>> verifyJwtToken(@PathVariable(Constants.TOKEN) String token) {
         userService.verifyJwtToken(token);
         return new SuccessResponse<>(SuccessCode.VERIFY_TOKEN, HttpStatus.OK);
@@ -280,6 +280,30 @@ public class UserController {
             @RequestBody Map<String, String> userInfo) {
         return new SuccessResponse<>(SuccessCode.SET_PASSWORD,
                 userService.resetUserPassword(token, userInfo), HttpStatus.OK);
+    }
+
+    /**
+     * Endpoint to change a user's password.
+     *
+     * @param requestDTO A SearchRequestDTO object containing the user's ID, old password, and new password.
+     * @return A SuccessResponse indicating the result of the password change operation.
+     */
+    @PostMapping("/change-password")
+    public SuccessResponse<Boolean> changePassword(@RequestBody SearchRequestDTO requestDTO) {
+        userService.changeOldToNewPassword(requestDTO);
+        return new SuccessResponse<>(SuccessCode.CHANGE_SITE_USER_PASSWORD, HttpStatus.OK);
+    }
+
+    /**
+     * Endpoint to change other(site) user's password.
+     *
+     * @param requestDTO A SearchRequestDTO object containing the user's ID and new password.
+     * @return A SuccessResponse indicating the result of the password change operation.
+     */
+    @PostMapping("/change-user-password")
+    public SuccessResponse<Boolean> changeSiteUserPassword(@RequestBody SearchRequestDTO requestDTO) {
+        userService.changeSiteUserPassword(requestDTO);
+        return new SuccessResponse<>(SuccessCode.CHANGE_SITE_USER_PASSWORD, HttpStatus.OK);
     }
 
     /**

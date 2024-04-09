@@ -41,13 +41,12 @@ public interface UserService {
     Boolean forgetPassword(String username, String appType);
 
     /**
-     * Changes a site user password
+     * Changes the password of a site user.
      *
-     * @param userId
-     * @param newPassword
-     * @return Boolean
+     * @param requestDTO A SearchRequestDTO object containing the user's ID, old password, and new password.
+     * @return Boolean indicating the success of the password change operation.
      */
-    Boolean changeSiteUserPassword(Long userId, String newPassword);
+    Boolean changeSiteUserPassword(SearchRequestDTO requestDTO);
 
     /**
      * Updates the password
@@ -237,6 +236,15 @@ public interface UserService {
      * @return Map(String, Object) - Password update Status.
      */
     public Map<String, Object> resetUserPassword(String token, Map<String, String> userInfo);
+
+    /**
+     * <p>
+     * To change old password to new password.
+     * </p>
+     *
+     * @param requestDTO A SearchRequestDTO object containing the user's ID, old password, and new password.
+     */
+    void changeOldToNewPassword(SearchRequestDTO requestDTO);
 
 
     /**

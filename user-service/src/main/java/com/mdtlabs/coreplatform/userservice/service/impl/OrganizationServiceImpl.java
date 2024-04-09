@@ -348,7 +348,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      * @param roles
      */
     private void setUserRoleAndSuiteAccess(User user, Organization organization, Set<Role> roles) {
-        user.getRoles().addAll(roles);
+        user.setRoles(roles);
         user.getSuiteAccess().addAll(roles.stream().map(Role::getSuiteAccessName).collect(Collectors.toSet()));
         user.getOrganizations().add(organization);
     }
