@@ -620,6 +620,8 @@ public class UserServiceImpl implements UserService {
             throw new SpiceValidation(2015);
         }
         userMapper.setExistingUser(user, existingUser);
+        fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(),
+                CommonUtil.getClient(), user);
         return userRepository.save(existingUser);
     }
 

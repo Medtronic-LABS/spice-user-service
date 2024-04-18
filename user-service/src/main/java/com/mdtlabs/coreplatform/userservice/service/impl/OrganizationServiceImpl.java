@@ -294,6 +294,8 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (!Objects.isNull(request.getSupervisorId())) {
             updateSupervisorForUser(user.getId(), request.getSupervisorId(), organization.getId());
         }
+        fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(),
+                CommonUtil.getClient(), request);
         return new ModelMapper().map(user, UserResponseDTO.class);
     }
 

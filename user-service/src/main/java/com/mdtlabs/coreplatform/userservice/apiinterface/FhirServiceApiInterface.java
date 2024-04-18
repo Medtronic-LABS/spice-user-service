@@ -31,4 +31,13 @@ public interface FhirServiceApiInterface {
                                                 @RequestHeader(Constants.CLIENT) String client,
                                                 @RequestBody HealthFacilityRequestDTO healthFacilityRequestDTO) throws FeignException;
 
+    @PostMapping("/user/update")
+    UserRequestDTO updateUser(@RequestHeader(Constants.AUTHORIZATION) String token,
+                              @RequestHeader(Constants.CLIENT) String client,
+                              @RequestBody UserRequestDTO userRequestDTO) throws FeignException;
+
+    @PostMapping("/organization/update")
+    HealthFacilityRequestDTO updateOrganization(@RequestHeader(Constants.AUTHORIZATION) String token,
+                                                @RequestHeader(Constants.CLIENT) String client,
+                                                @RequestBody HealthFacilityRequestDTO healthFacilityRequestDTO) throws FeignException;
 }
