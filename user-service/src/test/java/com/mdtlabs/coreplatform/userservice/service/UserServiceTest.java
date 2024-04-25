@@ -31,8 +31,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
@@ -859,5 +861,33 @@ public class UserServiceTest {
         UserResponseDTO response = userService.deleteOrganizationUser(requestDTO);
         assertNotNull(response);
         TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void shouldReturnAllMobileUsers() {
+        List<User> mockUsers = new ArrayList<>();
+        User mockUser = new User();
+        mockUsers.add(mockUser);
+
+        when(userRepository.getAllMobileUsers()).thenReturn(mockUsers);
+
+        List<UserResponseDTO> response = userService.getAllMobileUsers();
+
+        verify(userRepository, times(1)).getAllMobileUsers();
+        assertNotNull(response);
+        Assertions.assertEquals(1, response.size());
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoMobileUsers() {
+        List<User> mockUsers = new ArrayList<>();
+
+        when(userRepository.getAllMobileUsers()).thenReturn(mockUsers);
+
+        List<UserResponseDTO> response = userService.getAllMobileUsers();
+
+        verify(userRepository, times(1)).getAllMobileUsers();
+        assertNotNull(response);
+        assertTrue(response.isEmpty());
     }
 }

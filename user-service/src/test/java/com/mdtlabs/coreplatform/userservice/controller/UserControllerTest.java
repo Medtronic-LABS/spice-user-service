@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -15,7 +16,10 @@ import org.springframework.http.ResponseEntity;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
@@ -274,4 +278,33 @@ public class UserControllerTest {
         assertEquals(response.getStatusCode(), HttpStatus.OK);
 
     }
+
+    @Test
+    void shouldReturnAllMobileUsersWhenExist() {
+        List<UserResponseDTO> mockUsers = new ArrayList<>();
+        UserResponseDTO mockUser = new UserResponseDTO();
+        mockUsers.add(mockUser);
+
+        when(userService.getAllMobileUsers()).thenReturn(mockUsers);
+
+        List<UserResponseDTO> response = userController.getAllMobileUsers();
+
+        verify(userService, times(1)).getAllMobileUsers();
+        Assertions.assertNotNull(response);
+        Assertions.assertEquals(1, response.size());
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoMobileUsersExist() {
+        List<UserResponseDTO> mockUsers = new ArrayList<>();
+
+        when(userService.getAllMobileUsers()).thenReturn(mockUsers);
+
+        List<UserResponseDTO> response = userController.getAllMobileUsers();
+
+        verify(userService, times(1)).getAllMobileUsers();
+        Assertions.assertNotNull(response);
+        assertTrue(response.isEmpty());
+    }
+
 }

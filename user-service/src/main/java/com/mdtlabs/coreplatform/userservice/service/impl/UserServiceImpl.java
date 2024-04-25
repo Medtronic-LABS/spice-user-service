@@ -49,6 +49,7 @@ import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.commonservice.common.exception.Validation;
 import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.EmailDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OutBoundEmailDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
@@ -59,6 +60,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplate;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplateValue;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.HealthFacility;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
@@ -882,5 +884,31 @@ public class UserServiceImpl implements UserService {
         List<User> peerSupervisors = userRepository.getUsersByRoleName(Constants.ROLE_PEER_SUPERVISOR, tenantIds);
         return modelMapper.map(peerSupervisors, new TypeToken<List<UserResponseDTO>>() {
             }.getType());
-    }    
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<UserResponseDTO> getAllMobileUsers() {
+        List<User> users = userRepository.getAllMobileUsers();
+        List<UserResponseDTO> userResponseDTOs = new ArrayList<>();
+        for (User user : users) {
+            UserResponseDTO userResponseDTO = new UserResponseDTO();
+            userResponseDTO.setId(user.getId());
+            userResponseDTO.setUsername(user.getUsername());
+            userResponseDTO.setPhoneNumber(user.getPhoneNumber());
+            userResponseDTO.setFirstName(user.getFirstName());
+            userResponseDTO.setLastName(user.getLastName());
+            userResponseDTO.setFhirId(user.getFhirId());
+            userResponseDTO.setRoles(user.getRoles());
+            userResponseDTO.setHealthFacilityIds(user.getOrganizations()
+                    .stream()
+                    .map(Organization::getFormDataId)
+                    .collect(Collectors.toSet()));
+            userResponseDTOs.add(userResponseDTO);
+        }
+        return userResponseDTOs;
+    }
+
+
 }

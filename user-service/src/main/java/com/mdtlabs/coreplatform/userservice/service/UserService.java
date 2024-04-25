@@ -277,4 +277,12 @@ public interface UserService {
      * @return List<UserResponseDTO>
      */
     List<UserResponseDTO> getPeerSupervisorByTenants(List<Long> tenantIds);
+
+    /**
+     * Fetches all mobile users from the database.
+     * It maps the User entity to UserResponseDTO and returns a list of UserResponseDTO.
+     *
+     * @return List<UserResponseDTO> - Returns a list of UserResponseDTO representing all mobile users.
+     */
+    List<UserResponseDTO> getAllMobileUsers();
 }

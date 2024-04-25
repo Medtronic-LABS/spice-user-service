@@ -39,6 +39,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
     + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.username) LIKE"
     + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%'))) ";
 
+    String GET_ALL_MOBILE_USERS = "select distinct user FROM User user" +
+            " join user.roles as role " +
+            " join user.organizations as org WHERE role.suiteAccessName = 'mob'" +
+            " AND user.isDeleted=false AND user.isActive=true";
+
     String GET_USERNAME_AND_PHONE_NUMBER = "FROM User as user where (user.username=:username OR user.phoneNumber = :phoneNumber) and user.isDeleted=false and user.isActive=true";
 
     String GET_USERNAME_AND_PHONE_NUMBER_IN = "FROM User as user where (user.username in (:usernames) OR user.phoneNumber in (:phoneNumbers)) and user.isDeleted=false and user.isActive=true";
@@ -181,4 +186,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query(value = GET_USERS_BY_ROLE)
     List<User> getUsersByRoleName(@Param("roleName") String roleName, @Param("tenantIds") List<Long> tenantIds);
 
+    /**
+     * Fetches all mobile users from the database.
+     *
+     * @return List<User> - Returns a list of User entities representing all mobile users.
+     */
+    @Query(value = GET_ALL_MOBILE_USERS)
+    List<User> getAllMobileUsers();
 }

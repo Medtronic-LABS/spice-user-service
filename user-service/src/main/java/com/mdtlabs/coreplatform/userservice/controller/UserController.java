@@ -181,6 +181,18 @@ public class UserController {
         return new SuccessResponse<>(SuccessCode.GET_USERS, response.getData(), response.getTotalCount(), HttpStatus.OK);
     }
 
+    /**
+     * <p>
+     * To get all mobile users details
+     * </p>
+     *
+     * @return List of UserResponseDTO entity.
+     */
+    @PostMapping("/mobile-users")
+    public List<UserResponseDTO> getAllMobileUsers() {
+        return userService.getAllMobileUsers();
+    }
+
         /**
      * <p>
      * To get all super-admin users details
