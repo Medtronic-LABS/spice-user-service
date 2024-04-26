@@ -299,16 +299,16 @@ CREATE TABLE symptom (
     display_order BIGINT
 );
 
-create table meta_code_details (
+create TABLE meta_code_details (
     id SERIAL PRIMARY KEY,
-    name varchar,    
-    code varchar,    
+    name varchar,
+    code varchar,
     system varchar,
     display varchar
 );
 
 
-create table medication(
+create TABLE medication(
 	  id SERIAL PRIMARY KEY,
     name varchar,
     classification_id bigint,
@@ -326,7 +326,7 @@ create table medication(
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
-create table classification(
+create TABLE classification(
 	  id SERIAL PRIMARY KEY,
     name varchar,
 	  display_order varchar,
@@ -338,7 +338,7 @@ create table classification(
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
-create table brand(
+create TABLE brand(
 	  id SERIAL PRIMARY KEY,
     name varchar,
 	  display_order varchar,
@@ -350,7 +350,7 @@ create table brand(
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
-create table dosage_form(
+create TABLE dosage_form(
 	  id SERIAL PRIMARY KEY,
     name varchar,
 	  display_order varchar,
@@ -362,17 +362,17 @@ create table dosage_form(
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
-create table country_classification(
+create TABLE country_classification(
 	country_id bigint, FOREIGN KEY (country_id) REFERENCES country(id),
 	classification_id bigint, FOREIGN KEY (classification_id) REFERENCES classification(id)
 );
 
-create table classification_brand(
+create TABLE classification_brand(
 	brand_id bigint, FOREIGN KEY (brand_id) REFERENCES brand(id),
 	classification_id bigint, FOREIGN KEY (classification_id) REFERENCES classification(id)
 );
 
-create table health_facility_type(
+create TABLE health_facility_type(
 	  id SERIAL PRIMARY KEY,
     name varchar,
     is_active  BOOLEAN DEFAULT true,
@@ -382,3 +382,52 @@ create table health_facility_type(
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE call_register (
+    id SERIAL PRIMARY KEY,
+    patient_id VARCHAR(255),
+    patient_status VARCHAR(255),
+    reason VARCHAR(255),
+    household_id VARCHAR(255),
+    member_id VARCHAR(255),
+    type VARCHAR(255),
+    assessment_id VARCHAR(255),
+    village_id VARCHAR(255),
+    referred_site_id VARCHAR(255),
+    next_visit_date TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    total_calls BIGINT DEFAULT 3,
+    remaining_calls BIGINT DEFAULT 0,
+    attempt BIGINT DEFAULT 0,
+    last_call_date TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    last_call_status VARCHAR(255),
+    next_call_date TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    created_by BIGINT,
+    updated_by BIGINT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    is_active BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false
+);
+
+CREATE TABLE call_register_details (
+    id SERIAL PRIMARY KEY,
+    call_register_id BIGINT,
+    call_date TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    call_duration BIGINT,
+    call_result VARCHAR(255),
+    unsuccessful_reason VARCHAR(255),
+    successful_reason VARCHAR(255),
+    start_time TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    end_time TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    created_by BIGINT,
+    updated_by BIGINT,
+    latitude VARCHAR(255),
+    longitude VARCHAR(255),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    is_active BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false,
+    FOREIGN KEY (call_register_id) REFERENCES call_register(id)
+);
+
+
