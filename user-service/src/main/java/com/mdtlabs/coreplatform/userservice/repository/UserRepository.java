@@ -41,7 +41,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     String GET_ALL_MOBILE_USERS = "select distinct user FROM User user" +
             " join user.roles as role " +
-            " join user.organizations as org WHERE role.suiteAccessName = 'mob'" +
+            " join user.organizations as org WHERE role.name in (:roleNames)" +
             " AND user.isDeleted=false AND user.isActive=true";
 
     String GET_USERNAME_AND_PHONE_NUMBER = "FROM User as user where (user.username=:username OR user.phoneNumber = :phoneNumber) and user.isDeleted=false and user.isActive=true";
@@ -193,4 +193,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query(value = GET_ALL_MOBILE_USERS)
     List<User> getAllMobileUsers();
+
+    /**
+     * Fetches all users from the database that have any of the roles specified.
+     *
+     * @param roleNames A list of role names to filter users by.
+     * @return List<User> - Returns a list of User entities that have any of the specified roles.
+     */
+    @Query(value = GET_ALL_MOBILE_USERS)
+    List<User> findAllByRoleNames(@Param("roleNames") List<String> roleNames);
 }

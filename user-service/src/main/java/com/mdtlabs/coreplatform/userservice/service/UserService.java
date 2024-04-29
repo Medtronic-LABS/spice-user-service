@@ -46,7 +46,7 @@ public interface UserService {
      * @param requestDTO A SearchRequestDTO object containing the user's ID, old password, and new password.
      * @return Boolean indicating the success of the password change operation.
      */
-    Boolean changeSiteUserPassword(SearchRequestDTO requestDTO);
+    void changeSiteUserPassword(SearchRequestDTO requestDTO);
 
     /**
      * Updates the password

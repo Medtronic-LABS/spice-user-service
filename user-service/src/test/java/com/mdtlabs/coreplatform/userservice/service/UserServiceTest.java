@@ -869,7 +869,7 @@ public class UserServiceTest {
         User mockUser = new User();
         mockUsers.add(mockUser);
 
-        when(userRepository.getAllMobileUsers()).thenReturn(mockUsers);
+        when(userRepository.findAllByRoleNames(List.of(Constants.ROLE_PROVIDER, Constants.ROLE_CHW))).thenReturn(mockUsers);
 
         List<UserResponseDTO> response = userService.getAllMobileUsers();
 
@@ -882,7 +882,7 @@ public class UserServiceTest {
     void shouldReturnEmptyListWhenNoMobileUsers() {
         List<User> mockUsers = new ArrayList<>();
 
-        when(userRepository.getAllMobileUsers()).thenReturn(mockUsers);
+        when(userRepository.findAllByRoleNames(List.of(Constants.ROLE_PROVIDER, Constants.ROLE_CHW))).thenReturn(mockUsers);
 
         List<UserResponseDTO> response = userService.getAllMobileUsers();
 

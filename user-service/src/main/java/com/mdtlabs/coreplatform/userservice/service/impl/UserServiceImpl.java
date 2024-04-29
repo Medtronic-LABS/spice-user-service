@@ -407,14 +407,19 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
-    public Boolean changeSiteUserPassword(SearchRequestDTO request) {
-        if (Objects.isNull(request) || Objects.isNull(request.getUserId()) || Objects.isNull(request.getNewPassword())) {
+    public void changeSiteUserPassword(SearchRequestDTO request) {
+        if (Objects.isNull(request) || Objects.isNull(request.getUserId())
+                || Objects.isNull(request.getNewPassword())
+                || request.getNewPassword().isBlank()) {
             throw new DataNotAcceptableException(2011);
         }
-        User user = userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(request.getUserId());
+        User user =
+                userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(request.getUserId());
+        if(Objects.isNull(user)) {
+            throw new DataNotFoundException(2003);
+        }
         user.setPassword(request.getNewPassword());
         userRepository.save(user);
-        return Boolean.TRUE;
     }
 
     /**
@@ -669,7 +674,7 @@ public class UserServiceImpl implements UserService {
         if (Objects.isNull(id)) {
             throw new DataNotAcceptableException(2013);
         }
-        User user = userRepository.findById(id).orElseThrow(() -> new DataNotFoundException(1102));
+        User user = userRepository.findById(id).orElseThrow(() -> new DataNotFoundException(1010));
         if (user.isDeleted()) {
             throw new DataConflictException(2016);
         }
@@ -890,7 +895,7 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public List<UserResponseDTO> getAllMobileUsers() {
-        List<User> users = userRepository.getAllMobileUsers();
+        List<User> users = userRepository.findAllByRoleNames(List.of(Constants.ROLE_CHW, Constants.ROLE_PROVIDER));
         List<UserResponseDTO> userResponseDTOs = new ArrayList<>();
         for (User user : users) {
             UserResponseDTO userResponseDTO = new UserResponseDTO();
