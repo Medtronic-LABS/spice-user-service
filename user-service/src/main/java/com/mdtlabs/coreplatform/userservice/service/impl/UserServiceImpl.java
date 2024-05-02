@@ -145,9 +145,11 @@ public class UserServiceImpl implements UserService {
     public User createUser(User user, boolean isValidate) {
         if (isValidate) {
             validateUser(user);
+            userRepository.save(user);
             forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient());
+        } else {
+            userRepository.save(user);
         }
-        userRepository.save(user);
         return user;
     }
 
@@ -189,9 +191,9 @@ public class UserServiceImpl implements UserService {
             	String jwtToken = null;
                 try {
                     jwtToken = forgotPasswordTokenCreation(user);
-                    sendEmail(user, jwtToken, isFromCreation, appType);
                     user.setForgetPasswordToken(jwtToken);
                     userRepository.save(user);
+                    sendEmail(user, jwtToken, isFromCreation, appType);
                     return Boolean.TRUE;
                 } catch (Exception exception) {
                     Logger.logError(String.valueOf(exception));
@@ -786,6 +788,7 @@ public class UserServiceImpl implements UserService {
         user.setForgetPasswordTime(null);
         user.setInvalidLoginAttempts(Constants.ZERO);
         user.setForgetPasswordCount(Constants.ZERO);
+        user.setForgetPasswordToken(null);
         userRepository.save(user);
         return Map.of(Constants.IS_PASSWORD_SET, Constants.BOOLEAN_TRUE);
     }

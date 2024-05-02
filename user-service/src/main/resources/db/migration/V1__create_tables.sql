@@ -299,12 +299,11 @@ CREATE TABLE symptom (
     display_order BIGINT
 );
 
-create TABLE meta_code_details (
+CREATE TABLE meta_code_details (
     id SERIAL PRIMARY KEY,
     name varchar,
-    code varchar,
-    system varchar,
-    display varchar
+    codes jsonb,
+    text VARCHAR
 );
 
 
@@ -425,4 +424,16 @@ CREATE TABLE call_register_details (
     is_active BOOLEAN DEFAULT true,
     is_deleted BOOLEAN DEFAULT false,
     FOREIGN KEY (call_register_id) REFERENCES call_register(id)
+);
+
+CREATE TABLE culture(
+    id SERIAL PRIMARY KEY,
+    name varchar,
+    code varchar,
+    is_active  BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false,
+    created_by bigint,
+    updated_by bigint,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );

@@ -237,7 +237,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
         JWTClaimsSet.Builder claimsSet = new JWTClaimsSet.Builder();
         Set<String> keysToRemove = Set.of(Constants.CREATED_BY, Constants.UPDATED_BY, Constants.CREATED_AT, Constants.UPDATED_AT, 
         		Constants.GENDER, Constants.ACTIVE, Constants.ACCOUNT_EXPIRED, Constants.ACCOUNT_LOCKED, Constants.CREDENTIALS_EXPIRED, Constants.CURRENT_DATE,
-        		Constants.MIDDLE_NAME, Constants.PARAM_PHONE_NUMBER, Constants.COUNTRY_CODE, Constants.IS_BLOCKED, Constants.DEVICE_INFO_ID);
+        		Constants.MIDDLE_NAME, Constants.COUNTRY_CODE, Constants.IS_BLOCKED, Constants.DEVICE_INFO_ID);
         userInfo.keySet().removeAll(keysToRemove);
         
         claimsSet.issuer(Constants.TOKEN_ISSUER);
