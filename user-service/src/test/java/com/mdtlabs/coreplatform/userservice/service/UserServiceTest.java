@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.userservice.service;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -36,6 +37,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.times;
@@ -158,7 +161,7 @@ public class UserServiceTest {
         user.setIsBlocked(true);
         when(userRepository.getUserByUsername(TestConstants.USER_NAME, Boolean.TRUE)).thenReturn(user);
         assertThrows(ForbiddenException.class, () -> userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE));
-        
+
         user.setForgetPasswordCount(0);
         Boolean response = null;
         user.setIsBlocked(false);
@@ -192,7 +195,7 @@ public class UserServiceTest {
     @Test
     public void testSendEmailForUserCreation() {
         ReflectionTestUtils.setField(userService, "mailUser", "test@test.com");
-        
+
 
         User user = new User();
         user.setUsername("testUser");
@@ -211,7 +214,7 @@ public class UserServiceTest {
         EmailDTO expectedEmailDto = new EmailDTO();
         expectedEmailDto.setSubject("Welcome to our platform");
         OutBoundEmailDTO outBoundEmailDto = new OutBoundEmailDTO();
-       
+
         ResponseEntity<EmailTemplate> emailTemplateResponse = null;
         assertThrows(SpiceValidation.class,() -> userService.sendEmail(user, jweToken, true, appType));
 
@@ -518,7 +521,7 @@ public class UserServiceTest {
         requestData.setChiefdomTenantId(10l);
         requestData.setHealthFacilityTenantId(TestConstants.FIVE);
         User user = TestDataProvider.getUser();
-        
+
 
         //when
         when(userRepository.getUserByUsername(requestData.getEmail().toLowerCase()))
@@ -676,7 +679,7 @@ public class UserServiceTest {
         UserRequestDTO userRequest = TestDataProvider.getUserRequestDTO();
 
         assertThrows(DataNotAcceptableException.class, () -> userService.updateOrganizationUser(userRequest));
-        
+
         userRequest.setId(1l);
         User user = TestDataProvider.getUser();
 
@@ -864,30 +867,66 @@ public class UserServiceTest {
     }
 
     @Test
-    void shouldReturnAllMobileUsers() {
+    void shouldReturnAllMobileUsersWhenExist() {
         List<User> mockUsers = new ArrayList<>();
         User mockUser = new User();
         mockUsers.add(mockUser);
 
-        when(userRepository.findAllByRoleNames(List.of(Constants.ROLE_PROVIDER, Constants.ROLE_CHW))).thenReturn(mockUsers);
+        when(userRepository.findAllByRoleNames(anyList())).thenReturn(mockUsers);
 
         List<UserResponseDTO> response = userService.getAllMobileUsers();
 
-        verify(userRepository, times(1)).getAllMobileUsers();
+        verify(userRepository, times(1)).findAllByRoleNames(anyList());
         assertNotNull(response);
-        Assertions.assertEquals(1, response.size());
+        assertEquals(1, response.size());
     }
 
     @Test
-    void shouldReturnEmptyListWhenNoMobileUsers() {
-        List<User> mockUsers = new ArrayList<>();
-
-        when(userRepository.findAllByRoleNames(List.of(Constants.ROLE_PROVIDER, Constants.ROLE_CHW))).thenReturn(mockUsers);
+    void shouldReturnEmptyListWhenNoMobileUsersExist() {
+        when(userRepository.findAllByRoleNames(anyList())).thenReturn(Collections.emptyList());
 
         List<UserResponseDTO> response = userService.getAllMobileUsers();
 
-        verify(userRepository, times(1)).getAllMobileUsers();
+        verify(userRepository, times(1)).findAllByRoleNames(anyList());
         assertNotNull(response);
         assertTrue(response.isEmpty());
+    }
+
+    @Test
+    void shouldReturnAllMobileUsersByTenantIdWhenExist() {
+        SearchRequestDTO mockRequest = new SearchRequestDTO();
+        mockRequest.setTenantId(1L);
+        List<User> mockUsers = new ArrayList<>();
+        User mockUser = new User();
+        mockUsers.add(mockUser);
+
+        when(userRepository.findAllByRoleNamesAndTenantId(anyList(), anyLong())).thenReturn(mockUsers);
+
+        List<UserResponseDTO> response = userService.getAllMobileUsersByTenantId(mockRequest);
+
+        verify(userRepository, times(1)).findAllByRoleNamesAndTenantId(anyList(), anyLong());
+        assertNotNull(response);
+        assertEquals(1, response.size());
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoMobileUsersByTenantIdExist() {
+        SearchRequestDTO mockRequest = new SearchRequestDTO();
+        mockRequest.setTenantId(1L);
+
+        when(userRepository.findAllByRoleNamesAndTenantId(anyList(), anyLong())).thenReturn(Collections.emptyList());
+
+        List<UserResponseDTO> response = userService.getAllMobileUsersByTenantId(mockRequest);
+
+        verify(userRepository, times(1)).findAllByRoleNamesAndTenantId(anyList(), anyLong());
+        assertNotNull(response);
+        assertTrue(response.isEmpty());
+    }
+
+    @Test
+    void shouldThrowDataNotFoundExceptionWhenTenantIdIsNull() {
+        SearchRequestDTO mockRequest = new SearchRequestDTO();
+
+        assertThrows(DataNotFoundException.class, () -> userService.getAllMobileUsersByTenantId(mockRequest));
     }
 }

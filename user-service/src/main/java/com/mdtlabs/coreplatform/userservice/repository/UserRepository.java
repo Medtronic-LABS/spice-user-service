@@ -39,10 +39,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
     + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.username) LIKE"
     + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%'))) ";
 
-    String GET_ALL_MOBILE_USERS = "select distinct user FROM User user" +
+    String GET_ALL_USERS_BY_ROLES = "select distinct user FROM User user" +
             " join user.roles as role " +
             " join user.organizations as org WHERE role.name in (:roleNames)" +
             " AND user.isDeleted=false AND user.isActive=true";
+
+
+    String GET_ALL_USERS_BY_TENANT_ID_AND_ROLES = GET_ALL_USERS_BY_ROLES + " AND org.id = :tenantId";
 
     String GET_USERNAME_AND_PHONE_NUMBER = "FROM User as user where (user.username=:username OR user.phoneNumber = :phoneNumber) and user.isDeleted=false and user.isActive=true";
 
@@ -116,7 +119,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /**
      * Gets users by groupName and tenantIds and countryId.
      * 
-     * @param groupName
      * @param tenantIds
      * @param countryId
      * @param searchTerm
@@ -186,13 +188,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query(value = GET_USERS_BY_ROLE)
     List<User> getUsersByRoleName(@Param("roleName") String roleName, @Param("tenantIds") List<Long> tenantIds);
 
-    /**
-     * Fetches all mobile users from the database.
-     *
-     * @return List<User> - Returns a list of User entities representing all mobile users.
-     */
-    @Query(value = GET_ALL_MOBILE_USERS)
-    List<User> getAllMobileUsers();
 
     /**
      * Fetches all users from the database that have any of the roles specified.
@@ -200,6 +195,16 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @param roleNames A list of role names to filter users by.
      * @return List<User> - Returns a list of User entities that have any of the specified roles.
      */
-    @Query(value = GET_ALL_MOBILE_USERS)
+    @Query(value = GET_ALL_USERS_BY_ROLES)
     List<User> findAllByRoleNames(@Param("roleNames") List<String> roleNames);
+
+    /**
+     * Fetches all users from the database that have any of the roles specified and belong to the specified tenant.
+     *
+     * @param roleNames A list of role names to filter users by.
+     * @param tenantId The ID of the tenant to filter users by.
+     * @return List<User> - Returns a list of User entities that have any of the specified roles and belong to the specified tenant.
+     */
+    @Query(value = GET_ALL_USERS_BY_TENANT_ID_AND_ROLES)
+    List<User> findAllByRoleNamesAndTenantId(@Param("roleNames") List<String> roleNames, @Param("tenantId") long tenantId);
 }

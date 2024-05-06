@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.userservice.controller;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,7 +57,7 @@ public class UserControllerTest {
         User user = new User();
 
         when(userService.getUserById(UserContextHolder.getUserDto().getId())).thenReturn(user);
-        SuccessResponse<UserDTO> response = userController.getUserProfileById();
+        SuccessResponse<UserResponseDTO> response = userController.getUserProfileById();
         assertNotNull(response);
         assertEquals(response.getStatusCode(), HttpStatus.OK);
         TestDataProvider.cleanUp();
@@ -141,7 +142,7 @@ public class UserControllerTest {
     @Test
     void searchUser() {
         SearchRequestDTO request = new SearchRequestDTO();
-        ResponseListDTO<UserResponseDTO> usersResponse = new ResponseListDTO<>(); 
+        ResponseListDTO<UserResponseDTO> usersResponse = new ResponseListDTO<>();
         when(userService.getUsersByTenants(request)).thenReturn(usersResponse);
 
         SuccessResponse<UserResponseDTO> response = userController.searchUser(request);
@@ -163,7 +164,7 @@ public class UserControllerTest {
     @Test
     void getSuperAdminUsers() {
         SearchRequestDTO request = new SearchRequestDTO();
-        ResponseListDTO<UserSuperAdminDto> usersResponse = new ResponseListDTO<>(); 
+        ResponseListDTO<UserSuperAdminDto> usersResponse = new ResponseListDTO<>();
 
         when(userService.getSuperAdminUsers(request)).thenReturn(usersResponse);
         SuccessResponse<UserSuperAdminDto> response = userController.getSuperAdminUsers(request);
@@ -175,7 +176,7 @@ public class UserControllerTest {
     void removeSuperAdminRoleForUser() {
         Long id = 1l;
         doNothing().when(userService).removeSuperAdmin(id);
-        
+
         SuccessResponse<String> response = userController.removeSuperAdminRoleForUser(id);
         assertNotNull(response);
         assertEquals(response.getStatusCode(), HttpStatus.OK);
@@ -185,7 +186,7 @@ public class UserControllerTest {
     void updateSuperAdminUser() {
         UserSuperAdminDto request = new UserSuperAdminDto();
         doNothing().when(userService).updateSuperAdmin(request);
-        
+
         SuccessResponse<String> response = userController.updateSuperAdminUser(request);
         assertNotNull(response);
         assertEquals(response.getStatusCode(), HttpStatus.OK);
@@ -206,7 +207,7 @@ public class UserControllerTest {
     void createSuperAdminUser() {
         List<UserRequestDTO> users = new ArrayList<>();
         doNothing().when(userService).createSuperAdmin(users);
-        
+
         SuccessResponse<String> response = userController.createSuperAdminUser(users);
         assertNotNull(response);
         assertEquals(response.getStatusCode(), HttpStatus.CREATED);
@@ -287,24 +288,51 @@ public class UserControllerTest {
 
         when(userService.getAllMobileUsers()).thenReturn(mockUsers);
 
-        List<UserResponseDTO> response = userController.getAllMobileUsers();
+        SuccessResponse<UserResponseDTO> response = userController.getAllMobileUsers();
 
         verify(userService, times(1)).getAllMobileUsers();
         Assertions.assertNotNull(response);
-        Assertions.assertEquals(1, response.size());
+        Assertions.assertEquals(response.getStatusCode(), HttpStatus.OK);
     }
 
     @Test
     void shouldReturnEmptyListWhenNoMobileUsersExist() {
-        List<UserResponseDTO> mockUsers = new ArrayList<>();
+        when(userService.getAllMobileUsers()).thenReturn(Collections.emptyList());
 
-        when(userService.getAllMobileUsers()).thenReturn(mockUsers);
-
-        List<UserResponseDTO> response = userController.getAllMobileUsers();
+        SuccessResponse<UserResponseDTO> response = userController.getAllMobileUsers();
 
         verify(userService, times(1)).getAllMobileUsers();
         Assertions.assertNotNull(response);
-        assertTrue(response.isEmpty());
+        Assertions.assertEquals(response.getStatusCode(), HttpStatus.OK);
     }
 
+    @Test
+    void shouldReturnAllMobileUsersByTenantIdWhenExist() {
+        SearchRequestDTO mockRequest = new SearchRequestDTO();
+        List<UserResponseDTO> mockUsers = new ArrayList<>();
+        UserResponseDTO mockUser = new UserResponseDTO();
+        mockUsers.add(mockUser);
+
+        when(userService.getAllMobileUsersByTenantId(mockRequest)).thenReturn(mockUsers);
+
+        SuccessResponse<UserResponseDTO> response = userController.getAllMobileUsersByTenantId(mockRequest);
+
+        verify(userService, times(1)).getAllMobileUsersByTenantId(mockRequest);
+        Assertions.assertNotNull(response);
+        Assertions.assertEquals(response.getStatusCode(), HttpStatus.OK);
+    }
+
+    @Test
+    void shouldReturnEmptyListWhenNoMobileUsersByTenantIdExist() {
+        SearchRequestDTO mockRequest = new SearchRequestDTO();
+
+        mockRequest.setTenantId(1L);
+        when(userService.getAllMobileUsersByTenantId(mockRequest)).thenReturn(Collections.emptyList());
+
+        SuccessResponse<UserResponseDTO> response = userController.getAllMobileUsersByTenantId(mockRequest);
+
+        verify(userService, times(1)).getAllMobileUsersByTenantId(mockRequest);
+        Assertions.assertNotNull(response);
+        Assertions.assertEquals(response.getStatusCode(), HttpStatus.OK);
+    }
 }

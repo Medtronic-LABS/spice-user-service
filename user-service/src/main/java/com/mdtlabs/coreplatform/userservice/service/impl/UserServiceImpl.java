@@ -49,18 +49,15 @@ import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.commonservice.common.exception.Validation;
 import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.EmailDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OutBoundEmailDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplate;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplateValue;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.HealthFacility;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
@@ -898,7 +895,29 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public List<UserResponseDTO> getAllMobileUsers() {
-        List<User> users = userRepository.findAllByRoleNames(List.of(Constants.ROLE_CHW, Constants.ROLE_PROVIDER));
+        return mapUsersToUserResponseDTO(userRepository.findAllByRoleNames(List.of(Constants.ROLE_CHW, Constants.ROLE_PROVIDER)));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<UserResponseDTO> getAllMobileUsersByTenantId(SearchRequestDTO request) {
+        if(Objects.isNull(request.getTenantId())) {
+            throw new DataNotFoundException(1010);
+        }
+        return mapUsersToUserResponseDTO(userRepository.findAllByRoleNamesAndTenantId(List.of(Constants.ROLE_CHW,
+                Constants.ROLE_PROVIDER), request.getTenantId()));
+    }
+
+    /**
+     * Map a list of User entities to a list of UserResponseDTOs.
+     * It iterates over each User in the list, creates a new UserResponseDTO, sets the corresponding fields,
+     * and then adds the UserResponseDTO to the list of UserResponseDTOs.
+     *
+     * @param users A list of User entities that need to be converted to UserResponseDTOs.
+     * @return A list of UserResponseDTOs corresponding to the input list of Users.
+     */
+    private List<UserResponseDTO> mapUsersToUserResponseDTO(List<User> users){
         List<UserResponseDTO> userResponseDTOs = new ArrayList<>();
         for (User user : users) {
             UserResponseDTO userResponseDTO = new UserResponseDTO();
@@ -909,14 +928,10 @@ public class UserServiceImpl implements UserService {
             userResponseDTO.setLastName(user.getLastName());
             userResponseDTO.setFhirId(user.getFhirId());
             userResponseDTO.setRoles(user.getRoles());
-            userResponseDTO.setHealthFacilityIds(user.getOrganizations()
-                    .stream()
-                    .map(Organization::getFormDataId)
-                    .collect(Collectors.toSet()));
+            userResponseDTO.setOrganizations(user.getOrganizations());
             userResponseDTOs.add(userResponseDTO);
         }
         return userResponseDTOs;
     }
-
 
 }

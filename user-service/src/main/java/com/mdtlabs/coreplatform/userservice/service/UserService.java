@@ -285,4 +285,14 @@ public interface UserService {
      * @return List<UserResponseDTO> - Returns a list of UserResponseDTO representing all mobile users.
      */
     List<UserResponseDTO> getAllMobileUsers();
+
+    /**
+     * Fetches all mobile users from the database that belong to the specified tenant.
+     * It maps the User entity to UserResponseDTO and returns a list of UserResponseDTO.
+     *
+     * @param  requestDTO The DTO that contains the ID of the tenant to filter users by.
+     * @return List<UserResponseDTO> - Returns a list of UserResponseDTO representing all mobile users that belong to the specified tenant.
+     */
+    List<UserResponseDTO> getAllMobileUsersByTenantId(SearchRequestDTO requestDTO);
+
 }

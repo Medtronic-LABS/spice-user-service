@@ -59,11 +59,10 @@ public class UserController {
      * @return UserProfileDTO - response of user profile
      */
     @PostMapping("/profile")
-    public SuccessResponse<UserDTO> getUserProfileById() {
-        UserDTO userDto = null ;
-        User user = userService.getUserById(UserContextHolder.getUserDto().getId());
-        if (null != user) {
-            userDto = modelMapper.map(user, UserDTO.class);
+        public SuccessResponse<UserResponseDTO> getUserProfileById() {
+        UserResponseDTO userDto = null ;
+        if (null != UserContextHolder.getUserDto()) {
+            userDto = modelMapper.map(UserContextHolder.getUserDto(), UserResponseDTO.class);
             return new SuccessResponse<>(SuccessCode.GET_USER, userDto, HttpStatus.OK);
         }
         return new SuccessResponse<>(SuccessCode.USER_NOT_FOUND, userDto, HttpStatus.OK);
@@ -189,8 +188,27 @@ public class UserController {
      * @return List of UserResponseDTO entity.
      */
     @PostMapping("/mobile-users")
-    public List<UserResponseDTO> getAllMobileUsers() {
-        return userService.getAllMobileUsers();
+    public SuccessResponse<UserResponseDTO> getAllMobileUsers() {
+        List<UserResponseDTO> users = userService.getAllMobileUsers();
+        return new SuccessResponse<>(SuccessCode.GET_ALL_MOBILE_USERS, users,
+                Long.valueOf(users.size()),
+                HttpStatus.OK);
+    }
+
+    /**
+     * <p>
+     * To get all mobile users details by tenantId
+     * </p>
+     *
+     * @return List of UserResponseDTO entity.
+     */
+    @PostMapping("/mobile-users-by-tenant-id")
+    public SuccessResponse<UserResponseDTO> getAllMobileUsersByTenantId(@RequestBody SearchRequestDTO request) {
+        List<UserResponseDTO> users = userService.getAllMobileUsersByTenantId(request);
+        return new SuccessResponse<>(SuccessCode.GET_ALL_MOBILE_USERS,
+                users,
+                Long.valueOf(users.size()),
+                HttpStatus.OK);
     }
 
         /**
@@ -269,7 +287,7 @@ public class UserController {
      * Create super admin user details
      * </p>
      *
-     * @param userSuperAdminDto
+     * @param usersList
      * @return Success Message
      */
     @PostMapping("/super-admin/create")
@@ -323,7 +341,6 @@ public class UserController {
      * Create super admin user details
      * </p>
      *
-     * @param userSuperAdminDto
      * @return Success Message
      */
     @PostMapping("/roles-list")
