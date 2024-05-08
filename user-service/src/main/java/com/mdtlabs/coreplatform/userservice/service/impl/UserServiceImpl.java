@@ -357,7 +357,6 @@ public class UserServiceImpl implements UserService {
      * This method is used to send mail in runnable thread.
      * </p>
      *
-     * @param notificationIp - notification info
      * @param emailDto       - email entity
      */
     private void createOutBoundEmail(EmailDTO emailDto) {
@@ -901,12 +900,12 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
-    public List<UserResponseDTO> getAllMobileUsersByTenantId(SearchRequestDTO request) {
+    public List<UserResponseDTO> getAllUsersByTenantId(SearchRequestDTO request) {
         if(Objects.isNull(request.getTenantId())) {
             throw new DataNotFoundException(1010);
         }
         return mapUsersToUserResponseDTO(userRepository.findAllByRoleNamesAndTenantId(List.of(Constants.ROLE_CHW,
-                Constants.ROLE_PROVIDER), request.getTenantId()));
+                Constants.ROLE_PROVIDER, Constants.ROLE_HEALTH_FACILITY_ADMIN), request.getTenantId()));
     }
 
     /**

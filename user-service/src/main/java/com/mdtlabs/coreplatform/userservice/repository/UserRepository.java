@@ -40,7 +40,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%'))) ";
 
     String GET_ALL_USERS_BY_ROLES = "select distinct user FROM User user" +
-            " join user.roles as role " +
+            " left join fetch user.roles as role " +
             " join user.organizations as org WHERE role.name in (:roleNames)" +
             " AND user.isDeleted=false AND user.isActive=true";
 

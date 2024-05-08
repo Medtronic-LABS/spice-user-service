@@ -893,7 +893,7 @@ public class UserServiceTest {
     }
 
     @Test
-    void shouldReturnAllMobileUsersByTenantIdWhenExist() {
+    void shouldReturnAllUsersByTenantIdWhenExist() {
         SearchRequestDTO mockRequest = new SearchRequestDTO();
         mockRequest.setTenantId(1L);
         List<User> mockUsers = new ArrayList<>();
@@ -902,7 +902,7 @@ public class UserServiceTest {
 
         when(userRepository.findAllByRoleNamesAndTenantId(anyList(), anyLong())).thenReturn(mockUsers);
 
-        List<UserResponseDTO> response = userService.getAllMobileUsersByTenantId(mockRequest);
+        List<UserResponseDTO> response = userService.getAllUsersByTenantId(mockRequest);
 
         verify(userRepository, times(1)).findAllByRoleNamesAndTenantId(anyList(), anyLong());
         assertNotNull(response);
@@ -910,13 +910,13 @@ public class UserServiceTest {
     }
 
     @Test
-    void shouldReturnEmptyListWhenNoMobileUsersByTenantIdExist() {
+    void shouldReturnEmptyListWhenNoUsersByTenantIdExist() {
         SearchRequestDTO mockRequest = new SearchRequestDTO();
         mockRequest.setTenantId(1L);
 
         when(userRepository.findAllByRoleNamesAndTenantId(anyList(), anyLong())).thenReturn(Collections.emptyList());
 
-        List<UserResponseDTO> response = userService.getAllMobileUsersByTenantId(mockRequest);
+        List<UserResponseDTO> response = userService.getAllUsersByTenantId(mockRequest);
 
         verify(userRepository, times(1)).findAllByRoleNamesAndTenantId(anyList(), anyLong());
         assertNotNull(response);
@@ -927,6 +927,6 @@ public class UserServiceTest {
     void shouldThrowDataNotFoundExceptionWhenTenantIdIsNull() {
         SearchRequestDTO mockRequest = new SearchRequestDTO();
 
-        assertThrows(DataNotFoundException.class, () -> userService.getAllMobileUsersByTenantId(mockRequest));
+        assertThrows(DataNotFoundException.class, () -> userService.getAllUsersByTenantId(mockRequest));
     }
 }

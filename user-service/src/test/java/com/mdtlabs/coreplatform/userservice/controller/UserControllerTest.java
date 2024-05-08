@@ -313,11 +313,11 @@ public class UserControllerTest {
         UserResponseDTO mockUser = new UserResponseDTO();
         mockUsers.add(mockUser);
 
-        when(userService.getAllMobileUsersByTenantId(mockRequest)).thenReturn(mockUsers);
+        when(userService.getAllUsersByTenantId(mockRequest)).thenReturn(mockUsers);
 
-        SuccessResponse<UserResponseDTO> response = userController.getAllMobileUsersByTenantId(mockRequest);
+        SuccessResponse<UserResponseDTO> response = userController.getAllUsersByTenantId(mockRequest);
 
-        verify(userService, times(1)).getAllMobileUsersByTenantId(mockRequest);
+        verify(userService, times(1)).getAllUsersByTenantId(mockRequest);
         Assertions.assertNotNull(response);
         Assertions.assertEquals(response.getStatusCode(), HttpStatus.OK);
     }
@@ -327,11 +327,11 @@ public class UserControllerTest {
         SearchRequestDTO mockRequest = new SearchRequestDTO();
 
         mockRequest.setTenantId(1L);
-        when(userService.getAllMobileUsersByTenantId(mockRequest)).thenReturn(Collections.emptyList());
+        when(userService.getAllUsersByTenantId(mockRequest)).thenReturn(Collections.emptyList());
 
-        SuccessResponse<UserResponseDTO> response = userController.getAllMobileUsersByTenantId(mockRequest);
+        SuccessResponse<UserResponseDTO> response = userController.getAllUsersByTenantId(mockRequest);
 
-        verify(userService, times(1)).getAllMobileUsersByTenantId(mockRequest);
+        verify(userService, times(1)).getAllUsersByTenantId(mockRequest);
         Assertions.assertNotNull(response);
         Assertions.assertEquals(response.getStatusCode(), HttpStatus.OK);
     }

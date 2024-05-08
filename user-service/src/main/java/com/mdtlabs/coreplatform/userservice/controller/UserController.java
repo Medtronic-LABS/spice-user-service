@@ -197,15 +197,15 @@ public class UserController {
 
     /**
      * <p>
-     * To get all mobile users details by tenantId
+     * To get all users details by tenantId
      * </p>
      *
      * @return List of UserResponseDTO entity.
      */
-    @PostMapping("/mobile-users-by-tenant-id")
-    public SuccessResponse<UserResponseDTO> getAllMobileUsersByTenantId(@RequestBody SearchRequestDTO request) {
-        List<UserResponseDTO> users = userService.getAllMobileUsersByTenantId(request);
-        return new SuccessResponse<>(SuccessCode.GET_ALL_MOBILE_USERS,
+    @PostMapping("/users-by-tenant-id")
+    public SuccessResponse<UserResponseDTO> getAllUsersByTenantId(@RequestBody SearchRequestDTO request) {
+        List<UserResponseDTO> users = userService.getAllUsersByTenantId(request);
+        return new SuccessResponse<>(SuccessCode.GET_ALL_USERS,
                 users,
                 Long.valueOf(users.size()),
                 HttpStatus.OK);
