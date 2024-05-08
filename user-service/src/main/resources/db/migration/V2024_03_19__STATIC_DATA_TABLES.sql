@@ -4,6 +4,7 @@ CREATE TABLE presenting_compliants (
   display_order INT,
   age_condition VARCHAR,
   value VARCHAR,
+  type VARCHAR,
   created_by BIGINT NOT NULL,
   updated_by BIGINT NOT NULL,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
@@ -49,6 +50,7 @@ CREATE TABLE systemic_examinations (
   display_order INT,
   age_condition VARCHAR,
   value VARCHAR,
+  type VARCHAR,
   created_by BIGINT NOT NULL,
   updated_by BIGINT NOT NULL,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
@@ -261,6 +263,7 @@ CREATE TABLE examination (
   display_order INT,
   age_condition VARCHAR,
   form_input VARCHAR,
+  type varchar,
   created_by BIGINT NOT NULL,
   updated_by BIGINT NOT NULL,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
@@ -637,3 +640,17 @@ VALUES (13, 'Child', 'Unknown', 2, 3, 1, 1);
 
 
 insert into api_role_permission(method, api, service_name, roles) VALUES('GET', '/static-data/static-meta-data', 'spiceservice', '{"SUPER_USER"}');
+
+CREATE TABLE dosage_frequency (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255),
+    description VARCHAR(255),
+    display_order BIGINT DEFAULT 0,
+    quantity BIGINT,
+    created_by BIGINT,
+    updated_by BIGINT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    is_active BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false
+);

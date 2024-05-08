@@ -3,6 +3,7 @@ CREATE TABLE obstetric_examination (
   name VARCHAR,
   display_order INT,
   type VARCHAR,
+  value VARCHAR,
   created_by BIGINT NOT NULL,
   updated_by BIGINT NOT NULL,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
