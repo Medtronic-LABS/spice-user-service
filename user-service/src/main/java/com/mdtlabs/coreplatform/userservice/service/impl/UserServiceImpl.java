@@ -543,6 +543,8 @@ public class UserServiceImpl implements UserService {
         userMapper.setExistingUser(request, existingUser);
 
         existingUser = userRepository.save(existingUser);
+        request.setFhirId(existingUser.getFhirId());
+        fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(), CommonUtil.getClient(), request);
         return existingUser;
     }
 
@@ -625,6 +627,7 @@ public class UserServiceImpl implements UserService {
             throw new SpiceValidation(2015);
         }
         userMapper.setExistingUser(user, existingUser);
+        user.setFhirId(existingUser.getFhirId());
         fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(),
                 CommonUtil.getClient(), user);
         return userRepository.save(existingUser);
@@ -654,6 +657,7 @@ public class UserServiceImpl implements UserService {
             }
         }
         userRepository.save(existingUser);
+        fhirServiceApiInterface.deleteUser(CommonUtil.getAuthToken(), CommonUtil.getClient(), existingUser.getFhirId());
         List<UserSupervisor> userSupervisors = userSupervisorRepository.findBySupervisorIdAndTenantIdInAndIsDeletedAndIsActive(request.getId(), request.getTenantIds(), false, true);
         if (!Objects.isNull(userSupervisors) && !userSupervisors.isEmpty()) {
             userSupervisors.stream().forEach(userSupervisor -> {

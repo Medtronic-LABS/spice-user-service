@@ -40,4 +40,15 @@ public interface FhirServiceApiInterface {
     HealthFacilityRequestDTO updateOrganization(@RequestHeader(Constants.AUTHORIZATION) String token,
                                                 @RequestHeader(Constants.CLIENT) String client,
                                                 @RequestBody HealthFacilityRequestDTO healthFacilityRequestDTO) throws FeignException;
+
+    @PostMapping("/user/delete")
+    UserRequestDTO deleteUser(@RequestHeader(Constants.AUTHORIZATION) String token,
+                              @RequestHeader(Constants.CLIENT) String client,
+                              @RequestBody String userId) throws FeignException;
+
+    @PostMapping("/organization/delete")
+    HealthFacilityRequestDTO deleteOrganization(@RequestHeader(Constants.AUTHORIZATION) String token,
+                                                @RequestHeader(Constants.CLIENT) String client,
+                                                @RequestBody String healthFacilityId) throws FeignException;
+
 }
