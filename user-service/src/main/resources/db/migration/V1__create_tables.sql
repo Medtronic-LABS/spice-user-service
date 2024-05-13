@@ -395,7 +395,7 @@ CREATE TABLE call_register (
     village_id VARCHAR(255),
     referred_site_id VARCHAR(255),
     next_visit_date TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    referred_date TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    encounter_date TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     retry_attempts BIGINT DEFAULT 0,
     is_completed BOOLEAN DEFAULT false,
     created_by BIGINT,

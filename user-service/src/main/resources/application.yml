@@ -39,6 +39,8 @@ springdoc:
 
 app:
    url: http://localhost
+   connectionTimeOut: 300000
+   readTimeOut: 300000
    mail-user: ${MAIL_USER:apikey}
    page-count: ${PAGE_COUNT:10}
    login-time-limit-in-hour: ${LOGIN_TIME_LIMIT_IN_HOUR:1}
