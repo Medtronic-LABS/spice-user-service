@@ -26,6 +26,7 @@ import com.mdtlabs.coreplatform.commonservice.common.CommonUtil;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserSelectedTenantContextHolder;
+import com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
@@ -321,6 +322,27 @@ public class OrganizationServiceTest {
         when(organizationRepository.saveAll(childOrganization)).thenReturn(childOrganization);
 
         organizationService.deleteOrganization(id);
+    }
+
+    @Test
+    void deleteHealthFacility() {
+        SearchRequestDTO request = new SearchRequestDTO();
+        Organization organization = TestDataProvider.getOrganization();
+        
+        assertThrows(BadRequestException.class, () -> organizationService.deleteHealthFacility(request));
+        request.setId(1l);
+        assertThrows(BadRequestException.class, () -> organizationService.deleteHealthFacility(request));
+        request.setTenantId(2l);
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        when(organizationRepository.save(organization)).thenReturn(organization);
+        doNothing().when(adminServiceApiInterface).deleteHealthFacility(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(), request);
+        doNothing().when(userService).deleteOrganizationUsers(request);
+
+        organizationService.deleteHealthFacility(request);
+
+        TestDataProvider.cleanUp();
     }
 
 

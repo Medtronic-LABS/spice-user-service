@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.HealthFacility;
 
@@ -38,4 +39,10 @@ public interface AdminServiceApiInterface {
     ResponseEntity<HealthFacility> updateHealthFacility(@RequestHeader(Constants.AUTHORIZATION) String authorization,
                                                         @RequestHeader(Constants.CLIENT) String client,
                                                         @RequestBody HealthFacilityRequestDTO request);
+
+
+    @PostMapping("/healthfacility/delete")
+    ResponseEntity<String> deleteHealthFacility(@RequestHeader(Constants.AUTHORIZATION) String authorization,
+                                                @RequestHeader(Constants.CLIENT) String client,
+                                                @RequestBody SearchRequestDTO request);
 }

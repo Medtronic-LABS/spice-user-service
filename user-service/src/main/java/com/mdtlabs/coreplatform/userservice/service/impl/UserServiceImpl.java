@@ -493,9 +493,11 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public void addOrganizationForUsers(List<Long> linkedSupervisorIds, Organization organization) {
-        List<User> users = userRepository.findByIdIn(linkedSupervisorIds);
+                List<User> users = userRepository.findByIdIn(linkedSupervisorIds);
         for (User user : users) {
-            user.getOrganizations().add(organization);
+            if (!user.getOrganizations().stream().anyMatch(org -> organization.getId().equals(org.getId()))) {
+                user.getOrganizations().add(organization);
+            }
         }
         userRepository.saveAll(users);
     }
@@ -653,7 +655,8 @@ public class UserServiceImpl implements UserService {
             } catch (Exception e) {
                 Logger.logError("Error while deleting token for username" + existingUser.getUsername() + "\n" +String.valueOf(e));
             }
-            existingUser.setDeleted(Constants.BOOLEAN_TRUE);
+            existingUser.setDeleted(true);
+            existingUser.setActive(false);
             fhirServiceApiInterface.deleteUser(CommonUtil.getAuthToken(), CommonUtil.getClient(), existingUser.getFhirId());
         } else if (existingUser.getTenantId().equals(request.getTenantId())) {
             Organization org = existingUser.getOrganizations().stream().findFirst().orElse(null);
@@ -712,19 +715,13 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.getUserByUsername(requestData.getEmail().toLowerCase());
         UserResponseDTO userDTO = null;
         if (!Objects.isNull(user)) {
-            // if (Objects.isNull(requestData.getHealthFacilityTenantId())
-            //         && Objects.isNull(requestData.getChifedomTenantId())) {
-            //     throw new DataConflictException(2001);
-            // }
-            // if (!Objects.isNull(requestData.getHealthFacilityTenantId()) && user.getOrganizations().stream().anyMatch(
-            //             org -> org.getId().equals(requestData.getHealthFacilityTenantId()))) {
-            //     throw new DataConflictException(2002);
-            // }
-            // if (!Objects.isNull(requestData.getChifedomTenantId()) && !user.getOrganizations().stream().anyMatch(
-            //             org -> org.getParentOrganizationId().equals(requestData.getChifedomTenantId()))) {  
-            //         throw new DataNotAcceptableException(2002);
-            // }
             userDTO = modelMapper.map(user, UserResponseDTO.class);
+            if (user.getRoles().stream().anyMatch(role -> Constants.ROLE_CHW.equals(role.getName()))) {
+                UserSupervisor userSupervisor = userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userDTO.getId());
+                if (!Objects.isNull(userSupervisor)) {
+                    userDTO.setSupervisor(modelMapper.map(getUserById(userSupervisor.getSupervisorId()), UserResponseDTO.class));
+                }
+            }
         }
         return userDTO;
     }
@@ -939,6 +936,30 @@ public class UserServiceImpl implements UserService {
             userResponseDTOs.add(userResponseDTO);
         }
         return userResponseDTOs;
+    } 
+    
+    /**
+     * {@inheritDoc}
+     */
+    public void deleteOrganizationUsers(SearchRequestDTO request) {
+        List<User> users = userRepository.findByOrganizations_IdAndIsDeletedAndIsActive(request.getTenantId(), false, true);
+        List<String> fhirUsers = new ArrayList<>();
+        if (!Objects.isNull(users) && !users.isEmpty()) {
+            users.forEach(user -> {
+                user.getOrganizations().removeIf(organization -> organization.getId().equals(request.getTenantId()));
+                if (user.getOrganizations().isEmpty()) {
+                    user.setActive(false);
+                    user.setDeleted(true);
+                    fhirUsers.add(user.getFhirId());
+                }
+            });
+            userRepository.saveAll(users);
+            Map<Long, String> usernameIdMap = new HashMap<>();
+            users.forEach(user -> {
+                usernameIdMap.put(user.getId(), user.getUsername());
+            });
+            authServiceApiInterface.deleteUsersToken(CommonUtil.getAuthToken(), CommonUtil.getClient(), usernameIdMap);
+            fhirServiceApiInterface.deleteUsers(CommonUtil.getAuthToken(), CommonUtil.getClient(), fhirUsers); 
+        }
     }
-
 }

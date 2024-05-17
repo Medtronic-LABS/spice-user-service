@@ -107,7 +107,12 @@ public interface OrganizationService {
      */
     UserResponseDTO removeAdmin(SearchRequestDTO request);
 
-
+    /**
+     * Deletes health facility.
+     * 
+     * @param request
+     */
+    void deleteHealthFacility(SearchRequestDTO request);
 
     
 }

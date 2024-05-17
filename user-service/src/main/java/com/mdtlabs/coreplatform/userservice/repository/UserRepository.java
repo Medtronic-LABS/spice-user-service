@@ -207,4 +207,15 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query(value = GET_ALL_USERS_BY_TENANT_ID_AND_ROLES)
     List<User> findAllByRoleNamesAndTenantId(@Param("roleNames") List<String> roleNames, @Param("tenantId") long tenantId);
+
+    /**
+     * Finds user by organization  id.
+     * 
+     * @param tenantId
+     * @param b
+     * @param c
+     * @return
+     */
+    List<User> findByOrganizations_IdAndIsDeletedAndIsActive(Long tenantId, boolean b, boolean c);
+
 }

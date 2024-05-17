@@ -295,4 +295,10 @@ public interface UserService {
      */
     List<UserResponseDTO> getAllUsersByTenantId(SearchRequestDTO requestDTO);
 
+    /**
+     * Deletes organization users.
+     * 
+     * @param request
+     */
+    void deleteOrganizationUsers(SearchRequestDTO request);
 }

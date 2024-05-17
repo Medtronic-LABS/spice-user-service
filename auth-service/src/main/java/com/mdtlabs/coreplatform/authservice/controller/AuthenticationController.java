@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.authservice.controller;
 
 import java.text.ParseException;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -60,6 +61,22 @@ public class AuthenticationController {
     public void deleteToken(@RequestHeader("Authorization") @RequestBody String token, @RequestHeader("client") String client, @PathVariable("username") String username, @PathVariable("userId") Long userId)  throws JsonProcessingException, ParseException {
         authenticationValidation.validateAspect(token, client);
         userTokenService.deleteUserTokenByUserName(username, userId);
+    }
+
+    /**
+     * Removes the token.
+     * 
+     * @param token JWE token
+     * @param client String 
+     * @param username String
+     * @param userId Long
+     * @throws JsonProcessingException
+     * @throws ParseException
+     */
+    @PostMapping("/users-remove-token")
+    public void deleteUsersToken(@RequestHeader("Authorization") @RequestBody String token, @RequestHeader("client") String client, @RequestBody Map<Long, String> usernameIdMap)  throws JsonProcessingException, ParseException {
+        authenticationValidation.validateAspect(token, client);
+        userTokenService.deleteUsersToken(usernameIdMap);
     }
 
 

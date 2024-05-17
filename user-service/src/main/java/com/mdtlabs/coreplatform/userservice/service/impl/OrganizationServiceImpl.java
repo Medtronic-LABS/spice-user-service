@@ -12,11 +12,13 @@ import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.mdtlabs.coreplatform.commonservice.common.CommonUtil;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
+import com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
@@ -446,5 +448,20 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     */
+    public void deleteHealthFacility(SearchRequestDTO request) {
+        if (Objects.isNull(request.getId()) || Objects.isNull(request.getTenantId())) {
+            throw new BadRequestException(20004);
+        }
+        Organization organization = getOrganization(request.getTenantId());
+        organization.setActive(false);
+        organization.setDeleted(true);
+        createOrganization(organization);
+        ResponseEntity<String> responseEntity = adminServiceApiInterface.deleteHealthFacility(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(), request);
+        fhirServiceApiInterface.deleteOrganization(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(),  responseEntity.getBody());
+        userService.deleteOrganizationUsers(request);
+    }
 
 }

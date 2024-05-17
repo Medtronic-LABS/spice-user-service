@@ -38,6 +38,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.mdtlabs.coreplatform.authservice.common.TestConstants;
 import com.mdtlabs.coreplatform.authservice.common.TestDataProvider;
 import com.mdtlabs.coreplatform.authservice.repository.RoleRepository;
+import com.mdtlabs.coreplatform.authservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
@@ -61,6 +62,9 @@ public class AuthenticationSuccessTest {
 
     @Mock
     private RoleRepository roleRepository;
+
+    @Mock
+    private UserRepository userRepository;
 
 
     @Test
@@ -178,6 +182,7 @@ public class AuthenticationSuccessTest {
         httpServletRequest.addHeader(Constants.HEADER_CLIENT, Constants.CLIENT_SPICE_WEB);
         HttpServletResponse httpServletResponse = new MockHttpServletResponse();
         Authentication authentication = getAuth(Constants.ROLE_SUPER_USER);
+        User user = TestDataProvider.getUser();
 
         //when
         doNothing().when(userTokenService).saveUserToken(TestConstants.TOKEN, Constants.ROLE_SUPER_USER,
@@ -196,6 +201,7 @@ public class AuthenticationSuccessTest {
         when(roleRepository.getActiveRoles()).thenReturn(roles);
         when(operations.leftPush(Constants.ROLE_REDIS_KEY, roles)).thenReturn(TestConstants.ONE);
         when(operations.range(Constants.ROLE_REDIS_KEY, Constants.ZERO, Constants.ONE)).thenReturn(roleListRedis);
+        when(userRepository.getUserByUsername(user.getUsername(), true)).thenReturn(user);
 
         //then
         authenticationSuccess.onAuthenticationSuccess(httpServletRequest, httpServletResponse, authentication);
@@ -226,12 +232,14 @@ public class AuthenticationSuccessTest {
         applicationRoles.put("cfr web", List.of("EMR_REPORT_ADMIN"));
         roleListRedis.add(applicationRoles);
         List<Role> roles = List.of(TestDataProvider.getRole());
+        User user = TestDataProvider.getUser();
 
         when(redisTemplate.opsForList()).thenReturn(operations);
         when(operations.range(Constants.ROLE_REDIS_KEY, Constants.ZERO, 0)).thenReturn(new ArrayList<>());
         when(roleRepository.getActiveRoles()).thenReturn(roles);
         when(operations.leftPush(Constants.ROLE_REDIS_KEY, roles)).thenReturn(TestConstants.ONE);
         when(operations.range(Constants.ROLE_REDIS_KEY, Constants.ZERO, Constants.ONE)).thenReturn(roleListRedis);
+        when(userRepository.getUserByUsername(user.getUsername(), true)).thenReturn(user);
 
         //then
         authenticationSuccess.onAuthenticationSuccess(httpServletRequest, httpServletResponse, authentication);
@@ -273,29 +281,18 @@ public class AuthenticationSuccessTest {
 
         roleListRedis.add(applicationRoles);
         List<Role> roles = List.of(TestDataProvider.getRole());
+        User user = TestDataProvider.getUser();
 
         when(redisTemplate.opsForList()).thenReturn(operations);
         when(operations.range(Constants.ROLE_REDIS_KEY, Constants.ZERO, 0)).thenReturn(new ArrayList<>());
         when(roleRepository.getActiveRoles()).thenReturn(roles);
         when(operations.leftPush(Constants.ROLE_REDIS_KEY, roles)).thenReturn(TestConstants.ONE);
         when(operations.range(Constants.ROLE_REDIS_KEY, Constants.ZERO, Constants.ONE)).thenReturn(roleListRedis);
-
+        when(userRepository.getUserByUsername(user.getUsername(), true)).thenReturn(user);
+        when(userRepository.getUserByPhonenumber(user.getUsername())).thenReturn(user);
         //then
         authenticationSuccess.onAuthenticationSuccess(httpServletRequest, httpServletResponse, authentication);
         assertNotNull(authentication);
         securityContextHolder.close();
-    }
-
-    @Test
-    void test() {
-        Set<Role> roles = Set.of(new Role(2l,"a", 10000l), new Role(1l,"b", 70000l), new Role(3l,"c", 1000l));
-        // Set<Role> roles = Set.of(new Role(2l,"a", 10000l));
-
-        List<Role> userRoles = roles.stream().sorted((role1, role2) -> Long.compare(role2.getLevel(), role1.getLevel())).toList();
-
-        for (Role role : userRoles) {
-            System.out.println(role);
-        }
-
     }
 }

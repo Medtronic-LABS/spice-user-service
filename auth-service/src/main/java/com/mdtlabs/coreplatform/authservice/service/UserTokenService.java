@@ -1,5 +1,9 @@
 package com.mdtlabs.coreplatform.authservice.service;
 
+import java.util.List;
+import java.util.Map;
+
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 
 /**
  * This an interface class for UserToken entity
@@ -35,5 +39,15 @@ public interface UserTokenService {
 	 * @param userId - user ID
 	 */
     public void deleteUserTokenByUserName(String username, Long userId);
+
+	/**
+	 * <p>
+	 * Deletes an user token.
+	 * </p>
+	 * 
+	 * @param username - user email ID
+	 * @param userId - user ID
+	 */
+	public void deleteUsersToken(Map<Long, String> usernameIdMap);
 
 }

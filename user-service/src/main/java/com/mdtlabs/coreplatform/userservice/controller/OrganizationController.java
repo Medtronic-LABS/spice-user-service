@@ -152,5 +152,17 @@ public class OrganizationController {
         return new SuccessResponse<>(SuccessCode.SAVE_HEALTH_FACILITY, HttpStatus.CREATED);
     }
 
-
+    /**
+     * <p>
+     * Deletes an Health facility organization.
+     * </p>
+     *
+     * @param HealthFacilityRequestDTO - health facility details
+     * @return HealthFacility - response of adding health facility organization
+     */
+    @PostMapping("/delete-healthfacility")
+    public SuccessResponse<HealthFacility> deleteHealthFacility(@RequestBody SearchRequestDTO request) {
+        organizationService.deleteHealthFacility(request);
+        return new SuccessResponse<>(SuccessCode.ORGANIZATION_SAVE, HttpStatus.CREATED);
+    }
 }

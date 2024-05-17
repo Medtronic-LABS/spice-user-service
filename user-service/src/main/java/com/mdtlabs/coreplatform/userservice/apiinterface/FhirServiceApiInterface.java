@@ -1,6 +1,9 @@
 package com.mdtlabs.coreplatform.userservice.apiinterface;
 
 import feign.FeignException;
+
+import java.util.List;
+
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -50,5 +53,10 @@ public interface FhirServiceApiInterface {
     HealthFacilityRequestDTO deleteOrganization(@RequestHeader(Constants.AUTHORIZATION) String token,
                                                 @RequestHeader(Constants.CLIENT) String client,
                                                 @RequestBody String healthFacilityId) throws FeignException;
+
+    @PostMapping("/users/delete")
+    UserRequestDTO deleteUsers(@RequestHeader(Constants.AUTHORIZATION) String token,
+                                @RequestHeader(Constants.CLIENT) String client,
+                                @RequestBody List<String> userIds) throws FeignException;                                            
 
 }
