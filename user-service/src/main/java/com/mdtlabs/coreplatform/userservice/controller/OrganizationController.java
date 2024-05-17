@@ -44,7 +44,7 @@ public class OrganizationController {
 
     /**
      * Creates organization
-     * 
+     *
      * @param request
      * @return ResponseEntity<Organization>
      */
@@ -135,7 +135,7 @@ public class OrganizationController {
     @PostMapping("/create-country")
     public SuccessResponse<Country> createCountry(@RequestBody CountryRequestDTO request) {
         organizationService.createRegion(request);
-        return new SuccessResponse<>(SuccessCode.ORGANIZATION_SAVE, HttpStatus.CREATED);
+        return new SuccessResponse<>(SuccessCode.SAVE_COUNTRY, HttpStatus.CREATED);
     }
 
     /**
@@ -149,7 +149,7 @@ public class OrganizationController {
     @PostMapping("/create-healthfacility")
     public SuccessResponse<HealthFacility> createHealthFacility(@RequestBody HealthFacilityRequestDTO request) {
         organizationService.createHealthFacility(request);
-        return new SuccessResponse<>(SuccessCode.ORGANIZATION_SAVE, HttpStatus.CREATED);
+        return new SuccessResponse<>(SuccessCode.SAVE_HEALTH_FACILITY, HttpStatus.CREATED);
     }
 
 

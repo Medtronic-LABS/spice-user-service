@@ -258,12 +258,14 @@ public class OrganizationServiceImpl implements OrganizationService {
                     } else {
             user = mapUser(request, organization, roles);
         }
-        user = userService.createUser(user, Objects.isNull(request.getId()));
         UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),
                 CommonUtil.getClient(),
                 request);
+        if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
+            throw new SpiceValidation(2020, user.getUsername());
+        }
         user.setFhirId(userFhirDTO.getFhirId());
-        user = userService.saveUser(user);
+        user = userService.createUser(user, Objects.isNull(request.getId()));
         if (!Objects.isNull(request.getSupervisorId())) {
             if (Objects.isNull(request.getId())) {
                 UserSupervisor userSupervisor = new UserSupervisor(user.getId(), request.getSupervisorId(), organization.getId());
@@ -294,9 +296,11 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (!Objects.isNull(request.getSupervisorId())) {
             updateSupervisorForUser(user.getId(), request.getSupervisorId(), organization.getId());
         }
-        request.setFhirId(user.getFhirId());
-        fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(),
-                CommonUtil.getClient(), request);
+        if (Objects.nonNull(user.getFhirId())) {
+            request.setFhirId(user.getFhirId());
+            fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(),
+                    CommonUtil.getClient(), request);
+        }
         return new ModelMapper().map(user, UserResponseDTO.class);
     }
 

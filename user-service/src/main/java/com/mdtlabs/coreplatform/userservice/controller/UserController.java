@@ -381,7 +381,8 @@ public class UserController {
      */
     @PostMapping("/peer-supervisors")
     public SuccessResponse<UserResponseDTO> getPeerSupervisors(@RequestBody SearchRequestDTO request) {
-        return new SuccessResponse<>(SuccessCode.GET_ROLE_GROUP, userService.getPeerSupervisor(request.getTenantIds()), HttpStatus.OK);
+        return new SuccessResponse<>(SuccessCode.GET_ALL_PEER_SUPERVISORS, userService.getPeerSupervisor(request.getTenantIds()),
+                HttpStatus.OK);
     }
 
     /**

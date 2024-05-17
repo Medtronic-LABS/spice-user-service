@@ -445,7 +445,7 @@ public class UserServiceImpl implements UserService {
         }
         List<User> existingUsers = userRepository.getUsersByUsernameOrPhoneNumber(usernames,phoneNumbers);
         if (!Objects.isNull(existingUsers) && !existingUsers.isEmpty()) {
-            throw new SpiceValidation(2001);
+            throw new SpiceValidation(2003);
         }
     }
 
@@ -537,14 +537,16 @@ public class UserServiceImpl implements UserService {
      */
     public User updateOrganizationUser(UserRequestDTO request) {
         if (Objects.isNull(request.getId())) {
-            throw new DataNotAcceptableException(2001);
+            throw new DataNotAcceptableException(2013);
         }
         User existingUser = getUserById(request.getId());
         userMapper.setExistingUser(request, existingUser);
 
         existingUser = userRepository.save(existingUser);
-        request.setFhirId(existingUser.getFhirId());
-        fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(), CommonUtil.getClient(), request);
+        if (Objects.nonNull(existingUser.getFhirId())) {
+            request.setFhirId(existingUser.getFhirId());
+            fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(), CommonUtil.getClient(), request);
+        }
         return existingUser;
     }
 
@@ -627,9 +629,11 @@ public class UserServiceImpl implements UserService {
             throw new SpiceValidation(2015);
         }
         userMapper.setExistingUser(user, existingUser);
-        user.setFhirId(existingUser.getFhirId());
-        fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(),
-                CommonUtil.getClient(), user);
+        if (Objects.nonNull(existingUser.getFhirId())) {
+            user.setFhirId(existingUser.getFhirId());
+            fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(),
+                    CommonUtil.getClient(), user);
+        }
         return userRepository.save(existingUser);
     }
 
@@ -650,6 +654,7 @@ public class UserServiceImpl implements UserService {
                 Logger.logError("Error while deleting token for username" + existingUser.getUsername() + "\n" +String.valueOf(e));
             }
             existingUser.setDeleted(Constants.BOOLEAN_TRUE);
+            fhirServiceApiInterface.deleteUser(CommonUtil.getAuthToken(), CommonUtil.getClient(), existingUser.getFhirId());
         } else if (existingUser.getTenantId().equals(request.getTenantId())) {
             Organization org = existingUser.getOrganizations().stream().findFirst().orElse(null);
             if (org != null) {
@@ -657,7 +662,6 @@ public class UserServiceImpl implements UserService {
             }
         }
         userRepository.save(existingUser);
-        fhirServiceApiInterface.deleteUser(CommonUtil.getAuthToken(), CommonUtil.getClient(), existingUser.getFhirId());
         List<UserSupervisor> userSupervisors = userSupervisorRepository.findBySupervisorIdAndTenantIdInAndIsDeletedAndIsActive(request.getId(), request.getTenantIds(), false, true);
         if (!Objects.isNull(userSupervisors) && !userSupervisors.isEmpty()) {
             userSupervisors.stream().forEach(userSupervisor -> {
@@ -676,7 +680,7 @@ public class UserServiceImpl implements UserService {
         if (Objects.isNull(id)) {
             throw new DataNotAcceptableException(2013);
         }
-        User user = userRepository.findById(id).orElseThrow(() -> new DataNotFoundException(1010));
+        User user = userRepository.findById(id).orElseThrow(() -> new DataNotFoundException(2003));
         if (user.isDeleted()) {
             throw new DataConflictException(2016);
         }
@@ -692,7 +696,7 @@ public class UserServiceImpl implements UserService {
         if (Objects.isNull(userDto.getId())) {
             throw new DataNotAcceptableException(2013);
         }
-        User user = userRepository.findById(userDto.getId()).orElseThrow(() -> new DataNotFoundException(1102));
+        User user = userRepository.findById(userDto.getId()).orElseThrow(() -> new DataNotFoundException(2003));
         user.setTenantId(Constants.LONG_ZERO);
         user = userMapper.setSuperAdminUser(userDto, user);
         userRepository.save(user);
@@ -798,7 +802,7 @@ public class UserServiceImpl implements UserService {
      */
     public Map<String, Object> setUserPassword(String token, Map<String, String> userInfo) {
         if (Objects.isNull(userInfo.get(FieldConstants.PASSWORD))) {
-            throw new DataNotAcceptableException(1019);
+            throw new DataNotAcceptableException(1003);
         }
         User user = verifyJwtToken(token);
         if (Objects.isNull(user.getPassword()) || user.getPassword().isBlank()) {
@@ -824,14 +828,14 @@ public class UserServiceImpl implements UserService {
                 || Objects.isNull(requestDTO.getUserId())
                 || Objects.isNull(requestDTO.getNewPassword())
                 || Objects.isNull(requestDTO.getOldPassword())) {
-            throw new DataNotAcceptableException(1106);
+            throw new DataNotAcceptableException(1107);
         }
 
         if (!UserContextHolder.getUserDto().getId().equals(requestDTO.getUserId())) {
             throw new Validation(20005);
         }
         User user =
-                userRepository.findById(requestDTO.getUserId()).orElseThrow(() -> new DataNotAcceptableException(1010));
+                userRepository.findById(requestDTO.getUserId()).orElseThrow(() -> new DataNotAcceptableException(2003));
 
         if (!user.getPassword().equals(requestDTO.getOldPassword())) {
             throw new DataConflictException(1015);
@@ -839,7 +843,7 @@ public class UserServiceImpl implements UserService {
 
         if (requestDTO.getOldPassword().equals(requestDTO.getNewPassword())) {
             Logger.logError(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
-            throw new SpiceValidation(1012);
+            throw new SpiceValidation(1004);
         }
 
         user.setPassword(requestDTO.getNewPassword());
@@ -906,7 +910,7 @@ public class UserServiceImpl implements UserService {
      */
     public List<UserResponseDTO> getAllUsersByTenantId(SearchRequestDTO request) {
         if(Objects.isNull(request.getTenantId())) {
-            throw new DataNotFoundException(1010);
+            throw new DataNotFoundException(1108);
         }
         return mapUsersToUserResponseDTO(userRepository.findAllByRoleNamesAndTenantId(List.of(Constants.ROLE_CHW,
                 Constants.ROLE_PROVIDER, Constants.ROLE_HEALTH_FACILITY_ADMIN), request.getTenantId()));

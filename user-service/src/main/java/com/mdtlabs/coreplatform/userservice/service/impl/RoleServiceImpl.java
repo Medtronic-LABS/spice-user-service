@@ -54,7 +54,7 @@ public class RoleServiceImpl implements RoleService  {
      * {@inheritDoc}
      */
     public int deleteRoleById(long roleId) {
-        Role role = roleRepository.findById(roleId).orElseThrow(() -> new DataNotFoundException(1102));
+        Role role = roleRepository.findById(roleId).orElseThrow(() -> new DataNotFoundException(1010));
         role.setActive(Boolean.FALSE);
         roleRepository.save(role);
         return Constants.ONE;
