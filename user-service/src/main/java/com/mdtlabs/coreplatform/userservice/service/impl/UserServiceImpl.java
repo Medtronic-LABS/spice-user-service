@@ -493,13 +493,30 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public void addOrganizationForUsers(List<Long> linkedSupervisorIds, Organization organization) {
-                List<User> users = userRepository.findByIdIn(linkedSupervisorIds);
-        for (User user : users) {
-            if (!user.getOrganizations().stream().anyMatch(org -> organization.getId().equals(org.getId()))) {
-                user.getOrganizations().add(organization);
+        List<User> peerSupervisors = userRepository.getUserByRoleOrId(Constants.ROLE_PEER_SUPERVISOR, List.of(organization.getId()), linkedSupervisorIds);     
+        List<String> deletedUsers = new ArrayList<>();
+        Map<Long, String> usernameIdMap = new HashMap<>();
+        if (!Objects.isNull(peerSupervisors) && !peerSupervisors.isEmpty()) {
+            peerSupervisors.stream().forEach(user -> {
+                if (!linkedSupervisorIds.contains(user.getId())) {
+                    user.getOrganizations().removeIf(org -> organization.getId().equals(org.getId()));
+                    if (user.getOrganizations().isEmpty()) {
+                        user.setDeleted(true);
+                        user.setActive(false);
+                        deletedUsers.add(user.getFhirId());
+                        usernameIdMap.put(user.getId(), user.getUsername());
+                    }
+                } else if (!user.getOrganizations().stream().anyMatch(org -> organization.getId().equals(org.getId()))) {
+                    user.getOrganizations().add(organization);
+                }
+            });
+            userRepository.saveAll(peerSupervisors);
+            if (!deletedUsers.isEmpty()) {
+                authServiceApiInterface.deleteUsersToken(CommonUtil.getAuthToken(), CommonUtil.getClient(), usernameIdMap);
+                fhirServiceApiInterface.deleteUsers(CommonUtil.getAuthToken(), CommonUtil.getClient(), deletedUsers); 
             }
-        }
-        userRepository.saveAll(users);
+        }   
+        
     }
 
     /**
@@ -928,6 +945,7 @@ public class UserServiceImpl implements UserService {
             userResponseDTO.setId(user.getId());
             userResponseDTO.setUsername(user.getUsername());
             userResponseDTO.setPhoneNumber(user.getPhoneNumber());
+            
             userResponseDTO.setFirstName(user.getFirstName());
             userResponseDTO.setLastName(user.getLastName());
             userResponseDTO.setFhirId(user.getFhirId());

@@ -61,7 +61,7 @@ public class SecurityConfig {
 			configuration.setAllowedHeaders(Arrays.asList("*"));
 			return configuration;
 		})).authorizeHttpRequests((requests) -> 
-                requests.requestMatchers("/authenticate").permitAll().requestMatchers("/remove-token").permitAll()
+                requests.requestMatchers("/authenticate").permitAll().requestMatchers("/remove-token").permitAll().requestMatchers("/users-remove-token").permitAll()
 				.requestMatchers(HttpMethod.GET, "/health-check").permitAll().anyRequest().authenticated()
         ).formLogin((form) -> form
                 .loginProcessingUrl("/session").usernameParameter("username").passwordParameter("password")

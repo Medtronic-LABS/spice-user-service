@@ -114,5 +114,12 @@ public interface OrganizationService {
      */
     void deleteHealthFacility(SearchRequestDTO request);
 
+    /**
+     * Update organization for healthfacility
+     * 
+     * @param request
+     */
+    void updateHealthFacility(HealthFacilityRequestDTO request);
+
     
 }

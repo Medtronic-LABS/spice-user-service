@@ -55,6 +55,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     + " join user.organizations as org WHERE (COALESCE(:tenantIds) is null OR org.id in (:tenantIds)) "
 		+ " AND role.name=:roleName AND user.isActive=true AND user.isDeleted=false ";
 
+    String GETS_BY_ROLE_OR_ID = GET_USERS_BY_ROLE + " OR user.id in (userIds)";
+
     String SUPER_ADMIN_USERS = "select user from User as user join user.roles as role"
 		+ " WHERE role.name=:roleName AND user.isActive=true AND user.isDeleted=false "
     + " AND (COALESCE(:searchTerm) is null OR (lower(user.firstName) LIKE"
@@ -217,5 +219,17 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @return
      */
     List<User> findByOrganizations_IdAndIsDeletedAndIsActive(Long tenantId, boolean b, boolean c);
+
+    /**
+     * Gets users by role names and id.
+     * 
+     * @param roleName
+     * @param tenantIds
+     * @param userIds
+     * @return
+     */
+    @Query(value = GETS_BY_ROLE_OR_ID)
+    List<User> getUserByRoleOrId(@Param("roleName") String roleName, @Param("tenantIds") List<Long> tenantIds, @Param("userIds") List<Long> userIds);
+
 
 }
