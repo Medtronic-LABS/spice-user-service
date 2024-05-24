@@ -392,6 +392,7 @@ CREATE TABLE call_register (
     member_id VARCHAR(255),
     type VARCHAR(255),
     encounter_id VARCHAR(255),
+    encounter_name VARCHAR(255),
     village_id VARCHAR(255),
     referred_site_id VARCHAR(255),
     next_visit_date TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -406,7 +407,7 @@ CREATE TABLE call_register (
     is_deleted BOOLEAN DEFAULT false
 );
 
-CREATE TABLE call_register_details (
+CREATE TABLE call_register_detail (
     id SERIAL PRIMARY KEY,
     call_register_id BIGINT,
     call_date TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
