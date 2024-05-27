@@ -157,6 +157,11 @@ public class OrganizationServiceImpl implements OrganizationService {
         Organization organization = new Organization(Constants.FORM_NAME_HEALTH_FACILITY, request.getName(), request.getParentTenantId());
         organization = createOrganization(organization);
         request.setTenantId(organization.getId());
+
+        HealthFacilityRequestDTO fhirResponse =
+                fhirServiceApiInterface.createOrganization(CommonUtil.getAuthToken(),
+                        CommonUtil.getClient(), request);
+        request.setFhirId(fhirResponse.getFhirId());
         HealthFacility healthFacility = adminServiceApiInterface.createHealthFacility(CommonUtil.getAuthToken(),
                 UserContextHolder.getUserDto().getClient(),
                 request).getBody();
@@ -189,23 +194,14 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (!existingUser.isEmpty()) {
             users.addAll(mapExistingUsers(existingUser, organization, rolesMap, userSupervisors));
         }
-        users = userService.createUsers(users, existingUserIds);
-
-        HealthFacilityRequestDTO healthFacilityFhirDTO =
-                fhirServiceApiInterface.createOrganization(CommonUtil.getAuthToken(),
-                        CommonUtil.getClient(), request);
-
         Map<String, String> userFhirIdMap = new HashMap<>();
-        for (UserRequestDTO userRequestDTO : healthFacilityFhirDTO.getUsers()) {
+        for (UserRequestDTO userRequestDTO : fhirResponse.getUsers()) {
             userFhirIdMap.put(userRequestDTO.getUsername(), userRequestDTO.getFhirId());
         }
         for (User user : users) {
             user.setFhirId(userFhirIdMap.get(user.getUsername()));
         }
-        users = userService.saveAllUsers(users);
-        healthFacility =
-                adminServiceApiInterface.updateHealthFacility(CommonUtil.getAuthToken(),
-                        UserContextHolder.getUserDto().getClient(), healthFacilityFhirDTO).getBody();
+        users = userService.createUsers(users, existingUserIds);
 
         for (User user : users) {
             if (!existingUserIds.contains(user.getId()) && !Objects.isNull(usernameSupervisorMap.get(user.getUsername()))) {

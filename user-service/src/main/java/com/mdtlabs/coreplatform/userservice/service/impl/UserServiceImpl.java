@@ -676,7 +676,7 @@ public class UserServiceImpl implements UserService {
             existingUser.setActive(false);
             fhirServiceApiInterface.deleteUser(CommonUtil.getAuthToken(), CommonUtil.getClient(), existingUser.getFhirId());
         } else if (existingUser.getTenantId().equals(request.getTenantId())) {
-            Organization org = existingUser.getOrganizations().stream().findFirst().orElse(null);
+            Organization org = existingUser.getOrganizations().stream().findFirst().get();
             if (org != null) {
                 existingUser.setTenantId(org.getId());
             }
@@ -969,6 +969,11 @@ public class UserServiceImpl implements UserService {
                     user.setActive(false);
                     user.setDeleted(true);
                     fhirUsers.add(user.getFhirId());
+                } else if (user.getTenantId().equals(request.getTenantId())) {
+                    Organization org = user.getOrganizations().stream().findFirst().get();
+                    if (org != null) {
+                        user.setTenantId(org.getId());
+                    }
                 }
             });
             userRepository.saveAll(users);

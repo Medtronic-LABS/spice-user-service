@@ -58,7 +58,7 @@ public class AuthenticationController {
      * @throws ParseException
      */
     @PostMapping("/remove-token/{username}/{userId}")
-    public void deleteToken(@RequestHeader("Authorization") @RequestBody String token, @RequestHeader("client") String client, @PathVariable("username") String username, @PathVariable("userId") Long userId)  throws JsonProcessingException, ParseException {
+    public void deleteToken(@RequestHeader("Authorization") String token, @RequestHeader("client") String client, @PathVariable("username") String username, @PathVariable("userId") Long userId)  throws JsonProcessingException, ParseException {
         authenticationValidation.validateAspect(token, client);
         userTokenService.deleteUserTokenByUserName(username, userId);
     }
@@ -74,7 +74,7 @@ public class AuthenticationController {
      * @throws ParseException
      */
     @PostMapping("/users-remove-token")
-    public void deleteUsersToken(@RequestHeader("Authorization") @RequestBody String token, @RequestHeader("client") String client, @RequestBody Map<Long, String> usernameIdMap)  throws JsonProcessingException, ParseException {
+    public void deleteUsersToken(@RequestHeader("Authorization") String token, @RequestHeader("client") String client, @RequestBody Map<Long, String> usernameIdMap)  throws JsonProcessingException, ParseException {
         authenticationValidation.validateAspect(token, client);
         userTokenService.deleteUsersToken(usernameIdMap);
     }

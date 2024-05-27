@@ -52,8 +52,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     String GET_USERNAME_AND_PHONE_NUMBER_IN = "FROM User as user where (user.username in (:usernames) OR user.phoneNumber in (:phoneNumbers)) and user.isDeleted=false and user.isActive=true";
 
     String GET_USERS_BY_ROLE = "select user from User as user join user.roles as role"
-    + " join user.organizations as org WHERE (COALESCE(:tenantIds) is null OR org.id in (:tenantIds)) "
-		+ " AND role.name=:roleName AND user.isActive=true AND user.isDeleted=false ";
+    + " join user.organizations as org WHERE ((COALESCE(:tenantIds) is null OR org.id in (:tenantIds)) "
+		+ " AND role.name=:roleName AND user.isActive=true AND user.isDeleted=false) ";
 
     String GETS_BY_ROLE_OR_ID = GET_USERS_BY_ROLE + " OR user.id in (:userIds)";
 
