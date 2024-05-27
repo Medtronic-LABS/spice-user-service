@@ -438,3 +438,19 @@ CREATE TABLE culture(
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE cql_result (
+	id SERIAL PRIMARY KEY NOT NULL,
+	resource_id varchar NOT NULL,
+	patient_id varchar NULL,
+	member_id varchar NULL,
+	results json NOT NULL,
+	village_id varchar NULL,
+	created_by int8 NOT NULL,
+	updated_by int8 NOT NULL,
+	created_at timestamptz DEFAULT CURRENT_TIMESTAMP NOT NULL,
+	updated_at timestamptz DEFAULT CURRENT_TIMESTAMP NOT NULL,
+	is_active bool DEFAULT true NOT NULL,
+	is_deleted bool DEFAULT false NOT NULL,
+	is_latest bool NOT NULL
+);

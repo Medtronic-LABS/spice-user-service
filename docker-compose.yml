@@ -266,6 +266,7 @@ services:
       - HAPI_SERVER_URL=${HAPI_SERVER_URL}
       - ADMIN_SERVICE=${ADMIN_SERVICE}
       - AUTH_SERVICE=${AUTH_SERVICE}
+      - CQL_SERVICE=${CQL_SERVICE}
       - DATABASE_URL=${DATABASE_URL}
       - DATABASE_USERNAME=${DATABASE_USERNAME}
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
@@ -273,6 +274,7 @@ services:
       - REDIS_HOST=${REDIS_HOST}
       - REDIS_PORT=${REDIS_PORT}
       - SWAGGER_ENABLED=${SWAGGER_ENABLED}
+      - SMART_ANC_ENABLED=${SMART_ANC_ENABLED}
     networks:
       - spice-app-db-network
 
@@ -336,6 +338,33 @@ services:
     networks:
       - spice-app-db-network
 
+  cqlservice:
+    image: cql-service
+    build:
+      context: ${SPICE_PROJECT_PATH}/cql-service
+      dockerfile: ${SPICE_PROJECT_PATH}/cql-service/Dockerfile
+    ports:
+      - "8094:8094"
+    restart: always
+    volumes:
+      - ${PROJECT_PATH}/log:/log
+      - cql:/cql
+      - valueset:/valueset
+    environment:
+      - HAPI_SERVER_URL=${HAPI_SERVER_URL}
+      - AUTH_SERVICE=${AUTH_SERVICE}
+      - DATABASE_URL=${DATABASE_URL}
+      - DATABASE_USERNAME=${DATABASE_USERNAME}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - DB_MAX_POOL_SIZE=${DB_MAX_POOL_SIZE}
+      - REDIS_HOST=${REDIS_HOST}
+      - REDIS_PORT=${REDIS_PORT}
+      - SWAGGER_ENABLED=${SWAGGER_ENABLED}
+      - CQL_PATH=/cql
+      - VALUESET_PATH=/valueset
+    networks:
+      - spice-app-db-network
+
   mypostgres:
     image: postgres
     restart: always
@@ -364,4 +393,16 @@ volumes:
     driver: local
   mypostgres:
     driver: local
+  cql:
+    driver: local
+    driver_opts:
+      type: none
+      device: ${SPICE_PROJECT_PATH}/cql-service/src/main/resources/anc/cql
+      o: bind
+  valueset:
+    driver: local
+    driver_opts:
+      type: none
+      device: ${SPICE_PROJECT_PATH}/cql-service/src/main/resources/anc/valueset
+      o: bind
 
