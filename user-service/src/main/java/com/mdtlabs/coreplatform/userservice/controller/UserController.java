@@ -102,7 +102,7 @@ public class UserController {
         Boolean response = userService.forgetPassword(username, appType);
         return Boolean.TRUE.equals(response)
                 ? new SuccessResponse<>(SuccessCode.SEND_EMAIL_USING_SMTP, response, HttpStatus.OK)
-                : new SuccessResponse<>(SuccessCode.FORGOT_LIMIT_EXCEEDED, response, HttpStatus.OK);
+                : new SuccessResponse<>(SuccessCode.PASSWORD_UPDATED, response, HttpStatus.OK);
 
     }
 
@@ -132,7 +132,7 @@ public class UserController {
     @PostMapping("/update-password/{token}")
     public SuccessResponse<Boolean> setUserPassword(@PathVariable(Constants.TOKEN) String token,
             @RequestBody Map<String, String> userInfo) {
-        return new SuccessResponse<>(SuccessCode.SET_PASSWORD,
+        return new SuccessResponse<>(SuccessCode.PASSWORD_UPDATED,
                 userService.updatePassword(token, userInfo), HttpStatus.OK);
     }
 
