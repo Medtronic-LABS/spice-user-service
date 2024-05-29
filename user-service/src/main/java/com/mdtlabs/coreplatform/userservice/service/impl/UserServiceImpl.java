@@ -675,7 +675,7 @@ public class UserServiceImpl implements UserService {
             existingUser.setDeleted(true);
             existingUser.setActive(false);
             fhirServiceApiInterface.deleteUser(CommonUtil.getAuthToken(), CommonUtil.getClient(), existingUser.getFhirId());
-        } else if (existingUser.getTenantId().equals(request.getTenantId())) {
+        } else if (request.getTenantIds().contains(existingUser.getTenantId())) {
             Organization org = existingUser.getOrganizations().stream().findFirst().get();
             if (org != null) {
                 existingUser.setTenantId(org.getId());
