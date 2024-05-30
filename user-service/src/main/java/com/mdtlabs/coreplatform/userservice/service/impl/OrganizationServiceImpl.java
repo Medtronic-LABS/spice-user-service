@@ -239,7 +239,8 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     public UserResponseDTO addAdmin(UserRequestDTO request) {
         Organization organization = organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId());
-        if (Objects.isNull(organization)) {
+        Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
+        if (Objects.isNull(organization) && !roles.stream().anyMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName()))) {
             throw new DataNotFoundException(1001);
         }
         if (!Objects.isNull(request.getVillageIds())) {
@@ -248,10 +249,9 @@ public class OrganizationServiceImpl implements OrganizationService {
                     true));
         }
         User user = null;
-        Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
 
         if (!Objects.isNull(request.getId())) {
-            user = mapExistingUser(request, organization, roles);
+            user = mapExistingUser(request, organization, roles, false);
                     } else {
             user = mapUser(request, organization, roles);
         }
@@ -287,7 +287,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
 
         Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
-        User user = mapExistingUser(request, organization, roles);
+        User user = mapExistingUser(request, organization, roles, true);
         user = userService.createUser(user, false);
 
         if (!Objects.isNull(request.getSupervisorId())) {
@@ -340,7 +340,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         ModelMapper mapper = new ModelMapper();
         User user = mapper.map(userRequestDTO, User.class);
         setUserRoleAndSuiteAccess(user, organization, roles);
-        user.setTenantId(organization.getId());
+                user.setTenantId(organization.getId());
         return user;
     }
 
@@ -399,9 +399,12 @@ public class OrganizationServiceImpl implements OrganizationService {
      * @param organization
      * @return User
      */
-    private User mapExistingUser(UserRequestDTO userRequest, Organization organization, Set<Role> roles) {
+    private User mapExistingUser(UserRequestDTO userRequest, Organization organization, Set<Role> roles, boolean isUpdate) {
         User user = userService.getUserById(userRequest.getId());
-        userMapper.setExistingUser(userRequest, user, organization);
+        if (!isUpdate && user.getOrganizations().stream().anyMatch(org -> Objects.equals(organization.getId(), org.getId()))) {
+            throw new SpiceValidation(2021);
+        }
+        userMapper.setExistingUser(userRequest, user);
         setUserRoleAndSuiteAccess(user, organization, roles);
         return user;
     }

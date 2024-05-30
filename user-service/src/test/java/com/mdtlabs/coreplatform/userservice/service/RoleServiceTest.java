@@ -14,6 +14,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.userservice.repository.RoleRepository;
 import com.mdtlabs.coreplatform.userservice.service.impl.RoleServiceImpl;
@@ -88,10 +90,11 @@ public class RoleServiceTest {
 
     @Test
     void getRoleGroupes() {
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
         List<Role> roles = List.of(TestDataProvider.getRole());
         when(roleRepository.getAllRoles(Boolean.TRUE)).thenReturn(roles);
 
-        Map<String, List<Role>> response = roleService.getRoleGroupes();
+        Map<String, List<RoleResponseDTO>> response = roleService.getRoleGroupes(request);
         assertNotNull(response);
     }
 }

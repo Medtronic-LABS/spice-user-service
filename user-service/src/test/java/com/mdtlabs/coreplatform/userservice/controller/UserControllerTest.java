@@ -25,6 +25,7 @@ import static org.mockito.Mockito.when;
 
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
@@ -227,10 +228,11 @@ public class UserControllerTest {
 
     @Test
     void getRolesMeta() {
-        Map<String, List<Role>> roles = new HashMap<>();
-        when(userService.getRoleGroupes()).thenReturn(roles);
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        Map<String, List<RoleResponseDTO>> roles = new HashMap<>();
+        when(userService.getRoleGroupes(request)).thenReturn(roles);
 
-        SuccessResponse<Map<String, List<Role>>> response = userController.getRolesMeta();
+        SuccessResponse<Map<String, List<RoleResponseDTO>>> response = userController.getRolesMeta(request);
         assertNotNull(response);
         assertEquals(response.getStatusCode(), HttpStatus.OK);
     }

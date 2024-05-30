@@ -10,6 +10,7 @@ import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.FieldConstants;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.CountryRole;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 
 /**
@@ -31,6 +32,8 @@ public interface RoleRepository extends JpaRepository<Role, Long> {
     
     public static final String GET_ROLE_BY_NAME = "select role from Role as role"
             + " where role.name =:name and role.isDeleted = false";
+
+    public static final String GET_ROLES = "SELECT role from Role as role left join role.countryRoles as countryRoles where countryRoles.countryId = :countryId OR role.isActive=true";
 
     /**
      * <p>
@@ -92,5 +95,14 @@ public interface RoleRepository extends JpaRepository<Role, Long> {
      * @return List<Role>
      */
     public List<Role> findByIdIn(List<Long> ids);
+
+    /**
+     * Gets all roles by country.
+     * 
+     * @param countryId
+     * @return List<Role>
+     */
+    @Query(value = GET_ROLES)
+    public List<Role> getRolesByCountry(@Param("countryId") Long countryId);
 
 }

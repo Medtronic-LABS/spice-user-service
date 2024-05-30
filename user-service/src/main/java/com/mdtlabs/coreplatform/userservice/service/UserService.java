@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
@@ -216,7 +217,7 @@ public interface UserService {
      *
      * @return
      */
-    Map<String, List<Role>> getRoleGroupes();
+    Map<String, List<RoleResponseDTO>> getRoleGroupes(SearchRequestDTO request);
 
     /**
      * Gets a user details
@@ -301,4 +302,11 @@ public interface UserService {
      * @param request
      */
     void deleteOrganizationUsers(SearchRequestDTO request);
+
+    /**
+     * Gets user profile.
+     * 
+     * @return UserResponseDTO
+     */
+    UserResponseDTO getUserProfile();
 }

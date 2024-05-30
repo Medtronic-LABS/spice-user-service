@@ -427,7 +427,7 @@ CREATE TABLE call_register_detail (
     FOREIGN KEY (call_register_id) REFERENCES call_register(id)
 );
 
-CREATE TABLE culture(
+CREATE TABLE culture (
     id SERIAL PRIMARY KEY,
     name varchar,
     code varchar,
@@ -453,4 +453,17 @@ CREATE TABLE cql_result (
 	is_active bool DEFAULT true NOT NULL,
 	is_deleted bool DEFAULT false NOT NULL,
 	is_latest bool NOT NULL
+);
+
+CREATE TABLE country_role (
+    id SERIAL PRIMARY KEY,
+    country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id),
+	  role_id BIGINT, FOREIGN KEY (role_id) REFERENCES role(id),
+	  display_name varchar,
+    is_active  BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false,
+    created_by bigint,
+    updated_by bigint,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );

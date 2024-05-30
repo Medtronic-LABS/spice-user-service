@@ -6,6 +6,7 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -51,6 +52,7 @@ import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.EmailDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OutBoundEmailDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
@@ -783,8 +785,8 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
-    public Map<String, List<Role>> getRoleGroupes() {
-        return roleService.getRoleGroupes();
+    public Map<String, List<RoleResponseDTO>> getRoleGroupes(SearchRequestDTO request) {
+        return roleService.getRoleGroupes(request);
     }
 
     /**
@@ -984,5 +986,24 @@ public class UserServiceImpl implements UserService {
             authServiceApiInterface.deleteUsersToken(CommonUtil.getAuthToken(), CommonUtil.getClient(), usernameIdMap);
             fhirServiceApiInterface.deleteUsers(CommonUtil.getAuthToken(), CommonUtil.getClient(), fhirUsers); 
         }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public UserResponseDTO getUserProfile() {
+        ModelMapper mapper = new ModelMapper();
+        User user = getUserById(UserContextHolder.getUserDto().getId());
+        UserResponseDTO userResponse = mapper.map(user, UserResponseDTO.class);
+        List<Role> userRoles = user.getRoles().stream().sorted((role2, role1) -> Long.compare(role1.getLevel(), role2.getLevel())).toList();
+        Set<Role> roles = new HashSet<>();
+        String client = CommonUtil.getClient();
+        for (Role userRole: userRoles) {
+            if (Objects.equals(client, userRole.getSuiteAccessName())) {
+                roles.add(userRole);
+            }
+        }
+        userResponse.setRoles(roles);
+        return userResponse;
     }
 }

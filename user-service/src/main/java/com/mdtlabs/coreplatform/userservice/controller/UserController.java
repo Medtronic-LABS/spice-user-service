@@ -20,6 +20,7 @@ import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.FieldConstants;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
@@ -62,7 +63,7 @@ public class UserController {
         public SuccessResponse<UserResponseDTO> getUserProfileById() {
         UserResponseDTO userDto = null ;
         if (null != UserContextHolder.getUserDto()) {
-            userDto = modelMapper.map(UserContextHolder.getUserDto(), UserResponseDTO.class);
+            userDto = userService.getUserProfile();
             return new SuccessResponse<>(SuccessCode.GET_USER, userDto, HttpStatus.OK);
         }
         return new SuccessResponse<>(SuccessCode.USER_NOT_FOUND, userDto, HttpStatus.OK);
@@ -344,8 +345,8 @@ public class UserController {
      * @return Success Message
      */
     @PostMapping("/roles-list")
-    public SuccessResponse<Map<String, List<Role>>> getRolesMeta() {
-        Map<String, List<Role>> roles = userService.getRoleGroupes();
+    public SuccessResponse<Map<String, List<RoleResponseDTO>>> getRolesMeta(@RequestBody SearchRequestDTO request) {
+        Map<String, List<RoleResponseDTO>> roles = userService.getRoleGroupes(request);
         return new SuccessResponse<>(SuccessCode.GET_ROLE_GROUP, roles, HttpStatus.OK);
     }
 

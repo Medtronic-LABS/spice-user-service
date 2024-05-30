@@ -6,11 +6,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.userservice.repository.RoleRepository;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
@@ -103,15 +106,16 @@ public class RoleServiceImpl implements RoleService  {
     /**
      * {@inheritDoc}
      */
-    public Map<String, List<Role>> getRoleGroupes() {
-        List<Role> roles = getAllRoles();
-        Map<String, List<Role>> roleMap = new HashMap<>();
+    public Map<String, List<RoleResponseDTO>> getRoleGroupes(SearchRequestDTO request) {
+        ModelMapper mapper = new ModelMapper();
+        List<Role> roles = roleRepository.getRolesByCountry(request.getCountryId());
+        Map<String, List<RoleResponseDTO>> roleMap = new HashMap<>();
         roles.forEach(role -> {
             if (!roleMap.containsKey(role.getGroupName())) {
                 roleMap.put(role.getGroupName(), new ArrayList<>());
             }
             if (!role.getName().equals(Constants.ROLE_SUPER_USER)) {
-                roleMap.get(role.getGroupName()).add(role); 
+                roleMap.get(role.getGroupName()).add(mapper.map(role, RoleResponseDTO.class)); 
             }
         });
         return roleMap;

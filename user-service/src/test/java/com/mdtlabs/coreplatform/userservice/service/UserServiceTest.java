@@ -58,6 +58,7 @@ import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.EmailDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OutBoundEmailDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
@@ -761,10 +762,11 @@ public class UserServiceTest {
 
     @Test
     void getRoleGroupes() {
-        Map<String, List<Role>> roles = new HashMap<>();
-        when(roleService.getRoleGroupes()).thenReturn(roles);
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        Map<String, List<RoleResponseDTO>> roles = new HashMap<>();
+        when(roleService.getRoleGroupes(request)).thenReturn(roles);
 
-        Map<String, List<Role>> response = userService.getRoleGroupes();
+        Map<String, List<RoleResponseDTO>> response = userService.getRoleGroupes(request);
         assertNotNull(response);
     }
 

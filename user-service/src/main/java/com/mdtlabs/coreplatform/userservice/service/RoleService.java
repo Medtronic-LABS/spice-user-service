@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 
 public interface RoleService {
@@ -96,7 +98,7 @@ public interface RoleService {
 	 * 
 	 * @return Map<String, List<Role>>
 	 */
-	Map<String, List<Role>> getRoleGroupes();
+	Map<String, List<RoleResponseDTO>> getRoleGroupes(SearchRequestDTO request);
 
     
 }
