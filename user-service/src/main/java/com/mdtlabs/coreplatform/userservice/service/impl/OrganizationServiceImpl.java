@@ -211,6 +211,9 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (!userSupervisors.isEmpty()) {
             userSupervisorRepository.saveAll(userSupervisors);
         }
+        if (!Objects.isNull(request.getLinkedSupervisorIds()) && !request.getLinkedSupervisorIds().isEmpty()) {
+            userService.addOrganizationForUsers(request.getLinkedSupervisorIds(), organization);
+        }
         return healthFacility;
     }
 
@@ -474,7 +477,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             organization.setParentOrganizationId(request.getParentTenantId());
         }
         organizationRepository.save(organization);
-        if (!Objects.isNull(request.getLinkedSupervisorIds()) && !request.getLinkedSupervisorIds().isEmpty()) {
+        if (!Objects.isNull(request.getLinkedSupervisorIds())) {
             userService.addOrganizationForUsers(request.getLinkedSupervisorIds(), organization);
         }
     }

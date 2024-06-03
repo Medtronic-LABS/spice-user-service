@@ -548,7 +548,10 @@ public class UserServiceImpl implements UserService {
         UserResponseDTO userResponse = modelMapper.map(user, UserResponseDTO.class);
         UserSupervisor userSupervisor = userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(id);
         if (!Objects.isNull(userSupervisor)) {
-            userResponse.setSupervisor(modelMapper.map(getUserById(userSupervisor.getSupervisorId()), UserResponseDTO.class));
+            User supervisor = userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(id);
+            if (!Objects.isNull(supervisor)) {
+                userResponse.setSupervisor(modelMapper.map(supervisor, UserResponseDTO.class));
+            }
         }
         return userResponse;
     }
@@ -918,7 +921,7 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public List<UserResponseDTO> getAllMobileUsers() {
-        return mapUsersToUserResponseDTO(userRepository.findAllByRoleNames(List.of(Constants.ROLE_CHW, Constants.ROLE_PROVIDER)));
+        return mapUsersToUserResponseDTO(userRepository.findAllBySuiteAccess(UserContextHolder.getUserDto().getClient()));
     }
 
     /**

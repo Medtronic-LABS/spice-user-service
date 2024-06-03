@@ -45,6 +45,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " AND user.isDeleted=false AND user.isActive=true";
 
 
+    String GET_ALL_USERS_BY_SUITE_ACCESS = "select distinct user FROM User user" +
+            " left join fetch user.roles as role " +
+            " join user.organizations as org WHERE role.suiteAccessName = :suiteAccessName" +
+            " AND user.isDeleted=false AND user.isActive=true";
+
     String GET_ALL_USERS_BY_TENANT_ID_AND_ROLES = GET_ALL_USERS_BY_ROLES + " AND org.id = :tenantId";
 
     String GET_USERNAME_AND_PHONE_NUMBER = "FROM User as user where (user.username=:username OR user.phoneNumber = :phoneNumber) and user.isDeleted=false and user.isActive=true";
@@ -199,6 +204,15 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query(value = GET_ALL_USERS_BY_ROLES)
     List<User> findAllByRoleNames(@Param("roleNames") List<String> roleNames);
+
+    /**
+     * Fetches all users from the database that have the specified suite access.
+     *
+     * @param suiteAccessName The name of the suite access to filter users by.
+     * @return List<User> - Returns a list of User entities that have the specified suite access.
+     */
+    @Query(value = GET_ALL_USERS_BY_SUITE_ACCESS)
+    List<User> findAllBySuiteAccess(@Param("suiteAccessName") String suiteAccessName);
 
     /**
      * Fetches all users from the database that have any of the roles specified and belong to the specified tenant.
