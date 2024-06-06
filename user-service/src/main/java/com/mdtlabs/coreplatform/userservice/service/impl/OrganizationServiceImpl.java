@@ -290,7 +290,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         User user = new ModelMapper().map(request, User.class);
         setUserRoleAndSuiteAccess(user, null, roles);
         user = userService.createUser(user, Objects.isNull(request.getId()));
-        return new ModelMapper().map(user, UserResponseDTO.class);
+        return new UserResponseDTO();
     }
 
     /**
@@ -509,7 +509,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      *
      * @throws BadRequestException if the user has the role 'ROLE_PEER_SUPERVISOR' in their existing roles but not in their new roles.
      */
-    private void validateRoles(Set<String> newRoles, Set<String> existingRoles, User user) {
+    private void validateRoles(Set<String> existingRoles, Set<String>  newRoles, User user) {
         if (existingRoles.contains(Constants.ROLE_PEER_SUPERVISOR) && !newRoles.contains(Constants.ROLE_PEER_SUPERVISOR)) {
             throw new SpiceValidation(2023);
         }

@@ -553,7 +553,7 @@ public class UserServiceImpl implements UserService {
         UserResponseDTO userResponse = modelMapper.map(user, UserResponseDTO.class);
         UserSupervisor userSupervisor = userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(id);
         if (!Objects.isNull(userSupervisor)) {
-            User supervisor = userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(id);
+            User supervisor = userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userSupervisor.getSupervisorId());
             if (!Objects.isNull(supervisor)) {
                 userResponse.setSupervisor(modelMapper.map(supervisor, UserResponseDTO.class));
             }
@@ -684,7 +684,7 @@ public class UserServiceImpl implements UserService {
         existingUser.getOrganizations().removeIf(organization -> request.getTenantIds().contains(organization.getId()));
         if (existingUser.getOrganizations().isEmpty()) {
             if (!userSupervisors.isEmpty()) {
-                throw new SpiceValidation(2022, existingUser.getUsername());
+                throw new SpiceValidation(2022);
             }
             try {
                 authServiceApiInterface.deleteUserToken(CommonUtil.getAuthToken(),
