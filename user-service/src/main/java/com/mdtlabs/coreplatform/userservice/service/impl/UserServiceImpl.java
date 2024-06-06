@@ -500,6 +500,11 @@ public class UserServiceImpl implements UserService {
         Map<Long, String> usernameIdMap = new HashMap<>();
         if (!Objects.isNull(peerSupervisors) && !peerSupervisors.isEmpty()) {
             peerSupervisors.stream().forEach(user -> {
+                List<UserSupervisor> userSupervisors = userSupervisorRepository.findBySupervisorIdAndTenantIdInAndIsDeletedAndIsActive(
+                        user.getId(), List.of(organization.getId()), false, true);
+                if (!userSupervisors.isEmpty()) {
+                    throw new SpiceValidation(2022);
+                }
                 if (!linkedSupervisorIds.contains(user.getId())) {
                     user.getOrganizations().removeIf(org -> organization.getId().equals(org.getId()));
                     if (user.getOrganizations().isEmpty()) {
@@ -679,7 +684,7 @@ public class UserServiceImpl implements UserService {
         existingUser.getOrganizations().removeIf(organization -> request.getTenantIds().contains(organization.getId()));
         if (existingUser.getOrganizations().isEmpty()) {
             if (!userSupervisors.isEmpty()) {
-                throw new SpiceValidation(2022);
+                throw new SpiceValidation(2022, existingUser.getUsername());
             }
             try {
                 authServiceApiInterface.deleteUserToken(CommonUtil.getAuthToken(),

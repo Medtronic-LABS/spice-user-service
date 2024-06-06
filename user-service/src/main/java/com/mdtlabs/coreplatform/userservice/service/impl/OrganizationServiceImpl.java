@@ -241,9 +241,12 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     public UserResponseDTO addAdmin(UserRequestDTO request) {
-        Organization organization = organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId());
         Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
-        if (Objects.isNull(organization) && !roles.stream().anyMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName()))) {
+        if(roles.stream().allMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName()))) {
+            return addSuperAdmin(request, roles);
+        }
+        Organization organization = organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId());
+        if (Objects.isNull(organization)) {
             throw new DataNotFoundException(1001);
         }
         if (!Objects.isNull(request.getVillageIds())) {
@@ -274,6 +277,19 @@ public class OrganizationServiceImpl implements OrganizationService {
                 updateSupervisorForUser(user.getId(), request.getSupervisorId(), organization.getId());
             }
         }
+        return new ModelMapper().map(user, UserResponseDTO.class);
+    }
+
+    /**
+     * Add super admin user.
+     *
+     * @param request The UserRequestDTO object containing the data for the new user.
+     * @return The UserResponseDTO object containing the data for the created user.
+     */
+    public UserResponseDTO addSuperAdmin(UserRequestDTO request, Set<Role> roles) {
+        User user = new ModelMapper().map(request, User.class);
+        setUserRoleAndSuiteAccess(user, null, roles);
+        user = userService.createUser(user, Objects.isNull(request.getId()));
         return new ModelMapper().map(user, UserResponseDTO.class);
     }
 
@@ -408,6 +424,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             throw new SpiceValidation(2021);
         }
         userMapper.setExistingUser(userRequest, user);
+        validateRoles(user.getRoles().stream().map(Role::getName).collect(Collectors.toSet()), roles.stream().map(Role::getName).collect(Collectors.toSet()), user);
         setUserRoleAndSuiteAccess(user, organization, roles);
         return user;
     }
@@ -479,6 +496,30 @@ public class OrganizationServiceImpl implements OrganizationService {
         organizationRepository.save(organization);
         if (!Objects.isNull(request.getLinkedSupervisorIds())) {
             userService.addOrganizationForUsers(request.getLinkedSupervisorIds(), organization);
+        }
+    }
+
+    /**
+     * This method is used to validate the roles of a user. It checks the existing roles of the user and the new roles that are to be assigned.
+     * If there are any inconsistencies, it modifies the user's properties or throws an exception.
+     *
+     * @param newRoles      The set of new roles that are to be assigned to the user.
+     * @param existingRoles The set of existing roles that the user currently has.
+     * @param user          The user object whose roles are to be validated and possibly updated.
+     *
+     * @throws BadRequestException if the user has the role 'ROLE_PEER_SUPERVISOR' in their existing roles but not in their new roles.
+     */
+    private void validateRoles(Set<String> newRoles, Set<String> existingRoles, User user) {
+        if (existingRoles.contains(Constants.ROLE_PEER_SUPERVISOR) && !newRoles.contains(Constants.ROLE_PEER_SUPERVISOR)) {
+            throw new SpiceValidation(2023);
+        }
+        if (existingRoles.contains(Constants.ROLE_CHW) && !newRoles.contains(Constants.ROLE_CHW)) {
+            user.setVillages(null);
+        }
+        if (newRoles.contains(Constants.ROLE_SUPER_ADMIN)) {
+            user.setOrganizations(null);
+            user.setVillages(null);
+            user.setTenantId(null);
         }
     }
 }

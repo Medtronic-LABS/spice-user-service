@@ -14,6 +14,25 @@ CREATE TABLE outbound_sms(
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE outbound_email(
+    id SERIAL PRIMARY KEY,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    tenant_id bigint,
+    is_processed BOOLEAN,
+    "to" VARCHAR,
+    retry_attempts int,
+    form_data_id bigint,
+    form_name VARCHAR,
+    type VARCHAR,
+    body VARCHAR,
+    subject VARCHAR,
+    cc VARCHAR,
+    bcc VARCHAR,
+    is_active BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false
+);
+
 CREATE TABLE sms_template
 (
 	id SERIAL PRIMARY KEY,
