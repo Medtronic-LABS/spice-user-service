@@ -668,34 +668,67 @@ public class UserServiceImpl implements UserService {
         if (Objects.isNull(request.getId())) {
             throw new DataNotAcceptableException(2013);
         }
+
+        List<UserSupervisor> userSupervisors = new ArrayList<>();
         User existingUser = getUserById(request.getId());
+        if (existingUser.getRoles().stream()
+                .anyMatch(role -> Objects.equals(Constants.ROLE_PEER_SUPERVISOR, role.getName()))) {
+            userSupervisors = userSupervisorRepository.findBySupervisorIdAndTenantIdInAndIsDeletedAndIsActive(
+                    request.getId(), request.getTenantIds(), false, true);
+        }
         existingUser.getOrganizations().removeIf(organization -> request.getTenantIds().contains(organization.getId()));
         if (existingUser.getOrganizations().isEmpty()) {
+            if (!userSupervisors.isEmpty()) {
+                throw new SpiceValidation(2022);
+            }
             try {
-                authServiceApiInterface.deleteUserToken(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(),
-                        existingUser.getUsername(), existingUser.getId());
+                authServiceApiInterface.deleteUserToken(CommonUtil.getAuthToken(),
+                        UserContextHolder.getUserDto().getClient(), existingUser.getUsername(), existingUser.getId());
             } catch (Exception e) {
-                Logger.logError("Error while deleting token for username" + existingUser.getUsername() + "\n" +String.valueOf(e));
+                Logger.logError("Error while deleting token for username" + existingUser.getUsername() + "\n" +
+                        e);
             }
             existingUser.setDeleted(true);
             existingUser.setActive(false);
-            fhirServiceApiInterface.deleteUser(CommonUtil.getAuthToken(), CommonUtil.getClient(), existingUser.getFhirId());
+            fhirServiceApiInterface.deleteUser(CommonUtil.getAuthToken(), CommonUtil.getClient(),
+                    existingUser.getFhirId());
         } else if (request.getTenantIds().contains(existingUser.getTenantId())) {
             Organization org = existingUser.getOrganizations().stream().findFirst().get();
             if (org != null) {
                 existingUser.setTenantId(org.getId());
             }
+            if (!userSupervisors.isEmpty()) {
+                userSupervisors.forEach(userSupervisor -> {
+                    userSupervisor.setDeleted(true);
+                    userSupervisor.setActive(false);
+                });
+                userSupervisorRepository.saveAll(userSupervisors);
+            }
         }
+        deletePeerSupervisorLink(existingUser, request.getId(), request.getTenantIds());
         userRepository.save(existingUser);
-        List<UserSupervisor> userSupervisors = userSupervisorRepository.findBySupervisorIdAndTenantIdInAndIsDeletedAndIsActive(request.getId(), request.getTenantIds(), false, true);
-        if (!Objects.isNull(userSupervisors) && !userSupervisors.isEmpty()) {
-            userSupervisors.stream().forEach(userSupervisor -> {
-                userSupervisor.setDeleted(true);
-                userSupervisor.setActive(false);
-            });
-            userSupervisorRepository.saveAll(userSupervisors);
-        }
         return new ModelMapper().map(existingUser, UserResponseDTO.class);
+    }
+
+    /**
+     * Delete PeerSupervisor based on chw
+     *
+     * @param existingUser user Details
+     * @param id           unique Id
+     * @param tenantIds    tenantIds
+     */
+    private void deletePeerSupervisorLink(User existingUser, Long id, List<Long> tenantIds) {
+        if (existingUser.getRoles().stream().anyMatch(role -> Objects.equals(Constants.ROLE_CHW, role.getName()))) {
+            List<UserSupervisor> userSupervisorsList = userSupervisorRepository.findByUserIdAndTenantIdInAndIsDeletedAndIsActive(
+                    id, tenantIds, false, true);
+            if (!Objects.isNull(userSupervisorsList) && !userSupervisorsList.isEmpty()) {
+                userSupervisorsList.forEach(userSupervisor -> {
+                    userSupervisor.setDeleted(true);
+                    userSupervisor.setActive(false);
+                });
+                userSupervisorRepository.saveAll(userSupervisorsList);
+            }
+        }
     }
 
     /**
@@ -967,9 +1000,12 @@ public class UserServiceImpl implements UserService {
     public void deleteOrganizationUsers(SearchRequestDTO request) {
         List<User> users = userRepository.findByOrganizations_IdAndIsDeletedAndIsActive(request.getTenantId(), false, true);
         List<String> fhirUsers = new ArrayList<>();
+        List<UserSupervisor> userSupervisorList = new ArrayList<>();
         if (!Objects.isNull(users) && !users.isEmpty()) {
             users.forEach(user -> {
                 user.getOrganizations().removeIf(organization -> organization.getId().equals(request.getTenantId()));
+                getPeerLinkedSupervisor(user, user.getId(), List.of(request.getTenantId()),
+                        userSupervisorList);
                 if (user.getOrganizations().isEmpty()) {
                     user.setActive(false);
                     user.setDeleted(true);
@@ -987,7 +1023,30 @@ public class UserServiceImpl implements UserService {
                 usernameIdMap.put(user.getId(), user.getUsername());
             });
             authServiceApiInterface.deleteUsersToken(CommonUtil.getAuthToken(), CommonUtil.getClient(), usernameIdMap);
-            fhirServiceApiInterface.deleteUsers(CommonUtil.getAuthToken(), CommonUtil.getClient(), fhirUsers); 
+            fhirServiceApiInterface.deleteUsers(CommonUtil.getAuthToken(), CommonUtil.getClient(), fhirUsers);
+            userSupervisorRepository.saveAll(userSupervisorList);
+        }
+    }
+
+    /**
+     * Get List of LinkedSupervisor for the chw
+     * @param existingUser user Details
+     * @param id unique Id
+     * @param tenantIds TenantIds
+     * @param userSupervisors List of users
+     */
+    private void getPeerLinkedSupervisor(User existingUser, Long id, List<Long> tenantIds,
+                                         List<UserSupervisor> userSupervisors) {
+        if (existingUser.getRoles().stream().anyMatch(role -> Objects.equals(Constants.ROLE_CHW, role.getName()))) {
+            List<UserSupervisor> userSupervisorsList = userSupervisorRepository.findByUserIdAndTenantIdInAndIsDeletedAndIsActive(
+                    id, tenantIds, false, true);
+            if (!Objects.isNull(userSupervisorsList) && !userSupervisorsList.isEmpty()) {
+                userSupervisorsList.forEach(userSupervisor -> {
+                    userSupervisor.setDeleted(true);
+                    userSupervisor.setActive(false);
+                });
+                userSupervisors.addAll(userSupervisorsList);
+            }
         }
     }
 
