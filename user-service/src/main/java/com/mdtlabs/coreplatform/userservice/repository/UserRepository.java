@@ -32,7 +32,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     String GET_USERS = "select distinct user FROM User user join user.roles as role"
     + " join user.organizations as org WHERE (COALESCE(:tenantIds) is null OR org.id in (:tenantIds)) AND (:countryId is null OR user.country.id = :countryId)"
     + " AND user.isDeleted=false AND user.isActive=true "
-    + " AND role.name not in ('SUPER_USER', 'SUPER_ADMIN')"
+    + " AND role.name not in ('SUPER_USER')"
     // + ":accessName MEMBER OF user.suiteAccess AND "
     + " AND (COALESCE(:searchTerm) is null OR (lower(user.firstName) LIKE"
     + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.lastName) LIKE"

@@ -455,7 +455,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     private void updateSupervisorForUser(Long userId, Long supervisorId, Long tenantId) {
         UserSupervisor userSupervisor = userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId);
         if (!Objects.isNull(userSupervisor)) {
-            if (userSupervisor.getSupervisorId() != supervisorId) {
+            if (!Objects.equals(userSupervisor.getSupervisorId(), supervisorId)) {
                 userSupervisor.setActive(false);
                 userSupervisor.setDeleted(true);
                 userSupervisorRepository.save(userSupervisor);
