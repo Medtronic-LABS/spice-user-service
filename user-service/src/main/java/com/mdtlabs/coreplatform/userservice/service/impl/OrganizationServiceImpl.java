@@ -270,6 +270,9 @@ public class OrganizationServiceImpl implements OrganizationService {
         user.setFhirId(userFhirDTO.getFhirId());
         user = userService.createUser(user, Objects.isNull(request.getId()));
         if (!Objects.isNull(request.getSupervisorId())) {
+            User supervisor = userService.getUserById(request.getSupervisorId());
+            supervisor.getOrganizations().add(organization);
+            userService.saveUser(supervisor);
             if (Objects.isNull(request.getId())) {
                 UserSupervisor userSupervisor = new UserSupervisor(user.getId(), request.getSupervisorId(), organization.getId());
                 userSupervisorRepository.save(userSupervisor);
@@ -286,10 +289,10 @@ public class OrganizationServiceImpl implements OrganizationService {
      * @param request The UserRequestDTO object containing the data for the new user.
      * @return The UserResponseDTO object containing the data for the created user.
      */
-    public UserResponseDTO addSuperAdmin(UserRequestDTO request, Set<Role> roles) {
+    private UserResponseDTO addSuperAdmin(UserRequestDTO request, Set<Role> roles) {
         User user = new ModelMapper().map(request, User.class);
         setUserRoleAndSuiteAccess(user, null, roles);
-        user = userService.createUser(user, Objects.isNull(request.getId()));
+        userService.createUser(user, Boolean.TRUE);
         return new UserResponseDTO();
     }
 
@@ -297,6 +300,10 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     public UserResponseDTO updateAdmin(UserRequestDTO request) {
+        Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
+        if (roles.stream().allMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName()))) {
+            return updateSuperAdmin(request, roles);
+        }
         Organization organization = organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId());
         if (Objects.isNull(organization)) {
             throw new DataNotFoundException(1001);
@@ -305,7 +312,6 @@ public class OrganizationServiceImpl implements OrganizationService {
             request.setVillages(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true));
         }
 
-        Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
         User user = mapExistingUser(request, organization, roles, true);
         user = userService.createUser(user, false);
 
@@ -321,14 +327,59 @@ public class OrganizationServiceImpl implements OrganizationService {
     }
 
     /**
+     * Update a super admin user.
+     *
+     * @param request The UserRequestDTO object containing the data for the user to be updated.
+     * @param roles The set of roles to be assigned to the user.
+     * @return A UserResponseDTO object containing the data of the updated user.
+     */
+    private UserResponseDTO updateSuperAdmin(UserRequestDTO request, Set<Role> roles) {
+        ModelMapper mapper = new ModelMapper();
+        SearchRequestDTO searchRequest = new SearchRequestDTO();
+        User newUser = mapper.map(request, User.class);
+        setUserRoleAndSuiteAccess(newUser, null, roles);
+        User existingUser = userService.getUserById(request.getId());
+        mapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
+        mapper.map(newUser, existingUser);
+        searchRequest.setPhoneNumber(request.getPhoneNumber());
+        searchRequest.setId(request.getId());
+        userService.phoneNumberValidation(searchRequest);
+        userService.saveUser(existingUser);
+        return new UserResponseDTO();
+    }
+
+    /**
      * {@inheritDoc}
      */
     public UserResponseDTO removeAdmin(SearchRequestDTO request) {
+        if (Objects.isNull(request.getTenantIds()) || request.getTenantIds().isEmpty()) {
+            return removeSuperAdmin(request);
+        }
         List<Organization> organizations = organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getTenantIds());
         if (Objects.isNull(organizations) || request.getTenantIds().size() != organizations.size()) {
             throw new DataNotFoundException(1001);
         }
         return userService.deleteOrganizationUser(request);
+    }
+
+    /**
+     * Remove super admin user.
+     *
+     * @param request The SearchRequestDTO object containing the data for the user to be removed.
+     * @return The UserResponseDTO object containing the data of the removed user.
+     */
+    private UserResponseDTO removeSuperAdmin(SearchRequestDTO request) {
+        User user = userService.getUserById(request.getId());
+        if (Objects.isNull(user)) {
+            throw new DataNotFoundException(2003);
+        }
+        if (!user.getRoles().stream().allMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName()))) {
+            throw new SpiceValidation(1108);
+        }
+        user.setActive(false);
+        user.setDeleted(true);
+        user = userService.saveUser(user);
+        return new ModelMapper().map(user, UserResponseDTO.class);
     }
 
     /**

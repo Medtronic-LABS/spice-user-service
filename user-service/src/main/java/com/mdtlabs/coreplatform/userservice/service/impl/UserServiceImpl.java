@@ -141,8 +141,8 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
-    public User createUser(User user, boolean isValidate) {
-        if (isValidate) {
+    public User createUser(User user, boolean needToValidate) {
+        if (needToValidate) {
             validateUser(user);
             userRepository.save(user);
             forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient());
