@@ -212,7 +212,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             userSupervisorRepository.saveAll(userSupervisors);
         }
         if (!Objects.isNull(request.getLinkedSupervisorIds()) && !request.getLinkedSupervisorIds().isEmpty()) {
-            userService.addOrganizationForUsers(request.getLinkedSupervisorIds(), organization);
+            userService.addPeerSupervisors(request.getLinkedSupervisorIds(), organization);
         }
         return healthFacility;
     }
@@ -372,7 +372,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     private void setUserRoleAndSuiteAccess(User user, Organization organization, Set<Role> roles) {
         user.setRoles(roles);
-        user.getSuiteAccess().addAll(roles.stream().map(Role::getSuiteAccessName).collect(Collectors.toSet()));
+        user.setSuiteAccess(roles.stream().map(Role::getSuiteAccessName).collect(Collectors.toSet()));
         user.getOrganizations().add(organization);
     }
 

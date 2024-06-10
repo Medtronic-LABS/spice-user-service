@@ -529,6 +529,19 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
+    public void addPeerSupervisors(List<Long> linkedSupervisorIds, Organization organization) {
+        List<User> users = userRepository.findByIdIn(linkedSupervisorIds);
+        for (User user : users) {
+            if (!user.getOrganizations().stream().anyMatch(org -> organization.getId().equals(org.getId()))) {
+                user.getOrganizations().add(organization);
+            }
+        }
+        userRepository.saveAll(users);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public List<User> getUsersByIds(List<Long> ids) {
         List<User> users = userRepository.findByIdInAndIsDeletedAndIsActive(ids, false, true);
         return Objects.isNull(users) ? new ArrayList<>() : users;

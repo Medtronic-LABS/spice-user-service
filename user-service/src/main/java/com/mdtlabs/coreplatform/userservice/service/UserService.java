@@ -309,4 +309,12 @@ public interface UserService {
      * @return UserResponseDTO
      */
     UserResponseDTO getUserProfile();
+
+    /**
+     * Adds organization in User
+     *
+     * @param linkedSupervisorIds
+     * @param organization
+     */
+    void addPeerSupervisors(List<Long> linkedSupervisorIds, Organization organization);
 }
