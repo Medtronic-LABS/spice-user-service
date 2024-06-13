@@ -79,6 +79,7 @@ CREATE TABLE disease_category (
   name VARCHAR,
   display_order INT,
   value varchar,
+  type VARCHAR,
   created_by BIGINT NOT NULL,
   updated_by BIGINT NOT NULL,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,

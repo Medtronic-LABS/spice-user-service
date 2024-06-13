@@ -295,6 +295,7 @@ CREATE TABLE symptom (
     id SERIAL PRIMARY KEY,
     name VARCHAR,
     type VARCHAR,
+    value VARCHAR,
     category VARCHAR,
     display_order BIGINT
 );
