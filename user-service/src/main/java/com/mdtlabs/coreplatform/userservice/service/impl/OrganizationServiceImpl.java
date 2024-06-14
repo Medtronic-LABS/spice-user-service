@@ -2,6 +2,10 @@ package com.mdtlabs.coreplatform.userservice.service.impl;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.BaseEntity;
+
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -27,6 +31,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.BaseEntity;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.HealthFacility;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
@@ -205,7 +210,7 @@ public class OrganizationServiceImpl implements OrganizationService {
 
         for (User user : users) {
             if (!existingUserIds.contains(user.getId()) && !Objects.isNull(usernameSupervisorMap.get(user.getUsername()))) {
-                userSupervisors.add(new UserSupervisor(user.getId(), usernameSupervisorMap.get(user.getUsername()), organization.getId()));
+                userSupervisors.add(new UserSupervisor(user.getId(), usernameSupervisorMap.get(user.getUsername())));
             }
         }
         if (!userSupervisors.isEmpty()) {
@@ -274,7 +279,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             supervisor.getOrganizations().add(organization);
             userService.saveUser(supervisor);
             if (Objects.isNull(request.getId())) {
-                UserSupervisor userSupervisor = new UserSupervisor(user.getId(), request.getSupervisorId(), organization.getId());
+                UserSupervisor userSupervisor = new UserSupervisor(user.getId(), request.getSupervisorId());
                 userSupervisorRepository.save(userSupervisor);
             } else {
                 updateSupervisorForUser(user.getId(), request.getSupervisorId(), organization.getId());
@@ -339,6 +344,8 @@ public class OrganizationServiceImpl implements OrganizationService {
         User newUser = mapper.map(request, User.class);
         setUserRoleAndSuiteAccess(newUser, null, roles);
         User existingUser = userService.getUserById(request.getId());
+        validateRoles(existingUser.getRoles().stream().map(Role::getName).collect(Collectors.toSet()),
+                roles.stream().map(Role::getName).collect(Collectors.toSet()), existingUser);
         mapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
         mapper.map(newUser, existingUser);
         searchRequest.setPhoneNumber(request.getPhoneNumber());
@@ -424,7 +431,11 @@ public class OrganizationServiceImpl implements OrganizationService {
     private void setUserRoleAndSuiteAccess(User user, Organization organization, Set<Role> roles) {
         user.setRoles(roles);
         user.setSuiteAccess(roles.stream().map(Role::getSuiteAccessName).collect(Collectors.toSet()));
-        user.getOrganizations().add(organization);
+        if (user.getRoles().stream().anyMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName()))) {
+            user.setOrganizations(null);
+        } else {
+            user.getOrganizations().add(organization);
+        }
     }
 
     /**
@@ -451,10 +462,10 @@ public class OrganizationServiceImpl implements OrganizationService {
                         userSupervisor.setActive(false);
                         userSupervisor.setDeleted(true);
                         userSupervisors.add(userSupervisor);
-                        userSupervisors.add(new UserSupervisor(user.getId(), userRequest.getSupervisorId(), organization.getId()));
+                        userSupervisors.add(new UserSupervisor(user.getId(), userRequest.getSupervisorId()));
                     }
                 } else {
-                    userSupervisors.add(new UserSupervisor(user.getId(), userRequest.getSupervisorId(), organization.getId()));
+                    userSupervisors.add(new UserSupervisor(user.getId(), userRequest.getSupervisorId()));
                 }
             }
         }
@@ -510,10 +521,10 @@ public class OrganizationServiceImpl implements OrganizationService {
                 userSupervisor.setActive(false);
                 userSupervisor.setDeleted(true);
                 userSupervisorRepository.save(userSupervisor);
-                userSupervisorRepository.save(new UserSupervisor(userId, supervisorId, tenantId));
+                userSupervisorRepository.save(new UserSupervisor(userId, supervisorId));
             }
         } else {
-            userSupervisorRepository.save(new UserSupervisor(userId, supervisorId, tenantId));
+            userSupervisorRepository.save(new UserSupervisor(userId, supervisorId));
         }
     }
 
@@ -564,7 +575,16 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (existingRoles.contains(Constants.ROLE_PEER_SUPERVISOR) && !newRoles.contains(Constants.ROLE_PEER_SUPERVISOR)) {
             throw new SpiceValidation(2023);
         }
+
         if (existingRoles.contains(Constants.ROLE_CHW) && !newRoles.contains(Constants.ROLE_CHW)) {
+            Set<Long> villageIds = user.getVillages().stream().map(Village::getId).collect(Collectors.toSet());
+            List<User> userList =
+                    userService.getUserByVillageIds(villageIds, user.getId());
+            Set<Long> userVillageIds = new HashSet<>();
+            userList.forEach(userObject -> userVillageIds.addAll(userObject.getVillages().stream().map(BaseEntity::getId).toList()));
+            if (!userVillageIds.containsAll(villageIds)) {
+                throw new SpiceValidation(2024);
+            }
             user.setVillages(null);
         }
         if (newRoles.contains(Constants.ROLE_SUPER_ADMIN)) {

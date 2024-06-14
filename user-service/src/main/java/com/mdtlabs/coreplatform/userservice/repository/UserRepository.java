@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.userservice.repository;
 
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -30,7 +31,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     String GET_USER_BY_USERNAME_ISACTIVE = "FROM User as user where user.username=:username and user.isDeleted=false and user.isActive=:isActive";
 
     String GET_USERS = "select distinct user FROM User user join user.roles as role"
-    + " join user.organizations as org WHERE (COALESCE(:tenantIds) is null OR org.id in (:tenantIds)) AND (:countryId is null OR user.country.id = :countryId)"
+    + " left join user.organizations as org WHERE (COALESCE(:tenantIds) is null OR org.id in (:tenantIds)) AND (:countryId is null OR user.country.id = :countryId)"
     + " AND user.isDeleted=false AND user.isActive=true "
     + " AND role.name not in ('SUPER_USER')"
     // + ":accessName MEMBER OF user.suiteAccess AND "
@@ -43,7 +44,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " left join fetch user.roles as role " +
             " join user.organizations as org WHERE role.name in (:roleNames)" +
             " AND user.isDeleted=false AND user.isActive=true";
-
 
     String GET_ALL_USERS_BY_SUITE_ACCESS = "select distinct user FROM User user" +
             " left join fetch user.roles as role " +
@@ -204,6 +204,19 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query(value = GET_ALL_USERS_BY_ROLES)
     List<User> findAllByRoleNames(@Param("roleNames") List<String> roleNames);
+
+    String GET_ALL_USERS_BY_VILLAGES = "select distinct user FROM User user" +
+            " join user.villages as village WHERE village.id in (:villageIds)" +
+            " AND user.isDeleted=false AND user.isActive=true AND user.id != :id";
+
+    /**
+     * Fetches all users from the database that have any of the roles specified.
+     *
+     * @param villageIds A list of role names to filter users by.
+     * @return List<User> - Returns a list of User entities that have any of the specified roles.
+     */
+    @Query(value = GET_ALL_USERS_BY_VILLAGES)
+    List<User> findAllByVillageIds(@Param("villageIds") Set<Long> villageIds, @Param("id") Long id);
 
     /**
      * Fetches all users from the database that have the specified suite access.

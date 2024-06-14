@@ -58,12 +58,14 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.BaseEntity;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplate;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplateValue;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserSupervisor;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
 import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
 import com.mdtlabs.coreplatform.commonservice.common.util.Pagination;
 import com.mdtlabs.coreplatform.commonservice.common.util.StringUtil;
@@ -491,6 +493,11 @@ public class UserServiceImpl implements UserService {
         return userRepository.save(user);
     }
 
+    @Override
+    public List<User> getUserByVillageIds(Set<Long> villageIds, Long id) {
+        return userRepository.findAllByVillageIds(villageIds, id);
+    }
+
     /**
      * {@inheritDoc}
      */
@@ -499,19 +506,20 @@ public class UserServiceImpl implements UserService {
         List<String> deletedUsers = new ArrayList<>();
         Map<Long, String> usernameIdMap = new HashMap<>();
         if (!Objects.isNull(peerSupervisors) && !peerSupervisors.isEmpty()) {
-            peerSupervisors.stream().forEach(user -> {
-                List<UserSupervisor> userSupervisors = userSupervisorRepository.findBySupervisorIdAndTenantIdInAndIsDeletedAndIsActive(
-                        user.getId(), List.of(organization.getId()), false, true);
-                if (!userSupervisors.isEmpty()) {
-                    throw new SpiceValidation(2022);
-                }
+            peerSupervisors.forEach(user -> {
                 if (!linkedSupervisorIds.contains(user.getId())) {
+                    List<UserSupervisor> userSupervisors = userSupervisorRepository.findBySupervisorIdAndIsDeletedAndIsActive(
+                            user.getId(),false, true);
                     user.getOrganizations().removeIf(org -> organization.getId().equals(org.getId()));
+                    validatePeerSupervisor(userSupervisors, organization.getId());
                     if (user.getOrganizations().isEmpty()) {
                         user.setDeleted(true);
                         user.setActive(false);
                         deletedUsers.add(user.getFhirId());
                         usernameIdMap.put(user.getId(), user.getUsername());
+                        if (!userSupervisors.isEmpty()) {
+                            throw new SpiceValidation(2022);
+                        }
                     }
                 } else if (!user.getOrganizations().stream().anyMatch(org -> organization.getId().equals(org.getId()))) {
                     user.getOrganizations().add(organization);
@@ -524,6 +532,20 @@ public class UserServiceImpl implements UserService {
             }
         }   
         
+    }
+
+    /**
+     * Validate Peer Supervisor and chw link
+     *
+     * @param userSupervisors List of Supervisor
+     * @param id              organizationId
+     */
+    private void validatePeerSupervisor(List<UserSupervisor> userSupervisors, Long id) {
+        Set<Long> userId = userSupervisors.stream().map(UserSupervisor::getUserId).collect(Collectors.toSet());
+        List<User> userList = userRepository.findAllByRoleNamesAndTenantId(List.of(Constants.ROLE_CHW), id);
+        if (userList.stream().anyMatch(userObj -> userId.contains(userObj.getId()))) {
+            throw new SpiceValidation(2022);
+        }
     }
 
     /**
@@ -691,14 +713,18 @@ public class UserServiceImpl implements UserService {
         User existingUser = getUserById(request.getId());
         if (existingUser.getRoles().stream()
                 .anyMatch(role -> Objects.equals(Constants.ROLE_PEER_SUPERVISOR, role.getName()))) {
-            userSupervisors = userSupervisorRepository.findBySupervisorIdAndTenantIdInAndIsDeletedAndIsActive(
-                    request.getId(), request.getTenantIds(), false, true);
+            userSupervisors = userSupervisorRepository.findBySupervisorIdAndIsDeletedAndIsActive(request.getId(), false,
+                    true);
+            if (!Objects.isNull(request.getTenantIds()) && Constants.ONE == request.getTenantIds().size()) {
+                validatePeerSupervisor(userSupervisors, request.getTenantIds().getFirst());
+            }
         }
         existingUser.getOrganizations().removeIf(organization -> request.getTenantIds().contains(organization.getId()));
         if (existingUser.getOrganizations().isEmpty()) {
-            if (!userSupervisors.isEmpty()) {
-                throw new SpiceValidation(2022);
-            }
+                if (!userSupervisors.isEmpty()) {
+                    throw new SpiceValidation(2022);
+                }
+                deletePeerSupervisorLink(existingUser, request.getId());
             try {
                 authServiceApiInterface.deleteUserToken(CommonUtil.getAuthToken(),
                         UserContextHolder.getUserDto().getClient(), existingUser.getUsername(), existingUser.getId());
@@ -715,15 +741,7 @@ public class UserServiceImpl implements UserService {
             if (org != null) {
                 existingUser.setTenantId(org.getId());
             }
-            if (!userSupervisors.isEmpty()) {
-                userSupervisors.forEach(userSupervisor -> {
-                    userSupervisor.setDeleted(true);
-                    userSupervisor.setActive(false);
-                });
-                userSupervisorRepository.saveAll(userSupervisors);
-            }
         }
-        deletePeerSupervisorLink(existingUser, request.getId(), request.getTenantIds());
         userRepository.save(existingUser);
         return new ModelMapper().map(existingUser, UserResponseDTO.class);
     }
@@ -733,12 +751,11 @@ public class UserServiceImpl implements UserService {
      *
      * @param existingUser user Details
      * @param id           unique Id
-     * @param tenantIds    tenantIds
      */
-    private void deletePeerSupervisorLink(User existingUser, Long id, List<Long> tenantIds) {
+    private void deletePeerSupervisorLink(User existingUser, Long id) {
         if (existingUser.getRoles().stream().anyMatch(role -> Objects.equals(Constants.ROLE_CHW, role.getName()))) {
-            List<UserSupervisor> userSupervisorsList = userSupervisorRepository.findByUserIdAndTenantIdInAndIsDeletedAndIsActive(
-                    id, tenantIds, false, true);
+            List<UserSupervisor> userSupervisorsList = userSupervisorRepository.findByUserIdAndIsDeletedAndIsActive(
+                    id, false, true);
             if (!Objects.isNull(userSupervisorsList) && !userSupervisorsList.isEmpty()) {
                 userSupervisorsList.forEach(userSupervisor -> {
                     userSupervisor.setDeleted(true);
@@ -1022,11 +1039,10 @@ public class UserServiceImpl implements UserService {
         if (!Objects.isNull(users) && !users.isEmpty()) {
             users.forEach(user -> {
                 user.getOrganizations().removeIf(organization -> organization.getId().equals(request.getTenantId()));
-                getPeerLinkedSupervisor(user, user.getId(), List.of(request.getTenantId()),
-                        userSupervisorList);
                 if (user.getOrganizations().isEmpty()) {
                     user.setActive(false);
                     user.setDeleted(true);
+                    getPeerLinkedSupervisor(user, user.getId(), userSupervisorList);
                     fhirUsers.add(user.getFhirId());
                 } else if (user.getTenantId().equals(request.getTenantId())) {
                     Organization org = user.getOrganizations().stream().findFirst().get();
@@ -1050,14 +1066,13 @@ public class UserServiceImpl implements UserService {
      * Get List of LinkedSupervisor for the chw
      * @param existingUser user Details
      * @param id unique Id
-     * @param tenantIds TenantIds
      * @param userSupervisors List of users
      */
-    private void getPeerLinkedSupervisor(User existingUser, Long id, List<Long> tenantIds,
+    private void getPeerLinkedSupervisor(User existingUser, Long id,
                                          List<UserSupervisor> userSupervisors) {
         if (existingUser.getRoles().stream().anyMatch(role -> Objects.equals(Constants.ROLE_CHW, role.getName()))) {
-            List<UserSupervisor> userSupervisorsList = userSupervisorRepository.findByUserIdAndTenantIdInAndIsDeletedAndIsActive(
-                    id, tenantIds, false, true);
+            List<UserSupervisor> userSupervisorsList = userSupervisorRepository.findByUserIdAndIsDeletedAndIsActive(
+                    id, false, true);
             if (!Objects.isNull(userSupervisorsList) && !userSupervisorsList.isEmpty()) {
                 userSupervisorsList.forEach(userSupervisor -> {
                     userSupervisor.setDeleted(true);

@@ -107,7 +107,7 @@ public class OrganizationServiceTest {
         when(fhirServiceApiInterface.createOrganization(CommonUtil.getAuthToken(),
                 CommonUtil.getClient(), request)).thenReturn(request);
         when(fhirServiceApiInterface.createOrganization(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(), request)).thenReturn(request);
-        when(adminServiceApiInterface.updateHealthFacility(CommonUtil.getAuthToken(),
+            when(adminServiceApiInterface.updateHealthFacility(CommonUtil.getAuthToken(),
         UserContextHolder.getUserDto().getClient(), request)).thenReturn(responseEntity);
         
         
@@ -133,7 +133,7 @@ public class OrganizationServiceTest {
         request.getUsers().get(0).setSupervisorId(2l);
         organizationService.createHealthFacility(request); 
 
-        userSupervisors = List.of(new UserSupervisor(1l, 3l ,3l));
+        userSupervisors = List.of(new UserSupervisor(1l, 3l ));
         when(userSupervisorRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(existingUserIDS)).thenReturn(userSupervisors);
         organizationService.createHealthFacility(request); 
 
@@ -199,7 +199,7 @@ public class OrganizationServiceTest {
         response = organizationService.addAdmin(request);
         Assertions.assertNotNull(response);
 
-        UserSupervisor userSupervisor = new UserSupervisor(null, 2l, organization.getId());
+        UserSupervisor userSupervisor = new UserSupervisor(null, 2l);
         when(userSupervisorRepository.save(userSupervisor)).thenReturn(userSupervisor);
         request.setSupervisorId(2l);
         response = organizationService.addAdmin(request);

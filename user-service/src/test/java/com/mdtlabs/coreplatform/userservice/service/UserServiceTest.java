@@ -859,8 +859,8 @@ public class UserServiceTest {
         requestDTO.setTenantIds(List.of(1l,2l));
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(requestDTO.getId())).thenReturn(user);
 
-        List<UserSupervisor> userSupervisors = List.of(new UserSupervisor(1l, 2l, 3l));
-        when(userSupervisorRepository.findBySupervisorIdAndTenantIdInAndIsDeletedAndIsActive(requestDTO.getId(), requestDTO.getTenantIds(), false, true)).thenReturn(userSupervisors);
+        List<UserSupervisor> userSupervisors = List.of(new UserSupervisor(1l, 2l));
+        //when(userSupervisorRepository.findBySupervisorIdAndTenantIdInAndIsDeletedAndIsActive(requestDTO.getId(), requestDTO.getTenantIds(), false, true)).thenReturn(userSupervisors);
 
         userSupervisors = new ArrayList<>();
         UserResponseDTO response = userService.deleteOrganizationUser(requestDTO);

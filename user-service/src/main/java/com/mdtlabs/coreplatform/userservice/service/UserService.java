@@ -2,6 +2,7 @@ package com.mdtlabs.coreplatform.userservice.service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
@@ -101,6 +102,13 @@ public interface UserService {
      * @param user
      */
     User saveUser(User user);
+
+    /**
+     * Update user
+     *
+     * @param villageIds List of villageIds
+     */
+    List<User> getUserByVillageIds(Set<Long> villageIds, Long userId);
 
     /**
      * Adds organization in User
