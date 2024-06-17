@@ -325,4 +325,11 @@ public interface UserService {
      * @param organization
      */
     void addPeerSupervisors(List<Long> linkedSupervisorIds, Organization organization);
+
+    /**
+     * validate peer-Supervisors based on tenantId.
+     *
+     * @param request
+     */
+    void validatePeerSupervisors(SearchRequestDTO request);
 }

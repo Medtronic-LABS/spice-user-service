@@ -50,7 +50,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " join user.organizations as org WHERE role.suiteAccessName = :suiteAccessName" +
             " AND user.isDeleted=false AND user.isActive=true";
 
-    String GET_ALL_USERS_BY_TENANT_ID_AND_ROLES = GET_ALL_USERS_BY_ROLES + " AND org.id = :tenantId";
+    String GET_ALL_USERS_BY_TENANT_ID_AND_ROLES = GET_ALL_USERS_BY_ROLES + " AND org.id in (:tenantIds)";
 
     String GET_USERNAME_AND_PHONE_NUMBER = "FROM User as user where (user.username=:username OR user.phoneNumber = :phoneNumber) and user.isDeleted=false and user.isActive=true";
 
@@ -235,7 +235,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @return List<User> - Returns a list of User entities that have any of the specified roles and belong to the specified tenant.
      */
     @Query(value = GET_ALL_USERS_BY_TENANT_ID_AND_ROLES)
-    List<User> findAllByRoleNamesAndTenantId(@Param("roleNames") List<String> roleNames, @Param("tenantId") long tenantId);
+    List<User> findAllByRoleNamesAndTenantId(@Param("roleNames") List<String> roleNames, @Param("tenantIds") List<Long> tenantIds);
 
     /**
      * Finds user by organization  id.

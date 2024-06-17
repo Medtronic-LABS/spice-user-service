@@ -54,4 +54,14 @@ public interface UserSupervisorRepository extends JpaRepository<UserSupervisor, 
      */
     List<UserSupervisor> findByUserIdAndIsDeletedAndIsActive(Long userId, boolean isDeleted, boolean isActive);
 
+    /**
+     * Find users by supervisor ids.
+     *
+     * @param ids userIds
+     * @param isDeleted
+     * @param isActive
+     *
+     * @return List<UserSupervisor>
+     */
+    List<UserSupervisor> findBySupervisorIdInAndIsDeletedAndIsActive(List<Long> ids, boolean isDeleted, boolean isActive);
 }

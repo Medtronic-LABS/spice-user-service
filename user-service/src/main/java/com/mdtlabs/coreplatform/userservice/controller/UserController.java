@@ -396,4 +396,15 @@ public class UserController {
     public ResponseEntity<List<UserResponseDTO>> getPeerSupervisorsByTenant(@RequestBody SearchRequestDTO request) {
         return new ResponseEntity<List<UserResponseDTO>>(userService.getPeerSupervisorByTenants(request.getTenantIds()), HttpStatus.OK);
     }
+
+    /**
+     * validate peer-supervisors based on tenantId.
+     * @param requestDTO
+     * @return SuccessResponse<String>
+     */
+    @PostMapping("/validate-peer-supervisors")
+    public SuccessResponse<String> validatePeerSupervisors(@RequestBody SearchRequestDTO requestDTO) {
+        userService.validatePeerSupervisors(requestDTO);
+        return new SuccessResponse<>(SuccessCode.GET_ALL_PEER_SUPERVISORS, HttpStatus.OK);
+    }
 }

@@ -511,7 +511,7 @@ public class UserServiceImpl implements UserService {
                     List<UserSupervisor> userSupervisors = userSupervisorRepository.findBySupervisorIdAndIsDeletedAndIsActive(
                             user.getId(),false, true);
                     user.getOrganizations().removeIf(org -> organization.getId().equals(org.getId()));
-                    validatePeerSupervisor(userSupervisors, organization.getId());
+                    validatePeerSupervisor(userSupervisors, List.of(organization.getId()));
                     if (user.getOrganizations().isEmpty()) {
                         user.setDeleted(true);
                         user.setActive(false);
@@ -538,11 +538,11 @@ public class UserServiceImpl implements UserService {
      * Validate Peer Supervisor and chw link
      *
      * @param userSupervisors List of Supervisor
-     * @param id              organizationId
+     * @param tenantIds             organizationIds
      */
-    private void validatePeerSupervisor(List<UserSupervisor> userSupervisors, Long id) {
+    private void validatePeerSupervisor(List<UserSupervisor> userSupervisors, List<Long> tenantIds) {
         Set<Long> userId = userSupervisors.stream().map(UserSupervisor::getUserId).collect(Collectors.toSet());
-        List<User> userList = userRepository.findAllByRoleNamesAndTenantId(List.of(Constants.ROLE_CHW), id);
+        List<User> userList = userRepository.findAllByRoleNamesAndTenantId(List.of(Constants.ROLE_CHW), tenantIds);
         if (userList.stream().anyMatch(userObj -> userId.contains(userObj.getId()))) {
             throw new SpiceValidation(2022);
         }
@@ -716,7 +716,7 @@ public class UserServiceImpl implements UserService {
             userSupervisors = userSupervisorRepository.findBySupervisorIdAndIsDeletedAndIsActive(request.getId(), false,
                     true);
             if (!Objects.isNull(request.getTenantIds()) && Constants.ONE == request.getTenantIds().size()) {
-                validatePeerSupervisor(userSupervisors, request.getTenantIds().getFirst());
+                validatePeerSupervisor(userSupervisors, request.getTenantIds());
             }
         }
         existingUser.getOrganizations().removeIf(organization -> request.getTenantIds().contains(organization.getId()));
@@ -1000,7 +1000,7 @@ public class UserServiceImpl implements UserService {
             throw new DataNotFoundException(1108);
         }
         return mapUsersToUserResponseDTO(userRepository.findAllByRoleNamesAndTenantId(List.of(Constants.ROLE_CHW,
-                Constants.ROLE_PROVIDER, Constants.ROLE_HEALTH_FACILITY_ADMIN), request.getTenantId()));
+                Constants.ROLE_PROVIDER, Constants.ROLE_HEALTH_FACILITY_ADMIN), List.of(request.getTenantId())));
     }
 
     /**
@@ -1100,5 +1100,18 @@ public class UserServiceImpl implements UserService {
         }
         userResponse.setRoles(roles);
         return userResponse;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     */
+    public void validatePeerSupervisors(SearchRequestDTO request) {
+        if (Objects.nonNull(request.getIds()) && !request.getIds().isEmpty()) {
+            List<UserSupervisor> userSupervisors = userSupervisorRepository
+                    .findBySupervisorIdInAndIsDeletedAndIsActive(request.getIds(),
+                            false, true);
+            validatePeerSupervisor(userSupervisors, List.of(request.getTenantId()));
+        }
     }
 }

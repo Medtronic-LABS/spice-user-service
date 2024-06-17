@@ -902,11 +902,11 @@ public class UserServiceTest {
         User mockUser = new User();
         mockUsers.add(mockUser);
 
-        when(userRepository.findAllByRoleNamesAndTenantId(anyList(), anyLong())).thenReturn(mockUsers);
+        when(userRepository.findAllByRoleNamesAndTenantId(anyList(), List.of(anyLong()))).thenReturn(mockUsers);
 
         List<UserResponseDTO> response = userService.getAllUsersByTenantId(mockRequest);
 
-        verify(userRepository, times(1)).findAllByRoleNamesAndTenantId(anyList(), anyLong());
+        verify(userRepository, times(1)).findAllByRoleNamesAndTenantId(anyList(), List.of(anyLong()));
         assertNotNull(response);
         assertEquals(1, response.size());
     }
@@ -916,11 +916,11 @@ public class UserServiceTest {
         SearchRequestDTO mockRequest = new SearchRequestDTO();
         mockRequest.setTenantId(1L);
 
-        when(userRepository.findAllByRoleNamesAndTenantId(anyList(), anyLong())).thenReturn(Collections.emptyList());
+        when(userRepository.findAllByRoleNamesAndTenantId(anyList(), List.of(anyLong()))).thenReturn(Collections.emptyList());
 
         List<UserResponseDTO> response = userService.getAllUsersByTenantId(mockRequest);
 
-        verify(userRepository, times(1)).findAllByRoleNamesAndTenantId(anyList(), anyLong());
+        verify(userRepository, times(1)).findAllByRoleNamesAndTenantId(anyList(), List.of(anyLong()));
         assertNotNull(response);
         assertTrue(response.isEmpty());
     }
