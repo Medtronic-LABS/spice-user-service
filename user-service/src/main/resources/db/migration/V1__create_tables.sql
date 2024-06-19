@@ -398,6 +398,7 @@ CREATE TABLE call_register (
     referred_site_id VARCHAR(255),
     next_visit_date TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     encounter_date TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    called_at BIGINT,
     attempts BIGINT DEFAULT 0,
     is_completed BOOLEAN DEFAULT false,
     created_by BIGINT,
