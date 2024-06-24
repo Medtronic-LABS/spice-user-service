@@ -323,7 +323,8 @@ create TABLE medication(
     created_by bigint,
     updated_by bigint,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    codes jsonb
 );
 
 create TABLE classification(
