@@ -7,6 +7,7 @@ import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Timezone;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserToken;
 
 public class TestDataProvider {
     
@@ -37,6 +38,14 @@ public class TestDataProvider {
         user.getSuiteAccess().add(Constants.CLIENT_SPICE_MOBILE);
         user.setTimezone(new Timezone());
         return user;
+    }
+    
+    public static UserToken getUserToken() {
+        UserToken userToken = new UserToken();
+        userToken.setId(1L);
+        userToken.setUserId(1L);
+        userToken.setAuthToken(TestConstants.TOKEN);
+        return userToken;
     }
 
 

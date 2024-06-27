@@ -58,6 +58,7 @@ app:
    auth-service: ${AUTH_SERVICE}
    fhir-service: ${FHIR_SERVICE}
    notification-service: ${NOTIFICATION_SERVICE}
+   sms-reset-url: ${SMS_RESET_PASSWORD_URL}
    
 spicelog:
   fileName: './log/SpiceApplicationLog.log'

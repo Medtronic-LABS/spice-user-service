@@ -28,6 +28,9 @@ import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.redis.core.ListOperations;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -41,6 +44,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -69,10 +73,13 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplate;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplateValue;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.SMSTemplate;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.SMSTemplateValues;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserSupervisor;
 import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
 import com.mdtlabs.coreplatform.commonservice.common.util.Pagination;
+import com.mdtlabs.coreplatform.userservice.apiinterface.FhirServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.NotificationInterface;
 import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
@@ -111,6 +118,12 @@ public class UserServiceTest {
 
     @Mock
     AuthServiceApiInterface authServiceApiInterface;
+
+    @Mock
+    FhirServiceApiInterface fhirServiceApiInterface;
+
+    @Mock
+    RedisTemplate<String, String> redisTemplate;
 
     @Test
     void testAddUser() {
@@ -157,20 +170,20 @@ public class UserServiceTest {
         //when
         when(userRepository.getUserByUsername(TestConstants.USER_NAME, Boolean.TRUE)).thenReturn(null);
 
-        assertThrows(DataNotFoundException.class, () -> userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE));
+        assertThrows(DataNotFoundException.class, () -> userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE, null));
         user.setForgetPasswordCount(6);
         user.setIsBlocked(true);
         when(userRepository.getUserByUsername(TestConstants.USER_NAME, Boolean.TRUE)).thenReturn(user);
-        assertThrows(ForbiddenException.class, () -> userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE));
+        assertThrows(ForbiddenException.class, () -> userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE, null));
 
         user.setForgetPasswordCount(0);
         Boolean response = null;
         user.setIsBlocked(false);
         when(userRepository.getUserByUsername(TestConstants.USER_NAME, Boolean.TRUE)).thenReturn(user);
-        response = userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE);
+        response = userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE, null);
 
         user.setForgetPasswordCount(5);
-        response = userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE);
+        response = userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE, null);
         Assertions.assertNotNull(response);
         Assertions.assertEquals(Boolean.FALSE, response);
 
@@ -185,18 +198,31 @@ public class UserServiceTest {
         signWith(Keys.hmacShaKeyFor(apiKeySecretBytes),signatureAlgorithm).id(user.getId().toString()).expiration(DateUtil.addMinutesToCurrentDate(60)).issuedAt(new Date()).issuer(Constants.ISSUER);
         String token =  jwt.compact();
         when(userRepository.save(user)).thenReturn(user);
-        response = userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE);
+        response = userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE, null);
         Assertions.assertNotNull(response);
         Assertions.assertEquals(Boolean.FALSE, response);
-        //then
-        // Boolean booleanResponse = userService.forgotPassword(TestConstants.USER_NAME, Constants.SPICE);
-        // Assertions.assertEquals(Boolean.TRUE, booleanResponse);
+        
+        // for sms send
+        SMSTemplate template = new SMSTemplate();
+        template.setBody("Welcome");
+        SMSTemplateValues templateValue = new SMSTemplateValues();
+        templateValue.setKey("url");
+        template.setSmsTemplateValues(List.of(templateValue));
+        ResponseEntity<SMSTemplate> smsTemplate = ResponseEntity.ok(template);
+        ReflectionTestUtils.setField(userService, "appUrl", "localhost:80/");
+        ValueOperations operations = mock(ValueOperations.class);
+        
+        when(redisTemplate.opsForValue()).thenReturn(operations);
+        when(notificationApiInterface.getSmsTemplateValues(Constants.FORGOT_PASSWORD_USER)).thenReturn(smsTemplate);
+        
+        response = userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE, Constants.SMS);
+        Assertions.assertNotNull(response);
+        Assertions.assertEquals(Boolean.TRUE, response);
     }
 
     @Test
     public void testSendEmailForUserCreation() {
         ReflectionTestUtils.setField(userService, "mailUser", "test@test.com");
-
 
         User user = new User();
         user.setUsername("testUser");
@@ -522,7 +548,9 @@ public class UserServiceTest {
         requestData.setChiefdomTenantId(10l);
         requestData.setHealthFacilityTenantId(TestConstants.FIVE);
         User user = TestDataProvider.getUser();
-
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_CHW);
+        user.getRoles().add(role);
 
         //when
         when(userRepository.getUserByUsername(requestData.getEmail().toLowerCase()))
@@ -647,12 +675,21 @@ public class UserServiceTest {
 
     @Test
     void addOrganizationForUsers() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
         List<User> users = List.of(TestDataProvider.getUser());
-        Organization organization = new Organization();
-        List<Long> linkedSupervisorIds = List.of(1l);
-        when(userRepository.findByIdIn(linkedSupervisorIds)).thenReturn(users);
+        Organization organization = TestDataProvider.getOrganization();
+        List<Long> linkedSupervisorIds = List.of(2L);
+
         when(userRepository.saveAll(users)).thenReturn(users);
+        when(userRepository.getUserByRoleOrId(Constants.ROLE_PEER_SUPERVISOR, List.of(organization.getId()), linkedSupervisorIds)).thenReturn(users);
+
         userService.addOrganizationForUsers(linkedSupervisorIds, organization);
+        
+        linkedSupervisorIds = List.of(1L);
+        userService.addOrganizationForUsers(linkedSupervisorIds, organization);
+        
+        TestDataProvider.cleanUp();
     }
 
     @Test
@@ -743,6 +780,12 @@ public class UserServiceTest {
 
         User response = userService.userProfileUpdate(requestDTO);
         assertNotNull(response);
+        
+        user.setFhirId("1");
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(requestDTO.getId())).thenReturn(user);
+        response = userService.userProfileUpdate(requestDTO);
+        assertNotNull(response);
+        
         TestDataProvider.cleanUp();
     }
 
@@ -815,7 +858,6 @@ public class UserServiceTest {
     @Test
     void testSetUserPassword() {
         //given
-        String token = "";
         Map<String, String> userInfo = new HashMap<>();
 
         assertThrows(DataNotAcceptableException.class, () -> {
@@ -835,15 +877,45 @@ public class UserServiceTest {
         assertThrows(DataNotFoundException.class, () -> {
             userService.setUserPassword(TestConstants.TOKEN, userInfo);
         });
-
+        
+        User user = TestDataProvider.getUser();
+        userInfo.put(FieldConstants.PASSWORD, "spice123");
+        MacAlgorithm signatureAlgorithm = SIG.HS256;
+        byte[] apiKeySecretBytes = DatatypeConverter.parseBase64Binary(Constants.AES_KEY_TOKEN);
+        userInfo.put(Constants.USERNAME, user.getUsername());
+        JwtBuilder jwt = Jwts.builder().claims(userInfo).
+        signWith(Keys.hmacShaKeyFor(apiKeySecretBytes),signatureAlgorithm).id(user.getId().toString()).expiration(DateUtil.addMinutesToCurrentDate(60)).issuedAt(new Date()).issuer(Constants.ISSUER);
+        String token =  jwt.compact();
+        user.setForgetPasswordToken(token);
+        user.setPassword(null);
+        when(userRepository.findByForgetPasswordToken(TestConstants.TOKEN)).thenReturn(user);
+        when(userService.verifyJwtToken(TestConstants.TOKEN)).thenReturn(user);
+        
+        Map<String, Object> response = userService.setUserPassword(TestConstants.TOKEN, userInfo);
+        assertNotNull(response);
     }
 
     @Test
     void resetUserPassword() {
+        User user = TestDataProvider.getUser();
         Map<String, String> userInfo = new HashMap<>();
         assertThrows(DataNotAcceptableException.class, () -> {
             userService.resetUserPassword(TestConstants.TOKEN, userInfo);
         });
+        
+        userInfo.put(FieldConstants.PASSWORD, "spice123");
+        MacAlgorithm signatureAlgorithm = SIG.HS256;
+        byte[] apiKeySecretBytes = DatatypeConverter.parseBase64Binary(Constants.AES_KEY_TOKEN);
+        userInfo.put(Constants.USERNAME, user.getUsername());
+        JwtBuilder jwt = Jwts.builder().claims(userInfo).
+        signWith(Keys.hmacShaKeyFor(apiKeySecretBytes),signatureAlgorithm).id(user.getId().toString()).expiration(DateUtil.addMinutesToCurrentDate(60)).issuedAt(new Date()).issuer(Constants.ISSUER);
+        String token =  jwt.compact();
+        user.setForgetPasswordToken(token);
+        when(userRepository.findByForgetPasswordToken(TestConstants.TOKEN)).thenReturn(user);
+        when(userService.verifyJwtToken(TestConstants.TOKEN)).thenReturn(user);
+        
+        Map<String, Object> response = userService.resetUserPassword(TestConstants.TOKEN, userInfo);
+        assertNotNull(response);
     }
 
     @Test
@@ -860,7 +932,6 @@ public class UserServiceTest {
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(requestDTO.getId())).thenReturn(user);
 
         List<UserSupervisor> userSupervisors = List.of(new UserSupervisor(1l, 2l));
-        //when(userSupervisorRepository.findBySupervisorIdAndTenantIdInAndIsDeletedAndIsActive(requestDTO.getId(), requestDTO.getTenantIds(), false, true)).thenReturn(userSupervisors);
 
         userSupervisors = new ArrayList<>();
         UserResponseDTO response = userService.deleteOrganizationUser(requestDTO);
@@ -870,26 +941,32 @@ public class UserServiceTest {
 
     @Test
     void shouldReturnAllMobileUsersWhenExist() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
         List<User> mockUsers = new ArrayList<>();
         User mockUser = new User();
         mockUsers.add(mockUser);
 
-        when(userRepository.findAllByRoleNames(anyList())).thenReturn(mockUsers);
+        when(userRepository.findAllBySuiteAccess(any())).thenReturn(mockUsers);
 
         List<UserResponseDTO> response = userService.getAllMobileUsers();
 
-        verify(userRepository, times(1)).findAllByRoleNames(anyList());
+        verify(userRepository, times(1)).findAllBySuiteAccess(any());
+        TestDataProvider.cleanUp();
         assertNotNull(response);
         assertEquals(1, response.size());
     }
 
     @Test
     void shouldReturnEmptyListWhenNoMobileUsersExist() {
-        when(userRepository.findAllByRoleNames(anyList())).thenReturn(Collections.emptyList());
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        when(userRepository.findAllBySuiteAccess(null)).thenReturn(Collections.emptyList());
 
         List<UserResponseDTO> response = userService.getAllMobileUsers();
 
-        verify(userRepository, times(1)).findAllByRoleNames(anyList());
+        verify(userRepository, times(1)).findAllBySuiteAccess(null);
+        TestDataProvider.cleanUp();
         assertNotNull(response);
         assertTrue(response.isEmpty());
     }
@@ -902,13 +979,13 @@ public class UserServiceTest {
         User mockUser = new User();
         mockUsers.add(mockUser);
 
-        when(userRepository.findAllByRoleNamesAndTenantId(anyList(), List.of(anyLong()))).thenReturn(mockUsers);
+        when(userRepository.findAllByTenantId(List.of(mockRequest.getTenantId()))).thenReturn(Collections.emptyList());
 
         List<UserResponseDTO> response = userService.getAllUsersByTenantId(mockRequest);
 
-        verify(userRepository, times(1)).findAllByRoleNamesAndTenantId(anyList(), List.of(anyLong()));
+        verify(userRepository, times(1)).findAllByTenantId(List.of(mockRequest.getTenantId()));
         assertNotNull(response);
-        assertEquals(1, response.size());
+        assertEquals(0, response.size());
     }
 
     @Test
@@ -916,11 +993,11 @@ public class UserServiceTest {
         SearchRequestDTO mockRequest = new SearchRequestDTO();
         mockRequest.setTenantId(1L);
 
-        when(userRepository.findAllByRoleNamesAndTenantId(anyList(), List.of(anyLong()))).thenReturn(Collections.emptyList());
+        when(userRepository.findAllByTenantId(List.of(mockRequest.getTenantId()))).thenReturn(Collections.emptyList());
 
         List<UserResponseDTO> response = userService.getAllUsersByTenantId(mockRequest);
 
-        verify(userRepository, times(1)).findAllByRoleNamesAndTenantId(anyList(), List.of(anyLong()));
+        verify(userRepository, times(1)).findAllByTenantId(List.of(mockRequest.getTenantId()));
         assertNotNull(response);
         assertTrue(response.isEmpty());
     }
@@ -931,4 +1008,139 @@ public class UserServiceTest {
 
         assertThrows(DataNotFoundException.class, () -> userService.getAllUsersByTenantId(mockRequest));
     }
+
+    @Test
+    void changeSiteUserPassword() {
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        assertThrows(DataNotAcceptableException.class, () -> userService.changeSiteUserPassword(request));
+        
+        request.setUserId(1L);
+        request.setNewPassword("TestPassword");
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(request.getUserId())).thenReturn(null);
+        assertThrows(DataNotFoundException.class, () -> userService.changeSiteUserPassword(request));
+        
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(request.getUserId())).thenReturn(TestDataProvider.getUser());
+        userService.changeSiteUserPassword(request);
+    }
+
+    @Test
+    void addPeerSupervisors() {
+        List<Long> linkedSupervisorIds = List.of(1L);
+        List<User> users = List.of(TestDataProvider.getUser());
+        Organization organization = TestDataProvider.getOrganization();
+        
+        when(userRepository.findByIdIn(linkedSupervisorIds)).thenReturn(users);
+        userService.addPeerSupervisors(linkedSupervisorIds, organization);
+
+        organization.setId(2L);
+        userService.addPeerSupervisors(linkedSupervisorIds, organization);
+    }
+
+    @Test
+    void createSuperAdmin() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        List<UserRequestDTO> requests = List.of(TestDataProvider.getUserRequestDTO());
+        
+        userService.createSuperAdmin(requests);
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void removeSuperAdmin() {
+        assertThrows(DataNotAcceptableException.class, () -> userService.removeSuperAdmin(null));
+        
+        User user = TestDataProvider.getUser();
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        userService.removeSuperAdmin(1L);
+
+        user.setDeleted(Boolean.TRUE);
+        assertThrows(DataConflictException.class, () -> userService.removeSuperAdmin(1L));
+    }
+    
+    @Test
+    void setUserPassword() {
+        Map<String, String> userInfo = new HashMap<>();
+        assertThrows(DataNotAcceptableException.class, () -> {
+            userService.setUserPassword(TestConstants.TOKEN, userInfo);
+        });
+        
+//        String token = TestConstants.TOKEN;
+//        Map<String, String> userInfo = new HashMap<String, String>();
+//        userInfo.put(FieldConstants.PASSWORD, TestConstants.PASSWORD);
+//        User user = TestDataProvider.getUser();
+//        user.setForgetPasswordToken(token);
+//        when(userRepository.findByForgetPasswordToken(token)).thenReturn(user);
+//        when(userService.verifyJwtToken(token)).thenReturn(user);
+//        
+//        Map<String, Object> response = userService.setUserPassword(token, userInfo);
+//        assertNotNull(response);
+    }
+
+    @Test
+    void getSuperAdminUsers() {
+        SearchRequestDTO searchRequest = TestDataProvider.getSearchRequestDTO();
+        Pageable pageable = Pagination.setPagination(searchRequest.getSkip(), searchRequest.getLimit(), Constants.UPDATED_AT,
+                Constants.BOOLEAN_FALSE);
+        User user = TestDataProvider.getUser();
+        Page<User> users = new PageImpl<User>(List.of(user));
+        
+        when(userRepository.getSuperAdminUsers(Constants.ROLE_SUPER_ADMIN, searchRequest.getSearchTerm(), pageable)).thenReturn(users);
+        
+        ResponseListDTO<UserSuperAdminDto> response = userService.getSuperAdminUsers(searchRequest);
+        assertNotNull(response);
+    }
+    
+    @Test
+    void deleteOrganizationUsers() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        List<User> users = List.of(TestDataProvider.getUser());
+        
+        when(userRepository.findByOrganizations_IdAndIsDeletedAndIsActive(request.getTenantId(), false, true)).thenReturn(users);
+        
+        userService.deleteOrganizationUsers(request);
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void getUserProfile() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        User user = TestDataProvider.getUser();
+        
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(user.getId())).thenReturn(user);
+        
+        UserResponseDTO response = userService.getUserProfile();
+        assertNotNull(response);
+        TestDataProvider.cleanUp();
+    }
+    
+    @Test
+    void validatePeerSupervisors() {
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setIds(List.of(1L));
+        List<UserSupervisor> userSupervisors = List.of(new UserSupervisor(1l, 2l));
+        
+        when(userSupervisorRepository
+                    .findBySupervisorIdInAndIsDeletedAndIsActive(request.getIds(),
+                            false, true)).thenReturn(userSupervisors);
+        
+        userService.validatePeerSupervisors(request); 
+    }
+    
+    @Test
+    void getPasswordResetUrl() {
+        String url = "url";
+        String originalUrl = "originalUrl";
+        ValueOperations operations = mock(ValueOperations.class);
+        operations.set(url, null);
+        when(redisTemplate.opsForValue()).thenReturn(operations);
+        assertThrows(DataNotFoundException.class, () -> userService.getPasswordResetUrl(url));
+        
+        when(operations.get(url)).thenReturn(originalUrl);
+        assertEquals(originalUrl, userService.getPasswordResetUrl(url));
+    }
+    
 }

@@ -23,6 +23,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
@@ -36,6 +37,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
+import com.mdtlabs.coreplatform.userservice.util.TestConstants;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
 
 @ExtendWith(MockitoExtension.class)
@@ -57,7 +59,7 @@ public class UserControllerTest {
         TestDataProvider.getStaticMock();
         User user = new User();
 
-        when(userService.getUserById(UserContextHolder.getUserDto().getId())).thenReturn(user);
+//        when(userService.getUserById(UserContextHolder.getUserDto().getId())).thenReturn(user);
         SuccessResponse<UserResponseDTO> response = userController.getUserProfileById();
         assertNotNull(response);
         assertEquals(response.getStatusCode(), HttpStatus.OK);
@@ -87,12 +89,12 @@ public class UserControllerTest {
         String username = "";
         String appType = "";
 
-        when(userService.forgetPassword(username, appType)).thenReturn(true);
+        when(userService.forgetPassword(username, appType, null)).thenReturn(true);
         SuccessResponse<String> response = userController.forgotPasswordValidation(username, appType);
         assertNotNull(response);
         assertEquals(response.getStatusCode(), HttpStatus.OK);
 
-        when(userService.forgetPassword(username, appType)).thenReturn(false);
+        when(userService.forgetPassword(username, appType, null)).thenReturn(false);
         response = userController.forgotPasswordValidation(username, appType);
         assertNotNull(response);
         assertEquals(response.getStatusCode(), HttpStatus.OK);
@@ -337,4 +339,63 @@ public class UserControllerTest {
         Assertions.assertNotNull(response);
         Assertions.assertEquals(response.getStatusCode(), HttpStatus.OK);
     }
+    
+    @Test
+    void userProfileUpdate() {
+        UserRequestDTO userRequestDTO = new UserRequestDTO();
+        
+        when(userService.userProfileUpdate(userRequestDTO)).thenReturn(new User());
+        
+        SuccessResponse<String> response = userController.userProfileUpdate(userRequestDTO);
+        
+        verify(userService, times(1)).userProfileUpdate(userRequestDTO);
+        Assertions.assertEquals(response.getStatusCode(), HttpStatus.OK);
+    }
+    
+    @Test
+    void changePassword() {
+        SearchRequestDTO requestDTO = new SearchRequestDTO();
+        
+        doNothing().when(userService).changeOldToNewPassword(requestDTO);
+        
+        SuccessResponse<Boolean> response = userController.changePassword(requestDTO);
+        
+        Assertions.assertEquals(response.getStatusCode(), HttpStatus.OK);
+    }
+    
+    @Test
+    void changeSiteUserPassword() {
+        SearchRequestDTO requestDTO = new SearchRequestDTO();
+        
+        doNothing().when(userService).changeSiteUserPassword(requestDTO);
+        
+        SuccessResponse<Boolean> response = userController.changeSiteUserPassword(requestDTO);
+        
+        Assertions.assertEquals(response.getStatusCode(), HttpStatus.OK);
+    }
+    
+    @Test
+    void validatePeerSupervisors() {
+        SearchRequestDTO requestDTO = new SearchRequestDTO();
+        
+        doNothing().when(userService).validatePeerSupervisors(requestDTO);
+        
+        SuccessResponse<String> response = userController.validatePeerSupervisors(requestDTO);
+        
+        Assertions.assertEquals(response.getStatusCode(), HttpStatus.OK);
+    }
+    
+    @Test
+    void forgotPasswordSmsValidation() {
+        String userName = TestConstants.USER_NAME;
+        String appType = "appType";
+        
+        when(userService.forgetPassword(userName, appType, Constants.SMS)).thenReturn(true);
+        
+        SuccessResponse<String> response = userController.forgotPasswordSmsValidation(userName, appType);
+        
+        Assertions.assertEquals(response.getStatusCode(), HttpStatus.OK);
+        
+    }
+    
 }

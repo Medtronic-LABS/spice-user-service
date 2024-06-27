@@ -49,7 +49,7 @@ public class OrganizationContollerTest {
         assertNotNull(response);
         assertEquals(response.getStatusCode(), HttpStatus.CREATED);
     }
-    
+
     @Test
     void updateOrganization() {
         OrganizationDTO request = new OrganizationDTO();
@@ -141,6 +141,28 @@ public class OrganizationContollerTest {
         assertEquals(response.getStatusCode(), HttpStatus.CREATED);
     }
 
+    @Test
+    void deleteHealthFacility() {
+        SearchRequestDTO request = new SearchRequestDTO();
+        HealthFacility healthFacility = new HealthFacility();
 
+        doNothing().when(organizationService).deleteHealthFacility(request);
+
+        SuccessResponse<HealthFacility> response = organizationController.deleteHealthFacility(request);
+        assertNotNull(response);
+        assertEquals(response.getStatusCode(), HttpStatus.CREATED);
+    }
+
+    @Test
+    void udpateHealthFacilityOrganization() {
+        HealthFacilityRequestDTO requestDTO = new HealthFacilityRequestDTO();
+        HealthFacility healthFacility = new HealthFacility();
+
+        doNothing().when(organizationService).updateHealthFacility(requestDTO);
+
+        ResponseEntity<Boolean> response = organizationController.udpateHealthFacilityOrganization(requestDTO);
+        assertNotNull(response);
+        assertEquals(response.getStatusCode(), HttpStatus.OK);
+    }
 
 }

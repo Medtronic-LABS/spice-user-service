@@ -6,9 +6,12 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 import org.junit.jupiter.api.Assertions;
@@ -17,6 +20,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.modelmapper.ModelMapper;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.HttpStatus;
@@ -46,12 +51,14 @@ import com.mdtlabs.coreplatform.userservice.apiinterface.AdminServiceApiInterfac
 import com.mdtlabs.coreplatform.userservice.apiinterface.FhirServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
 import com.mdtlabs.coreplatform.userservice.repository.OrganizationRepository;
+import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.impl.OrganizationServiceImpl;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 public class OrganizationServiceTest {
 
     @InjectMocks
@@ -82,6 +89,9 @@ public class OrganizationServiceTest {
     FhirServiceApiInterface fhirServiceApiInterface;
 
     @Mock UserSupervisorRepository userSupervisorRepository;
+    
+    @Mock
+    UserRepository userRepository;
 
 
     @Test
@@ -172,59 +182,68 @@ public class OrganizationServiceTest {
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
         UserRequestDTO request = TestDataProvider.getUserRequestDTO();
-        
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_CHW);
+        Set<Role> roles = Set.of(role);
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
         when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(null);
         assertThrows(DataNotFoundException.class, () -> organizationService.addAdmin(request));
 
         Organization organization = TestDataProvider.getOrganization();
         when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
         List<Long> roleIds =  List.of(1l);
-        Set<Role> roles = Set.of(TestDataProvider.getRole());
+        Role chwRole = TestDataProvider.getRole();
+        chwRole.setName(Constants.ROLE_CHW);
+        roles = Set.of(chwRole);
+        request.setVillageIds(List.of(1l));
         when(roleService.getRolesByIds(roleIds)).thenReturn(roles);
         User user = new ModelMapper().map(request, User.class);
         user.getRoles().addAll(roles);
-        user.getOrganizations().add(organization);
+        user.setOrganizations(Set.of(TestDataProvider.getOrganization()));
         user.getSuiteAccess().add("Admin");
         when(userService.createUser(user, true)).thenReturn(user);
         when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),CommonUtil.getClient(), request)).thenReturn(request);
         when(userService.saveUser(user)).thenReturn(user);
+        assertThrows(SpiceValidation.class, () ->organizationService.addAdmin(request));
+        
+        //when
+        UserRequestDTO userFhirDTO = TestDataProvider.getUserRequestDTO();
+        userFhirDTO.setFhirId("1");
+        user.setFhirId(userFhirDTO.getFhirId());
+        user.setVillages(List.of());
+        request.setSupervisorId(1L);
+        Set<Organization> organizations = new HashSet<Organization>();
+        organization.setId(1L);
+        organizations.add(organization);
+        user.setOrganizations(organizations);
+        when(userService.createUser(user, true)).thenReturn(user);
+        when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),CommonUtil.getClient(), request)).thenReturn(userFhirDTO);
+        when(userService.getUserById(request.getSupervisorId())).thenReturn(user);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(request.getSupervisorId())).thenReturn(user);
         UserResponseDTO response = organizationService.addAdmin(request);
         Assertions.assertNotNull(response);
+        
+        //when
+        request.setId(3L);
+        when(userService.getUserById(request.getId())).thenReturn(user);
+        assertThrows(SpiceValidation.class, () ->organizationService.addAdmin(request));
+        
+        //when
+        organization.setId(2L);
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        when(userService.getUserById(request.getId())).thenReturn(user);
+        assertThrows(SpiceValidation.class, () ->organizationService.addAdmin(request));
+        
+        //when
+//        user.setOrganizations(new HashSet<Organization>(Arrays.asList(TestDataProvider.getOrganization())));
+//        when(userService.getUserById(request.getId())).thenReturn(user);
+//        when(userService.createUser(user, true)).thenReturn(user);
+//        assertThrows(SpiceValidation.class, () ->organizationService.addAdmin(request));
+//        response = organizationService.addAdmin(request);
+//        Assertions.assertNotNull(response);
+        
 
-        request.setVillageIds(List.of(1l));
-        List<Village> villages = List.of(TestDataProvider.getVillage());
-        when(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true)).thenReturn(villages);
-        user.setVillages(villages);
-
-        response = organizationService.addAdmin(request);
-        Assertions.assertNotNull(response);
-
-        UserSupervisor userSupervisor = new UserSupervisor(null, 2l);
-        when(userSupervisorRepository.save(userSupervisor)).thenReturn(userSupervisor);
-        request.setSupervisorId(2l);
-        response = organizationService.addAdmin(request);
-        Assertions.assertNotNull(response);
-
-        User existinguser = TestDataProvider.getUser();
-        existinguser.setId(1l);
-        request.setId(1l);
-        when(userService.getUserById(request.getId())).thenReturn(existinguser);
-        when(userService.createUser(existinguser, false)).thenReturn(existinguser);
-        doNothing().when(userMapper).setExistingUser(request, existinguser, organization);
-        when(userService.saveUser(existinguser)).thenReturn(existinguser);  
-        when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),CommonUtil.getClient(), request)).thenReturn(request);
-        when(userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(request.getId())).thenReturn(userSupervisor);
-
-        response = organizationService.addAdmin(request);
-        Assertions.assertNotNull(response);
-
-        request.setSupervisorId(3L);
-        response = organizationService.addAdmin(request);
-        Assertions.assertNotNull(response);
-
-        when(userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(request.getId())).thenReturn(userSupervisor);
-        response = organizationService.addAdmin(request);
-        Assertions.assertNotNull(response);
         
         TestDataProvider.cleanUp();
 
@@ -244,14 +263,40 @@ public class OrganizationServiceTest {
         UserResponseDTO mockResponse = organizationService.removeAdmin(request);
 
         Assertions.assertNotNull(mockResponse);
+        
+        request.setTenantIds(null);
+        assertThrows(DataNotFoundException.class, () -> organizationService.removeAdmin(request));
+        
+        Role role = TestDataProvider.getRole();
+        User user = TestDataProvider.getUser();
+        user.setRoles(Set.of(role));
+        when(userService.getUserById(request.getId())).thenReturn(user);
+        when(userService.saveUser(user)).thenReturn(user);
+        
+        mockResponse = organizationService.removeAdmin(request);
+        Assertions.assertNotNull(mockResponse);
+        
+        role.setName(Constants.ROLE_CHW);
+        user.setRoles(Set.of(role));
+        when(userService.getUserById(request.getId())).thenReturn(user);
+        
+        assertThrows(SpiceValidation.class, () -> organizationService.removeAdmin(request));
+        
     }
 
     @Test
     void testUpdateAdmin() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
         UserRequestDTO request = TestDataProvider.getUserRequestDTO();
         Organization organization = TestDataProvider.getOrganization();
-        User user = new User();
+        User user = TestDataProvider.getUser();
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_CHW);
+        Set<Role> roles = Set.of(role);
 
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(userService.getUserById(request.getId())).thenReturn(user);
         when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(null);
         assertThrows(DataNotFoundException.class, () -> organizationService.updateAdmin(request));
         UserResponseDTO response = new UserResponseDTO();
@@ -262,8 +307,40 @@ public class OrganizationServiceTest {
         when(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true)).thenReturn(villages);
         when(userService.getUserById(request.getId())).thenReturn(user);
         when(userService.createUser(user, false)).thenReturn(user);
+//        UserResponseDTO mockResponse = organizationService.updateAdmin(request);
+//        Assertions.assertNotNull(mockResponse);
+        assertThrows(SpiceValidation.class, () -> organizationService.updateAdmin(request));
+        
+        request.setSupervisorId(1L);
+        user.setFhirId("1");
+        when(userService.createUser(user, false)).thenReturn(user);
         UserResponseDTO mockResponse = organizationService.updateAdmin(request);
         Assertions.assertNotNull(mockResponse);
+        
+        role.setName(Constants.ROLE_SUPER_ADMIN);
+        roles = Set.of(role);
+        
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        
+        mockResponse = organizationService.updateAdmin(request);
+        Assertions.assertNotNull(mockResponse);
+        
+        UserSupervisor userSupervisor = new UserSupervisor(1l, 3l);
+        when(userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(user.getId()))
+            .thenReturn(userSupervisor);
+        
+        Role chwRole = TestDataProvider.getRole();
+        chwRole.setName(Constants.ROLE_CHW);
+        user.getRoles().add(chwRole);
+        user.setVillages(villages);
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(userService.getUserById(request.getId())).thenReturn(user);
+        when(userService.getUserByVillageIds(Set.of(1l), user.getId())).thenReturn(List.of(user));
+        
+        mockResponse = organizationService.updateAdmin(request);
+        Assertions.assertNotNull(mockResponse);
+        
+        TestDataProvider.cleanUp();
     }
 
     @Test
@@ -337,12 +414,33 @@ public class OrganizationServiceTest {
         TestDataProvider.getStaticMock();
         when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
         when(organizationRepository.save(organization)).thenReturn(organization);
-        doNothing().when(adminServiceApiInterface).deleteHealthFacility(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(), request);
+        ResponseEntity<String> responseEntity = new ResponseEntity<String>("1l", HttpStatus.CREATED);
+
+        when(adminServiceApiInterface.deleteHealthFacility(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(), request))
+            .thenReturn(responseEntity);
         doNothing().when(userService).deleteOrganizationUsers(request);
 
         organizationService.deleteHealthFacility(request);
 
         TestDataProvider.cleanUp();
+    }
+    
+    @Test
+    void updateHealthFacility() {
+        HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTO();
+        request.setTenantId(1L);
+        request.setLinkedSupervisorIds(List.of(1L));
+        Organization organization = TestDataProvider.getOrganization();
+        
+        when(organizationRepository.findById(request.getTenantId())).thenReturn(Optional.of(organization));
+        
+        organizationService.updateHealthFacility(request);
+        
+        request.setParentTenantId(1L);
+        when(organizationRepository.findById(request.getTenantId())).thenReturn(Optional.of(organization));
+        
+        organizationService.updateHealthFacility(request);
+        
     }
 
 

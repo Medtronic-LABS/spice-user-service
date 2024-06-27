@@ -1,11 +1,14 @@
 package com.mdtlabs.coreplatform.userservice.service;
 
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -14,6 +17,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
@@ -92,9 +96,28 @@ public class RoleServiceTest {
     void getRoleGroupes() {
         SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
         List<Role> roles = List.of(TestDataProvider.getRole());
-        when(roleRepository.getAllRoles(Boolean.TRUE)).thenReturn(roles);
+        when(roleRepository.getRolesByCountry(request.getCountryId())).thenReturn(roles);
 
         Map<String, List<RoleResponseDTO>> response = roleService.getRoleGroupes(request);
         assertNotNull(response);
+    }
+
+    @Test
+    void deleteRoleById() {
+        Role role = TestDataProvider.getRole();
+        role.setActive(false);
+        assertThrows(DataNotFoundException.class, () -> roleService.deleteRoleById(1L));
+        when(roleRepository.findById(1L)).thenReturn(Optional.of(role));
+        int response = roleService.deleteRoleById(1L);
+        assertEquals(response, 1L);
+    }
+
+    @Test
+    void getRoleMap() {
+        List<Role> roles = List.of(TestDataProvider.getRole());
+        
+        when(roleRepository.findByIdIn(List.of(1L))).thenReturn(roles);
+        
+        assertNotNull(roleService.getRoleMap(List.of(1L)));
     }
 }

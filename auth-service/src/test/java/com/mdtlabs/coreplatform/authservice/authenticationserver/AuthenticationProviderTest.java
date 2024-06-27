@@ -29,6 +29,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.mdtlabs.coreplatform.authservice.common.TestCommonMethods;
+import com.mdtlabs.coreplatform.authservice.common.TestConstants;
 import com.mdtlabs.coreplatform.authservice.common.TestDataProvider;
 import com.mdtlabs.coreplatform.authservice.repository.RoleRepository;
 import com.mdtlabs.coreplatform.authservice.repository.UserRepository;
@@ -38,6 +39,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.TimezoneDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Timezone;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
+import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
 
 /**
  * <p>
@@ -84,9 +86,9 @@ class AuthenticationProviderTest {
         //when
         doNothing().when(customDateSerializer).setUserZoneId(convertedTimeZone.getOffset());
         ;
-        // when(userRepository.getUserByUsername("superuser@test.com", Constants.BOOLEAN_TRUE)).thenReturn(user);
+        when(userRepository.getUserByUsername("superuser@test.com")).thenReturn(user);
         when(userRepository.save(user)).thenReturn(user);
-        // when(roleRepository.getAllRoles(Boolean.TRUE)).thenReturn(roles);
+        when(roleRepository.getActiveRoles()).thenReturn(roles);
         when(authentication.getCredentials()).thenReturn("spice123");
         when(authentication.getPrincipal()).thenReturn("superuser@test.com");
 
@@ -94,6 +96,60 @@ class AuthenticationProviderTest {
         Authentication actualAuthentication = authenticationProvider.authenticate(authentication);
         assertNotNull(actualAuthentication);
         assertEquals(expectedAuthentication, actualAuthentication);
+        
+        //when
+        user.setIsBlocked(Boolean.TRUE);
+        user.setPassword("NewPassword");
+        LocalDate localDate = LocalDate.of(2023, 3, 8);
+        Date invalidLoginDate = java.sql.Date.valueOf(localDate);
+        user.setInvalidLoginTime(invalidLoginDate);
+        ReflectionTestUtils.setField(authenticationProvider, "loginTimeLimitInMinutes", 2);
+        when(userRepository.getUserByUsername("superuser@test.com")).thenReturn(user);
+        
+        //then
+//        actualAuthentication = authenticationProvider.authenticate(authentication);
+//        assertNotNull(actualAuthentication);
+//        assertEquals(expectedAuthentication, actualAuthentication);
+        assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(authentication));
+        
+        //when
+        user.setPassword(null);
+        when(userRepository.getUserByUsername("superuser@test.com")).thenReturn(user);
+        
+        assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(authentication));
+        
+        //when
+        user.setIsBlocked(Boolean.FALSE);
+        user.setPassword("NewPassword");
+        user.setInvalidLoginTime(null);
+        when(userRepository.getUserByUsername("superuser@test.com")).thenReturn(user);
+        assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(authentication));
+        
+        //when
+        user.setIsBlocked(Boolean.TRUE);
+        user.setInvalidLoginTime(invalidLoginDate);
+        ReflectionTestUtils.setField(authenticationProvider, "loginTimeLimitInMinutes", -1);
+        when(userRepository.getUserByUsername("superuser@test.com")).thenReturn(user);
+
+        assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(authentication));
+        
+        //when
+        user.setIsBlocked(Boolean.FALSE);
+        ReflectionTestUtils.setField(authenticationProvider, "loginCountLimit", 1);
+        
+        //when
+        user.setInvalidLoginAttempts(1);
+        ReflectionTestUtils.setField(authenticationProvider, "loginCountLimit", 2);
+        when(userRepository.getUserByUsername("superuser@test.com")).thenReturn(user);
+        
+        assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(authentication));
+        
+        user.setInvalidLoginAttempts(1);
+        ReflectionTestUtils.setField(authenticationProvider, "loginCountLimit", 3);
+        when(userRepository.getUserByUsername("superuser@test.com")).thenReturn(user);
+        
+        assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(authentication));
+        
     }
 
     @Test
@@ -341,5 +397,17 @@ class AuthenticationProviderTest {
 
         //then
         assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(authentication));
+    }
+    
+    @Test
+    void isLoginLimitExceed() {
+        //given
+        User user = TestDataProvider.getUser();
+        user.setInvalidLoginTime(new Date());
+        ReflectionTestUtils.setField(authenticationProvider, "loginCountLimit", 0);
+        
+        boolean response = authenticationProvider.isLoginLimitExceed(user);
+        assertTrue(!response);
+        
     }
 }

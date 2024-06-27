@@ -293,6 +293,11 @@ public class AuthenticationSuccessTest {
         //then
         authenticationSuccess.onAuthenticationSuccess(httpServletRequest, httpServletResponse, authentication);
         assertNotNull(authentication);
+        
+        when(operations.range(Constants.ROLE_REDIS_KEY, Constants.ZERO, Constants.ONE)).thenReturn(new ArrayList<>())
+            .thenReturn(roleListRedis);
+        authenticationSuccess.onAuthenticationSuccess(httpServletRequest, httpServletResponse, authentication);
+        assertNotNull(authentication);
         securityContextHolder.close();
     }
 }

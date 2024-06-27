@@ -1,5 +1,7 @@
 package com.mdtlabs.coreplatform.userservice.apiinterface;
 
+import java.util.List;
+
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
@@ -9,7 +11,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OutBoundEmailDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SmsDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplate;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.SMSTemplate;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 
 /**
@@ -29,4 +33,10 @@ public interface NotificationInterface {
 
     @PostMapping("/email/create")
     public ResponseEntity<Boolean> createOutBoundEmail(@RequestBody OutBoundEmailDTO emailDto);
+    
+    @GetMapping("/sms/get-sms-template-values/{templateType}")
+    public ResponseEntity<SMSTemplate> getSmsTemplateValues( @PathVariable String templateType);
+
+    @PostMapping("/sms/save-outboundsms")
+    public List<SmsDTO> saveOutBoundSMS(@RequestBody List<SmsDTO> outBoundSMSList);
 }

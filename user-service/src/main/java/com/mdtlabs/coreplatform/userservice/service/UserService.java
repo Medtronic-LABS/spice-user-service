@@ -40,7 +40,7 @@ public interface UserService {
      * @param appType
      * @return Boolean
      */
-    Boolean forgetPassword(String username, String appType);
+    Boolean forgetPassword(String username, String appType, String type);
 
     /**
      * Changes the password of a site user.
@@ -332,4 +332,11 @@ public interface UserService {
      * @param request
      */
     void validatePeerSupervisors(SearchRequestDTO request);
+
+    /**
+     * Get the original password reset url from redisserver
+     * @param url - Contains short url.
+     * @return - Returns orignal url from redisserver
+     */
+    String getPasswordResetUrl(String url);
 }

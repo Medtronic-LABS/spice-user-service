@@ -1,11 +1,13 @@
 package com.mdtlabs.coreplatform.userservice.controller;
 
+import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -100,7 +102,7 @@ public class UserController {
     @PostMapping(value="/forgot-password/{username}/{appType}", produces = "application/json")
     public SuccessResponse<String> forgotPasswordValidation(
             @PathVariable(FieldConstants.USERNAME) String username, @PathVariable(Constants.APP_TYPE) String appType) {
-        Boolean response = userService.forgetPassword(username, appType);
+        Boolean response = userService.forgetPassword(username, appType, null);
         return Boolean.TRUE.equals(response)
                 ? new SuccessResponse<>(SuccessCode.SEND_EMAIL_USING_SMTP, response, HttpStatus.OK)
                 : new SuccessResponse<>(SuccessCode.PASSWORD_UPDATED, response, HttpStatus.OK);
@@ -406,5 +408,37 @@ public class UserController {
     public SuccessResponse<String> validatePeerSupervisors(@RequestBody SearchRequestDTO requestDTO) {
         userService.validatePeerSupervisors(requestDTO);
         return new SuccessResponse<>(SuccessCode.GET_ALL_PEER_SUPERVISORS, HttpStatus.OK);
+    }
+
+    /**
+     * <p>
+     * Return false if user exceed the forget passowrd limit.
+     * </p>
+     *
+     * @param username - username of the user.
+     * @param appType - application type.
+     * @return User Entity
+     * @throws Exception - exception
+     */
+    @PostMapping(value="/forgot-password/sms/{username}/{appType}", produces = "application/json")
+    public SuccessResponse<String> forgotPasswordSmsValidation(
+            @PathVariable(FieldConstants.USERNAME) String username, @PathVariable(Constants.APP_TYPE) String appType) {
+        Boolean response = userService.forgetPassword(username, appType, Constants.SMS);
+        return new SuccessResponse<>(SuccessCode.SEND_SMS, response, HttpStatus.OK);
+    }
+
+    /**
+     * <p>
+     * Redirect to original reset password url from encode short url
+     * </p>
+     * @param url - Encoded short url
+     * @return
+     */
+    @GetMapping("/reset-password/sms/{url}")
+    public ResponseEntity<Void> resetPassword(@PathVariable(Constants.URL) String url) {
+        String originalUrl = userService.getPasswordResetUrl(url);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setLocation(URI.create(originalUrl));
+        return new ResponseEntity<>(headers, HttpStatus.FOUND);
     }
 }

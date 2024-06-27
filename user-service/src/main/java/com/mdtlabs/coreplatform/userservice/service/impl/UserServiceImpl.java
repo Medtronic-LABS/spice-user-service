@@ -1,9 +1,13 @@
 package com.mdtlabs.coreplatform.userservice.service.impl;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.security.Key;
+import java.time.Duration;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -11,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import javax.crypto.SecretKey;
@@ -30,6 +35,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
@@ -54,6 +60,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.OutBoundEmailDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SmsDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
@@ -63,6 +70,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplate;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplateValue;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.SMSTemplate;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserSupervisor;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
@@ -128,6 +136,9 @@ public class UserServiceImpl implements UserService {
     @Value("${app.reset-password-time-limit-in-minutes}")
     private int resetPasswordtimeLimitInMinutes;
 
+    @Value("${app.sms-reset-url}")
+    private String smsResetUrl;
+
     private ModelMapper modelMapper = new ModelMapper();
 
     @Autowired
@@ -139,6 +150,11 @@ public class UserServiceImpl implements UserService {
     @Autowired
     private OrganizationUtil organizationUtil;
 
+    @Autowired
+    private RedisTemplate<String, String> redisTemplate;
+    
+    private final int urlLength = 10;
+
 
     /**
      * {@inheritDoc}
@@ -147,7 +163,7 @@ public class UserServiceImpl implements UserService {
         if (needToValidate) {
             validateUser(user);
             userRepository.save(user);
-            forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient());
+            forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient(), null);
         } else {
             userRepository.save(user);
         }
@@ -181,7 +197,7 @@ public class UserServiceImpl implements UserService {
      * @param appType
      * @return
      */
-    private Boolean forgotPassword(User user, boolean isFromCreation, String appType) {
+    private Boolean forgotPassword(User user, boolean isFromCreation, String appType, String type) {
         if (null != user) {
 
             boolean forgotPasswordLimitExceed = checkForgotPasswordLimitExceed(user, isFromCreation);
@@ -194,6 +210,10 @@ public class UserServiceImpl implements UserService {
                     jwtToken = forgotPasswordTokenCreation(user);
                     user.setForgetPasswordToken(jwtToken);
                     userRepository.save(user);
+                    if(Constants.SMS.equals(type)) {
+                        sendForgetPasswordSms(user, jwtToken);
+                        return Boolean.TRUE;
+                    }
                     sendEmail(user, jwtToken, isFromCreation, appType);
                     return Boolean.TRUE;
                 } catch (Exception exception) {
@@ -262,12 +282,12 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
-    public Boolean forgetPassword(String username, String appType) {
+    public Boolean forgetPassword(String username, String appType, String type) {
         User user = userRepository.getUserByUsername(username, Boolean.TRUE);
         if (Objects.isNull(user)) {
             throw new DataNotFoundException(2003);
         }
-        return forgotPassword(user, Boolean.FALSE, appType);
+        return forgotPassword(user, Boolean.FALSE, appType, type);
     }
 
      /**
@@ -461,7 +481,7 @@ public class UserServiceImpl implements UserService {
         userResponse = userRepository.saveAll(users);
         for (User user : userResponse) {
             if (!existingUserIds.contains(user.getId())) {
-                forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient());
+                forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient(), null);
             }
         }
         return userResponse;
@@ -474,7 +494,7 @@ public class UserServiceImpl implements UserService {
         List<User> userResponse =  null;
         userResponse = userRepository.saveAll(users);
         for (User user : userResponse) {
-            forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient());
+            forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient(), null);
         }
         return userResponse;
     }
@@ -677,7 +697,7 @@ public class UserServiceImpl implements UserService {
         UserSelectedTenantContextHolder.set(null);
         List<User> userResponse = userRepository.saveAll(users);
         for (User user : userResponse) {
-            forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient());
+            forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient(), null);
         }
     }
 
@@ -1112,5 +1132,54 @@ public class UserServiceImpl implements UserService {
                             false, true);
             validatePeerSupervisor(userSupervisors, List.of(request.getTenantId()));
         }
+    }
+
+   /**
+    * {@inheritDoc}
+    */
+    private void sendForgetPasswordSms(User user, String jwtToken) {
+        SMSTemplate smsTemplate = notificationInterface.getSmsTemplateValues(Constants.FORGOT_PASSWORD_USER).getBody();
+        String body = smsTemplate.getBody();
+        StringBuilder appUrlWithTime = new StringBuilder().append(appUrl).append(jwtToken).append(Constants.EXPIRES)
+                .append(ZonedDateTime.now(ZoneId.of(FieldConstants.UTC)).plusMinutes(forgotPasswordtimeLimitInMinutes)
+                        .toInstant().toEpochMilli())
+                .append(Constants.RESET_PASSWORD);
+        String shortUrl = shortenUrl(appUrlWithTime.toString());
+        String url = smsResetUrl + shortUrl;
+        Map<String, String> data = new HashMap<>();
+        smsTemplate.getSmsTemplateValues().stream().forEach(templateValue -> {
+            if (Constants.URL.equals(templateValue.getKey())) {
+                data.put(templateValue.getKey(), url);
+            }
+        });
+        body = StringUtil.parseEmailTemplate(body, data);
+        SmsDTO smsDto = new SmsDTO(body, user.getPhoneNumber(), user.getTenantId(), user.getId());
+        notificationInterface.saveOutBoundSMS(List.of(smsDto));
+    }
+
+    /**
+     * <p>
+     * Encode the original url and reduce to short url.
+     * </p>
+     * @param url - Contains original url
+     * @return - Return encoded short url.
+     */
+    private String shortenUrl(String url) {
+      UUID uuid = UUID.randomUUID();
+      String encodedUrl = Base64.getUrlEncoder().encodeToString((uuid.toString()+System.currentTimeMillis()).getBytes(StandardCharsets.UTF_8));
+      String shortUrl = encodedUrl.substring(0, urlLength);
+      redisTemplate.opsForValue().set(shortUrl, url, Duration.ofMinutes(forgotPasswordtimeLimitInMinutes));
+      return shortUrl;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public String getPasswordResetUrl(String url) {
+        String originalUrl = redisTemplate.opsForValue().get(url);
+        if(originalUrl == null) {
+            throw new DataNotFoundException(2025);
+        }
+        return originalUrl;
     }
 }
