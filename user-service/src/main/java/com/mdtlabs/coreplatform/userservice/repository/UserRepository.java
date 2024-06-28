@@ -27,7 +27,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 public interface UserRepository extends JpaRepository<User, Long> {
 
     String GET_USER_BY_USERNAME = "FROM User as user where user.username=:username and user.isDeleted=false and user.isActive=true";
-    
+
     String GET_USER_BY_USERNAME_ISACTIVE = "FROM User as user where user.username=:username and user.isDeleted=false and user.isActive=:isActive";
 
     String GET_USERS = "select distinct user FROM User user join user.roles as role"
@@ -51,6 +51,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " AND user.isDeleted=false AND user.isActive=true";
 
     String GET_ALL_USERS_BY_TENANT_ID_AND_ROLES = GET_ALL_USERS_BY_ROLES + " AND org.id in (:tenantIds)";
+
+    String GET_ALL_USERS_BY_TENANT_ID = "select distinct user FROM User user" +
+            " join user.organizations as org WHERE user.isDeleted=false AND user.isActive=true AND org.id in " +
+            "(:tenantIds)";
 
     String GET_USERNAME_AND_PHONE_NUMBER = "FROM User as user where (user.username=:username OR user.phoneNumber = :phoneNumber) and user.isDeleted=false and user.isActive=true";
 
@@ -231,11 +235,20 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * Fetches all users from the database that have any of the roles specified and belong to the specified tenant.
      *
      * @param roleNames A list of role names to filter users by.
-     * @param tenantId The ID of the tenant to filter users by.
+     * @param tenantIds The ID of the tenant to filter users by.
      * @return List<User> - Returns a list of User entities that have any of the specified roles and belong to the specified tenant.
      */
     @Query(value = GET_ALL_USERS_BY_TENANT_ID_AND_ROLES)
     List<User> findAllByRoleNamesAndTenantId(@Param("roleNames") List<String> roleNames, @Param("tenantIds") List<Long> tenantIds);
+
+    /**
+     * Fetches all users from the database that have any of the roles specified and belong to the specified tenant.
+     *
+     * @param tenantIds The ID of the tenant to filter users by.
+     * @return List<User> - Returns a list of User entities that have any of the specified roles and belong to the specified tenant.
+     */
+    @Query(value = GET_ALL_USERS_BY_TENANT_ID)
+    List<User> findAllByTenantId(@Param("tenantIds") List<Long> tenantIds);
 
     /**
      * Finds user by organization  id.

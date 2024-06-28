@@ -999,8 +999,7 @@ public class UserServiceImpl implements UserService {
         if(Objects.isNull(request.getTenantId())) {
             throw new DataNotFoundException(1108);
         }
-        return mapUsersToUserResponseDTO(userRepository.findAllByRoleNamesAndTenantId(List.of(Constants.ROLE_CHW,
-                Constants.ROLE_PROVIDER, Constants.ROLE_HEALTH_FACILITY_ADMIN), List.of(request.getTenantId())));
+        return mapUsersToUserResponseDTO(userRepository.findAllByTenantId(List.of(request.getTenantId())));
     }
 
     /**
