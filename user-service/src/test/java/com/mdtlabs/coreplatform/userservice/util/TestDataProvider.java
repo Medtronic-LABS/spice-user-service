@@ -25,12 +25,12 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.Chiefdom;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.District;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.County;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.HealthFacility;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.SubCounty;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Timezone;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
@@ -168,8 +168,8 @@ public class TestDataProvider {
         HealthFacilityRequestDTO request = new HealthFacilityRequestDTO();
 
         request.setAddress(null);
-        request.setChiefdom(new Chiefdom());
-        request.setDistrict(new District());
+        request.setSubCounty(new SubCounty());
+        request.setCounty(new County());
         request.setLanguage(null);
         request.setLatitude(null);
         request.setLongitude(null);
@@ -183,8 +183,8 @@ public class TestDataProvider {
         HealthFacility request = new HealthFacility();
 
         request.setAddress(null);
-        request.setChiefdom(new Chiefdom());
-        request.setDistrict(new District());
+        request.setSubCounty(new SubCounty());
+        request.setCounty(new County());
         request.setLanguage(null);
         request.setLatitude(null);
         request.setLongitude(null);

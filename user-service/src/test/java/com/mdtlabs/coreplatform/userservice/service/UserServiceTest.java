@@ -545,7 +545,7 @@ public class UserServiceTest {
         //given
         SearchRequestDTO requestData = new SearchRequestDTO();
         requestData.setEmail(TestConstants.USER_NAME);
-        requestData.setChiefdomTenantId(10l);
+        requestData.setSubCountyTenantId(10l);
         requestData.setHealthFacilityTenantId(TestConstants.FIVE);
         User user = TestDataProvider.getUser();
         Role role = TestDataProvider.getRole();
