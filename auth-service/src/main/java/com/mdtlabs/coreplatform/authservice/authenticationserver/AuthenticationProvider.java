@@ -27,15 +27,13 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
 import com.mdtlabs.coreplatform.commonservice.common.util.StringUtil;
 
-
 /**
  * <p>
- * Extend spring {@code AuthenticationProvider} and check authentication
- * precondition like isActiveRole, isEnabled..etc.
+ * The class "AuthenticationProvider" implements the Spring Security interface for authentication
+ * providers.
  * </p>
  *
- * @since 30 Jun 2022
- * @author Vigneshkumar
+ * @author shajini varghese Created on Feb 01, 2023
  */
 public class AuthenticationProvider implements org.springframework.security.authentication.AuthenticationProvider {
 
@@ -50,34 +48,21 @@ public class AuthenticationProvider implements org.springframework.security.auth
 
     @Value("${app.login-count-limit}")
     private int loginCountLimit;
-    
+
     @Autowired
     CustomDateSerializer customDateSerializer;
 
     /**
      * <p>
-     * Extended spring security authentication to check the following precondition.
-     * </p>
-     * <p>
-     * 1. Check the given username and password is blank.
-     * </p>
-     * <p>
-     * 2. Check the employee exist.
-     * </p>
-     * <p>
-     * 3. Check the employee is enabled.
-     * </p>
-     * <p>
-     * 4. If password matches then check the active role assign to the employee.
+     * Authenticates a user.
+     * This method takes an Authentication object, retrieves the username and password from it, and checks if the user is valid.
+     * It also checks if the user has active roles and if the password matches the one stored in the database.
+     * If the user is authenticated, a new UsernamePasswordAuthenticationToken is returned with the user, password, and authorities.
+     * If the user is not authenticated, a BadCredentialsException is thrown.
      * </p>
      *
-     * @return a fully authenticated object including credentials. May return
-     *         <code>null</code> if the <code>AuthenticationProvider</code> is
-     *         unable to support authentication of the passed
-     *         <code>Authentication</code> object. In such a case, the next
-     *         <code>AuthenticationProvider</code> that supports the presented
-     *         <code>Authentication</code> class will be tried.
-     * 
+     * @param authentication The Authentication object containing the principal and credentials.
+     * @return A fully authenticated object including credentials.
      * @throws AuthenticationException if authentication fails.
      */
     public Authentication authenticate(Authentication authentication) throws AuthenticationException {
@@ -115,11 +100,19 @@ public class AuthenticationProvider implements org.springframework.security.auth
     }
 
     /**
-     * This method is used to check whether the user account is valid.
+     * <p>
+     * Checks the authentication of a user.
+     * This method takes a username and password, and performs several checks to validate the user.
+     * It checks if the username and password are not blank, if the user exists, if the password matches the one stored in the database,
+     * and if the user is within the login time limit.
+     * If all checks pass, the user is considered authenticated and the user object is returned.
+     * If any check fails, a BadCredentialsException is thrown.
+     * </p>
      *
-     * @param username - user name of the user
-     * @param password - password of the user
-     * @return User - user entity
+     * @param username The username of the user to be authenticated.
+     * @param password The password of the user to be authenticated.
+     * @return The User object if the user is authenticated.
+     * @throws BadCredentialsException if any authentication check fails.
      */
     private User authenticationCheck(String username, String password) {
         if ((isBlank(username)) || (isBlank(password))) {
@@ -161,10 +154,15 @@ public class AuthenticationProvider implements org.springframework.security.auth
     }
 
     /**
-     * This method checks the user's login time limit.
+     * <p>
+     * Checks if a user's login is within the time limit.
+     * This method takes a User object and checks if the user is blocked.
+     * If the user is blocked, it calculates the difference in minutes between the current time and the time of the user's invalid login.
+     * If the difference is less than or equal to the login time limit, it sets the isLoginWithinTimeLimit flag to true.
+     * </p>
      *
-     * @param user - user entity
-     * @return true or false will be returned based on login limit exceed
+     * @param user The User object to check the login time limit for.
+     * @return A boolean indicating whether the user's login is within the time limit.
      */
     public boolean isLoginWithinTimeLimit(User user) {
         boolean isLoginWithinTimeLimit = false;
@@ -181,13 +179,20 @@ public class AuthenticationProvider implements org.springframework.security.auth
         return isLoginWithinTimeLimit;
     }
 
-    /*
-     * This method returns the block status of the user.
+    /**
+     * <p>
+     * Updates the account block status of a user.
+     * This method takes a User object and checks the number of invalid login attempts made by the user.
+     * If the number of invalid login attempts is greater than or equal to the login count limit, a BadCredentialsException is thrown.
+     * If the number of invalid login attempts is greater than or equal to zero, the number of invalid login attempts is incremented.
+     * If the incremented number of invalid login attempts equals the login count limit, the user is blocked and the block date is set to the current date.
+     * If the incremented number of invalid login attempts does not equal the login count limit, the user is not blocked and the invalid login time is set to the current date.
+     * The updated user is then saved in the UserRepository.
+     * The method returns a boolean indicating whether the user is blocked.
+     * </p>
      *
-     * @param user - user entity
-     * 
-     * @return true or false will be returned based on the user account is blocked
-     * or not.
+     * @param user The User object to update the account block status for.
+     * @return A boolean indicating whether the user is blocked.
      */
     private boolean updateAccBlockStatus(User user) {
         int invalidLoginAttempts = user.getInvalidLoginAttempts();
@@ -213,12 +218,11 @@ public class AuthenticationProvider implements org.springframework.security.auth
 
     /**
      * <p>
-     * Convert the role collection into map. Map key as role name and value as
-     * object.
+     * This method is used to convert a set of roles into a map with role names as keys and roles as values.
      * </p>
      *
-     * @param roles - Role collection to map.
-     * @return - Map with role name as key and role object as value.
+     * @param roles The "roles" parameter is a Set of objects of type "Role" is given
+     * @return {@link Map<String, Role>} is given
      */
     private Map<String, Role> getRoleAsMap(Set<Role> roles) {
         Map<String, Role> roleAsMap = new HashMap<>();
@@ -228,14 +232,14 @@ public class AuthenticationProvider implements org.springframework.security.auth
 
     /**
      * <p>
-     * Returns <code>true</code> if this <Code>AuthenticationProvider</code>
-     * supports the indicated <Code>Authentication</code> object.
+     * This method is used to check if the provided authentication class is assignable from the
+     * UsernamePasswordAuthenticationToken class and returns a boolean value accordingly.
      * </p>
      *
-     * @param authentication - the class type of authentication is being passed
-     *
-     * @return <code>true</code> if the implementation can more closely evaluate the
-     *         <code>Authentication</code> class presented
+     * @param authentication The "authentication" parameter is a Class object that represents the type
+     *                       of authentication object that is being checked for support is given
+     * @return {@link  boolean} A boolean value indicating whether the given authentication class is supported or
+     * not is given
      */
     public boolean supports(Class<?> authentication) {
         return UsernamePasswordAuthenticationToken.class.isAssignableFrom(authentication);
@@ -243,11 +247,14 @@ public class AuthenticationProvider implements org.springframework.security.auth
 
     /**
      * <p>
-     * check whether the sequence is blank or not.
+     * Checks if a CharSequence is blank.
+     * This method takes a CharSequence and checks if it is null or has a length of zero, in which case it returns true.
+     * If the CharSequence is not null and has a length greater than zero, it checks each character to see if it is a whitespace character.
+     * If a non-whitespace character is found, it returns false. If no non-whitespace characters are found, it returns true.
      * </p>
      *
-     * @param charSequence - Check the charactersequence is blank.
-     * @return true / false based on string isBlank.
+     * @param charSequence The CharSequence to check for blankness.
+     * @return A boolean indicating whether the CharSequence is blank.
      */
     private boolean isBlank(CharSequence charSequence) {
         int stringLength;
@@ -263,10 +270,22 @@ public class AuthenticationProvider implements org.springframework.security.auth
     }
 
     /**
-     * This method is used to check whether the login limit is exceeded.
+     * <p>
+     * Checks if a user's login attempts have exceeded the limit.
+     * This method takes a User object and checks if the user is null.
+     * If the user is null, it returns false.
+     * If the user is not null, it retrieves the number of invalid login attempts and the time of the last invalid login.
+     * It then calculates the difference in hours between the current time and the time of the last invalid login.
+     * If the difference in hours is greater than or equal to the login time limit in minutes, it sets the invalid login time to the current date and resets the number of invalid login attempts to one.
+     * If the difference in hours is less than the login time limit in minutes, it checks the number of invalid login attempts.
+     * If the number of invalid login attempts is greater than or equal to the login count limit, it sets the blocked date to the current date, resets the number of invalid login attempts to zero, and blocks the user.
+     * If the number of invalid login attempts is less than the login count limit, it increments the number of invalid login attempts.
+     * The updated user is then saved in the UserRepository.
+     * The method returns a boolean indicating whether the user's login attempts have exceeded the limit.
+     * </p>
      *
-     * @param user - username of the user is passed
-     * @return - true or false will be returned based on login limit exceed
+     * @param user The User object to check the login limit for.
+     * @return A boolean indicating whether the user's login attempts have exceeded the limit.
      */
     public boolean isLoginLimitExceed(User user) {
         if (null == user) {
@@ -294,12 +313,18 @@ public class AuthenticationProvider implements org.springframework.security.auth
     }
 
     /**
-     * This method is used to set user entity values.
+     * <p>
+     * Sets the user values related to login attempts and blocking.
+     * This method takes a User object, the number of invalid login attempts, a boolean indicating whether the user is blocked,
+     * the date when the user was blocked, and the date of the last invalid login.
+     * It sets these values in the User object and logs the blocked date.
+     * </p>
      *
-     * @param user                 - user entity
-     * @param invalidLoginAttempts - invalid login attempts
-     * @param isBlocked            - user blocked or not
-     * @param isActive             - user active or not
+     * @param user                 The User object to set the values for.
+     * @param invalidLoginAttempts The number of invalid login attempts.
+     * @param isBlocked            A boolean indicating whether the user is blocked.
+     * @param blockedDate          The date when the user was blocked.
+     * @param invalidLoginTime     The date of the last invalid login.
      */
     private void setUserValues(User user, int invalidLoginAttempts, boolean isBlocked, Date blockedDate, Date invalidLoginTime) {
         user.setInvalidLoginAttempts(invalidLoginAttempts);
@@ -310,16 +335,21 @@ public class AuthenticationProvider implements org.springframework.security.auth
     }
 
     /**
-     * This method is used to set user entity values.
+     * <p>
+     * Sets the user values related to login attempts, blocking status, and active status.
+     * This method takes a User object, the number of invalid login attempts, a boolean indicating whether the user is blocked,
+     * and a boolean indicating whether the user is active.
+     * It sets these values in the User object.
+     * </p>
      *
-     * @param user                 - user entity
-     * @param invalidLoginAttempts - invalid login attempts
-     * @param isBlocked            - user blocked or not
-     * @param isActive             - user active or not
+     * @param user                 The User object to set the values for.
+     * @param invalidLoginAttempts The number of invalid login attempts.
+     * @param isBlocked            A boolean indicating whether the user is blocked.
+     * @param isActive             A boolean indicating whether the user is active.
      */
     private void setUserValues(User user, int invalidLoginAttempts, boolean isBlocked, boolean isActive) {
         user.setInvalidLoginAttempts(invalidLoginAttempts);
         user.setIsBlocked(isBlocked);
         user.setActive(isActive);
-    }    
+    }
 }

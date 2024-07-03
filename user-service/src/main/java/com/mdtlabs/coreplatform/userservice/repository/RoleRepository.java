@@ -18,18 +18,18 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
  * This is the repository class for communicate link between server side and
  * database. This class used to perform all the role module action in database.
  * In query annotation (nativeQuery = true) the below query perform like SQL.
- * Otherwise its perform like HQL default value for nativeQuery FALSE
+ * Otherwise its perform like HQL default value for nativeQuery FALSE.
  * </p>
  *
- * @author VigneshKumar created on Jan 30, 2022
+ * @author Prabu created on Sep 16, 2022
  */
 @Repository
 public interface RoleRepository extends JpaRepository<Role, Long> {
- 
+
     public static final String GET_ALL_ROLES = "select role from Role as role" + " where role.isActive =:status AND role.groupName is not null";
-       
+
     public static final String GET_ROLE_BY_ID = "select role from Role as role " + "where role.id =:roleId ";
-    
+
     public static final String GET_ROLE_BY_NAME = "select role from Role as role"
             + " where role.name =:name and role.isDeleted = false";
 
@@ -37,70 +37,77 @@ public interface RoleRepository extends JpaRepository<Role, Long> {
 
     /**
      * <p>
-     * This method get all the active role details from the database.
+     * This method is used to get the list of roles from the database which
+     * are all either active or not active from the database.
      * </p>
      *
-     * @param status - state of the role as true or false
-     * @return List(Role) - List of Role Entity
+     * @param status It is used as a filter the list of roles that have the specified active status
+     * @return {@link List<Role>} The list of roles is retrieved based on the given active status
      */
     @Query(value = GET_ALL_ROLES)
     public List<Role> getAllRoles(@Param(FieldConstants.STATUS) boolean status);
 
     /**
      * <p>
-     * This method used to get the role detail using id.
+     * This method is used to get the role of the given id from the database.
      * </p>
      *
-     * @param roleId - role id
-     * @return Role Entity
+     * @param roleId The id of the role that need to retrieve from the database is given
+     * @return {@link Role} The role is retrieved which has the provided role id
      */
     @Query(value = GET_ROLE_BY_ID)
     public Role getRoleById(@Param(Constants.ROLE_ID_PARAM) long roleId);
 
     /**
      * <p>
-     * This method used to get the role detail using name.
+     * This method used to get the role of the given name from the database.
      * </p>
      *
-     * @param name - name of the role
-     * @return Role Entity
+     * @param name {@link String} The name of the role that need to retrieve from the database is given
+     * @return {@link Role} The role is retrieved which has the provided role name
      */
     @Query(value = GET_ROLE_BY_NAME)
     public Role getRoleByName(@Param(FieldConstants.NAME) String name);
 
     /**
      * <p>
-     * To get list of roles using list of role name.
+     * This method used to get list of roles of the given list of role names from the database.
      * </p>
      *
-     * @param roleNames - list of role names
-     * @return Set(Role) - Set of Role Entities
+     * @param roleNames {@link List<String>} The list of role names that need to retrieve from the database is given
+     * @return {@link Set<Role>} The set of roles with the given names that are neither
+     * deleted nor inactive has been retrieved
      */
     public Set<Role> findByIsDeletedFalseAndIsActiveTrueAndNameIn(List<String> roleNames);
 
     /**
      * <p>
-     * To get list of roles using list of id's.
+     * This method used to get list of roles of the given list of ids from the database.
      * </p>
      *
-     * @param roleIds - list of role id's
-     * @return Set(Role) - Set of Role Entities
+     * @param roleIds {@link List<Long>} The list of role IDs that need to retrieve from the database is given
+     * @return {@link Set<Role>} The set of roles with the given ids that are neither
+     * deleted nor inactive has been retrieved
      */
     public Set<Role> findByIsDeletedFalseAndIsActiveTrueAndIdIn(List<Long> roleIds);
 
     /**
-     * Gets Roles by list of ids
-     * 
-     * @param ids
-     * @return List<Role>
+     * <p>
+     * This method is used to retrieve a list of roles from the database based on the provided list of IDs.
+     * </p>
+     *
+     * @param ids The list of IDs for which roles need to be retrieved.
+     * @return List<Role> A list of roles that match the given IDs.
      */
     public List<Role> findByIdIn(List<Long> ids);
 
     /**
-     * Gets all roles by country.
-     * 
-     * @param countryId
-     * @return List<Role>
+     * <p>
+     * This method is used to retrieve a list of roles from the database based on the provided country ID.
+     * </p>
+     *
+     * @param countryId The ID of the country for which roles need to be retrieved.
+     * @return List<Role> A list of roles that are associated with the given country ID.
      */
     @Query(value = GET_ROLES)
     public List<Role> getRolesByCountry(@Param("countryId") Long countryId);

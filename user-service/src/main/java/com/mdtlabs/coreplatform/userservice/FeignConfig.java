@@ -6,7 +6,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
+ * <p>
  * Configuration class for Feign client settings.
+ * </p>
  *
  * @author Praveen Created on 13th May 2024
  */
@@ -20,9 +22,13 @@ public class FeignConfig {
     private Integer readTimeOut;
 
     /**
-     * Provides custom configuration for Feign client request options.
+     * <p>
+     * Configures the request options for Feign clients.
+     * This method sets the connection timeout and read timeout for requests made by Feign clients.
+     * The timeout values are configurable through application properties.
+     * </p>
      *
-     * @return Request.Options object
+     * @return A configured Request.Options object with specified connection and read timeouts.
      */
     @Bean
     public Request.Options requestOptions() {

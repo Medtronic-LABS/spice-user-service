@@ -27,8 +27,8 @@ import com.mdtlabs.coreplatform.userservice.service.RoleService;
  * @author VigneshKumar created on Jun 30, 2022
  */
 @Service
-public class RoleServiceImpl implements RoleService  {
-    
+public class RoleServiceImpl implements RoleService {
+
     @Autowired
     private RoleRepository roleRepository;
 
@@ -115,7 +115,7 @@ public class RoleServiceImpl implements RoleService  {
                 roleMap.put(role.getGroupName(), new ArrayList<>());
             }
             if (!role.getName().equals(Constants.ROLE_SUPER_USER)) {
-                roleMap.get(role.getGroupName()).add(mapper.map(role, RoleResponseDTO.class)); 
+                roleMap.get(role.getGroupName()).add(mapper.map(role, RoleResponseDTO.class));
             }
         });
         return roleMap;

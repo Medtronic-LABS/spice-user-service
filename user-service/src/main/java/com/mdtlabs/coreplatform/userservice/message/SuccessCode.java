@@ -6,7 +6,7 @@ package com.mdtlabs.coreplatform.userservice.message;
  * file(application.property) present in resource folder.
  * </p>
  *
- * @author Vigneshkumar created on Jun 30, 2022
+ * @author Ragul Venkatesan created on May 08, 2024
  */
 public enum SuccessCode {
 

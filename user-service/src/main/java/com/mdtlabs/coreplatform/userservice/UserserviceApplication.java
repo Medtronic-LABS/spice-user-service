@@ -9,18 +9,26 @@ import com.mdtlabs.coreplatform.commonservice.common.Constants;
 
 /**
  * <p>
- * User based operation performed in this service.
+ * This is the main class for a Spring Boot application that runs a user service with Feign clients
+ * enabled.
  * </p>
  *
- * @author Vigneshkumar created on Jun 30, 2022.
+ * @author Karthick Murugesan created on Jan 11, 20224
  */
 @SpringBootApplication
 @EnableFeignClients
 @ComponentScan(Constants.PACKAGE_CORE_PLATFORM)
 public class UserserviceApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(UserserviceApplication.class, args);
-	}
+    /**
+     * <p>
+     * This is the main function that runs the UserServiceMain class in a Spring Boot application.
+     * </p>
+     *
+     * @param args {@link String} Argument array to be passed is given
+     */
+    public static void main(String[] args) {
+        SpringApplication.run(UserserviceApplication.class, args);
+    }
 
 }

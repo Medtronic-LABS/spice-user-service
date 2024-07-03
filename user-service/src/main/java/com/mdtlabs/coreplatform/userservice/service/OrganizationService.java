@@ -14,112 +14,159 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 
 /**
  * <p>
- * This an interface class for organization module you can implemented this class in any
- * class.
+ * OrganizationService interface is an interface for organization module that can be implemented
+ * in any class.
  * </p>
  *
- * @author VigneshKumar created on Jun 30, 2022
+ * @author Karthick Murugesan created on Jan 11, 2024
  */
 public interface OrganizationService {
 
     /**
-     * Creates a Organization.
-     * @param organization
-     * @return Organization
+     * <p>
+     * Creates a new organization.
+     * This method takes an Organization object as input, which includes all necessary details for the organization to be created.
+     * It persists the organization details in the database and returns the newly created Organization object.
+     * </p>
+     *
+     * @param organization The Organization object containing the details of the organization to be created.
+     * @return Organization The newly created Organization object with its details persisted in the database.
      */
     Organization createOrganization(Organization organization);
 
     /**
-     * UPdates Organization.
-     * 
-     * @param organiation
-     * @return Long
+     * <p>
+     * Updates an existing organization with the details provided in the OrganizationDTO object.
+     * This method is responsible for applying changes to an organization's information in the database.
+     * </p>
+     *
+     * @param organization The OrganizationDTO object containing the updated details of the organization.
+     * @return Long The ID of the updated organization, indicating a successful update operation.
      */
-    Long updateOrganization(OrganizationDTO organiation);
+    Long updateOrganization(OrganizationDTO organization);
 
     /**
-     * Gets organization by tenantId
-     * 
-     * @param tenantId
-     * @return Organization
+     * <p>
+     * Retrieves an organization based on the provided tenant ID.
+     * This method is useful for fetching the details of an organization that is associated with a specific tenant.
+     * It allows for easy access to an organization's information using the tenant's unique identifier.
+     * </p>
+     *
+     * @param tenantId The unique identifier of the tenant whose organization details are to be retrieved.
+     * @return Organization The Organization entity containing all the details of the requested organization.
      */
     Organization getOrganization(Long tenantId);
 
     /**
-     * Gets child organization by id
-     * 
-     * @param id
-     * @return List<Organization>
+     * <p>
+     * Retrieves a list of child organizations for a given parent organization ID.
+     * This method is useful for hierarchical organization structures where an organization can have multiple child organizations.
+     * </p>
+     *
+     * @param id The unique identifier of the parent organization.
+     * @return List<Organization> A list of child organizations belonging to the specified parent organization.
      */
     List<Organization> getChildOrganization(Long id);
 
     /**
-     * Deletes a organization by id.
-     * 
-     * @param id
+     * <p>
+     * Deletes an organization by its unique identifier.
+     * This method removes the organization from the database, effectively making it inaccessible for future operations.
+     * </p>
+     *
+     * @param id The unique identifier of the organization to be deleted.
      */
     void deleteOrganization(Long id);
 
     /**
-     * Validates the organization
-     * 
-     * @param name
+     * <p>
+     * Validates the provided organization name and form name.
+     * This method checks for the validity of the organization by name and form name.
+     * </p>
+     *
+     * @param name     The name of the organization to validate.
+     * @param formName The name of the form associated with the organization to validate.
      */
     void validateOrganization(String name, String formName);
 
     /**
-     * Add admin to organization.
-     * 
-     * @param request
-     * @return UserResponseDTO
+     * <p>
+     * Adds an admin to the organization.
+     * This method takes a UserRequestDTO object containing the details of the admin to be added.
+     * It processes the request to add the admin and returns a UserResponseDTO object containing the details of the added admin.
+     * </p>
+     *
+     * @param request The UserRequestDTO object containing the details of the admin to be added.
+     * @return UserResponseDTO The response object containing the details of the newly added admin.
      */
     UserResponseDTO addAdmin(UserRequestDTO request);
 
     /**
-     * Updates admin user.
-     * 
-     * @param request
-     * @return UserResponseDTO
+     * <p>
+     * Updates an existing admin user.
+     * This method accepts a UserRequestDTO object containing updated details for an existing admin.
+     * It updates the admin details and returns a UserResponseDTO object with the updated details.
+     * </p>
+     *
+     * @param request The UserRequestDTO object containing the updated details of the admin.
+     * @return UserResponseDTO The response object containing the updated details of the admin.
      */
     UserResponseDTO updateAdmin(UserRequestDTO request);
 
     /**
-     * Creates a region 
-     * 
-     * @param request
-     * @return Country
+     * <p>
+     * Creates a new region.
+     * This method takes a CountryRequestDTO object containing the details for the new region to be created.
+     * It processes the request to create a new region and returns a Country object representing the newly created region.
+     * </p>
+     *
+     * @param request The CountryRequestDTO object containing the details of the new region to be created.
+     * @return Country The newly created region represented as a Country object.
      */
     Country createRegion(CountryRequestDTO request);
 
     /**
-     * Creates a healthfacility 
-     * 
-     * @param request
-     * @return HealthFacility
+     * <p>
+     * Creates a new health facility based on the provided request details.
+     * This method processes the HealthFacilityRequestDTO to create and persist a new HealthFacility entity.
+     * </p>
+     *
+     * @param request The HealthFacilityRequestDTO containing the details for the new health facility to be created.
+     * @return HealthFacility The newly created HealthFacility entity.
      */
     HealthFacility createHealthFacility(HealthFacilityRequestDTO request);
 
     /**
-     * Removes a admin from organization
-     * 
-     * @param request
-     * @return
+     * <p>
+     * Removes an admin from an organization.
+     * This method processes the SearchRequestDTO to identify and remove the specified admin from an organization,
+     * returning details of the removed admin.
+     * </p>
+     *
+     * @param request The SearchRequestDTO containing the identification details of the admin to be removed.
+     * @return UserResponseDTO The response object containing the details of the removed admin.
      */
     UserResponseDTO removeAdmin(SearchRequestDTO request);
 
     /**
-     * Deletes health facility.
-     * 
-     * @param request
+     * <p>
+     * Deletes a health facility based on the provided request details.
+     * This method processes the SearchRequestDTO to identify and delete the specified health facility.
+     * </p>
+     *
+     * @param request The SearchRequestDTO containing the identification details of the health facility to be deleted.
      */
     void deleteHealthFacility(SearchRequestDTO request);
 
     /**
-     * Update organization for healthfacility
-     * 
-     * @param request
+     * <p>
+     * Updates the health facility.
+     * This method processes the HealthFacilityRequestDTO to update the organization details associated with a specific health facility.
+     * </p>
+     *
+     * @param request The HealthFacilityRequestDTO containing the updated details for the health facility's organization.
      */
     void updateHealthFacility(HealthFacilityRequestDTO request);
 
-    
+
 }

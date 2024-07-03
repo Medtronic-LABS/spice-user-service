@@ -20,8 +20,8 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
  * Otherwise its perform like HQL default value for nativeQuery FALSE
  * </p>
  *
- * @since Aug 26, 2022
  * @author VigneshKumar
+ * @since Aug 26, 2022
  */
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
@@ -31,14 +31,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
     String GET_USER_BY_USERNAME_ISACTIVE = "FROM User as user where user.username=:username and user.isDeleted=false and user.isActive=:isActive";
 
     String GET_USERS = "select distinct user FROM User user join user.roles as role"
-    + " left join user.organizations as org WHERE (COALESCE(:tenantIds) is null OR org.id in (:tenantIds)) AND (:countryId is null OR user.country.id = :countryId)"
-    + " AND user.isDeleted=false AND user.isActive=true "
-    + " AND role.name not in ('SUPER_USER')"
-    // + ":accessName MEMBER OF user.suiteAccess AND "
-    + " AND (COALESCE(:searchTerm) is null OR (lower(user.firstName) LIKE"
-    + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.lastName) LIKE"
-    + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.username) LIKE"
-    + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%'))) ";
+            + " left join user.organizations as org WHERE (COALESCE(:tenantIds) is null OR org.id in (:tenantIds)) AND (:countryId is null OR user.country.id = :countryId)"
+            + " AND user.isDeleted=false AND user.isActive=true "
+            + " AND role.name not in ('SUPER_USER')"
+            // + ":accessName MEMBER OF user.suiteAccess AND "
+            + " AND (COALESCE(:searchTerm) is null OR (lower(user.firstName) LIKE"
+            + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.lastName) LIKE"
+            + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.username) LIKE"
+            + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%'))) ";
 
     String GET_ALL_USERS_BY_ROLES = "select distinct user FROM User user" +
             " left join fetch user.roles as role " +
@@ -61,22 +61,22 @@ public interface UserRepository extends JpaRepository<User, Long> {
     String GET_USERNAME_AND_PHONE_NUMBER_IN = "FROM User as user where (user.username in (:usernames) OR user.phoneNumber in (:phoneNumbers)) and user.isDeleted=false and user.isActive=true";
 
     String GET_USERS_BY_ROLE = "select user from User as user join user.roles as role"
-    + " join user.organizations as org WHERE ((COALESCE(:tenantIds) is null OR org.id in (:tenantIds)) "
-		+ " AND role.name=:roleName AND user.isActive=true AND user.isDeleted=false) ";
+            + " join user.organizations as org WHERE ((COALESCE(:tenantIds) is null OR org.id in (:tenantIds)) "
+            + " AND role.name=:roleName AND user.isActive=true AND user.isDeleted=false) ";
 
     String GETS_BY_ROLE_OR_ID = GET_USERS_BY_ROLE + " OR user.id in (:userIds)";
 
     String SUPER_ADMIN_USERS = "select user from User as user join user.roles as role"
-		+ " WHERE role.name=:roleName AND user.isActive=true AND user.isDeleted=false "
-    + " AND (COALESCE(:searchTerm) is null OR (lower(user.firstName) LIKE"
-    + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.lastName) LIKE"
-    + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.username) LIKE"
-    + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%'))) ";
+            + " WHERE role.name=:roleName AND user.isActive=true AND user.isDeleted=false "
+            + " AND (COALESCE(:searchTerm) is null OR (lower(user.firstName) LIKE"
+            + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.lastName) LIKE"
+            + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.username) LIKE"
+            + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%'))) ";
 
 
     /**
      * Gets User by username
-     * 
+     *
      * @param username
      * @return User
      */
@@ -85,7 +85,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     /**
      * Gets a User id and isDeleted and isActive
-     * 
+     *
      * @param id
      * @return User
      */
@@ -93,7 +93,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     /**
      * Gets User by forgetpassword token
-     * 
+     *
      * @param token
      * @return User
      */
@@ -101,7 +101,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     /**
      * Finds a List of users by usernames and isDeleted and isActive
-     * 
+     *
      * @param list
      * @param isDeleted
      * @param isActive
@@ -111,7 +111,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     /**
      * Find a List of Users by ids
-     * 
+     *
      * @param linkedSupervisorIds
      * @return List<User>
      */
@@ -119,7 +119,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     /**
      * Finds List of user by ids
-     * 
+     *
      * @param ids
      * @param isDeleted
      * @param isActive
@@ -129,7 +129,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     /**
      * Gets users by groupName and tenantIds and countryId.
-     * 
+     *
      * @param tenantIds
      * @param countryId
      * @param searchTerm
@@ -137,12 +137,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @return Page<User>
      */
     @Query(value = GET_USERS)
-    Page<User> getUsers(@Param("tenantIds") List<Long> tenantIds, @Param("countryId")Long countryId, 
-              @Param("searchTerm") String searchTerm, Pageable pageable);
-    
+    Page<User> getUsers(@Param("tenantIds") List<Long> tenantIds, @Param("countryId") Long countryId,
+                        @Param("searchTerm") String searchTerm, Pageable pageable);
+
     /**
      * Gets a user by username and phonenumber.
-     * 
+     *
      * @param username
      * @param phoneNumber
      * @return User
@@ -152,7 +152,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     /**
      * Gets a users by usernames and phonenumbers.
-     * 
+     *
      * @param username
      * @param phoneNumber
      * @return List<User>
@@ -162,7 +162,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     /**
      * Gets a list super admins
-     * 
+     *
      * @param roleSuperAdmin
      * @param searchTerm
      * @param pageable
@@ -170,10 +170,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query(value = SUPER_ADMIN_USERS)
     Page<User> getSuperAdminUsers(@Param("roleName") String roleSuperAdmin, @Param("searchTerm") String searchTerm, Pageable pageable);
-    
+
     /**
      * Gets User by username
-     * 
+     *
      * @param username
      * @return User
      */
@@ -183,7 +183,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     /**
      * Finds a user by phone number.
-     * 
+     *
      * @param phoneNumber
      * @return User
      */
@@ -191,7 +191,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     /**
      * Gets a user by roleName.
-     * 
+     *
      * @param roleName
      * @param tenantIds
      * @return List<User>
@@ -252,7 +252,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     /**
      * Finds user by organization  id.
-     * 
+     *
      * @param tenantId
      * @param b
      * @param c
@@ -262,7 +262,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     /**
      * Gets users by role names and id.
-     * 
+     *
      * @param roleName
      * @param tenantIds
      * @param userIds

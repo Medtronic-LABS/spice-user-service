@@ -24,14 +24,14 @@ import com.mdtlabs.coreplatform.userservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
 
-
 /**
  * <p>
- * Organization Controller used to perform any action in the organization module
- * like read and write.
+ * Organization Controller class that defines various REST API endpoints for managing organizations,
+ * including updating, retrieving, creating, and deleting various entities such as admin users, countries,
+ * and health facility.
  * </p>
  *
- * @author VigneshKumar created on Jan 30, 2022
+ * @author JeyahariniTA created on feb 14, 2023
  */
 @RestController
 @RequestMapping("/organization")
@@ -43,10 +43,14 @@ public class OrganizationController {
     private ModelMapper mapper;
 
     /**
-     * Creates organization
+     * <p>
+     * Creates an Organization.
+     * This method takes an OrganizationDTO as a parameter, maps it to an Organization entity,
+     * creates the organization using the organizationService, and returns the created organization.
+     * </p>
      *
-     * @param request
-     * @return ResponseEntity<Organization>
+     * @param request The OrganizationDTO containing the details of the organization to be created.
+     * @return A ResponseEntity containing the created Organization and the HTTP status.
      */
     @PostMapping("/create")
     public ResponseEntity<Organization> createOrganization(@RequestBody OrganizationDTO request) {
@@ -56,10 +60,13 @@ public class OrganizationController {
     }
 
     /**
-     * Updates organization
-     * 
-     * @param request
-     * @return ResponseEntity<Long>
+     * <p>
+     * Updates an Organization.
+     * This method takes an OrganizationDTO as a parameter, updates the organization using the organizationService, and returns the tenantId of the updated organization.
+     * </p>
+     *
+     * @param request The OrganizationDTO containing the updated details of the organization.
+     * @return A ResponseEntity containing the tenantId of the updated Organization and the HTTP status.
      */
     @PutMapping("/update")
     public ResponseEntity<Long> updateOrganization(@RequestBody OrganizationDTO request) {
@@ -68,10 +75,13 @@ public class OrganizationController {
     }
 
     /**
-     * Gets a organization details
-     * 
-     * @param tenantId
-     * @return ResponseEntity<OrganiationDTO>
+     * <p>
+     * Retrieves an Organization's details.
+     * This method takes a tenantId as a parameter, retrieves the organization using the organizationService, and returns the organization's details.
+     * </p>
+     *
+     * @param tenantId The tenantId of the organization to be retrieved.
+     * @return A ResponseEntity containing the OrganizationDTO of the retrieved organization and the HTTP status.
      */
     @PostMapping("/details")
     public ResponseEntity<OrganizationDTO> getOrganization(@RequestParam("tenantId") Long tenantId) {
@@ -80,10 +90,11 @@ public class OrganizationController {
     }
 
     /**
-     * Deletes organization by id
-     * 
-     * @param id
-     * @return ResponseEntity<String>
+     * Deletes an Organization.
+     * This method takes an id as a parameter, deletes the organization using the organizationService, and returns a success message.
+     *
+     * @param id The id of the organization to be deleted.
+     * @return A ResponseEntity containing a success message and the HTTP status.
      */
     @PutMapping("/delete")
     public ResponseEntity<String> deleteOrganization(@RequestParam("id") Long id) {
@@ -92,10 +103,13 @@ public class OrganizationController {
     }
 
     /**
-     * Add user to organization
-     * 
-     * @param request
-     * @return ResponseEntity<UserResponseDTO>
+     * <p>
+     * Adds an admin user to an Organization.
+     * This method takes a UserRequestDTO as a parameter, adds the admin user to the organization using the organizationService, and returns the UserResponseDTO of the added admin user.
+     * </p>
+     *
+     * @param request The UserRequestDTO containing the details of the admin user to be added.
+     * @return A ResponseEntity containing the UserResponseDTO of the added admin user and the HTTP status.
      */
     @PostMapping("/add-user")
     public ResponseEntity<UserResponseDTO> addAdmin(@RequestBody UserRequestDTO request) {
@@ -103,10 +117,13 @@ public class OrganizationController {
     }
 
     /**
-     * Updates the organization user
-     * 
-     * @param request
-     * @return ResponseEntity<UserResponseDTO>
+     * <p>
+     * Updates an admin user in an Organization.
+     * This method takes a UserRequestDTO as a parameter, updates the admin user in the organization using the organizationService, and returns the UserResponseDTO of the updated admin user.
+     * </p>
+     *
+     * @param request The UserRequestDTO containing the updated details of the admin user.
+     * @return A ResponseEntity containing the UserResponseDTO of the updated admin user and the HTTP status.
      */
     @PostMapping("/update-user")
     public ResponseEntity<UserResponseDTO> updateAdmin(@RequestBody UserRequestDTO request) {
@@ -114,10 +131,13 @@ public class OrganizationController {
     }
 
     /**
-     * Removes the organization user
-     * 
-     * @param request
-     * @return ResponseEntity<UserResponseDTO>
+     * <p>
+     * Removes an admin user from an Organization.
+     * This method takes a SearchRequestDTO as a parameter, removes the admin user from the organization using the organizationService, and returns the UserResponseDTO of the removed admin user.
+     * </p>
+     *
+     * @param request The SearchRequestDTO containing the details of the admin user to be removed.
+     * @return A ResponseEntity containing the UserResponseDTO of the removed admin user and the HTTP status.
      */
     @PostMapping("/remove-user")
     public ResponseEntity<UserResponseDTO> deleteAdmin(@RequestBody SearchRequestDTO request) {
@@ -126,11 +146,12 @@ public class OrganizationController {
 
     /**
      * <p>
-     * Creates an country organization.
+     * Creates a country organization.
+     * This method takes a CountryRequestDTO as a parameter, creates the country organization using the organizationService, and returns a success response.
      * </p>
      *
-     * @param countryOrganizationDTO - country details
-     * @return CountryOrganizationDTO - response of adding country organization
+     * @param request The CountryRequestDTO containing the details of the country organization to be created.
+     * @return A SuccessResponse containing the created Country and the HTTP status.
      */
     @PostMapping("/create-country")
     public SuccessResponse<Country> createCountry(@RequestBody CountryRequestDTO request) {
@@ -140,11 +161,12 @@ public class OrganizationController {
 
     /**
      * <p>
-     * Creates an Health facility organization.
+     * Creates a health facility organization.
+     * This method takes a HealthFacilityRequestDTO as a parameter, creates the health facility organization using the organizationService, and returns a success response.
      * </p>
      *
-     * @param HealthFacilityRequestDTO - health facility details
-     * @return HealthFacility - response of adding health facility organization
+     * @param request The HealthFacilityRequestDTO containing the details of the health facility organization to be created.
+     * @return A SuccessResponse containing the created HealthFacility and the HTTP status.
      */
     @PostMapping("/create-healthfacility")
     public SuccessResponse<HealthFacility> createHealthFacility(@RequestBody HealthFacilityRequestDTO request) {
@@ -154,11 +176,12 @@ public class OrganizationController {
 
     /**
      * <p>
-     * Deletes an Health facility organization.
+     * Deletes a health facility organization.
+     * This method takes a SearchRequestDTO as a parameter, deletes the health facility organization using the organizationService, and returns a success response.
      * </p>
      *
-     * @param HealthFacilityRequestDTO - health facility details
-     * @return HealthFacility - response of adding health facility organization
+     * @param request The SearchRequestDTO containing the details of the health facility organization to be deleted.
+     * @return A SuccessResponse containing the deleted HealthFacility and the HTTP status.
      */
     @PostMapping("/delete-healthfacility")
     public SuccessResponse<HealthFacility> deleteHealthFacility(@RequestBody SearchRequestDTO request) {
@@ -168,11 +191,12 @@ public class OrganizationController {
 
     /**
      * <p>
-     * Deletes an Health facility organization.
+     * Updates a health facility organization.
+     * This method takes a HealthFacilityRequestDTO as a parameter, updates the health facility organization using the organizationService, and returns a success response.
      * </p>
      *
-     * @param HealthFacilityRequestDTO - health facility details
-     * @return HealthFacility - response of adding health facility organization
+     * @param request The HealthFacilityRequestDTO containing the details of the health facility organization to be updated.
+     * @return A ResponseEntity containing a Boolean value indicating the success of the operation and the HTTP status.
      */
     @PostMapping("/update-healthfacility")
     public ResponseEntity<Boolean> udpateHealthFacilityOrganization(@RequestBody HealthFacilityRequestDTO request) {

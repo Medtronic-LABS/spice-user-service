@@ -33,20 +33,18 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-
 /**
  * <p>
  * <tt>LogoutSuccess</tt> to handle successful logout.
  * </p>
  *
- * @since 16 Oct 2020
- * @author Vigneshkumar
- *
+ * @author Prabu
+ * @since 17 Feb 2023
  */
 public class LogoutSuccess implements LogoutSuccessHandler {
-    
+
     private RSAPrivateKey privateRsaKey = null;
-    
+
     @Value("${app.private-key}")
     private String privateKey;
 
@@ -54,9 +52,21 @@ public class LogoutSuccess implements LogoutSuccessHandler {
     private UserTokenService userTokenService;
 
     /**
-	 * This method logout the requested user and delete the tokens.
-	 *
-	 */
+     * <p>
+     * Handles the successful logout of a user.
+     * This method retrieves the authorization token from the request header.
+     * If the token is blank, it throws a DataNotFoundException.
+     * It then gets the user details associated with the token and constructs a Redis key.
+     * The user token is then deleted from Redis using the constructed key.
+     * If any exceptions occur during the process, they are logged.
+     * </p>
+     *
+     * @param request        The HttpServletRequest object containing the client request.
+     * @param response       The HttpServletResponse object for the servlet's response.
+     * @param authentication The Authentication object containing the principal's information.
+     * @throws IOException      If an input or output exception occurred.
+     * @throws ServletException If a servlet exception occurred.
+     */
     @Override
     public void onLogoutSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication)
             throws IOException, ServletException {
@@ -79,9 +89,14 @@ public class LogoutSuccess implements LogoutSuccessHandler {
     }
 
     /**
-	 * This method logout the requested user and delete the tokens.
-	 *
-	 */
+     * <p>
+     * This method is used to retrieve user details from an encrypted JWT token.
+     * </p>
+     *
+     * @param jwtToken {@link String} The JWT token that contains the user's information is given
+     * @return {@link UserDTO} object, which contains the details of a user obtained
+     * from a JWT token is given
+     */
     private UserDTO getUserDetails(String jwtToken) throws JsonProcessingException, ParseException {
         if (StringUtils.isBlank(jwtToken)) {
             jwtToken = Constants.SPACE;
@@ -105,7 +120,7 @@ public class LogoutSuccess implements LogoutSuccessHandler {
             throw new Validation(20002);
         }
         UserDTO userDetail = null;
-        Object rawJson =  jwt.getJWTClaimsSet().getClaim(Constants.USER_DATA);
+        Object rawJson = jwt.getJWTClaimsSet().getClaim(Constants.USER_DATA);
         ObjectMapper objectMapper = new ObjectMapper();
         userDetail = objectMapper.convertValue(rawJson, UserDTO.class);
         return userDetail;
@@ -113,7 +128,7 @@ public class LogoutSuccess implements LogoutSuccessHandler {
 
     /**
      * <p>
-     * Decrypt given jwe token using private key.
+     * This method is used to decrypts a token using a private RSA key.
      * </p>
      */
     private void tokenDecrypt() {
@@ -129,8 +144,5 @@ public class LogoutSuccess implements LogoutSuccessHandler {
 
     }
 
-
-
-    
 
 }

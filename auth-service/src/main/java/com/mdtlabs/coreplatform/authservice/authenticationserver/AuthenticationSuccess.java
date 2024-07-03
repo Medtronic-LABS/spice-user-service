@@ -64,9 +64,8 @@ import jakarta.servlet.http.HttpServletResponse;
  * <tt>AuthenticationSuccess</tt> Sent to successful authentication.
  * </p>
  *
- * @since 16 Oct 2020
- * @author Vigneshkumar
- *
+ * @author Karthick Murugesan
+ * @since Jan 11, 2024
  */
 public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler {
 
@@ -80,16 +79,17 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
 
     @Autowired
     private RoleRepository roleRepository;
-    
+
     @Autowired
     private UserRepository userRepository;
 
     @Autowired
     private RedisTemplate<String, Map<String, List<String>>> redisTemplate;
-    
+
     /**
-     * This method is generates and configures the public key.
-     * 
+     * <p>
+     * This method is used to initialize a public RSA key from a file resource.
+     * </p>
      */
     @PostConstruct
     public void init() {
@@ -105,12 +105,18 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
     }
 
     /**
-     * Response creation in case the authentication is success.
+     * <p>
+     * This method is used to handle successful authentication and returns user information in JSON format.
+     * </p>
      *
+     * @param request        {@link HttpServletRequest} An object representing the HTTP request made by the client is given
+     * @param response       {@link HttpServletResponse} The HttpServletResponse object that is used to send the response back to the
+     *                       client after successful authentication is given
+     * @param authentication {@link Authentication} The authentication object represents the user's authentication information is given
      */
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
-            Authentication authentication) {
+                                        Authentication authentication) {
         if (!response.isCommitted()) {
             response.setStatus(HttpStatus.OK.value());
             response.setContentType(Constants.CONTENT_TEXT_TYPE);
@@ -140,9 +146,18 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
     }
 
     /**
-     * To get the role of logged in user.
+     * <p>
+     * Assigns roles to a user based on the client application.
+     * This method takes a client application name and a user object.
+     * It retrieves the roles associated with the client application and checks if the user has any of these roles.
+     * If the user has at least one role associated with the client application, these roles are assigned to the user.
+     * If the user does not have any role associated with the client application, a BadCredentialsException is thrown.
+     * </p>
      *
-     * @return AuthUserDTO - user information
+     * @param client The name of the client application.
+     * @param user   The user to assign roles to.
+     * @return The user with assigned roles.
+     * @throws BadCredentialsException If the user does not have any role associated with the client application.
      */
     private AuthUserDTO assignUserRoleByClient(String client, AuthUserDTO user) {
         if (StringUtils.isBlank(client)) {
@@ -155,7 +170,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
         }
         List<RoleDTO> userRoles = user.getRoles().stream().sorted((role2, role1) -> Long.compare(role1.getLevel(), role2.getLevel())).toList();
         Set<Role> roles = new HashSet<>();
-        for (RoleDTO userRole: userRoles) {
+        for (RoleDTO userRole : userRoles) {
             if (applicationRoles.get(client).contains(userRole.getName())) {
                 isExist = true;
                 Role role = new Role(userRole.getId(), userRole.getName(), userRole.getLevel());
@@ -171,12 +186,18 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
 
     /**
      * <p>
-     * Assign the role of logged in cfr user.
+     * Assigns roles to a user based on a provided role map.
+     * This method takes a role map and a user object.
+     * It iterates over the user's roles and checks if each role exists in the role map.
+     * If a role exists in the role map, it is added to a new set of roles.
+     * The user's roles are then updated to this new set.
+     * If no roles from the role map exist in the user's roles, a BadCredentialsException is thrown.
      * </p>
      *
-     * @param roleMap The roleMap contains the roles.
-     * @param user The user to assign the role.
-     * @return AuthUserDTO - user information
+     * @param roleMap A map of roles to check against the user's roles.
+     * @param user    The user to assign roles to.
+     * @return The user with assigned roles.
+     * @throws BadCredentialsException If the user does not have any role from the role map.
      */
     private AuthUserDTO assignCfrUserRole(Map<String, String> roleMap, AuthUserDTO user) {
         boolean isExist = false;
@@ -196,13 +217,16 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
     }
 
     /**
-     * This method is used to construct response header of the user. To get the role
-     * of logged in user.
+     * <p>
+     * This method is used to set the response headers for a user's authentication token and tenant ID.
+     * </p>
      *
-     * @param response - http servlet reponse is passed
-     * @param user     - user information is passed through DTO
-     * @param maxRole  - role of the corresponding user being passed
-     * @return AuthUserDTO - user information
+     * @param response {@link HttpServletResponse} The HttpServletResponse object that represents the response to be sent back to
+     *                 the client. It contains information such as the response status code, headers, and body is given
+     * @param user     {@link AuthUserDTO} An object of type AuthUserDTO which contains information about the authenticated
+     *                 user is given
+     * @param client   {@link String} The "client" parameter is a String that represents the client application that is
+     *                 making the request to the server. It is used to create a user token for the client is given
      */
     private void responseHeaderUser(HttpServletResponse response, AuthUserDTO user, String client) {
         Map<String, Object> userInfo = new ObjectMapper().convertValue(user, Map.class);
@@ -221,32 +245,36 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
     }
 
     /**
-     * This method is used to create authorization token.
+     * <p>
+     * This method is used to create an encrypted JWT authentication token with user and organization
+     * information.
+     * </p>
      *
-     * @param user     - user information is passed through DTO
-     * @param userInfo - user data is passed in map format
-     * @return - String - jwt encrypted authorization token
-     * @throws JOSEException - jose exception
+     * @param user     {@link AuthUserDTO} The user parameter is an instance of the AuthUserDTO class, which contains
+     *                 information about the authenticated user, such as their ID and the organizations they belong to
+     *                 is given
+     * @param userInfo {@link Map<String, Object>} The userInfo parameter is a Map object that contains additional information
+     *                 about the user, such as their name, email, and other relevant details is given
+     * @return {@link String} The method returns a string that represents an encrypted JWT (JSON Web Token) is given
      */
-
-	private String authTokenCreation(AuthUserDTO user, Map<String, Object> userInfo) throws JOSEException {
+    private String authTokenCreation(AuthUserDTO user, Map<String, Object> userInfo) throws JOSEException {
         List<Long> tenantIds = new ArrayList<>();
         if (!user.getOrganizations().isEmpty()) {
             tenantIds = user.getOrganizations().stream().map(AuthOrganizationDTO::getId).toList();
         }
         JWTClaimsSet.Builder claimsSet = new JWTClaimsSet.Builder();
-        Set<String> keysToRemove = Set.of(Constants.CREATED_BY, Constants.UPDATED_BY, Constants.CREATED_AT, Constants.UPDATED_AT, 
-        		Constants.GENDER, Constants.ACTIVE, Constants.ACCOUNT_EXPIRED, Constants.ACCOUNT_LOCKED, Constants.CREDENTIALS_EXPIRED, Constants.CURRENT_DATE,
-        		Constants.MIDDLE_NAME, Constants.COUNTRY_CODE, Constants.IS_BLOCKED, Constants.DEVICE_INFO_ID);
+        Set<String> keysToRemove = Set.of(Constants.CREATED_BY, Constants.UPDATED_BY, Constants.CREATED_AT, Constants.UPDATED_AT,
+                Constants.GENDER, Constants.ACTIVE, Constants.ACCOUNT_EXPIRED, Constants.ACCOUNT_LOCKED, Constants.CREDENTIALS_EXPIRED, Constants.CURRENT_DATE,
+                Constants.MIDDLE_NAME, Constants.COUNTRY_CODE, Constants.IS_BLOCKED, Constants.DEVICE_INFO_ID);
         userInfo.keySet().removeAll(keysToRemove);
-        
+
         claimsSet.issuer(Constants.TOKEN_ISSUER);
         claimsSet.subject(Constants.AUTH_TOKEN_SUBJECT);
         claimsSet.claim(Constants.USER_DATA, userInfo);
         claimsSet.claim(Constants.TENANT_IDS_CLAIM, tenantIds);
         claimsSet.claim(Constants.APPLICATION_TYPE, Constants.WEB);
-                        claimsSet.expirationTime(
-                    Date.from(ZonedDateTime.now().plusMinutes(Constants.AUTH_TOKEN_EXPIRY_MINUTES).toInstant()));
+        claimsSet.expirationTime(
+                Date.from(ZonedDateTime.now().plusMinutes(Constants.AUTH_TOKEN_EXPIRY_MINUTES).toInstant()));
         claimsSet.notBeforeTime(new Date());
         claimsSet.jwtID(UUID.randomUUID().toString());
         JWEHeader header = new JWEHeader(JWEAlgorithm.RSA_OAEP_256, EncryptionMethod.A128GCM);
@@ -257,22 +285,30 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
     }
 
     /**
-     * To update user token.
+     * <p>
+     * This method is used to create a user token by saving the JWT token, username, client, and user ID in the
+     * userTokenService if the user is logged in.
+     * </p>
      *
-     * @param userId   - id of the user
-     * @param jwtToken - jwt token of the logged in user
+     * @param jwtToken {@link String} The JWT token that needs to be saved for the user is given
+     * @param client   {@link String} The "client" parameter in this method refers to the client application that is
+     *                 requesting the creation of a user token is given
      */
     private void createUserToken(String jwtToken, String client) {
         AuthUserDTO user = getLoggedInUser();
-        if(user != null) {
-        	 userTokenService.saveUserToken(jwtToken.substring(Constants.BEARER.length(), jwtToken.length()),user.getUsername(), client, user.getId());	
+        if (user != null) {
+            userTokenService.saveUserToken(jwtToken.substring(Constants.BEARER.length(), jwtToken.length()), user.getUsername(), client, user.getId());
         }
     }
 
     /**
-     * To get logged in user details.
+     * <p>
+     * This method is used to retrieve the currently logged in user's information and maps it to an AuthUserDTO
+     * object.
+     * </p>
      *
-     * @return AuthUserDTO - user information
+     * @return {@link AuthUserDTO} The method is returning an instance of the class, which represents the
+     * currently logged in user is given
      */
     private AuthUserDTO getLoggedInUser() {
         if (null == SecurityContextHolder.getContext() || null == SecurityContextHolder.getContext().getAuthentication()
@@ -285,16 +321,21 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
         Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
         AuthUserDTO authUserDTO;
         authUserDTO = new ModelMapper().map(SecurityContextHolder.getContext().getAuthentication().getPrincipal(),
-              AuthUserDTO.class);
+                AuthUserDTO.class);
         User user = (User) principal;
         authUserDTO.setIsSuperUser(user.getRoles().stream().anyMatch(role -> role.getName().equalsIgnoreCase(Constants.ROLE_SUPER_USER)));
         return authUserDTO;
     }
 
     /**
-     * Initialze the roles map in redis
-     * 
-     * @return Map<String, List<String>>
+     * <p>
+     * Initializes the roles map from Redis.
+     * This method retrieves a list of role maps from Redis using the predefined key.
+     * If the retrieved list is null or empty, it calls the loadRedisData method to load the data into Redis.
+     * It then returns the first map from the updated list.
+     * </p>
+     *
+     * @return A map of roles retrieved from Redis.
      */
     private Map<String, List<String>> initiateRolesMap() {
         List<Map<String, List<String>>> roleListRedis = new ArrayList<>();
@@ -305,17 +346,23 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
         } catch (Exception exception) {
             Logger.logError(exception.getMessage(), exception);
         }
-        if (!Objects.isNull(roleListRedis)  && roleListRedis.isEmpty()) {
+        if (!Objects.isNull(roleListRedis) && roleListRedis.isEmpty()) {
             roleListRedis = loadRedisData(roleListRedis);
-        } 
+        }
         return roleListRedis.get(Constants.ZERO);
     }
 
     /**
-     * Validates the application
-     * 
-     * @param client
-     * @param user
+     * <p>
+     * Validates the client application against the user's suite access.
+     * This method takes a client application name and a user object.
+     * It checks if the user has access to the client application by comparing the client name with the user's suite access.
+     * If the user does not have access to the client application, a BadCredentialsException is thrown.
+     * </p>
+     *
+     * @param client The name of the client application.
+     * @param user   The user to validate the application for.
+     * @throws BadCredentialsException If the user does not have access to the client application.
      */
     private void validateApplication(String client, AuthUserDTO user) {
         if (!user.getSuiteAccess().stream().anyMatch(userApp -> userApp.equals(client))) {
@@ -325,11 +372,20 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
 
     /**
      * <p>
-     * Loads organization data into redis.
+     * Loads role data into Redis.
+     * This method takes a list of role maps and clears it.
+     * It then retrieves a list of active roles from the role repository.
+     * For each role, it checks if the role's suite access name exists in the application roles map.
+     * If it does not exist, it adds a new entry to the map with the suite access name as the key and an empty list as the value.
+     * It then adds the role name to the list associated with the suite access name in the application roles map.
+     * The application roles map is then pushed to Redis using the predefined key.
+     * The method retrieves the list of role maps from Redis again and assigns it to the role list.
+     * If an exception occurs during this process, it is logged.
+     * The method returns the updated list of role maps.
      * </p>
      *
-     * @param organizationListRedis - list of organization
-     * @return List - list of organization
+     * @param roleListRedis A list of role maps to load into Redis.
+     * @return The updated list of role maps retrieved from Redis.
      */
     private List<Map<String, List<String>>> loadRedisData(List<Map<String, List<String>>> roleListRedis) {
         try {
@@ -341,7 +397,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                     applicationRoles.put(role.getSuiteAccessName(), new ArrayList<>());
                 }
                 applicationRoles.get(role.getSuiteAccessName()).add(role.getName());
-                });
+            });
             redisTemplate.opsForList().leftPush(Constants.ROLE_REDIS_KEY, applicationRoles);
             roleListRedis = redisTemplate.opsForList()
                     .range(Constants.ROLE_REDIS_KEY, Constants.ZERO, Constants.ONE);
@@ -351,5 +407,5 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
         return roleListRedis;
     }
 
-    
+
 }

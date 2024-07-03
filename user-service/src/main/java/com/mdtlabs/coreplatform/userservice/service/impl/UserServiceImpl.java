@@ -92,7 +92,7 @@ import com.mdtlabs.coreplatform.userservice.service.UserService;
  * all the user operation here.
  * </p>
  *
- * @author VigneshKumar created on Jun 30, 2022
+ * @author Karthick Murugesan created on Jan 11, 2024
  */
 @Service
 public class UserServiceImpl implements UserService {
@@ -152,7 +152,7 @@ public class UserServiceImpl implements UserService {
 
     @Autowired
     private RedisTemplate<String, String> redisTemplate;
-    
+
     private final int urlLength = 10;
 
 
@@ -171,9 +171,16 @@ public class UserServiceImpl implements UserService {
     }
 
     /**
-     * Validates user
+     * <p>
+     * Validates the provided {@link User} object for necessary fields and uniqueness in the system.
+     * This method checks if the user object is not null, has a username, has at least one role, has a valid phone number
+     * according to the defined regex, and ensures the username or phone number does not already exist in the system.
+     * If any validation fails, an appropriate exception is thrown.
+     * </p>
      *
-     * @param user
+     * @param user The {@link User} object to validate.
+     * @throws BadRequestException if the user object fails validation checks for nullability, roles, or phone number format.
+     * @throws SpiceValidation     if the username or phone number already exists in the system.
      */
     private void validateUser(User user) {
         if (Objects.isNull(user)
@@ -191,11 +198,20 @@ public class UserServiceImpl implements UserService {
     }
 
     /**
+     * <p>
+     * Attempts to reset a user's password by generating a new JWT token.
+     * This method checks if the user has exceeded the limit for password reset attempts within a given timeframe.
+     * If the limit is not exceeded, it generates a new JWT token for password reset, saves it to the user's profile,
+     * and sends an email with the token. If any part of this process fails, it logs the error and returns false.
+     * If the user is null, it immediately returns true, assuming no action is needed.
+     * </p>
      *
-     * @param user
-     * @param isFromCreation
-     * @param appType
-     * @return
+     * @param user           The {@link User} object for which the password reset is being attempted.
+     * @param isFromCreation A boolean flag indicating if the password reset request is part of the user creation process.
+     * @param appType        The type of application requesting the password reset, used to customize the email content.
+     * @return Boolean indicating the success of the password reset attempt. Returns true if the process is successful
+     * or if the user object is null (indicating no action needed), and false if the password reset limit is exceeded
+     * or if an error occurs during the process.
      */
     private Boolean forgotPassword(User user, boolean isFromCreation, String appType, String type) {
         if (null != user) {
@@ -204,13 +220,13 @@ public class UserServiceImpl implements UserService {
             if (forgotPasswordLimitExceed) {
                 Logger.logError(StringUtil.constructString(ErrorConstants.PASSWORD_RESET_ERROR_MESSAGE));
                 throw new ForbiddenException(20007);
-            }else {
-            	String jwtToken = null;
+            } else {
+                String jwtToken = null;
                 try {
                     jwtToken = forgotPasswordTokenCreation(user);
                     user.setForgetPasswordToken(jwtToken);
                     userRepository.save(user);
-                    if(Constants.SMS.equals(type)) {
+                    if (Constants.SMS.equals(type)) {
                         sendForgetPasswordSms(user, jwtToken);
                         return Boolean.TRUE;
                     }
@@ -225,15 +241,17 @@ public class UserServiceImpl implements UserService {
         return Boolean.TRUE;
     }
 
-
     /**
      * <p>
-     * Common method both api like limit check and forgot password.
+     * Checks if the user has exceeded the limit for password reset attempts within a specified timeframe.
+     * This method increments the user's password reset attempt count and compares it against a predefined limit.
+     * If the count exceeds the limit within the specified timeframe, the user's attempt count is reset, and the method returns true,
+     * indicating the limit has been exceeded. Otherwise, it updates the user's attempt count and time of the last attempt.
      * </p>
      *
-     * @param user           - User object
-     * @param isFromCreation - From user creation
-     * @return Boolean - True or False
+     * @param user           The {@link User} object whose password reset attempts are being checked.
+     * @param isFromCreation A boolean flag indicating if the check is part of the user creation process.
+     * @return Boolean True if the password reset attempt limit has been exceeded, false otherwise.
      */
     private Boolean checkForgotPasswordLimitExceed(User user, boolean isFromCreation) {
         int forgotPasswordCount = user.getForgetPasswordCount(); //5
@@ -246,8 +264,8 @@ public class UserServiceImpl implements UserService {
             user.setForgetPasswordCount(Constants.ONE);
         } else {
             if (forgotPasswordCount < forgotPasswordCountLimit && forgotPasswordCount >= 0 && !isFromCreation) {
-            	 user.setForgetPasswordTime(currentDate);
-                 user.setForgetPasswordCount(forgotPasswordCount);
+                user.setForgetPasswordTime(currentDate);
+                user.setForgetPasswordCount(forgotPasswordCount);
             }
             if (forgotPasswordCount >= forgotPasswordCountLimit) {
                 user.setForgetPasswordCount(forgotPasswordCountLimit);
@@ -260,14 +278,16 @@ public class UserServiceImpl implements UserService {
         return Boolean.FALSE;
     }
 
-
     /**
      * <p>
-     * Generate forgot password token.
+     * Generates a JWT token for password reset purposes.
+     * This method creates a JWT token with the user's username as a claim, signs it with a predefined secret key,
+     * and sets an expiration time. The token is intended for use in password reset operations, allowing the system
+     * to verify the user's identity and authorize a password change.
      * </p>
      *
-     * @param user - user entity
-     * @return String - forgot password token
+     * @param user The {@link User} entity for which the password reset token is being generated.
+     * @return String The generated JWT token for password reset.
      */
     private String forgotPasswordTokenCreation(User user) {
         MacAlgorithm signatureAlgorithm = SIG.HS256;
@@ -275,7 +295,7 @@ public class UserServiceImpl implements UserService {
         Map<String, Object> userInfo = new HashMap<>();
         userInfo.put(Constants.USERNAME, user.getUsername());
         JwtBuilder jwt = Jwts.builder().claims(userInfo).
-        signWith(Keys.hmacShaKeyFor(apiKeySecretBytes),signatureAlgorithm).id(user.getId().toString()).expiration(DateUtil.addMinutesToCurrentDate(60)).issuedAt(new Date()).issuer(Constants.ISSUER);
+                signWith(Keys.hmacShaKeyFor(apiKeySecretBytes), signatureAlgorithm).id(user.getId().toString()).expiration(DateUtil.addMinutesToCurrentDate(60)).issuedAt(new Date()).issuer(Constants.ISSUER);
         return jwt.compact();
     }
 
@@ -290,14 +310,14 @@ public class UserServiceImpl implements UserService {
         return forgotPassword(user, Boolean.FALSE, appType, type);
     }
 
-     /**
+    /**
      * {@inheritDoc}
      */
     public void sendEmail(User user, String jweToken, boolean isFromCreation, String appType) {
         ResponseEntity<EmailTemplate> emailTemplateResponse = null;
         emailTemplateResponse = notificationInterface
-                 .getEmailTemplate((isFromCreation ? Constants.NEW_USER_CREATION : Constants.FORGOT_PASSWORD_USER),
-                 appType);
+                .getEmailTemplate((isFromCreation ? Constants.NEW_USER_CREATION : Constants.FORGOT_PASSWORD_USER),
+                        appType);
         if (Objects.isNull(emailTemplateResponse) || Objects.isNull(emailTemplateResponse.getBody())) {
             throw new SpiceValidation(2004);
         }
@@ -317,19 +337,25 @@ public class UserServiceImpl implements UserService {
         createOutBoundEmail(emailDto);
     }
 
-
     /**
-     * This method is used to construct the email.
+     * <p>
+     * Constructs an email for user creation.
+     * This method prepares the email content for new user creation notifications. It dynamically generates the email
+     * content based on the provided user details, JWT token, and application type. The method updates the email data map
+     * with specific values such as the application URL and the user's email address. It leverages an {@link EmailTemplate}
+     * to format the email content appropriately.
+     * </p>
      *
-     * @param user                  - user entity
-     * @param jwtToken              - jwt token
-     * @param data                  - content of email
-     * @param emailDto              - email entity
-     * @param emailTemplate         - email template response
-     * @param appType               - application type
+     * @param user          The {@link User} entity for whom the email is being constructed.
+     * @param jwtToken      The JWT token to be included in the email for authentication or action purposes.
+     * @param data          A map holding key-value pairs for dynamic content replacement in the email template.
+     * @param emailDto      The {@link EmailDTO} object that will be populated with the email content.
+     * @param emailTemplate The {@link EmailTemplate} defining the structure and content of the email.
+     * @param appType       The type of application (e.g., SPICE) to customize the email content accordingly.
+     * @return The populated {@link EmailDTO} with the constructed email content.
      */
     private EmailDTO constructUserCreationEmail(User user, String jwtToken, Map<String, String> data, EmailDTO emailDto,
-            EmailTemplate emailTemplate, String appType) {
+                                                EmailTemplate emailTemplate, String appType) {
         String url = Constants.EMPTY;
         if (appType.equals(Constants.SPICE)) {
             url = appUrl;
@@ -344,21 +370,25 @@ public class UserServiceImpl implements UserService {
         return userMapper.setUserCreationEmailTemplate(user, emailTemplate, emailDto, data);
     }
 
-
     /**
      * <p>
-     * This method is used to construct mail for forget password trigger.
+     * Constructs an email for the password reset process.
+     * This method prepares the email content for password reset notifications by dynamically generating the email content
+     * based on the provided user details, JWT token, and application type. It updates the email data map with specific values
+     * such as the application URL with the token and the expiration time. It leverages an {@link EmailTemplate} to format
+     * the email content appropriately.
      * </p>
      *
-     * @param user                  - user entity
-     * @param jwtToken              - jwt token
-     * @param data                  - mail content
-     * @param emailDto              - email dto
-     * @param emailTemplate         - email template response
-     * @param appType               - application type
+     * @param user          The {@link User} entity for whom the email is being constructed.
+     * @param jwtToken      The JWT token to be included in the email for authentication or action purposes.
+     * @param data          A map holding key-value pairs for dynamic content replacement in the email template.
+     * @param emailDto      The {@link EmailDTO} object that will be populated with the email content.
+     * @param emailTemplate The {@link EmailTemplate} defining the structure and content of the email.
+     * @param appType       The type of application (e.g., SPICE) to customize the email content accordingly.
+     * @return The populated {@link EmailDTO} with the constructed email content.
      */
     private EmailDTO constructForgotEmail(User user, String jwtToken, Map<String, String> data, EmailDTO emailDto,
-            EmailTemplate emailTemplate, String appType) {
+                                          EmailTemplate emailTemplate, String appType) {
         String url = Constants.EMPTY;
         StringBuilder appUrlWithTime = new StringBuilder().append(url).append(jwtToken).append(Constants.EXPIRES)
                 .append(ZonedDateTime.now(ZoneId.of(FieldConstants.UTC)).plusMinutes(forgotPasswordtimeLimitInMinutes)
@@ -378,10 +408,13 @@ public class UserServiceImpl implements UserService {
 
     /**
      * <p>
-     * This method is used to send mail in runnable thread.
+     * Sends an outbound email.
+     * This method is responsible for sending the constructed email to the intended recipient. It maps the {@link EmailDTO}
+     * to an {@link OutBoundEmailDTO} and makes a call to an external service to send the email. If the external service
+     * indicates failure, a {@link SpiceValidation} exception is thrown.
      * </p>
      *
-     * @param emailDto       - email entity
+     * @param emailDto The {@link EmailDTO} containing the email content and recipient information.
      */
     private void createOutBoundEmail(EmailDTO emailDto) {
         OutBoundEmailDTO outBoundEmailDto = modelMapper.map(emailDto, OutBoundEmailDTO.class);
@@ -437,7 +470,7 @@ public class UserServiceImpl implements UserService {
         }
         User user =
                 userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(request.getUserId());
-        if(Objects.isNull(user)) {
+        if (Objects.isNull(user)) {
             throw new DataNotFoundException(2003);
         }
         user.setPassword(request.getNewPassword());
@@ -459,7 +492,7 @@ public class UserServiceImpl implements UserService {
                     || !user.getPhoneNumber().matches(Constants.NUMBER_REGEX)) {
                 isValidUser = false;
                 break;
-            } else if(Objects.isNull(user.getId())) {
+            } else if (Objects.isNull(user.getId())) {
                 usernames.add(user.getUsername());
                 phoneNumbers.add(user.getPhoneNumber());
             }
@@ -467,7 +500,7 @@ public class UserServiceImpl implements UserService {
         if (!isValidUser) {
             throw new BadRequestException(2001);
         }
-        List<User> existingUsers = userRepository.getUsersByUsernameOrPhoneNumber(usernames,phoneNumbers);
+        List<User> existingUsers = userRepository.getUsersByUsernameOrPhoneNumber(usernames, phoneNumbers);
         if (!Objects.isNull(existingUsers) && !existingUsers.isEmpty()) {
             throw new SpiceValidation(2003);
         }
@@ -477,7 +510,7 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public List<User> createUsers(List<User> users, List<Long> existingUserIds) {
-        List<User> userResponse =  null;
+        List<User> userResponse = null;
         userResponse = userRepository.saveAll(users);
         for (User user : userResponse) {
             if (!existingUserIds.contains(user.getId())) {
@@ -491,7 +524,7 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public List<User> createUsers(List<User> users) {
-        List<User> userResponse =  null;
+        List<User> userResponse = null;
         userResponse = userRepository.saveAll(users);
         for (User user : userResponse) {
             forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient(), null);
@@ -522,14 +555,14 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public void addOrganizationForUsers(List<Long> linkedSupervisorIds, Organization organization) {
-        List<User> peerSupervisors = userRepository.getUserByRoleOrId(Constants.ROLE_PEER_SUPERVISOR, List.of(organization.getId()), linkedSupervisorIds);     
+        List<User> peerSupervisors = userRepository.getUserByRoleOrId(Constants.ROLE_PEER_SUPERVISOR, List.of(organization.getId()), linkedSupervisorIds);
         List<String> deletedUsers = new ArrayList<>();
         Map<Long, String> usernameIdMap = new HashMap<>();
         if (!Objects.isNull(peerSupervisors) && !peerSupervisors.isEmpty()) {
             peerSupervisors.forEach(user -> {
                 if (!linkedSupervisorIds.contains(user.getId())) {
                     List<UserSupervisor> userSupervisors = userSupervisorRepository.findBySupervisorIdAndIsDeletedAndIsActive(
-                            user.getId(),false, true);
+                            user.getId(), false, true);
                     user.getOrganizations().removeIf(org -> organization.getId().equals(org.getId()));
                     validatePeerSupervisor(userSupervisors, List.of(organization.getId()));
                     if (user.getOrganizations().isEmpty()) {
@@ -548,17 +581,22 @@ public class UserServiceImpl implements UserService {
             userRepository.saveAll(peerSupervisors);
             if (!deletedUsers.isEmpty()) {
                 authServiceApiInterface.deleteUsersToken(CommonUtil.getAuthToken(), CommonUtil.getClient(), usernameIdMap);
-                fhirServiceApiInterface.deleteUsers(CommonUtil.getAuthToken(), CommonUtil.getClient(), deletedUsers); 
+                fhirServiceApiInterface.deleteUsers(CommonUtil.getAuthToken(), CommonUtil.getClient(), deletedUsers);
             }
-        }   
-        
+        }
+
     }
 
     /**
-     * Validate Peer Supervisor and chw link
+     * <p>
+     * Validates if any of the specified user supervisors are assigned as CHWs (Community Health Workers) within the given tenant IDs.
+     * This method checks if any user supervisors, identified by their user IDs, are currently assigned the role of a CHW within the specified tenants.
+     * If any such supervisors are found, it throws a {@link SpiceValidation} exception, indicating a validation failure.
+     * </p>
      *
-     * @param userSupervisors List of Supervisor
-     * @param tenantIds             organizationIds
+     * @param userSupervisors A list of {@link UserSupervisor} entities representing the supervisors to be validated.
+     * @param tenantIds       A list of tenant IDs within which the supervisors' roles are to be validated.
+     * @throws SpiceValidation if any of the specified supervisors are assigned as CHWs within the given tenant IDs.
      */
     private void validatePeerSupervisor(List<UserSupervisor> userSupervisors, List<Long> tenantIds) {
         Set<Long> userId = userSupervisors.stream().map(UserSupervisor::getUserId).collect(Collectors.toSet());
@@ -640,18 +678,19 @@ public class UserServiceImpl implements UserService {
     public ResponseListDTO<UserResponseDTO> getUsersByTenants(SearchRequestDTO request) {
         ResponseListDTO<UserResponseDTO> response = new ResponseListDTO<>();
         String searchTerm = request.getSearchTerm();
-        if (!CommonUtil.isValidSearchData(searchTerm, Constants.USER_SEARCH_TERM)) { 
+        if (!CommonUtil.isValidSearchData(searchTerm, Constants.USER_SEARCH_TERM)) {
             response.setTotalCount(0L);
             return response;
         }
         Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
-                    Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
-        List<Long> tenantIds =  request.isUserBased() ? UserTenantsContextHolder.get() : null;
+                Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
+        List<Long> tenantIds = request.isUserBased() ? UserTenantsContextHolder.get() : null;
         tenantIds = request.isTenantBased() ? List.of(request.getTenantId()) : tenantIds;
         Page<User> users = userRepository.getUsers(tenantIds, request.getCountryId(), searchTerm, pageable);
 
         if (!Objects.isNull(users) && !users.isEmpty()) {
-            response.setData(modelMapper.map(users.stream().toList(), new TypeToken<List<UserResponseDTO>>() {}.getType()));
+            response.setData(modelMapper.map(users.stream().toList(), new TypeToken<List<UserResponseDTO>>() {
+            }.getType()));
             response.setTotalCount(users.getTotalElements());
         }
         return response;
@@ -741,10 +780,10 @@ public class UserServiceImpl implements UserService {
         }
         existingUser.getOrganizations().removeIf(organization -> request.getTenantIds().contains(organization.getId()));
         if (existingUser.getOrganizations().isEmpty()) {
-                if (!userSupervisors.isEmpty()) {
-                    throw new SpiceValidation(2022);
-                }
-                deletePeerSupervisorLink(existingUser, request.getId());
+            if (!userSupervisors.isEmpty()) {
+                throw new SpiceValidation(2022);
+            }
+            deletePeerSupervisorLink(existingUser, request.getId());
             try {
                 authServiceApiInterface.deleteUserToken(CommonUtil.getAuthToken(),
                         UserContextHolder.getUserDto().getClient(), existingUser.getUsername(), existingUser.getId());
@@ -767,10 +806,15 @@ public class UserServiceImpl implements UserService {
     }
 
     /**
-     * Delete PeerSupervisor based on chw
+     * <p>
+     * Deletes the peer supervisor link for a given user if they are assigned as CHWs (Community Health Workers).
+     * This method checks if the specified user has the role of a CHW. If so, it retrieves all active and non-deleted
+     * UserSupervisor entities associated with the user's ID. Each retrieved UserSupervisor entity is then marked as deleted
+     * and inactive. This operation is batch-executed to update all affected UserSupervisor entities in the repository.
+     * </p>
      *
-     * @param existingUser user Details
-     * @param id           unique Id
+     * @param existingUser The {@link User} entity whose peer supervisor links are to be deleted.
+     * @param id           The unique identifier of the user, used to find associated UserSupervisor entities.
      */
     private void deletePeerSupervisorLink(User existingUser, Long id) {
         if (existingUser.getRoles().stream().anyMatch(role -> Objects.equals(Constants.ROLE_CHW, role.getName()))) {
@@ -842,7 +886,7 @@ public class UserServiceImpl implements UserService {
     public Map<Long, User> getUsersByIdsAsMap(List<Long> ids) {
         List<User> users = getUsersByIds(ids);
         Map<Long, User> usersMap = new HashMap<>();
-        users.forEach(user ->{
+        users.forEach(user -> {
             usersMap.put(user.getId(), user);
         });
         return usersMap;
@@ -973,13 +1017,13 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
-    public void phoneNumberValidation(SearchRequestDTO request) {  
+    public void phoneNumberValidation(SearchRequestDTO request) {
         User user = userRepository.findByPhoneNumberAndIsDeletedFalse(request.getPhoneNumber());
         if (!request.getPhoneNumber().matches(Constants.NUMBER_REGEX)) {
             throw new BadRequestException(2019);
         }
         if (!Objects.isNull(user) && !user.getId().equals(request.getId())) {
-            throw new DataConflictException(2018);   
+            throw new DataConflictException(2018);
         }
     }
 
@@ -1002,7 +1046,7 @@ public class UserServiceImpl implements UserService {
     public List<UserResponseDTO> getPeerSupervisorByTenants(List<Long> tenantIds) {
         List<User> peerSupervisors = userRepository.getUsersByRoleName(Constants.ROLE_PEER_SUPERVISOR, tenantIds);
         return modelMapper.map(peerSupervisors, new TypeToken<List<UserResponseDTO>>() {
-            }.getType());
+        }.getType());
     }
 
     /**
@@ -1016,28 +1060,31 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public List<UserResponseDTO> getAllUsersByTenantId(SearchRequestDTO request) {
-        if(Objects.isNull(request.getTenantId())) {
+        if (Objects.isNull(request.getTenantId())) {
             throw new DataNotFoundException(1108);
         }
         return mapUsersToUserResponseDTO(userRepository.findAllByTenantId(List.of(request.getTenantId())));
     }
 
     /**
-     * Map a list of User entities to a list of UserResponseDTOs.
-     * It iterates over each User in the list, creates a new UserResponseDTO, sets the corresponding fields,
-     * and then adds the UserResponseDTO to the list of UserResponseDTOs.
+     * <p>
+     * Converts a list of {@link User} entities into a list of {@link UserResponseDTO} objects.
+     * This method iterates over each {@link User} in the provided list, creating a new {@link UserResponseDTO}
+     * for each, and populates it with the user's details such as ID, username, phone number, first name, last name,
+     * FHIR ID, roles, and organizations. The resulting list of {@link UserResponseDTO} objects is then returned.
+     * </p>
      *
-     * @param users A list of User entities that need to be converted to UserResponseDTOs.
-     * @return A list of UserResponseDTOs corresponding to the input list of Users.
+     * @param users A list of {@link User} entities that need to be converted into {@link UserResponseDTO} objects.
+     * @return A list of {@link UserResponseDTO} objects corresponding to the provided list of {@link User} entities.
      */
-    private List<UserResponseDTO> mapUsersToUserResponseDTO(List<User> users){
+    private List<UserResponseDTO> mapUsersToUserResponseDTO(List<User> users) {
         List<UserResponseDTO> userResponseDTOs = new ArrayList<>();
         for (User user : users) {
             UserResponseDTO userResponseDTO = new UserResponseDTO();
             userResponseDTO.setId(user.getId());
             userResponseDTO.setUsername(user.getUsername());
             userResponseDTO.setPhoneNumber(user.getPhoneNumber());
-            
+
             userResponseDTO.setFirstName(user.getFirstName());
             userResponseDTO.setLastName(user.getLastName());
             userResponseDTO.setFhirId(user.getFhirId());
@@ -1046,8 +1093,8 @@ public class UserServiceImpl implements UserService {
             userResponseDTOs.add(userResponseDTO);
         }
         return userResponseDTOs;
-    } 
-    
+    }
+
     /**
      * {@inheritDoc}
      */
@@ -1082,10 +1129,16 @@ public class UserServiceImpl implements UserService {
     }
 
     /**
-     * Get List of LinkedSupervisor for the chw
-     * @param existingUser user Details
-     * @param id unique Id
-     * @param userSupervisors List of users
+     * <p>
+     * Retrieves and deactivates peer supervisor links for a specified user if they are assigned as CHWs (Community Health Workers).
+     * This method checks if the given user has the role of a CHW. If so, it fetches all active and non-deleted
+     * UserSupervisor entities associated with the user's ID. Each found UserSupervisor entity is then marked as deleted
+     * and inactive. These changes are intended to be saved in the database in a batch operation outside this method.
+     * </p>
+     *
+     * @param existingUser    The {@link User} entity whose peer supervisor links are being processed.
+     * @param id              The unique identifier of the user, used to find associated UserSupervisor entities.
+     * @param userSupervisors A list of {@link UserSupervisor} entities to be updated with the deactivation changes.
      */
     private void getPeerLinkedSupervisor(User existingUser, Long id,
                                          List<UserSupervisor> userSupervisors) {
@@ -1112,7 +1165,7 @@ public class UserServiceImpl implements UserService {
         List<Role> userRoles = user.getRoles().stream().sorted((role2, role1) -> Long.compare(role1.getLevel(), role2.getLevel())).toList();
         Set<Role> roles = new HashSet<>();
         String client = CommonUtil.getClient();
-        for (Role userRole: userRoles) {
+        for (Role userRole : userRoles) {
             if (Objects.equals(client, userRole.getSuiteAccessName())) {
                 roles.add(userRole);
             }
@@ -1123,7 +1176,6 @@ public class UserServiceImpl implements UserService {
 
     /**
      * {@inheritDoc}
-     *
      */
     public void validatePeerSupervisors(SearchRequestDTO request) {
         if (Objects.nonNull(request.getIds()) && !request.getIds().isEmpty()) {
@@ -1134,9 +1186,9 @@ public class UserServiceImpl implements UserService {
         }
     }
 
-   /**
-    * {@inheritDoc}
-    */
+    /**
+     * {@inheritDoc}
+     */
     private void sendForgetPasswordSms(User user, String jwtToken) {
         SMSTemplate smsTemplate = notificationInterface.getSmsTemplateValues(Constants.FORGOT_PASSWORD_USER).getBody();
         String body = smsTemplate.getBody();
@@ -1161,15 +1213,16 @@ public class UserServiceImpl implements UserService {
      * <p>
      * Encode the original url and reduce to short url.
      * </p>
+     *
      * @param url - Contains original url
      * @return - Return encoded short url.
      */
     private String shortenUrl(String url) {
-      UUID uuid = UUID.randomUUID();
-      String encodedUrl = Base64.getUrlEncoder().encodeToString((uuid.toString()+System.currentTimeMillis()).getBytes(StandardCharsets.UTF_8));
-      String shortUrl = encodedUrl.substring(0, urlLength);
-      redisTemplate.opsForValue().set(shortUrl, url, Duration.ofMinutes(forgotPasswordtimeLimitInMinutes));
-      return shortUrl;
+        UUID uuid = UUID.randomUUID();
+        String encodedUrl = Base64.getUrlEncoder().encodeToString((uuid.toString() + System.currentTimeMillis()).getBytes(StandardCharsets.UTF_8));
+        String shortUrl = encodedUrl.substring(0, urlLength);
+        redisTemplate.opsForValue().set(shortUrl, url, Duration.ofMinutes(forgotPasswordtimeLimitInMinutes));
+        return shortUrl;
     }
 
     /**
@@ -1177,7 +1230,7 @@ public class UserServiceImpl implements UserService {
      */
     public String getPasswordResetUrl(String url) {
         String originalUrl = redisTemplate.opsForValue().get(url);
-        if(originalUrl == null) {
+        if (originalUrl == null) {
             throw new DataNotFoundException(2025);
         }
         return originalUrl;

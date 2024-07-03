@@ -16,8 +16,8 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
  * Otherwise its perform like HQL default value for nativeQuery FALSE
  * </p>
  *
- * @since Aug 26, 2022
- * @author VigneshKumar
+ * @author Prabu
+ * @since Sep 16, 2022
  */
 @Repository
 public interface RoleRepository extends JpaRepository<Role, Long> {
@@ -25,12 +25,14 @@ public interface RoleRepository extends JpaRepository<Role, Long> {
     public static final String GET_ALL_ROLES = "select role from Role as role where role.isActive =true ";
 
     /**
-     * Gets Active roles.
-     * 
-     * @return List of roles
+     * Retrieves all active roles from the database.
+     * This method uses a JPA query to fetch all Role entities where the isActive field is true.
+     * The result is returned as a list of Role entities.
+     *
+     * @return A list of active Role entities.
      */
     @Query(value = GET_ALL_ROLES)
     List<Role> getActiveRoles();
 
-    
+
 } 

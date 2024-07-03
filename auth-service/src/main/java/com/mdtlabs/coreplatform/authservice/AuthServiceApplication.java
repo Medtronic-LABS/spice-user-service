@@ -11,20 +11,28 @@ import com.mdtlabs.coreplatform.commonservice.common.Constants;
 
 /**
  * <p>
- * This service takes care of security Authentications.
+ * This is the main class for an authentication Service application in Java, which enables various
+ * features such as JPA repositories, Feign Clients, and more.
  * </p>
  *
- * @since Jun 30, 2022
  * @author Vigneshkumar
+ * @since Jun 30, 2022
  */
 @SpringBootApplication
 @EnableFeignClients
-@ComponentScan(value =  Constants.PACKAGE_CORE_PLATFORM)
+@ComponentScan(value = Constants.PACKAGE_CORE_PLATFORM)
 @EnableJpaRepositories(value = Constants.PACKAGE_CORE_PLATFORM)
 public class AuthServiceApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(AuthServiceApplication.class, args);
-	}
+    /**
+     * <p>
+     * This is the main function that runs the AuthApplication class in a Spring Boot application.
+     * </p>
+     *
+     * @param args {@link String} Argument array to be passed is given
+     */
+    public static void main(String[] args) {
+        SpringApplication.run(AuthServiceApplication.class, args);
+    }
 
 }

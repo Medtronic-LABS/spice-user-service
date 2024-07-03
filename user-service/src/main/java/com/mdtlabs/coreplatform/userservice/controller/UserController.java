@@ -35,15 +35,13 @@ import com.mdtlabs.coreplatform.userservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 
-
-
 /**
  * <p>
- * User Controller used to perform any action in the user module like read and
- * write.
+ * User Controller class that defines various REST API endpoints for managing users,
+ * including updating, retrieving, creating, and deleting using user service.
  * </p>
  *
- * @author VigneshKumar created on Jun 30, 2022
+ * @author JeyahariniTA created on Feb 14, 2023
  */
 @RestController
 @RequestMapping("/user")
@@ -56,14 +54,16 @@ public class UserController {
 
     /**
      * <p>
-     * This method is used to get user profile by id.
+     * Fetches the user profile based on the user context.
+     * This method retrieves the user profile from the UserContextHolder and uses the userService to fetch the user profile.
+     * If the user profile is not found, it returns a response indicating that the user was not found.
      * </p>
      *
-     * @return UserProfileDTO - response of user profile
+     * @return A SuccessResponse containing the UserResponseDTO of the fetched user profile and the HTTP status.
      */
     @PostMapping("/profile")
-        public SuccessResponse<UserResponseDTO> getUserProfileById() {
-        UserResponseDTO userDto = null ;
+    public SuccessResponse<UserResponseDTO> getUserProfileById() {
+        UserResponseDTO userDto = null;
         if (null != UserContextHolder.getUserDto()) {
             userDto = userService.getUserProfile();
             return new SuccessResponse<>(SuccessCode.GET_USER, userDto, HttpStatus.OK);
@@ -73,11 +73,13 @@ public class UserController {
 
     /**
      * <p>
-     * This method is used to add user information.
+     * Creates a new user.
+     * This method takes a UserDTO as a parameter, creates the user using the userService, and returns a success response.
+     * If the user creation fails, it returns a response indicating that the user was not saved.
      * </p>
      *
-     * @param user - user to be added
-     * @return UserDTO - response of adding new user
+     * @param requestUserDto The UserDTO containing the details of the user to be created.
+     * @return A SuccessResponse containing the created UserDTO and the HTTP status.
      */
     @PostMapping("/create")
     public SuccessResponse<UserDTO> createUser(@RequestBody UserDTO requestUserDto) {
@@ -91,15 +93,15 @@ public class UserController {
 
     /**
      * <p>
-     * Return false if user exceed the forget passowrd limit.
+     * This method is used to handle a forgot password validation request .
      * </p>
      *
-     * @param username - username of the user.
-     * @param appType - application type.
-     * @return User Entity
-     * @throws Exception - exception
+     * @param username {@link String} The username of the user who need to reset their password is given
+     * @param appType  {@link String} The appType parameter is a path variable that is used to specify the
+     *                 type of application for which the email template is being requested is given
+     * @return {@link SuccessResponse<String>} Returns a message indicating that the password has been validated.
      */
-    @PostMapping(value="/forgot-password/{username}/{appType}", produces = "application/json")
+    @PostMapping(value = "/forgot-password/{username}/{appType}", produces = "application/json")
     public SuccessResponse<String> forgotPasswordValidation(
             @PathVariable(FieldConstants.USERNAME) String username, @PathVariable(Constants.APP_TYPE) String appType) {
         Boolean response = userService.forgetPassword(username, appType, null);
@@ -111,11 +113,12 @@ public class UserController {
 
     /**
      * <p>
-     * To verify if an user's password was reset or not.
+     * Verifies a JWT token.
+     * This method takes a JWT token as a parameter, verifies the token using the userService, and returns a success response.
      * </p>
      *
-     * @param token - forgetPassword token of an user.
-     * @return Boolean - True or false based on the result
+     * @param token The JWT token to be verified.
+     * @return A SuccessResponse containing a Map of String and Object indicating the verification result and the HTTP status.
      */
     @PostMapping("/verify-token/{token}")
     public SuccessResponse<Map<String, Object>> verifyJwtToken(@PathVariable(Constants.TOKEN) String token) {
@@ -125,16 +128,17 @@ public class UserController {
 
     /**
      * <p>
-     * Sets password for a new user.
+     * Updates the password for a user.
+     * This method takes a token and a Map of user information as parameters, uses the userService to update the user's password, and returns a success response.
      * </p>
      *
-     * @param token    - forget password token
-     * @param userInfo - Request with new password.
-     * @return Map(String, Object) - Password update Status.
+     * @param token    The token associated with the user.
+     * @param userInfo A Map containing the user's information.
+     * @return A SuccessResponse containing a Boolean value indicating the success of the password update operation and the HTTP status.
      */
     @PostMapping("/update-password/{token}")
     public SuccessResponse<Boolean> setUserPassword(@PathVariable(Constants.TOKEN) String token,
-            @RequestBody Map<String, String> userInfo) {
+                                                    @RequestBody Map<String, String> userInfo) {
         return new SuccessResponse<>(SuccessCode.PASSWORD_UPDATED,
                 userService.updatePassword(token, userInfo), HttpStatus.OK);
     }
@@ -142,11 +146,12 @@ public class UserController {
 
     /**
      * <p>
-     * This method is used to get user by id.
+     * Fetches a user by their ID.
+     * This method takes a user ID as a parameter, uses the userService to fetch the user details, and returns a success response.
      * </p>
      *
-     * @param userId - id of the user
-     * @return User - response of the user
+     * @param userId The ID of the user to be fetched.
+     * @return A SuccessResponse containing the UserResponseDTO of the fetched user and the HTTP status.
      */
     @PostMapping("/details/{id}")
     public SuccessResponse<UserResponseDTO> getUserById(@PathVariable(Constants.ID) Long userId) {
@@ -155,11 +160,12 @@ public class UserController {
 
     /**
      * <p>
-     * Validates a user by its username and return it if exists.
+     * Validates a user.
+     * This method takes a SearchRequestDTO as a parameter, validates the user using the userService, and returns a success response.
      * </p>
      *
-     * @param email username
-     * @return User entity.
+     * @param requestDto The SearchRequestDTO containing the details of the user to be validated.
+     * @return A SuccessResponse containing the UserResponseDTO of the validated user and the HTTP status.
      */
     @PostMapping("/validate-user")
     public SuccessResponse<UserResponseDTO> validateUser(@RequestBody SearchRequestDTO requestDto) {
@@ -167,12 +173,12 @@ public class UserController {
     }
 
     /**
-     * <p>
-     * To get admin users for an organization.
-     * </p>
+     * Searches for users by their tenants.
+     * This method takes a SearchRequestDTO as a parameter, uses the userService to fetch the users by their tenants, and returns a success response.
+     * If no users are found, it returns a response with null total count.
      *
-     * @param requestDTO - request object containing tenantId and search term.
-     * @return List(USerDTO) - List of admin users
+     * @param requestDTO The SearchRequestDTO containing the details of the tenants to be searched.
+     * @return A SuccessResponse containing a list of UserResponseDTO of the fetched users, the total count of users, and the HTTP status.
      */
     @PostMapping("/admin-users")
     public SuccessResponse<UserResponseDTO> searchUser(@RequestBody SearchRequestDTO requestDTO) {
@@ -185,10 +191,11 @@ public class UserController {
 
     /**
      * <p>
-     * To get all mobile users details
+     * Fetches all mobile users.
+     * This method uses the userService to fetch all mobile users and returns a success response.
      * </p>
      *
-     * @return List of UserResponseDTO entity.
+     * @return A SuccessResponse containing a list of UserResponseDTO of the fetched mobile users, the total count of users, and the HTTP status.
      */
     @PostMapping("/mobile-users")
     public SuccessResponse<UserResponseDTO> getAllMobileUsers() {
@@ -200,10 +207,12 @@ public class UserController {
 
     /**
      * <p>
-     * To get all users details by tenantId
+     * Fetches all users by their tenant ID.
+     * This method takes a SearchRequestDTO as a parameter, uses the userService to fetch all users by their tenant ID, and returns a success response.
      * </p>
      *
-     * @return List of UserResponseDTO entity.
+     * @param request The SearchRequestDTO containing the tenant ID.
+     * @return A SuccessResponse containing a list of UserResponseDTO of the fetched users, the total count of users, and the HTTP status.
      */
     @PostMapping("/users-by-tenant-id")
     public SuccessResponse<UserResponseDTO> getAllUsersByTenantId(@RequestBody SearchRequestDTO request) {
@@ -214,12 +223,14 @@ public class UserController {
                 HttpStatus.OK);
     }
 
-        /**
+    /**
      * <p>
-     * To get all super-admin users details
+     * Fetches all super-admin users.
+     * This method takes a SearchRequestDTO as a parameter, uses the userService to fetch all super-admin users, and returns a success response.
      * </p>
      *
-     * @return List of UserSuperAdminDto entity.
+     * @param searchRequest The SearchRequestDTO containing the search parameters.
+     * @return A SuccessResponse containing a list of UserSuperAdminDto of the fetched super-admin users, the total count of users, and the HTTP status.
      */
     @PostMapping("/super-admin/list")
     public SuccessResponse<UserSuperAdminDto> getSuperAdminUsers(@RequestBody SearchRequestDTO searchRequest) {
@@ -230,10 +241,11 @@ public class UserController {
     /**
      * <p>
      * Removes super-admin role for the provided user.
+     * This method takes a user ID as a parameter, uses the userService to remove the super-admin role from the user, and returns a success response.
      * </p>
      *
-     * @param id
-     * @return Success Message
+     * @param id The ID of the user from whom the super-admin role is to be removed.
+     * @return A SuccessResponse containing a success message and the HTTP status.
      */
     @PutMapping("/super-admin/remove/{id}")
     public SuccessResponse<String> removeSuperAdminRoleForUser(@PathVariable("id") long id) {
@@ -243,11 +255,12 @@ public class UserController {
 
     /**
      * <p>
-     * Updates super admin user details by id
+     * Updates super admin user details.
+     * This method takes a UserSuperAdminDto as a parameter, uses the userService to update the super admin user details, and returns a success response.
      * </p>
      *
-     * @param userSuperAdminDto
-     * @return Success Message
+     * @param userSuperAdminDto The UserSuperAdminDto containing the details of the super admin user to be updated.
+     * @return A SuccessResponse containing a success message and the HTTP status.
      */
     @PostMapping("/super-admin/update")
     public SuccessResponse<String> updateSuperAdminUser(@RequestBody UserSuperAdminDto userSuperAdminDto) {
@@ -258,11 +271,12 @@ public class UserController {
 
     /**
      * <p>
-     * Updates user's Profile
+     * Updates a user's profile.
+     * This method takes a UserRequestDTO as a parameter, uses the userService to update the user's profile, and returns a success response.
      * </p>
      *
-     * @param userRequestDTO
-     * @return Success Message
+     * @param userRequestDTO The UserRequestDTO containing the details of the user to be updated.
+     * @return A SuccessResponse containing a success message and the HTTP status.
      */
     @PostMapping("/update")
     public SuccessResponse<String> userProfileUpdate(@RequestBody UserRequestDTO userRequestDTO) {
@@ -273,11 +287,12 @@ public class UserController {
 
     /**
      * <p>
-     * To unlock an blocked user.
+     * Unlocks a blocked user.
+     * This method takes a SearchRequestDTO as a parameter, uses the userService to unlock the user, and returns a success response.
      * </p>
      *
-     * @param requestDto - request data containing user Id.
-     * @return Boolean - true or false.
+     * @param requestDto The SearchRequestDTO containing the user Id to be unlocked.
+     * @return A SuccessResponse containing a success message and the HTTP status.
      */
     @PostMapping("/unlock")
     public SuccessResponse<String> unlockUser(@RequestBody SearchRequestDTO requestDto) {
@@ -287,39 +302,45 @@ public class UserController {
 
     /**
      * <p>
-     * Create super admin user details
+     * Creates super admin users.
+     * This method takes a list of UserRequestDTO as a parameter, uses the userService to create super admin users, and returns a success response.
      * </p>
      *
-     * @param usersList
-     * @return Success Message
+     * @param usersList The list of UserRequestDTO containing the details of the super admin users to be created.
+     * @return A SuccessResponse containing a success message and the HTTP status.
      */
     @PostMapping("/super-admin/create")
     public SuccessResponse<String> createSuperAdminUser(@RequestBody List<UserRequestDTO> usersList) {
         userService.createSuperAdmin(usersList);
         return new SuccessResponse<>(SuccessCode.CREATE_SUPER_ADMIN_USER, HttpStatus.CREATED);
     }
-    
+
     /**
      * <p>
-     * To reset password for an user using reset password link.
+     * Resets a user's password using a reset password link.
+     * This method takes a token and a Map of user information as parameters, uses the userService to reset the user's password, and returns a success response.
      * </p>
      *
-     * @param token    - forget password token
-     * @param userInfo - user information containing new password
-     * @return Map(String, Object) - Password update Status.
+     * @param token    The token associated with the user.
+     * @param userInfo A Map containing the user's information including the new password.
+     * @return A SuccessResponse containing a Map of String and Boolean indicating the status of the password reset operation and the HTTP status.
      */
     @PostMapping("/reset-password/{token}")
     public SuccessResponse<Map<String, Boolean>> resetUserPassword(@PathVariable(Constants.TOKEN) String token,
-            @RequestBody Map<String, String> userInfo) {
+                                                                   @RequestBody Map<String, String> userInfo) {
         return new SuccessResponse<>(SuccessCode.SET_PASSWORD,
                 userService.resetUserPassword(token, userInfo), HttpStatus.OK);
     }
 
     /**
-     * Endpoint to change a user's password.
+     * <p>
+     * Changes a user's password.
+     * This method takes a SearchRequestDTO as a parameter, which includes the user's ID, old password, and new password.
+     * It uses the userService to change the user's password and returns a success response.
+     * </p>
      *
-     * @param requestDTO A SearchRequestDTO object containing the user's ID, old password, and new password.
-     * @return A SuccessResponse indicating the result of the password change operation.
+     * @param requestDTO The SearchRequestDTO containing the user's ID, old password, and new password.
+     * @return A SuccessResponse containing a Boolean value indicating the success of the password change operation and the HTTP status.
      */
     @PostMapping("/change-password")
     public SuccessResponse<Boolean> changePassword(@RequestBody SearchRequestDTO requestDTO) {
@@ -328,10 +349,14 @@ public class UserController {
     }
 
     /**
-     * Endpoint to change other(site) user's password.
+     * <p>
+     * Changes another user's password.
+     * This method takes a SearchRequestDTO as a parameter, which includes the user's ID and new password.
+     * It uses the userService to change the user's password and returns a success response.
+     * </p>
      *
-     * @param requestDTO A SearchRequestDTO object containing the user's ID and new password.
-     * @return A SuccessResponse indicating the result of the password change operation.
+     * @param requestDTO The SearchRequestDTO containing the user's ID and new password.
+     * @return A SuccessResponse containing a Boolean value indicating the success of the password change operation and the HTTP status.
      */
     @PostMapping("/change-user-password")
     public SuccessResponse<Boolean> changeSiteUserPassword(@RequestBody SearchRequestDTO requestDTO) {
@@ -341,10 +366,12 @@ public class UserController {
 
     /**
      * <p>
-     * Create super admin user details
+     * Fetches the roles metadata.
+     * This method takes a SearchRequestDTO as a parameter, uses the userService to fetch the roles metadata, and returns a success response.
      * </p>
      *
-     * @return Success Message
+     * @param request The SearchRequestDTO containing the request details.
+     * @return A SuccessResponse containing a Map of String and List of RoleResponseDTO indicating the roles metadata and the HTTP status.
      */
     @PostMapping("/roles-list")
     public SuccessResponse<Map<String, List<RoleResponseDTO>>> getRolesMeta(@RequestBody SearchRequestDTO request) {
@@ -352,11 +379,15 @@ public class UserController {
         return new SuccessResponse<>(SuccessCode.GET_ROLE_GROUP, roles, HttpStatus.OK);
     }
 
+
     /**
-     * Gets User's villages
-     * 
-     * @param userId
-     * @return List<VillageDTO>
+     * <p>
+     * Fetches a user's villages.
+     * This method takes a user ID as a parameter, uses the userService to fetch the user's villages, and returns a ResponseEntity with UserResponseDTO and the HTTP status.
+     * </p>
+     *
+     * @param userId The ID of the user whose villages are to be fetched.
+     * @return A ResponseEntity containing the UserResponseDTO of the fetched user's villages and the HTTP status.
      */
     @PostMapping("/user-villages/{userId}")
     public ResponseEntity<UserResponseDTO> getUserVillages(@PathVariable("userId") Long userId) {
@@ -365,10 +396,14 @@ public class UserController {
     }
 
     /**
-     * Validates phone numbe for user.
-     * 
-     * @param request
-     * @return SuccessResponse<Boolean>
+     * <p>
+     * Validates a user's phone number.
+     * This method takes a SearchRequestDTO as a parameter, which includes the user's phone number.
+     * It uses the userService to validate the phone number and returns a success response.
+     * </p>
+     *
+     * @param request The SearchRequestDTO containing the user's phone number to be validated.
+     * @return A SuccessResponse containing a Boolean value indicating the success of the phone number validation operation and the HTTP status.
      */
     @PostMapping("/validate-phonenumber")
     public SuccessResponse<Boolean> validatePhoneNumberForUser(@RequestBody SearchRequestDTO request) {
@@ -377,10 +412,14 @@ public class UserController {
     }
 
     /**
-     * Gets a peer supervisors based on tenantId.
-     * 
-     * @param request
-     * @return SuccessResponse<UserResponseDTO>
+     * <p>
+     * Fetches peer supervisors based on tenantId.
+     * This method takes a SearchRequestDTO as a parameter, which includes the tenantId.
+     * It uses the userService to fetch the peer supervisors and returns a success response.
+     * </p>
+     *
+     * @param request The SearchRequestDTO containing the tenantId to fetch the peer supervisors.
+     * @return A SuccessResponse containing a UserResponseDTO of the fetched peer supervisors and the HTTP status.
      */
     @PostMapping("/peer-supervisors")
     public SuccessResponse<UserResponseDTO> getPeerSupervisors(@RequestBody SearchRequestDTO request) {
@@ -389,10 +428,14 @@ public class UserController {
     }
 
     /**
-     * Gets a peer supervisors based on tenantId.
-     * 
-     * @param request
-     * @return ResponseEntity<List<UserResponseDTO>>
+     * <p>
+     * Fetches peer supervisors based on tenantId.
+     * This method takes a SearchRequestDTO as a parameter, which includes the tenantId.
+     * It uses the userService to fetch the peer supervisors and returns a ResponseEntity with a list of UserResponseDTO and the HTTP status.
+     * </p>
+     *
+     * @param request The SearchRequestDTO containing the tenantId to fetch the peer supervisors.
+     * @return A ResponseEntity containing a list of UserResponseDTO of the fetched peer supervisors and the HTTP status.
      */
     @PostMapping("/tenant-peer-supervisors")
     public ResponseEntity<List<UserResponseDTO>> getPeerSupervisorsByTenant(@RequestBody SearchRequestDTO request) {
@@ -400,9 +443,14 @@ public class UserController {
     }
 
     /**
-     * validate peer-supervisors based on tenantId.
-     * @param requestDTO
-     * @return SuccessResponse<String>
+     * <p>
+     * Validates peer supervisors based on tenantId.
+     * This method takes a SearchRequestDTO as a parameter, which includes the tenantId.
+     * It uses the userService to validate the peer supervisors and returns a success response.
+     * </p>
+     *
+     * @param requestDTO The SearchRequestDTO containing the tenantId to validate the peer supervisors.
+     * @return A SuccessResponse containing a success message and the HTTP status.
      */
     @PostMapping("/validate-peer-supervisors")
     public SuccessResponse<String> validatePeerSupervisors(@RequestBody SearchRequestDTO requestDTO) {
@@ -416,11 +464,11 @@ public class UserController {
      * </p>
      *
      * @param username - username of the user.
-     * @param appType - application type.
+     * @param appType  - application type.
      * @return User Entity
      * @throws Exception - exception
      */
-    @PostMapping(value="/forgot-password/sms/{username}/{appType}", produces = "application/json")
+    @PostMapping(value = "/forgot-password/sms/{username}/{appType}", produces = "application/json")
     public SuccessResponse<String> forgotPasswordSmsValidation(
             @PathVariable(FieldConstants.USERNAME) String username, @PathVariable(Constants.APP_TYPE) String appType) {
         Boolean response = userService.forgetPassword(username, appType, Constants.SMS);
@@ -431,6 +479,7 @@ public class UserController {
      * <p>
      * Redirect to original reset password url from encode short url
      * </p>
+     *
      * @param url - Encoded short url
      * @return
      */

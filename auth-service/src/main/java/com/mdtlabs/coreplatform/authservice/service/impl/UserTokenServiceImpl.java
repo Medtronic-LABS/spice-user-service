@@ -1,6 +1,5 @@
 package com.mdtlabs.coreplatform.authservice.service.impl;
 
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
@@ -18,19 +17,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
-
 /**
- * 
- * This an Service class for UserToken
- * 
- * @author Jeyaharini T A
+ * <p>
+ * This service class contain all the business logic for User Token Service and
+ * perform all the organization operation here.
+ * </p>
+ *
+ * @author Karthick Murugesan created on Feb 01, 2024
  */
 @Service
 public class UserTokenServiceImpl implements UserTokenService {
 
     @Autowired
     private RedisTemplate<String, String> redisTemplate;
-    
+
     @Autowired
     private UserTokenRepository userTokenRepository;
 
@@ -69,18 +69,18 @@ public class UserTokenServiceImpl implements UserTokenService {
             Logger.logError(exception.getMessage(), exception);
         }
     }
-    
+
     /**
      * {@inheritDoc}
      */
     public void deleteUserTokenByUserName(String username, Long userId) {
         try {
             List<UserToken> userTokens = userTokenRepository.findByUserIdAndIsActiveTrue(userId);
-            List<String> tokens =  userTokens.stream().map(authToken -> new StringBuilder().append(Constants.SPICE).append(Constants.COLON).append(Constants.LOGIN)
+            List<String> tokens = userTokens.stream().map(authToken -> new StringBuilder().append(Constants.SPICE).append(Constants.COLON).append(Constants.LOGIN)
                     .append(Constants.COLON).append(username).append(Constants.COLON)
                     .append(authToken.getAuthToken()).toString()).toList();
             redisTemplate.delete(tokens);
-            userTokens.stream().forEach(token ->  {
+            userTokens.stream().forEach(token -> {
                 token.setActive(Constants.BOOLEAN_FALSE);
                 token.setAuthToken(null);
             });
@@ -94,14 +94,14 @@ public class UserTokenServiceImpl implements UserTokenService {
      * {@inheritDoc}
      */
     public void deleteUsersToken(Map<Long, String> usernameIdMap) {
-        try {            
+        try {
             List<UserToken> userTokens = userTokenRepository.findByUserIdInAndIsActiveTrue(usernameIdMap.keySet());
-            List<String> tokens =  userTokens.stream().map(authToken -> new StringBuilder().append(Constants.SPICE).append(Constants.COLON).append(Constants.LOGIN)
+            List<String> tokens = userTokens.stream().map(authToken -> new StringBuilder().append(Constants.SPICE).append(Constants.COLON).append(Constants.LOGIN)
                     .append(Constants.COLON).append(usernameIdMap.get(authToken.getUserId())).append(Constants.COLON)
                     .append(authToken.getAuthToken()).toString()).toList();
 
             redisTemplate.delete(tokens);
-            userTokens.stream().forEach(token ->  {
+            userTokens.stream().forEach(token -> {
                 token.setActive(Constants.BOOLEAN_FALSE);
                 token.setAuthToken(null);
             });
@@ -110,5 +110,5 @@ public class UserTokenServiceImpl implements UserTokenService {
             Logger.logError(exception.getMessage(), exception);
         }
     }
-    
+
 }

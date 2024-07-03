@@ -3,9 +3,11 @@ package com.mdtlabs.coreplatform.userservice.service.impl;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.BaseEntity;
 
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
+
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -54,7 +56,7 @@ import com.mdtlabs.coreplatform.userservice.service.UserService;
  * perform all the organization operation here.
  * </p>
  *
- * @author VigneshKumar created on Jun 30, 2022
+ * @author Karthick Murugesan created on Jan 11, 2024
  */
 @Service
 public class OrganizationServiceImpl implements OrganizationService {
@@ -235,7 +237,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         organization.setFormDataId(country.getId());
         organization = createOrganization(organization);
         List<Long> roleIds = new ArrayList<>();
-        request.getUsers().forEach(user-> roleIds.addAll(user.getRoleIds()));
+        request.getUsers().forEach(user -> roleIds.addAll(user.getRoleIds()));
         Map<Long, Role> rolesMap = roleService.getRoleMap(roleIds);
         List<User> users = mapUsers(request.getUsers(), organization, rolesMap);
         userService.createUsers(users);
@@ -247,7 +249,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     public UserResponseDTO addAdmin(UserRequestDTO request) {
         Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
-        if(roles.stream().allMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName()))) {
+        if (roles.stream().allMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName()))) {
             return addSuperAdmin(request, roles);
         }
         Organization organization = organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId());
@@ -263,7 +265,7 @@ public class OrganizationServiceImpl implements OrganizationService {
 
         if (!Objects.isNull(request.getId())) {
             user = mapExistingUser(request, organization, roles, false);
-                    } else {
+        } else {
             user = mapUser(request, organization, roles);
         }
         UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),
@@ -289,10 +291,16 @@ public class OrganizationServiceImpl implements OrganizationService {
     }
 
     /**
-     * Add super admin user.
+     * <p>
+     * Adds a super admin user to the system.
+     * This method maps the provided UserRequestDTO to a User entity, assigns the specified roles,
+     * and sets the user's suite access based on these roles. It then persists the new super admin user to the database.
+     * A UserResponseDTO is returned, but it is not populated with the created user's details in this implementation.
+     * </p>
      *
      * @param request The UserRequestDTO object containing the data for the new user.
-     * @return The UserResponseDTO object containing the data for the created user.
+     * @param roles   The set of roles to be assigned to the new super admin user.
+     * @return UserResponseDTO An empty UserResponseDTO object.
      */
     private UserResponseDTO addSuperAdmin(UserRequestDTO request, Set<Role> roles) {
         User user = new ModelMapper().map(request, User.class);
@@ -340,11 +348,17 @@ public class OrganizationServiceImpl implements OrganizationService {
     }
 
     /**
-     * Update a super admin user.
+     * <p>
+     * Updates a super admin user's details.
+     * This method is responsible for updating the details of an existing super admin user based on the provided UserRequestDTO.
+     * It performs the update by mapping the request DTO to a new User entity, setting the appropriate roles and suite access,
+     * and then applying these changes to the existing user entity found by ID. It also validates the phone number of the user
+     * to ensure it meets the system's requirements before saving the updated user entity.
+     * </p>
      *
-     * @param request The UserRequestDTO object containing the data for the user to be updated.
-     * @param roles The set of roles to be assigned to the user.
-     * @return A UserResponseDTO object containing the data of the updated user.
+     * @param request The UserRequestDTO object containing the updated data for the super admin user.
+     * @param roles   The set of roles to be assigned to the super admin user.
+     * @return UserResponseDTO An empty UserResponseDTO object. This implementation does not populate the response DTO with the updated user's details.
      */
     private UserResponseDTO updateSuperAdmin(UserRequestDTO request, Set<Role> roles) {
         ModelMapper mapper = new ModelMapper();
@@ -378,10 +392,19 @@ public class OrganizationServiceImpl implements OrganizationService {
     }
 
     /**
-     * Remove super admin user.
+     * <p>
+     * Removes a super admin user.
+     * This method deactivates and marks a super admin user as deleted based on the provided SearchRequestDTO.
+     * It first retrieves the user by ID, checks if the user exists and if they have the super admin role.
+     * If the user does not exist or does not have the super admin role, it throws an exception.
+     * Otherwise, it sets the user's active status to false, marks them as deleted, saves the changes,
+     * and returns a UserResponseDTO containing the user's details.
+     * </p>
      *
-     * @param request The SearchRequestDTO object containing the data for the user to be removed.
-     * @return The UserResponseDTO object containing the data of the removed user.
+     * @param request The SearchRequestDTO object containing the identification details of the super admin to be removed.
+     * @return UserResponseDTO The response object containing the details of the removed super admin.
+     * @throws DataNotFoundException if the user does not exist.
+     * @throws SpiceValidation       if the user does not have the super admin role.
      */
     private UserResponseDTO removeSuperAdmin(SearchRequestDTO request) {
         User user = userService.getUserById(request.getId());
@@ -398,11 +421,16 @@ public class OrganizationServiceImpl implements OrganizationService {
     }
 
     /**
-     * Maps the list of UserRequestDTO to User
+     * <p>
+     * Maps a list of UserRequestDTOs to User entities.
+     * This method iterates over each UserRequestDTO, converts it to a User entity by mapping the provided roles
+     * and organization details, and then collects these User entities into a list.
+     * </p>
      *
-     * @param userRequests
-     * @param organization
-     * @return List<User>
+     * @param userRequests A list of UserRequestDTO objects to be mapped to User entities.
+     * @param organization The Organization entity to which the users belong.
+     * @param rolesMap     A map of role IDs to Role entities, used to assign roles to the users.
+     * @return A list of User entities mapped from the provided UserRequestDTOs.
      */
     private List<User> mapUsers(List<UserRequestDTO> userRequests, Organization organization, Map<Long, Role> rolesMap) {
         List<User> users = new ArrayList<>();
@@ -415,26 +443,38 @@ public class OrganizationServiceImpl implements OrganizationService {
     }
 
     /**
-     * Maps the UserRequestDTO to User
+     * <p>
+     * Maps a {@link UserRequestDTO} to a {@link User} entity.
+     * This method utilizes {@link ModelMapper} to map properties from {@link UserRequestDTO} to {@link User},
+     * then sets the user's roles, suite access, and organization based on the provided parameters.
+     * If the user is assigned the role of SUPER_ADMIN, their organization list is set to null,
+     * otherwise, the user is added to the provided organization.
+     * </p>
      *
-     * @param userRequestDTO
-     * @param organization
-     * @return User
+     * @param userRequestDTO The DTO containing user data to be mapped.
+     * @param organization   The organization to which the user will be added.
+     * @param roles          The set of roles to be assigned to the user.
+     * @return The mapped {@link User} entity with roles and organization set.
      */
     private User mapUser(UserRequestDTO userRequestDTO, Organization organization, Set<Role> roles) {
         ModelMapper mapper = new ModelMapper();
         User user = mapper.map(userRequestDTO, User.class);
         setUserRoleAndSuiteAccess(user, organization, roles);
-                user.setTenantId(organization.getId());
+        user.setTenantId(organization.getId());
         return user;
     }
 
     /**
-     * Sets user roles and suite access
+     * <p>
+     * Sets the roles and suite access for a {@link User} entity.
+     * This method assigns the provided set of roles to the user and determines the suite access based on these roles.
+     * If the user has the SUPER_ADMIN role, their organization list is cleared (set to null).
+     * Otherwise, the user is added to the specified organization.
+     * </p>
      *
-     * @param user
-     * @param organization
-     * @param roles
+     * @param user         The user entity whose roles and suite access are to be set.
+     * @param organization The organization to which the user will be added, unless they are a SUPER_ADMIN.
+     * @param roles        The set of roles to be assigned to the user.
      */
     private void setUserRoleAndSuiteAccess(User user, Organization organization, Set<Role> roles) {
         user.setRoles(roles);
@@ -447,11 +487,18 @@ public class OrganizationServiceImpl implements OrganizationService {
     }
 
     /**
-     * Maps the list of UserRequestDTO to existing User
+     * <p>
+     * Maps existing users from a list of UserRequestDTOs to User entities and updates their supervisor relationships.
+     * This method processes each UserRequestDTO, retrieves the corresponding User entity from a pre-fetched map,
+     * updates its properties, roles, and supervisor as per the provided data, and collects these users into a list.
+     * It also handles the creation or update of UserSupervisor entities to reflect any changes in supervisor assignments.
+     * </p>
      *
-     * @param userRequests
-     * @param organization
-     * @return List<User>
+     * @param userRequests    A list of UserRequestDTO objects representing the users to be updated.
+     * @param organization    The organization to which the users belong.
+     * @param rolesMap        A map of role IDs to Role entities, used for assigning roles to the users.
+     * @param userSupervisors A list of UserSupervisor entities to be updated or created based on supervisor changes.
+     * @return A list of updated User entities.
      */
     private List<User> mapExistingUsers(List<UserRequestDTO> userRequests, Organization organization, Map<Long, Role> rolesMap, List<UserSupervisor> userSupervisors) {
         List<Long> existingIds = userRequests.stream().map(UserRequestDTO::getId).toList();
@@ -482,11 +529,18 @@ public class OrganizationServiceImpl implements OrganizationService {
     }
 
     /**
-     * Maps the UserRequestDTO to existing User
+     * <p>
+     * Maps a single UserRequestDTO to an existing User entity.
+     * This method retrieves an existing User by ID and updates its properties, roles, and organization based on the provided DTO.
+     * It also performs a check to ensure that the user is not being re-added to an organization they are already part of, if it's not an update operation.
+     * </p>
      *
-     * @param userRequest
-     * @param organization
-     * @return User
+     * @param userRequest  The UserRequestDTO containing the updated information for the user.
+     * @param organization The organization to which the user will be added or updated.
+     * @param roles        The set of roles to be assigned to the user.
+     * @param isUpdate     A boolean flag indicating whether this is an update operation.
+     * @return The updated User entity.
+     * @throws SpiceValidation if the user is being re-added to an organization they are already part of and it's not an update operation.
      */
     private User mapExistingUser(UserRequestDTO userRequest, Organization organization, Set<Role> roles, boolean isUpdate) {
         User user = userService.getUserById(userRequest.getId());
@@ -500,10 +554,14 @@ public class OrganizationServiceImpl implements OrganizationService {
     }
 
     /**
-     * Gets a supervisor as a Map for user
+     * <p>
+     * Retrieves a mapping of UserSupervisor entities for a given list of user IDs.
+     * This method fetches all active and non-deleted UserSupervisor entities for the specified user IDs and returns a map
+     * where the key is the user ID and the value is the corresponding UserSupervisor entity.
+     * </p>
      *
-     * @param ids
-     * @return
+     * @param ids A list of user IDs for which to retrieve UserSupervisor entities.
+     * @return A map of user IDs to their corresponding UserSupervisor entities.
      */
     private Map<Long, UserSupervisor> getUserSupervisorAsMap(List<Long> ids) {
         List<UserSupervisor> userSupervisors = userSupervisorRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(ids);
@@ -517,10 +575,15 @@ public class OrganizationServiceImpl implements OrganizationService {
     }
 
     /**
-     * Updates supervisor for user.
+     * <p>
+     * Updates or creates a supervisor relationship for a user.
+     * This method checks if an existing UserSupervisor entity is present for the user. If so, it updates the supervisor ID if it has changed,
+     * marking the old relationship as inactive and deleted. If no existing relationship is found, a new UserSupervisor entity is created.
+     * </p>
      *
-     * @param userId
-     * @param supervisorId
+     * @param userId       The ID of the user for whom the supervisor relationship is to be updated or created.
+     * @param supervisorId The ID of the supervisor to be assigned to the user.
+     * @param tenantId     The ID of the tenant (organization) to which the user belongs.
      */
     private void updateSupervisorForUser(Long userId, Long supervisorId, Long tenantId) {
         UserSupervisor userSupervisor = userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId);
@@ -548,7 +611,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         organization.setDeleted(true);
         createOrganization(organization);
         ResponseEntity<String> responseEntity = adminServiceApiInterface.deleteHealthFacility(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(), request);
-        fhirServiceApiInterface.deleteOrganization(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(),  responseEntity.getBody());
+        fhirServiceApiInterface.deleteOrganization(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(), responseEntity.getBody());
         userService.deleteOrganizationUsers(request);
     }
 
@@ -570,16 +633,17 @@ public class OrganizationServiceImpl implements OrganizationService {
     }
 
     /**
+     * <p>
      * This method is used to validate the roles of a user. It checks the existing roles of the user and the new roles that are to be assigned.
      * If there are any inconsistencies, it modifies the user's properties or throws an exception.
+     * </p>
      *
-     * @param newRoles      The set of new roles that are to be assigned to the user.
-     * @param existingRoles The set of existing roles that the user currently has.
-     * @param user          The user object whose roles are to be validated and possibly updated.
-     *
-     * @throws BadRequestException if the user has the role 'ROLE_PEER_SUPERVISOR' in their existing roles but not in their new roles.
+     * @param existingRoles The set of roles the user currently has.
+     * @param newRoles      The set of roles to be assigned to the user.
+     * @param user          The user entity whose roles are being validated and updated.
+     * @throws SpiceValidation if the validation fails due to role-specific constraints.
      */
-    private void validateRoles(Set<String> existingRoles, Set<String>  newRoles, User user) {
+    private void validateRoles(Set<String> existingRoles, Set<String> newRoles, User user) {
         if (existingRoles.contains(Constants.ROLE_PEER_SUPERVISOR) && !newRoles.contains(Constants.ROLE_PEER_SUPERVISOR)) {
             throw new SpiceValidation(2023);
         }

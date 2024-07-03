@@ -37,82 +37,83 @@ public class AuthenticationValidation {
     private RSAPrivateKey privateRsaKey = null;
 
     @Value("${app.private-key}")
-	private String privateKey;
+    private String privateKey;
 
     @Autowired
-	private RedisTemplate<String, String> redisTemplate;
-    
-     /**
-	 * <p>
-	 *     Used to validate the authentication token
-	 * </p>
-	 * @param jwtToken - jwt token of the logged in user
-	 * @return UserDTO - user information
-	 * @throws ParseException
-	 * @throws JsonProcessingException
-	 */
-	public ContextsDTO validateAspect(String jwtToken, String client)
-			throws ParseException, JsonProcessingException {
-		if (StringUtils.isBlank(jwtToken)) {
-			jwtToken = Constants.SPACE;
-		} else {
-			jwtToken = jwtToken.substring(Constants.BEARER.length());
-		}
-		if (null == privateRsaKey) {
-			tokenDecrypt();
-		}
+    private RedisTemplate<String, String> redisTemplate;
 
-		EncryptedJWT jwt;
-		try {
-			jwt = EncryptedJWT.parse(jwtToken);
-		} catch (ParseException e) {
-			Logger.logError(e);
-			throw new Validation(20002);
-		}
-		RSADecrypter decrypter = new RSADecrypter(privateRsaKey);
-		try {
-			jwt.decrypt(decrypter);
-		} catch (JOSEException e) {
-			Logger.logError(e);
-			throw new Validation(20002);
-		}
-		Object tenants = jwt.getJWTClaimsSet().getClaim(Constants.TENANT_IDS_CLAIM);
-		UserDTO userDetail = null;
-		Object rawJson = jwt.getJWTClaimsSet().getClaim(Constants.USER_DATA);
-		ObjectMapper objectMapper = new ObjectMapper();
-		userDetail = objectMapper.convertValue(rawJson, UserDTO.class);
-		userDetail.setAuthorization(jwtToken);
-        
+    /**
+     * <p>
+     * Used to validate the authentication token
+     * </p>
+     *
+     * @param jwtToken - jwt token of the logged in user
+     * @return UserDTO - user information
+     * @throws ParseException
+     * @throws JsonProcessingException
+     */
+    public ContextsDTO validateAspect(String jwtToken, String client)
+            throws ParseException, JsonProcessingException {
+        if (StringUtils.isBlank(jwtToken)) {
+            jwtToken = Constants.SPACE;
+        } else {
+            jwtToken = jwtToken.substring(Constants.BEARER.length());
+        }
+        if (null == privateRsaKey) {
+            tokenDecrypt();
+        }
+
+        EncryptedJWT jwt;
+        try {
+            jwt = EncryptedJWT.parse(jwtToken);
+        } catch (ParseException e) {
+            Logger.logError(e);
+            throw new Validation(20002);
+        }
+        RSADecrypter decrypter = new RSADecrypter(privateRsaKey);
+        try {
+            jwt.decrypt(decrypter);
+        } catch (JOSEException e) {
+            Logger.logError(e);
+            throw new Validation(20002);
+        }
+        Object tenants = jwt.getJWTClaimsSet().getClaim(Constants.TENANT_IDS_CLAIM);
+        UserDTO userDetail = null;
+        Object rawJson = jwt.getJWTClaimsSet().getClaim(Constants.USER_DATA);
+        ObjectMapper objectMapper = new ObjectMapper();
+        userDetail = objectMapper.convertValue(rawJson, UserDTO.class);
+        userDetail.setAuthorization(jwtToken);
+
         String key = Constants.SPICE + Constants.COLON +
-				Constants.LOGIN + Constants.COLON + userDetail.getUsername() +
-				Constants.COLON + userDetail.getAuthorization();
-		List<String> redisKeyList = redisTemplate.opsForList().range(key, Constants.ZERO, Constants.ONE);
-		if(null == redisKeyList || redisKeyList.isEmpty()) {
-		    throw new ExpiredJwtException(null, null, ErrorConstants.TOKEN_EXPIRED);
-		}
-		if (!userDetail.getClient().equals(client)) {
-			throw new Validation(20002);
-		}
-		redisTemplate.expire(key, Constants.AUTH_TOKEN_EXPIRY_MINUTES, TimeUnit.MINUTES);
-		return new ContextsDTO(userDetail, tenants);
-	}
+                Constants.LOGIN + Constants.COLON + userDetail.getUsername() +
+                Constants.COLON + userDetail.getAuthorization();
+        List<String> redisKeyList = redisTemplate.opsForList().range(key, Constants.ZERO, Constants.ONE);
+        if (null == redisKeyList || redisKeyList.isEmpty()) {
+            throw new ExpiredJwtException(null, null, ErrorConstants.TOKEN_EXPIRED);
+        }
+        if (!userDetail.getClient().equals(client)) {
+            throw new Validation(20002);
+        }
+        redisTemplate.expire(key, Constants.AUTH_TOKEN_EXPIRY_MINUTES, TimeUnit.MINUTES);
+        return new ContextsDTO(userDetail, tenants);
+    }
 
-	/**
-	 * <p>
-	 * 		Decrypt given jwe token using private key.
-	 * </p>
-	 */
-	@PostConstruct
-	private void tokenDecrypt() {
-		try {
-			Resource resource = new ClassPathResource(privateKey);
-			byte[] bdata = FileCopyUtils.copyToByteArray(resource.getInputStream());
-			PKCS8EncodedKeySpec privateKeySpec = new PKCS8EncodedKeySpec(bdata);
-			KeyFactory kf = KeyFactory.getInstance(Constants.RSA);
-			this.privateRsaKey = (RSAPrivateKey) kf.generatePrivate(privateKeySpec);
-		} catch (Exception exception) {
-			Logger.logError(ErrorConstants.EXCEPTION_DURING_TOKEN_UTIL, exception);
-		}
+    /**
+     * <p>
+     * Decrypt given jwe token using private key.
+     * </p>
+     */
+    @PostConstruct
+    private void tokenDecrypt() {
+        try {
+            Resource resource = new ClassPathResource(privateKey);
+            byte[] bdata = FileCopyUtils.copyToByteArray(resource.getInputStream());
+            PKCS8EncodedKeySpec privateKeySpec = new PKCS8EncodedKeySpec(bdata);
+            KeyFactory kf = KeyFactory.getInstance(Constants.RSA);
+            this.privateRsaKey = (RSAPrivateKey) kf.generatePrivate(privateKeySpec);
+        } catch (Exception exception) {
+            Logger.logError(ErrorConstants.EXCEPTION_DURING_TOKEN_UTIL, exception);
+        }
 
-	}
+    }
 }

@@ -18,7 +18,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.ContextsDTO;
 
 /**
  * <p>
- * The AuthenticationController class is a REST controller that handles requests related to Aun.
+ * The AuthenticationController class is a REST controller that handles requests related to Authentication and Authorization.
  * </p>
  *
  * @author Karthick M
@@ -32,15 +32,21 @@ public class AuthenticationController {
 
     @Autowired
     private UserTokenService userTokenService;
-    
+
     /**
-     * Authentcates a User by validating token.
-     * 
-     * @param token JWE token
-     * @param client String 
-     * @return ContextsDTO
-     * @throws JsonProcessingException
-     * @throws ParseException
+     * <p>
+     * Authenticates a user by validating their token.
+     * This method takes an authorization token and a client name as parameters.
+     * It calls the validateAspect method of the AuthenticationValidation service with the token and client name.
+     * The validateAspect method validates the token and returns a ContextsDTO object.
+     * This object contains the context information of the authenticated user.
+     * </p>
+     *
+     * @param token  The authorization token of the user.
+     * @param client The name of the client application.
+     * @return A ContextsDTO object containing the context information of the authenticated user.
+     * @throws JsonProcessingException If a JSON processing error occurs.
+     * @throws ParseException          If a parsing error occurs.
      */
     @PostMapping("/authenticate")
     public ContextsDTO authenticateToken(@RequestHeader("Authorization") String token, @RequestHeader("client") String client) throws JsonProcessingException, ParseException {
@@ -48,33 +54,42 @@ public class AuthenticationController {
     }
 
     /**
-     * Removes the token.
-     * 
-     * @param token JWE token
-     * @param client String 
-     * @param username String
-     * @param userId Long
-     * @throws JsonProcessingException
-     * @throws ParseException
+     * <p>
+     * Deletes a user's token.
+     * This method takes an authorization token, a client name, a username, and a user ID as parameters.
+     * It first calls the validateAspect method of the AuthenticationValidation service with the token and client name to authenticate the user.
+     * If the user is authenticated, it calls the deleteUserTokenByUserName method of the UserTokenService to delete the user's token.
+     * </p>
+     *
+     * @param token    The authorization token of the user.
+     * @param client   The name of the client application.
+     * @param username The username of the user.
+     * @param userId   The ID of the user.
+     * @throws JsonProcessingException If a JSON processing error occurs.
+     * @throws ParseException          If a parsing error occurs.
      */
     @PostMapping("/remove-token/{username}/{userId}")
-    public void deleteToken(@RequestHeader("Authorization") String token, @RequestHeader("client") String client, @PathVariable("username") String username, @PathVariable("userId") Long userId)  throws JsonProcessingException, ParseException {
+    public void deleteToken(@RequestHeader("Authorization") String token, @RequestHeader("client") String client, @PathVariable("username") String username, @PathVariable("userId") Long userId) throws JsonProcessingException, ParseException {
         authenticationValidation.validateAspect(token, client);
         userTokenService.deleteUserTokenByUserName(username, userId);
     }
 
     /**
-     * Removes the token.
-     * 
-     * @param token JWE token
-     * @param client String 
-     * @param username String
-     * @param userId Long
-     * @throws JsonProcessingException
-     * @throws ParseException
+     * <p>
+     * Deletes tokens for multiple users.
+     * This method takes an authorization token, a client name, and a map of user IDs and usernames as parameters.
+     * It first calls the validateAspect method of the AuthenticationValidation service with the token and client name to authenticate the user.
+     * If the user is authenticated, it calls the deleteUsersToken method of the UserTokenService to delete the tokens for the users specified in the map.
+     * </p>
+     *
+     * @param token         The authorization token of the user.
+     * @param client        The name of the client application.
+     * @param usernameIdMap A map of user IDs and usernames for which to delete tokens.
+     * @throws JsonProcessingException If a JSON processing error occurs.
+     * @throws ParseException          If a parsing error occurs.
      */
     @PostMapping("/users-remove-token")
-    public void deleteUsersToken(@RequestHeader("Authorization") String token, @RequestHeader("client") String client, @RequestBody Map<Long, String> usernameIdMap)  throws JsonProcessingException, ParseException {
+    public void deleteUsersToken(@RequestHeader("Authorization") String token, @RequestHeader("client") String client, @RequestBody Map<Long, String> usernameIdMap) throws JsonProcessingException, ParseException {
         authenticationValidation.validateAspect(token, client);
         userTokenService.deleteUsersToken(usernameIdMap);
     }

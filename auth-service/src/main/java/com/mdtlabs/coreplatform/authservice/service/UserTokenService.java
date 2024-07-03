@@ -6,48 +6,58 @@ import java.util.Map;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 
 /**
- * This an interface class for UserToken entity
+ * <p>
+ * This an interface class for User Token you can implement this
+ * class in any class.
+ * </p>
  *
- * @author Jeyaharini T A
+ * @author Karthick Murugesan created on Feb 01, 2024
  */
 public interface UserTokenService {
 
-	/**
-	 * To save the UserToken
-	 * 
-	 * @param authToken
-	 */
-	public void saveUserToken(String authToken, String username, String client, long userId);
+    /**
+     * <p>
+     * Saves a UserToken.
+     * This method takes an authentication token, username, client, and user ID as parameters and saves a UserToken.
+     * </p>
+     *
+     * @param authToken The authentication token of the user.
+     * @param username  The username of the user.
+     * @param client    The client from which the request is made.
+     * @param userId    The ID of the user.
+     */
+    public void saveUserToken(String authToken, String username, String client, long userId);
 
-	/**
-	 * <p>
-	 * This method used to delete all UserTokens by given authToken.
-	 * </p>
-	 *
-	 * @param authToken
-	 * @param userId
-	 * @param redisKey
-	 */
-	void deleteUserTokenByToken(String redisKey, String token); 
-	
-	/**
-	 * <p>
-	 * Deletes an user token.
-	 * </p>
-	 * 
-	 * @param username - user email ID
-	 * @param userId - user ID
-	 */
+    /**
+     * <p>
+     * Deletes a UserToken by token.
+     * This method takes a redis key and a token as parameters and deletes the corresponding UserToken.
+     * </p>
+     *
+     * @param redisKey The redis key associated with the UserToken.
+     * @param token    The token of the UserToken to be deleted.
+     */
+    void deleteUserTokenByToken(String redisKey, String token);
+
+    /**
+     * <p>
+     * Deletes a UserToken by username and user ID.
+     * This method takes a username and a user ID as parameters and deletes the corresponding UserToken.
+     * </p>
+     *
+     * @param username The username of the user.
+     * @param userId   The ID of the user.
+     */
     public void deleteUserTokenByUserName(String username, Long userId);
 
-	/**
-	 * <p>
-	 * Deletes an user token.
-	 * </p>
-	 * 
-	 * @param username - user email ID
-	 * @param userId - user ID
-	 */
-	public void deleteUsersToken(Map<Long, String> usernameIdMap);
+    /**
+     * <p>
+     * Deletes UserTokens by username and user ID.
+     * This method takes a map where the key is the user ID and the value is the username, and deletes the corresponding UserTokens.
+     * </p>
+     *
+     * @param usernameIdMap A map where the key is the user ID and the value is the username.
+     */
+    public void deleteUsersToken(Map<Long, String> usernameIdMap);
 
 }
