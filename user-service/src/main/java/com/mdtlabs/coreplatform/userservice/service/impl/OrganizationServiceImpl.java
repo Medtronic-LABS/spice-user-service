@@ -316,9 +316,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (!Objects.isNull(request.getVillageIds())) {
             request.setVillages(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true));
         }
-
         User user = mapExistingUser(request, organization, roles, true);
-        user = userService.createUser(user, false);
 
         if (!Objects.isNull(request.getSupervisorId())) {
             updateSupervisorForUser(user.getId(), request.getSupervisorId(), organization.getId());
@@ -327,7 +325,16 @@ public class OrganizationServiceImpl implements OrganizationService {
             request.setFhirId(user.getFhirId());
             fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(),
                     CommonUtil.getClient(), request);
+        } else {
+            UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),
+                    CommonUtil.getClient(),
+                    request);
+            if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
+                throw new SpiceValidation(2020, user.getUsername());
+            }
+            user.setFhirId(userFhirDTO.getFhirId());
         }
+        user = userService.createUser(user, false);
         return new ModelMapper().map(user, UserResponseDTO.class);
     }
 
