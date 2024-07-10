@@ -385,6 +385,26 @@ create TABLE health_facility_type(
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE public.offline_sync (
+	id SERIAL PRIMARY KEY,
+	request_data jsonb NULL,
+	"type" VARCHAR(255),
+	request_id VARCHAR(255),
+	request_time TIMESTAMP WITH TIME ZONE,
+	fhir_id VARCHAR(255),
+	app_version VARCHAR(255),
+	status VARCHAR(255),
+	retry_attempts int4 DEFAULT 0 NULL,
+	error_message VARCHAR,
+	reference_id VARCHAR(255),
+    created_by BIGINT,
+    updated_by BIGINT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    is_active BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false
+);
+
 CREATE TABLE call_register (
     id SERIAL PRIMARY KEY,
     patient_id VARCHAR(255),
@@ -403,6 +423,8 @@ CREATE TABLE call_register (
     called_at BIGINT,
     attempts BIGINT DEFAULT 0,
     is_completed BOOLEAN DEFAULT false,
+    first_interaction_mode VARCHAR(255),
+    last_interaction_mode VARCHAR(255),
     created_by BIGINT,
     updated_by BIGINT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
