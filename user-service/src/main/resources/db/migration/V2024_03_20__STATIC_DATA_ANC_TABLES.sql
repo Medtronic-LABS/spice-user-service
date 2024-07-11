@@ -44,6 +44,7 @@ VALUES ('Other', 14, 'ANC', 1, 1);
 CREATE TABLE meta (
   id SERIAL PRIMARY KEY,
   name VARCHAR,
+  description VARCHAR,
   display_order INT,
   type VARCHAR,
   category VARCHAR,
