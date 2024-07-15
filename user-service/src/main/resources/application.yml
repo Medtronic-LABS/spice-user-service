@@ -25,6 +25,8 @@ spring:
       baseline-on-migrate: true
       out-of-order: true
       ignore-missing-migrations: true
+      ignore-migration-patterns:
+        - "*:missing"
    redis:
       host: ${REDIS_HOST}
       port: ${REDIS_PORT}
