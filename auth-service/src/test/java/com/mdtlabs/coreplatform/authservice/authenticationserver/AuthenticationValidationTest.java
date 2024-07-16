@@ -52,11 +52,11 @@ public class AuthenticationValidationTest {
         ContextsDTO context = null;
         
         //when
-        assertThrows(Validation.class, () -> authenticationValidation.validateAspect(jwtToken, client));
+        assertThrows(Validation.class, () -> authenticationValidation.validateAspect(jwtToken, client, null));
         
         // when
         when(EncryptedJWT.parse(jwtToken)).thenThrow(Validation.class);
-        assertThrows(Validation.class, () -> authenticationValidation.validateAspect(jwtToken, client));
+        assertThrows(Validation.class, () -> authenticationValidation.validateAspect(jwtToken, client, null));
 
     }
 }

@@ -45,16 +45,16 @@ public class AuthenticationControllerTest {
     void authenticateToken() throws JsonProcessingException, ParseException {
         ContextsDTO context = new ContextsDTO(null, null);
         
-        when(authenticationValidation.validateAspect(token, client)).thenReturn(context);
+        when(authenticationValidation.validateAspect(token, client, null)).thenReturn(context);
         
-        ContextsDTO response = authenticationController.authenticateToken(token, client);
+        ContextsDTO response = authenticationController.authenticateToken(token, client, null);
         
         assertNotNull(response);
     }
     
     @Test
     void deleteToken() throws JsonProcessingException, ParseException {
-        doReturn(null).when(authenticationValidation).validateAspect(token, client);
+        doReturn(null).when(authenticationValidation).validateAspect(token, client, null);
         doNothing().when(userTokenService).deleteUserTokenByUserName(TestConstants.USER_NAME, 1L);
         
         authenticationController.deleteToken(token, client, TestConstants.USER_NAME, 1L);
@@ -63,7 +63,7 @@ public class AuthenticationControllerTest {
     @Test
     void deleteUsersToken() throws JsonProcessingException, ParseException {
         Map<Long, String> usernameIdMap = Map.of(1L, TestConstants.USER_NAME);
-        doReturn(null).when(authenticationValidation).validateAspect(token, client);
+        doReturn(null).when(authenticationValidation).validateAspect(token, client, null);
         doNothing().when(userTokenService).deleteUsersToken(usernameIdMap);
         
         authenticationController.deleteUsersToken(token, client, usernameIdMap);

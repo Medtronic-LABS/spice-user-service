@@ -38,6 +38,7 @@ app:
    auth-service: ${AUTH_SERVICE}
    domain-name: ${DOMAIN_NAME}
    environment: ${ENVIRONMENT}
+   allowed-origins: ${ALLOWED_ORIGINS}
 
 spicelog: 
    fileName: './log/SpiceApplicationLog.log'

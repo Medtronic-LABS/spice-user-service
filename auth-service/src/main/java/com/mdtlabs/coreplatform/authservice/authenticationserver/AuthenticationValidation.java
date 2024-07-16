@@ -5,6 +5,7 @@ import java.security.interfaces.RSAPrivateKey;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.text.ParseException;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
 import org.apache.commons.lang3.StringUtils;
@@ -52,7 +53,7 @@ public class AuthenticationValidation {
      * @throws ParseException
      * @throws JsonProcessingException
      */
-    public ContextsDTO validateAspect(String jwtToken, String client)
+    public ContextsDTO validateAspect(String jwtToken, String client, String cookie)
             throws ParseException, JsonProcessingException {
         if (StringUtils.isBlank(jwtToken)) {
             jwtToken = Constants.SPACE;
@@ -91,8 +92,9 @@ public class AuthenticationValidation {
         if (null == redisKeyList || redisKeyList.isEmpty()) {
             throw new ExpiredJwtException(null, null, ErrorConstants.TOKEN_EXPIRED);
         }
-        if (!userDetail.getClient().equals(client)) {
-            throw new Validation(20002);
+        userDetail.setClient(client);
+        if (Objects.nonNull(client) && (Constants.CLIENT_ADMIN.equals(client) || Constants.CLIENT_CFR.equals(client))) {
+            userDetail.setCookie(cookie);
         }
         redisTemplate.expire(key, Constants.AUTH_TOKEN_EXPIRY_MINUTES, TimeUnit.MINUTES);
         return new ContextsDTO(userDetail, tenants);

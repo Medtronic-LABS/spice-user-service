@@ -49,8 +49,11 @@ public class AuthenticationController {
      * @throws ParseException          If a parsing error occurs.
      */
     @PostMapping("/authenticate")
-    public ContextsDTO authenticateToken(@RequestHeader("Authorization") String token, @RequestHeader("client") String client) throws JsonProcessingException, ParseException {
-        return authenticationValidation.validateAspect(token, client);
+    public ContextsDTO authenticateToken(@RequestHeader("Authorization") String token,
+            @RequestHeader("client") String client,
+            @RequestHeader(value = "auth-cookie", required = false) String cookie)
+            throws JsonProcessingException, ParseException {
+        return authenticationValidation.validateAspect(token, client, cookie);
     }
 
     /**
@@ -70,7 +73,7 @@ public class AuthenticationController {
      */
     @PostMapping("/remove-token/{username}/{userId}")
     public void deleteToken(@RequestHeader("Authorization") String token, @RequestHeader("client") String client, @PathVariable("username") String username, @PathVariable("userId") Long userId) throws JsonProcessingException, ParseException {
-        authenticationValidation.validateAspect(token, client);
+        authenticationValidation.validateAspect(token, client, null);
         userTokenService.deleteUserTokenByUserName(username, userId);
     }
 
@@ -90,7 +93,7 @@ public class AuthenticationController {
      */
     @PostMapping("/users-remove-token")
     public void deleteUsersToken(@RequestHeader("Authorization") String token, @RequestHeader("client") String client, @RequestBody Map<Long, String> usernameIdMap) throws JsonProcessingException, ParseException {
-        authenticationValidation.validateAspect(token, client);
+        authenticationValidation.validateAspect(token, client, null);
         userTokenService.deleteUsersToken(usernameIdMap);
     }
 
