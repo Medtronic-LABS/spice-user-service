@@ -1,6 +1,5 @@
 package com.mdtlabs.coreplatform.authservice.authenticationserver;
 
-import java.util.Arrays;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -73,7 +72,7 @@ public class SecurityConfig {
 	public SecurityFilterChain securityFilterChain(HttpSecurity request) throws Exception {
 		request.cors(cors -> cors.configurationSource(r -> {
 					CorsConfiguration configuration = new CorsConfiguration();
-					configuration.setAllowedOrigins(Arrays.asList(allowedOrigins));
+					configuration.setAllowedOrigins(List.of(allowedOrigins.split(Constants.COMMA)));
 					configuration.setAllowedMethods(List.of(Constants.ASTERISK_SYMBOL));
 					configuration.setAllowedHeaders(List.of(Constants.ASTERISK_SYMBOL));
 					configuration.setAllowCredentials(Boolean.TRUE);
@@ -94,7 +93,7 @@ public class SecurityConfig {
 						exception.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
 				.logout(
 						logout -> logout.logoutUrl("/logout")
-								.deleteCookies("JSESSIONID")
+								.deleteCookies("JSESSIONID", Constants.AUTH_COOKIE_NAME)
 								.invalidateHttpSession(true)
 								.logoutSuccessHandler(logoutSuccess()))
 				.csrf(AbstractHttpConfigurer::disable);

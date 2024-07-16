@@ -21,6 +21,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.web.server.Cookie;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -259,6 +260,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                 } else {
                     cookie = ResponseCookie.from(Constants.AUTH_COOKIE_NAME,
                                     Base64.getEncoder().encodeToString(authToken.getBytes()))
+                            .sameSite(Cookie.SameSite.STRICT.attributeValue())
                             .domain(domainName)
                             .httpOnly(Boolean.TRUE).secure(Boolean.TRUE)
                             .maxAge(Duration.ofMinutes(Constants.AUTH_TOKEN_EXPIRY_MINUTES)).path(Constants.FORWARD_SLASH)

@@ -1,11 +1,21 @@
 package com.mdtlabs.coreplatform.authservice.authenticationserver;
 
-import java.io.IOException;
 import java.security.KeyFactory;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.text.ParseException;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.Objects;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.crypto.RSADecrypter;
+import com.nimbusds.jwt.EncryptedJWT;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -16,8 +26,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
 import org.springframework.util.FileCopyUtils;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mdtlabs.coreplatform.authservice.ErrorConstants;
 import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
@@ -25,21 +33,16 @@ import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundExcep
 import com.mdtlabs.coreplatform.commonservice.common.exception.Validation;
 import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
-import com.nimbusds.jose.JOSEException;
-import com.nimbusds.jose.crypto.RSADecrypter;
-import com.nimbusds.jwt.EncryptedJWT;
+import com.mdtlabs.coreplatform.commonservice.common.util.StringUtil;
 
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * <p>
  * <tt>LogoutSuccess</tt> to handle successful logout.
  * </p>
  *
- * @author Prabu
- * @since 17 Feb 2023
+ * @author Vigneshkumar
+ * @since 16 Oct 2020
  */
 public class LogoutSuccess implements LogoutSuccessHandler {
 
@@ -68,24 +71,49 @@ public class LogoutSuccess implements LogoutSuccessHandler {
      * @throws ServletException If a servlet exception occurred.
      */
     @Override
-    public void onLogoutSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication)
-            throws IOException, ServletException {
+    public void onLogoutSuccess(HttpServletRequest request, HttpServletResponse response,
+            Authentication authentication) {
+        String client = request.getHeader(Constants.HEADER_CLIENT);
         String token = request.getHeader(HttpHeaders.AUTHORIZATION);
+        Cookie cookie = null;
+        if (Constants.CLIENT_ADMIN.equals(client) || Constants.CLIENT_CFR.equals(client)) {
+            cookie = getValidCookie(request);
+            token = new String(Base64.getDecoder().decode(cookie.getValue()));
+        }
         if (StringUtils.isBlank(token)) {
             throw new DataNotFoundException();
         }
 
         UserDTO userDetail = null;
         try {
-            userDetail = getUserDetails(token.substring(Constants.BEARER.length(), token.length()));
-            String redisKey = new StringBuilder().append(Constants.SPICE).append(Constants.COLON).append(Constants.LOGIN)
-                    .append(Constants.COLON).append(userDetail.getUsername()).append(Constants.COLON)
-                    .append(token.substring(Constants.BEARER.length(), token.length())).toString();
-
-            userTokenService.deleteUserTokenByToken(redisKey, token.substring(Constants.BEARER.length(), token.length()));
+            userDetail = getUserDetails(token.substring(Constants.BEARER.length()));
+            String redisKey = StringUtil.concatString(Constants.SPICE, Constants.COLON, Constants.LOGIN,
+                    Constants.COLON, userDetail.getUsername(), Constants.COLON,
+                    token.substring(Constants.BEARER.length()));
+            userTokenService.deleteUserTokenByToken(redisKey, token.substring(Constants.BEARER.length()));
         } catch (JsonProcessingException | ParseException e) {
             Logger.logError(e);
         }
+    }
+
+    /**
+     * <p>
+     * This method retrieves a valid cookie from the request.
+     * If the cookie is not found or the cookie name does not match the expected name,
+     * it throws a DataNotFoundException.
+     * </p>
+     *
+     * @param request The HttpServletRequest object containing the cookies.
+     * @return The valid cookie with the expected name.
+     * @throws DataNotFoundException If the cookie is not found or the cookie name does not match the expected name.
+     */
+    private Cookie getValidCookie(HttpServletRequest request) {
+        if (Objects.isNull(request.getCookies()) || Constants.ZERO == request.getCookies().length) {
+            throw new DataNotFoundException(20002);
+        }
+        return Arrays.stream(request.getCookies())
+                .filter(cookie -> Constants.AUTH_COOKIE_NAME.equals(cookie.getName()))
+                .findAny().orElseThrow(() -> new DataNotFoundException(20002));
     }
 
     /**
@@ -141,8 +169,5 @@ public class LogoutSuccess implements LogoutSuccessHandler {
         } catch (Exception execption) {
             Logger.logError(ErrorConstants.EXCEPTION_DURING_TOKEN_UTIL, execption);
         }
-
     }
-
-
 }

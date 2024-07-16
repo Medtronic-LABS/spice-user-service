@@ -74,6 +74,7 @@ services:
       - SMS_RESET_PASSWORD_URL=${SMS_RESET_PASSWORD_URL}
       - DOMAIN_NAME=${DOMAIN_NAME}
       - ENVIRONMENT=${ENVIRONMENT}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS}
     volumes:
       - ${PROJECT_PATH}/log:/log
     networks:
@@ -164,6 +165,7 @@ services:
       - SWAGGER_ENABLED=${SWAGGER_ENABLED}
       - DOMAIN_NAME=${DOMAIN_NAME}
       - ENVIRONMENT=${ENVIRONMENT}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS}
     networks:
       - spice-app-db-network
 
