@@ -61,6 +61,8 @@ app:
    fhir-service: ${FHIR_SERVICE}
    notification-service: ${NOTIFICATION_SERVICE}
    sms-reset-url: ${SMS_RESET_PASSWORD_URL}
+   domain-name: ${DOMAIN_NAME}
+   environment: ${ENVIRONMENT}
    
 spicelog:
   fileName: './log/SpiceApplicationLog.log'

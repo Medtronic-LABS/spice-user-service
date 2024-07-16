@@ -36,6 +36,8 @@ app:
    login-time-limit-in-minutes: ${LOGIN_TIME_LIMIT_IN_MINUTES:5}
    login-count-limit: ${LOGIN_COUNT_LIMIT:5}
    auth-service: ${AUTH_SERVICE}
+   domain-name: ${DOMAIN_NAME}
+   environment: ${ENVIRONMENT}
 
 spicelog: 
    fileName: './log/SpiceApplicationLog.log'

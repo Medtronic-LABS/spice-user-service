@@ -4,8 +4,10 @@ import java.io.IOException;
 import java.security.KeyFactory;
 import java.security.interfaces.RSAPublicKey;
 import java.security.spec.X509EncodedKeySpec;
+import java.time.Duration;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -22,7 +24,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -42,7 +46,6 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.AuthUserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
-import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
 import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.AuthOrganizationDTO;
 
@@ -74,6 +77,12 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
     @Value("${app.public-key}")
     private String publicKey;
 
+    @Value("${app.domain-name:}")
+    private String domainName;
+
+    @Value("${app.environment:}")
+    private String environment;
+    
     @Autowired
     private UserTokenService userTokenService;
 
@@ -237,10 +246,30 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
             User existingUser = userRepository.getUserByUsername(user.getUsername(), true);
             existingUser.setLastLoggedIn(DateUtil.formatDate(new Date()));
             userRepository.save(existingUser);
-            response.setHeader(Constants.AUTHORIZATION, authToken);
             response.setHeader(Constants.HEADER_TENANT_ID, String.valueOf(user.getTenantId()));
-        } catch (JOSEException execption) {
-            Logger.logError(ErrorConstants.ERROR_JWE_TOKEN, execption);
+            if (Constants.CLIENT_ADMIN.equals(client)|| Constants.CLIENT_CFR.equals(client)) {
+                ResponseCookie cookie;
+                if (Constants.DEV_ENVIRONMENT.equals(environment)) {
+                    cookie = ResponseCookie.from(Constants.AUTH_COOKIE_NAME,
+                                    Base64.getEncoder().encodeToString(authToken.getBytes()))
+                            .sameSite(org.springframework.boot.web.server.Cookie.SameSite.NONE.attributeValue())
+                            .httpOnly(Boolean.TRUE).secure(Boolean.TRUE)
+                            .maxAge(Duration.ofMinutes(Constants.AUTH_TOKEN_EXPIRY_MINUTES)).path(Constants.FORWARD_SLASH)
+                            .build();
+                } else {
+                    cookie = ResponseCookie.from(Constants.AUTH_COOKIE_NAME,
+                                    Base64.getEncoder().encodeToString(authToken.getBytes()))
+                            .domain(domainName)
+                            .httpOnly(Boolean.TRUE).secure(Boolean.TRUE)
+                            .maxAge(Duration.ofMinutes(Constants.AUTH_TOKEN_EXPIRY_MINUTES)).path(Constants.FORWARD_SLASH)
+                            .build();
+                }
+                response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+            } else {
+                response.setHeader(Constants.AUTHORIZATION, authToken);
+            }
+        } catch (JOSEException exception) {
+            Logger.logError(ErrorConstants.ERROR_JWE_TOKEN, exception);
         }
     }
 
