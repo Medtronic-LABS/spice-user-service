@@ -6,6 +6,7 @@ import java.util.HashSet;
 
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.BaseEntity;
 
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.County;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
 
 import java.util.List;
@@ -20,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.mdtlabs.coreplatform.commonservice.common.CommonUtil;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
@@ -48,6 +50,7 @@ import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountyRequestDTO;
 
 /**
  * <p>
@@ -669,4 +672,103 @@ public class OrganizationServiceImpl implements OrganizationService {
             user.setTenantId(null);
         }
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public Organization getOrganizationById(long organizationId) {
+        return organizationRepository.getOrganizationById(organizationId);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Transactional
+    public void createCounty(CountyRequestDTO countyRequestDTO) {
+        validateOrganization(countyRequestDTO.getName(), Constants.FORM_NAME_COUNTY);
+        userService.validateUsers(countyRequestDTO.getUsers());
+        Organization organization = new Organization(Constants.FORM_NAME_COUNTY,
+                countyRequestDTO.getName(), countyRequestDTO.getTenantId());
+        organization = createOrganization(organization);
+        countyRequestDTO.setTenantId(organization.getId());
+        County county = adminServiceApiInterface.createCounty(CommonUtil.getAuthToken(),
+                    UserContextHolder.getUserDto().getClient()
+                    ,countyRequestDTO).getBody();
+        organization.setFormDataId(county.getId());
+        organization = createOrganization(organization);
+        List<Long> roleIds = new ArrayList<>();
+        countyRequestDTO.getUsers().forEach(user-> roleIds.addAll(user.getRoleIds()));
+        Map<Long, Role> rolesMap = roleService.getRoleMap(roleIds);
+        countyRequestDTO.getUsers().forEach(user -> {
+            UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),
+                    CommonUtil.getClient(),
+                    user);
+            if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
+                throw new SpiceValidation(2020, user.getUsername());
+            }
+            user.setFhirId(userFhirDTO.getFhirId());
+        });
+        List<User> users = mapUsers(countyRequestDTO.getUsers(), organization, rolesMap);
+        userService.createUsers(users);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public Boolean activateOrDeactivateOrganization(List<Long> formdataIdList, boolean doActivate, List<String> fhirIds) {
+        if (!Objects.isNull(formdataIdList)) {
+            Set<Organization> organizations = organizationRepository.findByIsDeletedFalseAndIsActiveAndIdIn(!doActivate,
+                    formdataIdList);
+            List<Organization> savedOrganizations = new ArrayList<>();
+            if (!Objects.isNull(organizations)) {
+                organizations.stream().forEach(organization -> organization.setActive(doActivate));
+                savedOrganizations = organizationRepository.saveAll(organizations);
+                fhirServiceApiInterface.activateDeactivateOrganization(CommonUtil.getAuthToken(),
+                        CommonUtil.getClient(),
+                        fhirIds, doActivate);
+            }
+            return !Objects.isNull(savedOrganizations);
+        }
+        return Boolean.FALSE;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public Map<String, List<Long>> getChildOrganizations(long tenantId, String formName) {
+        Map<String, List<Long>> childIds = new HashMap<>();
+        List<Organization> childOrgs;
+        List<Long> childOrgIds = new ArrayList<>();
+        List<Long> childOrgIdsToDelete = new ArrayList<>();
+        if (formName.equalsIgnoreCase(Constants.COUNTRY)) {
+            childOrgs = organizationRepository.findByParentOrganizationIdAndIsDeletedFalse(tenantId);
+            childOrgIds = childOrgs.stream().map(BaseEntity::getId).toList();
+            childIds.put(Constants.COUNTY_IDS, childOrgIds);
+            childOrgIdsToDelete.addAll(childOrgIds);
+        }
+        if (formName.equalsIgnoreCase(Constants.COUNTRY) || formName.equalsIgnoreCase(Constants.COUNTY)) {
+            if (formName.equalsIgnoreCase(Constants.COUNTY)) {
+                childOrgs = organizationRepository.findByParentOrganizationIdAndIsDeletedFalse(tenantId);
+            } else {
+                childOrgs = organizationRepository.findByParentOrganizationIdIn(childOrgIds);
+            }
+            childOrgIds = childOrgs.stream().map(BaseEntity::getId).toList();
+            childIds.put(Constants.SUB_COUNTY_IDS, childOrgIds);
+            childOrgIdsToDelete.addAll(childOrgIds);
+        }
+        if (formName.equalsIgnoreCase(Constants.COUNTRY) || formName.equalsIgnoreCase(Constants.COUNTY)
+                || formName.equalsIgnoreCase(Constants.SUB_COUNTY)) {
+            if (formName.equalsIgnoreCase(Constants.SUB_COUNTY)) {
+                childOrgs = organizationRepository.findByParentOrganizationIdAndIsDeletedFalse(tenantId);
+            } else {
+                childOrgs = organizationRepository.findByParentOrganizationIdIn(childOrgIds);
+            }
+            childOrgIds = childOrgs.stream().map(BaseEntity::getId).toList();
+            childIds.put(Constants.HEALTH_FACILITY_IDS, childOrgIds);
+            childOrgIdsToDelete.addAll(childOrgIds);
+        }
+        return childIds;
+    }
+
+
 }

@@ -10,8 +10,8 @@ package com.mdtlabs.coreplatform.authservice;
 public class ErrorConstants {
 
     public static final String ERROR_INVALID_USER = "Invalid credentials";
-    public static final String ERROR_ACCOUNT_DISABLED = "Disabled Account";
-    public static final String ERROR_INVALID_ATTEMPTS = "Account locked due to multiple invalid login attempts.";
+    public static final String ERROR_ACCOUNT_DISABLED = "Disabled County";
+    public static final String ERROR_INVALID_ATTEMPTS = "County locked due to multiple invalid login attempts.";
     public static final String INFO_USER_NOT_EXIST = "Username does not exist : ";
     public static final String INFO_USER_PASSWORD_NOT_MATCH = "Password doesn't match for the user : ";
     public static final String EXCEPTION_TOKEN_UTILS = "Exception occured while loading token utills";

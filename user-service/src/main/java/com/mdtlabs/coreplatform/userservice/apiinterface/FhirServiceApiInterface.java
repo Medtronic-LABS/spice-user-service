@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
+import org.springframework.web.bind.annotation.RequestParam;
 
 /**
  * <p>
@@ -162,5 +163,38 @@ public interface FhirServiceApiInterface {
                                @RequestHeader(value = Constants.COOKIE_HEADER, required = false) String cookie,
                                @RequestHeader(Constants.CLIENT) String client,
                                @RequestBody List<String> userIds) throws FeignException;
+
+    /**
+     * <p>
+     * This method is used to activate or deactivate the organization from fhir
+     * </p>
+     *
+     * @param token    {@link String} The "Authorization" header is typically used to send a token or credentials to
+     *                 authenticate the user making the request
+     * @param client {@link String} The client name used to authenticate the user based on the type of user(Mobile or Admin)
+     * @param userIds  {@link List<String>} The data required to activate or deactivate the user
+     * @return {@link UserRequestDTO} Updated user information
+     */
+    @PostMapping("/users/activate-deactivate")
+    UserRequestDTO activateDeactivateUsers(@RequestHeader(Constants.AUTHORIZATION) String token,
+                                           @RequestHeader(Constants.CLIENT) String client,
+                                           @RequestBody List<String> userIds,
+                                           @RequestParam Boolean isActivate) throws FeignException;
+
+    /**
+     * <p>
+     * This method is used to activate or deactivate the organization from fhir
+     * </p>
+     *
+     * @param token    {@link String} The "Authorization" header is typically used to send a token or credentials to
+     *                 authenticate the user making the request
+     * @param client {@link String} The client name used to authenticate the user based on the type of user(Mobile or Admin)
+     * @param orgIds  {@link List<String>} The data required to activate or deactivate the organization
+     */
+    @PostMapping("/organization/activate-deactivate")
+    void activateDeactivateOrganization(@RequestHeader(Constants.AUTHORIZATION) String token,
+                               @RequestHeader(Constants.CLIENT) String client,
+                               @RequestBody List<String> orgIds, @RequestParam Boolean isActivate) throws FeignException;
+
 
 }

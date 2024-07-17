@@ -4,12 +4,15 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import jakarta.validation.Valid;
 
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
@@ -23,6 +26,12 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.userservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
+import com.mdtlabs.coreplatform.commonservice.common.annotations.UserTenantValidation;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountyOrganizationDTO;
+import com.mdtlabs.coreplatform.commonservice.common.Constants;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountyRequestDTO;
+
+import java.util.List;
 
 /**
  * <p>
@@ -202,5 +211,55 @@ public class OrganizationController {
     public ResponseEntity<Boolean> udpateHealthFacilityOrganization(@RequestBody HealthFacilityRequestDTO request) {
         organizationService.updateHealthFacility(request);
         return new ResponseEntity<>(Boolean.TRUE, HttpStatus.OK);
+    }
+
+    /**
+     * <p>
+     * This method is used to get organization information by organization id.
+     * </p>
+     *
+     * @param organizationId - the id of the organization
+     * @return Organization - organization information
+     */
+    @GetMapping("/details/{id}")
+    public ResponseEntity<Organization> getOrganizationById(
+            @PathVariable(value = Constants.ID) long organizationId) {
+        return ResponseEntity.ok().body(organizationService.getOrganizationById(organizationId));
+    }
+
+    /**
+     * <p>
+     * This method is used to create an county for the provided county details.
+     * </p>
+     *
+     * @param countyRequestDTO {@link CountyRequestDTO} The County details which
+     *                               to be created is given
+     * @return {@link SuccessResponse<CountyOrganizationDTO>} The County for the given details is created
+     * and retrieved with status
+     */
+    @UserTenantValidation
+    @PostMapping("/create-county")
+    public SuccessResponse<CountyOrganizationDTO> createCounty(
+            @Valid @RequestBody CountyRequestDTO countyRequestDTO) {
+        organizationService.createCounty(countyRequestDTO);
+        return new SuccessResponse<>(SuccessCode.ORGANIZATION_SAVE, HttpStatus.CREATED);
+    }
+
+
+    /**
+     * <p>
+     * This method is used to activate or deactivate an organization of the given list of tenant ids.
+     * </p>
+     *
+     * @param tenantIds {@link List<Long>} The list of tenantIds that belongs to the organizations which to
+     *                  be activated or deactivated is given
+     * @param isActive  {@link Boolean} Active status of the organization is given
+     * @return {@link Boolean} Returns true if the organizations are activated or deactivated otherwise false
+     */
+    @PostMapping("/activate-deactivate")
+    public Boolean activateOrDeactivateOrganization(@RequestBody List<Long> tenantIds, @RequestParam Boolean isActive,
+                                                    @RequestParam List<String> fhirIds) {
+        return organizationService.activateOrDeactivateOrganization(tenantIds, isActive, fhirIds);
+
     }
 }

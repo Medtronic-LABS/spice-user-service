@@ -22,6 +22,10 @@ import javax.crypto.SecretKey;
 import javax.xml.bind.DatatypeConverter;
 
 import io.jsonwebtoken.ExpiredJwtException;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
+import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.Jwts.SIG;
@@ -33,6 +37,7 @@ import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -160,6 +165,11 @@ public class UserServiceImpl implements UserService {
     private RedisTemplate<String, String> redisTemplate;
 
     private final int urlLength = 10;
+    private final OrganizationService organizationService;
+
+    public UserServiceImpl(@Lazy OrganizationService organizationService) {
+        this.organizationService = organizationService;
+    }
 
 
     /**
@@ -1100,6 +1110,7 @@ public class UserServiceImpl implements UserService {
             userResponseDTO.setFhirId(user.getFhirId());
             userResponseDTO.setRoles(user.getRoles());
             userResponseDTO.setOrganizations(user.getOrganizations());
+            userResponseDTO.setGender(user.getGender());
             userResponseDTOs.add(userResponseDTO);
         }
         return userResponseDTOs;
@@ -1322,5 +1333,63 @@ public class UserServiceImpl implements UserService {
                     true, false);
         }
         return stringBuilder.toString();
+    }
+    
+    /**
+     * {@inheritDoc}
+     */
+    public Boolean activateDeactivateUser(List<Long> tenantIds, boolean isActive) {
+        List<User> users = userRepository.findUsersByTenantIds(tenantIds, !isActive);
+        List<String> fhirUsers = new ArrayList<>();
+        if (!users.isEmpty()) {
+            users.forEach(user -> {
+                user.setActive(isActive);
+                fhirUsers.add(user.getFhirId());
+            });
+            userRepository.saveAll(users);
+            fhirServiceApiInterface.activateDeactivateUsers(CommonUtil.getAuthToken(),
+                    CommonUtil.getClient(), fhirUsers, isActive);
+        }
+        return true;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public Map<String, Object> getLockedUsers(SearchRequestDTO requestObject) {
+        String searchTerm = requestObject.getSearchTerm();
+        List<UserDTO> lockedUsersDtos = new ArrayList<>();
+        if (!CommonUtil.isValidSearchData(searchTerm, Constants.USER_SEARCH_TERM)) {
+            return Map.of(Constants.COUNT, Constants.ZERO, Constants.DATA, lockedUsersDtos);
+        }
+        Pageable pageable = Pagination.setPagination(requestObject.getSkip(), requestObject.getLimit(),
+                Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
+        Page<User> lockedUsers = null;
+        long totalCount = 0;
+        if (Objects.nonNull(requestObject.getRoleType()) && requestObject.getRoleType().equals(Constants.ROLE_SITE_ADMIN)) {
+            Long userId = UserContextHolder.getUserDto().getId();
+            modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
+            User user = this.getUserById(userId);
+            List<Long> ids = user.getOrganizations().stream().map(Organization::getId).toList();
+            lockedUsers = userRepository.getLockedUsers(searchTerm, ids, pageable);
+        } else if (null == requestObject.getTenantId()) {
+            lockedUsers = userRepository.getBlockedUsers(searchTerm, pageable);
+        } else {
+            Organization organization = organizationService.getOrganizationById(requestObject.getTenantId());
+            if (!Objects.isNull(organization)) {
+                List<Long> tenantIdList;
+                Map<String, List<Long>> childIds = organizationService
+                        .getChildOrganizations(requestObject.getTenantId(), organization.getFormName());
+                tenantIdList = childIds.values().stream().flatMap(List::stream).collect(Collectors.toList());
+                tenantIdList.add(requestObject.getTenantId());
+                lockedUsers = userRepository.getLockedUsers(searchTerm, tenantIdList, pageable);
+            }
+        }
+        if(!Objects.isNull(lockedUsers)){
+            lockedUsersDtos = modelMapper.map(lockedUsers.stream().toList(), new TypeToken<List<UserOrganizationDTO>>() {
+            }.getType());
+            totalCount = lockedUsers.getTotalElements();
+        }
+        return Map.of(Constants.COUNT, totalCount, Constants.DATA, lockedUsersDtos);
     }
 }

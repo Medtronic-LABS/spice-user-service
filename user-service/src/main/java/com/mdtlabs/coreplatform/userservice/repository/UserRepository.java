@@ -12,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
+import com.mdtlabs.coreplatform.commonservice.common.Constants;
 
 /**
  * <p>
@@ -86,6 +87,21 @@ public interface UserRepository extends JpaRepository<User, Long> {
                     "(:userId is null or us.supervisor_id = :userId) and u.is_active = true and " +
                     "(COALESCE(:userIds) is null or u.id in (:userIds)) and " +
                     "(COALESCE(:villageIds) is null or v.id in (:villageIds)) and u.is_deleted = false";
+
+    public static final String GET_USERS_BY_TENANT_IDS = "select user from User user "
+            + "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false"
+            + " and user.isActive=:isActive";
+
+    public static final String SEARCH_TERM_CHECK = "AND (:searchTerm is null or lower(user.username) "
+            + "LIKE CONCAT('%',lower(:searchTerm),'%')) ";
+
+    public static final String GET_LOCKED_USERS = "select distinct user from User user join user.organizations "
+            + "as org where org.id in (:tenantIds)  AND user.isBlocked = true AND user.isDeleted = false "
+            + SEARCH_TERM_CHECK;
+
+    public static final String GET_BLOCKED_USERS = "select user from User user where user.isBlocked = true"
+            + " AND user.isDeleted = false "
+            + SEARCH_TERM_CHECK;
 
     /**
      * Gets User by username
@@ -325,4 +341,52 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @return a {@link Boolean} value based on the existence of the User based on given values.
      */
     boolean existsByForgetPasswordShortTokenAndIsActiveAndIsDeleted(String shortToken, boolean isActive, boolean isDeleted);
+
+    /**
+     * <p>
+     * This method is used to get the users by an tenants ids.
+     * </p>
+     *
+     * @param tenantIds {@link List<Long>} The request contains necessary information
+     *                 to get the users
+     * @return {@link List<User>} Return the list users details
+     */
+    @Query(value = GET_USERS_BY_TENANT_IDS)
+    public List<User> findUsersByTenantIds(@Param(Constants.TENANT_IDS) List<Long> tenantIds,
+                                           @Param(Constants.IS_ACTIVE) boolean isActive);
+
+    /**
+     * <p>
+     * This method is used to get the list of distinct users of given search term
+     * and list of tenant ids with pageable from the database who are all
+     * blocked and not deleted.
+     * </p>
+     *
+     * @param tenantIds  {@link List<Long>} The list of tenantIds that belongs to the users who are locked is given
+     * @param searchTerm {@link String} The term or keyword that is being searched for in the query to filter the
+     *                   results is given
+     * @param pageable   {@link Pageable} The pagination information that contains information such as the page number,
+     *                   page size, sorting criteria, and more is given
+     * @return {@link List<User>} The list of locked users for given search term, list of tenant ids and pagination
+     * is retrieved and returned from database
+     */
+    @Query(value = GET_LOCKED_USERS)
+    public Page<User> getLockedUsers(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
+                                     @Param(Constants.TENANT_IDS) List<Long> tenantIds, Pageable pageable);
+
+    /**
+     * <p>
+     * This method is used to get the list of users of given search term with pageable
+     * from the database who are all blocked and not deleted.
+     * </p>
+     *
+     * @param searchTerm {@link String} The term or keyword that is being searched for in the query to filter the results is given
+     * @param pageable   {@link Pageable} The pagination information that contains information such as the page number,
+     *                   page size, sorting criteria, and more is given
+     * @return {@link List<User>} The list of blocked users for given search term and pagination is retrieved and
+     * returned from database
+     */
+    @Query(value = GET_BLOCKED_USERS)
+    public Page<User> getBlockedUsers(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm, Pageable pageable);
+
 }

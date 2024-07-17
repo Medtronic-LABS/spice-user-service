@@ -1,8 +1,10 @@
 package com.mdtlabs.coreplatform.userservice.service;
 
 import java.util.List;
+import java.util.Map;
 
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountyRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
@@ -168,5 +170,47 @@ public interface OrganizationService {
      */
     void updateHealthFacility(HealthFacilityRequestDTO request);
 
+    /**
+     * <p>
+     * This method is used to retrieve the organization for the given id.
+     * </p>
+     *
+     * @param organizationId The id of the organization for which the organization to be retrieved
+     * @return {@link Organization} The organization of the given id is returned
+     */
+    Organization getOrganizationById(long organizationId);
+
+    /**
+     * <p>
+     * This method is used to create an county for the provided county details.
+     * </p>
+     *
+     * @param countyRequestDTO {@link CountyRequestDTO} The County details which
+     *                   to be created is given
+     */
+    void createCounty(CountyRequestDTO countyRequestDTO);
+
+    /**
+     * <p>
+     * This method is used to activate or deactivate an organization of the given list of tenant ids.
+     * </p>
+     *
+     * @param tenantIds {@link List<Long>} The list of tenantIds that belongs to the organizations which to
+     *                  be activated or deactivated is given
+     * @param isActive  {@link Boolean} Active status of the organization is given
+     * @return {@link Boolean} Returns true if the organizations are activated or deactivated otherwise false
+     */
+    Boolean activateOrDeactivateOrganization(List<Long> tenantIds, boolean isActive, List<String> fhirIds);
+
+    /**
+     * <p>
+     * This method is used to get a map of child organizations ids for a given tenant ID and form name.
+     * </p>
+     *
+     * @param tenantId The tenant id of the organization is given
+     * @param formName {@link String} The form name of the organization is given
+     * @return {@link Map} A map of key and list of ids as value is returned
+     */
+    Map<String, List<Long>> getChildOrganizations(long tenantId, String formName);
 
 }

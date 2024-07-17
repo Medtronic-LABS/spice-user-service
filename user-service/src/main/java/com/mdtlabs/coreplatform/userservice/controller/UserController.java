@@ -1,22 +1,25 @@
 package com.mdtlabs.coreplatform.userservice.controller;
 
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import com.mdtlabs.coreplatform.commonservice.common.annotations.UserTenantValidation;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
@@ -225,6 +228,20 @@ public class UserController {
                 users,
                 Long.valueOf(users.size()),
                 HttpStatus.OK);
+    }
+
+    /**
+     * <p>
+     * This method is used to get the users by an tenants ids.
+     * </p>
+     *
+     * @param request {@link SearchRequestDTO} The request contains necessary information
+     *                   to activate the list of counties is given
+     * @return {@link List<UserResponseDTO>} Return the list users details
+     */
+    @PostMapping("/get-by-tenants")
+    public List<UserResponseDTO> getUserByTenants(@RequestBody SearchRequestDTO request) {
+         return userService.getAllUsersByTenantId(request);
     }
 
     /**
@@ -481,6 +498,22 @@ public class UserController {
 
     /**
      * <p>
+     * This method is used to activate an user based on the provided request DTO.
+     * </p>
+     *
+     * @param tenantIds {@link List<Long>} The request contains necessary information
+     *                   to activate the list of users is given
+     * @return {@link ResponseEntity} Returns a success message and status
+     * after activating the user for the given ids
+     */
+    @PostMapping("/update-active-status")
+    public ResponseEntity<Boolean> activateDeactivateUser(@RequestBody List<Long> tenantIds,
+                                                          @RequestParam(Constants.IS_ACTIVE) boolean isActive) {
+        return ResponseEntity.ok().body(userService.activateDeactivateUser(tenantIds, isActive));
+    }
+
+    /**
+     * <p>
      * Redirect to original reset password url from encode short url
      * </p>
      *
@@ -545,4 +578,26 @@ public class UserController {
         return new SuccessResponse<>(SuccessCode.GOT_USER_PREFERENCES, userService.saveUserPreferences(request), HttpStatus.OK);
     }
 
+    /**
+     * <p>
+     * This method is used to retrieve a list of locked users with respect
+     * to the provided details.
+     * </p>
+     *
+     * @param requestObject {@link SearchRequestDTO} The conditions to get the locked users is given
+     * @return {@link SuccessResponse<UserOrganizationDTO>} The list of locked users is retrieved and
+     * returned with the status
+     */
+    @UserTenantValidation
+    @PostMapping("/locked-users")
+    public SuccessResponse<UserOrganizationDTO> getLockedUsers(@RequestBody SearchRequestDTO requestObject) {
+        Map<String, Object> response = userService.getLockedUsers(requestObject);
+        List<UserOrganizationDTO> userList = response.containsKey(Constants.DATA)
+                ? (List<UserOrganizationDTO>) response.get(Constants.DATA)
+                : new ArrayList<>();
+        Long totalCount = (response.containsKey(Constants.COUNT) && !Objects.isNull(response.get(Constants.COUNT)))
+                ? Long.parseLong(response.get(Constants.COUNT).toString())
+                : 0;
+        return new SuccessResponse<>(SuccessCode.GET_USERS, userList, totalCount, HttpStatus.OK);
+    }
 }

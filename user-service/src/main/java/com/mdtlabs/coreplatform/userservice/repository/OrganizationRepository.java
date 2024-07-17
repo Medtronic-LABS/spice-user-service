@@ -1,10 +1,14 @@
 package com.mdtlabs.coreplatform.userservice.repository;
 
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 
 /**
@@ -19,6 +23,10 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
  */
 @Repository
 public interface OrganizationRepository extends JpaRepository<Organization, Long> {
+
+    public static final String GET_ORGANIZATION = "select organization from Organization  as organization ";
+
+    public static final String GET_ORGANIZATION_BY_ID = GET_ORGANIZATION + "where organization.id =:id ";
 
     /**
      * ids
@@ -59,5 +67,45 @@ public interface OrganizationRepository extends JpaRepository<Organization, Long
      * @return List<Organization> A list of organizations that match the given parameters.
      */
     List<Organization> findByIdInAndIsDeletedFalseAndIsActiveTrue(List<Long> ids);
+
+    /**
+     * <p>
+     * This method used to get the organization detail using id.
+     * </p>
+     *
+     * @param id The id of the organization need to retrieve from the
+     *           database is given
+     * @return {@link Organization} The organization for the given id is retrieved
+     */
+    @Query(value = GET_ORGANIZATION_BY_ID)
+    public Organization getOrganizationById(@Param(Constants.ID) long id);
+
+    /**
+     * <p>
+     * This method is used to get the set of organizations with specified IDs
+     * that have not been deleted for the given active status.
+     * </p>
+     *
+     * @param isActive The active status of the organizations need to retrieve from the
+     *                 database is given
+     * @param idList   {@link List<Long>} The ids of the organizations need to retrieve from the
+     *                 database is given
+     * @return {@link List<Organization>} The set of organizations for the given list of
+     * ids and given active status which are all not deleted is retrieved
+     */
+    public Set<Organization> findByIsDeletedFalseAndIsActiveAndIdIn(boolean isActive, List<Long> idList);
+
+    /**
+     * <p>
+     * This method is used to get the list of organizations that have a parent organization ID in a given list of IDs.
+     * </p>
+     *
+     * @param childOrgIds {@link List<Long>} The list of parentOrganizationIds of the
+     *                    organizations need to retrieve from the
+     *                    database is given
+     * @return {@link List<Organization>} The list of organizations for the given
+     * parent organization ids is retrieved
+     */
+    List<Organization> findByParentOrganizationIdIn(List<Long> childOrgIds);
 
 }

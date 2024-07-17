@@ -522,4 +522,24 @@ public interface UserService {
      */
     List<UserVillageDTO> getUserVillagesOfPeerSupervisorWithPagination(SearchRequestDTO request);
 
+    /**
+     * <p>
+     * This method is used to activate or deactivate the users from fhir
+     * </p>
+     *
+     * @param tenantIds  {@link List<Long>} The data required to activate or deactivate the user
+     * @param isActive {@link Boolean} It contains the county active and inactive status
+     */
+    Boolean activateDeactivateUser(List<Long> tenantIds, boolean isActive);
+
+    /**
+     * <p>
+     * This method is used to retrieve a list of locked users with respect
+     * to the provided details.
+     * </p>
+     *
+     * @param requestObject {@link SearchRequestDTO} The conditions to get the locked users is given
+     * @return {@link Map} A map of total count and list of locked users is retrieved and returned
+     */
+    Map<String, Object> getLockedUsers(SearchRequestDTO requestObject);
 }

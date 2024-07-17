@@ -1,5 +1,7 @@
 package com.mdtlabs.coreplatform.userservice.apiinterface;
 
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountyRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.County;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -99,4 +101,21 @@ public interface AdminServiceApiInterface {
                                                 @RequestHeader(value = Constants.COOKIE_HEADER, required = false) String cookie,
                                                 @RequestHeader(Constants.CLIENT) String client,
                                                 @RequestBody SearchRequestDTO request);
+
+    /**
+     * <p>
+     * This method is used to create a new county with the given county details and authorization and
+     * tenant id headers.
+     * </p>
+     *
+     * @param authorization    {@link String} The "Authorization" header is typically used to send a token or credentials to
+     *                 authenticate the user making the request
+     * @param client {@link String} The client name used to authenticate the user based on the type of user(Mobile or Admin)
+     * @param countyRequest  {@link CountyRequestDTO} The data required to create a new county is given.
+     * @return {@link County} The created county is returned
+     */
+    @PostMapping("/county/create")
+    ResponseEntity<County> createCounty(@RequestHeader(Constants.AUTHORIZATION) String authorization,
+                                                @RequestHeader(Constants.CLIENT) String client,
+                                                @RequestBody CountyRequestDTO countyRequest);
 }
