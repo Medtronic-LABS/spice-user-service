@@ -405,6 +405,18 @@ CREATE TABLE public.offline_sync (
     is_deleted BOOLEAN DEFAULT false
 );
 
+CREATE TABLE offline_sync_log (
+	id SERIAL PRIMARY KEY,
+	app_version VARCHAR(255),
+	last_sync_time TIMESTAMP WITH TIME ZONE,
+    created_by BIGINT,
+    updated_by BIGINT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    is_active BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false
+);
+
 CREATE TABLE call_register (
     id SERIAL PRIMARY KEY,
     patient_id VARCHAR(255),
