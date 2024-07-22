@@ -510,3 +510,17 @@ CREATE TABLE country_role (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS unit (
+    id SERIAL PRIMARY KEY,
+    name character varying NOT NULL,
+    type character varying NOT NULL,
+    description character varying NOT NULL,
+    display_order integer,
+    created_by bigint NOT NULL,
+    updated_by bigint NOT NULL,
+    created_at timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    is_active boolean DEFAULT true,
+    is_deleted boolean DEFAULT false
+);
