@@ -409,6 +409,7 @@ CREATE TABLE offline_sync_log (
 	id SERIAL PRIMARY KEY,
 	app_version VARCHAR(255),
 	last_sync_time TIMESTAMP WITH TIME ZONE,
+	user_id BIGINT, FOREIGN KEY (user_id) REFERENCES "user"(id),
     created_by BIGINT,
     updated_by BIGINT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
