@@ -11,8 +11,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 
 /**
  * <p>
@@ -35,7 +35,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     String GET_USERS = "select distinct user FROM User user join user.roles as role"
             + " left join user.organizations as org WHERE (COALESCE(:tenantIds) is null OR org.id in (:tenantIds)) AND (:countryId is null OR user.country.id = :countryId)"
             + " AND user.isDeleted=false AND user.isActive=true "
-            + " AND role.name not in ('SUPER_USER')"
+            + " AND role.name in :roles"
             // + ":accessName MEMBER OF user.suiteAccess AND "
             + " AND (COALESCE(:searchTerm) is null OR (lower(user.firstName) LIKE"
             + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.lastName) LIKE"
@@ -166,8 +166,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @return Page<User>
      */
     @Query(value = GET_USERS)
-    Page<User> getUsers(@Param("tenantIds") List<Long> tenantIds, @Param("countryId") Long countryId,
-                        @Param("searchTerm") String searchTerm, Pageable pageable);
+    Page<User> getUsers(@Param("tenantIds") Set<Long> tenantIds, @Param("countryId")Long countryId,
+              @Param("searchTerm") String searchTerm, @Param("roles") List<String> roles, Pageable pageable);
 
     /**
      * Gets a user by username and phonenumber.

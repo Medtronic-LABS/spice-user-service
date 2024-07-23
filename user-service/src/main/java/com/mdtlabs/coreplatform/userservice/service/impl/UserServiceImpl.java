@@ -52,7 +52,6 @@ import com.mdtlabs.coreplatform.commonservice.common.FieldConstants;
 import com.mdtlabs.coreplatform.commonservice.common.OrganizationUtil;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserSelectedTenantContextHolder;
-import com.mdtlabs.coreplatform.commonservice.common.contexts.UserTenantsContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotAcceptableException;
@@ -502,6 +501,8 @@ public class UserServiceImpl implements UserService {
         boolean isValidUser = true;
         List<String> usernames = new ArrayList<>();
         List<String> phoneNumbers = new ArrayList<>();
+        List<String> uniqueUsernames = new ArrayList<>();
+        List<String> uniquePhoneNumbers = new ArrayList<>();
 
         for (UserRequestDTO user : users) {
             if (Objects.isNull(user.getUsername())
@@ -514,6 +515,12 @@ public class UserServiceImpl implements UserService {
                 usernames.add(user.getUsername());
                 phoneNumbers.add(user.getPhoneNumber());
             }
+            if ((!uniqueUsernames.isEmpty() && uniqueUsernames.contains(user.getUsername()))
+                    || (!uniquePhoneNumbers.isEmpty() && uniquePhoneNumbers.contains(user.getPhoneNumber()))) {
+                throw new DataConflictException(2026);
+            }
+            uniqueUsernames.add(user.getUsername());
+            uniquePhoneNumbers.add(user.getPhoneNumber());
         }
         if (!isValidUser) {
             throw new BadRequestException(2001);
@@ -573,7 +580,7 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public void addOrganizationForUsers(List<Long> linkedSupervisorIds, Organization organization) {
-        List<User> peerSupervisors = userRepository.getUserByRoleOrId(Constants.ROLE_PEER_SUPERVISOR, List.of(organization.getId()), linkedSupervisorIds);
+        List<User> peerSupervisors = userRepository.getUserByRoleOrId(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT, List.of(organization.getId()), linkedSupervisorIds);
         List<String> deletedUsers = new ArrayList<>();
         Map<Long, String> usernameIdMap = new HashMap<>();
         if (!Objects.isNull(peerSupervisors) && !peerSupervisors.isEmpty()) {
@@ -618,7 +625,7 @@ public class UserServiceImpl implements UserService {
      */
     private void validatePeerSupervisor(List<UserSupervisor> userSupervisors, List<Long> tenantIds) {
         Set<Long> userId = userSupervisors.stream().map(UserSupervisor::getUserId).collect(Collectors.toSet());
-        List<User> userList = userRepository.findAllByRoleNamesAndTenantId(List.of(Constants.ROLE_CHW), tenantIds);
+        List<User> userList = userRepository.findAllByRoleNamesAndTenantId(List.of(Constants.ROLE_CHP), tenantIds);
         if (userList.stream().anyMatch(userObj -> userId.contains(userObj.getId()))) {
             throw new SpiceValidation(2022);
         }
@@ -701,10 +708,24 @@ public class UserServiceImpl implements UserService {
             return response;
         }
         Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
-                Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
-        List<Long> tenantIds = request.isUserBased() ? UserTenantsContextHolder.get() : null;
-        tenantIds = request.isTenantBased() ? List.of(request.getTenantId()) : tenantIds;
-        Page<User> users = userRepository.getUsers(tenantIds, request.getCountryId(), searchTerm, pageable);
+                    Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
+        List<String> roleNames = Constants.SPICE_ADMIN_ROLE_FILTER;
+        List<String> requestRoleNames = request.getRoleNames();
+        Set<Long> tenantIds = new HashSet<>();
+
+        if (request.isSiteUsers()) {
+            roleNames = Constants.SPICE_MOBILE_ROLE_FILTER;
+        }
+        roleNames = (Objects.nonNull(requestRoleNames) && requestRoleNames.isEmpty()) ? roleNames : requestRoleNames;
+
+        for (Long tenantId : request.getTenantIds()) {
+            List<Long> ids = organizationUtil.getParentChildTenantMap().get(tenantId);
+            if (Objects.nonNull(ids)) {
+                tenantIds.addAll(organizationUtil.getParentChildTenantMap().get(tenantId));
+            }
+        }
+        tenantIds = tenantIds.isEmpty() ? null : tenantIds;
+        Page<User> users = userRepository.getUsers(tenantIds, request.getCountryId(), searchTerm, roleNames, pageable);
 
         if (!Objects.isNull(users) && !users.isEmpty()) {
             response.setData(modelMapper.map(users.stream().toList(), new TypeToken<List<UserResponseDTO>>() {
@@ -789,7 +810,7 @@ public class UserServiceImpl implements UserService {
         List<UserSupervisor> userSupervisors = new ArrayList<>();
         User existingUser = getUserById(request.getId());
         if (existingUser.getRoles().stream()
-                .anyMatch(role -> Objects.equals(Constants.ROLE_PEER_SUPERVISOR, role.getName()))) {
+                .anyMatch(role -> Objects.equals(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT, role.getName()))) {
             userSupervisors = userSupervisorRepository.findBySupervisorIdAndIsDeletedAndIsActive(request.getId(), false,
                     true);
             if (!Objects.isNull(request.getTenantIds()) && Constants.ONE == request.getTenantIds().size()) {
@@ -836,7 +857,7 @@ public class UserServiceImpl implements UserService {
      * @param id           The unique identifier of the user, used to find associated UserSupervisor entities.
      */
     private void deletePeerSupervisorLink(User existingUser, Long id) {
-        if (existingUser.getRoles().stream().anyMatch(role -> Objects.equals(Constants.ROLE_CHW, role.getName()))) {
+        if (existingUser.getRoles().stream().anyMatch(role -> Objects.equals(Constants.ROLE_CHP, role.getName()))) {
             List<UserSupervisor> userSupervisorsList = userSupervisorRepository.findByUserIdAndIsDeletedAndIsActive(
                     id, false, true);
             if (!Objects.isNull(userSupervisorsList) && !userSupervisorsList.isEmpty()) {
@@ -889,7 +910,7 @@ public class UserServiceImpl implements UserService {
         UserResponseDTO userDTO = null;
         if (!Objects.isNull(user)) {
             userDTO = modelMapper.map(user, UserResponseDTO.class);
-            if (user.getRoles().stream().anyMatch(role -> Constants.ROLE_CHW.equals(role.getName()))) {
+            if (user.getRoles().stream().anyMatch(role -> Constants.ROLE_CHP.equals(role.getName()))) {
                 UserSupervisor userSupervisor = userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userDTO.getId());
                 if (!Objects.isNull(userSupervisor)) {
                     userDTO.setSupervisor(modelMapper.map(getUserById(userSupervisor.getSupervisorId()), UserResponseDTO.class));
@@ -940,7 +961,7 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public Map<String, List<RoleResponseDTO>> getRoleGroupes(SearchRequestDTO request) {
-        return roleService.getRoleGroupes(request);
+        return roleService.getRoleGroups(request);
     }
 
     /**
@@ -1064,7 +1085,7 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public List<UserResponseDTO> getPeerSupervisorByTenants(List<Long> tenantIds) {
-        List<User> peerSupervisors = userRepository.getUsersByRoleName(Constants.ROLE_PEER_SUPERVISOR, tenantIds);
+        List<User> peerSupervisors = userRepository.getUsersByRoleName(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT, tenantIds);
         return modelMapper.map(peerSupervisors, new TypeToken<List<UserResponseDTO>>() {
         }.getType());
     }
@@ -1163,7 +1184,7 @@ public class UserServiceImpl implements UserService {
      */
     private void getPeerLinkedSupervisor(User existingUser, Long id,
                                          List<UserSupervisor> userSupervisors) {
-        if (existingUser.getRoles().stream().anyMatch(role -> Objects.equals(Constants.ROLE_CHW, role.getName()))) {
+        if (existingUser.getRoles().stream().anyMatch(role -> Objects.equals(Constants.ROLE_CHP, role.getName()))) {
             List<UserSupervisor> userSupervisorsList = userSupervisorRepository.findByUserIdAndIsDeletedAndIsActive(
                     id, false, true);
             if (!Objects.isNull(userSupervisorsList) && !userSupervisorsList.isEmpty()) {

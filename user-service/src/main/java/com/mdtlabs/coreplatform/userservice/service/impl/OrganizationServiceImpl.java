@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.BaseEntity;
 
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.County;
@@ -232,17 +233,24 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     public Country createRegion(CountryRequestDTO request) {
         validateOrganization(request.getName(), Constants.FORM_NAME_COUNTRY);
+        List<Long> roleIds = new ArrayList<>();
+        Map<Long, Role> rolesMap = new HashMap<>();
+        Role role = roleService.getRoleByName(Constants.ROLE_REGION_ADMIN);
+        if (Objects.nonNull(role)) {
+            roleIds.add(role.getId());
+            rolesMap.put(role.getId(), role);
+        }
+        request.getUsers().forEach(user-> user.setRoleIds(roleIds));
         userService.validateUsers(request.getUsers());
         Organization organization = new Organization(Constants.FORM_NAME_COUNTRY, request.getName(), request.getTenantId());
+        organization.setSequence(Constants.LONG_ZERO);
         organization = createOrganization(organization);
         request.setTenantId(organization.getId());
         Country country = adminServiceApiInterface.createCountry(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
                 UserContextHolder.getUserDto().getClient(), request).getBody();
         organization.setFormDataId(country.getId());
         organization = createOrganization(organization);
-        List<Long> roleIds = new ArrayList<>();
-        request.getUsers().forEach(user -> roleIds.addAll(user.getRoleIds()));
-        Map<Long, Role> rolesMap = roleService.getRoleMap(roleIds);
+        request.getUsers().forEach(user-> user.setCountry(country));
         List<User> users = mapUsers(request.getUsers(), organization, rolesMap);
         userService.createUsers(users);
         return country;
@@ -272,6 +280,9 @@ public class OrganizationServiceImpl implements OrganizationService {
         } else {
             user = mapUser(request, organization, roles);
         }
+        if (Objects.nonNull(request.getCommunityUnitId())) {
+            user.setCommunityUnitId(request.getCommunityUnitId());
+        }
         UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
                 CommonUtil.getClient(),
                 request);
@@ -280,6 +291,12 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
         user.setFhirId(userFhirDTO.getFhirId());
         user = userService.createUser(user, Objects.isNull(request.getId()));
+        List<String> roleNames = roles.stream().map(Role::getName).toList();
+
+        if (Objects.isNull(request.getSupervisorId()) && roleNames.contains(Constants.ROLE_CHP) && roleNames.contains(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT)) {
+            request.setSupervisorId(user.getId());
+        }
+
         if (!Objects.isNull(request.getSupervisorId())) {
             User supervisor = userService.getUserById(request.getSupervisorId());
             supervisor.getOrganizations().add(organization);
@@ -442,6 +459,13 @@ public class OrganizationServiceImpl implements OrganizationService {
         for (UserRequestDTO userRequestDTO : userRequests) {
             User user = mapUser(userRequestDTO, organization, userRequestDTO.getRoleIds().stream().map(id -> rolesMap.get(id)).collect(Collectors.toSet()));
             users.add(user);
+            UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),
+                    CommonUtil.getClient(),
+                    userRequestDTO);
+            if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
+                throw new SpiceValidation(2020, user.getUsername());
+            }
+            user.setFhirId(userFhirDTO.getFhirId());
         }
         return users;
     }
@@ -650,12 +674,12 @@ public class OrganizationServiceImpl implements OrganizationService {
      * @param user          The user entity whose roles are being validated and updated.
      * @throws SpiceValidation if the validation fails due to role-specific constraints.
      */
-    private void validateRoles(Set<String> existingRoles, Set<String> newRoles, User user) {
-        if (existingRoles.contains(Constants.ROLE_PEER_SUPERVISOR) && !newRoles.contains(Constants.ROLE_PEER_SUPERVISOR)) {
+    private void validateRoles(Set<String> existingRoles, Set<String>  newRoles, User user) {
+        if (existingRoles.contains(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT) && !newRoles.contains(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT)) {
             throw new SpiceValidation(2023);
         }
 
-        if (existingRoles.contains(Constants.ROLE_CHW) && !newRoles.contains(Constants.ROLE_CHW)) {
+        if (existingRoles.contains(Constants.ROLE_CHP) && !newRoles.contains(Constants.ROLE_CHP)) {
             Set<Long> villageIds = user.getVillages().stream().map(Village::getId).collect(Collectors.toSet());
             List<User> userList =
                     userService.getUserByVillageIds(villageIds, user.getId());
@@ -770,5 +794,42 @@ public class OrganizationServiceImpl implements OrganizationService {
         return childIds;
     }
 
+    /**
+     * <p>
+     * The function retrieves the default role of the logged-in user and returns it as a map.
+     * </p>
+     *
+     * @return {@link Map} A Map<String, String> is being returned.
+     */
+    private RoleDTO getLoggedUserDefaultRole() {
+        RoleDTO roleDTO = UserContextHolder.getUserDto().getDefaultRole();
+        if (Objects.isNull(roleDTO) || Objects.isNull(roleDTO.getLevel())) {
+            throw new DataNotFoundException(2002);
+        }
+        return roleDTO;
+    }
 
+    /**
+     * <p>
+     * The function takes a list of role names, a logged user's role name, and a role level, and returns a set of roles
+     * based on certain conditions.
+     * </p>
+     *
+     * @param roleNames {@link List<String>} A list of role names that need to be retrieved.
+     * @param loggedUserRoleName {@link String} The parameter "loggedUserRoleName" represents the name of the role that the user is
+     * currently logged in as.
+     * @param roleLevel {@link Integer} The roleLevel parameter is an Integer that represents the level of the role.
+     * @return {@link Set<Role>} The method is returning a Set of Role objects.
+     */
+    private Set<Role> getRoles(List<String> roleNames, String loggedUserRoleName, Integer roleLevel) {
+        Set<Role> roles = !roleNames.isEmpty() ? roleService.getRolesByName(roleNames) : new HashSet<>();
+        if (roles.isEmpty()) {
+            throw new BadRequestException(5009);
+        }
+        if (roles.stream().anyMatch(role -> Objects.nonNull(role.getLevel()) && (role.getLevel() <= roleLevel))
+                && !(loggedUserRoleName.equals(Constants.ROLE_SUPER_ADMIN) && roleNames.contains(loggedUserRoleName))) {
+            throw new SpiceValidation(20005);
+        }
+        return roles;
+    }
 }

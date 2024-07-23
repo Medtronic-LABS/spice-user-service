@@ -90,7 +90,7 @@ import com.mdtlabs.coreplatform.userservice.util.TestConstants;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
 
 @ExtendWith(MockitoExtension.class)
-public class UserServiceTest {
+class UserServiceTest {
 
     @InjectMocks
     UserServiceImpl userService;
@@ -221,7 +221,7 @@ public class UserServiceTest {
     }
 
     @Test
-    public void testSendEmailForUserCreation() {
+    void testSendEmailForUserCreation() {
         ReflectionTestUtils.setField(userService, "mailUser", "test@test.com");
 
         User user = new User();
@@ -690,6 +690,7 @@ public class UserServiceTest {
         userService.addOrganizationForUsers(linkedSupervisorIds, organization);
         
         TestDataProvider.cleanUp();
+        verify(userRepository, atLeastOnce()).findByIdIn(linkedSupervisorIds);
     }
 
     @Test
@@ -738,8 +739,10 @@ public class UserServiceTest {
                     Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
 
         Page<User> userPage = new PageImpl<>(List.of(TestDataProvider.getUser()));
-        List<Long> tenantIds = null;
-        when(userRepository.getUsers(tenantIds, request.getCountryId(), searchTerm, pageable)).thenReturn(userPage);
+        Set<Long> tenantIds = null;
+        when(userRepository.getUsers(tenantIds, request.getCountryId(), searchTerm,
+                List.of(Constants.ROLE_REGION_ADMIN, Constants.ROLE_COUNTY_ADMIN, Constants.ROLE_SUB_COUNTY_ADMIN),
+                pageable)).thenReturn(userPage);
 
         ResponseListDTO<UserResponseDTO> response = userService.getUsersByTenants(request);
         assertNotNull(response);
@@ -807,7 +810,7 @@ public class UserServiceTest {
     void getRoleGroupes() {
         SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
         Map<String, List<RoleResponseDTO>> roles = new HashMap<>();
-        when(roleService.getRoleGroupes(request)).thenReturn(roles);
+        when(roleService.getRoleGroups(request)).thenReturn(roles);
 
         Map<String, List<RoleResponseDTO>> response = userService.getRoleGroupes(request);
         assertNotNull(response);
@@ -849,7 +852,7 @@ public class UserServiceTest {
         when(organizationUtil.getParentChildTenantMap()).thenReturn(tenantMap);
         List<Long> childTenantIds = List.of(2l,3l);
         List<User> users = List.of(TestDataProvider.getUser());
-        when(userRepository.getUsersByRoleName(Constants.ROLE_PEER_SUPERVISOR, childTenantIds)).thenReturn(users);
+        when(userRepository.getUsersByRoleName(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT, childTenantIds)).thenReturn(users);
 
         List<UserResponseDTO> response = userService.getPeerSupervisor(tenantIds);
         assertNotNull(response);

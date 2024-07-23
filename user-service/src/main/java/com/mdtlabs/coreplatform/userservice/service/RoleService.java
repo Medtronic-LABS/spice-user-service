@@ -121,7 +121,5 @@ public interface RoleService {
      * @param request The {@link SearchRequestDTO} containing the criteria for grouping roles.
      * @return A map where each key represents a group identifier and each value is a list of {@link RoleResponseDTO} objects belonging to that group.
      */
-    Map<String, List<RoleResponseDTO>> getRoleGroupes(SearchRequestDTO request);
-
-
+	Map<String, List<RoleResponseDTO>> getRoleGroups(SearchRequestDTO request);
 }

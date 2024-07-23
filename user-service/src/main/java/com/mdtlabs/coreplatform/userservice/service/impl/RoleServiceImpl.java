@@ -2,8 +2,10 @@ package com.mdtlabs.coreplatform.userservice.service.impl;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import org.modelmapper.ModelMapper;
@@ -11,7 +13,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
+import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
+import com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
@@ -27,10 +33,14 @@ import com.mdtlabs.coreplatform.userservice.service.RoleService;
  * @author VigneshKumar created on Jun 30, 2022
  */
 @Service
-public class RoleServiceImpl implements RoleService {
+public class RoleServiceImpl implements RoleService  {
+
+    private final RoleRepository roleRepository;
 
     @Autowired
-    private RoleRepository roleRepository;
+    public RoleServiceImpl(RoleRepository roleRepository) {
+        this.roleRepository = roleRepository;
+    }
 
     /**
      * {@inheritDoc}
@@ -106,19 +116,30 @@ public class RoleServiceImpl implements RoleService {
     /**
      * {@inheritDoc}
      */
-    public Map<String, List<RoleResponseDTO>> getRoleGroupes(SearchRequestDTO request) {
+    public Map<String, List<RoleResponseDTO>> getRoleGroups(SearchRequestDTO request) {
         ModelMapper mapper = new ModelMapper();
-        List<Role> roles = roleRepository.getRolesByCountry(request.getCountryId());
+        RoleDTO defaultRole= getLoggedUserDefaultRole();
+        List<Role> roles = roleRepository.getRolesByCountry(request.getCountryId(), defaultRole.getLevel());
         Map<String, List<RoleResponseDTO>> roleMap = new HashMap<>();
         roles.forEach(role -> {
             if (!roleMap.containsKey(role.getGroupName())) {
                 roleMap.put(role.getGroupName(), new ArrayList<>());
             }
-            if (!(role.getName().equals(Constants.ROLE_SUPER_USER) || role.getName().equals(Constants.ROLE_JOB_USER))) {
+            if ((!role.getName().equals(Constants.ROLE_SUPER_USER) || role.getName().equals(Constants.ROLE_JOB_USER)) && (role.getLevel() > defaultRole.getLevel())) {
+                roleMap.get(role.getGroupName()).add(mapper.map(role, RoleResponseDTO.class)); 
+            }
+            if (defaultRole.getName().equals(Constants.ROLE_SUPER_ADMIN) && Constants.ROLE_SUPER_ADMIN.equals(role.getName())) {
                 roleMap.get(role.getGroupName()).add(mapper.map(role, RoleResponseDTO.class));
             }
         });
         return roleMap;
     }
 
+    private RoleDTO getLoggedUserDefaultRole() {
+        RoleDTO roleDTO = UserContextHolder.getUserDto().getDefaultRole();
+        if (Objects.isNull(roleDTO) || Objects.isNull(roleDTO.getLevel())) {
+            throw new DataNotFoundException(2025);
+        }
+        return roleDTO;
+    }
 }

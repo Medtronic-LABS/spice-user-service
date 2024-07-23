@@ -3,6 +3,8 @@ package com.mdtlabs.coreplatform.userservice.service;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
@@ -16,6 +18,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
@@ -26,7 +30,8 @@ import com.mdtlabs.coreplatform.userservice.service.impl.RoleServiceImpl;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
 
 @ExtendWith(MockitoExtension.class)
-public class RoleServiceTest {
+@MockitoSettings(strictness = Strictness.LENIENT)
+class RoleServiceTest {
 
     @InjectMocks
     RoleServiceImpl roleService;
@@ -93,12 +98,19 @@ public class RoleServiceTest {
     }
 
     @Test
-    void getRoleGroupes() {
+    void getRoleGroups() {
+        //given
         SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
         List<Role> roles = List.of(TestDataProvider.getRole());
-        when(roleRepository.getRolesByCountry(request.getCountryId())).thenReturn(roles);
+        TestDataProvider.init();
 
-        Map<String, List<RoleResponseDTO>> response = roleService.getRoleGroupes(request);
+        //when
+        TestDataProvider.getStaticMock();
+        when(roleRepository.getAllRoles(Boolean.TRUE)).thenReturn(roles);
+
+        //then
+        Map<String, List<RoleResponseDTO>> response = roleService.getRoleGroups(request);
+        TestDataProvider.cleanUp();
         assertNotNull(response);
     }
 

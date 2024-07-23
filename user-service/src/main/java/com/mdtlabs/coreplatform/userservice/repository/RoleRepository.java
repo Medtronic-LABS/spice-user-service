@@ -33,7 +33,8 @@ public interface RoleRepository extends JpaRepository<Role, Long> {
     public static final String GET_ROLE_BY_NAME = "select role from Role as role"
             + " where role.name =:name and role.isDeleted = false";
 
-    public static final String GET_ROLES = "SELECT role from Role as role left join role.countryRoles as countryRoles where countryRoles.countryId = :countryId OR role.isActive=true";
+    public static final String GET_ROLES = "SELECT role from Role as role left join role.countryRoles as countryRoles where role.level >=:level " +
+            "and countryRoles.countryId = :countryId OR role.isActive=true ";
 
     /**
      * <p>
@@ -110,6 +111,6 @@ public interface RoleRepository extends JpaRepository<Role, Long> {
      * @return List<Role> A list of roles that are associated with the given country ID.
      */
     @Query(value = GET_ROLES)
-    public List<Role> getRolesByCountry(@Param("countryId") Long countryId);
+    public List<Role> getRolesByCountry(@Param("countryId") Long countryId, @Param("level") Long level);
 
 }
