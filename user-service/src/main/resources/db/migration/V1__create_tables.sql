@@ -407,9 +407,12 @@ CREATE TABLE public.offline_sync (
 
 CREATE TABLE offline_sync_log (
 	id SERIAL PRIMARY KEY,
+	request_data jsonb NULL,
 	app_version VARCHAR(255),
 	last_sync_time TIMESTAMP WITH TIME ZONE,
 	user_id BIGINT, FOREIGN KEY (user_id) REFERENCES "user"(id),
+	status VARCHAR(255),
+	error_message VARCHAR,
     created_by BIGINT,
     updated_by BIGINT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -435,6 +438,7 @@ CREATE TABLE call_register (
     encounter_date TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     called_at BIGINT,
     attempts BIGINT DEFAULT 0,
+    is_wrong_number BOOLEAN DEFAULT false,
     is_completed BOOLEAN DEFAULT false,
     first_interaction_mode VARCHAR(255),
     last_interaction_mode VARCHAR(255),
