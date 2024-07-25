@@ -4,10 +4,11 @@ CREATE TABLE obstetric_examination (
   display_order INT,
   type VARCHAR,
   value VARCHAR,
-  created_by BIGINT NOT NULL,
-  updated_by BIGINT NOT NULL,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  display_values jsonb,
+  created_by BIGINT,
+  updated_by BIGINT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
   is_active BOOLEAN DEFAULT true,
   is_deleted BOOLEAN DEFAULT false
 );
@@ -47,7 +48,12 @@ CREATE TABLE meta (
   description VARCHAR,
   display_order INT,
   type VARCHAR,
+  display_values jsonb,
   category VARCHAR,
+  created_by BIGINT,
+  updated_by BIGINT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
   is_active BOOLEAN DEFAULT true,
   is_deleted BOOLEAN DEFAULT false
 );

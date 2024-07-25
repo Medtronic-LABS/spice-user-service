@@ -219,6 +219,8 @@ services:
       - SMART_ANC_ENABLED=${SMART_ANC_ENABLED}
       - JOB_USER_NAME=${JOB_USER_NAME}
       - AWS_ENVIRONMENT=${AWS_ENVIRONMENT}
+      - APP_VERSION=${APP_VERSION}
+      - RETRY_CALL_ATTEMPTS=${RETRY_CALL_ATTEMPTS}
     networks:
       - spice-app-db-network
 

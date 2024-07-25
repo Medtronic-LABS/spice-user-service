@@ -116,6 +116,18 @@ CREATE TABLE village(
     is_deleted BOOLEAN DEFAULT false
 );
 
+CREATE TABLE culture (
+    id SERIAL PRIMARY KEY,
+    name varchar,
+    code varchar,
+    is_active  BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false,
+    created_by bigint,
+    updated_by bigint,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE "user" (
     id SERIAL PRIMARY KEY,
     first_name VARCHAR,
@@ -141,6 +153,7 @@ CREATE TABLE "user" (
     password_reset_attempts INT,
     country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id),
     timezone_id BIGINT, FOREIGN KEY (timezone_id) REFERENCES timezone(id),
+    culture_id BIGINT, FOREIGN KEY (culture_id) REFERENCES culture(id)
     tenant_id BIGINT,
     fhir_id VARCHAR,
     created_by BIGINT,
@@ -231,6 +244,9 @@ CREATE TABLE clinical_workflow(
   workflow_name VARCHAR,
   display_order BIGINT,
   conditions jsonb,
+  view_screens VARCHAR[], 
+  is_default BOOLEAN,
+  is_ncd_workflow BOOLEAN,
   country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id),
   created_by BIGINT,
   updated_by BIGINT,
@@ -245,12 +261,36 @@ CREATE TABLE health_facility_clinical_workflow(
   clinical_workflow_id BIGINT, FOREIGN KEY (clinical_workflow_id) REFERENCES clinical_workflow(id)
 );
 
+CREATE TABLE health_facility_customized_workflow(
+  health_facility_id BIGINT, FOREIGN KEY (health_facility_id) REFERENCES health_facility(id),
+  customized_workflow_id BIGINT, FOREIGN KEY (customized_workflow_id) REFERENCES clinical_workflow(id)
+);
+
+CREATE TABLE workflow_customization (
+  id SERIAL PRIMARY KEY,
+  country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id),
+  county_id BIGINT, FOREIGN KEY (county_id) REFERENCES county(id),
+  workflow VARCHAR,
+  type VARCHAR,
+  category VARCHAR,
+  form_input VARCHAR,
+  clinical_workflow_id BIGINT, FOREIGN KEY (clinical_workflow_id) REFERENCES clinical_workflow(id),
+  tenant_id BIGINT,
+  created_by BIGINT NOT NULL,
+  updated_by BIGINT NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  is_active BOOLEAN DEFAULT true,
+  is_deleted BOOLEAN DEFAULT false
+);
+
 CREATE TABLE menu(
   id SERIAL PRIMARY KEY,
   role_name VARCHAR,
   menu jsonb,
   meta VARCHAR[],
   meta_forms VARCHAR[],
+  json_display_values jsonb,
   created_by BIGINT,
   updated_by BIGINT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -303,8 +343,17 @@ CREATE TABLE symptom (
     type VARCHAR,
     disease_type VARCHAR,
     value VARCHAR,
+    categories jsonb,
     category VARCHAR,
-    display_order BIGINT
+    display_order BIGINT,
+    display_values jsonb,
+    is_active  BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false,
+    created_by bigint,
+    updated_by bigint,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+
 );
 
 CREATE TABLE meta_code_details (
@@ -479,18 +528,6 @@ CREATE TABLE call_register_detail (
     FOREIGN KEY (call_register_id) REFERENCES call_register(id)
 );
 
-CREATE TABLE culture (
-    id SERIAL PRIMARY KEY,
-    name varchar,
-    code varchar,
-    is_active  BOOLEAN DEFAULT true,
-    is_deleted BOOLEAN DEFAULT false,
-    created_by bigint,
-    updated_by bigint,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-);
-
 CREATE TABLE cql_result (
 	id SERIAL PRIMARY KEY NOT NULL,
 	resource_id varchar NOT NULL,
@@ -578,3 +615,93 @@ CREATE TABLE IF NOT EXISTS lab_test_customization (
    	is_deleted bool DEFAULT false NULL,
    	codes jsonb
 );
+
+create table model_questions (
+    id SERIAL PRIMARY KEY, 
+    name VARCHAR,
+    display_order int,
+    is_default BOOLEAN,
+    is_mandatory BOOLEAN,
+    "type" VARCHAR,
+    workflow varchar,
+    display_values jsonb,
+    country_id BIGINT, FOREIGN KEY(country_id) REFERENCES country(id),
+    created_by BIGINT NOT NULL,
+    updated_by BIGINT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    is_deleted BOOLEAN DEFAULT false,
+    is_active BOOLEAN DEFAULT true
+);
+
+CREATE TABLE model_answers (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR, 
+    display_order int,
+    is_default BOOLEAN,
+    is_mandadory BOOLEAN,
+    question_id BIGINT, FOREIGN KEY(question_id) REFERENCES model_questions(id),
+    value int,
+    display_values jsonb,
+    created_by BIGINT NOT NULL,
+    updated_by BIGINT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    is_deleted BOOLEAN DEFAULT false,
+    is_active BOOLEAN DEFAULT true
+);
+
+CREATE TABLE country_customization (
+    id SERIAL PRIMARY KEY, 
+    form_input VARCHAR,
+    type VARCHAR, 
+    category VARCHAR,
+    is_default BOOLEAN DEFAULT false,
+    tenant_id BIGINT,
+    country_id BIGINT, FOREIGN KEY(country_id) REFERENCES country(id),
+    clinical_workflow_id BIGINT, FOREIGN KEY(clinical_workflow_id) REFERENCES clinical_workflow(id),
+    created_by BIGINT NOT NULL,
+    updated_by BIGINT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    is_deleted BOOLEAN DEFAULT false,
+    is_active BOOLEAN DEFAULT true,
+    culture_id BIGINT
+);
+
+CREATE TABLE form_meta_ui (
+    id SERIAL PRIMARY KEY,
+    components jsonb,
+    form_name VARCHAR,
+    is_active  BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false,
+    created_by bigint NOT NULL,
+    updated_by bigint NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE program (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR NOT NULL,
+  country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id),
+  tenant_id BIGINT,
+  created_by BIGINT NOT NULL,
+  updated_by BIGINT NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  is_active BOOLEAN DEFAULT true,
+  is_deleted BOOLEAN DEFAULT false,
+  ref_id VARCHAR
+);
+
+CREATE TABLE health_facility_program (
+    health_facility_id BIGINT, FOREIGN KEY (health_facility_id) REFERENCES health_facility(id),
+    program_id BIGINT, FOREIGN KEY (program_id) REFERENCES program(id)
+);
+
+CREATE TABLE deleted_health_facility_program (
+    health_facility_id BIGINT, FOREIGN KEY (health_facility_id) REFERENCES health_facility(id),
+    program_id BIGINT, FOREIGN KEY (program_id) REFERENCES program(id)
+);
+
