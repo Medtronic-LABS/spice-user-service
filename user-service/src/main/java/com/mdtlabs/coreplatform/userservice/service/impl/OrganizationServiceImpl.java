@@ -5,9 +5,10 @@ import java.util.HashMap;
 import java.util.HashSet;
 
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SubCountyRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.BaseEntity;
-
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.County;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.SubCounty;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
 
 import java.util.List;
@@ -832,4 +833,36 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
         return roles;
     }
+
+   /*
+    * {@inheritDoc}
+    */
+   @Transactional
+   public void createSubCounty(SubCountyRequestDTO subCountyRequestDTO) {
+       validateOrganization(subCountyRequestDTO.getName(), Constants.FORM_NAME_SUB_COUNTY);
+       userService.validateUsers(subCountyRequestDTO.getUsers());
+       Organization organization = new Organization(Constants.FORM_NAME_SUB_COUNTY,
+               subCountyRequestDTO.getName(), subCountyRequestDTO.getTenantId());
+       organization = createOrganization(organization);
+       subCountyRequestDTO.setTenantId(organization.getId());
+       SubCounty subCounty = adminServiceApiInterface.createSubCounty(CommonUtil.getAuthToken(),
+               UserContextHolder.getUserDto().getClient()
+               ,subCountyRequestDTO).getBody();
+       organization.setFormDataId(subCounty.getId());
+       organization = createOrganization(organization);
+       List<Long> roleIds = new ArrayList<>();
+       subCountyRequestDTO.getUsers().forEach(user-> roleIds.addAll(user.getRoleIds()));
+       Map<Long, Role> rolesMap = roleService.getRoleMap(roleIds);
+       subCountyRequestDTO.getUsers().forEach(user -> {
+           UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),
+                   CommonUtil.getClient(),
+                   user);
+           if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
+               throw new SpiceValidation(2020, user.getUsername());
+           }
+           user.setFhirId(userFhirDTO.getFhirId());
+       });
+       List<User> users = mapUsers(subCountyRequestDTO.getUsers(), organization, rolesMap);
+       userService.createUsers(users);
+   }
 }

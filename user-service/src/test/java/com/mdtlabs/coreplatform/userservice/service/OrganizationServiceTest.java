@@ -90,6 +90,9 @@ class OrganizationServiceTest {
     @Mock
     UserRepository userRepository;
 
+    @Mock
+    ModelMapper modelMapper;
+
 
     @Test
     void testcreateHealthFacility() {

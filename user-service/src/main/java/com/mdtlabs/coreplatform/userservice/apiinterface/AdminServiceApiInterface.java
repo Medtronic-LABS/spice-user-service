@@ -1,7 +1,9 @@
 package com.mdtlabs.coreplatform.userservice.apiinterface;
 
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountyRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SubCountyRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.County;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.SubCounty;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -118,4 +120,20 @@ public interface AdminServiceApiInterface {
     ResponseEntity<County> createCounty(@RequestHeader(Constants.AUTHORIZATION) String authorization,
                                                 @RequestHeader(Constants.CLIENT) String client,
                                                 @RequestBody CountyRequestDTO countyRequest);
+
+    /**
+     * <p>
+     * This method is used to create a new operating unit with the provided data and authorization token.
+     * </p>
+     *
+     * @param authorization            {@link String} The "Authorization" header is typically used to send a token or credentials to
+     *                         authenticate the user making the request
+     * @param client {@link String} The client name used to authenticate the user based on the type of user(Mobile or Admin)
+     * @param subCountyRequestDTO {@link SubCountyRequestDTO}  The data required to create a new operating unit is given.
+     * @return {@link SubCounty} The created operating unit is returned
+     */
+    @PostMapping("/sub-county/create")
+    ResponseEntity<SubCounty> createSubCounty(@RequestHeader(Constants.AUTHORIZATION) String authorization,
+                                              @RequestHeader(Constants.CLIENT) String client,
+                                              @RequestBody SubCountyRequestDTO subCountyRequestDTO);
 }

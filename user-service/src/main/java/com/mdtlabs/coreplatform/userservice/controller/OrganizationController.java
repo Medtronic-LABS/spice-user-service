@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.userservice.controller;
 
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SubCountyRequestDTO;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -261,5 +262,23 @@ public class OrganizationController {
                                                     @RequestParam List<String> fhirIds) {
         return organizationService.activateOrDeactivateOrganization(tenantIds, isActive, fhirIds);
 
+    }
+
+    /**
+     * <p>
+     * This method is used to create the sub county for the provided sub county details.
+     * </p>
+     *
+     * @param subCountyRequestDTO {@link SubCountyRequestDTO} The sub county details that
+     *                                     to be created is given
+     * @return {@link SuccessResponse<SubCountyRequestDTO>} The sub county for the given details is created
+     * and retrieved with status
+     */
+    @UserTenantValidation
+    @PostMapping("/create-sub-county")
+    public SuccessResponse<SubCountyRequestDTO> createOperatingUnit(
+            @Valid @RequestBody SubCountyRequestDTO subCountyRequestDTO) {
+        organizationService.createSubCounty(subCountyRequestDTO);
+        return new SuccessResponse<>(SuccessCode.ORGANIZATION_SAVE, HttpStatus.CREATED);
     }
 }

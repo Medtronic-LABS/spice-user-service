@@ -3,6 +3,7 @@ package com.mdtlabs.coreplatform.userservice.util;
 import static org.mockito.Mockito.mockStatic;
 
 import java.text.MessageFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
@@ -10,6 +11,7 @@ import java.util.Set;
 
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserPreferences;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountyRequestDTO;
 import org.mockito.MockedStatic;
 import org.modelmapper.ModelMapper;
 
@@ -36,7 +38,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
 
 public class TestDataProvider {
-    
+
     public static ModelMapper modelMapper = new ModelMapper();
     private static MockedStatic<CommonUtil> commonUtil;
     private static MockedStatic<UserSelectedTenantContextHolder> userSelectedTenantContextHolder;
@@ -74,7 +76,7 @@ public class TestDataProvider {
         messageFormat.when(() -> MessageFormat.format("Invalid token.", TestConstants.ARGUMENT, TestConstants.MESSAGE)).thenReturn("message");
         messageFormat.when(() -> MessageFormat.format("Invalid token.", TestConstants.ARGUMENT)).thenReturn("message");
     }
-    
+
     public static void cleanUp() {
         commonUtil.close();
         userSelectedTenantContextHolder.close();
@@ -246,5 +248,22 @@ public class TestDataProvider {
         userPreferences.setActive(true);
         userPreferences.setDeleted(false);
         return userPreferences;
+    }
+    
+    public static CountyRequestDTO getCountyRequestDTO() {
+        CountyRequestDTO countyRequestDTO = new CountyRequestDTO();
+        List<UserRequestDTO> users = new ArrayList<>();
+        users.add(getUserRequestDTO());
+        countyRequestDTO.setId(TestConstants.ONE);
+        countyRequestDTO.setName(TestConstants.NAME);
+        countyRequestDTO.setCountryId(TestConstants.ONE);
+        countyRequestDTO.setUsers(users);
+        return countyRequestDTO;
+    }
+
+    public static County getCounty() {
+        County county = new County();
+        county.setName(TestConstants.NAME);
+        return county;
     }
 }

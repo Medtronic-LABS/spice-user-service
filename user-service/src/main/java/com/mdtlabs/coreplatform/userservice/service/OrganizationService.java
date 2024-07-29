@@ -8,6 +8,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountyRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SubCountyRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
@@ -212,5 +213,17 @@ public interface OrganizationService {
      * @return {@link Map} A map of key and list of ids as value is returned
      */
     Map<String, List<Long>> getChildOrganizations(long tenantId, String formName);
+
+    /**
+     * <p>
+     * This method is used to create the sub county for the provided sub county details.
+     * </p>
+     *
+     * @param subCountyRequestDTO {@link SubCountyRequestDTO} The sub county details that
+     *                         to be created is given
+     */
+    void createSubCounty(SubCountyRequestDTO subCountyRequestDTO);
+
+
 
 }

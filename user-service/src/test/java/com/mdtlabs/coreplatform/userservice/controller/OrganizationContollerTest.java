@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountyOrganizationDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountyRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SubCountyRequestDTO;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -27,6 +30,10 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @ExtendWith(MockitoExtension.class)
 public class OrganizationContollerTest {
@@ -145,6 +152,39 @@ public class OrganizationContollerTest {
     void deleteHealthFacility() {
         SearchRequestDTO request = new SearchRequestDTO();
         HealthFacility healthFacility = new HealthFacility();
+    }
+    
+    @Test
+    void createCounty() {
+        CountyRequestDTO countyRequestDTO = new CountyRequestDTO();
+
+        doNothing().when(organizationService).createCounty(countyRequestDTO);
+
+        SuccessResponse<CountyOrganizationDTO> response = organizationController.createCounty(countyRequestDTO);
+        assertNotNull(response);
+    }
+
+    @Test
+    void activateOrDeactivateOrganization() {
+        List<Long> tenantIds = new ArrayList<>();
+        List<String> fhirIds = new ArrayList<>();
+
+        when(organizationService.activateOrDeactivateOrganization(tenantIds, true, fhirIds)).thenReturn(true);
+
+        Boolean response = organizationController.activateOrDeactivateOrganization(tenantIds, true, fhirIds);
+        assertNotNull(response);
+    }
+
+    @Test
+    void createOperatingUnit() {
+        SubCountyRequestDTO subCountyRequestDTO = new SubCountyRequestDTO();
+
+        doNothing().when(organizationService).createSubCounty(subCountyRequestDTO);
+
+        SuccessResponse<SubCountyRequestDTO> response = organizationController.createOperatingUnit(subCountyRequestDTO);
+        assertNotNull(response);
+    }
+
 
         doNothing().when(organizationService).deleteHealthFacility(request);
 
