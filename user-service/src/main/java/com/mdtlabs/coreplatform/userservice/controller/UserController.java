@@ -453,9 +453,9 @@ public class UserController {
      * @return A SuccessResponse containing a success message and the HTTP status.
      */
     @PostMapping("/validate-peer-supervisors")
-    public SuccessResponse<String> validatePeerSupervisors(@RequestBody SearchRequestDTO requestDTO) {
+    public ResponseEntity<Boolean> validatePeerSupervisors(@RequestBody SearchRequestDTO requestDTO) {
         userService.validatePeerSupervisors(requestDTO);
-        return new SuccessResponse<>(SuccessCode.GET_ALL_PEER_SUPERVISORS, HttpStatus.OK);
+        return new ResponseEntity<>(Boolean.TRUE, HttpStatus.OK);
     }
 
     /**

@@ -380,7 +380,7 @@ public class UserControllerTest {
         
         doNothing().when(userService).validatePeerSupervisors(requestDTO);
         
-        SuccessResponse<String> response = userController.validatePeerSupervisors(requestDTO);
+        ResponseEntity<Boolean> response = userController.validatePeerSupervisors(requestDTO);
         
         Assertions.assertEquals(response.getStatusCode(), HttpStatus.OK);
     }

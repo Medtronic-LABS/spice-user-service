@@ -779,6 +779,7 @@ public class UserServiceImpl implements UserService {
             }
         }
         existingUser.getOrganizations().removeIf(organization -> request.getTenantIds().contains(organization.getId()));
+        existingUser.getVillages().removeIf(village -> request.getHealthFacilityLinkedVillages().contains(village.getId()));
         if (existingUser.getOrganizations().isEmpty()) {
             if (!userSupervisors.isEmpty()) {
                 throw new SpiceValidation(2022);
