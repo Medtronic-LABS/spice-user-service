@@ -524,3 +524,18 @@ CREATE TABLE IF NOT EXISTS unit (
     is_active boolean DEFAULT true,
     is_deleted boolean DEFAULT false
 );
+
+CREATE TABLE IF NOT EXISTS lab_test_customization (
+    id SERIAL PRIMARY KEY,
+    test_name varchar NULL,
+    unique_name varchar NULL,
+   	form_input varchar NULL,
+   	country_id int8 NULL,
+   	tenant_id int8 NULL,
+   	created_by int8 NULL,
+   	updated_by int8 NULL,
+   	created_at timestamp DEFAULT CURRENT_TIMESTAMP NULL,
+   	updated_at timestamp DEFAULT CURRENT_TIMESTAMP NULL,
+   	is_active bool DEFAULT true NULL,
+   	is_deleted bool DEFAULT false NULL
+);
