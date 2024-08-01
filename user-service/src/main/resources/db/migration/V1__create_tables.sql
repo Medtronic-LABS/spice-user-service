@@ -525,6 +525,18 @@ CREATE TABLE IF NOT EXISTS unit (
     is_deleted boolean DEFAULT false
 );
 
+CREATE TABLE IF NOT EXISTS user_preferences (
+	id SERIAL PRIMARY KEY,
+    type character varying NOT NULL,
+	preference jsonb NULL,
+    user_id BIGINT,
+    created_by bigint NOT NULL,
+    updated_by bigint NOT NULL,
+    created_at timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    is_active boolean DEFAULT true,
+    is_deleted boolean DEFAULT false
+);
 CREATE TABLE IF NOT EXISTS lab_test_customization (
     id SERIAL PRIMARY KEY,
     test_name varchar NULL,

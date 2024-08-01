@@ -21,15 +21,17 @@ import org.springframework.web.bind.annotation.RestController;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.FieldConstants;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.FilterRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.userservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
@@ -59,7 +61,7 @@ public class UserController {
      * If the user profile is not found, it returns a response indicating that the user was not found.
      * </p>
      *
-     * @return A SuccessResponse containing the UserResponseDTO of the fetched user profile and the HTTP status.
+     * @return A SuccessResponsesResponse containing the UserResponseDTO of the fetched user profile and the HTTP status.
      */
     @PostMapping("/profile")
     public SuccessResponse<UserResponseDTO> getUserProfileById() {
@@ -490,4 +492,54 @@ public class UserController {
         headers.setLocation(URI.create(originalUrl));
         return new ResponseEntity<>(headers, HttpStatus.FOUND);
     }
+
+    /**
+     * <p>
+     * get Peer supervisor linked all chw users
+     * </p>
+     *
+     * @return list of chw role users
+     */
+    @GetMapping("/peer-supervisor/linked-chw")
+    public SuccessResponse<UserVillageResponseDTO> getPeerSupervisorLinkedUsers() {
+        return new SuccessResponse<>(SuccessCode.GET_USER, userService.getUserVillagesOfPeerSupervisor(), null,
+                HttpStatus.OK);
+    }
+
+    /**
+     * <p>
+     * get Peer supervisor linked chw users with village
+     * and pagination
+     * </p>
+     *
+     * @param request page details
+     * @return list of chw users
+     */
+    @PostMapping("/peer-supervisor/chw-list")
+    List<UserVillageDTO> getPeerSupervisorLinkedUsersWithPagination(@RequestBody SearchRequestDTO request) {
+        return userService.getUserVillagesOfPeerSupervisorWithPagination(request);
+    }
+
+    /**
+     * Get user preferences details by user id.
+     *
+     * @param userId - Contains the user id.
+     * @return User preferences detail is returned for the given user.
+     */
+    @PostMapping("/preferences/{userId}")
+    public ResponseEntity<UserPreferencesDTO> getUserPreferencesById(@PathVariable(Constants.USER_ID_PARAM) Long userId) {
+        return new ResponseEntity<>(userService.getUserPreferencesById(userId), HttpStatus.OK);
+    }
+
+    /**
+     * Save user preferences detail.
+     *
+     * @param request - Contains the preference detail.
+     * @return User preferences detail is returned that is being saved.
+     */
+    @PostMapping("/preferences/save")
+    public ResponseEntity<UserPreferencesDTO> saveUserPreferences(@RequestBody UserPreferencesDTO request) {
+        return new ResponseEntity<>(userService.saveUserPreferences(request), HttpStatus.OK);
+    }
+
 }

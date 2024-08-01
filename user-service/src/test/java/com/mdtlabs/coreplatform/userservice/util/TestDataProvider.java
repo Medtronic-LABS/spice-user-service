@@ -8,6 +8,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserPreferences;
 import org.mockito.MockedStatic;
 import org.modelmapper.ModelMapper;
 
@@ -231,4 +233,18 @@ public class TestDataProvider {
         return organization;
     }
 
+    public static UserPreferencesDTO getUserPreferencesDTO() {
+        UserPreferencesDTO userPreferencesDTO = new UserPreferencesDTO();
+        userPreferencesDTO.setUserId(1L);
+        userPreferencesDTO.setActive(true);
+        return userPreferencesDTO;
+    }
+
+    public static UserPreferences getUserPreferences() {
+        UserPreferences userPreferences = new UserPreferences();
+        userPreferences.setUserId(1L);
+        userPreferences.setActive(true);
+        userPreferences.setDeleted(false);
+        return userPreferences;
+    }
 }

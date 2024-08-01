@@ -1,6 +1,5 @@
 package com.mdtlabs.coreplatform.userservice.service.impl;
 
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.time.Duration;
@@ -39,6 +38,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
+import com.mdtlabs.coreplatform.commonservice.apiinterface.AuthServiceApiInterface;
 import com.mdtlabs.coreplatform.commonservice.common.CommonUtil;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.ErrorConstants;
@@ -61,26 +61,28 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SmsDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.BaseEntity;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplate;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplateValue;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.SMSTemplate;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserPreferences;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserSupervisor;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
 import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
 import com.mdtlabs.coreplatform.commonservice.common.util.Pagination;
 import com.mdtlabs.coreplatform.commonservice.common.util.StringUtil;
-import com.mdtlabs.coreplatform.commonservice.apiinterface.AuthServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.FhirServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.NotificationInterface;
 import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
+import com.mdtlabs.coreplatform.userservice.repository.UserPreferencesRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
@@ -111,6 +113,9 @@ public class UserServiceImpl implements UserService {
 
     @Autowired
     private UserSupervisorRepository userSupervisorRepository;
+
+    @Autowired
+    private UserPreferencesRepository userPreferencesRepository;
 
     @Value("${app.email-app-url}")
     private String appUrl;
@@ -1190,6 +1195,54 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
+    public List<UserVillageResponseDTO> getUserVillagesOfPeerSupervisor() {
+        List<User> users = userRepository.getUsersMappedToPeerSupervisor(UserContextHolder.getUserDto().getId());
+        List<UserResponseDTO> userResponseDTOS = users.stream()
+                .map(user -> modelMapper.map(user, UserResponseDTO.class)).toList();
+        return userResponseDTOS.stream().map(user -> {
+            UserVillageResponseDTO userVillageResponseDTO = new UserVillageResponseDTO(user.getId(), user.getUsername(),
+                    user.getFirstName(), user.getLastName(), user.getFhirId());
+            user.getVillages().forEach(village -> {
+                userVillageResponseDTO.getVillages()
+                        .add(new VillageDTO(village.getId(), village.getName(), user.getId()));
+            });
+            return userVillageResponseDTO;
+        }).toList();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<UserVillageDTO> getUserVillagesOfPeerSupervisorWithPagination(SearchRequestDTO request) {
+        Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(), Constants.ID,
+                Constants.BOOLEAN_FALSE);
+        System.out.println("-------------------------" + request.getUserId());
+        System.out.println("-------------------Request------" + request);
+
+        Page<Map<String, Object>> users = userRepository.getUsersMappedToPeerSupervisorWithPagination(
+                request.getUserId(), request.getUserIds(), request.getVillageIds(), pageable);
+        return users.stream().map(user -> modelMapper.map(user, UserVillageDTO.class)).collect(Collectors.toList());
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public UserPreferencesDTO saveUserPreferences(UserPreferencesDTO request) {
+        UserPreferences userPreferences = null;
+        userPreferences = userPreferencesRepository.getPreferencesByType(request.getUserId(),
+                Constants.PERFORMANCE_MONITORING);
+        if (Objects.isNull(userPreferences)) {
+            userPreferences = new UserPreferences();
+            userPreferences.setUserId(request.getUserId());
+            userPreferences.setType(Constants.PERFORMANCE_MONITORING);
+        }
+        userPreferences.setPreference(request.getPreference());
+        return modelMapper.map(userPreferencesRepository.save(userPreferences), UserPreferencesDTO.class);
+    }
+
+    /**
+    * {@inheritDoc}
+    */
     private void sendForgetPasswordSms(User user, String jwtToken) {
         SMSTemplate smsTemplate = notificationInterface.getSmsTemplateValues(Constants.FORGOT_PASSWORD_USER).getBody();
         String body = smsTemplate.getBody();
@@ -1236,4 +1289,13 @@ public class UserServiceImpl implements UserService {
         }
         return originalUrl;
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public UserPreferencesDTO getUserPreferencesById(Long userId) {
+        return modelMapper.map(userPreferencesRepository.getPreferencesByType(userId, Constants.PERFORMANCE_MONITORING),
+                UserPreferencesDTO.class);
+    }
+
 }

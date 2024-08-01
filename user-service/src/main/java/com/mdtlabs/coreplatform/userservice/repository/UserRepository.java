@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.userservice.repository;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.springframework.data.domain.Page;
@@ -73,6 +74,18 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.username) LIKE"
             + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%'))) ";
 
+    String GET_PEER_SUPERVISOR_MAPPED_USERS =
+            "select u.* from \"user\" as u join user_supervisor as us ON u.id =us" + ".user_id " +
+                    "where us.supervisor_id = :userId AND u.is_active = true AND u.is_deleted = false";
+
+    String GET_PEER_SUPERVISOR_MAPPED_USERS_WITH_PAGINATION =
+            "select distinct (u.id) as id, u.first_name as firstName, u.last_name as lastName, u.fhir_id as fhirId, " +
+                    "uv.village_id as villageId, v.name as villageName " +
+                    "from \"user\" as u join user_supervisor as us on u.id = us.user_id join user_village uv on " +
+                    "u.id = uv.user_id join village v on v.id = uv.village_id where " +
+                    "(:userId is null or us.supervisor_id = :userId) and u.is_active = true and " +
+                    "(COALESCE(:userIds) is null or u.id in (:userIds)) and " +
+                    "(COALESCE(:villageIds) is null or v.id in (:villageIds)) and u.is_deleted = false";
 
     /**
      * Gets User by username
@@ -271,5 +284,22 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query(value = GETS_BY_ROLE_OR_ID)
     List<User> getUserByRoleOrId(@Param("roleName") String roleName, @Param("tenantIds") List<Long> tenantIds, @Param("userIds") List<Long> userIds);
 
+    /**
+     * Get mapped user to PeerSupervisor
+     * @param l supervisor id
+     * @return List of users
+     */
+    @Query(value = GET_PEER_SUPERVISOR_MAPPED_USERS, nativeQuery = true)
+    List<User> getUsersMappedToPeerSupervisor(@Param("userId")long l);
 
+    /**
+     * Get mapped user to PeerSupervisor
+     * @param l supervisor id
+     * @return List of users
+     */
+    @Query(value = GET_PEER_SUPERVISOR_MAPPED_USERS_WITH_PAGINATION, nativeQuery = true)
+    Page<Map<String, Object>> getUsersMappedToPeerSupervisorWithPagination(@Param("userId") Long l,
+                                                                           @Param("userIds") Set<Long> userIds,
+                                                                           @Param("villageIds") Set<Long> villageIds,
+                                                                           Pageable pageable);
 }
