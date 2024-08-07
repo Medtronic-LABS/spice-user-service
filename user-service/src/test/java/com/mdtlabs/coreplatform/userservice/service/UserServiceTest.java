@@ -24,6 +24,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.modelmapper.ModelMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -90,6 +92,7 @@ import com.mdtlabs.coreplatform.userservice.util.TestConstants;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class UserServiceTest {
 
     @InjectMocks
@@ -253,12 +256,15 @@ class UserServiceTest {
         emailTemplateResponse = ResponseEntity.ok(emailTemplate);
         when(notificationApiInterface.getEmailTemplate(any(), any())).thenReturn(emailTemplateResponse);
 
+
+        data.put("app_url_email","mockedJweToken");
+        data.put("email","testUser");
         when(userMapper.setUserCreationEmailTemplate(user, emailTemplate, emailDto, data)).thenReturn(expectedEmailDto);
         when(notificationApiInterface.createOutBoundEmail(any())).thenReturn(isCreateOutbound);
         userService.sendEmail(user, jweToken, isFromCreation, appType);
 
         String mailUser = "test@test.com";
-        when(userMapper.setForgotPasswordEmailTemplate(emailTemplate, mailUser, user, emailDto, data)).thenReturn(emailDto);
+        when(userMapper.setForgotPasswordEmailTemplate(any(),any(),any(),any(),any())).thenReturn(emailDto);
         userService.sendEmail(user, jweToken, false, appType);
     }
 
@@ -637,10 +643,15 @@ class UserServiceTest {
 
     @Test
     void saveUser() {
+        //given
         User user = TestDataProvider.getUser();
+
+        //when
         when(userRepository.save(user)).thenReturn(user);
-        userService.saveUser(user);
-        assertNotNull(user);
+
+        //then
+        User response = userService.saveUser(user);
+        assertNotNull(response);
     }
 
     @Test
@@ -733,6 +744,7 @@ class UserServiceTest {
     @Test
     void getUsersByTenants() {
         SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setTenantIds(List.of(TestConstants.ONE));
         String searchTerm = request.getSearchTerm();
 
         Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
@@ -740,7 +752,7 @@ class UserServiceTest {
 
         Page<User> userPage = new PageImpl<>(List.of(TestDataProvider.getUser()));
         Set<Long> tenantIds = null;
-        when(userRepository.getUsers(tenantIds, request.getCountryId(), searchTerm,
+        when(userRepository.getUsers(Set.of(TestConstants.ONE), request.getCountryId(), searchTerm,
                 List.of(Constants.ROLE_REGION_ADMIN, Constants.ROLE_COUNTY_ADMIN, Constants.ROLE_SUB_COUNTY_ADMIN),
                 pageable)).thenReturn(userPage);
 

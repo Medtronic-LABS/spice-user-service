@@ -104,24 +104,6 @@ import com.mdtlabs.coreplatform.userservice.service.UserService;
 @Service
 public class UserServiceImpl implements UserService {
 
-    @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private NotificationInterface notificationInterface;
-
-    @Autowired
-    private AuthServiceApiInterface authServiceApiInterface;
-
-    @Autowired
-    private FhirServiceApiInterface fhirServiceApiInterface;
-
-    @Autowired
-    private UserSupervisorRepository userSupervisorRepository;
-
-    @Autowired
-    private UserPreferencesRepository userPreferencesRepository;
-
     @Value("${app.email-app-url}")
     private String appUrl;
 
@@ -151,22 +133,32 @@ public class UserServiceImpl implements UserService {
 
     private ModelMapper modelMapper = new ModelMapper();
 
-    @Autowired
-    private UserMapper userMapper;
-
-    @Autowired
-    private RoleService roleService;
-
-    @Autowired
-    private OrganizationUtil organizationUtil;
-
-    @Autowired
-    private RedisTemplate<String, String> redisTemplate;
-
-    private final int urlLength = 10;
+    private final UserRepository userRepository;
+    private final NotificationInterface notificationInterface;
+    private final AuthServiceApiInterface authServiceApiInterface;
+    private final FhirServiceApiInterface fhirServiceApiInterface;
+    private final UserSupervisorRepository userSupervisorRepository;
+    private final UserMapper userMapper;
+    private final RoleService roleService;
+    private final OrganizationUtil organizationUtil;
+    private final RedisTemplate<String, String> redisTemplate;
     private final OrganizationService organizationService;
+    private final int urlLength = 10;
 
-    public UserServiceImpl(@Lazy OrganizationService organizationService) {
+    public UserServiceImpl(UserRepository userRepository, NotificationInterface notificationInterface,
+                           AuthServiceApiInterface authServiceApiInterface, FhirServiceApiInterface fhirServiceApiInterface,
+                           UserSupervisorRepository userSupervisorRepository, UserMapper userMapper, RoleService roleService,
+                           OrganizationUtil organizationUtil, RedisTemplate<String, String> redisTemplate,
+                           @Lazy OrganizationService organizationService) {
+        this.userRepository = userRepository;
+        this.notificationInterface = notificationInterface;
+        this.authServiceApiInterface = authServiceApiInterface;
+        this.fhirServiceApiInterface = fhirServiceApiInterface;
+        this.userSupervisorRepository = userSupervisorRepository;
+        this.userMapper = userMapper;
+        this.roleService = roleService;
+        this.organizationUtil = organizationUtil;
+        this.redisTemplate = redisTemplate;
         this.organizationService = organizationService;
     }
 
@@ -718,10 +710,12 @@ public class UserServiceImpl implements UserService {
         }
         roleNames = (Objects.nonNull(requestRoleNames) && requestRoleNames.isEmpty()) ? roleNames : requestRoleNames;
 
-        for (Long tenantId : request.getTenantIds()) {
-            List<Long> ids = organizationUtil.getParentChildTenantMap().get(tenantId);
-            if (Objects.nonNull(ids)) {
-                tenantIds.addAll(organizationUtil.getParentChildTenantMap().get(tenantId));
+        if (Objects.nonNull(request.getTenantIds())) {
+            for (Long tenantId : request.getTenantIds()) {
+                List<Long> ids = organizationUtil.getParentChildTenantMap().get(tenantId);
+                if (Objects.nonNull(ids)) {
+                    tenantIds.addAll(organizationUtil.getParentChildTenantMap().get(tenantId));
+                }
             }
         }
         tenantIds = tenantIds.isEmpty() ? null : tenantIds;

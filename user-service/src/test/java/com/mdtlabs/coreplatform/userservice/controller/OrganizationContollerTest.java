@@ -54,7 +54,7 @@ public class OrganizationContollerTest {
 
         ResponseEntity<Organization> response = organizationController.createOrganization(request);
         assertNotNull(response);
-        assertEquals(response.getStatusCode(), HttpStatus.CREATED);
+        assertEquals(HttpStatus.CREATED, response.getStatusCode());
     }
 
     @Test
@@ -65,7 +65,7 @@ public class OrganizationContollerTest {
 
         ResponseEntity<Long> response = organizationController.updateOrganization(request);
         assertNotNull(response);
-        assertEquals(response.getStatusCode(), HttpStatus.CREATED);
+        assertEquals(HttpStatus.CREATED, response.getStatusCode());
     }
 
     @Test
@@ -76,7 +76,7 @@ public class OrganizationContollerTest {
 
         ResponseEntity<OrganizationDTO> response = organizationController.getOrganization(tenantId);
         assertNotNull(response);
-        assertEquals(response.getStatusCode(), HttpStatus.OK);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
     }
 
     @Test
@@ -86,7 +86,7 @@ public class OrganizationContollerTest {
 
         ResponseEntity<String> response = organizationController.deleteOrganization(id);
         assertNotNull(response);
-        assertEquals(response.getStatusCode(), HttpStatus.OK);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
     }
 
     @Test
@@ -98,7 +98,7 @@ public class OrganizationContollerTest {
 
         ResponseEntity<UserResponseDTO> response = organizationController.addAdmin(request);
         assertNotNull(response);
-        assertEquals(response.getStatusCode(), HttpStatus.CREATED);
+        assertEquals(HttpStatus.CREATED, response.getStatusCode());
     }
 
     @Test
@@ -110,7 +110,7 @@ public class OrganizationContollerTest {
 
         ResponseEntity<UserResponseDTO> response = organizationController.updateAdmin(request);
         assertNotNull(response);
-        assertEquals(response.getStatusCode(), HttpStatus.OK);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
     }
 
     @Test
@@ -133,7 +133,7 @@ public class OrganizationContollerTest {
 
         SuccessResponse<Country> response = organizationController.createCountry(requestDTO);
         assertNotNull(response);
-        assertEquals(response.getStatusCode(), HttpStatus.CREATED);
+        assertEquals(HttpStatus.CREATED, response.getStatusCode());
     }
 
     @Test
@@ -145,7 +145,7 @@ public class OrganizationContollerTest {
 
         SuccessResponse<HealthFacility> response = organizationController.createHealthFacility(requestDTO);
         assertNotNull(response);
-        assertEquals(response.getStatusCode(), HttpStatus.CREATED);
+        assertEquals(HttpStatus.CREATED, response.getStatusCode());
     }
 
     @Test
@@ -155,6 +155,14 @@ public class OrganizationContollerTest {
     }
     
     @Test
+
+        doNothing().when(organizationService).deleteHealthFacility(request);
+
+        SuccessResponse<HealthFacility> response = organizationController.deleteHealthFacility(request);
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+    }
+
     void createCounty() {
         CountyRequestDTO countyRequestDTO = new CountyRequestDTO();
 
@@ -185,6 +193,10 @@ public class OrganizationContollerTest {
         assertNotNull(response);
     }
 
+    @Test
+    void udpdateHealthFacilityOrganization() {
+        HealthFacilityRequestDTO requestDTO = new HealthFacilityRequestDTO();
+        HealthFacility healthFacility = new HealthFacility();
 
         doNothing().when(organizationService).deleteHealthFacility(request);
 
@@ -205,4 +217,8 @@ public class OrganizationContollerTest {
         assertEquals(response.getStatusCode(), HttpStatus.OK);
     }
 
+        ResponseEntity<Boolean> response = organizationController.updateHealthFacilityOrganization(requestDTO);
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+    }
 }

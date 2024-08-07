@@ -107,6 +107,7 @@ class RoleServiceTest {
         //when
         TestDataProvider.getStaticMock();
         when(roleRepository.getAllRoles(Boolean.TRUE)).thenReturn(roles);
+        when(roleRepository.getRolesByCountry(request.getCountryId(), 2L)).thenReturn(roles);
 
         //then
         Map<String, List<RoleResponseDTO>> response = roleService.getRoleGroups(request);

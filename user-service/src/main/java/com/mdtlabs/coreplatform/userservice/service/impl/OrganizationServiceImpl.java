@@ -65,32 +65,28 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountyRequestDTO;
 @Service
 public class OrganizationServiceImpl implements OrganizationService {
 
-    @Autowired
-    private OrganizationRepository organizationRepository;
+    private final OrganizationRepository organizationRepository;
+    private final UserService userService;
+    private final AdminServiceApiInterface adminServiceApiInterface;
+    private final RoleService roleService;
+    private final UserMapper userMapper;
+    private final VillageRepository villageRepository;
+    private final UserSupervisorRepository userSupervisorRepository;
+    private final RedisTemplate<String, Map<Long, List<Long>>> redisTemplate;
+    private final FhirServiceApiInterface fhirServiceApiInterface;
 
     @Autowired
-    private UserService userService;
-
-    @Autowired
-    private AdminServiceApiInterface adminServiceApiInterface;
-
-    @Autowired
-    private RoleService roleService;
-
-    @Autowired
-    private UserMapper userMapper;
-
-    @Autowired
-    private VillageRepository villageRepository;
-
-    @Autowired
-    private UserSupervisorRepository userSupervisorRepository;
-
-    @Autowired
-    private RedisTemplate<String, Map<Long, List<Long>>> redisTemplate;
-
-    @Autowired
-    private FhirServiceApiInterface fhirServiceApiInterface;
+    public OrganizationServiceImpl(OrganizationRepository organizationRepository, UserService userService, AdminServiceApiInterface adminServiceApiInterface, RoleService roleService, UserMapper userMapper, VillageRepository villageRepository, UserSupervisorRepository userSupervisorRepository, RedisTemplate<String, Map<Long, List<Long>>> redisTemplate, FhirServiceApiInterface fhirServiceApiInterface) {
+        this.organizationRepository = organizationRepository;
+        this.userService = userService;
+        this.adminServiceApiInterface = adminServiceApiInterface;
+        this.roleService = roleService;
+        this.userMapper = userMapper;
+        this.villageRepository = villageRepository;
+        this.userSupervisorRepository = userSupervisorRepository;
+        this.redisTemplate = redisTemplate;
+        this.fhirServiceApiInterface = fhirServiceApiInterface;
+    }
 
     /**
      * {@inheritDoc}

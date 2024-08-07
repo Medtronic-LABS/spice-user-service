@@ -196,7 +196,7 @@ public class OrganizationController {
     @PostMapping("/delete-healthfacility")
     public SuccessResponse<HealthFacility> deleteHealthFacility(@RequestBody SearchRequestDTO request) {
         organizationService.deleteHealthFacility(request);
-        return new SuccessResponse<>(SuccessCode.ORGANIZATION_SAVE, HttpStatus.CREATED);
+        return new SuccessResponse<>(SuccessCode.ORGANIZATION_DELETE, HttpStatus.OK);
     }
 
     /**
@@ -209,7 +209,7 @@ public class OrganizationController {
      * @return A ResponseEntity containing a Boolean value indicating the success of the operation and the HTTP status.
      */
     @PostMapping("/update-healthfacility")
-    public ResponseEntity<Boolean> udpateHealthFacilityOrganization(@RequestBody HealthFacilityRequestDTO request) {
+    public ResponseEntity<Boolean> updateHealthFacilityOrganization(@RequestBody HealthFacilityRequestDTO request) {
         organizationService.updateHealthFacility(request);
         return new ResponseEntity<>(Boolean.TRUE, HttpStatus.OK);
     }
