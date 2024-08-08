@@ -1216,9 +1216,6 @@ public class UserServiceImpl implements UserService {
     public List<UserVillageDTO> getUserVillagesOfPeerSupervisorWithPagination(SearchRequestDTO request) {
         Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(), Constants.ID,
                 Constants.BOOLEAN_FALSE);
-        System.out.println("-------------------------" + request.getUserId());
-        System.out.println("-------------------Request------" + request);
-
         Page<Map<String, Object>> users = userRepository.getUsersMappedToPeerSupervisorWithPagination(
                 request.getUserId(), request.getUserIds(), request.getVillageIds(), pageable);
         return users.stream().map(user -> modelMapper.map(user, UserVillageDTO.class)).collect(Collectors.toList());
@@ -1236,6 +1233,7 @@ public class UserServiceImpl implements UserService {
             userPreferences.setUserId(request.getUserId());
             userPreferences.setType(Constants.PERFORMANCE_MONITORING);
         }
+        userPreferences.setActive(Boolean.TRUE);
         userPreferences.setPreference(request.getPreference());
         return modelMapper.map(userPreferencesRepository.save(userPreferences), UserPreferencesDTO.class);
     }

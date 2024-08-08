@@ -526,9 +526,10 @@ public class UserController {
      * @param userId - Contains the user id.
      * @return User preferences detail is returned for the given user.
      */
-    @PostMapping("/preferences/{userId}")
-    public ResponseEntity<UserPreferencesDTO> getUserPreferencesById(@PathVariable(Constants.USER_ID_PARAM) Long userId) {
-        return new ResponseEntity<>(userService.getUserPreferencesById(userId), HttpStatus.OK);
+    @PostMapping("/preferences")
+    public SuccessResponse<UserPreferencesDTO> getUserPreferencesById(@RequestBody SearchRequestDTO request) {
+        return new SuccessResponse<>(SuccessCode.ADDED_USER_PREFERENCES,
+                userService.getUserPreferencesById(request.getUserId()), HttpStatus.OK);
     }
 
     /**
@@ -538,8 +539,8 @@ public class UserController {
      * @return User preferences detail is returned that is being saved.
      */
     @PostMapping("/preferences/save")
-    public ResponseEntity<UserPreferencesDTO> saveUserPreferences(@RequestBody UserPreferencesDTO request) {
-        return new ResponseEntity<>(userService.saveUserPreferences(request), HttpStatus.OK);
+    public SuccessResponse<UserPreferencesDTO> saveUserPreferences(@RequestBody UserPreferencesDTO request) {
+        return new SuccessResponse<>(SuccessCode.GOT_USER_PREFERENCES, userService.saveUserPreferences(request), HttpStatus.OK);
     }
 
 }
