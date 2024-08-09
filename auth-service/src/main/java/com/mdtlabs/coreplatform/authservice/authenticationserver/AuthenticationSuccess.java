@@ -355,6 +355,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                 AuthUserDTO.class);
         User user = (User) principal;
         authUserDTO.setIsSuperUser(user.getRoles().stream().anyMatch(role -> role.getName().equalsIgnoreCase(Constants.ROLE_SUPER_USER)));
+        authUserDTO.setIsJobUser(user.getRoles().stream().anyMatch(role -> role.getName().equalsIgnoreCase(Constants.ROLE_JOB_USER)));
         return authUserDTO;
     }
 

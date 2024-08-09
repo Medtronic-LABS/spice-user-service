@@ -261,6 +261,10 @@ INSERT INTO role(
 	name, level, display_name, suite_access_name, group_name, created_by, updated_by)
 	VALUES ('SUPER_USER', 1, 'Super user', 'admin', 'SPICE', 1, 1);
 
+INSERT INTO role(
+    name, level, display_name, suite_access_name, group_name, created_by, updated_by)
+    VALUES ('JOB_USER', 2, 'Job user', 'job', 'SPICE', 1, 1);
+
 INSERT INTO organization (name, form_name, form_data_id) VALUES('SL', 'country', 1);
 
 INSERT INTO country(name, region_code, phone_number_code, tenant_id)  VALUES('SL', '', '+21', 1);
