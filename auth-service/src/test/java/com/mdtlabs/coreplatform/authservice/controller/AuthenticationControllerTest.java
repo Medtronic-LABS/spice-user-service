@@ -23,6 +23,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.mdtlabs.coreplatform.authservice.authenticationserver.AuthenticationValidation;
 import com.mdtlabs.coreplatform.authservice.common.TestConstants;
 import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
+import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ContextsDTO;
 
 @ExtendWith(MockitoExtension.class)
@@ -39,6 +40,7 @@ public class AuthenticationControllerTest {
     UserTokenService userTokenService;
     
     String token = TestConstants.TOKEN;
+    String cookie = Constants.AUTH_COOKIE_NAME;
     String client = "client";
     
     @Test
@@ -57,7 +59,7 @@ public class AuthenticationControllerTest {
         doReturn(null).when(authenticationValidation).validateAspect(token, client, null);
         doNothing().when(userTokenService).deleteUserTokenByUserName(TestConstants.USER_NAME, 1L);
         
-        authenticationController.deleteToken(token, client, TestConstants.USER_NAME, 1L);
+        authenticationController.deleteToken(token, cookie, client, TestConstants.USER_NAME, 1L);
     }
     
     @Test
@@ -66,7 +68,7 @@ public class AuthenticationControllerTest {
         doReturn(null).when(authenticationValidation).validateAspect(token, client, null);
         doNothing().when(userTokenService).deleteUsersToken(usernameIdMap);
         
-        authenticationController.deleteUsersToken(token, client, usernameIdMap);
+        authenticationController.deleteUsersToken(token, cookie, client, usernameIdMap);
     }
 
 }

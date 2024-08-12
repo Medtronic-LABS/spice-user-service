@@ -33,7 +33,6 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.BaseEntity;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.HealthFacility;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
@@ -166,10 +165,11 @@ public class OrganizationServiceImpl implements OrganizationService {
         request.setTenantId(organization.getId());
 
         HealthFacilityRequestDTO fhirResponse =
-                fhirServiceApiInterface.createOrganization(CommonUtil.getAuthToken(),
+                fhirServiceApiInterface.createOrganization(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
                         CommonUtil.getClient(), request);
         request.setFhirId(fhirResponse.getFhirId());
         HealthFacility healthFacility = adminServiceApiInterface.createHealthFacility(CommonUtil.getAuthToken(),
+                CommonUtil.getAuthCookie(),
                 UserContextHolder.getUserDto().getClient(),
                 request).getBody();
         request.setId(healthFacility.getId());
@@ -233,7 +233,8 @@ public class OrganizationServiceImpl implements OrganizationService {
         Organization organization = new Organization(Constants.FORM_NAME_COUNTRY, request.getName(), request.getTenantId());
         organization = createOrganization(organization);
         request.setTenantId(organization.getId());
-        Country country = adminServiceApiInterface.createCountry(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(), request).getBody();
+        Country country = adminServiceApiInterface.createCountry(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
+                UserContextHolder.getUserDto().getClient(), request).getBody();
         organization.setFormDataId(country.getId());
         organization = createOrganization(organization);
         List<Long> roleIds = new ArrayList<>();
@@ -268,7 +269,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         } else {
             user = mapUser(request, organization, roles);
         }
-        UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),
+        UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
                 CommonUtil.getClient(),
                 request);
         if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
@@ -331,10 +332,10 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
         if (Objects.nonNull(user.getFhirId())) {
             request.setFhirId(user.getFhirId());
-            fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(),
+            fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
                     CommonUtil.getClient(), request);
         } else {
-            UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),
+            UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
                     CommonUtil.getClient(),
                     request);
             if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
@@ -610,8 +611,11 @@ public class OrganizationServiceImpl implements OrganizationService {
         organization.setActive(false);
         organization.setDeleted(true);
         createOrganization(organization);
-        ResponseEntity<String> responseEntity = adminServiceApiInterface.deleteHealthFacility(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(), request);
-        fhirServiceApiInterface.deleteOrganization(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(), responseEntity.getBody());
+        ResponseEntity<String> responseEntity = adminServiceApiInterface.deleteHealthFacility(CommonUtil.getAuthToken(),
+                CommonUtil.getAuthCookie(),
+                UserContextHolder.getUserDto().getClient(), request);
+        fhirServiceApiInterface.deleteOrganization(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(),
+                responseEntity.getBody());
         userService.deleteOrganizationUsers(request);
     }
 

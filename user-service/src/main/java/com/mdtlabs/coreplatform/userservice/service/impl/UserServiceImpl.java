@@ -585,8 +585,8 @@ public class UserServiceImpl implements UserService {
             });
             userRepository.saveAll(peerSupervisors);
             if (!deletedUsers.isEmpty()) {
-                authServiceApiInterface.deleteUsersToken(CommonUtil.getAuthToken(), CommonUtil.getClient(), usernameIdMap);
-                fhirServiceApiInterface.deleteUsers(CommonUtil.getAuthToken(), CommonUtil.getClient(), deletedUsers);
+                authServiceApiInterface.deleteUsersToken(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), usernameIdMap);
+                fhirServiceApiInterface.deleteUsers(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), deletedUsers);
             }
         }
 
@@ -672,7 +672,7 @@ public class UserServiceImpl implements UserService {
         existingUser = userRepository.save(existingUser);
         if (Objects.nonNull(existingUser.getFhirId())) {
             request.setFhirId(existingUser.getFhirId());
-            fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(), CommonUtil.getClient(), request);
+            fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), request);
         }
         return existingUser;
     }
@@ -759,7 +759,7 @@ public class UserServiceImpl implements UserService {
         userMapper.setExistingUser(user, existingUser);
         if (Objects.nonNull(existingUser.getFhirId())) {
             user.setFhirId(existingUser.getFhirId());
-            fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(),
+            fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
                     CommonUtil.getClient(), user);
         }
         return userRepository.save(existingUser);
@@ -791,15 +791,15 @@ public class UserServiceImpl implements UserService {
             }
             deletePeerSupervisorLink(existingUser, request.getId());
             try {
-                authServiceApiInterface.deleteUserToken(CommonUtil.getAuthToken(),
+                authServiceApiInterface.deleteUserToken(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
                         UserContextHolder.getUserDto().getClient(), existingUser.getUsername(), existingUser.getId());
             } catch (Exception e) {
-                Logger.logError("Error while deleting token for username" + existingUser.getUsername() + "\n" +
+                Logger.logError("Error while deleting token for username " + existingUser.getUsername() + "\n" +
                         e);
             }
             existingUser.setDeleted(true);
             existingUser.setActive(false);
-            fhirServiceApiInterface.deleteUser(CommonUtil.getAuthToken(), CommonUtil.getClient(),
+            fhirServiceApiInterface.deleteUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(),
                     existingUser.getFhirId());
         } else if (request.getTenantIds().contains(existingUser.getTenantId())) {
             Organization org = existingUser.getOrganizations().stream().findFirst().get();
@@ -1128,8 +1128,8 @@ public class UserServiceImpl implements UserService {
             users.forEach(user -> {
                 usernameIdMap.put(user.getId(), user.getUsername());
             });
-            authServiceApiInterface.deleteUsersToken(CommonUtil.getAuthToken(), CommonUtil.getClient(), usernameIdMap);
-            fhirServiceApiInterface.deleteUsers(CommonUtil.getAuthToken(), CommonUtil.getClient(), fhirUsers);
+            authServiceApiInterface.deleteUsersToken(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), usernameIdMap);
+            fhirServiceApiInterface.deleteUsers(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), fhirUsers);
             userSupervisorRepository.saveAll(userSupervisorList);
         }
     }

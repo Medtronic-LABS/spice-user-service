@@ -72,8 +72,8 @@ public class AuthenticationController {
      * @throws ParseException          If a parsing error occurs.
      */
     @PostMapping("/remove-token/{username}/{userId}")
-    public void deleteToken(@RequestHeader("Authorization") String token, @RequestHeader("client") String client, @PathVariable("username") String username, @PathVariable("userId") Long userId) throws JsonProcessingException, ParseException {
-        authenticationValidation.validateAspect(token, client, null);
+    public void deleteToken(@RequestHeader("Authorization") String token, @RequestHeader(value = "auth-cookie", required = false) String cookie, @RequestHeader("client") String client, @PathVariable("username") String username, @PathVariable("userId") Long userId) throws JsonProcessingException, ParseException {
+        authenticationValidation.validateAspect(token, client, cookie);
         userTokenService.deleteUserTokenByUserName(username, userId);
     }
 
@@ -92,8 +92,8 @@ public class AuthenticationController {
      * @throws ParseException          If a parsing error occurs.
      */
     @PostMapping("/users-remove-token")
-    public void deleteUsersToken(@RequestHeader("Authorization") String token, @RequestHeader("client") String client, @RequestBody Map<Long, String> usernameIdMap) throws JsonProcessingException, ParseException {
-        authenticationValidation.validateAspect(token, client, null);
+    public void deleteUsersToken(@RequestHeader("Authorization") String token, @RequestHeader(value = "auth-cookie", required = false) String cookie, @RequestHeader("client") String client, @RequestBody Map<Long, String> usernameIdMap) throws JsonProcessingException, ParseException {
+        authenticationValidation.validateAspect(token, client, cookie);
         userTokenService.deleteUsersToken(usernameIdMap);
     }
 

@@ -6,11 +6,9 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -30,7 +28,6 @@ import org.springframework.http.ResponseEntity;
 import com.mdtlabs.coreplatform.commonservice.common.CommonUtil;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
-import com.mdtlabs.coreplatform.commonservice.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
@@ -109,15 +106,16 @@ public class OrganizationServiceTest {
         ResponseEntity<HealthFacility> responseEntity = new ResponseEntity<HealthFacility>(healthFacility, HttpStatus.CREATED);
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
-        when(adminServiceApiInterface.createHealthFacility(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(), request)).thenReturn(responseEntity);
+        when(adminServiceApiInterface.createHealthFacility(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
+                UserContextHolder.getUserDto().getClient(), request)).thenReturn(responseEntity);
         List<Long> roleIds = List.of(1l, 1l);
         Map<Long, Role> roles = Map.of(1l, TestDataProvider.getRole());
         when(roleService.getRoleMap(roleIds)).thenReturn(roles);
         doNothing().when(userService).addOrganizationForUsers(request.getLinkedSupervisorIds(), organization);
-        when(fhirServiceApiInterface.createOrganization(CommonUtil.getAuthToken(),
+        when(fhirServiceApiInterface.createOrganization(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
                 CommonUtil.getClient(), request)).thenReturn(request);
-        when(fhirServiceApiInterface.createOrganization(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(), request)).thenReturn(request);
-            when(adminServiceApiInterface.updateHealthFacility(CommonUtil.getAuthToken(),
+        when(fhirServiceApiInterface.createOrganization(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), UserContextHolder.getUserDto().getClient(), request)).thenReturn(request);
+            when(adminServiceApiInterface.updateHealthFacility(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
         UserContextHolder.getUserDto().getClient(), request)).thenReturn(responseEntity);
         
         
@@ -169,7 +167,8 @@ public class OrganizationServiceTest {
         ResponseEntity<Country> responseEntity = new ResponseEntity<Country>(country, HttpStatus.CREATED);
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
-        when(adminServiceApiInterface.createCountry(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(), request)).thenReturn(responseEntity);
+        when(adminServiceApiInterface.createCountry(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), UserContextHolder.getUserDto().getClient(),
+                request)).thenReturn(responseEntity);
         List<Long> roleIds = List.of(1l);
         Map<Long, Role> roles = Map.of(1l, TestDataProvider.getRole());
         when(roleService.getRoleMap(roleIds)).thenReturn(roles);
@@ -203,7 +202,7 @@ public class OrganizationServiceTest {
         user.setOrganizations(Set.of(TestDataProvider.getOrganization()));
         user.getSuiteAccess().add("Admin");
         when(userService.createUser(user, true)).thenReturn(user);
-        when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),CommonUtil.getClient(), request)).thenReturn(request);
+        when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), request)).thenReturn(request);
         when(userService.saveUser(user)).thenReturn(user);
         assertThrows(SpiceValidation.class, () ->organizationService.addAdmin(request));
         
@@ -218,7 +217,7 @@ public class OrganizationServiceTest {
         organizations.add(organization);
         user.setOrganizations(organizations);
         when(userService.createUser(user, true)).thenReturn(user);
-        when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),CommonUtil.getClient(), request)).thenReturn(userFhirDTO);
+        when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), request)).thenReturn(userFhirDTO);
         when(userService.getUserById(request.getSupervisorId())).thenReturn(user);
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(request.getSupervisorId())).thenReturn(user);
         UserResponseDTO response = organizationService.addAdmin(request);
@@ -416,8 +415,8 @@ public class OrganizationServiceTest {
         when(organizationRepository.save(organization)).thenReturn(organization);
         ResponseEntity<String> responseEntity = new ResponseEntity<String>("1l", HttpStatus.CREATED);
 
-        when(adminServiceApiInterface.deleteHealthFacility(CommonUtil.getAuthToken(), UserContextHolder.getUserDto().getClient(), request))
-            .thenReturn(responseEntity);
+        when(adminServiceApiInterface.deleteHealthFacility(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
+                UserContextHolder.getUserDto().getClient(), request)).thenReturn(responseEntity);
         doNothing().when(userService).deleteOrganizationUsers(request);
 
         organizationService.deleteHealthFacility(request);
