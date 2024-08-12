@@ -236,7 +236,7 @@ public class UserController {
      * </p>
      *
      * @param request {@link SearchRequestDTO} The request contains necessary information
-     *                   to activate the list of counties is given
+     *                   to activate the list of districts is given
      * @return {@link List<UserResponseDTO>} Return the list users details
      */
     @PostMapping("/get-by-tenants")

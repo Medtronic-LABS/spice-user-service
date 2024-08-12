@@ -56,19 +56,19 @@ INSERT INTO public."role"
 VALUES('REGION_ADMIN', 10, 'Region Admin', 'admin', 'SPICE', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('COUNTY_ADMIN', 15, 'County Admin', 'admin', 'SPICE', 1, 1);
+VALUES('DISTRICT_ADMIN', 15, 'County Admin', 'admin', 'SPICE', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('SUB_COUNTY_ADMIN', 20, 'Sub County Admin', 'admin', 'SPICE', 1, 1);
+VALUES('CHIEFDOM_ADMIN', 20, 'Sub County Admin', 'admin', 'SPICE', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
 VALUES('COMMUNITY_HEALTH_ASSISTANT', 40, 'Community Health Assistant', 'mob', 'SPICE', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('EMR_COUNTY_ADMIN', 15, NULL, NULL, 'SPICE INSIGHTS', 1, 1);
+VALUES('EMR_DISTRICT_ADMIN', 15, NULL, NULL, 'SPICE INSIGHTS', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('EMR_SUB_COUNTY_ADMIN', 20, NULL, NULL, 'SPICE INSIGHTS', 1, 1);
+VALUES('EMR_CHIEFDOM_ADMIN', 20, NULL, NULL, 'SPICE INSIGHTS', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
 VALUES('EMR_SITE_ADMIN', 25, '', NULL, 'SPICE INSIGHTS', 1, 1);
@@ -119,38 +119,38 @@ INSERT INTO public."role"
 VALUES('RED_RISK_USER', 40, NULL, 'mob', 'SPICE', 1, 1);
 
 --Api role permission
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/user/roles-list', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/user/roles-list', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
 INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/organization/create-country', '{SUPER_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
 INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/country/create', '{SUPER_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/user/create', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'FHIR_MAPPER_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/cultures', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/user/create', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'FHIR_MAPPER_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/cultures', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
 INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/region/upload-file', '{SUPER_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
 INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/region/download-file', '{SUPER_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('GET', '/timezone', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'SPICE_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/healthfacility/list', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/community-units', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/healthfacility/user-add', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/user/admin-users', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('GET', '/timezone', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'SPICE_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/healthfacility/list', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/community-units', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/healthfacility/user-add', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/user/admin-users', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
 INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/region-details', '{SUPER_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/user/profile', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/user/profile', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
 
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('GET', '/organization/details', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/county/county-list', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/locked-users', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/user/users/activate-deactivate', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'FHIR_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/organization/create-county', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/county/list', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/county/details', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/county/update', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/county/create', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/county/deactivate', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('PUT', '/county/activate', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/county/deactivate-list', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/user/update-active-status', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/user/get-by-tenants', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/organization/activate-deactivate', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'FHIR_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/organization/activate-deactivate', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/organization/activate-deactivate', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'FHIR_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/user/update-active-status', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('PUT','/organization/update', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN,SUB_COUNTY_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('GET', '/organization/details', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/district/district-list', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/locked-users', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/user/users/activate-deactivate', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'FHIR_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/organization/create-district', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/district/list', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/district/details', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/district/update', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/district/create', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/district/deactivate', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('PUT', '/district/activate', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/district/deactivate-list', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/user/update-active-status', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/user/get-by-tenants', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/organization/activate-deactivate', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'FHIR_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/organization/activate-deactivate', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/organization/activate-deactivate', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'FHIR_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/user/update-active-status', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('PUT','/organization/update', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
 

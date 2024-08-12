@@ -1,6 +1,6 @@
 package com.mdtlabs.coreplatform.userservice.controller;
 
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.SubCountyRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.ChiefdomRequestDTO;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -28,9 +28,9 @@ import com.mdtlabs.coreplatform.userservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.commonservice.common.annotations.UserTenantValidation;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountyOrganizationDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictOrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountyRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictRequestDTO;
 
 import java.util.List;
 
@@ -230,19 +230,19 @@ public class OrganizationController {
 
     /**
      * <p>
-     * This method is used to create an county for the provided county details.
+     * This method is used to create an district for the provided district details.
      * </p>
      *
-     * @param countyRequestDTO {@link CountyRequestDTO} The County details which
+     * @param districtRequestDTO {@link DistrictRequestDTO} The District details which
      *                               to be created is given
-     * @return {@link SuccessResponse<CountyOrganizationDTO>} The County for the given details is created
+     * @return {@link SuccessResponse<DistrictOrganizationDTO>} The District for the given details is created
      * and retrieved with status
      */
     @UserTenantValidation
-    @PostMapping("/create-county")
-    public SuccessResponse<CountyOrganizationDTO> createCounty(
-            @Valid @RequestBody CountyRequestDTO countyRequestDTO) {
-        organizationService.createCounty(countyRequestDTO);
+    @PostMapping("/create-district")
+    public SuccessResponse<DistrictOrganizationDTO> createDistrict(
+            @Valid @RequestBody DistrictRequestDTO districtRequestDTO) {
+        organizationService.createDistrict(districtRequestDTO);
         return new SuccessResponse<>(SuccessCode.ORGANIZATION_SAVE, HttpStatus.CREATED);
     }
 
@@ -266,19 +266,19 @@ public class OrganizationController {
 
     /**
      * <p>
-     * This method is used to create the sub county for the provided sub county details.
+     * This method is used to create the chiefdom for the provided chiefdom details.
      * </p>
      *
-     * @param subCountyRequestDTO {@link SubCountyRequestDTO} The sub county details that
+     * @param chiefdomRequestDTO {@link ChiefdomRequestDTO} The chiefdom details that
      *                                     to be created is given
-     * @return {@link SuccessResponse<SubCountyRequestDTO>} The sub county for the given details is created
+     * @return {@link SuccessResponse<ChiefdomRequestDTO>} The chiefdom for the given details is created
      * and retrieved with status
      */
     @UserTenantValidation
-    @PostMapping("/create-sub-county")
-    public SuccessResponse<SubCountyRequestDTO> createOperatingUnit(
-            @Valid @RequestBody SubCountyRequestDTO subCountyRequestDTO) {
-        organizationService.createSubCounty(subCountyRequestDTO);
+    @PostMapping("/create-chiefdom")
+    public SuccessResponse<ChiefdomRequestDTO> createOperatingUnit(
+            @Valid @RequestBody ChiefdomRequestDTO chiefdomRequestDTO) {
+        organizationService.createChiefdom(chiefdomRequestDTO);
         return new SuccessResponse<>(SuccessCode.ORGANIZATION_SAVE, HttpStatus.CREATED);
     }
 }

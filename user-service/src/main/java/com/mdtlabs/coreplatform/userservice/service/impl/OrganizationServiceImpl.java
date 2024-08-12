@@ -5,10 +5,10 @@ import java.util.HashMap;
 import java.util.HashSet;
 
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.SubCountyRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.ChiefdomRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.BaseEntity;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.County;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.SubCounty;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.District;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Chiefdom;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
 
 import java.util.List;
@@ -52,7 +52,7 @@ import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountyRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictRequestDTO;
 
 /**
  * <p>
@@ -705,22 +705,22 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     @Transactional
-    public void createCounty(CountyRequestDTO countyRequestDTO) {
-        validateOrganization(countyRequestDTO.getName(), Constants.FORM_NAME_COUNTY);
-        userService.validateUsers(countyRequestDTO.getUsers());
-        Organization organization = new Organization(Constants.FORM_NAME_COUNTY,
-                countyRequestDTO.getName(), countyRequestDTO.getTenantId());
+    public void createDistrict(DistrictRequestDTO districtRequestDTO) {
+        validateOrganization(districtRequestDTO.getName(), Constants.FORM_NAME_DISTRICT);
+        userService.validateUsers(districtRequestDTO.getUsers());
+        Organization organization = new Organization(Constants.FORM_NAME_DISTRICT,
+                districtRequestDTO.getName(), districtRequestDTO.getTenantId());
         organization = createOrganization(organization);
-        countyRequestDTO.setTenantId(organization.getId());
-        County county = adminServiceApiInterface.createCounty(CommonUtil.getAuthToken(),
+        districtRequestDTO.setTenantId(organization.getId());
+        District district = adminServiceApiInterface.createDistrict(CommonUtil.getAuthToken(),
                     UserContextHolder.getUserDto().getClient()
-                    ,countyRequestDTO).getBody();
-        organization.setFormDataId(county.getId());
+                    ,districtRequestDTO).getBody();
+        organization.setFormDataId(district.getId());
         organization = createOrganization(organization);
         List<Long> roleIds = new ArrayList<>();
-        countyRequestDTO.getUsers().forEach(user-> roleIds.addAll(user.getRoleIds()));
+        districtRequestDTO.getUsers().forEach(user-> roleIds.addAll(user.getRoleIds()));
         Map<Long, Role> rolesMap = roleService.getRoleMap(roleIds);
-        countyRequestDTO.getUsers().forEach(user -> {
+        districtRequestDTO.getUsers().forEach(user -> {
             UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),
                     CommonUtil.getClient(),
                     user);
@@ -729,7 +729,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             }
             user.setFhirId(userFhirDTO.getFhirId());
         });
-        List<User> users = mapUsers(countyRequestDTO.getUsers(), organization, rolesMap);
+        List<User> users = mapUsers(districtRequestDTO.getUsers(), organization, rolesMap);
         userService.createUsers(users);
     }
 
@@ -764,22 +764,22 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (formName.equalsIgnoreCase(Constants.COUNTRY)) {
             childOrgs = organizationRepository.findByParentOrganizationIdAndIsDeletedFalse(tenantId);
             childOrgIds = childOrgs.stream().map(BaseEntity::getId).toList();
-            childIds.put(Constants.COUNTY_IDS, childOrgIds);
+            childIds.put(Constants.DISTRICT_IDS, childOrgIds);
             childOrgIdsToDelete.addAll(childOrgIds);
         }
-        if (formName.equalsIgnoreCase(Constants.COUNTRY) || formName.equalsIgnoreCase(Constants.COUNTY)) {
-            if (formName.equalsIgnoreCase(Constants.COUNTY)) {
+        if (formName.equalsIgnoreCase(Constants.COUNTRY) || formName.equalsIgnoreCase(Constants.DISTRICT)) {
+            if (formName.equalsIgnoreCase(Constants.DISTRICT)) {
                 childOrgs = organizationRepository.findByParentOrganizationIdAndIsDeletedFalse(tenantId);
             } else {
                 childOrgs = organizationRepository.findByParentOrganizationIdIn(childOrgIds);
             }
             childOrgIds = childOrgs.stream().map(BaseEntity::getId).toList();
-            childIds.put(Constants.SUB_COUNTY_IDS, childOrgIds);
+            childIds.put(Constants.CHIEFDOM_IDS, childOrgIds);
             childOrgIdsToDelete.addAll(childOrgIds);
         }
-        if (formName.equalsIgnoreCase(Constants.COUNTRY) || formName.equalsIgnoreCase(Constants.COUNTY)
-                || formName.equalsIgnoreCase(Constants.SUB_COUNTY)) {
-            if (formName.equalsIgnoreCase(Constants.SUB_COUNTY)) {
+        if (formName.equalsIgnoreCase(Constants.COUNTRY) || formName.equalsIgnoreCase(Constants.DISTRICT)
+                || formName.equalsIgnoreCase(Constants.CHIEFDOM)) {
+            if (formName.equalsIgnoreCase(Constants.CHIEFDOM)) {
                 childOrgs = organizationRepository.findByParentOrganizationIdAndIsDeletedFalse(tenantId);
             } else {
                 childOrgs = organizationRepository.findByParentOrganizationIdIn(childOrgIds);
@@ -834,22 +834,22 @@ public class OrganizationServiceImpl implements OrganizationService {
     * {@inheritDoc}
     */
    @Transactional
-   public void createSubCounty(SubCountyRequestDTO subCountyRequestDTO) {
-       validateOrganization(subCountyRequestDTO.getName(), Constants.FORM_NAME_SUB_COUNTY);
-       userService.validateUsers(subCountyRequestDTO.getUsers());
-       Organization organization = new Organization(Constants.FORM_NAME_SUB_COUNTY,
-               subCountyRequestDTO.getName(), subCountyRequestDTO.getTenantId());
+   public void createChiefdom(ChiefdomRequestDTO chiefdomRequestDTO) {
+       validateOrganization(chiefdomRequestDTO.getName(), Constants.FORM_NAME_CHIEFDOM);
+       userService.validateUsers(chiefdomRequestDTO.getUsers());
+       Organization organization = new Organization(Constants.FORM_NAME_CHIEFDOM,
+               chiefdomRequestDTO.getName(), chiefdomRequestDTO.getTenantId());
        organization = createOrganization(organization);
-       subCountyRequestDTO.setTenantId(organization.getId());
-       SubCounty subCounty = adminServiceApiInterface.createSubCounty(CommonUtil.getAuthToken(),
+       chiefdomRequestDTO.setTenantId(organization.getId());
+       Chiefdom chiefdom = adminServiceApiInterface.createChiefdom(CommonUtil.getAuthToken(),
                UserContextHolder.getUserDto().getClient()
-               ,subCountyRequestDTO).getBody();
-       organization.setFormDataId(subCounty.getId());
+               ,chiefdomRequestDTO).getBody();
+       organization.setFormDataId(chiefdom.getId());
        organization = createOrganization(organization);
        List<Long> roleIds = new ArrayList<>();
-       subCountyRequestDTO.getUsers().forEach(user-> roleIds.addAll(user.getRoleIds()));
+       chiefdomRequestDTO.getUsers().forEach(user-> roleIds.addAll(user.getRoleIds()));
        Map<Long, Role> rolesMap = roleService.getRoleMap(roleIds);
-       subCountyRequestDTO.getUsers().forEach(user -> {
+       chiefdomRequestDTO.getUsers().forEach(user -> {
            UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),
                    CommonUtil.getClient(),
                    user);
@@ -858,7 +858,7 @@ public class OrganizationServiceImpl implements OrganizationService {
            }
            user.setFhirId(userFhirDTO.getFhirId());
        });
-       List<User> users = mapUsers(subCountyRequestDTO.getUsers(), organization, rolesMap);
+       List<User> users = mapUsers(chiefdomRequestDTO.getUsers(), organization, rolesMap);
        userService.createUsers(users);
    }
 }

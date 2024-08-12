@@ -4,11 +4,11 @@ import java.util.List;
 import java.util.Map;
 
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountyRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.SubCountyRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.ChiefdomRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
@@ -183,13 +183,13 @@ public interface OrganizationService {
 
     /**
      * <p>
-     * This method is used to create an county for the provided county details.
+     * This method is used to create an district for the provided district details.
      * </p>
      *
-     * @param countyRequestDTO {@link CountyRequestDTO} The County details which
+     * @param districtRequestDTO {@link DistrictRequestDTO} The District details which
      *                   to be created is given
      */
-    void createCounty(CountyRequestDTO countyRequestDTO);
+    void createDistrict(DistrictRequestDTO districtRequestDTO);
 
     /**
      * <p>
@@ -216,13 +216,13 @@ public interface OrganizationService {
 
     /**
      * <p>
-     * This method is used to create the sub county for the provided sub county details.
+     * This method is used to create the chiefdom for the provided chiefdom details.
      * </p>
      *
-     * @param subCountyRequestDTO {@link SubCountyRequestDTO} The sub county details that
+     * @param chiefdomRequestDTO {@link ChiefdomRequestDTO} The chiefdom details that
      *                         to be created is given
      */
-    void createSubCounty(SubCountyRequestDTO subCountyRequestDTO);
+    void createChiefdom(ChiefdomRequestDTO chiefdomRequestDTO);
 
 
 

@@ -551,7 +551,7 @@ class UserServiceTest {
         //given
         SearchRequestDTO requestData = new SearchRequestDTO();
         requestData.setEmail(TestConstants.USER_NAME);
-        requestData.setSubCountyTenantId(10l);
+        requestData.setChiefdomTenantId(10l);
         requestData.setHealthFacilityTenantId(TestConstants.FIVE);
         User user = TestDataProvider.getUser();
         Role role = TestDataProvider.getRole();
@@ -753,7 +753,7 @@ class UserServiceTest {
         Page<User> userPage = new PageImpl<>(List.of(TestDataProvider.getUser()));
         Set<Long> tenantIds = null;
         when(userRepository.getUsers(Set.of(TestConstants.ONE), request.getCountryId(), searchTerm,
-                List.of(Constants.ROLE_REGION_ADMIN, Constants.ROLE_COUNTY_ADMIN, Constants.ROLE_SUB_COUNTY_ADMIN),
+                List.of(Constants.ROLE_REGION_ADMIN, Constants.ROLE_DISTRICT_ADMIN, Constants.ROLE_CHIEFDOM_ADMIN),
                 pageable)).thenReturn(userPage);
 
         ResponseListDTO<UserResponseDTO> response = userService.getUsersByTenants(request);

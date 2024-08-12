@@ -1,2 +1,2 @@
-Alter table county add column status varchar;
-Alter table county add column reason varchar;
+Alter table district add column status varchar;
+Alter table district add column reason varchar;

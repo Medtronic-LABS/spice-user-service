@@ -5,9 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountyOrganizationDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountyRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.SubCountyRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictOrganizationDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.ChiefdomRequestDTO;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -163,12 +163,12 @@ public class OrganizationContollerTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
     }
 
-    void createCounty() {
-        CountyRequestDTO countyRequestDTO = new CountyRequestDTO();
+    void createDistrict() {
+        DistrictRequestDTO districtRequestDTO = new DistrictRequestDTO();
 
-        doNothing().when(organizationService).createCounty(countyRequestDTO);
+        doNothing().when(organizationService).createDistrict(districtRequestDTO);
 
-        SuccessResponse<CountyOrganizationDTO> response = organizationController.createCounty(countyRequestDTO);
+        SuccessResponse<DistrictOrganizationDTO> response = organizationController.createDistrict(districtRequestDTO);
         assertNotNull(response);
     }
 
@@ -185,11 +185,11 @@ public class OrganizationContollerTest {
 
     @Test
     void createOperatingUnit() {
-        SubCountyRequestDTO subCountyRequestDTO = new SubCountyRequestDTO();
+        ChiefdomRequestDTO chiefdomRequestDTO = new ChiefdomRequestDTO();
 
-        doNothing().when(organizationService).createSubCounty(subCountyRequestDTO);
+        doNothing().when(organizationService).createChiefdom(chiefdomRequestDTO);
 
-        SuccessResponse<SubCountyRequestDTO> response = organizationController.createOperatingUnit(subCountyRequestDTO);
+        SuccessResponse<ChiefdomRequestDTO> response = organizationController.createOperatingUnit(chiefdomRequestDTO);
         assertNotNull(response);
     }
 

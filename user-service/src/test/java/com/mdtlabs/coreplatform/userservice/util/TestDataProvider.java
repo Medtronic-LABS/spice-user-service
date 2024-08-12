@@ -12,6 +12,7 @@ import java.util.Set;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserPreferences;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountyRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictRequestDTO;
 import org.mockito.MockedStatic;
 import org.modelmapper.ModelMapper;
 
@@ -28,11 +29,11 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.County;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.District;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.HealthFacility;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.SubCounty;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Chiefdom;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Timezone;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
@@ -170,8 +171,8 @@ public class TestDataProvider {
         HealthFacilityRequestDTO request = new HealthFacilityRequestDTO();
 
         request.setAddress(null);
-        request.setSubCounty(new SubCounty());
-        request.setCounty(new County());
+        request.setChiefdom(new Chiefdom());
+        request.setDistrict(new District());
         request.setLanguage(null);
         request.setLatitude(null);
         request.setLongitude(null);
@@ -185,8 +186,8 @@ public class TestDataProvider {
         HealthFacility request = new HealthFacility();
 
         request.setAddress(null);
-        request.setSubCounty(new SubCounty());
-        request.setCounty(new County());
+        request.setChiefdom(new Chiefdom());
+        request.setDistrict(new District());
         request.setLanguage(null);
         request.setLatitude(null);
         request.setLongitude(null);
@@ -252,18 +253,23 @@ public class TestDataProvider {
     
     public static CountyRequestDTO getCountyRequestDTO() {
         CountyRequestDTO countyRequestDTO = new CountyRequestDTO();
+        return countryRequestDTO;
+    }
+    
+    public static DistrictRequestDTO getDistrictRequestDTO() {
+        DistrictRequestDTO districtRequestDTO = new DistrictRequestDTO();
         List<UserRequestDTO> users = new ArrayList<>();
         users.add(getUserRequestDTO());
-        countyRequestDTO.setId(TestConstants.ONE);
-        countyRequestDTO.setName(TestConstants.NAME);
-        countyRequestDTO.setCountryId(TestConstants.ONE);
-        countyRequestDTO.setUsers(users);
-        return countyRequestDTO;
+        districtRequestDTO.setId(TestConstants.ONE);
+        districtRequestDTO.setName(TestConstants.NAME);
+        districtRequestDTO.setCountryId(TestConstants.ONE);
+        districtRequestDTO.setUsers(users);
+        return districtRequestDTO;
     }
 
-    public static County getCounty() {
-        County county = new County();
-        county.setName(TestConstants.NAME);
-        return county;
+    public static District getDistrict() {
+        District district = new District();
+        district.setName(TestConstants.NAME);
+        return district;
     }
 }

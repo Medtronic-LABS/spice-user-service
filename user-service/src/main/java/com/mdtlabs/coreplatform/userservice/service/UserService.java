@@ -528,7 +528,7 @@ public interface UserService {
      * </p>
      *
      * @param tenantIds  {@link List<Long>} The data required to activate or deactivate the user
-     * @param isActive {@link Boolean} It contains the county active and inactive status
+     * @param isActive {@link Boolean} It contains the district active and inactive status
      */
     Boolean activateDeactivateUser(List<Long> tenantIds, boolean isActive);
 

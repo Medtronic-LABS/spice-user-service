@@ -43,7 +43,7 @@ CREATE TABLE timezone (
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
-CREATE TABLE county(
+CREATE TABLE district(
     id SERIAL PRIMARY KEY,
     name VARCHAR,
     code VARCHAR,
@@ -57,12 +57,12 @@ CREATE TABLE county(
     is_deleted BOOLEAN DEFAULT false
 );
 
-CREATE TABLE sub_county(
+CREATE TABLE chiefdom(
     id SERIAL PRIMARY KEY,
     name VARCHAR,
     code VARCHAR,
     country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id),
-    county_id BIGINT, FOREIGN KEY (county_id) REFERENCES county(id),
+    district_id BIGINT, FOREIGN KEY (district_id) REFERENCES district(id),
     tenant_id BIGINT,
     created_by BIGINT ,
     updated_by BIGINT ,
@@ -85,8 +85,8 @@ CREATE TABLE health_facility(
     language VARCHAR,
     city_name VARCHAR,
     code VARCHAR,
-    county_id BIGINT, FOREIGN KEY (county_id) REFERENCES county(id),
-    sub_county_id BIGINT, FOREIGN KEY (sub_county_id) REFERENCES sub_county(id),
+    district_id BIGINT, FOREIGN KEY (district_id) REFERENCES district(id),
+    chiefdom_id BIGINT, FOREIGN KEY (chiefdom_id) REFERENCES chiefdom(id),
     country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id),
     tenant_id BIGINT,
     fhir_id VARCHAR,
@@ -104,8 +104,8 @@ CREATE TABLE village(
     code VARCHAR,
     type VARCHAR,
     country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id),
-    county_id BIGINT, FOREIGN KEY (county_id) REFERENCES county(id),
-    sub_county_id BIGINT, FOREIGN KEY (sub_county_id) REFERENCES sub_county(id),
+    district_id BIGINT, FOREIGN KEY (district_id) REFERENCES district(id),
+    chiefdom_id BIGINT, FOREIGN KEY (chiefdom_id) REFERENCES chiefdom(id),
     health_facility_id BIGINT, FOREIGN KEY (health_facility_id) REFERENCES health_facility(id),
     tenant_id BIGINT,
     created_by BIGINT ,
@@ -269,7 +269,7 @@ CREATE TABLE health_facility_customized_workflow(
 CREATE TABLE workflow_customization (
   id SERIAL PRIMARY KEY,
   country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id),
-  county_id BIGINT, FOREIGN KEY (county_id) REFERENCES county(id),
+  district_id BIGINT, FOREIGN KEY (district_id) REFERENCES district(id),
   workflow VARCHAR,
   type VARCHAR,
   category VARCHAR,

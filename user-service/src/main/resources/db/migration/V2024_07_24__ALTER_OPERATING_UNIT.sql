@@ -1,6 +1,6 @@
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/sub-county/all', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/sub-county/list', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('PUT', '/sub-county/update', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/sub-county/create', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/sub-county/details', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/organization/create-sub-county', '{SUPER_ADMIN,REGION_ADMIN,COUNTY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/chiefdom/all', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/chiefdom/list', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('PUT', '/chiefdom/update', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/chiefdom/create', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/chiefdom/details', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN}', 'ADMIN_SERVICE', 'API_PERMISSION');
+INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/organization/create-chiefdom', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
