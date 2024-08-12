@@ -553,5 +553,6 @@ CREATE TABLE IF NOT EXISTS lab_test_customization (
    	created_at timestamp DEFAULT CURRENT_TIMESTAMP NULL,
    	updated_at timestamp DEFAULT CURRENT_TIMESTAMP NULL,
    	is_active bool DEFAULT true NULL,
-   	is_deleted bool DEFAULT false NULL
+   	is_deleted bool DEFAULT false NULL,
+   	codes jsonb
 );
