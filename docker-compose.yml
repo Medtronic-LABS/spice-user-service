@@ -261,6 +261,7 @@ services:
       - JOB_USER_NAME=${JOB_USER_NAME}
       - SWAGGER_ENABLED=${SWAGGER_ENABLED}
       - SMART_ANC_ENABLED=${SMART_ANC_ENABLED}
+      - AWS_ENVIRONMENT=${AWS_ENVIRONMENT}
     networks:
       - spice-app-db-network
       
