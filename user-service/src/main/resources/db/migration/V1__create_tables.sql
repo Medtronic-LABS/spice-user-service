@@ -444,6 +444,7 @@ CREATE TABLE call_register (
     encounter_date TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     called_at BIGINT,
     attempts BIGINT DEFAULT 0,
+    visits BIGINT DEFAULT 0,
     is_wrong_number BOOLEAN DEFAULT false,
     is_completed BOOLEAN DEFAULT false,
     first_interaction_mode VARCHAR(255),

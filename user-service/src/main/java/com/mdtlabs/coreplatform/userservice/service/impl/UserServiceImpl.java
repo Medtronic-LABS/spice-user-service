@@ -1197,6 +1197,9 @@ public class UserServiceImpl implements UserService {
      */
     public List<UserVillageResponseDTO> getUserVillagesOfPeerSupervisor() {
         List<User> users = userRepository.getUsersMappedToPeerSupervisor(UserContextHolder.getUserDto().getId());
+        if (Objects.isNull(users)) {
+            return null;
+        }
         List<UserResponseDTO> userResponseDTOS = users.stream()
                 .map(user -> modelMapper.map(user, UserResponseDTO.class)).toList();
         return userResponseDTOS.stream().map(user -> {
@@ -1218,7 +1221,7 @@ public class UserServiceImpl implements UserService {
                 Constants.BOOLEAN_FALSE);
         Page<Map<String, Object>> users = userRepository.getUsersMappedToPeerSupervisorWithPagination(
                 request.getUserId(), request.getUserIds(), request.getVillageIds(), pageable);
-        return users.stream().map(user -> modelMapper.map(user, UserVillageDTO.class)).collect(Collectors.toList());
+        return !Objects.isNull(users) ? users.stream().map(user -> modelMapper.map(user, UserVillageDTO.class)).collect(Collectors.toList()) : null;
     }
 
     /**
@@ -1292,8 +1295,11 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public UserPreferencesDTO getUserPreferencesById(Long userId) {
-        return modelMapper.map(userPreferencesRepository.getPreferencesByType(userId, Constants.PERFORMANCE_MONITORING),
-                UserPreferencesDTO.class);
+        UserPreferences userPreferences = userPreferencesRepository.getPreferencesByType(userId,
+                Constants.PERFORMANCE_MONITORING);
+        return !Objects.isNull(userPreferences) ? modelMapper.map(
+                userPreferencesRepository.getPreferencesByType(userId, Constants.PERFORMANCE_MONITORING),
+                UserPreferencesDTO.class) : null;
     }
 
 }
