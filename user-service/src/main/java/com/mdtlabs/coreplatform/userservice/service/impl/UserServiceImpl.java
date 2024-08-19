@@ -22,6 +22,7 @@ import javax.crypto.SecretKey;
 import javax.xml.bind.DatatypeConverter;
 
 import io.jsonwebtoken.ExpiredJwtException;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDetailsDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
@@ -700,23 +701,15 @@ public class UserServiceImpl implements UserService {
             return response;
         }
         Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
-                    Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
-        List<String> roleNames;
-        Map<String, List<RoleResponseDTO>> roleMap = roleService.getRoleGroups(request);
-        List<RoleResponseDTO> roles = roleMap.get(Constants.GROUP_NAME_SPICE);
-        roles.addAll(roleMap.get(Constants.GROUP_NAME_SPICE_INSIGHTS));
-        String suiteAccessName = Constants.CLIENT_SPICE_MOBILE;
-        
-        roleNames = roles.stream()
-                .filter(roleResponseDTO ->
-                        request.isSiteUsers()
-                                ? roleResponseDTO.getSuiteAccessName().equals(suiteAccessName)
-                                : !roleResponseDTO.getSuiteAccessName().equals(suiteAccessName))
-                .map(RoleResponseDTO::getName)
-                .toList();
+                Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
+        List<String> roleNames = Constants.SPICE_ADMIN_ROLE_FILTER;
         List<String> requestRoleNames = request.getRoleNames();
         Set<Long> tenantIds = new HashSet<>();
-                roleNames = (Objects.nonNull(requestRoleNames) && requestRoleNames.isEmpty()) ? roleNames : requestRoleNames;
+
+        if (request.isSiteUsers()) {
+            roleNames = Constants.SPICE_MOBILE_ROLE_FILTER;
+        }
+        roleNames = (Objects.nonNull(requestRoleNames) && requestRoleNames.isEmpty()) ? roleNames : requestRoleNames;
 
         if (Objects.nonNull(request.getTenantIds())) {
             for (Long tenantId : request.getTenantIds()) {
@@ -728,9 +721,50 @@ public class UserServiceImpl implements UserService {
         }
         tenantIds = tenantIds.isEmpty() ? null : tenantIds;
         Page<User> users = userRepository.getUsers(tenantIds, request.getCountryId(), searchTerm, roleNames, pageable);
+        List<User> usersList = users.stream().toList();
+        List<Long> userIds = new ArrayList<>();
+        Map<Long, User> usersMap = new HashMap<>();
+        List<User> usersResponseList = new ArrayList<>();
+        usersList.stream().forEach(user -> {
+            userIds.add(user.getId());
+            usersMap.put(user.getId(), user);
+        });
 
+        List<OrganizationDetailsDTO> organizationDetailsDTOs = userRepository.getOrganizationsByUsers(userIds);
+        organizationDetailsDTOs.stream().forEach(organizationDetailsDTO -> {
+            Set<Organization> organizations = new HashSet<>();
+            if (organizationDetailsDTO.getFormName().equals(Constants.FORM_NAME_CHIEFDOM)) {
+                Organization districtOrganization = new Organization();
+                districtOrganization.setId(organizationDetailsDTO.getChiefdomDistrictTenantId());
+                districtOrganization.setFormDataId(organizationDetailsDTO.getChiefdomDistrictId());
+                districtOrganization.setParentOrganizationId(organizationDetailsDTO.getChiefdomDistrictParentOrgId());
+                districtOrganization.setName(organizationDetailsDTO.getChiefdomDistrictName());
+                districtOrganization.setFormName(Constants.FORM_NAME_DISTRICT);
+                organizations.add(districtOrganization);
+            } else if (organizationDetailsDTO.getFormName().equals(Constants.FORM_NAME_HEALTH_FACILITY)) {
+                Organization districtOrganization = new Organization();
+                districtOrganization.setId(organizationDetailsDTO.getHealthFacilityDistrictTenantId());
+                districtOrganization.setFormDataId(organizationDetailsDTO.getHealthFacilityDistrictId());
+                districtOrganization.setParentOrganizationId(organizationDetailsDTO.getHealthFacilityDistrictParentOrgId());
+                districtOrganization.setName(organizationDetailsDTO.getHealthFacilityDistrictName());
+                districtOrganization.setFormName(Constants.FORM_NAME_DISTRICT);
+                Organization chiefdomOrganization = new Organization();
+                chiefdomOrganization.setId(organizationDetailsDTO.getHealthFacilityChiefdomTenantId());
+                chiefdomOrganization.setFormDataId(organizationDetailsDTO.getHealthFacilityChiefdomId());
+                chiefdomOrganization.setParentOrganizationId(organizationDetailsDTO.getHealthFacilityChiefdomParentOrgId());
+                chiefdomOrganization.setName(organizationDetailsDTO.getHealthFacilityChiefdomName());
+                chiefdomOrganization.setFormName(Constants.FORM_NAME_CHIEFDOM);
+                organizations.add(districtOrganization);
+                organizations.add(chiefdomOrganization);
+            }
+            User user = usersMap.get(organizationDetailsDTO.getUserId());
+            organizations.addAll(user.getOrganizations());
+            user.setOrganizations(organizations);
+            usersResponseList.add(user);
+
+        });
         if (!Objects.isNull(users) && !users.isEmpty()) {
-            response.setData(modelMapper.map(users.stream().toList(), new TypeToken<List<UserResponseDTO>>() {
+            response.setData(modelMapper.map(usersResponseList, new TypeToken<List<UserResponseDTO>>() {
             }.getType()));
             response.setTotalCount(users.getTotalElements());
         }

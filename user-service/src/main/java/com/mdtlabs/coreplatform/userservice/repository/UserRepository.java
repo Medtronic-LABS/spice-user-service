@@ -12,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDetailsDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 
 /**
@@ -102,6 +103,20 @@ public interface UserRepository extends JpaRepository<User, Long> {
     public static final String GET_BLOCKED_USERS = "select user from User user where user.isBlocked = true"
             + " AND user.isDeleted = false "
             + SEARCH_TERM_CHECK;
+
+    String GET_ORGANIZATIONS = "select new com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDetailsDTO(u.id as userId, o.formName as formName, " +
+            " c_d.id as chiefdomDistrictId, c_d.name as chiefdomDistrictName, c_d.tenantId as chiefdomDistrictTenantId, c_d.countryId as chiefdomDistrictParentOrgId, " +
+            " hf_d.id as healthFacilityDistrictId, hf_d.name as healthFacilityDistrictName, hf_d.tenantId as healthFacilityDistrictTenantId, hf_d.countryId as healthFacilityDistrictParentOrgId, " +
+            " hf_c.id as healthFacilityChiefdomId, hf_c.name as healthFacilityChiefdomName, hf_c.tenantId as healthFacilityChiefdomTenantId, hf_c.districtId as healthFacilityChiefdomParentOrgId" +
+            " ) from User u " +
+            " LEFT JOIN Organization o ON o.id = u.tenantId " +
+            " LEFT JOIN District d ON d.tenantId = o.id " +
+            " LEFT JOIN Chiefdom c ON c.tenantId = o.id " +
+            " LEFT JOIN HealthFacility hf ON hf.tenantId = o.id " +
+            " LEFT JOIN District c_d ON c.districtId = c_d.id " +
+            " LEFT JOIN Chiefdom hf_c ON hf.chiefdom.id = hf_c.id " +
+            " LEFT JOIN District hf_d ON hf.district.id = hf_d.id where u.id in (:userId)";
+
 
     /**
      * Gets User by username
@@ -389,4 +404,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query(value = GET_BLOCKED_USERS)
     public Page<User> getBlockedUsers(@Param(Constants.SEARCH_TERM_FIELD) String searchTerm, Pageable pageable);
 
+    /**
+     * <p>
+     * Retrieves a list of organizations for the users
+     * </p>
+     *
+     * @param organizationIds - Ids in the organization table
+     * @return a list of organizations that match the specified form name
+     */
+    @Query(value = GET_ORGANIZATIONS)
+    List<OrganizationDetailsDTO> getOrganizationsByUsers(@Param(Constants.USER_ID_PARAM) List<Long> userIds);
 }
