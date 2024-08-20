@@ -143,7 +143,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                     ObjectWriter objectWriter = new ObjectMapper().writer().withDefaultPrettyPrinter();
                     String json = objectWriter.writeValueAsString(user);
                     response.getWriter().write(json);
-                    responseHeaderUser(response, user, client);
+                    responseHeaderUser(response, user, client, request.getHeader(Constants.APP_VERSION));
                 } else {
                     response.getWriter().write(ErrorConstants.INVALID_USER_ERROR);
                 }
@@ -237,13 +237,14 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
      *                 user is given
      * @param client   {@link String} The "client" parameter is a String that represents the client application that is
      *                 making the request to the server. It is used to create a user token for the client is given
+     * @param appVersion    {@link String} The "appVersion" parameter is a String that represents the application version
      */
-    private void responseHeaderUser(HttpServletResponse response, AuthUserDTO user, String client) {
+    private void responseHeaderUser(HttpServletResponse response, AuthUserDTO user, String client, String appVersion) {
         Map<String, Object> userInfo = new ObjectMapper().convertValue(user, Map.class);
         String authToken = null;
         try {
             authToken = authTokenCreation(user, userInfo);
-            createUserToken(authToken, client);
+            createUserToken(authToken, client, appVersion);
             User existingUser = userRepository.getUserByUsername(user.getUsername(), true);
             existingUser.setLastLoggedIn(DateUtil.formatDate(new Date()));
             userRepository.save(existingUser);
@@ -325,10 +326,10 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
      * @param client   {@link String} The "client" parameter in this method refers to the client application that is
      *                 requesting the creation of a user token is given
      */
-    private void createUserToken(String jwtToken, String client) {
+    private void createUserToken(String jwtToken, String client, String appVersion) {
         AuthUserDTO user = getLoggedInUser();
         if (user != null) {
-            userTokenService.saveUserToken(jwtToken.substring(Constants.BEARER.length(), jwtToken.length()), user.getUsername(), client, user.getId());
+            userTokenService.saveUserToken(jwtToken.substring(Constants.BEARER.length(), jwtToken.length()), user.getUsername(), client, user.getId(), appVersion);
         }
     }
 

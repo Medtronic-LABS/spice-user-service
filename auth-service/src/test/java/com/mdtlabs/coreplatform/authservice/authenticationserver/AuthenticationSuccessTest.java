@@ -186,7 +186,7 @@ public class AuthenticationSuccessTest {
 
         //when
         doNothing().when(userTokenService).saveUserToken(TestConstants.TOKEN, Constants.ROLE_SUPER_USER,
-                Constants.CLIENT_SPICE_WEB, TestConstants.ONE);
+                Constants.CLIENT_SPICE_WEB, TestConstants.ONE, TestConstants.APP_VERSION);
 
         ListOperations operations = mock(ListOperations.class);
         List<Map<String, List<String>>> roleListRedis = new ArrayList<>();
@@ -222,7 +222,7 @@ public class AuthenticationSuccessTest {
         Authentication authentication = getAuth(Constants.ROLE_EMR_REPORT_ADMIN);
         //when
         doNothing().when(userTokenService).saveUserToken(TestConstants.TOKEN, Constants.ROLE_EMR_REPORT_ADMIN,
-                Constants.CLIENT_CFR_WEB, TestConstants.ONE);
+                Constants.CLIENT_CFR_WEB, TestConstants.ONE, TestConstants.APP_VERSION);
         
         ListOperations operations = mock(ListOperations.class);
         List<Map<String, List<String>>> roleListRedis = new ArrayList<>();
@@ -270,7 +270,7 @@ public class AuthenticationSuccessTest {
 
         //when
         doNothing().when(userTokenService).saveUserToken(TestConstants.TOKEN, Constants.ROLE_SUPER_USER,
-                Constants.CLIENT_SPICE_WEB, TestConstants.ONE);
+                Constants.CLIENT_SPICE_WEB, TestConstants.ONE, TestConstants.APP_VERSION);
         ListOperations operations = mock(ListOperations.class);
         List<Map<String, List<String>>> roleListRedis = new ArrayList<>();
         Map<String, List<String>> applicationRoles = new HashMap<>();

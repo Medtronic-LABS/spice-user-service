@@ -59,4 +59,5 @@ public class TestConstants {
             "jO3LNGQwK7DImc1lUBbfjuOBSbpMakM6WIsvrYEDjggSo-ejNLo5aPwal9lUpbEDMthuV2QQrRhp78uoBNm3uQRhVY37Cyu3HG6mdLk" +
             "s.ID2tuAe1zObCk4IdW12UUg";
 
+    public static final String APP_VERSION = "app-version 0.0.0.1";
 }

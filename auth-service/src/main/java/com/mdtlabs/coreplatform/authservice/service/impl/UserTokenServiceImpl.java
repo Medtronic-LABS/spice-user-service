@@ -37,7 +37,7 @@ public class UserTokenServiceImpl implements UserTokenService {
     /**
      * {@inheritDoc}
      */
-    public void saveUserToken(String authToken, String username, String client, long userId) {
+    public void saveUserToken(String authToken, String username, String client, long userId, String appVersion) {
         try {
             String key = new StringBuilder().append(Constants.SPICE).append(Constants.COLON).append(Constants.LOGIN)
                     .append(Constants.COLON).append(username).append(Constants.COLON).append(authToken).toString();
@@ -48,6 +48,7 @@ public class UserTokenServiceImpl implements UserTokenService {
             usertoken.setClient(client);
             usertoken.setLastLoggedIn(new Date());
             usertoken.setUserId(userId);
+            usertoken.setAppVersion(appVersion);
             userTokenRepository.save(usertoken);
         } catch (Exception exception) {
             Logger.logError(exception.getMessage(), exception);

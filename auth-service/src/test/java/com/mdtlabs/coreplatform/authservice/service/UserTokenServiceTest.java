@@ -48,7 +48,7 @@ public class UserTokenServiceTest {
         ListOperations operations = mock(ListOperations.class);
         when(redisTemplate.opsForList()).thenReturn(operations);
         
-        userTokenService.saveUserToken(authToken, userName, client, 1l);
+        userTokenService.saveUserToken(authToken, userName, client, 1l, TestConstants.APP_VERSION);
     }
     
     @Test

@@ -199,6 +199,7 @@ CREATE TABLE user_token (
   user_id BIGINT,
   auth_token VARCHAR,
   client VARCHAR,
+  app_version VARCHAR,
   last_logged_in TIMESTAMP WITH TIME ZONE,
   last_logged_out TIMESTAMP WITH TIME ZONE,
   created_by BIGINT,

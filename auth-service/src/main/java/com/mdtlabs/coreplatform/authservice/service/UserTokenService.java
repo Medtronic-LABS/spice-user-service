@@ -24,9 +24,10 @@ public interface UserTokenService {
      * @param authToken The authentication token of the user.
      * @param username  The username of the user.
      * @param client    The client from which the request is made.
+     * @param appVersion    {@link String} The "appVersion" parameter is a String that represents the application version
      * @param userId    The ID of the user.
      */
-    public void saveUserToken(String authToken, String username, String client, long userId);
+    public void saveUserToken(String authToken, String username, String client, long userId, String appVersion);
 
     /**
      * <p>
