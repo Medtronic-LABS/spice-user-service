@@ -281,4 +281,17 @@ public class OrganizationController {
         organizationService.createChiefdom(chiefdomRequestDTO);
         return new SuccessResponse<>(SuccessCode.ORGANIZATION_SAVE, HttpStatus.CREATED);
     }
+
+    /**
+     * <p>
+     * Retrieves a list of organizations by the specified form name.
+     * </p>
+     *
+     * @param formName the name of the form associated with the organizations
+     * @return a list of organizations that match the specified form name
+     */
+    @PostMapping("/organizations-by-form-name/{formName}")
+    public List<Organization> getOrganizationsByFormName(@PathVariable String formName) {
+        return organizationService.getOrganizations(formName);
+    }
 }

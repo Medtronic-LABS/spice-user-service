@@ -28,6 +28,8 @@ public interface OrganizationRepository extends JpaRepository<Organization, Long
 
     public static final String GET_ORGANIZATION_BY_ID = GET_ORGANIZATION + "where organization.id =:id ";
 
+    String GET_ORGANIZATIONS_BY_FORM_NAME = "select org from Organization as org where formName =:formName and isDeleted = false and isActive = true";
+
     /**
      * ids
      * <p>
@@ -108,4 +110,14 @@ public interface OrganizationRepository extends JpaRepository<Organization, Long
      */
     List<Organization> findByParentOrganizationIdIn(List<Long> childOrgIds);
 
+    /**
+     * <p>
+     * Retrieves a list of organizations by the specified form name.
+     * </p>
+     *
+     * @param formName the name of the form associated with the organizations
+     * @return a list of organizations that match the specified form name
+     */
+    @Query(value = GET_ORGANIZATIONS_BY_FORM_NAME)
+    List<Organization> getOrganizationsByFormName(@Param(Constants.FORM_NAME) String formName);
 }

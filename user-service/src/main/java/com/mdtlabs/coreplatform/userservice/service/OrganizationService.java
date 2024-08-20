@@ -224,6 +224,13 @@ public interface OrganizationService {
      */
     void createChiefdom(ChiefdomRequestDTO chiefdomRequestDTO);
 
-
-
+    /**
+     * <p>
+     * Retrieves a list of organizations by the specified form name.
+     * </p>
+     *
+     * @param formName the name of the form associated with the organizations
+     * @return a list of organizations that match the specified form name
+     */
+    List<Organization> getOrganizations(String formName);
 }

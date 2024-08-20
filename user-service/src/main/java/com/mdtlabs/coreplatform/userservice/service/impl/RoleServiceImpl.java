@@ -135,8 +135,16 @@ public class RoleServiceImpl implements RoleService  {
         return roleMap;
     }
 
+    /**
+     * <p>
+     * Retrieves the default role of the logged-in user.
+     * </p>
+     *
+     * @return the default RoleDTO of the logged-in user
+     * @throws DataNotFoundException if the roleDTO or its level is null
+     */
     private RoleDTO getLoggedUserDefaultRole() {
-        RoleDTO roleDTO = UserContextHolder.getUserDto().getDefaultRole();
+        RoleDTO roleDTO = UserContextHolder.getUserDto().getRoles().getFirst();
         if (Objects.isNull(roleDTO) || Objects.isNull(roleDTO.getLevel())) {
             throw new DataNotFoundException(2025);
         }

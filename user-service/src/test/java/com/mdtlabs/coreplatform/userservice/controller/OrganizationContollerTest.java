@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 
+import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictOrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ChiefdomRequestDTO;
@@ -220,5 +221,20 @@ public class OrganizationContollerTest {
         ResponseEntity<Boolean> response = organizationController.updateHealthFacilityOrganization(requestDTO);
         assertNotNull(response);
         assertEquals(HttpStatus.OK, response.getStatusCode());
+    }
+
+    @Test
+    void getOrganizationsByFormName() {
+        // given
+        String formName = Constants.FORM_NAME;
+        List<Organization> organizations = List.of(TestDataProvider.getOrganization());
+        when(organizationService.getOrganizations(formName)).thenReturn(organizations);
+
+        // when
+        List<Organization> response = organizationController.getOrganizationsByFormName(formName);
+
+        // then
+        assertNotNull(response);
+        assertEquals(organizations, response);
     }
 }

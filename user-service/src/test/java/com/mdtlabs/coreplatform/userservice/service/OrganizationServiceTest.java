@@ -22,6 +22,7 @@ import org.springframework.http.ResponseEntity;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 
@@ -464,5 +465,21 @@ class OrganizationServiceTest {
         
     }
 
+    @Test
+    void getOrganizations() {
+        //Given
+        String formName = Constants.FORM_NAME;
+        List<Organization> expectedOrganizations = List.of(new Organization(), new Organization());
+
+        //when
+        when(organizationRepository.getOrganizationsByFormName(formName)).thenReturn(expectedOrganizations);
+
+        //then
+        List<Organization> actualOrganizations = organizationService.getOrganizations(formName);
+
+        assertNotNull(actualOrganizations);
+        assertEquals(expectedOrganizations.size(), actualOrganizations.size());
+        assertEquals(expectedOrganizations, actualOrganizations);
+    }
 
 }

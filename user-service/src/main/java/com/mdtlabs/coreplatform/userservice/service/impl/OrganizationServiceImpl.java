@@ -861,4 +861,11 @@ public class OrganizationServiceImpl implements OrganizationService {
        List<User> users = mapUsers(chiefdomRequestDTO.getUsers(), organization, rolesMap);
        userService.createUsers(users);
    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<Organization> getOrganizations(String formName) {
+        return organizationRepository.getOrganizationsByFormName(formName);
+    }
 }
