@@ -705,3 +705,17 @@ CREATE TABLE deleted_health_facility_program (
     program_id BIGINT, FOREIGN KEY (program_id) REFERENCES program(id)
 );
 
+CREATE TABLE red_risk_notification (
+  id SERIAL PRIMARY KEY,
+  status VARCHAR,
+  encounter_id VARCHAR,
+  member_id VARCHAR,
+  patient_id VARCHAR,
+  tenant_id BIGINT,
+  created_by BIGINT,
+  updated_by BIGINT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  is_active BOOLEAN DEFAULT true,
+  is_deleted BOOLEAN DEFAULT false
+);

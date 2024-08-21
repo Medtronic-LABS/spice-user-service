@@ -12,6 +12,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.modelmapper.ModelMapper;
+import org.modelmapper.TypeToken;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -50,8 +52,12 @@ public class UserControllerTest {
     private UserService userService;
 
     @Mock
+    private ModelMapper modelMapper;
+
+    @Mock
     private RoleService roleService;
 
+    private List<User> users = TestDataProvider.getUsers();
 
     @Test
     void getUserProfileById() {
@@ -398,4 +404,43 @@ public class UserControllerTest {
         
     }
     
+
+    @Test
+    void testGetUserByRoleName() {
+        //given
+        List<UserResponseDTO> userResponseDTOs = TestDataProvider.getUserResponseDTOS();
+
+        //when
+        when(userService.getUserByRoleName(TestConstants.ROLE_NAME)).thenReturn(users);
+        when(modelMapper.map(users, new TypeToken<List<UserResponseDTO>>() {
+        }.getType())).thenReturn(userResponseDTOs);
+
+        //then
+        ResponseEntity<List<UserResponseDTO>> responseEntity = userController.getUserByRoleName(TestConstants.ROLE_NAME);
+        Assertions.assertNotNull(users);
+        Assertions.assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
+    }
+
+    @Test
+    void toVerifyGetUserByRoleName() {
+        //when
+        when(userService.getUserByRoleName(TestConstants.ROLE_NAME)).thenReturn(null);
+
+        //then
+        ResponseEntity<List<UserResponseDTO>> responseEntity = userController.getUserByRoleName(TestConstants.ROLE_NAME);
+        Assertions.assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
+    }
+
+    @Test
+    void testGetUserByRoleNameIsEmpty() {
+        //given
+        List<User> userList = new ArrayList<>();
+
+        //when
+        when(userService.getUserByRoleName(TestConstants.ROLE_NAME)).thenReturn(userList);
+
+        //then
+        ResponseEntity<List<UserResponseDTO>> responseEntity = userController.getUserByRoleName(TestConstants.ROLE_NAME);
+        Assertions.assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
+    }
 }

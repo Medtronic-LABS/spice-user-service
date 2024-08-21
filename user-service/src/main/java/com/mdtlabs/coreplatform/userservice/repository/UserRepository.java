@@ -117,6 +117,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " LEFT JOIN Chiefdom hf_c ON hf.chiefdom.id = hf_c.id " +
             " LEFT JOIN District hf_d ON hf.district.id = hf_d.id where u.id in (:userId)";
 
+    public static final String GET_USERS_BY_ROLENAME = "select user from User as user join user.roles "
+            + "as role where role.name=:roleName and user.isActive=true";
 
     /**
      * Gets User by username
@@ -409,9 +411,18 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * Retrieves a list of organizations for the users
      * </p>
      *
-     * @param organizationIds - Ids in the organization table
+     * @param userIds - Ids in the organization table
      * @return a list of organizations that match the specified form name
      */
     @Query(value = GET_ORGANIZATIONS)
     List<OrganizationDetailsDTO> getOrganizationsByUsers(@Param(Constants.USER_ID_PARAM) List<Long> userIds);
+    /**
+     * Gets a user by roleName.
+     *
+     * @param roleName
+     * @return List<User>
+     */
+    @Query(value = GET_USERS_BY_ROLENAME)
+    List<User> getUsersByRole(@Param("roleName") String roleName);
+
 }

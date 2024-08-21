@@ -27,6 +27,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.District;
@@ -271,5 +272,36 @@ public class TestDataProvider {
         District district = new District();
         district.setName(TestConstants.NAME);
         return district;
+    }
+
+    /**
+     * Used to get list of UserResponseDTOs
+     * @return
+     */
+    public static List<UserResponseDTO> getUserResponseDTOS() {
+        UserResponseDTO userResponseDTO = getUserResponseDTO();
+        userResponseDTO.setId(TestConstants.ONE);
+        UserResponseDTO secondUserResponseDTO = getUserResponseDTO();
+        secondUserResponseDTO.setId(TestConstants.TWO);
+        return List.of(userResponseDTO, secondUserResponseDTO);
+    }
+
+    /**
+     * Used to get UserResponseDTO
+     * @return
+     */
+    public static UserResponseDTO getUserResponseDTO() {
+        UserResponseDTO userResponseDTO = new UserResponseDTO();
+        return userResponseDTO;
+    }
+
+    /**
+     * Used to get list of users
+     * @return
+     */
+    public static List<User> getUsers() {
+        List<User> users = new ArrayList<>();
+        users.add(getUser());
+        return users;
     }
 }

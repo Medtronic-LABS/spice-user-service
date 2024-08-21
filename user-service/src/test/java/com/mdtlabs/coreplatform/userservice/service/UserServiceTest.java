@@ -1158,4 +1158,17 @@ class UserServiceTest {
         assertEquals(originalUrl, userService.getPasswordResetUrl(url));
     }
     
+
+    @Test
+    void testGetUserByRoleName() {
+        //given
+        List<User> users = TestDataProvider.getUsers();
+
+        //when
+        when(userRepository.getUsersByRole(TestConstants.ROLE_NAME)).thenReturn(users);
+
+        //then
+        List<User> userList = userService.getUserByRoleName(TestConstants.ROLE_NAME);
+        Assertions.assertEquals(users.size(), userList.size());
+    }
 }

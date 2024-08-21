@@ -9,6 +9,7 @@ import java.util.Objects;
 import com.mdtlabs.coreplatform.commonservice.common.annotations.UserTenantValidation;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
 import org.modelmapper.ModelMapper;
+import org.modelmapper.TypeToken;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -599,5 +600,24 @@ public class UserController {
                 ? Long.parseLong(response.get(Constants.COUNT).toString())
                 : 0;
         return new SuccessResponse<>(SuccessCode.GET_USERS, userList, totalCount, HttpStatus.OK);
+    }
+
+    /**
+     * <p>
+     * To get users by role.
+     * </p>
+     *
+     * @param roleName
+     * @return List of UserDTO entity
+     */
+    @PostMapping("/get-by-rolename")
+    public ResponseEntity<List<UserResponseDTO>> getUserByRoleName(@RequestBody String roleName) {
+        List<UserResponseDTO> userDTOS = new ArrayList<>();
+        List<User> users = userService.getUserByRoleName(roleName);
+        if (!Objects.isNull(users) && !users.isEmpty()) {
+            userDTOS = modelMapper.map(users, new TypeToken<List<UserResponseDTO>>() {
+            }.getType());
+        }
+        return ResponseEntity.ok().body(userDTOS);
     }
 }

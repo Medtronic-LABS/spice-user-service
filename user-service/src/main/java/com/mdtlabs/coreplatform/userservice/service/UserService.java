@@ -542,4 +542,14 @@ public interface UserService {
      * @return {@link Map} A map of total count and list of locked users is retrieved and returned
      */
     Map<String, Object> getLockedUsers(SearchRequestDTO requestObject);
+
+    /**
+     * <p>
+     * Gets a list of users by role name
+     * </p>
+     *
+     * @param roleName -- Role name
+     * @return list of user
+     */
+    public List<User> getUserByRoleName(String roleName);
 }

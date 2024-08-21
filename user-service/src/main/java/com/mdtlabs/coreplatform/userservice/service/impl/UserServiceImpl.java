@@ -1451,4 +1451,11 @@ public class UserServiceImpl implements UserService {
         }
         return Map.of(Constants.COUNT, totalCount, Constants.DATA, lockedUsersDtos);
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<User> getUserByRoleName(String roleName) {
+        return userRepository.getUsersByRole(roleName);
+    }
 }
