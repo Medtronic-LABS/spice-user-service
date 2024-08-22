@@ -89,13 +89,13 @@ public class UserControllerTest {
         String username = "";
         String appType = "";
 
-        when(userService.forgetPassword(username, appType, null)).thenReturn(true);
-        SuccessResponse<String> response = userController.forgotPasswordValidation(username, appType);
+        when(userService.forgetPassword(username, appType, null, null)).thenReturn(true);
+        SuccessResponse<String> response = userController.forgotPasswordValidation(username, appType, Constants.CLIENT_ADMIN);
         assertNotNull(response);
         assertEquals(response.getStatusCode(), HttpStatus.OK);
 
-        when(userService.forgetPassword(username, appType, null)).thenReturn(false);
-        response = userController.forgotPasswordValidation(username, appType);
+        when(userService.forgetPassword(username, appType, null, null)).thenReturn(false);
+        response = userController.forgotPasswordValidation(username, appType,Constants.CLIENT_ADMIN);
         assertNotNull(response);
         assertEquals(response.getStatusCode(), HttpStatus.OK);
     }
@@ -390,9 +390,9 @@ public class UserControllerTest {
         String userName = TestConstants.USER_NAME;
         String appType = "appType";
         
-        when(userService.forgetPassword(userName, appType, Constants.SMS)).thenReturn(true);
+        when(userService.forgetPassword(userName, appType, Constants.SMS, null)).thenReturn(true);
         
-        SuccessResponse<String> response = userController.forgotPasswordSmsValidation(userName, appType);
+        SuccessResponse<String> response = userController.forgotPasswordSmsValidation(userName, null);
         
         Assertions.assertEquals(response.getStatusCode(), HttpStatus.OK);
         

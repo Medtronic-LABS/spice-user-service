@@ -170,20 +170,20 @@ public class UserServiceTest {
         //when
         when(userRepository.getUserByUsername(TestConstants.USER_NAME, Boolean.TRUE)).thenReturn(null);
 
-        assertThrows(DataNotFoundException.class, () -> userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE, null));
+        assertThrows(DataNotFoundException.class, () -> userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE, null , null));
         user.setForgetPasswordCount(6);
         user.setIsBlocked(true);
         when(userRepository.getUserByUsername(TestConstants.USER_NAME, Boolean.TRUE)).thenReturn(user);
-        assertThrows(ForbiddenException.class, () -> userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE, null));
+        assertThrows(ForbiddenException.class, () -> userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE, null, null));
 
         user.setForgetPasswordCount(0);
         Boolean response = null;
         user.setIsBlocked(false);
         when(userRepository.getUserByUsername(TestConstants.USER_NAME, Boolean.TRUE)).thenReturn(user);
-        response = userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE, null);
+        response = userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE, null, null);
 
         user.setForgetPasswordCount(5);
-        response = userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE, null);
+        response = userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE, null, null);
         Assertions.assertNotNull(response);
         Assertions.assertEquals(Boolean.FALSE, response);
 
@@ -198,7 +198,7 @@ public class UserServiceTest {
         signWith(Keys.hmacShaKeyFor(apiKeySecretBytes),signatureAlgorithm).id(user.getId().toString()).expiration(DateUtil.addMinutesToCurrentDate(60)).issuedAt(new Date()).issuer(Constants.ISSUER);
         String token =  jwt.compact();
         when(userRepository.save(user)).thenReturn(user);
-        response = userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE, null);
+        response = userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE, null, null);
         Assertions.assertNotNull(response);
         Assertions.assertEquals(Boolean.FALSE, response);
         
@@ -215,7 +215,7 @@ public class UserServiceTest {
         when(redisTemplate.opsForValue()).thenReturn(operations);
         when(notificationApiInterface.getSmsTemplateValues(Constants.FORGOT_PASSWORD_USER)).thenReturn(smsTemplate);
         
-        response = userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE, Constants.SMS);
+        response = userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE, Constants.SMS, null );
         Assertions.assertNotNull(response);
         Assertions.assertEquals(Boolean.TRUE, response);
     }

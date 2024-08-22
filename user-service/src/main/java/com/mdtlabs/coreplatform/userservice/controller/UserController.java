@@ -15,13 +15,13 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.FieldConstants;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.FilterRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
@@ -105,12 +105,14 @@ public class UserController {
      */
     @PostMapping(value = "/forgot-password/{username}/{appType}", produces = "application/json")
     public SuccessResponse<String> forgotPasswordValidation(
-            @PathVariable(FieldConstants.USERNAME) String username, @PathVariable(Constants.APP_TYPE) String appType) {
-        Boolean response = userService.forgetPassword(username, appType, null);
+            @PathVariable(FieldConstants.USERNAME) String username, @PathVariable(Constants.APP_TYPE) String appType,
+            @RequestHeader(Constants.HEADER_CLIENT) String client) {
+        Boolean response = userService.forgetPassword(username, appType, null, client);
         return Boolean.TRUE.equals(response)
-                ? new SuccessResponse<>(SuccessCode.SEND_EMAIL_USING_SMTP, response, HttpStatus.OK)
+                ? new SuccessResponse<>((Constants.CLIENT_SPICE_MOBILE.equals(appType) ?
+                SuccessCode.SEND_SMS
+                : SuccessCode.SEND_EMAIL_USING_SMTP), response, HttpStatus.OK)
                 : new SuccessResponse<>(SuccessCode.PASSWORD_UPDATED, response, HttpStatus.OK);
-
     }
 
     /**
@@ -473,7 +475,7 @@ public class UserController {
     @PostMapping(value = "/forgot-password/sms/{username}/{appType}", produces = "application/json")
     public SuccessResponse<String> forgotPasswordSmsValidation(
             @PathVariable(FieldConstants.USERNAME) String username, @PathVariable(Constants.APP_TYPE) String appType) {
-        Boolean response = userService.forgetPassword(username, appType, Constants.SMS);
+        Boolean response = userService.forgetPassword(username, appType, Constants.SMS, null);
         return new SuccessResponse<>(SuccessCode.SEND_SMS, response, HttpStatus.OK);
     }
 

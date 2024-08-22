@@ -63,5 +63,5 @@ public interface NotificationInterface {
     public ResponseEntity<SMSTemplate> getSmsTemplateValues(@PathVariable String templateType);
 
     @PostMapping("/sms/save-outboundsms")
-    public List<SmsDTO> saveOutBoundSMS(@RequestBody List<SmsDTO> outBoundSMSList);
+    public boolean saveOutBoundSMS(@RequestBody List<SmsDTO> outBoundSMSList);
 }

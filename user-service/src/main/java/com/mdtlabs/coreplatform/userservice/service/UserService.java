@@ -53,7 +53,7 @@ public interface UserService {
      * @param appType  The type of application from which the request is made, to customize the reset process accordingly.
      * @return Boolean indicating whether the password reset token was successfully generated and sent.
      */
-    Boolean forgetPassword(String username, String appType, String type);
+    Boolean forgetPassword(String username, String appType, String type, String client);
 
     /**
      * <p>

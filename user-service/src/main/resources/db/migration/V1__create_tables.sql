@@ -130,6 +130,7 @@ CREATE TABLE "user" (
     blocked_date timestamptz,
     country_code VARCHAR,
     forget_password_token VARCHAR,
+    forget_password_short_token VARCHAR,
     forget_password_time TIMESTAMP WITH TIME ZONE DEFAULT (CURRENT_TIMESTAMP),
     forget_password_count INT,
     invalid_login_attempts INT,

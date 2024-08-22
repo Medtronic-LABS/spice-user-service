@@ -302,4 +302,27 @@ public interface UserRepository extends JpaRepository<User, Long> {
                                                                            @Param("userIds") Set<Long> userIds,
                                                                            @Param("villageIds") Set<Long> villageIds,
                                                                            Pageable pageable);
+
+    /**
+     * <p>
+     * This method find active user with Forget password short token.
+     * </p>
+     *
+     * @param token {@link String} - Forgot password Short token
+     * @return {@link User} - User Entity
+     */
+    User findByForgetPasswordShortTokenAndIsDeletedFalseAndIsActiveTrue(String token);
+
+    /**
+     * <p>
+     * This method is used to identify whether a user already exists with the given short forgot password token.
+     * It returns a boolean value
+     * </p>
+     *
+     * @param shortToken {@link String} - Short Forgot password token
+     * @param isActive {@link Boolean} - isActive value
+     * @param isDeleted {@link Boolean} - isDeleted value
+     * @return a {@link Boolean} value based on the existence of the User based on given values.
+     */
+    boolean existsByForgetPasswordShortTokenAndIsActiveAndIsDeleted(String shortToken, boolean isActive, boolean isDeleted);
 }

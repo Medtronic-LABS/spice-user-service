@@ -2,6 +2,7 @@ package com.mdtlabs.coreplatform.userservice.service.impl;
 
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
+import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -20,7 +21,7 @@ import java.util.stream.Collectors;
 import javax.crypto.SecretKey;
 import javax.xml.bind.DatatypeConverter;
 
-import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.Jwts.SIG;
@@ -218,7 +219,7 @@ public class UserServiceImpl implements UserService {
      * or if the user object is null (indicating no action needed), and false if the password reset limit is exceeded
      * or if an error occurs during the process.
      */
-    private Boolean forgotPassword(User user, boolean isFromCreation, String appType, String type) {
+    private Boolean forgotPassword(User user, boolean isFromCreation, String appType, String client) {
         if (null != user) {
 
             boolean forgotPasswordLimitExceed = checkForgotPasswordLimitExceed(user, isFromCreation);
@@ -227,15 +228,17 @@ public class UserServiceImpl implements UserService {
                 throw new ForbiddenException(20007);
             } else {
                 String jwtToken = null;
+                String shortToken = null;
                 try {
                     jwtToken = forgotPasswordTokenCreation(user);
+                    shortToken = getShortToken();
                     user.setForgetPasswordToken(jwtToken);
-                    userRepository.save(user);
-                    if (Constants.SMS.equals(type)) {
-                        sendForgetPasswordSms(user, jwtToken);
-                        return Boolean.TRUE;
+                    user.setForgetPasswordShortToken(shortToken);
+                    if (Constants.CLIENT_SPICE_MOBILE.equals(client)) {
+                        sendForgetPasswordSms(user);
                     }
                     sendEmail(user, jwtToken, isFromCreation, appType);
+                    userRepository.save(user);
                     return Boolean.TRUE;
                 } catch (Exception exception) {
                     Logger.logError(String.valueOf(exception));
@@ -300,19 +303,21 @@ public class UserServiceImpl implements UserService {
         Map<String, Object> userInfo = new HashMap<>();
         userInfo.put(Constants.USERNAME, user.getUsername());
         JwtBuilder jwt = Jwts.builder().claims(userInfo).
-                signWith(Keys.hmacShaKeyFor(apiKeySecretBytes), signatureAlgorithm).id(user.getId().toString()).expiration(DateUtil.addMinutesToCurrentDate(60)).issuedAt(new Date()).issuer(Constants.ISSUER);
+                signWith(Keys.hmacShaKeyFor(apiKeySecretBytes), signatureAlgorithm).id(user.getId().toString())
+                .expiration(DateUtil.addMinutesToCurrentDate(forgotPasswordtimeLimitInMinutes)).issuedAt(new Date()).issuer(Constants.ISSUER);
         return jwt.compact();
     }
 
     /**
      * {@inheritDoc}
      */
-    public Boolean forgetPassword(String username, String appType, String type) {
-        User user = userRepository.getUserByUsername(username, Boolean.TRUE);
+    public Boolean forgetPassword(String username, String appType, String type, String client) {
+        User user = username.matches(Constants.NUMBER_REGEX) ? userRepository.findByPhoneNumberAndIsDeletedFalse(username)
+                : userRepository.getUserByUsername(username);
         if (Objects.isNull(user)) {
             throw new DataNotFoundException(2003);
         }
-        return forgotPassword(user, Boolean.FALSE, appType, type);
+        return forgotPassword(user, Boolean.FALSE, appType, client);
     }
 
     /**
@@ -367,9 +372,9 @@ public class UserServiceImpl implements UserService {
         }
         for (EmailTemplateValue emailTemplateValue : emailTemplate.getEmailTemplateValues()) {
             if (Constants.APP_URL_EMAIL.equalsIgnoreCase(emailTemplateValue.getName())) {
-                data.put(Constants.APP_URL_EMAIL, url + jwtToken);
+                data.put(Constants.APP_URL_EMAIL, url + user.getForgetPasswordShortToken());
                 data.put(Constants.EMAIL, user.getUsername());
-                emailTemplateValue.setValue(url + jwtToken);
+                emailTemplateValue.setValue(url + user.getForgetPasswordShortToken());
             }
         }
         return userMapper.setUserCreationEmailTemplate(user, emailTemplate, emailDto, data);
@@ -395,17 +400,13 @@ public class UserServiceImpl implements UserService {
     private EmailDTO constructForgotEmail(User user, String jwtToken, Map<String, String> data, EmailDTO emailDto,
                                           EmailTemplate emailTemplate, String appType) {
         String url = Constants.EMPTY;
-        StringBuilder appUrlWithTime = new StringBuilder().append(url).append(jwtToken).append(Constants.EXPIRES)
-                .append(ZonedDateTime.now(ZoneId.of(FieldConstants.UTC)).plusMinutes(forgotPasswordtimeLimitInMinutes)
-                        .toInstant().toEpochMilli())
-                .append(Constants.RESET_PASSWORD);
         for (EmailTemplateValue emailTemplateValue : emailTemplate.getEmailTemplateValues()) {
             if (Constants.APP_URL_EMAIL.equals(emailTemplateValue.getName())) {
-                emailTemplateValue.setValue(appUrlWithTime.toString());
-                data.put(Constants.APP_URL_EMAIL, appUrlWithTime.toString());
+                emailTemplateValue.setValue(appUrl + user.getForgetPasswordShortToken());
+                data.put(Constants.APP_URL_EMAIL,  appUrl + user.getForgetPasswordShortToken());
             } else if (FieldConstants.FORGET_PASSWORD_TOKEN.equals(emailTemplateValue.getName())) {
-                emailTemplateValue.setValue(jwtToken);
-                data.put(FieldConstants.FORGET_PASSWORD_TOKEN, jwtToken);
+                emailTemplateValue.setValue(appUrl + user.getForgetPasswordShortToken());
+                data.put(FieldConstants.FORGET_PASSWORD_TOKEN, appUrl + user.getForgetPasswordShortToken());
             }
         }
         return userMapper.setForgotPasswordEmailTemplate(emailTemplate, mailUser, user, emailDto, data);
@@ -433,16 +434,18 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public User verifyJwtToken(String token) {
-        User user = userRepository.findByForgetPasswordToken(token);
+        User user = userRepository.findByForgetPasswordShortTokenAndIsDeletedFalseAndIsActiveTrue(token);
         if (Objects.isNull(user)) {
             throw new DataNotFoundException(2007);
         }
-        byte[] apiKeySecretBytes = DatatypeConverter.parseBase64Binary(Constants.AES_KEY_TOKEN);
-        Key secretKeySpec = Keys.hmacShaKeyFor(apiKeySecretBytes);
-        Claims body = Jwts.parser().verifyWith((SecretKey) secretKeySpec).build().parseSignedClaims(user.getForgetPasswordToken()).getPayload();
-        if (body.getExpiration().before(new Date())) {
+        try {
+            byte[] apiKeySecretBytes = DatatypeConverter.parseBase64Binary(Constants.AES_KEY_TOKEN);
+            Key secretKeySpec = Keys.hmacShaKeyFor(apiKeySecretBytes);
+            Jwts.parser().verifyWith((SecretKey) secretKeySpec).build()
+                    .parseSignedClaims(user.getForgetPasswordToken()).getPayload();
+        } catch (ExpiredJwtException exception) {
             Logger.logError(StringUtil.constructString(ErrorConstants.LINK_EXPIRED));
-            throw new SpiceValidation(2008);
+            throw new ForbiddenException(2008);
         }
         return user;
     }
@@ -950,6 +953,7 @@ public class UserServiceImpl implements UserService {
         user.setInvalidLoginAttempts(Constants.ZERO);
         user.setForgetPasswordCount(Constants.ZERO);
         user.setForgetPasswordToken(null);
+        user.setForgetPasswordShortToken(null);
         userRepository.save(user);
         return Map.of(Constants.IS_PASSWORD_SET, Constants.BOOLEAN_TRUE);
     }
@@ -1244,19 +1248,17 @@ public class UserServiceImpl implements UserService {
     /**
     * {@inheritDoc}
     */
-    private void sendForgetPasswordSms(User user, String jwtToken) {
+    private void sendForgetPasswordSms(User user) {
         SMSTemplate smsTemplate = notificationInterface.getSmsTemplateValues(Constants.FORGOT_PASSWORD_USER).getBody();
         String body = smsTemplate.getBody();
-        StringBuilder appUrlWithTime = new StringBuilder().append(appUrl).append(jwtToken).append(Constants.EXPIRES)
-                .append(ZonedDateTime.now(ZoneId.of(FieldConstants.UTC)).plusMinutes(forgotPasswordtimeLimitInMinutes)
-                        .toInstant().toEpochMilli())
-                .append(Constants.RESET_PASSWORD);
-        String shortUrl = shortenUrl(appUrlWithTime.toString());
-        String url = smsResetUrl + shortUrl;
+        String url = appUrl + user.getForgetPasswordShortToken();
         Map<String, String> data = new HashMap<>();
-        smsTemplate.getSmsTemplateValues().stream().forEach(templateValue -> {
+        smsTemplate.getSmsTemplateValues().forEach(templateValue -> {
             if (Constants.URL.equals(templateValue.getKey())) {
                 data.put(templateValue.getKey(), url);
+            }
+            if (Constants.NAME.equals(templateValue.getKey())) {
+                data.put(templateValue.getKey(), user.getFirstName());
             }
         });
         body = StringUtil.parseEmailTemplate(body, data);
@@ -1302,4 +1304,23 @@ public class UserServiceImpl implements UserService {
                 UserPreferencesDTO.class) : null;
     }
 
+    /**
+     * <p>
+     * This method is used to create a secure random token using alphabets and numbers.
+     * </p>
+     *
+     * @return a {@link String} Short token with mentioned length
+     */
+    private String getShortToken() {
+        SecureRandom secureRandom = new SecureRandom();
+        StringBuilder stringBuilder = new StringBuilder(urlLength);
+        boolean isOldToken = true;
+        while (isOldToken) {
+            for (int i = Constants.ZERO; i < urlLength; i++)
+                stringBuilder.append(Constants.LETTER_TEXT.charAt(secureRandom.nextInt(Constants.LETTER_TEXT.length())));
+            isOldToken = userRepository.existsByForgetPasswordShortTokenAndIsActiveAndIsDeleted(stringBuilder.toString(),
+                    true, false);
+        }
+        return stringBuilder.toString();
+    }
 }
