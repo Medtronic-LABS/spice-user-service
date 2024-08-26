@@ -520,6 +520,23 @@ CREATE TABLE country_role (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE country_customization (
+    id SERIAL PRIMARY KEY,
+    form_input VARCHAR,
+    type VARCHAR,
+    category VARCHAR,
+    is_default BOOLEAN DEFAULT false,
+    tenant_id BIGINT,
+    country_id BIGINT, FOREIGN KEY(country_id) REFERENCES country(id),
+    created_by BIGINT NOT NULL,
+    updated_by BIGINT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    is_deleted BOOLEAN DEFAULT false,
+    is_active BOOLEAN DEFAULT true,
+    culture_id BIGINT
+);
+
 CREATE TABLE IF NOT EXISTS unit (
     id SERIAL PRIMARY KEY,
     name character varying NOT NULL,
