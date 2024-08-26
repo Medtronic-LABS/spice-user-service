@@ -22,6 +22,7 @@ import javax.crypto.SecretKey;
 import javax.xml.bind.DatatypeConverter;
 
 import io.jsonwebtoken.ExpiredJwtException;
+import com.mdtlabs.coreplatform.commonservice.common.exception.InvalidPathException;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDetailsDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
@@ -940,17 +941,29 @@ public class UserServiceImpl implements UserService {
      */
     public UserResponseDTO validateUser(SearchRequestDTO requestData) {
         if (requestData.getEmail().isBlank()) {
-            throw new DataNotAcceptableException(2017);
+            throw new DataNotAcceptableException(5003);
         }
-        User user = userRepository.getUserByUsername(requestData.getEmail().toLowerCase());
+        User user = userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail());
         UserResponseDTO userDTO = null;
         if (!Objects.isNull(user)) {
+            if (Objects.isNull(requestData.getIgnoreTenantId())
+                    && Objects.isNull(requestData.getParentOrganizationId())) {
+                throw new DataConflictException(11003);
+            }
+            if (!Objects.isNull(requestData.getParentOrganizationId()) && (user.getOrganizations().stream()
+                    .map(Organization::getId).toList().contains(requestData.getIgnoreTenantId()))) {
+                throw new DataConflictException(11003);
+            }
+            if (!Objects.isNull(requestData.getParentOrganizationId())) {
+                organizationService.validateParentOrganization(requestData.getParentOrganizationId(), user);
+            }
             userDTO = modelMapper.map(user, UserResponseDTO.class);
-            if (user.getRoles().stream().anyMatch(role -> Constants.ROLE_CHP.equals(role.getName()))) {
-                UserSupervisor userSupervisor = userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userDTO.getId());
-                if (!Objects.isNull(userSupervisor)) {
-                    userDTO.setSupervisor(modelMapper.map(getUserById(userSupervisor.getSupervisorId()), UserResponseDTO.class));
-                }
+            if (Constants.SPICE_EMR_ROLES.values().contains(userDTO.getDefaultRoleName())) {
+                throw new BadRequestException(1105);
+            }
+            if (UserContextHolder.getUserDto().getRoles().stream().anyMatch(role -> role.getName().equals(Constants.ROLE_SITE_ADMIN))
+                    && userDTO.getDefaultRoleName().equals(Constants.ROLE_SITE_ADMIN)) {
+                throw new InvalidPathException(50007);
             }
         }
         return userDTO;

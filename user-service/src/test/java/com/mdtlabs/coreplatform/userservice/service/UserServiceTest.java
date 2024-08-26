@@ -12,6 +12,8 @@ import java.util.Set;
 
 import javax.xml.bind.DatatypeConverter;
 
+import com.mdtlabs.coreplatform.commonservice.common.exception.InvalidPathException;
+
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
@@ -23,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -47,6 +50,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -55,6 +59,7 @@ import com.mdtlabs.coreplatform.commonservice.apiinterface.AuthServiceApiInterfa
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.FieldConstants;
 import com.mdtlabs.coreplatform.commonservice.common.OrganizationUtil;
+import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotAcceptableException;
@@ -109,6 +114,9 @@ class UserServiceTest {
 
     @Mock
     UserMapper userMapper;
+
+    @Mock
+    private ModelMapper modelMapper;
 
     @Mock
     RoleService roleService;
@@ -1171,4 +1179,205 @@ class UserServiceTest {
         List<User> userList = userService.getUserByRoleName(TestConstants.ROLE_NAME);
         Assertions.assertEquals(users.size(), userList.size());
     }
+
+    @Test
+    void toVerifySiteAdminValidateUsers() {
+        //given
+        SearchRequestDTO requestData = new SearchRequestDTO();
+        requestData.setUserId(TestConstants.ONE);
+        requestData.setEmail(TestConstants.USER_NAME);
+        requestData.setNewPassword(TestConstants.PASSWORD);
+        requestData.setParentOrganizationId(TestConstants.FIVE);
+        requestData.setIgnoreTenantId(TestConstants.ZERO);
+        User user = TestDataProvider.getUser();
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_ACCOUNT_ADMIN);
+        Set<Role> roles = new HashSet<>();
+        roles.add(role);
+        UserResponseDTO userDTO = TestDataProvider.getUserResponseDTO();
+        userDTO.setRoles(roles);
+        UserDTO loggedUserDTO = TestDataProvider.getUserDTO();
+        loggedUserDTO.setId(TestConstants.ONE);
+        Role loggedUserRole = TestDataProvider.getRole();
+        loggedUserRole.setName(Constants.ROLE_SITE_ADMIN);
+        loggedUserDTO.setRoles(Set.of(loggedUserRole));
+        loggedUserDTO.setIsSuperUser(Boolean.FALSE);
+        loggedUserDTO.setTenantId(TestConstants.ONE);
+        MockedStatic<UserContextHolder> userContextHolder = mockStatic(UserContextHolder.class);
+
+        //when
+        userContextHolder.when(UserContextHolder::getUserDto).thenReturn(loggedUserDTO);
+        when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail()))
+                .thenReturn(user);
+        doNothing().when(organizationService).validateParentOrganization(TestConstants.ONE, user);
+        when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userDTO);
+
+
+        //then
+        UserResponseDTO userDTOResponse = userService.validateUser(requestData);
+        Assertions.assertEquals(userDTO.getFirstName(), userDTOResponse.getFirstName());
+        Assertions.assertEquals(user.getUsername(), userDTO.getUsername());
+        assertNotNull(requestData);
+        userContextHolder.close();
+    }
+
+    @Test
+    void toVerifySiteAdminValidateUserException() {
+        //given
+        SearchRequestDTO requestData = new SearchRequestDTO();
+        requestData.setUserId(TestConstants.ONE);
+        requestData.setEmail(TestConstants.USER_NAME);
+        requestData.setNewPassword(TestConstants.PASSWORD);
+        requestData.setParentOrganizationId(TestConstants.FIVE);
+        requestData.setIgnoreTenantId(TestConstants.ZERO);
+        User user = TestDataProvider.getUser();
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_SITE_ADMIN);
+        boolean s = user.getRoles().add(role);
+        UserResponseDTO userDTO = TestDataProvider.getUserResponseDTO();
+//        userDTO.setRoles(role);
+        UserDTO loggedUserDTO = TestDataProvider.getUserDTO();
+        loggedUserDTO.setId(TestConstants.ONE);
+        Role loggedUserRole = TestDataProvider.getRole();
+        loggedUserRole.setName(Constants.ROLE_SITE_ADMIN);
+        loggedUserDTO.setRoles(Set.of(loggedUserRole));
+        loggedUserDTO.setIsSuperUser(Boolean.FALSE);
+        loggedUserDTO.setTenantId(TestConstants.ONE);
+        MockedStatic<UserContextHolder> userContextHolder = mockStatic(UserContextHolder.class);
+
+        //when
+        userContextHolder.when(UserContextHolder::getUserDto).thenReturn(loggedUserDTO);
+        when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail()))
+                .thenReturn(user);
+        doNothing().when(organizationService).validateParentOrganization(TestConstants.ONE, user);
+        when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userDTO);
+        //then
+        assertThrows(InvalidPathException.class, () -> {
+            userService.validateUser(requestData);
+        });
+        userContextHolder.close();
+    }
+
+    @Test
+    void testValidateUser() {
+        //given
+        SearchRequestDTO requestData = TestDataProvider.getSearchRequestDTO();
+        requestData.setIgnoreTenantId(TestConstants.ONE);
+        User user = TestDataProvider.getUser();
+        UserResponseDTO userDTO = TestDataProvider.getUserResponseDTO();
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_ACCOUNT_ADMIN);
+        Set<Role> roles = new HashSet<>();
+        roles.add(role);
+        userDTO.setRoles(roles);
+        UserDTO loggedUserDTO = TestDataProvider.getUserDTO();
+        loggedUserDTO.setId(TestConstants.ONE);
+        loggedUserDTO.setRoles(Set.of(TestDataProvider.getRole()));
+        loggedUserDTO.setIsSuperUser(Boolean.FALSE);
+        loggedUserDTO.setTenantId(TestConstants.ONE);
+        MockedStatic<UserContextHolder> userContextHolder;
+        userContextHolder = mockStatic(UserContextHolder.class);
+
+        //when
+        userContextHolder.when(UserContextHolder::getUserDto).thenReturn(loggedUserDTO);
+        when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail()))
+                .thenReturn(user);
+        when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userDTO);
+        //then
+        UserResponseDTO userDTOResponse = userService.validateUser(requestData);
+        Assertions.assertEquals(userDTO.getFirstName(), userDTOResponse .getFirstName());
+        Assertions.assertEquals(user.getUsername(), userDTO.getUsername());
+        assertNotNull(user);
+
+        //given
+        requestData.setIgnoreTenantId(null);
+        requestData.setParentOrganizationId(TestConstants.ONE);
+        //then
+        userDTOResponse = userService.validateUser(requestData);
+        Assertions.assertEquals(userDTO.getFirstName(), userDTOResponse.getFirstName());
+        Assertions.assertEquals(user.getUsername(), userDTO.getUsername());
+        assertNotNull(user);
+        userContextHolder.close();
+    }
+
+
+    @Test
+    void testValidateUserWithNull() {
+        //given
+        SearchRequestDTO requestData = TestDataProvider.getSearchRequestDTO();
+        User user = null;
+
+        //when
+        when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail()))
+                .thenReturn(user);
+
+        //then
+        UserResponseDTO userDTO = userService.validateUser(requestData);
+        Assertions.assertNull(userDTO);
+    }
+
+    @Test
+    void toVerifyValidateUser() {
+        //given
+        SearchRequestDTO requestData = new SearchRequestDTO();
+        requestData.setUserId(TestConstants.ONE);
+        requestData.setEmail(TestConstants.USER_NAME);
+        requestData.setNewPassword(TestConstants.PASSWORD);
+        requestData.setParentOrganizationId(TestConstants.FIVE);
+        requestData.setIgnoreTenantId(TestConstants.ZERO);
+        User user = TestDataProvider.getUser();
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_ACCOUNT_ADMIN);
+        Set<Role> roles = new HashSet<>();
+        roles.add(role);
+        UserResponseDTO userDTO = TestDataProvider.getUserResponseDTO();
+        userDTO.setRoles(roles);
+        UserDTO loggedUserDTO = TestDataProvider.getUserDTO();
+        loggedUserDTO.setId(TestConstants.ONE);
+        loggedUserDTO.setRoles(Set.of(TestDataProvider.getRole()));
+        loggedUserDTO.setIsSuperUser(Boolean.FALSE);
+        loggedUserDTO.setTenantId(TestConstants.ONE);
+        MockedStatic<UserContextHolder> userContextHolder = mockStatic(UserContextHolder.class);
+
+        //when
+        userContextHolder.when(UserContextHolder::getUserDto).thenReturn(loggedUserDTO);
+        when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail()))
+                .thenReturn(user);
+        doNothing().when(organizationService).validateParentOrganization(TestConstants.ONE, user);
+        when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userDTO);
+
+        //then
+        UserResponseDTO userDTOResponse = userService.validateUser(requestData);
+        Assertions.assertEquals(userDTO.getFirstName(), userDTOResponse.getFirstName());
+        Assertions.assertEquals(user.getUsername(), userDTO.getUsername());
+        assertNotNull(requestData);
+        userContextHolder.close();
+    }
+
+    @Test
+    void checkDataConflictException() {
+        //given
+        SearchRequestDTO requestData = new SearchRequestDTO();
+        requestData.setUserId(TestConstants.ONE);
+        requestData.setEmail(TestConstants.USER_NAME);
+        requestData.setNewPassword(TestConstants.PASSWORD);
+        User user = TestDataProvider.getUser();
+        UserDTO userDTO = TestDataProvider.getUserDTO();
+        //when
+        when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail()))
+                .thenReturn(user);
+        when(modelMapper.map(user, UserDTO.class)).thenReturn(userDTO);
+        //then
+        assertNotNull(requestData);
+        assertThrows(DataConflictException.class, () -> userService.validateUser(requestData));
+
+        //given
+        requestData.setParentOrganizationId(5L);
+        requestData.setIgnoreTenantId(TestConstants.ONE);
+        //then
+        assertNotNull(requestData);
+        assertThrows(DataConflictException.class, () -> userService.validateUser(requestData));
+
+    }
+
 }

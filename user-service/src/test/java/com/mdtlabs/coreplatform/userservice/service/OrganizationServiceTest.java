@@ -30,6 +30,7 @@ import com.mdtlabs.coreplatform.commonservice.common.CommonUtil;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException;
+import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
@@ -53,6 +54,7 @@ import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.impl.OrganizationServiceImpl;
+import com.mdtlabs.coreplatform.userservice.util.TestConstants;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
 
 @ExtendWith(MockitoExtension.class)
@@ -482,4 +484,22 @@ class OrganizationServiceTest {
         assertEquals(expectedOrganizations, actualOrganizations);
     }
 
+    @Test
+    void toVerifyValidateParentOrganization() {
+        //given
+        User user = TestDataProvider.getUser();
+
+        //then
+        assertThrows(DataNotAcceptableException.class, () -> {organizationService
+                .validateParentOrganization(TestConstants.ONE, user);});
+    }
+
+    @Test
+    void testValidateParentOrganization() {
+        //given
+        User user = TestDataProvider.getUser();
+
+        //then
+        organizationService.validateParentOrganization(TestConstants.FIVE, user);
+    }
 }

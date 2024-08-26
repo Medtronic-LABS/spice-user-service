@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 
+import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ChiefdomRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.BaseEntity;
@@ -867,5 +868,16 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     public List<Organization> getOrganizations(String formName) {
         return organizationRepository.getOrganizationsByFormName(formName);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public void validateParentOrganization(Long parentOrganizationId, User user) {
+        List<Long> parentOrganizationIds = user.getOrganizations().stream().map(Organization::getParentOrganizationId)
+                .toList();
+        if (!parentOrganizationIds.contains(parentOrganizationId)) {
+            throw new DataNotAcceptableException(50002);
+        }
     }
 }

@@ -309,13 +309,13 @@ INSERT INTO role(
 
 INSERT INTO organization (name, form_name, form_data_id) VALUES('SL', 'country', 1);
 
-INSERT INTO country(name, region_code, phone_number_code, tenant_id)  VALUES('SL', '', '+21', 1);
+INSERT INTO country(name, region_code, phone_number_code, tenant_id)  VALUES('SL', '', '21', 1);
 
 INSERT INTO timezone(description, "offset", abbreviation) VALUES ('Indian Time', '+05:30', 'IST');
 
 INSERT INTO public."user"(
 	first_name, last_name, phone_number, username, password, is_blocked, country_code, forget_password_count, invalid_login_attempts, suite_access, is_password_reset_enabled, password_reset_attempts, country_id, timezone_id)
-	VALUES ('test', 'user', '8522432431', 'superuser@test.com', '', false, '+21', 0, 0, Array['admin'], false , 0, 1, 1);
+	VALUES ('test', 'user', '8522432431', 'superuser@test.com', '', false, '21', 0, 0, Array['admin'], false , 0, 1, 1);
 
 INSERT INTO public.user_role(
 	user_id, role_id)

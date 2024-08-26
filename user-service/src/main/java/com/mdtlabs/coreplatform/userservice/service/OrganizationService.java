@@ -14,6 +14,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.HealthFacility;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 
 /**
  * <p>
@@ -233,4 +234,14 @@ public interface OrganizationService {
      * @return a list of organizations that match the specified form name
      */
     List<Organization> getOrganizations(String formName);
+
+    /**
+     * <p>
+     * To validate parent organization.
+     * </p>
+     *
+     * @param parentOrganizationId - parent organization Id
+     * @param user - user
+     */
+    void validateParentOrganization(Long parentOrganizationId, User user);
 }

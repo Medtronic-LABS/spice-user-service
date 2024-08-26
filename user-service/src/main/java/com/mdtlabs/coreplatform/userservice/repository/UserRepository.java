@@ -424,5 +424,15 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query(value = GET_USERS_BY_ROLENAME)
     List<User> getUsersByRole(@Param("roleName") String roleName);
+    
+    /**
+     * <p>
+     * Validates a user by its user name and return it if exists.
+     * </p>
+     *
+     * @param email user name
+     * @return User entity.
+     */
+    public User findByUsernameIgnoreCaseAndIsDeletedFalse(String email);
 
 }

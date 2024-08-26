@@ -165,6 +165,7 @@ public class TestDataProvider {
         requestDTO.setId(5L);
         requestDTO.setTenantId(15L);
         requestDTO.setTenantId(TestConstants.ONE);
+        requestDTO.setEmail(TestConstants.EMAIL);
         return requestDTO;
     }
 
@@ -292,6 +293,9 @@ public class TestDataProvider {
      */
     public static UserResponseDTO getUserResponseDTO() {
         UserResponseDTO userResponseDTO = new UserResponseDTO();
+        userResponseDTO.setFirstName(TestConstants.FIRST_NAME);
+        userResponseDTO.setUsername(TestConstants.USER_NAME);
+        userResponseDTO.setDefaultRoleName(Constants.ROLE_SITE_ADMIN);
         return userResponseDTO;
     }
 
