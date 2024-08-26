@@ -1262,7 +1262,7 @@ public class UserServiceImpl implements UserService {
             }
         });
         body = StringUtil.parseEmailTemplate(body, data);
-        SmsDTO smsDto = new SmsDTO(body, user.getPhoneNumber(), user.getTenantId(), user.getId());
+        SmsDTO smsDto = new SmsDTO(body, user.getPhoneNumber(), user.getTenantId(), user.getId(), user.getUsername());
         notificationInterface.saveOutBoundSMS(List.of(smsDto));
     }
 
