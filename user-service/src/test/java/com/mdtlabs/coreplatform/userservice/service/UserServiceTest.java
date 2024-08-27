@@ -563,7 +563,7 @@ class UserServiceTest {
         requestData.setHealthFacilityTenantId(TestConstants.FIVE);
         User user = TestDataProvider.getUser();
         Role role = TestDataProvider.getRole();
-        role.setName(Constants.ROLE_CHW);
+        role.setName(Constants.ROLE_CHP);
         user.getRoles().add(role);
 
         //when
@@ -701,7 +701,7 @@ class UserServiceTest {
         List<Long> linkedSupervisorIds = List.of(2L);
 
         when(userRepository.saveAll(users)).thenReturn(users);
-        when(userRepository.getUserByRoleOrId(Constants.ROLE_PEER_SUPERVISOR, List.of(organization.getId()), linkedSupervisorIds)).thenReturn(users);
+        when(userRepository.getUserByRoleOrId(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT, List.of(organization.getId()), linkedSupervisorIds)).thenReturn(users);
 
         userService.addOrganizationForUsers(linkedSupervisorIds, organization);
         

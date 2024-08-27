@@ -457,7 +457,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         for (UserRequestDTO userRequestDTO : userRequests) {
             User user = mapUser(userRequestDTO, organization, userRequestDTO.getRoleIds().stream().map(id -> rolesMap.get(id)).collect(Collectors.toSet()));
             users.add(user);
-            UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),
+            UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
                     CommonUtil.getClient(),
                     userRequestDTO);
             if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
@@ -723,7 +723,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         Map<Long, Role> rolesMap = roleService.getRoleMap(roleIds);
         districtRequestDTO.getUsers().forEach(user -> {
             UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),
-                    CommonUtil.getClient(),
+                    CommonUtil.getAuthCookie(), CommonUtil.getClient(),
                     user);
             if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
                 throw new SpiceValidation(2020, user.getUsername());
@@ -852,7 +852,7 @@ public class OrganizationServiceImpl implements OrganizationService {
        Map<Long, Role> rolesMap = roleService.getRoleMap(roleIds);
        chiefdomRequestDTO.getUsers().forEach(user -> {
            UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),
-                   CommonUtil.getClient(),
+                   CommonUtil.getAuthCookie(), CommonUtil.getClient(),
                    user);
            if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
                throw new SpiceValidation(2020, user.getUsername());

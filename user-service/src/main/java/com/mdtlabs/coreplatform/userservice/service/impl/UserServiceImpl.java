@@ -145,13 +145,14 @@ public class UserServiceImpl implements UserService {
     private final OrganizationUtil organizationUtil;
     private final RedisTemplate<String, String> redisTemplate;
     private final OrganizationService organizationService;
+    private final UserPreferencesRepository userPreferencesRepository;
     private final int urlLength = 10;
 
     public UserServiceImpl(UserRepository userRepository, NotificationInterface notificationInterface,
                            AuthServiceApiInterface authServiceApiInterface, FhirServiceApiInterface fhirServiceApiInterface,
                            UserSupervisorRepository userSupervisorRepository, UserMapper userMapper, RoleService roleService,
                            OrganizationUtil organizationUtil, RedisTemplate<String, String> redisTemplate,
-                           @Lazy OrganizationService organizationService) {
+                           @Lazy OrganizationService organizationService, UserPreferencesRepository userPreferencesRepository) {
         this.userRepository = userRepository;
         this.notificationInterface = notificationInterface;
         this.authServiceApiInterface = authServiceApiInterface;
@@ -162,6 +163,7 @@ public class UserServiceImpl implements UserService {
         this.organizationUtil = organizationUtil;
         this.redisTemplate = redisTemplate;
         this.organizationService = organizationService;
+        this.userPreferencesRepository = userPreferencesRepository;
     }
 
 
@@ -706,10 +708,6 @@ public class UserServiceImpl implements UserService {
         List<String> roleNames = Constants.SPICE_ADMIN_ROLE_FILTER;
         List<String> requestRoleNames = request.getRoleNames();
         Set<Long> tenantIds = new HashSet<>();
-
-        if (request.isSiteUsers()) {
-            roleNames = Constants.SPICE_MOBILE_ROLE_FILTER;
-        }
         roleNames = (Objects.nonNull(requestRoleNames) && requestRoleNames.isEmpty()) ? roleNames : requestRoleNames;
 
         if (Objects.nonNull(request.getTenantIds())) {
@@ -719,7 +717,10 @@ public class UserServiceImpl implements UserService {
                     tenantIds.addAll(organizationUtil.getParentChildTenantMap().get(tenantId));
                 }
             }
+        } else if (Objects.nonNull(request.getTenantId())) {
+            tenantIds.addAll(organizationUtil.getParentChildTenantMap().get(request.getTenantId()));
         }
+
         tenantIds = tenantIds.isEmpty() ? null : tenantIds;
         Page<User> users = userRepository.getUsers(tenantIds, request.getCountryId(), searchTerm, roleNames, pageable);
         List<User> usersList = users.stream().toList();
@@ -1345,7 +1346,7 @@ public class UserServiceImpl implements UserService {
             }
         });
         body = StringUtil.parseEmailTemplate(body, data);
-        SmsDTO smsDto = new SmsDTO(body, user.getPhoneNumber(), user.getTenantId(), user.getId(), user.getUsername());
+        SmsDTO smsDto = new SmsDTO(body, user.getPhoneNumber(), user.getTenantId(), String.valueOf(user.getId()), user.getUsername());
         notificationInterface.saveOutBoundSMS(List.of(smsDto));
     }
 

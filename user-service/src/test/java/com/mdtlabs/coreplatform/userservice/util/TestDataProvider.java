@@ -11,7 +11,6 @@ import java.util.Set;
 
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserPreferences;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountyRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictRequestDTO;
 import org.mockito.MockedStatic;
 import org.modelmapper.ModelMapper;
@@ -251,11 +250,6 @@ public class TestDataProvider {
         userPreferences.setActive(true);
         userPreferences.setDeleted(false);
         return userPreferences;
-    }
-    
-    public static CountyRequestDTO getCountyRequestDTO() {
-        CountyRequestDTO countyRequestDTO = new CountyRequestDTO();
-        return countryRequestDTO;
     }
     
     public static DistrictRequestDTO getDistrictRequestDTO() {

@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -192,7 +193,7 @@ class OrganizationServiceTest {
         TestDataProvider.getStaticMock();
         UserRequestDTO request = TestDataProvider.getUserRequestDTO();
         Role role = TestDataProvider.getRole();
-        role.setName(Constants.ROLE_CHW);
+        role.setName(Constants.ROLE_CHP);
         Set<Role> roles = Set.of(role);
 
         when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
@@ -204,7 +205,7 @@ class OrganizationServiceTest {
         when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
         List<Long> roleIds =  List.of(1l);
         Role chwRole = TestDataProvider.getRole();
-        chwRole.setName(Constants.ROLE_CHW);
+        chwRole.setName(Constants.ROLE_CHP);
         roles = Set.of(chwRole);
         request.setVillageIds(List.of(1l));
         when(roleService.getRolesByIds(roleIds)).thenReturn(roles);
@@ -255,7 +256,7 @@ class OrganizationServiceTest {
         when(userService.createUser(existinguser, false)).thenReturn(existinguser);
         doNothing().when(userMapper).setExistingUser(request, existinguser, organization);
         when(userService.saveUser(existinguser)).thenReturn(existinguser);
-        when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),CommonUtil.getClient(), request)).thenReturn(request);
+        when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),CommonUtil.getAuthCookie(), CommonUtil.getClient(), request)).thenReturn(request);
         when(userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(request.getId())).thenReturn(userSupervisor);
 
         response = organizationService.addAdmin(request);
@@ -300,7 +301,7 @@ class OrganizationServiceTest {
         mockResponse = organizationService.removeAdmin(request);
         Assertions.assertNotNull(mockResponse);
         
-        role.setName(Constants.ROLE_CHW);
+        role.setName(Constants.ROLE_CHP);
         user.setRoles(Set.of(role));
         when(userService.getUserById(request.getId())).thenReturn(user);
         
@@ -316,7 +317,7 @@ class OrganizationServiceTest {
         Organization organization = TestDataProvider.getOrganization();
         User user = TestDataProvider.getUser();
         Role role = TestDataProvider.getRole();
-        role.setName(Constants.ROLE_CHW);
+        role.setName(Constants.ROLE_CHP);
         Set<Role> roles = Set.of(role);
 
         when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
@@ -354,7 +355,7 @@ class OrganizationServiceTest {
             .thenReturn(userSupervisor);
         
         Role chwRole = TestDataProvider.getRole();
-        chwRole.setName(Constants.ROLE_CHW);
+        chwRole.setName(Constants.ROLE_CHP);
         user.getRoles().add(chwRole);
         user.setVillages(villages);
         when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);

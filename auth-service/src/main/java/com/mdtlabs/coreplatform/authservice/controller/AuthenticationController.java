@@ -50,7 +50,7 @@ public class AuthenticationController {
      */
     @PostMapping("/authenticate")
     public ContextsDTO authenticateToken(@RequestHeader("Authorization") String token,
-            @RequestHeader("client") String client,
+            @RequestHeader(value = "client", required = false) String client,
             @RequestHeader(value = "auth-cookie", required = false) String cookie)
             throws JsonProcessingException, ParseException {
         return authenticationValidation.validateAspect(token, client, cookie);

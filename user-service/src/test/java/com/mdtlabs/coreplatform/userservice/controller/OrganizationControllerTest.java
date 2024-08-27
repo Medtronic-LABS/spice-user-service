@@ -37,7 +37,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @ExtendWith(MockitoExtension.class)
-public class OrganizationContollerTest {
+public class OrganizationControllerTest {
 
     @InjectMocks
     OrganizationController organizationController;
@@ -153,10 +153,6 @@ public class OrganizationContollerTest {
     void deleteHealthFacility() {
         SearchRequestDTO request = new SearchRequestDTO();
         HealthFacility healthFacility = new HealthFacility();
-    }
-    
-    @Test
-
         doNothing().when(organizationService).deleteHealthFacility(request);
 
         SuccessResponse<HealthFacility> response = organizationController.deleteHealthFacility(request);
@@ -195,28 +191,11 @@ public class OrganizationContollerTest {
     }
 
     @Test
-    void udpdateHealthFacilityOrganization() {
-        HealthFacilityRequestDTO requestDTO = new HealthFacilityRequestDTO();
-        HealthFacility healthFacility = new HealthFacility();
-
-        doNothing().when(organizationService).deleteHealthFacility(request);
-
-        SuccessResponse<HealthFacility> response = organizationController.deleteHealthFacility(request);
-        assertNotNull(response);
-        assertEquals(response.getStatusCode(), HttpStatus.CREATED);
-    }
-
-    @Test
     void udpateHealthFacilityOrganization() {
         HealthFacilityRequestDTO requestDTO = new HealthFacilityRequestDTO();
         HealthFacility healthFacility = new HealthFacility();
 
         doNothing().when(organizationService).updateHealthFacility(requestDTO);
-
-        ResponseEntity<Boolean> response = organizationController.udpateHealthFacilityOrganization(requestDTO);
-        assertNotNull(response);
-        assertEquals(response.getStatusCode(), HttpStatus.OK);
-    }
 
         ResponseEntity<Boolean> response = organizationController.updateHealthFacilityOrganization(requestDTO);
         assertNotNull(response);
@@ -228,12 +207,12 @@ public class OrganizationContollerTest {
         // given
         String formName = Constants.FORM_NAME;
         List<Organization> organizations = List.of(TestDataProvider.getOrganization());
-        when(organizationService.getOrganizations(formName)).thenReturn(organizations);
 
         // when
-        List<Organization> response = organizationController.getOrganizationsByFormName(formName);
+        when(organizationService.getOrganizations(formName)).thenReturn(organizations);
 
         // then
+        List<Organization> response = organizationController.getOrganizationsByFormName(formName);
         assertNotNull(response);
         assertEquals(organizations, response);
     }

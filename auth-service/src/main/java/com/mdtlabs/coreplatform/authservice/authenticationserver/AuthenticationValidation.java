@@ -41,8 +41,14 @@ public class AuthenticationValidation {
     @Value("${app.private-key}")
     private String privateKey;
 
+    private final RedisTemplate<String, String> redisTemplate;
+    private final CustomDateSerializer customDateSerializer;
+
     @Autowired
-    private RedisTemplate<String, String> redisTemplate;
+    public AuthenticationValidation(RedisTemplate<String, String> redisTemplate, CustomDateSerializer customDateSerializer) {
+        this.redisTemplate = redisTemplate;
+        this.customDateSerializer = customDateSerializer;
+    }
 
     /**
      * <p>

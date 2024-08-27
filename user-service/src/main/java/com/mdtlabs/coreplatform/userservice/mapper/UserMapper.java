@@ -54,7 +54,7 @@ public class UserMapper {
      * @param existingUser The existing User object to be updated.
      */
     public void setExistingUser(UserRequestDTO user, User existingUser) {
-        // existingUser.setTimezone(user.getTimezone());
+        existingUser.setTimezone(user.getTimezone());
         existingUser.setGender(user.getGender());
         existingUser.setFirstName(user.getFirstName());
         existingUser.setLastName(user.getLastName());
