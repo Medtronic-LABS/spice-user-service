@@ -250,7 +250,8 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     public UserResponseDTO addAdmin(UserRequestDTO request) {
         Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
-        if (roles.stream().allMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName()))) {
+        if (roles.stream().anyMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName())
+            || Objects.equals(Constants.ROLE_REPORT_ADMIN, role.getName()))) {
             return addSuperAdmin(request, roles);
         }
         Organization organization = organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId());
@@ -315,7 +316,8 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     public UserResponseDTO updateAdmin(UserRequestDTO request) {
         Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
-        if (roles.stream().allMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName()))) {
+        if (roles.stream().anyMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName())
+                || Objects.equals(Constants.ROLE_REPORT_ADMIN, role.getName()))) {
             return updateSuperAdmin(request, roles);
         }
         Organization organization = organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId());
@@ -480,7 +482,8 @@ public class OrganizationServiceImpl implements OrganizationService {
     private void setUserRoleAndSuiteAccess(User user, Organization organization, Set<Role> roles) {
         user.setRoles(roles);
         user.setSuiteAccess(roles.stream().map(Role::getSuiteAccessName).collect(Collectors.toSet()));
-        if (user.getRoles().stream().anyMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName()))) {
+        if (user.getRoles().stream().anyMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName())
+                || Objects.equals(Constants.ROLE_REPORT_ADMIN, role.getName()))) {
             user.setOrganizations(null);
         } else {
             user.getOrganizations().add(organization);

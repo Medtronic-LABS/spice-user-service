@@ -79,8 +79,6 @@ public class SecurityConfig {
 					return configuration;
 				})).authorizeHttpRequests(
 						requests -> requests.requestMatchers("/authenticate").permitAll()
-								.requestMatchers("/remove-token").permitAll()
-								.requestMatchers("/users-remove-token").permitAll()
 								.requestMatchers(HttpMethod.GET, "/health-check").permitAll()
 								.anyRequest().authenticated())
 				.formLogin(

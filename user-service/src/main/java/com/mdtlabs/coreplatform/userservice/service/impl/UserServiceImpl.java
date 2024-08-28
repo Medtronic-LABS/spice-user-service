@@ -77,6 +77,8 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.SMSTemplate;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserPreferences;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserSupervisor;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserToken;
+import com.mdtlabs.coreplatform.commonservice.common.repository.UserTokenRepository;
 import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
 import com.mdtlabs.coreplatform.commonservice.common.util.Pagination;
 import com.mdtlabs.coreplatform.commonservice.common.util.StringUtil;
@@ -102,6 +104,8 @@ public class UserServiceImpl implements UserService {
 
     @Autowired
     private UserRepository userRepository;
+
+    private UserTokenRepository userTokenRepository;
 
     @Autowired
     private NotificationInterface notificationInterface;
@@ -588,7 +592,7 @@ public class UserServiceImpl implements UserService {
             });
             userRepository.saveAll(peerSupervisors);
             if (!deletedUsers.isEmpty()) {
-                authServiceApiInterface.deleteUsersToken(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), usernameIdMap);
+                deleteUsersToken(usernameIdMap);
                 fhirServiceApiInterface.deleteUsers(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), deletedUsers);
             }
         }
@@ -607,7 +611,9 @@ public class UserServiceImpl implements UserService {
      * @throws SpiceValidation if any of the specified supervisors are assigned as CHWs within the given tenant IDs.
      */
     private void validatePeerSupervisor(List<UserSupervisor> userSupervisors, List<Long> tenantIds) {
-        Set<Long> userId = userSupervisors.stream().map(UserSupervisor::getUserId).collect(Collectors.toSet());
+        Set<Long> userId = userSupervisors.stream()
+                .filter(userSupervisor -> !(userSupervisor.getSupervisorId().equals(userSupervisor.getUserId())))
+                .map(UserSupervisor::getUserId).collect(Collectors.toSet());
         List<User> userList = userRepository.findAllByRoleNamesAndTenantId(List.of(Constants.ROLE_CHW), tenantIds);
         if (userList.stream().anyMatch(userObj -> userId.contains(userObj.getId()))) {
             throw new SpiceValidation(2022);
@@ -785,6 +791,7 @@ public class UserServiceImpl implements UserService {
             if (!Objects.isNull(request.getTenantIds()) && Constants.ONE == request.getTenantIds().size()) {
                 validatePeerSupervisor(userSupervisors, request.getTenantIds());
             }
+            userSupervisors.removeIf(userSupervisor -> userSupervisor.getUserId().equals(userSupervisor.getSupervisorId()));
         }
         existingUser.getOrganizations().removeIf(organization -> request.getTenantIds().contains(organization.getId()));
         existingUser.getVillages().removeIf(village -> request.getHealthFacilityLinkedVillages().contains(village.getId()));
@@ -793,13 +800,7 @@ public class UserServiceImpl implements UserService {
                 throw new SpiceValidation(2022);
             }
             deletePeerSupervisorLink(existingUser, request.getId());
-            try {
-                authServiceApiInterface.deleteUserToken(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
-                        UserContextHolder.getUserDto().getClient(), existingUser.getUsername(), existingUser.getId());
-            } catch (Exception e) {
-                Logger.logError("Error while deleting token for username " + existingUser.getUsername() + "\n" +
-                        e);
-            }
+            deleteUserTokenByUserName(existingUser.getUsername(), existingUser.getId());
             existingUser.setDeleted(true);
             existingUser.setActive(false);
             fhirServiceApiInterface.deleteUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(),
@@ -878,6 +879,9 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.getUserByUsername(requestData.getEmail().toLowerCase());
         UserResponseDTO userDTO = null;
         if (!Objects.isNull(user)) {
+            if (user.getTenantId().equals(requestData.getTenantId())) {
+                throw new DataConflictException(2002);
+            }
             userDTO = modelMapper.map(user, UserResponseDTO.class);
             if (user.getRoles().stream().anyMatch(role -> Constants.ROLE_CHW.equals(role.getName()))) {
                 UserSupervisor userSupervisor = userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userDTO.getId());
@@ -1132,7 +1136,7 @@ public class UserServiceImpl implements UserService {
             users.forEach(user -> {
                 usernameIdMap.put(user.getId(), user.getUsername());
             });
-            authServiceApiInterface.deleteUsersToken(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), usernameIdMap);
+            deleteUsersToken(usernameIdMap);
             fhirServiceApiInterface.deleteUsers(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), fhirUsers);
             userSupervisorRepository.saveAll(userSupervisorList);
         }
@@ -1262,7 +1266,7 @@ public class UserServiceImpl implements UserService {
             }
         });
         body = StringUtil.parseEmailTemplate(body, data);
-        SmsDTO smsDto = new SmsDTO(body, user.getPhoneNumber(), user.getTenantId(), user.getId(), user.getUsername());
+        SmsDTO smsDto = new SmsDTO(body, user.getCountryCode() + user.getPhoneNumber(), user.getTenantId(), user.getId(), user.getUsername());
         notificationInterface.saveOutBoundSMS(List.of(smsDto));
     }
 
@@ -1322,5 +1326,57 @@ public class UserServiceImpl implements UserService {
                     true, false);
         }
         return stringBuilder.toString();
+    }
+
+    /**
+     * <p>
+     * Deletes UserTokens by username and user ID.
+     * This method takes a map where the key is the user ID and the value is the username, and deletes the corresponding UserTokens.
+     * </p>
+     *
+     * @param usernameIdMap A map where the key is the user ID and the value is the username.
+     */
+    private void deleteUsersToken(Map<Long, String> usernameIdMap) {
+        try {
+            List<UserToken> userTokens = userTokenRepository.findByUserIdInAndIsActiveTrue(usernameIdMap.keySet());
+            List<String> tokens = userTokens.stream().map(authToken -> new StringBuilder().append(Constants.SPICE).append(Constants.COLON).append(Constants.LOGIN)
+                    .append(Constants.COLON).append(usernameIdMap.get(authToken.getUserId())).append(Constants.COLON)
+                    .append(authToken.getAuthToken()).toString()).toList();
+
+            redisTemplate.delete(tokens);
+            userTokens.stream().forEach(token -> {
+                token.setActive(Constants.BOOLEAN_FALSE);
+                token.setAuthToken(null);
+            });
+            userTokenRepository.saveAll(userTokens);
+        } catch (Exception exception) {
+            Logger.logError(exception.getMessage(), exception);
+        }
+    }
+
+    /**
+     * <p>
+     * Deletes a UserToken by username and user ID.
+     * This method takes a username and a user ID as parameters and deletes the corresponding UserToken.
+     * </p>
+     *
+     * @param username The username of the user.
+     * @param userId   The ID of the user.
+     */
+    public void deleteUserTokenByUserName(String username, Long userId) {
+        try {
+            List<UserToken> userTokens = userTokenRepository.findByUserIdAndIsActiveTrue(userId);
+            List<String> tokens = userTokens.stream().map(authToken -> new StringBuilder().append(Constants.SPICE).append(Constants.COLON).append(Constants.LOGIN)
+                    .append(Constants.COLON).append(username).append(Constants.COLON)
+                    .append(authToken.getAuthToken()).toString()).toList();
+            redisTemplate.delete(tokens);
+            userTokens.stream().forEach(token -> {
+                token.setActive(Constants.BOOLEAN_FALSE);
+                token.setAuthToken(null);
+            });
+            userTokenRepository.saveAll(userTokens);
+        } catch (Exception exception) {
+            Logger.logError(exception.getMessage(), exception);
+        }
     }
 }
