@@ -879,7 +879,7 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.getUserByUsername(requestData.getEmail().toLowerCase());
         UserResponseDTO userDTO = null;
         if (!Objects.isNull(user)) {
-            if (user.getTenantId().equals(requestData.getTenantId())) {
+            if (Objects.nonNull(user.getTenantId()) && (user.getTenantId().equals(requestData.getTenantId()))) {
                 throw new DataConflictException(2002);
             }
             userDTO = modelMapper.map(user, UserResponseDTO.class);
