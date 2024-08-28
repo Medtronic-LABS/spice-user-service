@@ -177,7 +177,8 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
         boolean isExist = false;
         List<RoleDTO> userRoles = user.getRoles().stream().sorted((role2, role1) -> Long.compare(role1.getLevel(), role2.getLevel())).toList();
         Set<Role> roles = new HashSet<>();
-        List<String> clients = Constants.CLIENT_WEB.equals(client) ? Constants.WEB_CLIENTS : Constants.MOB_CLIENTS;
+        List<String> clients = Constants.CLIENT_WEB.equals(client) ? Constants.WEB_CLIENTS
+                : (Constants.CLIENT_JOB.equals(client) ? Constants.JOB_CLIENTS : Constants.MOB_CLIENTS);
         for (RoleDTO userRole : userRoles) {
             for (String userClient : clients) {
                 if (applicationRoles.get(userClient).contains(userRole.getName())) {
@@ -398,7 +399,8 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
      * @throws BadCredentialsException If the user does not have access to the client application.
      */
     private void validateApplication(String client, AuthUserDTO user) {
-        List<String> clients = Constants.CLIENT_WEB.equals(client) ? Constants.WEB_CLIENTS : Constants.MOB_CLIENTS;
+        List<String> clients = Constants.CLIENT_WEB.equals(client) ? Constants.WEB_CLIENTS
+                : (Constants.CLIENT_JOB.equals(client) ? Constants.JOB_CLIENTS : Constants.MOB_CLIENTS);
         if (!user.getSuiteAccess().stream().anyMatch(clients::contains)) {
             throw new BadCredentialsException(ErrorConstants.INVALID_CLIENT);
         }
