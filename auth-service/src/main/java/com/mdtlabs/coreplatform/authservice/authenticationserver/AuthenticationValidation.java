@@ -93,7 +93,7 @@ public class AuthenticationValidation {
             throw new ExpiredJwtException(null, null, ErrorConstants.TOKEN_EXPIRED);
         }
         userDetail.setClient(client);
-        if (Objects.nonNull(client) && (Constants.CLIENT_ADMIN.equals(client) || Constants.CLIENT_CFR.equals(client))) {
+        if (Objects.nonNull(client) && (Constants.CLIENT_WEB.equals(client))) {
             userDetail.setCookie(cookie);
         }
         redisTemplate.expire(key, Constants.AUTH_TOKEN_EXPIRY_MINUTES, TimeUnit.MINUTES);

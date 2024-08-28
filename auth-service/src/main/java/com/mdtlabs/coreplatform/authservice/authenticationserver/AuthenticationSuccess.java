@@ -175,16 +175,16 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
         }
         Map<String, List<String>> applicationRoles = initiateRolesMap();
         boolean isExist = false;
-        if (StringUtils.isEmpty(client)) {
-            throw new BadCredentialsException(ErrorConstants.INVALID_CLIENT);
-        }
         List<RoleDTO> userRoles = user.getRoles().stream().sorted((role2, role1) -> Long.compare(role1.getLevel(), role2.getLevel())).toList();
         Set<Role> roles = new HashSet<>();
+        List<String> clients = Constants.CLIENT_WEB.equals(client) ? Constants.WEB_CLIENTS : Constants.MOB_CLIENTS;
         for (RoleDTO userRole : userRoles) {
-            if (applicationRoles.get(client).contains(userRole.getName())) {
-                isExist = true;
-                Role role = new Role(userRole.getId(), userRole.getName(), userRole.getLevel());
-                roles.add(role);
+            for (String userClient : clients) {
+                if (applicationRoles.get(userClient).contains(userRole.getName())) {
+                    isExist = true;
+                    Role role = new Role(userRole.getId(), userRole.getName(), userRole.getLevel());
+                    roles.add(role);
+                }
             }
         }
         user.setRoles(roles);
@@ -249,7 +249,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
             existingUser.setLastLoggedIn(DateUtil.formatDate(new Date()));
             userRepository.save(existingUser);
             response.setHeader(Constants.HEADER_TENANT_ID, String.valueOf(user.getTenantId()));
-            if (Constants.CLIENT_ADMIN.equals(client)|| Constants.CLIENT_CFR.equals(client)) {
+            if (Constants.CLIENT_WEB.equals(client)) {
                 ResponseCookie cookie;
                 if (Constants.DEV_ENVIRONMENT.equals(environment)) {
                     cookie = ResponseCookie.from(Constants.AUTH_COOKIE_NAME,
@@ -398,7 +398,8 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
      * @throws BadCredentialsException If the user does not have access to the client application.
      */
     private void validateApplication(String client, AuthUserDTO user) {
-        if (!user.getSuiteAccess().stream().anyMatch(userApp -> userApp.equals(client))) {
+        List<String> clients = Constants.CLIENT_WEB.equals(client) ? Constants.WEB_CLIENTS : Constants.MOB_CLIENTS;
+        if (!user.getSuiteAccess().stream().anyMatch(clients::contains)) {
             throw new BadCredentialsException(ErrorConstants.INVALID_CLIENT);
         }
     }

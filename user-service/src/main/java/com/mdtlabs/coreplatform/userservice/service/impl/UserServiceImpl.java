@@ -1179,9 +1179,12 @@ public class UserServiceImpl implements UserService {
         List<Role> userRoles = user.getRoles().stream().sorted((role2, role1) -> Long.compare(role1.getLevel(), role2.getLevel())).toList();
         Set<Role> roles = new HashSet<>();
         String client = CommonUtil.getClient();
+        List<String> clients = Constants.CLIENT_WEB.equals(client) ? Constants.WEB_CLIENTS : Constants.MOB_CLIENTS;
         for (Role userRole : userRoles) {
-            if (Objects.equals(client, userRole.getSuiteAccessName())) {
-                roles.add(userRole);
+            for (String userClient : clients) {
+                if (Objects.equals(userClient, userRole.getSuiteAccessName())) {
+                    roles.add(userRole);
+                }
             }
         }
         userResponse.setRoles(roles);
