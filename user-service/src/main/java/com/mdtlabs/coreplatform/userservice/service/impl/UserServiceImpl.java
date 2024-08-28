@@ -704,8 +704,20 @@ public class UserServiceImpl implements UserService {
             return response;
         }
         Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
-                Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
-        List<String> roleNames = Constants.SPICE_ADMIN_ROLE_FILTER;
+                    Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
+        List<String> roleNames;
+        Map<String, List<RoleResponseDTO>> roleMap = roleService.getRoleGroups(request);
+        List<RoleResponseDTO> roles = roleMap.get(Constants.GROUP_NAME_SPICE);
+        roles.addAll(roleMap.get(Constants.GROUP_NAME_SPICE_INSIGHTS));
+        String suiteAccessName = Constants.CLIENT_SPICE_MOBILE;
+
+        roleNames = roles.stream()
+                .filter(roleResponseDTO ->
+                        request.isSiteUsers()
+                                ? roleResponseDTO.getSuiteAccessName().equals(suiteAccessName)
+                                : !roleResponseDTO.getSuiteAccessName().equals(suiteAccessName))
+                .map(RoleResponseDTO::getName)
+                .toList();
         List<String> requestRoleNames = request.getRoleNames();
         Set<Long> tenantIds = new HashSet<>();
         roleNames = (Objects.nonNull(requestRoleNames) && requestRoleNames.isEmpty()) ? roleNames : requestRoleNames;
