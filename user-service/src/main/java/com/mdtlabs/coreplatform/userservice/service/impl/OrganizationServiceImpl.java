@@ -414,7 +414,8 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (Objects.isNull(user)) {
             throw new DataNotFoundException(2003);
         }
-        if (!user.getRoles().stream().allMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName()))) {
+        if (!user.getRoles().stream().anyMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName()) ||
+                Objects.equals(Constants.ROLE_REPORT_ADMIN, role.getName()))) {
             throw new SpiceValidation(1108);
         }
         user.setActive(false);
