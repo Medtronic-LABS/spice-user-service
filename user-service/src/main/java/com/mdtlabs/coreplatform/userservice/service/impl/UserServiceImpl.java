@@ -371,17 +371,9 @@ public class UserServiceImpl implements UserService {
      */
     private EmailDTO constructUserCreationEmail(User user, String jwtToken, Map<String, String> data, EmailDTO emailDto,
                                                 EmailTemplate emailTemplate, String appType) {
-        String url = Constants.EMPTY;
-        if (appType.equals(Constants.SPICE)) {
-            url = appUrl;
-        }
-        for (EmailTemplateValue emailTemplateValue : emailTemplate.getEmailTemplateValues()) {
-            if (Constants.APP_URL_EMAIL.equalsIgnoreCase(emailTemplateValue.getName())) {
-                data.put(Constants.APP_URL_EMAIL, url + user.getForgetPasswordShortToken());
-                data.put(Constants.EMAIL, user.getUsername());
-                emailTemplateValue.setValue(url + user.getForgetPasswordShortToken());
-            }
-        }
+        data.put(Constants.APP_URL_EMAIL,  appUrl + user.getForgetPasswordShortToken());
+        data.put(Constants.NAME, StringUtil.concatString(user.getFirstName(), Constants.SPACE, user.getLastName()));
+        data.put(Constants.EMAIL, user.getUsername());
         return userMapper.setUserCreationEmailTemplate(user, emailTemplate, emailDto, data);
     }
 
@@ -404,16 +396,9 @@ public class UserServiceImpl implements UserService {
      */
     private EmailDTO constructForgotEmail(User user, String jwtToken, Map<String, String> data, EmailDTO emailDto,
                                           EmailTemplate emailTemplate, String appType) {
-        String url = Constants.EMPTY;
-        for (EmailTemplateValue emailTemplateValue : emailTemplate.getEmailTemplateValues()) {
-            if (Constants.APP_URL_EMAIL.equals(emailTemplateValue.getName())) {
-                emailTemplateValue.setValue(appUrl + user.getForgetPasswordShortToken());
-                data.put(Constants.APP_URL_EMAIL,  appUrl + user.getForgetPasswordShortToken());
-            } else if (FieldConstants.FORGET_PASSWORD_TOKEN.equals(emailTemplateValue.getName())) {
-                emailTemplateValue.setValue(appUrl + user.getForgetPasswordShortToken());
-                data.put(FieldConstants.FORGET_PASSWORD_TOKEN, appUrl + user.getForgetPasswordShortToken());
-            }
-        }
+        data.put(Constants.APP_URL_EMAIL,  appUrl + user.getForgetPasswordShortToken());
+        data.put(Constants.NAME, StringUtil.concatString(user.getFirstName(), Constants.SPACE, user.getLastName()));
+        data.put(Constants.EMAIL, user.getUsername());
         return userMapper.setForgotPasswordEmailTemplate(emailTemplate, mailUser, user, emailDto, data);
     }
 
@@ -1261,14 +1246,8 @@ public class UserServiceImpl implements UserService {
         String body = smsTemplate.getBody();
         String url = appUrl + user.getForgetPasswordShortToken();
         Map<String, String> data = new HashMap<>();
-        smsTemplate.getSmsTemplateValues().forEach(templateValue -> {
-            if (Constants.URL.equals(templateValue.getKey())) {
-                data.put(templateValue.getKey(), url);
-            }
-            if (Constants.NAME.equals(templateValue.getKey())) {
-                data.put(templateValue.getKey(), user.getFirstName());
-            }
-        });
+        data.put(Constants.URL, url);
+        data.put(Constants.NAME, StringUtil.concatString(user.getFirstName(), Constants.SPACE, user.getLastName()));
         body = StringUtil.parseEmailTemplate(body, data);
         SmsDTO smsDto = new SmsDTO(body, user.getCountryCode() + user.getPhoneNumber(), user.getTenantId(), user.getId(), user.getUsername());
         notificationInterface.saveOutBoundSMS(List.of(smsDto));
