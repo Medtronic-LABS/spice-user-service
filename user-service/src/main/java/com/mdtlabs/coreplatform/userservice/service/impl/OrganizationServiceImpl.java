@@ -232,13 +232,11 @@ public class OrganizationServiceImpl implements OrganizationService {
     public Country createRegion(CountryRequestDTO request) {
         validateOrganization(request.getName(), Constants.FORM_NAME_COUNTRY);
         List<Long> roleIds = new ArrayList<>();
-        Map<Long, Role> rolesMap = new HashMap<>();
-        Role role = roleService.getRoleByName(Constants.ROLE_REGION_ADMIN);
-        if (Objects.nonNull(role)) {
-            roleIds.add(role.getId());
-            rolesMap.put(role.getId(), role);
-        }
-        request.getUsers().forEach(user-> user.setRoleIds(roleIds));
+        request.getUsers().forEach(user-> {
+            user.setRoleIds(user.getRoleIds());
+            roleIds.addAll(user.getRoleIds());
+        });
+        Map<Long, Role> rolesMap = roleService.getRoleMap(roleIds);
         userService.validateUsers(request.getUsers());
         Organization organization = new Organization(Constants.FORM_NAME_COUNTRY, request.getName(), request.getTenantId());
         organization.setSequence(Constants.LONG_ZERO);
