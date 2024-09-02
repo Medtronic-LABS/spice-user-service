@@ -34,9 +34,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     String GET_USER_BY_USERNAME_ISACTIVE = "FROM User as user where user.username=:username and user.isDeleted=false and user.isActive=:isActive";
 
     String GET_USERS = "select distinct user FROM User user join user.roles as role"
-            + " left join user.organizations as org WHERE (COALESCE(:tenantIds) is null OR org.id in (:tenantIds)) AND (:countryId is null OR user.country.id = :countryId)"
+            + " left join user.organizations as org WHERE (role.name in :roles and (:countryId is null OR user.country.id = :countryId or user.country.id is null)) "
+            + " AND (COALESCE(:tenantIds) is null OR org.id in (:tenantIds) OR role.name in :roles) "
             + " AND user.isDeleted=false AND user.isActive=true "
-            + " AND role.name in :roles"
             // + ":accessName MEMBER OF user.suiteAccess AND "
             + " AND (COALESCE(:searchTerm) is null OR (lower(user.firstName) LIKE"
             + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.lastName) LIKE"
@@ -236,6 +236,15 @@ public interface UserRepository extends JpaRepository<User, Long> {
     User findByPhoneNumberAndIsDeletedFalse(String phoneNumber);
 
     /**
+     * Finds a user by phone number and country code.
+     *
+     * @param phoneNumber
+     * @param countryCode
+     * @return User
+     */
+    User findByPhoneNumberAndCountryCodeAndIsDeletedFalse(String phoneNumber, String countryCode);
+
+    /**
      * Gets a user by roleName.
      *
      * @param roleName
@@ -415,7 +424,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @return a list of organizations that match the specified form name
      */
     @Query(value = GET_ORGANIZATIONS)
-    List<OrganizationDetailsDTO> getOrganizationsByUsers(@Param(Constants.USER_ID_PARAM) List<Long> userIds);
+    Page<OrganizationDetailsDTO> getOrganizationsByUsers(@Param(Constants.USER_ID_PARAM) List<Long> userIds, Pageable pageable);
     /**
      * Gets a user by roleName.
      *

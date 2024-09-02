@@ -42,6 +42,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -703,8 +704,11 @@ public class UserServiceImpl implements UserService {
             response.setTotalCount(0L);
             return response;
         }
+        List<Sort.Order> sorts = new ArrayList<>();
+        sorts.add(new Sort.Order(Sort.Direction.DESC, Constants.UPDATED_AT));
+        sorts.add(new Sort.Order(Sort.Direction.DESC, Constants.ID));
         Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
-                    Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
+                sorts);
         List<String> roleNames;
         Map<String, List<RoleResponseDTO>> roleMap = roleService.getRoleGroups(request);
         List<RoleResponseDTO> roles = roleMap.get(Constants.GROUP_NAME_SPICE);
@@ -743,9 +747,15 @@ public class UserServiceImpl implements UserService {
             userIds.add(user.getId());
             usersMap.put(user.getId(), user);
         });
+        List<Sort.Order> orgSorts = new ArrayList<>();
+        orgSorts.add(new Sort.Order(Sort.Direction.DESC, Constants.U_UPDATED_AT));
+        orgSorts.add(new Sort.Order(Sort.Direction.DESC, Constants.USER_ID_PARAM));
+        Pageable orgPageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
+                orgSorts);
 
-        List<OrganizationDetailsDTO> organizationDetailsDTOs = userRepository.getOrganizationsByUsers(userIds);
-        organizationDetailsDTOs.stream().forEach(organizationDetailsDTO -> {
+        Page<OrganizationDetailsDTO> organizationDetailsDTOsResponse = userRepository.getOrganizationsByUsers(userIds, orgPageable);
+        List<OrganizationDetailsDTO> organizationDetailsDTOs = organizationDetailsDTOsResponse.stream().toList();
+        organizationDetailsDTOs.stream().forEach(organizationDetailsDTO ->   {
             Set<Organization> organizations = new HashSet<>();
             if (organizationDetailsDTO.getFormName().equals(Constants.FORM_NAME_CHIEFDOM)) {
                 Organization districtOrganization = new Organization();
@@ -1121,7 +1131,7 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public void phoneNumberValidation(SearchRequestDTO request) {
-        User user = userRepository.findByPhoneNumberAndIsDeletedFalse(request.getPhoneNumber());
+        User user = userRepository.findByPhoneNumberAndCountryCodeAndIsDeletedFalse(request.getPhoneNumber(), request.getCountryCode());
         if (!request.getPhoneNumber().matches(Constants.NUMBER_REGEX)) {
             throw new BadRequestException(2019);
         }
