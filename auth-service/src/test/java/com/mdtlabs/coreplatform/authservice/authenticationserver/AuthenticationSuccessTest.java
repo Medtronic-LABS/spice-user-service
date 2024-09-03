@@ -179,14 +179,14 @@ public class AuthenticationSuccessTest {
         securityContextHolder.when(SecurityContextHolder::getContext)
                 .thenReturn(getSecurityContext(Constants.ROLE_SUPER_USER));
         MockHttpServletRequest httpServletRequest = new MockHttpServletRequest();
-        httpServletRequest.addHeader(Constants.HEADER_CLIENT, Constants.CLIENT_SPICE_WEB);
+        httpServletRequest.addHeader(Constants.HEADER_CLIENT, Constants.CLIENT_ADMIN);
         HttpServletResponse httpServletResponse = new MockHttpServletResponse();
         Authentication authentication = getAuth(Constants.ROLE_SUPER_USER);
         User user = TestDataProvider.getUser();
 
         //when
         doNothing().when(userTokenService).saveUserToken(TestConstants.TOKEN, Constants.ROLE_SUPER_USER,
-                Constants.CLIENT_SPICE_WEB, TestConstants.ONE, TestConstants.APP_VERSION);
+                Constants.CLIENT_ADMIN, TestConstants.ONE, TestConstants.APP_VERSION);
 
         ListOperations operations = mock(ListOperations.class);
         List<Map<String, List<String>>> roleListRedis = new ArrayList<>();
@@ -217,12 +217,12 @@ public class AuthenticationSuccessTest {
         securityContextHolder.when(SecurityContextHolder::getContext)
                 .thenReturn(getSecurityContext(Constants.ROLE_EMR_REPORT_ADMIN));
         MockHttpServletRequest httpServletRequest = new MockHttpServletRequest();
-        httpServletRequest.addHeader(Constants.HEADER_CLIENT, Constants.CLIENT_CFR_WEB);
+        httpServletRequest.addHeader(Constants.HEADER_CLIENT, Constants.CLIENT_CFR);
         HttpServletResponse httpServletResponse = new MockHttpServletResponse();
         Authentication authentication = getAuth(Constants.ROLE_EMR_REPORT_ADMIN);
         //when
         doNothing().when(userTokenService).saveUserToken(TestConstants.TOKEN, Constants.ROLE_EMR_REPORT_ADMIN,
-                Constants.CLIENT_CFR_WEB, TestConstants.ONE, TestConstants.APP_VERSION);
+                Constants.CLIENT_CFR, TestConstants.ONE, TestConstants.APP_VERSION);
         
         ListOperations operations = mock(ListOperations.class);
         List<Map<String, List<String>>> roleListRedis = new ArrayList<>();
@@ -243,7 +243,7 @@ public class AuthenticationSuccessTest {
 
         //then
         authenticationSuccess.onAuthenticationSuccess(httpServletRequest, httpServletResponse, authentication);
-        Assertions.assertEquals(Constants.CLIENT_CFR_WEB, httpServletRequest.getHeader(Constants.HEADER_CLIENT));
+        Assertions.assertEquals(Constants.CLIENT_CFR, httpServletRequest.getHeader(Constants.HEADER_CLIENT));
 
         //given
         securityContextHolder.when(SecurityContextHolder::getContext)
@@ -270,7 +270,7 @@ public class AuthenticationSuccessTest {
 
         //when
         doNothing().when(userTokenService).saveUserToken(TestConstants.TOKEN, Constants.ROLE_SUPER_USER,
-                Constants.CLIENT_SPICE_WEB, TestConstants.ONE, TestConstants.APP_VERSION);
+                Constants.CLIENT_ADMIN, TestConstants.ONE, TestConstants.APP_VERSION);
         ListOperations operations = mock(ListOperations.class);
         List<Map<String, List<String>>> roleListRedis = new ArrayList<>();
         Map<String, List<String>> applicationRoles = new HashMap<>();

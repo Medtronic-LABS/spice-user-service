@@ -33,8 +33,8 @@ public class TestDataProvider {
         user.setTenantId(TestConstants.ONE);
         user.setCountryCode(TestConstants.COUNTRY_CODE);
         user.setRoles(Set.of(getRole()));
-        user.getSuiteAccess().add(Constants.CLIENT_SPICE_WEB);
-        user.getSuiteAccess().add(Constants.CLIENT_CFR_WEB);        
+        user.getSuiteAccess().add(Constants.CLIENT_ADMIN);
+        user.getSuiteAccess().add(Constants.CLIENT_CFR);
         user.getSuiteAccess().add(Constants.CLIENT_SPICE_MOBILE);
         user.setTimezone(new Timezone());
         return user;
