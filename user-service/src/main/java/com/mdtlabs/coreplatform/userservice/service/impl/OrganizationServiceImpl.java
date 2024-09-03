@@ -257,7 +257,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     public UserResponseDTO addAdmin(UserRequestDTO request) {
         Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
-        if (roles.stream().allMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName()))) {
+        if (roles.stream().anyMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName()))) {
             return addSuperAdmin(request, roles);
         }
         Organization organization = organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId());
@@ -331,7 +331,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     public UserResponseDTO updateAdmin(UserRequestDTO request) {
         Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
-        if (roles.stream().allMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName()))) {
+        if (roles.stream().anyMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName()))) {
             return updateSuperAdmin(request, roles);
         }
         Organization organization = organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId());

@@ -747,14 +747,10 @@ public class UserServiceImpl implements UserService {
             userIds.add(user.getId());
             usersMap.put(user.getId(), user);
         });
-        List<Sort.Order> orgSorts = new ArrayList<>();
-        orgSorts.add(new Sort.Order(Sort.Direction.DESC, Constants.U_UPDATED_AT));
-        orgSorts.add(new Sort.Order(Sort.Direction.DESC, Constants.USER_ID_PARAM));
-        Pageable orgPageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
-                orgSorts);
-
-        Page<OrganizationDetailsDTO> organizationDetailsDTOsResponse = userRepository.getOrganizationsByUsers(userIds, orgPageable);
-        List<OrganizationDetailsDTO> organizationDetailsDTOs = organizationDetailsDTOsResponse.stream().toList();
+        Sort.Order updatedAtOrder = new Sort.Order(Sort.Direction.DESC, Constants.U_UPDATED_AT);
+        Sort.Order idOrder = new Sort.Order(Sort.Direction.DESC, Constants.USER_ID_PARAM);
+        Sort sort = Sort.by(updatedAtOrder, idOrder);
+        List<OrganizationDetailsDTO> organizationDetailsDTOs = userRepository.getOrganizationsByUsers(userIds, sort);
         organizationDetailsDTOs.stream().forEach(organizationDetailsDTO ->   {
             Set<Organization> organizations = new HashSet<>();
             if (organizationDetailsDTO.getFormName().equals(Constants.FORM_NAME_CHIEFDOM)) {

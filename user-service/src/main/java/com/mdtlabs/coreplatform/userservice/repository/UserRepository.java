@@ -6,6 +6,7 @@ import java.util.Set;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -424,7 +425,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @return a list of organizations that match the specified form name
      */
     @Query(value = GET_ORGANIZATIONS)
-    Page<OrganizationDetailsDTO> getOrganizationsByUsers(@Param(Constants.USER_ID_PARAM) List<Long> userIds, Pageable pageable);
+    List<OrganizationDetailsDTO> getOrganizationsByUsers(@Param(Constants.USER_ID_PARAM) List<Long> userIds, Sort sort);
     /**
      * Gets a user by roleName.
      *
