@@ -76,12 +76,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     String GET_PEER_SUPERVISOR_MAPPED_USERS =
             "select u.* from \"user\" as u join user_supervisor as us ON u.id =us" + ".user_id " +
-                    "where us.supervisor_id = :userId AND u.is_active = true AND u.is_deleted = false";
+                    "where us.supervisor_id = :userId AND u.is_active = true AND u.is_deleted = false AND us.is_active = true";
 
     String GET_PEER_SUPERVISOR_MAPPED_USERS_WITH_PAGINATION =
             "select distinct (u.id) as id, u.first_name as firstName, u.last_name as lastName, u.fhir_id as fhirId, " +
                     "uv.village_id as villageId, v.name as villageName " +
-                    "from \"user\" as u join user_supervisor as us on u.id = us.user_id join user_village uv on " +
+                    "from \"user\" as u join user_supervisor as us on u.id = us.user_id AND us.is_active = true join user_village uv on " +
                     "u.id = uv.user_id join village v on v.id = uv.village_id where " +
                     "(:userId is null or us.supervisor_id = :userId) and u.is_active = true and " +
                     "(COALESCE(:userIds) is null or u.id in (:userIds)) and " +
