@@ -269,14 +269,14 @@ public class OrganizationServiceImpl implements OrganizationService {
             user = mapExistingUser(request, organization, roles, false);
         } else {
             user = mapUser(request, organization, roles);
+            UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
+                    CommonUtil.getClient(),
+                    request);
+            if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
+                throw new SpiceValidation(2020, user.getUsername());
+            }
+            user.setFhirId(userFhirDTO.getFhirId());
         }
-        UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
-                CommonUtil.getClient(),
-                request);
-        if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
-            throw new SpiceValidation(2020, user.getUsername());
-        }
-        user.setFhirId(userFhirDTO.getFhirId());
         user = userService.createUser(user, Objects.isNull(request.getId()));
         if (!Objects.isNull(request.getSupervisorId())) {
             User supervisor = userService.getUserById(request.getSupervisorId());
