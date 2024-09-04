@@ -1193,7 +1193,7 @@ public class UserServiceImpl implements UserService {
             userResponseDTO.setId(user.getId());
             userResponseDTO.setUsername(user.getUsername());
             userResponseDTO.setPhoneNumber(user.getPhoneNumber());
-
+            userResponseDTO.setSuiteAccess(user.getSuiteAccess());
             userResponseDTO.setFirstName(user.getFirstName());
             userResponseDTO.setLastName(user.getLastName());
             userResponseDTO.setFhirId(user.getFhirId());
