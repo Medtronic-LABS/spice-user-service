@@ -134,6 +134,7 @@ CREATE TABLE "user" (
     forget_password_time TIMESTAMP WITH TIME ZONE DEFAULT (CURRENT_TIMESTAMP),
     forget_password_count INT,
     invalid_login_attempts INT,
+    last_logged_in TIMESTAMP WITH TIME ZONE,
     suite_access varchar[],
     invalid_login_time timestamptz DEFAULT (CURRENT_TIMESTAMP),
     invalid_reset_time timestamptz DEFAULT (CURRENT_TIMESTAMP),
@@ -221,6 +222,7 @@ CREATE TABLE api_role_permission (
     method VARCHAR,
     api VARCHAR,
     roles VARCHAR[],
+    type VARCHAR,
     service_name VARCHAR
 );
 
@@ -577,4 +579,191 @@ CREATE TABLE IF NOT EXISTS lab_test_customization (
    	is_active bool DEFAULT true NULL,
    	is_deleted bool DEFAULT false NULL,
    	codes jsonb
+);
+
+CREATE TABLE outbound_sms (
+	id SERIAL PRIMARY KEY,
+	username VARCHAR,
+	form_data_id BIGINT,
+	retry_attempts INT DEFAULT 0,
+	phone_number VARCHAR,
+	body VARCHAR,
+	is_processed BOOLEAN DEFAULT false,
+	notification_id BIGINT,
+	tenant_id BIGINT,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE outbound_email (
+    id SERIAL PRIMARY KEY,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    tenant_id bigint,
+    is_processed BOOLEAN,
+    "to" VARCHAR,
+    retry_attempts int,
+    form_data_id bigint,
+    form_name VARCHAR,
+    type VARCHAR,
+    body VARCHAR,
+    subject VARCHAR,
+    cc VARCHAR,
+    bcc VARCHAR,
+    is_active BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false
+);
+
+CREATE TABLE sms_template (
+	id SERIAL PRIMARY KEY,
+	body VARCHAR,
+	type VARCHAR,
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE sms_template_values (
+	id SERIAL PRIMARY KEY,
+	key VARCHAR,
+	sms_template_id int, FOREIGN KEY (sms_template_id) REFERENCES sms_template(id),
+	created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE email_template (
+  id SERIAL PRIMARY KEY,
+  type VARCHAR,
+  vm_content VARCHAR,
+  body VARCHAR,
+  title VARCHAR,
+  app_url VARCHAR,
+  app_type VARCHAR,
+  subject VARCHAR
+);
+
+CREATE TABLE email_template_value (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR,
+  email_template_id BIGINT,
+  FOREIGN KEY (email_template_id) REFERENCES email_template(id)
+);
+
+CREATE TABLE shedlock (
+   name VARCHAR not null,
+   lock_until VARCHAR not null,
+   locked_at  VARCHAR not null,
+   locked_by  VARCHAR not null,
+   PRIMARY KEY (name)
+);
+
+CREATE TABLE presenting_complaints (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR,
+  display_order INT,
+  age_condition VARCHAR,
+  value VARCHAR,
+  type VARCHAR,
+  created_by BIGINT NOT NULL,
+  updated_by BIGINT NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  is_active BOOLEAN DEFAULT true,
+  is_deleted BOOLEAN DEFAULT false
+);
+
+CREATE TABLE systemic_examinations (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR,
+  display_order INT,
+  age_condition VARCHAR,
+  value VARCHAR,
+  type VARCHAR,
+  created_by BIGINT NOT NULL,
+  updated_by BIGINT NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  is_active BOOLEAN DEFAULT true,
+  is_deleted BOOLEAN DEFAULT false
+);
+
+CREATE TABLE disease_category (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR,
+  display_order INT,
+  value varchar,
+  type VARCHAR,
+  created_by BIGINT NOT NULL,
+  updated_by BIGINT NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  is_active BOOLEAN DEFAULT true,
+  is_deleted BOOLEAN DEFAULT false
+);
+
+CREATE TABLE disease_condition (
+  id SERIAL PRIMARY KEY,
+  disease_id BIGINT, FOREIGN KEY (disease_id) REFERENCES disease_category(id),
+  name VARCHAR,
+  display_order INT,
+  value varchar,
+  created_by BIGINT NOT NULL,
+  updated_by BIGINT NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  is_active BOOLEAN DEFAULT true,
+  is_deleted BOOLEAN DEFAULT false
+);
+
+CREATE TABLE examination (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR,
+  display_order INT,
+  age_condition VARCHAR,
+  form_input VARCHAR,
+  type varchar,
+  created_by BIGINT NOT NULL,
+  updated_by BIGINT NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  is_active BOOLEAN DEFAULT true,
+  is_deleted BOOLEAN DEFAULT false
+);
+
+CREATE TABLE dosage_frequency (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(255),
+    description VARCHAR(255),
+    display_order BIGINT DEFAULT 0,
+    quantity BIGINT,
+    created_by BIGINT,
+    updated_by BIGINT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    is_active BOOLEAN DEFAULT true,
+    is_deleted BOOLEAN DEFAULT false
+);
+
+CREATE TABLE obstetric_examination (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR,
+  display_order INT,
+  type VARCHAR,
+  value VARCHAR,
+  created_by BIGINT NOT NULL,
+  updated_by BIGINT NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  is_active BOOLEAN DEFAULT true,
+  is_deleted BOOLEAN DEFAULT false
+);
+
+CREATE TABLE meta (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR,
+  description VARCHAR,
+  display_order INT,
+  type VARCHAR,
+  category VARCHAR,
+  is_active BOOLEAN DEFAULT true,
+  is_deleted BOOLEAN DEFAULT false
 );

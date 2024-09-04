@@ -1,1 +1,0 @@
-ALTER TABLE api_role_permission ADD COLUMN type VARCHAR;
