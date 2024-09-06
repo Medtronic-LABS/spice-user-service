@@ -36,10 +36,10 @@ public interface AdminServiceApiInterface {
      * @param cookie        The authorization cookie of the user.
      * @param client        The client from which the request is made.
      * @param request       The HealthFacilityRequestDTO containing the details of the health facility to be created.
-     * @return A ResponseEntity containing the created HealthFacility.
+     * @return A ResponseEntity containing the created HealthFacilityRequestDTO.
      */
     @PostMapping("/healthfacility/create")
-    ResponseEntity<HealthFacility> createHealthFacility(@RequestHeader(Constants.AUTHORIZATION) String authorization,
+    ResponseEntity<HealthFacilityRequestDTO> createHealthFacility(@RequestHeader(Constants.AUTHORIZATION) String authorization,
                                                         @RequestHeader(value = Constants.COOKIE_HEADER, required = false) String cookie,
                                                         @RequestHeader(Constants.CLIENT) String client,
                                                         @RequestBody HealthFacilityRequestDTO request);

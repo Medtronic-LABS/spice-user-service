@@ -17,6 +17,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
 
 import javax.crypto.SecretKey;
 import javax.xml.bind.DatatypeConverter;
@@ -1162,8 +1164,8 @@ public class UserServiceImpl implements UserService {
         ModelMapper mapper = new ModelMapper();
         User user = getUserById(UserContextHolder.getUserDto().getId());
         UserResponseDTO userResponse = mapper.map(user, UserResponseDTO.class);
-        List<Role> userRoles = user.getRoles().stream().sorted((role2, role1) -> Long.compare(role1.getLevel(), role2.getLevel())).toList();
-        Set<Role> roles = new HashSet<>();
+        List<Role> userRoles = user.getRoles().stream().sorted(Comparator.comparingLong(Role::getLevel)).toList();
+        LinkedHashSet<Role> roles = new LinkedHashSet<>();
         String client = CommonUtil.getClient();
         List<String> clients = Constants.CLIENT_WEB.equals(client) ? Constants.WEB_CLIENTS : Constants.MOB_CLIENTS;
         for (Role userRole : userRoles) {

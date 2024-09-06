@@ -134,9 +134,9 @@ public class OrganizationContollerTest {
         HealthFacilityRequestDTO requestDTO = new HealthFacilityRequestDTO();
         HealthFacility healthFacility = new HealthFacility();
 
-        when(organizationService.createHealthFacility(requestDTO)).thenReturn(healthFacility);
+        when(organizationService.createHealthFacility(requestDTO)).thenReturn(requestDTO);
 
-        SuccessResponse<HealthFacility> response = organizationController.createHealthFacility(requestDTO);
+        SuccessResponse<HealthFacilityRequestDTO> response = organizationController.createHealthFacility(requestDTO);
         assertNotNull(response);
         assertEquals(response.getStatusCode(), HttpStatus.CREATED);
     }

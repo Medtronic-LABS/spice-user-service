@@ -103,11 +103,13 @@ public class OrganizationServiceTest {
         when(organizationRepository.save(organization)).thenReturn(organization);
 
         HealthFacility healthFacility = TestDataProvider.getHealthFacility();
+        HealthFacilityRequestDTO  healthFacilityDto = TestDataProvider.getHealthFacilityRequestDTO();
         ResponseEntity<HealthFacility> responseEntity = new ResponseEntity<HealthFacility>(healthFacility, HttpStatus.CREATED);
+        ResponseEntity<HealthFacilityRequestDTO> responseDto = new ResponseEntity<HealthFacilityRequestDTO>(healthFacilityDto, HttpStatus.CREATED);
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
         when(adminServiceApiInterface.createHealthFacility(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
-                UserContextHolder.getUserDto().getClient(), request)).thenReturn(responseEntity);
+                UserContextHolder.getUserDto().getClient(), request)).thenReturn(responseDto);
         List<Long> roleIds = List.of(1l, 1l);
         Map<Long, Role> roles = Map.of(1l, TestDataProvider.getRole());
         when(roleService.getRoleMap(roleIds)).thenReturn(roles);

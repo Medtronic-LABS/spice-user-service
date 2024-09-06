@@ -157,18 +157,14 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * {@inheritDoc}
      */
-    public HealthFacility createHealthFacility(HealthFacilityRequestDTO request) {
+    public HealthFacilityRequestDTO createHealthFacility(HealthFacilityRequestDTO request) {
         validateOrganization(request.getName(), Constants.FORM_NAME_HEALTH_FACILITY);
         userService.validateUsers(request.getUsers());
         Organization organization = new Organization(Constants.FORM_NAME_HEALTH_FACILITY, request.getName(), request.getParentTenantId());
         organization = createOrganization(organization);
         request.setTenantId(organization.getId());
 
-        HealthFacilityRequestDTO fhirResponse =
-                fhirServiceApiInterface.createOrganization(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
-                        CommonUtil.getClient(), request);
-        request.setFhirId(fhirResponse.getFhirId());
-        HealthFacility healthFacility = adminServiceApiInterface.createHealthFacility(CommonUtil.getAuthToken(),
+        HealthFacilityRequestDTO healthFacility = adminServiceApiInterface.createHealthFacility(CommonUtil.getAuthToken(),
                 CommonUtil.getAuthCookie(),
                 UserContextHolder.getUserDto().getClient(),
                 request).getBody();
@@ -202,7 +198,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             users.addAll(mapExistingUsers(existingUser, organization, rolesMap, userSupervisors));
         }
         Map<String, String> userFhirIdMap = new HashMap<>();
-        for (UserRequestDTO userRequestDTO : fhirResponse.getUsers()) {
+        for (UserRequestDTO userRequestDTO : healthFacility.getUsers()) {
             userFhirIdMap.put(userRequestDTO.getUsername(), userRequestDTO.getFhirId());
         }
         for (User user : users) {

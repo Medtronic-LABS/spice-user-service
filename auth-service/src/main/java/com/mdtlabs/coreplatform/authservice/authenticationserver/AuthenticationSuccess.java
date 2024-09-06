@@ -16,6 +16,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.LinkedHashSet;
+import java.util.Comparator;
 
 import org.apache.commons.lang3.StringUtils;
 import org.modelmapper.ModelMapper;
@@ -175,8 +177,8 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
         }
         Map<String, List<String>> applicationRoles = initiateRolesMap();
         boolean isExist = false;
-        List<RoleDTO> userRoles = user.getRoles().stream().sorted((role2, role1) -> Long.compare(role1.getLevel(), role2.getLevel())).toList();
-        Set<Role> roles = new HashSet<>();
+        List<RoleDTO> userRoles = user.getRoles().stream().sorted(Comparator.comparingLong(RoleDTO::getLevel)).toList();
+        LinkedHashSet<Role> roles = new LinkedHashSet<>();
         List<String> clients = Constants.CLIENT_WEB.equals(client) ? Constants.WEB_CLIENTS
                 : (Constants.CLIENT_JOB.equals(client) ? Constants.JOB_CLIENTS : Constants.MOB_CLIENTS);
         for (RoleDTO userRole : userRoles) {
