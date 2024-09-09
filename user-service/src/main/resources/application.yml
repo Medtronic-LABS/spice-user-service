@@ -27,6 +27,7 @@ spring:
       ignore-missing-migrations: true
       ignore-migration-patterns:
         - "*:missing"
+        - "*:future"
    redis:
       host: ${REDIS_HOST}
       port: ${REDIS_PORT}
