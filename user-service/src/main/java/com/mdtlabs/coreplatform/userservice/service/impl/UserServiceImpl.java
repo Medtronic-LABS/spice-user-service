@@ -523,9 +523,16 @@ public class UserServiceImpl implements UserService {
             throw new BadRequestException(2001);
         }
         List<User> existingUsers = userRepository.getUsersByUsernameOrPhoneNumber(usernames, phoneNumbers);
-        if (!Objects.isNull(existingUsers) && !existingUsers.isEmpty()) {
-            throw new SpiceValidation(2003);
-        }
+        users.stream().forEach(userObj -> {
+            List<User> filteredUsers = existingUsers.stream()
+                    .filter(user -> (user.getPhoneNumber().equals(userObj.getPhoneNumber()) && user.getCountryCode().equals(userObj.getCountryCode()))
+                            || (user.getUsername().equals(userObj.getUsername())))
+                    .collect(Collectors.toList());
+
+            if(!Objects.isNull(filteredUsers) && !filteredUsers.isEmpty()) {
+                throw new SpiceValidation(2003);
+            }
+        });
     }
 
     /**
