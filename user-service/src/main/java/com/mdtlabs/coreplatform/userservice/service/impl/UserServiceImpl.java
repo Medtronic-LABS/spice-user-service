@@ -157,6 +157,9 @@ public class UserServiceImpl implements UserService {
     @Value("${app.shorten-app-token}")
     private String shortenUrlToken;
 
+    @Value("${app.environment:}")
+    private String environment;
+
     private ModelMapper modelMapper = new ModelMapper();
 
     @Autowired
@@ -460,7 +463,7 @@ public class UserServiceImpl implements UserService {
             Logger.logError(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
             throw new SpiceValidation(2010);
         }
-        user.setPassword(userInfo.get(FieldConstants.PASSWORD));
+        setPassword(user, userInfo.get(FieldConstants.PASSWORD));
         userRepository.save(user);
         return Boolean.TRUE;
     }
@@ -479,7 +482,7 @@ public class UserServiceImpl implements UserService {
         if (Objects.isNull(user)) {
             throw new DataNotFoundException(2003);
         }
-        user.setPassword(request.getNewPassword());
+        setPassword(user, request.getNewPassword());
         userRepository.save(user);
     }
 
@@ -801,6 +804,10 @@ public class UserServiceImpl implements UserService {
                     existingUser.getFhirId());
         } else if (request.getTenantIds().contains(existingUser.getTenantId())) {
             Organization org = existingUser.getOrganizations().stream().findFirst().get();
+            if (existingUser.getRoles().stream()
+                    .anyMatch(role -> Objects.equals(Constants.ROLE_CHW, role.getName())) && existingUser.getVillages().isEmpty()) {
+                throw new SpiceValidation(2027);
+            }
             if (org != null) {
                 existingUser.setTenantId(org.getId());
             }
@@ -943,15 +950,7 @@ public class UserServiceImpl implements UserService {
             Logger.logError(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
             throw new SpiceValidation(1004);
         }
-        user.setPassword(userInfo.get(FieldConstants.PASSWORD));
-        user.setIsBlocked(Boolean.FALSE);
-        user.setBlockedDate(null);
-        user.setInvalidLoginTime(null);
-        user.setForgetPasswordTime(null);
-        user.setInvalidLoginAttempts(Constants.ZERO);
-        user.setForgetPasswordCount(Constants.ZERO);
-        user.setForgetPasswordToken(null);
-        user.setForgetPasswordShortToken(null);
+        setPassword(user, userInfo.get(FieldConstants.PASSWORD));
         userRepository.save(user);
         return Map.of(Constants.IS_PASSWORD_SET, Constants.BOOLEAN_TRUE);
     }
@@ -965,14 +964,7 @@ public class UserServiceImpl implements UserService {
         }
         User user = verifyJwtToken(token);
         if (Objects.isNull(user.getPassword()) || user.getPassword().isBlank()) {
-            user.setPassword(userInfo.get(FieldConstants.PASSWORD));
-            user.setForgetPasswordToken(null);
-            user.setIsBlocked(Boolean.FALSE);
-            user.setBlockedDate(null);
-            user.setInvalidLoginTime(null);
-            user.setForgetPasswordTime(null);
-            user.setInvalidLoginAttempts(Constants.ZERO);
-            user.setForgetPasswordCount(Constants.ZERO);
+            setPassword(user, userInfo.get(FieldConstants.PASSWORD));
             userRepository.save(user);
             return Map.of(Constants.IS_PASSWORD_SET, Constants.BOOLEAN_FALSE);
         }
@@ -1004,9 +996,26 @@ public class UserServiceImpl implements UserService {
             Logger.logError(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
             throw new SpiceValidation(1004);
         }
-
-        user.setPassword(requestDTO.getNewPassword());
+        setPassword(user, requestDTO.getNewPassword());
         userRepository.save(user);
+    }
+
+    /**
+     * used to set password to user
+     *
+     * @param user     user objecct
+     * @param password password
+     */
+    private void setPassword(User user, String password) {
+        user.setPassword(password);
+        user.setIsBlocked(Boolean.FALSE);
+        user.setBlockedDate(null);
+        user.setInvalidLoginTime(null);
+        user.setForgetPasswordTime(null);
+        user.setInvalidLoginAttempts(Constants.ZERO);
+        user.setForgetPasswordCount(Constants.ZERO);
+        user.setForgetPasswordToken(null);
+        user.setForgetPasswordShortToken(null);
     }
 
     /**
@@ -1246,10 +1255,17 @@ public class UserServiceImpl implements UserService {
         return modelMapper.map(userPreferencesRepository.save(userPreferences), UserPreferencesDTO.class);
     }
 
+    /**
+     * get Short Url from server
+     *
+     * @param shortToken token
+     * @return short url
+     */
     private String getShortenUrl(String shortToken){
         RequestDTO requestDTO = new RequestDTO();
         requestDTO.setUrl(appUrl.concat(shortToken));
         requestDTO.setApp(Constants.APP);
+        requestDTO.setEnv(environment);
         ResponseEntity<Map<String, Object>> shortUrlResponse = shortUrlInterface.shortenURL(Constants.BEARER.concat(shortenUrlToken), requestDTO);
         if (Objects.isNull(shortUrlResponse.getBody())) {
             throw new SpiceValidation(2026);
