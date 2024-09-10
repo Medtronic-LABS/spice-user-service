@@ -39,7 +39,7 @@ public interface AdminServiceApiInterface {
      * @return A ResponseEntity containing the created HealthFacilityRequestDTO.
      */
     @PostMapping("/healthfacility/create")
-    ResponseEntity<HealthFacilityRequestDTO> createHealthFacility(@RequestHeader(Constants.AUTHORIZATION) String authorization,
+    ResponseEntity<HealthFacility> createHealthFacility(@RequestHeader(Constants.AUTHORIZATION) String authorization,
                                                         @RequestHeader(value = Constants.COOKIE_HEADER, required = false) String cookie,
                                                         @RequestHeader(Constants.CLIENT) String client,
                                                         @RequestBody HealthFacilityRequestDTO request);

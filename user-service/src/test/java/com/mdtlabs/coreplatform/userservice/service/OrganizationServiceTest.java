@@ -109,7 +109,7 @@ public class OrganizationServiceTest {
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
         when(adminServiceApiInterface.createHealthFacility(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
-                UserContextHolder.getUserDto().getClient(), request)).thenReturn(responseDto);
+                UserContextHolder.getUserDto().getClient(), request)).thenReturn(null);
         List<Long> roleIds = List.of(1l, 1l);
         Map<Long, Role> roles = Map.of(1l, TestDataProvider.getRole());
         when(roleService.getRoleMap(roleIds)).thenReturn(roles);

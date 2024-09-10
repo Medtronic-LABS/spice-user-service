@@ -169,7 +169,7 @@ public class OrganizationController {
      * @return A SuccessResponse containing the created HealthFacilityRequestDTO and the HTTP status.
      */
     @PostMapping("/create-healthfacility")
-    public SuccessResponse<HealthFacilityRequestDTO> createHealthFacility(@RequestBody HealthFacilityRequestDTO request) {
+    public SuccessResponse<HealthFacility> createHealthFacility(@RequestBody HealthFacilityRequestDTO request) {
         organizationService.createHealthFacility(request);
         return new SuccessResponse<>(SuccessCode.SAVE_HEALTH_FACILITY, HttpStatus.CREATED);
     }

@@ -134,7 +134,7 @@ public interface OrganizationService {
      * @param request The HealthFacilityRequestDTO containing the details for the new health facility to be created.
      * @return HealthFacilityRequestDTO
      */
-    HealthFacilityRequestDTO createHealthFacility(HealthFacilityRequestDTO request);
+    HealthFacility createHealthFacility(HealthFacilityRequestDTO request);
 
     /**
      * <p>
