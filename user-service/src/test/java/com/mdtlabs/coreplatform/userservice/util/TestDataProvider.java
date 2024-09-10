@@ -25,9 +25,12 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Chiefdom;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.District;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserSupervisor;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.HealthFacility;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
@@ -123,7 +126,7 @@ public class TestDataProvider {
 
     public static Organization getOrganization() {
         Organization organization = new Organization();
-        organization.setId(TestConstants.ONE);
+        organization.setId(TestConstants.TWO);
         organization.setFormName(TestConstants.FORM_NAME);
         organization.setFormDataId(TestConstants.ONE);
         organization.setName(TestConstants.ORGANIZATION_NAME);
@@ -247,4 +250,33 @@ public class TestDataProvider {
         userPreferences.setDeleted(false);
         return userPreferences;
     }
+
+    public static List<UserVillageResponseDTO> getUserVillageResponseDTO() {
+        UserVillageResponseDTO response = new UserVillageResponseDTO();
+
+        response.setId(1L);
+        response.setName(TestConstants.NAME);
+        response.setUsername(TestConstants.NAME);
+        response.setFirstName(TestConstants.FIRST_NAME);
+        response.setLastName(TestConstants.LAST_NAME);
+        return List.of(response);
+    }
+
+    public static UserVillageDTO getUserVillageDTO() {
+        UserVillageDTO response = new UserVillageDTO();
+
+        response.setId(1L);
+        response.setFirstName(TestConstants.FIRST_NAME);
+        response.setLastName(TestConstants.LAST_NAME);
+        response.setVillageId(TestConstants.FIVE);
+        return response;
+    }
+
+    public static List<UserSupervisor> getUserSupervisor() {
+        UserSupervisor userSupervisor = new UserSupervisor();
+        userSupervisor.setUserId(TestConstants.ONE);
+        userSupervisor.setId(TestConstants.TWO);
+        return List.of(userSupervisor);
+    }
+
 }

@@ -103,13 +103,11 @@ public class OrganizationServiceTest {
         when(organizationRepository.save(organization)).thenReturn(organization);
 
         HealthFacility healthFacility = TestDataProvider.getHealthFacility();
-        HealthFacilityRequestDTO  healthFacilityDto = TestDataProvider.getHealthFacilityRequestDTO();
         ResponseEntity<HealthFacility> responseEntity = new ResponseEntity<HealthFacility>(healthFacility, HttpStatus.CREATED);
-        ResponseEntity<HealthFacilityRequestDTO> responseDto = new ResponseEntity<HealthFacilityRequestDTO>(healthFacilityDto, HttpStatus.CREATED);
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
         when(adminServiceApiInterface.createHealthFacility(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
-                UserContextHolder.getUserDto().getClient(), request)).thenReturn(null);
+                UserContextHolder.getUserDto().getClient(), request)).thenReturn(responseEntity);
         List<Long> roleIds = List.of(1l, 1l);
         Map<Long, Role> roles = Map.of(1l, TestDataProvider.getRole());
         when(roleService.getRoleMap(roleIds)).thenReturn(roles);
@@ -224,6 +222,7 @@ public class OrganizationServiceTest {
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(request.getSupervisorId())).thenReturn(user);
         UserResponseDTO response = organizationService.addAdmin(request);
         Assertions.assertNotNull(response);
+
         
         //when
         request.setId(3L);
@@ -235,17 +234,36 @@ public class OrganizationServiceTest {
         when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
         when(userService.getUserById(request.getId())).thenReturn(user);
         assertThrows(SpiceValidation.class, () ->organizationService.addAdmin(request));
-        
-        //when
-//        user.setOrganizations(new HashSet<Organization>(Arrays.asList(TestDataProvider.getOrganization())));
-//        when(userService.getUserById(request.getId())).thenReturn(user);
-//        when(userService.createUser(user, true)).thenReturn(user);
-//        assertThrows(SpiceValidation.class, () ->organizationService.addAdmin(request));
-//        response = organizationService.addAdmin(request);
-//        Assertions.assertNotNull(response);
-        
 
-        
+        userFhirDTO.setFhirId("1");
+        user.setFhirId(userFhirDTO.getFhirId());
+        user.setVillages(List.of());
+        request.setSupervisorId(1L);
+        Organization userOrganization = TestDataProvider.getOrganization();
+        Set<Organization> userOrganizations = new HashSet<>();
+        userOrganization.setId(4L);
+        userOrganizations.add(userOrganization);
+        user.setOrganizations(userOrganizations);
+        when(userService.createUser(user, false)).thenReturn(user);
+        when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), request)).thenReturn(userFhirDTO);
+        when(userService.getUserById(request.getSupervisorId())).thenReturn(user);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(request.getSupervisorId())).thenReturn(user);
+        request.setId(3L);
+        when(userService.getUserById(request.getId())).thenReturn(user);
+        UserSupervisor userSupervisor = new UserSupervisor(1l, 6l);
+        when(userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(user.getId()))
+                .thenReturn(userSupervisor);
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        UserResponseDTO userResponse = organizationService.addAdmin(request);
+        Assertions.assertNotNull(userResponse);
+
+        Role userRole = TestDataProvider.getRole();
+        userRole.setName(Constants.ROLE_SUPER_ADMIN);
+        Set<Role> userRoles = Set.of(userRole);
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(userRoles);
+        Assertions.assertNotNull(organizationService.addAdmin(request));
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+
         TestDataProvider.cleanUp();
 
     }

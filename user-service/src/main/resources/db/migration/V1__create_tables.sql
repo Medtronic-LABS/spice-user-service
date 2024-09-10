@@ -313,7 +313,12 @@ CREATE TABLE meta_code_details (
     id SERIAL PRIMARY KEY,
     name varchar,
     codes jsonb,
-    text VARCHAR
+    text VARCHAR,
+    workflow VARCHAR,
+    resource VARCHAR,
+    observation_type VARCHAR,
+    resource_property VARCHAR,
+    resource_property_value VARCHAR
 );
 
 
@@ -764,6 +769,21 @@ CREATE TABLE meta (
   display_order INT,
   type VARCHAR,
   category VARCHAR,
+  value VARCHAR,
   is_active BOOLEAN DEFAULT true,
   is_deleted BOOLEAN DEFAULT false
+);
+
+CREATE TABLE audit (
+  id SERIAL PRIMARY KEY,
+  entity VARCHAR,
+  action VARCHAR,
+  entity_id bigint,
+  column_name VARCHAR,
+  old_value VARCHAR,
+  new_value VARCHAR,
+  created_by VARCHAR NOT NULL,
+  updated_by VARCHAR,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );

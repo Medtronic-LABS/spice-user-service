@@ -50,4 +50,6 @@ public class TestConstants {
     public static final Long FIVE = 5L;
     public static final int THREE = 3;
     public static final int TEN = 10;
+    public static final String URL = "http://resetpasswoord.org";
+    public static final String ORIGINAL_URL = "http://resetpasswoordlink.org";
 }
