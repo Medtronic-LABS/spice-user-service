@@ -4,8 +4,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.security.SecureRandom;
 import java.time.Duration;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Date;
@@ -23,6 +21,8 @@ import java.util.LinkedHashSet;
 import javax.crypto.SecretKey;
 import javax.xml.bind.DatatypeConverter;
 
+import com.mdtlabs.coreplatform.userservice.apiinterface.ShortUrlInterface;
+import com.mdtlabs.coreplatform.userservice.model.RequestDTO;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
@@ -72,7 +72,6 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplate;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplateValue;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.SMSTemplate;
@@ -125,6 +124,9 @@ public class UserServiceImpl implements UserService {
     @Autowired
     private UserPreferencesRepository userPreferencesRepository;
 
+    @Autowired
+    private ShortUrlInterface shortUrlInterface;
+
     @Value("${app.email-app-url}")
     private String appUrl;
 
@@ -151,6 +153,9 @@ public class UserServiceImpl implements UserService {
 
     @Value("${app.sms-reset-url}")
     private String smsResetUrl;
+
+    @Value("${app.shorten-app-token}")
+    private String shortenUrlToken;
 
     private ModelMapper modelMapper = new ModelMapper();
 
@@ -241,6 +246,7 @@ public class UserServiceImpl implements UserService {
                     shortToken = getShortToken();
                     user.setForgetPasswordToken(jwtToken);
                     user.setForgetPasswordShortToken(shortToken);
+                    user.setShortenUrl(getShortenUrl(user.getForgetPasswordShortToken()));
                     if (Constants.CLIENT_SPICE_MOBILE.equals(client)) {
                         sendForgetPasswordSms(user);
                     }
@@ -373,7 +379,7 @@ public class UserServiceImpl implements UserService {
      */
     private EmailDTO constructUserCreationEmail(User user, String jwtToken, Map<String, String> data, EmailDTO emailDto,
                                                 EmailTemplate emailTemplate, String appType) {
-        data.put(Constants.APP_URL_EMAIL,  appUrl + user.getForgetPasswordShortToken());
+        data.put(Constants.APP_URL_EMAIL,  user.getShortenUrl());
         data.put(Constants.NAME, StringUtil.concatString(user.getFirstName(), Constants.SPACE, user.getLastName()));
         data.put(Constants.EMAIL, user.getUsername());
         return userMapper.setUserCreationEmailTemplate(user, emailTemplate, emailDto, data);
@@ -398,7 +404,7 @@ public class UserServiceImpl implements UserService {
      */
     private EmailDTO constructForgotEmail(User user, String jwtToken, Map<String, String> data, EmailDTO emailDto,
                                           EmailTemplate emailTemplate, String appType) {
-        data.put(Constants.APP_URL_EMAIL,  appUrl + user.getForgetPasswordShortToken());
+        data.put(Constants.APP_URL_EMAIL,  user.getShortenUrl());
         data.put(Constants.NAME, StringUtil.concatString(user.getFirstName(), Constants.SPACE, user.getLastName()));
         data.put(Constants.EMAIL, user.getUsername());
         return userMapper.setForgotPasswordEmailTemplate(emailTemplate, mailUser, user, emailDto, data);
@@ -1240,15 +1246,25 @@ public class UserServiceImpl implements UserService {
         return modelMapper.map(userPreferencesRepository.save(userPreferences), UserPreferencesDTO.class);
     }
 
+    private String getShortenUrl(String shortToken){
+        RequestDTO requestDTO = new RequestDTO();
+        requestDTO.setUrl(appUrl.concat(shortToken));
+        requestDTO.setApp(Constants.APP);
+        ResponseEntity<Map<String, Object>> shortUrlResponse = shortUrlInterface.shortenURL(Constants.BEARER.concat(shortenUrlToken), requestDTO);
+        if (Objects.isNull(shortUrlResponse.getBody())) {
+            throw new SpiceValidation(2026);
+        }
+        return  shortUrlResponse.getBody().get(Constants.SHORT_URL).toString();
+    }
+
     /**
     * {@inheritDoc}
     */
     private void sendForgetPasswordSms(User user) {
         SMSTemplate smsTemplate = notificationInterface.getSmsTemplateValues(Constants.FORGOT_PASSWORD_USER).getBody();
         String body = smsTemplate.getBody();
-        String url = appUrl + user.getForgetPasswordShortToken();
         Map<String, String> data = new HashMap<>();
-        data.put(Constants.URL, url);
+        data.put(Constants.URL, user.getShortenUrl());
         data.put(Constants.NAME, StringUtil.concatString(user.getFirstName(), Constants.SPACE, user.getLastName()));
         body = StringUtil.parseEmailTemplate(body, data);
         SmsDTO smsDto = new SmsDTO(body, user.getCountryCode() + user.getPhoneNumber(), user.getTenantId(), user.getId(), user.getUsername());
