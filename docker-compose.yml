@@ -291,6 +291,7 @@ services:
       - ${PROJECT_PATH}/log:/log
     environment:
       - HAPI_SERVER_URL=${HAPI_SERVER_URL}
+      - HAPI_IDENTIFIER_URL=${HAPI_IDENTIFIER_URL}
       - ADMIN_SERVICE=${ADMIN_SERVICE}
       - AUTH_SERVICE=${AUTH_SERVICE}
       - CQL_SERVICE=${CQL_SERVICE}
