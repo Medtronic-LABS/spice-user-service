@@ -4,8 +4,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.security.SecureRandom;
 import java.time.Duration;
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Date;
@@ -27,7 +25,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDetai
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
-import io.jsonwebtoken.Claims;
+
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.Jwts.SIG;
@@ -37,7 +35,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
@@ -716,24 +713,26 @@ public class UserServiceImpl implements UserService {
         sorts.add(new Sort.Order(Sort.Direction.DESC, Constants.ID));
         Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
                 sorts);
-        List<String> roleNames;
+        List<String> roleNames = null;
         Map<String, List<RoleResponseDTO>> roleMap = roleService.getRoleGroups(request);
         List<RoleResponseDTO> roles = roleMap.get(Constants.GROUP_NAME_SPICE);
         roles.addAll(roleMap.get(Constants.GROUP_NAME_SPICE_INSIGHTS));
         String suiteAccessName = Constants.CLIENT_SPICE_MOBILE;
 
-        roleNames = roles.stream()
-                .filter(roleResponseDTO ->
-                        request.isSiteUsers()
-                                ? roleResponseDTO.getSuiteAccessName().equals(suiteAccessName)
-                                : !roleResponseDTO.getSuiteAccessName().equals(suiteAccessName))
-                .map(RoleResponseDTO::getName)
-                .toList();
+        if (Objects.nonNull(request.getIsSiteUsers())) {
+            roleNames = roles.stream()
+                    .filter(roleResponseDTO ->
+                            request.getIsSiteUsers().equals(Constants.BOOLEAN_TRUE)
+                                    ? roleResponseDTO.getSuiteAccessName().equals(suiteAccessName)
+                                    : !roleResponseDTO.getSuiteAccessName().equals(suiteAccessName))
+                    .map(RoleResponseDTO::getName)
+                    .toList();
+        }
         List<String> requestRoleNames = request.getRoleNames();
         Set<Long> tenantIds = new HashSet<>();
         roleNames = (Objects.nonNull(requestRoleNames) && requestRoleNames.isEmpty()) ? roleNames : requestRoleNames;
 
-        if (Objects.nonNull(request.getTenantIds())) {
+        if (Objects.nonNull(request.getTenantIds()) && !request.getTenantIds().isEmpty()) {
             for (Long tenantId : request.getTenantIds()) {
                 List<Long> ids = organizationUtil.getParentChildTenantMap().get(tenantId);
                 if (Objects.nonNull(ids)) {
@@ -743,13 +742,24 @@ public class UserServiceImpl implements UserService {
         } else if (Objects.nonNull(request.getTenantId())) {
             tenantIds.addAll(organizationUtil.getParentChildTenantMap().get(request.getTenantId()));
         }
-
+        Organization organization = Objects.nonNull(request.getTenantId()) ? organizationService.getOrganization(request.getTenantId()) : null;
         tenantIds = tenantIds.isEmpty() ? null : tenantIds;
-        Page<User> users = userRepository.getUsers(tenantIds, request.getCountryId(), searchTerm, roleNames, pageable);
+        Boolean superAdminUsers = (Objects.nonNull(organization) && request.getCountryId().equals(organization.getFormDataId())) &&
+                (Objects.nonNull(request.getIsSiteUsers()) && request.getIsSiteUsers().equals(Constants.BOOLEAN_FALSE))
+                && (Objects.nonNull(roleNames) && roleNames.contains(Constants.ROLE_SUPER_ADMIN))
+                ? Constants.BOOLEAN_TRUE : Constants.BOOLEAN_FALSE;
+        Page<User> users;
+
+        if (superAdminUsers) {
+            users = userRepository.getUsersWithSuperAdmins(tenantIds, searchTerm, roleNames, Constants.SUPER_USER_USERNAME, pageable);
+        } else {
+            users = userRepository.getUsers(tenantIds, searchTerm, roleNames, pageable);
+        }
         List<User> usersList = users.stream().toList();
         List<Long> userIds = new ArrayList<>();
         Map<Long, User> usersMap = new HashMap<>();
         List<User> usersResponseList = new ArrayList<>();
+
         usersList.stream().forEach(user -> {
             userIds.add(user.getId());
             usersMap.put(user.getId(), user);
@@ -760,7 +770,7 @@ public class UserServiceImpl implements UserService {
         List<OrganizationDetailsDTO> organizationDetailsDTOs = userRepository.getOrganizationsByUsers(userIds, sort);
         organizationDetailsDTOs.stream().forEach(organizationDetailsDTO ->   {
             Set<Organization> organizations = new HashSet<>();
-            if (organizationDetailsDTO.getFormName().equals(Constants.FORM_NAME_CHIEFDOM)) {
+            if (Constants.FORM_NAME_CHIEFDOM.equals(organizationDetailsDTO.getFormName())) {
                 Organization districtOrganization = new Organization();
                 districtOrganization.setId(organizationDetailsDTO.getChiefdomDistrictTenantId());
                 districtOrganization.setFormDataId(organizationDetailsDTO.getChiefdomDistrictId());
@@ -768,7 +778,7 @@ public class UserServiceImpl implements UserService {
                 districtOrganization.setName(organizationDetailsDTO.getChiefdomDistrictName());
                 districtOrganization.setFormName(Constants.FORM_NAME_DISTRICT);
                 organizations.add(districtOrganization);
-            } else if (organizationDetailsDTO.getFormName().equals(Constants.FORM_NAME_HEALTH_FACILITY)) {
+            } else if (Constants.FORM_NAME_HEALTH_FACILITY.equals(organizationDetailsDTO.getFormName())) {
                 Organization districtOrganization = new Organization();
                 districtOrganization.setId(organizationDetailsDTO.getHealthFacilityDistrictTenantId());
                 districtOrganization.setFormDataId(organizationDetailsDTO.getHealthFacilityDistrictId());

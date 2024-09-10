@@ -34,15 +34,17 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     String GET_USER_BY_USERNAME_ISACTIVE = "FROM User as user where user.username=:username and user.isDeleted=false and user.isActive=:isActive";
 
-    String GET_USERS = "select distinct user FROM User user join user.roles as role"
-            + " left join user.organizations as org WHERE (role.name in :roles and (:countryId is null OR user.country.id = :countryId or user.country.id is null)) "
-            + " AND (COALESCE(:tenantIds) is null OR org.id in (:tenantIds) OR role.name in :roles) "
+    String GET_USERS = "select distinct user from User as user join user.roles as role left join user.organizations as uo "
+            + " WHERE (coalesce (:roles) is null or role.name in (:roles)) "
+            + " AND (COALESCE(:tenantIds) is null OR uo.id in (:tenantIds)) "
             + " AND user.isDeleted=false AND user.isActive=true "
             // + ":accessName MEMBER OF user.suiteAccess AND "
             + " AND (COALESCE(:searchTerm) is null OR (lower(user.firstName) LIKE"
             + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.lastName) LIKE"
             + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.username) LIKE"
             + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%'))) ";
+
+    String GET_USERS_WITH_SUPER_ADMINS = GET_USERS + " or user.tenantId is null and user.username not in (:userName) ";
 
     String GET_ALL_USERS_BY_ROLES = "select distinct user FROM User user" +
             " left join fetch user.roles as role " +
@@ -175,17 +177,28 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<User> findByIdInAndIsDeletedAndIsActive(List<Long> ids, boolean isDeleted, boolean isActive);
 
     /**
-     * Gets users by groupName and tenantIds and countryId.
+     * Gets users by given tenant ids.
      *
-     * @param tenantIds
-     * @param countryId
-     * @param searchTerm
-     * @param pageable
-     * @return Page<User>
+     * @param tenantIds tenant ids for which the users need to be listed is given
+     * @param searchTerm the search term for which the users need to be listed is given
+     * @param pageable Pageable of for which the users need to be listed is given
+     * @return Page<User> Page of users with super admins are retrieved
      */
     @Query(value = GET_USERS)
-    Page<User> getUsers(@Param("tenantIds") Set<Long> tenantIds, @Param("countryId")Long countryId,
-              @Param("searchTerm") String searchTerm, @Param("roles") List<String> roles, Pageable pageable);
+    Page<User> getUsers(@Param("tenantIds") Set<Long> tenantIds, @Param("searchTerm") String searchTerm,
+                        @Param("roles") List<String> roles, Pageable pageable);
+
+    /**
+     * Gets users by given tenant ids.
+     *
+     * @param tenantIds tenant ids for which the users need to be listed is given
+     * @param searchTerm the search term for which the users need to be listed is given
+     * @param pageable Pageable of for which the users need to be listed is given
+     * @return Page<User> Page of users with super admins are retrieved
+     */
+    @Query(value = GET_USERS_WITH_SUPER_ADMINS)
+    Page<User> getUsersWithSuperAdmins(@Param("tenantIds") Set<Long> tenantIds, @Param("searchTerm") String searchTerm,
+            @Param("roles") List<String> roles, @Param("userName") String userName, Pageable pageable);
 
     /**
      * Gets a user by username and phonenumber.

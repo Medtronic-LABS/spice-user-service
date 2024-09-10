@@ -754,13 +754,18 @@ class UserServiceTest {
         SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
         request.setTenantIds(List.of(TestConstants.ONE));
         String searchTerm = request.getSearchTerm();
+        request.setIsSiteUsers(Constants.BOOLEAN_TRUE);
 
         Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
                     Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
 
         Page<User> userPage = new PageImpl<>(List.of(TestDataProvider.getUser()));
         Set<Long> tenantIds = null;
-        when(userRepository.getUsers(Set.of(TestConstants.ONE), request.getCountryId(), searchTerm,
+        Map<String, List<RoleResponseDTO>> roleGroup = Map.of(Constants.GROUP_NAME_SPICE, List.of(TestDataProvider.getRoleResponse(Constants.ROLE_REGION_ADMIN),
+                TestDataProvider.getRoleResponse(Constants.ROLE_DISTRICT_ADMIN),
+                TestDataProvider.getRoleResponse(Constants.ROLE_CHIEFDOM_ADMIN)));
+        when(roleService.getRoleGroups(request)).thenReturn(roleGroup);
+        when(userRepository.getUsers(Set.of(TestConstants.ONE), searchTerm,
                 List.of(Constants.ROLE_REGION_ADMIN, Constants.ROLE_DISTRICT_ADMIN, Constants.ROLE_CHIEFDOM_ADMIN),
                 pageable)).thenReturn(userPage);
 

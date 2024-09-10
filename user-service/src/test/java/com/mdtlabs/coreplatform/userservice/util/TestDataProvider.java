@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserPreferences;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictRequestDTO;
@@ -301,5 +302,13 @@ public class TestDataProvider {
         List<User> users = new ArrayList<>();
         users.add(getUser());
         return users;
+    }
+
+    public static RoleResponseDTO getRoleResponse(String roleName) {
+        RoleResponseDTO role = new RoleResponseDTO();
+        role.setId(TestConstants.ONE);
+        role.setName(roleName);
+        role.setSuiteAccessName(Constants.CLIENT_ADMIN);
+        return role;
     }
 }
