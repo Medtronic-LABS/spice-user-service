@@ -216,13 +216,13 @@ public class AuthenticationSuccessTest {
         ReflectionTestUtils.setField(authenticationSuccess, "publicRsaKey", getRSAPublicKey());
         MockedStatic<SecurityContextHolder> securityContextHolder = mockStatic(SecurityContextHolder.class);
         securityContextHolder.when(SecurityContextHolder::getContext)
-                .thenReturn(getSecurityContext(Constants.ROLE_EMR_REPORT_ADMIN));
+                .thenReturn(getSecurityContext(Constants.ROLE_CFR_REPORT_ADMIN));
         MockHttpServletRequest httpServletRequest = new MockHttpServletRequest();
         httpServletRequest.addHeader(Constants.HEADER_CLIENT, Constants.CLIENT_CFR);
         HttpServletResponse httpServletResponse = new MockHttpServletResponse();
-        Authentication authentication = getAuth(Constants.ROLE_EMR_REPORT_ADMIN);
+        Authentication authentication = getAuth(Constants.ROLE_CFR_REPORT_ADMIN);
         //when
-        doNothing().when(userTokenService).saveUserToken(TestConstants.TOKEN, Constants.ROLE_EMR_REPORT_ADMIN,
+        doNothing().when(userTokenService).saveUserToken(TestConstants.TOKEN, Constants.ROLE_CFR_REPORT_ADMIN,
                 Constants.CLIENT_CFR, TestConstants.ONE, TestConstants.APP_VERSION);
         
         ListOperations operations = mock(ListOperations.class);
@@ -230,8 +230,8 @@ public class AuthenticationSuccessTest {
         Map<String, List<String>> applicationRoles = new HashMap<>();
         applicationRoles.put("spice web",new ArrayList<>());
         applicationRoles.get("spice web").add("SUPER_USER");
-        applicationRoles.put("cfr web", List.of("EMR_REPORT_ADMIN"));
-        applicationRoles.put("mob", List.of("EMR_REPORT_ADMIN"));
+        applicationRoles.put("cfr web", List.of("CFR_REPORT_ADMIN"));
+        applicationRoles.put("mob", List.of("CFR_REPORT_ADMIN"));
         roleListRedis.add(applicationRoles);
         List<Role> roles = List.of(TestDataProvider.getRole());
         User user = TestDataProvider.getUser();
@@ -278,7 +278,7 @@ public class AuthenticationSuccessTest {
         Map<String, List<String>> applicationRoles = new HashMap<>();
         applicationRoles.put("spice web",new ArrayList<>());
         applicationRoles.get("spice web").add("SUPER_USER");
-        applicationRoles.put("cfr web", List.of("EMR_REPORT_ADMIN"));        
+        applicationRoles.put("cfr web", List.of("CFR_REPORT_ADMIN"));
         applicationRoles.put("spice mobile", List.of("NURSE"));
         applicationRoles.put("mob", List.of("NURSE"));
 

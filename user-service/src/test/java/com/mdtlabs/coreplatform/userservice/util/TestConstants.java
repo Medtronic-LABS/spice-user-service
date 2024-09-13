@@ -13,7 +13,7 @@ public class TestConstants {
     public static final String UNIT_MEASUREMENT = "testMeasurement";
     public static final String NAME = "testName";
     public static final String ACCOUNT_ADMIN = "ACCOUNT_ADMIN";
-    public static final String ROLE_EMR_QUICKSIGHT_SPICE_ADMIN = "EMR_QUICKSIGHT_SPICE_ADMIN";
+    public static final String ROLE_CFR_QUICKSIGHT_SPICE_ADMIN = "CFR_QUICKSIGHT_SPICE_ADMIN";
     public static final String DELETE_RESPONSE = "Role Updated Successfully.";
     public static final String ADDRESS_TYPE = "testAddressType";
     public static final String ADDRESS_USE = "testAddressUse";

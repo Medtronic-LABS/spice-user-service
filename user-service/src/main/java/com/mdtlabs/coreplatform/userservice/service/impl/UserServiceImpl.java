@@ -999,11 +999,11 @@ public class UserServiceImpl implements UserService {
                 throw new DataConflictException(2002);
             }
             userDTO = modelMapper.map(user, UserResponseDTO.class);
-            if (Constants.SPICE_EMR_ROLES.values().contains(userDTO.getDefaultRoleName())) {
+            if (Constants.SPICE_CFR_ROLES.values().contains(userDTO.getDefaultRoleName())) {
                 throw new BadRequestException(1105);
             }
-            if (UserContextHolder.getUserDto().getRoles().stream().anyMatch(role -> role.getName().equals(Constants.ROLE_SITE_ADMIN))
-                    && userDTO.getDefaultRoleName().equals(Constants.ROLE_SITE_ADMIN)) {
+            if (UserContextHolder.getUserDto().getRoles().stream().anyMatch(role -> role.getName().equals(Constants.ROLE_HEALTH_FACILITY_ADMIN))
+                    && userDTO.getDefaultRoleName().equals(Constants.ROLE_HEALTH_FACILITY_ADMIN)) {
                 throw new InvalidPathException(50007);
             }
         }
@@ -1495,7 +1495,7 @@ public class UserServiceImpl implements UserService {
                 Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
         Page<User> lockedUsers = null;
         long totalCount = 0;
-        if (Objects.nonNull(requestObject.getRoleType()) && requestObject.getRoleType().equals(Constants.ROLE_SITE_ADMIN)) {
+        if (Objects.nonNull(requestObject.getRoleType()) && requestObject.getRoleType().equals(Constants.ROLE_HEALTH_FACILITY_ADMIN)) {
             Long userId = UserContextHolder.getUserDto().getId();
             modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
             User user = this.getUserById(userId);

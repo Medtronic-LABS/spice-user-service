@@ -29,19 +29,19 @@ ALTER TABLE public.role ALTER COLUMN level TYPE bigint USING level::bigint;
 --Role
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('SUPER_USER', 1, 'Super User', 'admin', 'SPICE', 1, 1);
+VALUES('SUPER_USER', 1, 'Super User', 'web', 'SPICE', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('EMR_REGION_ADMIN', 10, NULL, NULL, 'SPICE INSIGHTS', 1, 1);
+VALUES('CFR_REGION_ADMIN', 10, 'CFR Region Admin', 'cfr_admin', 'SPICE INSIGHTS', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('EMR_REPORT_ADMIN', 5, NULL, NULL, 'SPICE INSIGHTS', 1, 1);
+VALUES('CFR_REPORT_ADMIN', 5, 'CFR Report Admin', 'cfr_admin', 'SPICE INSIGHTS', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('EMR_USER_SITE_ADMIN', 10, NULL, NULL, 'SPICE INSIGHTS', 1, 1);
+VALUES('CFR_USER_HEALTH_FACILITY_ADMIN', 10, 'CFR User Health Facility Admin', 'cfr_admin', 'SPICE INSIGHTS', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('EMR_SITE_USER', 40, NULL, NULL, 'SPICE INSIGHTS', 1, 1);
+VALUES('CFR_HEALTH_FACILITY_USER', 40, 'CFR Health Facility User', 'cfr_user', 'SPICE INSIGHTS', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
 VALUES('COMMUNITY_HEALTH_ASSISTANT', 40, 'Community Health Assistant', 'mob', 'SPICE', 1, 1);
@@ -50,37 +50,37 @@ INSERT INTO public."role"
 VALUES('COMMUNITY_HEALTH_PROMOTER', 40, 'Community Health Promoter', 'mob', 'SPICE', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('SUPER_ADMIN', 5, 'Super Admin', 'admin', 'SPICE', 1, 1);
+VALUES('SUPER_ADMIN', 5, 'Super Admin', 'web', 'SPICE', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('REGION_ADMIN', 10, 'Region Admin', 'admin', 'SPICE', 1, 1);
+VALUES('REGION_ADMIN', 10, 'Region Admin', 'web', 'SPICE', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('DISTRICT_ADMIN', 15, 'County Admin', 'admin', 'SPICE', 1, 1);
+VALUES('DISTRICT_ADMIN', 15, 'County Admin', 'web', 'SPICE', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('CHIEFDOM_ADMIN', 20, 'Sub County Admin', 'admin', 'SPICE', 1, 1);
+VALUES('CHIEFDOM_ADMIN', 20, 'Sub County Admin', 'web', 'SPICE', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
 VALUES('COMMUNITY_HEALTH_ASSISTANT', 40, 'Community Health Assistant', 'mob', 'SPICE', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('EMR_DISTRICT_ADMIN', 15, NULL, NULL, 'SPICE INSIGHTS', 1, 1);
+VALUES('CFR_DISTRICT_ADMIN', 15, 'CFR County Admin', 'cfr_admin', 'SPICE INSIGHTS', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('EMR_CHIEFDOM_ADMIN', 20, NULL, NULL, 'SPICE INSIGHTS', 1, 1);
+VALUES('CFR_CHIEFDOM_ADMIN', 20, 'CFR Sub County Admin', 'cfr_admin', 'SPICE INSIGHTS', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('EMR_SITE_ADMIN', 25, '', NULL, 'SPICE INSIGHTS', 1, 1);
+VALUES('CFR_HEALTH_FACILITY_ADMIN', 25, 'CFR Health Facility Admin', 'cfr_admin', 'SPICE INSIGHTS', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('EMR_QUICKSIGHT_SPICE_ADMIN', 5, 'Quicksight spice admin', NULL, 'SPICE INSIGHTS', 1, 1);
+VALUES('CFR_QUICKSIGHT_SPICE_ADMIN', 40, 'Quicksight spice admin', 'cfr_quicksight_admin', 'SPICE INSIGHTS', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('REPORT_ADMIN', 0, 'Report Admin', 'admin', 'SPICE INSIGHTS', 1, 1);
+VALUES('CFR_QUICKSIGHT_TC_ADMIN', 40, 'CFR Quicksight TC Admin', "cfr_quicksight_admin", 'SPICE INSIGHTS', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('EMR_QUICKSIGHT_TC_ADMIN', 100, NULL, NULL, 'SPICE INSIGHTS', 1, 1);
+VALUES('REPORT_ADMIN', 0, 'Report Admin', 'cfr', 'SPICE INSIGHTS', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
 VALUES('HEALTH_FACILITY_ADMIN', 25, 'Health Facility Admin', 'mob', 'SPICE', 1, 1);

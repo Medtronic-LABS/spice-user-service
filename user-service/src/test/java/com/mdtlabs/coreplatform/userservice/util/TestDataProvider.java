@@ -38,7 +38,6 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserSupervisor
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.HealthFacility;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.Chiefdom;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Timezone;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
@@ -294,7 +293,7 @@ public class TestDataProvider {
         UserResponseDTO userResponseDTO = new UserResponseDTO();
         userResponseDTO.setFirstName(TestConstants.FIRST_NAME);
         userResponseDTO.setUsername(TestConstants.USER_NAME);
-        userResponseDTO.setDefaultRoleName(Constants.ROLE_SITE_ADMIN);
+        userResponseDTO.setDefaultRoleName(Constants.ROLE_HEALTH_FACILITY_ADMIN);
         return userResponseDTO;
     }
 
