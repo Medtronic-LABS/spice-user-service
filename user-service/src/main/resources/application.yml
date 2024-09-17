@@ -27,6 +27,7 @@ spring:
       ignore-missing-migrations: true
       ignore-migration-patterns:
         - "*:missing"
+        - "*:future"
    redis:
       host: ${REDIS_HOST}
       port: ${REDIS_PORT}
@@ -55,6 +56,8 @@ app:
    reset-password-count-limit: ${RESET_PASSWORD_COUNT_LIMIT:5}
    reset-password-time-limit-in-minutes: ${RESET_PASSWORD_TIME_LIMIT_IN_MINUTES:60}
    email-app-url: ${EMAIL_APP_URL:http://localhost}
+   shorten-app-url: ${SHORTEN_URL_DOMAIN}
+   shorten-app-token: ${SHORTEN_URL_TOKEN}
    cfr-email-app-url: ${CFR_EMAIL_APP_URL:http://localhost}
    admin-service: ${ADMIN_SERVICE}
    auth-service: ${AUTH_SERVICE}

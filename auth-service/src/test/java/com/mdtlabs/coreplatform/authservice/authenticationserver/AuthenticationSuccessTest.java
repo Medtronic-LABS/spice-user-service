@@ -193,6 +193,7 @@ public class AuthenticationSuccessTest {
         Map<String, List<String>> applicationRoles = new HashMap<>();
         applicationRoles.put("spice web",new ArrayList<>());
         applicationRoles.get("spice web").add("SUPER_USER");
+        applicationRoles.put("mob",List.of("SUPER_USER"));
         roleListRedis.add(applicationRoles);
         List<Role> roles = List.of(TestDataProvider.getRole());
 
@@ -230,6 +231,7 @@ public class AuthenticationSuccessTest {
         applicationRoles.put("spice web",new ArrayList<>());
         applicationRoles.get("spice web").add("SUPER_USER");
         applicationRoles.put("cfr web", List.of("EMR_REPORT_ADMIN"));
+        applicationRoles.put("mob", List.of("EMR_REPORT_ADMIN"));
         roleListRedis.add(applicationRoles);
         List<Role> roles = List.of(TestDataProvider.getRole());
         User user = TestDataProvider.getUser();
@@ -278,6 +280,7 @@ public class AuthenticationSuccessTest {
         applicationRoles.get("spice web").add("SUPER_USER");
         applicationRoles.put("cfr web", List.of("EMR_REPORT_ADMIN"));        
         applicationRoles.put("spice mobile", List.of("NURSE"));
+        applicationRoles.put("mob", List.of("NURSE"));
 
         roleListRedis.add(applicationRoles);
         List<Role> roles = List.of(TestDataProvider.getRole());

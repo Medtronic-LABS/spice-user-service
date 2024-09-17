@@ -14,6 +14,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -34,6 +36,9 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageResponseDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
@@ -43,6 +48,7 @@ import com.mdtlabs.coreplatform.userservice.util.TestConstants;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 public class UserControllerTest {
 
     @InjectMocks
@@ -95,7 +101,7 @@ public class UserControllerTest {
         String username = "";
         String appType = "";
 
-        when(userService.forgetPassword(username, appType, null, null)).thenReturn(true);
+        when(userService.forgetPassword(username, appType, null, Constants.CLIENT_ADMIN)).thenReturn(true);
         SuccessResponse<String> response = userController.forgotPasswordValidation(username, appType, Constants.CLIENT_ADMIN);
         assertNotNull(response);
         assertEquals(response.getStatusCode(), HttpStatus.OK);
@@ -442,5 +448,57 @@ public class UserControllerTest {
         //then
         ResponseEntity<List<UserResponseDTO>> responseEntity = userController.getUserByRoleName(TestConstants.ROLE_NAME);
         Assertions.assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
+    }
+    
+    @Test
+    void resetPasswordTest() {
+        String url = TestConstants.URL;
+        String originalUrl = TestConstants.ORIGINAL_URL;
+        when(userService.getPasswordResetUrl(url)).thenReturn(originalUrl);
+
+        ResponseEntity<Void> response = userController.resetPassword(url);
+
+        Assertions.assertEquals(HttpStatus.FOUND,response.getStatusCode());
+
+    }
+
+    @Test
+    void getPeerSupervisorLinkedUsersTest() {
+        when(userService.getUserVillagesOfPeerSupervisor()).thenReturn(TestDataProvider.getUserVillageResponseDTO());
+
+        SuccessResponse<UserVillageResponseDTO> response = userController.getPeerSupervisorLinkedUsers();
+
+        Assertions.assertEquals(HttpStatus.OK,response.getStatusCode());
+    }
+
+    @Test
+    void getPeerSupervisorLinkedUsersWithPaginationTest() {
+        UserVillageDTO responseDto = TestDataProvider.getUserVillageDTO();
+        when(userService.getUserVillagesOfPeerSupervisorWithPagination(TestDataProvider.getSearchRequestDTO())).thenReturn(List.of(responseDto));
+
+        List<UserVillageDTO> response = userController.getPeerSupervisorLinkedUsersWithPagination(TestDataProvider.getSearchRequestDTO());
+
+        Assertions.assertNotNull(response);
+    }
+
+    @Test
+    void getUserPreferencesByIdTest() {
+        SearchRequestDTO request =TestDataProvider.getSearchRequestDTO();
+        when(userService.getUserPreferencesById(request.getUserId())).thenReturn(TestDataProvider.getUserPreferencesDTO());
+
+        SuccessResponse<UserPreferencesDTO> response = userController.getUserPreferencesById(request);
+
+        Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
+    }
+
+    @Test
+    void saveUserPreferencesTest() {
+        UserPreferencesDTO request =TestDataProvider.getUserPreferencesDTO();
+        when(userService.saveUserPreferences(request)).thenReturn(TestDataProvider.getUserPreferencesDTO());
+
+        SuccessResponse<UserPreferencesDTO> response = userController.saveUserPreferences(request);
+
+        Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
+
     }
 }

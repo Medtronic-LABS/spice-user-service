@@ -15,10 +15,14 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
 
 import javax.crypto.SecretKey;
 import javax.xml.bind.DatatypeConverter;
 
+import com.mdtlabs.coreplatform.userservice.apiinterface.ShortUrlInterface;
+import com.mdtlabs.coreplatform.userservice.model.RequestDTO;
 import io.jsonwebtoken.ExpiredJwtException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.InvalidPathException;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDetailsDTO;
@@ -74,13 +78,14 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplate;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplateValue;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.SMSTemplate;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserPreferences;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserSupervisor;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserToken;
+import com.mdtlabs.coreplatform.commonservice.common.repository.UserTokenRepository;
 import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
 import com.mdtlabs.coreplatform.commonservice.common.util.Pagination;
 import com.mdtlabs.coreplatform.commonservice.common.util.StringUtil;
@@ -131,6 +136,12 @@ public class UserServiceImpl implements UserService {
     @Value("${app.sms-reset-url}")
     private String smsResetUrl;
 
+    @Value("${app.shorten-app-token}")
+    private String shortenUrlToken;
+
+    @Value("${app.environment:}")
+    private String environment;
+
     private ModelMapper modelMapper = new ModelMapper();
 
     private final UserRepository userRepository;
@@ -144,13 +155,17 @@ public class UserServiceImpl implements UserService {
     private final RedisTemplate<String, String> redisTemplate;
     private final OrganizationService organizationService;
     private final UserPreferencesRepository userPreferencesRepository;
+    private final UserTokenRepository userTokenRepository;
+    private final ShortUrlInterface shortUrlInterface;
+
     private final int urlLength = 10;
 
     public UserServiceImpl(UserRepository userRepository, NotificationInterface notificationInterface,
                            AuthServiceApiInterface authServiceApiInterface, FhirServiceApiInterface fhirServiceApiInterface,
                            UserSupervisorRepository userSupervisorRepository, UserMapper userMapper, RoleService roleService,
                            OrganizationUtil organizationUtil, RedisTemplate<String, String> redisTemplate,
-                           @Lazy OrganizationService organizationService, UserPreferencesRepository userPreferencesRepository) {
+                           @Lazy OrganizationService organizationService, UserPreferencesRepository userPreferencesRepository,
+                           UserTokenRepository userTokenRepository, ShortUrlInterface shortUrlInterface) {
         this.userRepository = userRepository;
         this.notificationInterface = notificationInterface;
         this.authServiceApiInterface = authServiceApiInterface;
@@ -162,6 +177,8 @@ public class UserServiceImpl implements UserService {
         this.redisTemplate = redisTemplate;
         this.organizationService = organizationService;
         this.userPreferencesRepository = userPreferencesRepository;
+        this.userTokenRepository = userTokenRepository;
+        this.shortUrlInterface = shortUrlInterface;
     }
 
 
@@ -237,6 +254,7 @@ public class UserServiceImpl implements UserService {
                     shortToken = getShortToken();
                     user.setForgetPasswordToken(jwtToken);
                     user.setForgetPasswordShortToken(shortToken);
+                    user.setShortenUrl(getShortenUrl(user.getForgetPasswordShortToken()));
                     if (Constants.CLIENT_SPICE_MOBILE.equals(client)) {
                         sendForgetPasswordSms(user);
                     }
@@ -369,17 +387,9 @@ public class UserServiceImpl implements UserService {
      */
     private EmailDTO constructUserCreationEmail(User user, String jwtToken, Map<String, String> data, EmailDTO emailDto,
                                                 EmailTemplate emailTemplate, String appType) {
-        String url = Constants.EMPTY;
-        if (appType.equals(Constants.SPICE)) {
-            url = appUrl;
-        }
-        for (EmailTemplateValue emailTemplateValue : emailTemplate.getEmailTemplateValues()) {
-            if (Constants.APP_URL_EMAIL.equalsIgnoreCase(emailTemplateValue.getName())) {
-                data.put(Constants.APP_URL_EMAIL, url + user.getForgetPasswordShortToken());
-                data.put(Constants.EMAIL, user.getUsername());
-                emailTemplateValue.setValue(url + user.getForgetPasswordShortToken());
-            }
-        }
+        data.put(Constants.APP_URL_EMAIL,  user.getShortenUrl());
+        data.put(Constants.NAME, StringUtil.concatString(user.getFirstName(), Constants.SPACE, user.getLastName()));
+        data.put(Constants.EMAIL, user.getUsername());
         return userMapper.setUserCreationEmailTemplate(user, emailTemplate, emailDto, data);
     }
 
@@ -402,16 +412,9 @@ public class UserServiceImpl implements UserService {
      */
     private EmailDTO constructForgotEmail(User user, String jwtToken, Map<String, String> data, EmailDTO emailDto,
                                           EmailTemplate emailTemplate, String appType) {
-        String url = Constants.EMPTY;
-        for (EmailTemplateValue emailTemplateValue : emailTemplate.getEmailTemplateValues()) {
-            if (Constants.APP_URL_EMAIL.equals(emailTemplateValue.getName())) {
-                emailTemplateValue.setValue(appUrl + user.getForgetPasswordShortToken());
-                data.put(Constants.APP_URL_EMAIL,  appUrl + user.getForgetPasswordShortToken());
-            } else if (FieldConstants.FORGET_PASSWORD_TOKEN.equals(emailTemplateValue.getName())) {
-                emailTemplateValue.setValue(appUrl + user.getForgetPasswordShortToken());
-                data.put(FieldConstants.FORGET_PASSWORD_TOKEN, appUrl + user.getForgetPasswordShortToken());
-            }
-        }
+        data.put(Constants.APP_URL_EMAIL,  user.getShortenUrl());
+        data.put(Constants.NAME, StringUtil.concatString(user.getFirstName(), Constants.SPACE, user.getLastName()));
+        data.put(Constants.EMAIL, user.getUsername());
         return userMapper.setForgotPasswordEmailTemplate(emailTemplate, mailUser, user, emailDto, data);
     }
 
@@ -465,7 +468,7 @@ public class UserServiceImpl implements UserService {
             Logger.logError(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
             throw new SpiceValidation(2010);
         }
-        user.setPassword(userInfo.get(FieldConstants.PASSWORD));
+        setPassword(user, userInfo.get(FieldConstants.PASSWORD));
         userRepository.save(user);
         return Boolean.TRUE;
     }
@@ -484,7 +487,7 @@ public class UserServiceImpl implements UserService {
         if (Objects.isNull(user)) {
             throw new DataNotFoundException(2003);
         }
-        user.setPassword(request.getNewPassword());
+        setPassword(user, request.getNewPassword());
         userRepository.save(user);
     }
 
@@ -606,7 +609,7 @@ public class UserServiceImpl implements UserService {
             });
             userRepository.saveAll(peerSupervisors);
             if (!deletedUsers.isEmpty()) {
-                authServiceApiInterface.deleteUsersToken(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), usernameIdMap);
+                deleteUsersToken(usernameIdMap);
                 fhirServiceApiInterface.deleteUsers(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), deletedUsers);
             }
         }
@@ -889,6 +892,7 @@ public class UserServiceImpl implements UserService {
             if (!Objects.isNull(request.getTenantIds()) && Constants.ONE == request.getTenantIds().size()) {
                 validatePeerSupervisor(userSupervisors, request.getTenantIds());
             }
+            userSupervisors.removeIf(userSupervisor -> userSupervisor.getUserId().equals(userSupervisor.getSupervisorId()));
         }
         existingUser.getOrganizations().removeIf(organization -> request.getTenantIds().contains(organization.getId()));
         existingUser.getVillages().removeIf(village -> request.getHealthFacilityLinkedVillages().contains(village.getId()));
@@ -897,19 +901,17 @@ public class UserServiceImpl implements UserService {
                 throw new SpiceValidation(2022);
             }
             deletePeerSupervisorLink(existingUser, request.getId());
-            try {
-                authServiceApiInterface.deleteUserToken(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
-                        UserContextHolder.getUserDto().getClient(), existingUser.getUsername(), existingUser.getId());
-            } catch (Exception e) {
-                Logger.logError("Error while deleting token for username " + existingUser.getUsername() + "\n" +
-                        e);
-            }
+            deleteUserTokenByUserName(existingUser.getUsername(), existingUser.getId());
             existingUser.setDeleted(true);
             existingUser.setActive(false);
             fhirServiceApiInterface.deleteUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(),
                     existingUser.getFhirId());
         } else if (request.getTenantIds().contains(existingUser.getTenantId())) {
             Organization org = existingUser.getOrganizations().stream().findFirst().get();
+            if (existingUser.getRoles().stream()
+                    .anyMatch(role -> Objects.equals(Constants.ROLE_CHW, role.getName())) && existingUser.getVillages().isEmpty()) {
+                throw new SpiceValidation(2027);
+            }
             if (org != null) {
                 existingUser.setTenantId(org.getId());
             }
@@ -993,6 +995,9 @@ public class UserServiceImpl implements UserService {
             if (!Objects.isNull(requestData.getParentOrganizationId())) {
                 organizationService.validateParentOrganization(requestData.getParentOrganizationId(), user);
             }
+            if (Objects.nonNull(user.getTenantId()) && (user.getTenantId().equals(requestData.getTenantId()))) {
+                throw new DataConflictException(2002);
+            }
             userDTO = modelMapper.map(user, UserResponseDTO.class);
             if (Constants.SPICE_EMR_ROLES.values().contains(userDTO.getDefaultRoleName())) {
                 throw new BadRequestException(1105);
@@ -1061,15 +1066,7 @@ public class UserServiceImpl implements UserService {
             Logger.logError(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
             throw new SpiceValidation(1004);
         }
-        user.setPassword(userInfo.get(FieldConstants.PASSWORD));
-        user.setIsBlocked(Boolean.FALSE);
-        user.setBlockedDate(null);
-        user.setInvalidLoginTime(null);
-        user.setForgetPasswordTime(null);
-        user.setInvalidLoginAttempts(Constants.ZERO);
-        user.setForgetPasswordCount(Constants.ZERO);
-        user.setForgetPasswordToken(null);
-        user.setForgetPasswordShortToken(null);
+        setPassword(user, userInfo.get(FieldConstants.PASSWORD));
         userRepository.save(user);
         return Map.of(Constants.IS_PASSWORD_SET, Constants.BOOLEAN_TRUE);
     }
@@ -1083,14 +1080,7 @@ public class UserServiceImpl implements UserService {
         }
         User user = verifyJwtToken(token);
         if (Objects.isNull(user.getPassword()) || user.getPassword().isBlank()) {
-            user.setPassword(userInfo.get(FieldConstants.PASSWORD));
-            user.setForgetPasswordToken(null);
-            user.setIsBlocked(Boolean.FALSE);
-            user.setBlockedDate(null);
-            user.setInvalidLoginTime(null);
-            user.setForgetPasswordTime(null);
-            user.setInvalidLoginAttempts(Constants.ZERO);
-            user.setForgetPasswordCount(Constants.ZERO);
+            setPassword(user, userInfo.get(FieldConstants.PASSWORD));
             userRepository.save(user);
             return Map.of(Constants.IS_PASSWORD_SET, Constants.BOOLEAN_FALSE);
         }
@@ -1122,9 +1112,26 @@ public class UserServiceImpl implements UserService {
             Logger.logError(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
             throw new SpiceValidation(1004);
         }
-
-        user.setPassword(requestDTO.getNewPassword());
+        setPassword(user, requestDTO.getNewPassword());
         userRepository.save(user);
+    }
+
+    /**
+     * used to set password to user
+     *
+     * @param user     user objecct
+     * @param password password
+     */
+    private void setPassword(User user, String password) {
+        user.setPassword(password);
+        user.setIsBlocked(Boolean.FALSE);
+        user.setBlockedDate(null);
+        user.setInvalidLoginTime(null);
+        user.setForgetPasswordTime(null);
+        user.setInvalidLoginAttempts(Constants.ZERO);
+        user.setForgetPasswordCount(Constants.ZERO);
+        user.setForgetPasswordToken(null);
+        user.setForgetPasswordShortToken(null);
     }
 
     /**
@@ -1251,7 +1258,7 @@ public class UserServiceImpl implements UserService {
             users.forEach(user -> {
                 usernameIdMap.put(user.getId(), user.getUsername());
             });
-            authServiceApiInterface.deleteUsersToken(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), usernameIdMap);
+            deleteUsersToken(usernameIdMap);
             fhirServiceApiInterface.deleteUsers(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), fhirUsers);
             userSupervisorRepository.saveAll(userSupervisorList);
         }
@@ -1291,12 +1298,15 @@ public class UserServiceImpl implements UserService {
         ModelMapper mapper = new ModelMapper();
         User user = getUserById(UserContextHolder.getUserDto().getId());
         UserResponseDTO userResponse = mapper.map(user, UserResponseDTO.class);
-        List<Role> userRoles = user.getRoles().stream().sorted((role2, role1) -> Long.compare(role1.getLevel(), role2.getLevel())).toList();
-        Set<Role> roles = new HashSet<>();
+        List<Role> userRoles = user.getRoles().stream().sorted(Comparator.comparingLong(Role::getLevel)).toList();
+        LinkedHashSet<Role> roles = new LinkedHashSet<>();
         String client = CommonUtil.getClient();
+        List<String> clients = Constants.CLIENT_WEB.equals(client) ? Constants.WEB_CLIENTS : Constants.MOB_CLIENTS;
         for (Role userRole : userRoles) {
-            if (Objects.equals(client, userRole.getSuiteAccessName())) {
-                roles.add(userRole);
+            for (String userClient : clients) {
+                if (Objects.equals(userClient, userRole.getSuiteAccessName())) {
+                    roles.add(userRole);
+                }
             }
         }
         userResponse.setRoles(roles);
@@ -1365,23 +1375,34 @@ public class UserServiceImpl implements UserService {
     }
 
     /**
+     * get Short Url from server
+     *
+     * @param shortToken token
+     * @return short url
+     */
+    private String getShortenUrl(String shortToken){
+        RequestDTO requestDTO = new RequestDTO();
+        requestDTO.setUrl(appUrl.concat(shortToken));
+        requestDTO.setApp(Constants.APP);
+        requestDTO.setEnv(environment);
+        ResponseEntity<Map<String, Object>> shortUrlResponse = shortUrlInterface.shortenURL(Constants.BEARER.concat(shortenUrlToken), requestDTO);
+        if (Objects.isNull(shortUrlResponse.getBody())) {
+            throw new SpiceValidation(2026);
+        }
+        return  shortUrlResponse.getBody().get(Constants.SHORT_URL).toString();
+    }
+
+    /**
     * {@inheritDoc}
     */
     private void sendForgetPasswordSms(User user) {
         SMSTemplate smsTemplate = notificationInterface.getSmsTemplateValues(Constants.FORGOT_PASSWORD_USER).getBody();
         String body = smsTemplate.getBody();
-        String url = appUrl + user.getForgetPasswordShortToken();
         Map<String, String> data = new HashMap<>();
-        smsTemplate.getSmsTemplateValues().forEach(templateValue -> {
-            if (Constants.URL.equals(templateValue.getKey())) {
-                data.put(templateValue.getKey(), url);
-            }
-            if (Constants.NAME.equals(templateValue.getKey())) {
-                data.put(templateValue.getKey(), user.getFirstName());
-            }
-        });
+        data.put(Constants.URL, user.getShortenUrl());
+        data.put(Constants.NAME, StringUtil.concatString(user.getFirstName(), Constants.SPACE, user.getLastName()));
         body = StringUtil.parseEmailTemplate(body, data);
-        SmsDTO smsDto = new SmsDTO(body, user.getPhoneNumber(), user.getTenantId(), String.valueOf(user.getId()), user.getUsername());
+        SmsDTO smsDto = new SmsDTO(body, user.getCountryCode() + user.getPhoneNumber(), user.getTenantId(), String.valueOf(user.getId()), user.getUsername());
         notificationInterface.saveOutBoundSMS(List.of(smsDto));
     }
 
@@ -1506,5 +1527,57 @@ public class UserServiceImpl implements UserService {
      */
     public List<User> getUserByRoleName(String roleName) {
         return userRepository.getUsersByRole(roleName);
+    }
+
+    /**
+     * <p>
+     * Deletes UserTokens by username and user ID.
+     * This method takes a map where the key is the user ID and the value is the username, and deletes the corresponding UserTokens.
+     * </p>
+     *
+     * @param usernameIdMap A map where the key is the user ID and the value is the username.
+     */
+    private void deleteUsersToken(Map<Long, String> usernameIdMap) {
+        try {
+            List<UserToken> userTokens = userTokenRepository.findByUserIdInAndIsActiveTrue(usernameIdMap.keySet());
+            List<String> tokens = userTokens.stream().map(authToken -> new StringBuilder().append(Constants.SPICE).append(Constants.COLON).append(Constants.LOGIN)
+                    .append(Constants.COLON).append(usernameIdMap.get(authToken.getUserId())).append(Constants.COLON)
+                    .append(authToken.getAuthToken()).toString()).toList();
+
+            redisTemplate.delete(tokens);
+            userTokens.stream().forEach(token -> {
+                token.setActive(Constants.BOOLEAN_FALSE);
+                token.setAuthToken(null);
+            });
+            userTokenRepository.saveAll(userTokens);
+        } catch (Exception exception) {
+            Logger.logError(exception.getMessage(), exception);
+        }
+    }
+
+    /**
+     * <p>
+     * Deletes a UserToken by username and user ID.
+     * This method takes a username and a user ID as parameters and deletes the corresponding UserToken.
+     * </p>
+     *
+     * @param username The username of the user.
+     * @param userId   The ID of the user.
+     */
+    public void deleteUserTokenByUserName(String username, Long userId) {
+        try {
+            List<UserToken> userTokens = userTokenRepository.findByUserIdAndIsActiveTrue(userId);
+            List<String> tokens = userTokens.stream().map(authToken -> new StringBuilder().append(Constants.SPICE).append(Constants.COLON).append(Constants.LOGIN)
+                    .append(Constants.COLON).append(username).append(Constants.COLON)
+                    .append(authToken.getAuthToken()).toString()).toList();
+            redisTemplate.delete(tokens);
+            userTokens.stream().forEach(token -> {
+                token.setActive(Constants.BOOLEAN_FALSE);
+                token.setAuthToken(null);
+            });
+            userTokenRepository.saveAll(userTokens);
+        } catch (Exception exception) {
+            Logger.logError(exception.getMessage(), exception);
+        }
     }
 }

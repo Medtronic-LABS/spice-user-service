@@ -176,7 +176,7 @@ public class OrganizationController {
      * </p>
      *
      * @param request The HealthFacilityRequestDTO containing the details of the health facility organization to be created.
-     * @return A SuccessResponse containing the created HealthFacility and the HTTP status.
+     * @return A SuccessResponse containing the created HealthFacilityRequestDTO and the HTTP status.
      */
     @PostMapping("/create-healthfacility")
     public SuccessResponse<HealthFacility> createHealthFacility(@RequestBody HealthFacilityRequestDTO request) {
