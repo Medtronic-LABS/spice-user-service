@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -79,6 +80,15 @@ public class RoleServiceTest {
         when(roleRepository.findByIsDeletedFalseAndIsActiveTrueAndNameIn(name)).thenReturn(role);
         Set<Role> response = roleService.getRolesByName(name);
 
+        assertNotNull(response);
+    }
+
+    @Test
+    void getRoleByNameTest() {
+        String name = Constants.SUPER_ADMIN_ROLE_NAME;
+        when(roleRepository.getRoleByName(name)).thenReturn(TestDataProvider.getRole());
+
+        Role response = roleService.getRoleByName(name);
         assertNotNull(response);
     }
 
