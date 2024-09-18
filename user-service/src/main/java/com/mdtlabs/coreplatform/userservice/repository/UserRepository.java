@@ -34,18 +34,20 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     String GET_USER_BY_USERNAME_ISACTIVE = "FROM User as user where user.username=:username and user.isDeleted=false and user.isActive=:isActive";
 
+    String SEARCH_TERM = " AND (COALESCE(:searchTerm) is null OR (lower(user.firstName) LIKE"
+            + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.lastName) LIKE"
+            + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.username) LIKE"
+            + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%')))";
+    
     String GET_USERS = "select distinct user from User as user join user.roles as role left join user.organizations as uo "
             + " WHERE (coalesce (:roles) is null or role.name in (:roles)) "
             + " AND (COALESCE(:tenantIds) is null OR uo.id in (:tenantIds)) "
-            + " AND user.isDeleted=false AND user.isActive=true "
-            + " AND role.name not in ('SUPER_USER', 'JOB_USER')"
-            // + ":accessName MEMBER OF user.suiteAccess AND "
-            + " AND (COALESCE(:searchTerm) is null OR (lower(user.firstName) LIKE"
-            + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.lastName) LIKE"
-            + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.username) LIKE"
-            + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%'))) ";
+            + " AND user.isDeleted=false AND user.isActive=true"+SEARCH_TERM;
 
-    String GET_USERS_WITH_SUPER_ADMINS = GET_USERS + " or user.tenantId is null and user.username not in (:userName) ";
+    String GET_USERS_WITH_SUPER_ADMINS = "select distinct user from User as user join user.roles as role left join user.organizations as uo "
+            + "WHERE (coalesce (:roles) is null or role.name in (:roles)) "
+            + "AND ((user.tenantId is null and user.username not in (:userName)) or ((COALESCE(:tenantIds) is null) OR (uo.id in (:tenantIds)))) "
+            + "AND user.isDeleted = false AND user.isActive = true " + SEARCH_TERM;
 
     String GET_ALL_USERS_BY_ROLES = "select distinct user FROM User user" +
             " left join fetch user.roles as role " +
