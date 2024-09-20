@@ -715,7 +715,10 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     @Transactional
     public void createDistrict(DistrictRequestDTO districtRequestDTO) {
-        validateOrganization(districtRequestDTO.getName(), Constants.FORM_NAME_DISTRICT);
+        Organization org = organizationRepository.findByNameAndFormName(districtRequestDTO.getName(), Constants.FORM_NAME_DISTRICT);
+        if (!Objects.isNull(org)) {
+            throw new SpiceValidation(1002);
+        }
         userService.validateUsers(districtRequestDTO.getUsers());
         Organization organization = new Organization(Constants.FORM_NAME_DISTRICT,
                 districtRequestDTO.getName(), districtRequestDTO.getTenantId());

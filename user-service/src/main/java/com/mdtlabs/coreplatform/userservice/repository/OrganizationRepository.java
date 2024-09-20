@@ -121,4 +121,13 @@ public interface OrganizationRepository extends JpaRepository<Organization, Long
      */
     @Query(value = GET_ORGANIZATIONS_BY_FORM_NAME)
     List<Organization> getOrganizationsByFormName(@Param(Constants.FORM_NAME) String formName);
+
+    /**
+     * This method is used to find an organization by its name, form name
+     *
+     * @param name      The name of the organization.
+     * @param formName  The form name of the organization.
+     * @return {@link Organization} The organization that matches the given parameters.
+     */
+    Organization findByNameAndFormName(String name, String formName);
 }
