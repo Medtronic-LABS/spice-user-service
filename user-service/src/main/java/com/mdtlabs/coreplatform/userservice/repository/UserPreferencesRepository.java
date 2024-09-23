@@ -20,7 +20,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface UserPreferencesRepository extends JpaRepository<UserPreferences, Long> {
 
-    String GET_USER_PREFERENCES_BY_ID = "From UserPreferences where type = :type and userId = :userId and isDeleted = false";
+    String GET_USER_PREFERENCES_BY_ID = "From UserPreferences where type = :type and userId = :userId and isActive = true and isDeleted = false";
 
     /**
      * Gets preferences detail for the given user.
