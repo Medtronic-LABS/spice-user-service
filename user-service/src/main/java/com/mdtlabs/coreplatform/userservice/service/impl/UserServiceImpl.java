@@ -22,6 +22,7 @@ import javax.crypto.SecretKey;
 import javax.xml.bind.DatatypeConverter;
 
 import com.mdtlabs.coreplatform.userservice.apiinterface.ShortUrlInterface;
+import com.mdtlabs.coreplatform.userservice.apiinterface.SupersetUserURIInterface;
 import com.mdtlabs.coreplatform.userservice.model.RequestDTO;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtBuilder;
@@ -59,6 +60,8 @@ import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.commonservice.common.exception.Validation;
 import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.EmailDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetLoginRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetDeleteRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OutBoundEmailDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
@@ -174,8 +177,19 @@ public class UserServiceImpl implements UserService {
     @Autowired
     private RedisTemplate<String, String> redisTemplate;
 
+    @Autowired
+    private SupersetUserURIInterface supersetUserURIInterface;
+
     private final int urlLength = 10;
 
+    @Value("${superset-enable}")
+    private Boolean supersetEnable;
+
+    @Value("${app.superset-login-username:}")
+    private String supersetUsername;
+
+    @Value("${app.superset-login-password:}")
+    private String supersetPassword;
 
     /**
      * {@inheritDoc}
@@ -802,6 +816,10 @@ public class UserServiceImpl implements UserService {
             existingUser.setActive(false);
             fhirServiceApiInterface.deleteUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(),
                     existingUser.getFhirId());
+            if (Boolean.TRUE.equals(supersetEnable) && existingUser.getSupersetId() != null) {
+                existingUser.getSupersetUserOrganization().clear();
+                supersetDelete(existingUser);
+            }
         } else if (request.getTenantIds().contains(existingUser.getTenantId())) {
             Organization org = existingUser.getOrganizations().stream().findFirst().get();
             if (existingUser.getRoles().stream()
@@ -1394,6 +1412,44 @@ public class UserServiceImpl implements UserService {
             userTokenRepository.saveAll(userTokens);
         } catch (Exception exception) {
             Logger.logError(exception.getMessage(), exception);
+        }
+    }
+
+    /**
+     * <p>
+     * This method is used to get token on login API of insights
+     * </p>
+     *
+     * @return String token
+     */
+    private String supersetLogin() {
+        SupersetLoginRequestDTO supersetLoginRequestDTO = new SupersetLoginRequestDTO();
+        supersetLoginRequestDTO.setUsername(supersetUsername);
+        supersetLoginRequestDTO.setPassword(supersetPassword);
+        supersetLoginRequestDTO.setRefresh(Boolean.TRUE);
+        supersetLoginRequestDTO.setProvider(Constants.SUPERSET_LOGIN_PROVIDER_NAME);
+        ResponseEntity<Map<String, Object>> response = supersetUserURIInterface.supersetLogin(supersetLoginRequestDTO);
+        if (Objects.isNull(response.getBody())) {
+            throw new SpiceValidation(2030);
+        }
+        return response.getBody().get(Constants.SUPERSET_ACCESS_TOKEN_KEY).toString();
+    }
+
+    /**
+     * <p>
+     * This method is used to call delete for super set insights
+     * </p>
+     *
+     * @param user User entity
+     */
+    private void supersetDelete(User user) {
+        String token = supersetLogin();
+        Integer supersetId = !Objects.isNull(user.getSupersetId()) ? user.getSupersetId() : null;
+        SupersetDeleteRequestDTO requestDTO = new SupersetDeleteRequestDTO();
+        requestDTO.setSupersetId(supersetId);
+        ResponseEntity<Map<String, Object>> response = supersetUserURIInterface.supersetDelete(token, requestDTO);
+        if (Objects.isNull(response.getBody())) {
+            throw new SpiceValidation(2032);
         }
     }
 }
