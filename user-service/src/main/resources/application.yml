@@ -67,6 +67,10 @@ app:
    domain-name: ${DOMAIN_NAME}
    environment: ${ENVIRONMENT}
    allowed-origins: ${ALLOWED_ORIGINS:*}
+   superset-login-username: ${SUPERSET_LOGIN_USERNAME}
+   superset-login-password: ${SUPERSET_LOGIN_PASSWORD}
+   superset-url: ${SUPERSET_URL}
+   superset-enable: ${SUPERSET_ENABLE}
 
 spicelog:
   fileName: './log/SpiceApplicationLog.log'
