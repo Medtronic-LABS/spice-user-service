@@ -14,9 +14,11 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.mdtlabs.coreplatform.userservice.apiinterface.SupersetUserURIInterface;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -27,6 +29,9 @@ import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetLoginRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetUserRequestDto;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetDeleteRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDTO;
@@ -86,6 +91,18 @@ public class OrganizationServiceImpl implements OrganizationService {
 
     @Autowired
     private FhirServiceApiInterface fhirServiceApiInterface;
+
+    @Autowired
+    private SupersetUserURIInterface supersetUserURIInterface;
+
+    @Value("${app.superset-login-username:}")
+    private String supersetUsername;
+
+    @Value("${app.superset-login-password:}")
+    private String supersetPassword;
+
+    @Value("${superset-enable}")
+    private Boolean supersetEnable;
 
     /**
      * {@inheritDoc}
@@ -190,6 +207,9 @@ public class OrganizationServiceImpl implements OrganizationService {
                 User user = mapUser(userRequestDTO,
                         organization,
                         userRequestDTO.getRoleIds().stream().map(id -> rolesMap.get(id)).collect(Collectors.toSet()));
+                if (!Objects.isNull(userRequestDTO.getSupersetUserOrganizationIds()) && !userRequestDTO.getSupersetUserOrganizationIds().isEmpty()) {
+                    user.setSupersetUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(userRequestDTO.getSupersetUserOrganizationIds()));
+                }
                 users.add(user);
             } else {
                 existingUser.add(userRequestDTO);
@@ -212,6 +232,10 @@ public class OrganizationServiceImpl implements OrganizationService {
         for (User user : users) {
             if (!existingUserIds.contains(user.getId()) && !Objects.isNull(usernameSupervisorMap.get(user.getUsername()))) {
                 userSupervisors.add(new UserSupervisor(user.getId(), usernameSupervisorMap.get(user.getUsername())));
+            }
+            if (Boolean.TRUE.equals(supersetEnable) && !Objects.isNull(user.getSupersetUserOrganization()) && !user.getSupersetUserOrganization().isEmpty()) {
+                user.setSupersetId(supersetCreateOrEdit(user));
+                userService.saveUser(user);
             }
         }
         if (!userSupervisors.isEmpty()) {
@@ -250,13 +274,14 @@ public class OrganizationServiceImpl implements OrganizationService {
     public UserResponseDTO addAdmin(UserRequestDTO request) {
         Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
         if (roles.stream().anyMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName())
-            || Objects.equals(Constants.ROLE_REPORT_ADMIN, role.getName()))) {
+                || Objects.equals(Constants.ROLE_REPORT_ADMIN, role.getName()))) {
+            if (!Objects.isNull(request.getSupersetUserOrganizationIds()) && !request.getSupersetUserOrganizationIds().isEmpty()) {
+                List<Organization> organizationList = organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getSupersetUserOrganizationIds());
+                request.setSupersetUserOrganization(organizationList);
+            }
             return addSuperAdmin(request, roles);
         }
         Organization organization = organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId());
-        if (Objects.isNull(organization)) {
-            throw new DataNotFoundException(1001);
-        }
         if (!Objects.isNull(request.getVillageIds())) {
             request.setVillages(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(),
                     false,
@@ -276,6 +301,9 @@ public class OrganizationServiceImpl implements OrganizationService {
             }
             user.setFhirId(userFhirDTO.getFhirId());
         }
+        if (!Objects.isNull(request.getSupersetUserOrganizationIds()) && !request.getSupersetUserOrganizationIds().isEmpty()) {
+            user.setSupersetUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getSupersetUserOrganizationIds()));
+        }
         user = userService.createUser(user, Objects.isNull(request.getId()));
         if (!Objects.isNull(request.getSupervisorId())) {
             User supervisor = userService.getUserById(request.getSupervisorId());
@@ -287,6 +315,10 @@ public class OrganizationServiceImpl implements OrganizationService {
             } else {
                 updateSupervisorForUser(user.getId(), request.getSupervisorId(), organization.getId());
             }
+        }
+        if (Boolean.TRUE.equals(supersetEnable) && !Objects.isNull(request.getSupersetUserOrganizationIds()) && !request.getSupersetUserOrganizationIds().isEmpty()) {
+            user.setSupersetId(supersetCreateOrEdit(user));
+            userService.saveUser(user);
         }
         return new ModelMapper().map(user, UserResponseDTO.class);
     }
@@ -307,6 +339,10 @@ public class OrganizationServiceImpl implements OrganizationService {
         User user = new ModelMapper().map(request, User.class);
         setUserRoleAndSuiteAccess(user, null, roles);
         userService.createUser(user, Boolean.TRUE);
+        if (Boolean.TRUE.equals(supersetEnable) && !Objects.isNull(user.getSupersetUserOrganization()) && !user.getSupersetUserOrganization().isEmpty()) {
+            user.setSupersetId(supersetCreateOrEdit(user));
+            userService.saveUser(user);
+        }
         return new UserResponseDTO();
     }
 
@@ -317,17 +353,23 @@ public class OrganizationServiceImpl implements OrganizationService {
         Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
         if (roles.stream().anyMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName())
                 || Objects.equals(Constants.ROLE_REPORT_ADMIN, role.getName()))) {
+            if (!Objects.isNull(request.getSupersetUserOrganizationIds()) && !request.getSupersetUserOrganizationIds().isEmpty()) {
+                List<Organization> organizationList = organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getSupersetUserOrganizationIds());
+                request.setSupersetUserOrganization(organizationList);
+            }
             return updateSuperAdmin(request, roles);
         }
         Organization organization = organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId());
-        if (Objects.isNull(organization)) {
-            throw new DataNotFoundException(1001);
-        }
         if (!Objects.isNull(request.getVillageIds())) {
             request.setVillages(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true));
         }
         User user = mapExistingUser(request, organization, roles, true);
-
+        if (!Objects.isNull(request.getSupersetUserOrganizationIds()) && !request.getSupersetUserOrganizationIds().isEmpty()) {
+            user.setSupersetUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getSupersetUserOrganizationIds()));
+            if (Boolean.TRUE.equals(supersetEnable)) {
+                user.setSupersetId(supersetCreateOrEdit(user));
+            }
+        }
         if (!Objects.isNull(request.getSupervisorId())) {
             updateSupervisorForUser(user.getId(), request.getSupervisorId(), organization.getId());
         }
@@ -372,9 +414,15 @@ public class OrganizationServiceImpl implements OrganizationService {
                 roles.stream().map(Role::getName).collect(Collectors.toSet()), existingUser);
         mapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
         mapper.map(newUser, existingUser);
+        if (!Objects.isNull(request.getSupersetUserOrganization()) && !request.getSupersetUserOrganization().isEmpty()) {
+            existingUser.setSupersetUserOrganization(request.getSupersetUserOrganization());
+        }
         searchRequest.setPhoneNumber(request.getPhoneNumber());
         searchRequest.setId(request.getId());
         userService.phoneNumberValidation(searchRequest);
+        if (Boolean.TRUE.equals(supersetEnable) && !Objects.isNull(existingUser.getSupersetUserOrganization()) && !existingUser.getSupersetUserOrganization().isEmpty()) {
+            existingUser.setSupersetId(supersetCreateOrEdit(existingUser));
+        }
         userService.saveUser(existingUser);
         return new UserResponseDTO();
     }
@@ -413,9 +461,9 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (Objects.isNull(user)) {
             throw new DataNotFoundException(2003);
         }
-        if (!user.getRoles().stream().anyMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName()) ||
-                Objects.equals(Constants.ROLE_REPORT_ADMIN, role.getName()))) {
-            throw new SpiceValidation(1108);
+        if (Boolean.TRUE.equals(supersetEnable) && user.getSupersetId() != null) {
+            user.getSupersetUserOrganization().clear();
+            supersetDelete(user);
         }
         user.setActive(false);
         user.setDeleted(true);
@@ -513,6 +561,9 @@ public class OrganizationServiceImpl implements OrganizationService {
             User user = usersMap.get(userRequest.getId());
             userMapper.setExistingUser(userRequest, user);
             setUserRoleAndSuiteAccess(user, organization, userRequest.getRoleIds().stream().map(id -> rolesMap.get(id)).collect(Collectors.toSet()));
+            if (!Objects.isNull(userRequest.getSupersetUserOrganizationIds()) && !userRequest.getSupersetUserOrganizationIds().isEmpty()) {
+                user.setSupersetUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(userRequest.getSupersetUserOrganizationIds()));
+            }
             users.add(user);
             if (!Objects.isNull(userRequest.getSupervisorId())) {
                 UserSupervisor userSupervisor = userSuperVisorMap.get(userRequest.getId());
@@ -670,6 +721,77 @@ public class OrganizationServiceImpl implements OrganizationService {
             user.setOrganizations(null);
             user.setVillages(null);
             user.setTenantId(null);
+        }
+    }
+
+    /**
+     * <p>
+     * This method is used to get token on login API of insights
+     * </p>
+     *
+     * @return String token
+     */
+    private String supersetLogin() {
+        SupersetLoginRequestDTO supersetLoginRequestDTO = new SupersetLoginRequestDTO();
+        supersetLoginRequestDTO.setUsername(supersetUsername);
+        supersetLoginRequestDTO.setPassword(supersetPassword);
+        supersetLoginRequestDTO.setRefresh(Boolean.TRUE);
+        supersetLoginRequestDTO.setProvider(Constants.SUPERSET_LOGIN_PROVIDER_NAME);
+        ResponseEntity<Map<String, Object>> response = supersetUserURIInterface.supersetLogin(supersetLoginRequestDTO);
+        if (Objects.isNull(response.getBody())) {
+            throw new SpiceValidation(2030);
+        }
+        return response.getBody().get(Constants.SUPERSET_ACCESS_TOKEN_KEY).toString();
+    }
+
+
+    /**
+     * <p>
+     * This method is used to call create or edit API for super set id creation
+     * </p>
+     *
+     * @param user  User entity
+     * @return Integer supersetid
+     */
+    private Integer supersetCreateOrEdit(User user) {
+        String token = supersetLogin();
+        SupersetUserRequestDto requestDto = new SupersetUserRequestDto();
+        requestDto.setActive(user.isActive());
+        requestDto.setUsername(user.getUsername());
+        requestDto.setId(user.getId());
+        requestDto.setFirstName(user.getFirstName());
+        requestDto.setLastName(user.getLastName());
+        List<Long> healthFacilities = user.getSupersetUserOrganization().stream().map(Organization::getFormDataId).toList();
+        requestDto.setHealthFacilities(healthFacilities);
+        String roleName = user.getRoles()
+                .stream()
+                .filter(role -> role.getGroupName().equals(Constants.INSIGHTS))
+                .map(Role::getDisplayName)
+                .findFirst().orElse(Constants.EMPTY);
+        requestDto.setRole(roleName);
+        requestDto.setSupersetId(!Objects.isNull(user.getSupersetId()) ? user.getSupersetId() : null);
+        ResponseEntity<Map<String, Object>> response = supersetUserURIInterface.supersetCreateOrEdit(token, requestDto);
+        if (Objects.isNull(response.getBody())) {
+            throw new SpiceValidation(2031);
+        }
+        return (Integer) response.getBody().get(Constants.SUPERSET_ID_KEY);
+    }
+
+    /**
+     * <p>
+     * This method is used to call delete for super set insights
+     * </p>
+     *
+     * @param user  User entity
+     */
+    private void supersetDelete(User user) {
+        String token = supersetLogin();
+        Integer supersetId = !Objects.isNull(user.getSupersetId()) ? user.getSupersetId() : null;
+        SupersetDeleteRequestDTO requestDTO = new SupersetDeleteRequestDTO();
+        requestDTO.setSupersetId(supersetId);
+        ResponseEntity<Map<String, Object>> response = supersetUserURIInterface.supersetDelete(token, requestDTO);
+        if (Objects.isNull(response.getBody())) {
+            throw new SpiceValidation(2032);
         }
     }
 }
