@@ -5,6 +5,7 @@ import java.security.Key;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.Date;
 import java.util.HashMap;
@@ -723,16 +724,24 @@ public class UserServiceImpl implements UserService {
         Map<String, List<RoleResponseDTO>> roleMap = roleService.getRoleGroups(request);
         List<RoleResponseDTO> roles = roleMap.get(Constants.GROUP_NAME_SPICE);
         roles.addAll(roleMap.get(Constants.GROUP_NAME_SPICE_INSIGHTS));
-        String suiteAccessName = Constants.CLIENT_SPICE_MOBILE;
+
+        List<String> suiteAccessList;
+        if (Objects.nonNull(request.getIsSiteUsers())) {
+            if (request.getIsSiteUsers().equals(Constants.BOOLEAN_TRUE)) {
+                suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_USER, Constants.CLIENT_SPICE_MOBILE));
+            } else {
+                suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_ADMIN, Constants.CLIENT_WEB));
+            }
+        } else {
+            suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_WEB, Constants.CLIENT_SPICE_MOBILE, Constants.CLIENT_CFR_ADMIN,
+                    Constants.CLIENT_CFR_USER, Constants.CLIENT_CFR_QUICKSIGHT_ADMIN));
+        }
 
         if (Objects.nonNull(request.getIsSiteUsers())) {
             roleNames = roles.stream()
-                    .filter(roleResponseDTO ->
-                            request.getIsSiteUsers().equals(Constants.BOOLEAN_TRUE)
-                                    ? roleResponseDTO.getSuiteAccessName().equals(suiteAccessName)
-                                    : !roleResponseDTO.getSuiteAccessName().equals(suiteAccessName))
+                    .filter(roleResponseDTO -> suiteAccessList.contains(roleResponseDTO.getSuiteAccessName()))
                     .map(RoleResponseDTO::getName)
-                    .toList();
+                    .collect(Collectors.toList());
         }
         List<String> requestRoleNames = request.getRoleNames();
         Set<Long> tenantIds = new HashSet<>();
