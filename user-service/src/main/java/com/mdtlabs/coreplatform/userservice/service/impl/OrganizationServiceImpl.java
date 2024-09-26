@@ -152,7 +152,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     public void validateOrganization(String name, String formName) {
         Organization org = organizationRepository.findByNameAndFormNameAndIsDeletedAndIsActive(name, formName, false, true);
         if (!Objects.isNull(org)) {
-            throw new SpiceValidation(1002);
+            throw new SpiceValidation(1002, name);
         }
     }
 
@@ -717,7 +717,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     public void createDistrict(DistrictRequestDTO districtRequestDTO) {
         Organization org = organizationRepository.findByNameAndFormName(districtRequestDTO.getName(), Constants.FORM_NAME_DISTRICT);
         if (!Objects.isNull(org)) {
-            throw new SpiceValidation(1002);
+            throw new SpiceValidation(1002, districtRequestDTO.getName());
         }
         userService.validateUsers(districtRequestDTO.getUsers());
         Organization organization = new Organization(Constants.FORM_NAME_DISTRICT,
