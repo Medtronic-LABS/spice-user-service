@@ -185,7 +185,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
             for (String userClient : clients) {
                 if (applicationRoles.get(userClient).contains(userRole.getName())) {
                     isExist = true;
-                    Role role = new Role(userRole.getId(), userRole.getName(), userRole.getLevel());
+                    Role role = new Role(userRole.getId(), userRole.getName(), userRole.getLevel(), userRole.getSuiteAccessName());
                     roles.add(role);
                 }
             }
@@ -218,7 +218,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
         for (RoleDTO roleDto : user.getRoles()) {
             if (null != roleMap.get(roleDto.getName())) {
                 isExist = true;
-                Role role = new Role(roleDto.getId(), roleDto.getName(), roleDto.getLevel());
+                Role role = new Role(roleDto.getId(), roleDto.getName(), roleDto.getLevel(), roleDto.getSuiteAccessName());
                 roles.add(role);
             }
         }

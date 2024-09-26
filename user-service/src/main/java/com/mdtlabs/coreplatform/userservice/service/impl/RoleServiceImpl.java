@@ -6,7 +6,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -128,7 +130,7 @@ public class RoleServiceImpl implements RoleService  {
             if ((!role.getName().equals(Constants.ROLE_SUPER_USER) || role.getName().equals(Constants.ROLE_JOB_USER)) && (role.getLevel() > defaultRole.getLevel())) {
                 roleMap.get(role.getGroupName()).add(mapper.map(role, RoleResponseDTO.class)); 
             }
-            if (defaultRole.getName().equals(Constants.ROLE_SUPER_ADMIN) && Constants.ROLE_SUPER_ADMIN.equals(role.getName())) {
+            if (defaultRole.getName().equals(Constants.ROLE_SUPER_ADMIN) &&  defaultRole.getLevel().equals(role.getLevel())) {
                 roleMap.get(role.getGroupName()).add(mapper.map(role, RoleResponseDTO.class));
             }
         });
@@ -144,7 +146,8 @@ public class RoleServiceImpl implements RoleService  {
      * @throws DataNotFoundException if the roleDTO or its level is null
      */
     private RoleDTO getLoggedUserDefaultRole() {
-        RoleDTO roleDTO = UserContextHolder.getUserDto().getRoles().getFirst();
+        RoleDTO roleDTO = UserContextHolder.getUserDto().getRoles().stream().filter(role -> Constants.CLIENT_WEB.equals(role.getSuiteAccessName())).findFirst().orElse(null);
+        
         if (Objects.isNull(roleDTO) || Objects.isNull(roleDTO.getLevel())) {
             throw new DataNotFoundException(2025);
         }
