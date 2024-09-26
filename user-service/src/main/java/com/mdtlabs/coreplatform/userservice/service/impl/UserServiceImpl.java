@@ -139,6 +139,9 @@ public class UserServiceImpl implements UserService {
     @Value("${app.shorten-app-token}")
     private String shortenUrlToken;
 
+    @Value("${app.shorten-app}")
+    private String shortenApp;
+
     @Value("${app.environment:}")
     private String environment;
 
@@ -1383,7 +1386,7 @@ public class UserServiceImpl implements UserService {
     private String getShortenUrl(String shortToken){
         RequestDTO requestDTO = new RequestDTO();
         requestDTO.setUrl(appUrl.concat(shortToken));
-        requestDTO.setApp(Constants.APP);
+        requestDTO.setApp(shortenApp);
         requestDTO.setEnv(environment);
         ResponseEntity<Map<String, Object>> shortUrlResponse = shortUrlInterface.shortenURL(Constants.BEARER.concat(shortenUrlToken), requestDTO);
         if (Objects.isNull(shortUrlResponse.getBody())) {
