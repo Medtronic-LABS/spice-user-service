@@ -816,8 +816,10 @@ public class UserServiceImpl implements UserService {
             existingUser.setActive(false);
             fhirServiceApiInterface.deleteUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(),
                     existingUser.getFhirId());
-            if (Boolean.TRUE.equals(supersetEnable) && existingUser.getSupersetId() != null) {
+            if (!Objects.isNull(existingUser.getSupersetUserOrganization()) && !existingUser.getSupersetUserOrganization().isEmpty()) {
                 existingUser.getSupersetUserOrganization().clear();
+            }
+            if (Boolean.TRUE.equals(supersetEnable) && existingUser.getSupersetId() != null) {
                 supersetDelete(existingUser);
             }
         } else if (request.getTenantIds().contains(existingUser.getTenantId())) {

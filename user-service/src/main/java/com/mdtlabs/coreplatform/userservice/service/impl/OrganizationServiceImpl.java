@@ -313,7 +313,7 @@ public class OrganizationServiceImpl implements OrganizationService {
                 UserSupervisor userSupervisor = new UserSupervisor(user.getId(), request.getSupervisorId());
                 userSupervisorRepository.save(userSupervisor);
             } else {
-                updateSupervisorForUser(user.getId(), request.getSupervisorId(), organization.getId());
+                updateSupervisorForUser(user.getId(), request.getSupervisorId());
             }
         }
         if (Boolean.TRUE.equals(supersetEnable) && !Objects.isNull(request.getSupersetUserOrganizationIds()) && !request.getSupersetUserOrganizationIds().isEmpty()) {
@@ -371,7 +371,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             }
         }
         if (!Objects.isNull(request.getSupervisorId())) {
-            updateSupervisorForUser(user.getId(), request.getSupervisorId(), organization.getId());
+            updateSupervisorForUser(user.getId(), request.getSupervisorId());
         }
         if (Objects.nonNull(user.getFhirId())) {
             request.setFhirId(user.getFhirId());
@@ -461,8 +461,10 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (Objects.isNull(user)) {
             throw new DataNotFoundException(2003);
         }
-        if (Boolean.TRUE.equals(supersetEnable) && user.getSupersetId() != null) {
+        if (!Objects.isNull(user.getSupersetUserOrganization()) && !user.getSupersetUserOrganization().isEmpty()) {
             user.getSupersetUserOrganization().clear();
+        }
+        if (Boolean.TRUE.equals(supersetEnable) && user.getSupersetId() != null) {
             supersetDelete(user);
         }
         user.setActive(false);
@@ -511,7 +513,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         ModelMapper mapper = new ModelMapper();
         User user = mapper.map(userRequestDTO, User.class);
         setUserRoleAndSuiteAccess(user, organization, roles);
-        user.setTenantId(organization.getId());
+        user.setTenantId(!Objects.isNull(organization) ? organization.getId() : null);
         return user;
     }
 
@@ -533,7 +535,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (user.getRoles().stream().anyMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName())
                 || Objects.equals(Constants.ROLE_REPORT_ADMIN, role.getName()))) {
             user.setOrganizations(null);
-        } else {
+        } else if (!Objects.isNull(organization)) {
             user.getOrganizations().add(organization);
         }
     }
@@ -638,9 +640,8 @@ public class OrganizationServiceImpl implements OrganizationService {
      *
      * @param userId       The ID of the user for whom the supervisor relationship is to be updated or created.
      * @param supervisorId The ID of the supervisor to be assigned to the user.
-     * @param tenantId     The ID of the tenant (organization) to which the user belongs.
      */
-    private void updateSupervisorForUser(Long userId, Long supervisorId, Long tenantId) {
+    private void updateSupervisorForUser(Long userId, Long supervisorId) {
         UserSupervisor userSupervisor = userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId);
         if (!Objects.isNull(userSupervisor)) {
             if (!Objects.equals(userSupervisor.getSupervisorId(), supervisorId)) {
