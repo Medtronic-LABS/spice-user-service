@@ -1,0 +1,1 @@
+alter table clinical_workflow add column group_name varchar;
