@@ -1449,7 +1449,7 @@ public class UserServiceImpl implements UserService {
         Integer supersetId = !Objects.isNull(user.getSupersetId()) ? user.getSupersetId() : null;
         SupersetDeleteRequestDTO requestDTO = new SupersetDeleteRequestDTO();
         requestDTO.setSupersetId(supersetId);
-        ResponseEntity<Map<String, Object>> response = supersetUserURIInterface.supersetDelete(token, requestDTO);
+        ResponseEntity<Map<String, Object>> response = supersetUserURIInterface.supersetDelete(Constants.BEARER.concat(token), requestDTO);
         if (Objects.isNull(response.getBody())) {
             throw new SpiceValidation(2032);
         }

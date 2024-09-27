@@ -771,7 +771,7 @@ public class OrganizationServiceImpl implements OrganizationService {
                 .findFirst().orElse(Constants.EMPTY);
         requestDto.setRole(roleName);
         requestDto.setSupersetId(!Objects.isNull(user.getSupersetId()) ? user.getSupersetId() : null);
-        ResponseEntity<Map<String, Object>> response = supersetUserURIInterface.supersetCreateOrEdit(token, requestDto);
+        ResponseEntity<Map<String, Object>> response = supersetUserURIInterface.supersetCreateOrEdit(Constants.BEARER.concat(token), requestDto);
         if (Objects.isNull(response.getBody())) {
             throw new SpiceValidation(2031);
         }
@@ -790,7 +790,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         Integer supersetId = !Objects.isNull(user.getSupersetId()) ? user.getSupersetId() : null;
         SupersetDeleteRequestDTO requestDTO = new SupersetDeleteRequestDTO();
         requestDTO.setSupersetId(supersetId);
-        ResponseEntity<Map<String, Object>> response = supersetUserURIInterface.supersetDelete(token, requestDTO);
+        ResponseEntity<Map<String, Object>> response = supersetUserURIInterface.supersetDelete(Constants.BEARER.concat(token), requestDTO);
         if (Objects.isNull(response.getBody())) {
             throw new SpiceValidation(2032);
         }
