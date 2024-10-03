@@ -17,12 +17,6 @@ ALTER TABLE public.user ADD COLUMN community_unit_id BIGINT;
 
 ALTER TABLE public.user ADD CONSTRAINT fk_community_unit FOREIGN KEY (community_unit_id) REFERENCES community_unit(id);
 
---Add culture id
---ALTER TABLE public.user
---ADD COLUMN culture_id BIGINT,
---ADD CONSTRAINT fk_culture_id
---FOREIGN KEY (culture_id) REFERENCES culture(id);
-
 --Role level type change
 ALTER TABLE public.role ALTER COLUMN level TYPE bigint USING level::bigint;
 

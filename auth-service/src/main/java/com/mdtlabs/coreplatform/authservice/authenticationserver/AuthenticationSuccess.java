@@ -183,7 +183,8 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                 : (Constants.CLIENT_JOB.equals(client) ? Constants.JOB_CLIENTS : Constants.MOB_CLIENTS);
         for (RoleDTO userRole : userRoles) {
             for (String userClient : clients) {
-                if (applicationRoles.get(userClient).contains(userRole.getName())) {
+                if (Objects.nonNull(applicationRoles.get(userClient)) &&
+                        applicationRoles.get(userClient).contains(userRole.getName())) {
                     isExist = true;
                     Role role = new Role(userRole.getId(), userRole.getName(), userRole.getLevel(), userRole.getSuiteAccessName());
                     roles.add(role);
