@@ -18,10 +18,10 @@ ALTER TABLE public.user ADD COLUMN community_unit_id BIGINT;
 ALTER TABLE public.user ADD CONSTRAINT fk_community_unit FOREIGN KEY (community_unit_id) REFERENCES community_unit(id);
 
 --Add culture id
-ALTER TABLE public.user
-ADD COLUMN culture_id BIGINT,
-ADD CONSTRAINT fk_culture_id
-FOREIGN KEY (culture_id) REFERENCES culture(id);
+--ALTER TABLE public.user
+--ADD COLUMN culture_id BIGINT,
+--ADD CONSTRAINT fk_culture_id
+--FOREIGN KEY (culture_id) REFERENCES culture(id);
 
 --Role level type change
 ALTER TABLE public.role ALTER COLUMN level TYPE bigint USING level::bigint;
@@ -77,7 +77,7 @@ INSERT INTO public."role"
 VALUES('CFR_QUICKSIGHT_SPICE_ADMIN', 40, 'Quicksight spice admin', 'cfr_quicksight_admin', 'SPICE INSIGHTS', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('CFR_QUICKSIGHT_TC_ADMIN', 40, 'CFR Quicksight TC Admin', "cfr_quicksight_admin", 'SPICE INSIGHTS', 1, 1);
+VALUES('CFR_QUICKSIGHT_TC_ADMIN', 40, 'CFR Quicksight TC Admin', 'cfr_quicksight_admin', 'SPICE INSIGHTS', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
 VALUES('REPORT_ADMIN', 0, 'Report Admin', 'cfr', 'SPICE INSIGHTS', 1, 1);

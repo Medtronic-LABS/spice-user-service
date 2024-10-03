@@ -179,20 +179,20 @@ CREATE TABLE reason(
   is_deleted BOOLEAN DEFAULT false
 );
 
-CREATE TABLE unit (
-  id SERIAL PRIMARY KEY,
-  name VARCHAR,
-  type VARCHAR,
-  description VARCHAR,
-  display_values jsonb,
-  display_order INT,
-  created_by BIGINT,
-  updated_by BIGINT,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-  is_active BOOLEAN DEFAULT true,
-  is_deleted BOOLEAN DEFAULT false
-);
+--CREATE TABLE unit (
+--  id SERIAL PRIMARY KEY,
+--  name VARCHAR,
+--  type VARCHAR,
+--  description VARCHAR,
+--  display_values jsonb,
+--  display_order INT,
+--  created_by BIGINT,
+--  updated_by BIGINT,
+--  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+--  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+--  is_active BOOLEAN DEFAULT true,
+--  is_deleted BOOLEAN DEFAULT false
+--);
 
 CREATE TABLE public.frequency_type (
 	id SERIAL PRIMARY KEY,
