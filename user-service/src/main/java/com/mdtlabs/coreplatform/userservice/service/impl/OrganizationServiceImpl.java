@@ -233,7 +233,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             if (!existingUserIds.contains(user.getId()) && !Objects.isNull(usernameSupervisorMap.get(user.getUsername()))) {
                 userSupervisors.add(new UserSupervisor(user.getId(), usernameSupervisorMap.get(user.getUsername())));
             }
-            if (Boolean.TRUE.equals(supersetEnable) && !Objects.isNull(user.getSupersetUserOrganization()) && !user.getSupersetUserOrganization().isEmpty()) {
+            if (Boolean.TRUE.equals(supersetEnable) && user.getRoles().stream().anyMatch(role -> role.getSuiteAccessName().equals(Constants.CLIENT_INSIGHTS))) {
                 user.setSupersetId(supersetCreateOrEdit(user));
                 userService.saveUser(user);
             }
@@ -316,7 +316,7 @@ public class OrganizationServiceImpl implements OrganizationService {
                 updateSupervisorForUser(user.getId(), request.getSupervisorId());
             }
         }
-        if (Boolean.TRUE.equals(supersetEnable) && !Objects.isNull(request.getSupersetUserOrganizationIds()) && !request.getSupersetUserOrganizationIds().isEmpty()) {
+        if (Boolean.TRUE.equals(supersetEnable) && roles.stream().anyMatch(role -> role.getSuiteAccessName().equals(Constants.CLIENT_INSIGHTS))) {
             user.setSupersetId(supersetCreateOrEdit(user));
             userService.saveUser(user);
         }
@@ -339,7 +339,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         User user = new ModelMapper().map(request, User.class);
         setUserRoleAndSuiteAccess(user, null, roles);
         userService.createUser(user, Boolean.TRUE);
-        if (Boolean.TRUE.equals(supersetEnable) && !Objects.isNull(user.getSupersetUserOrganization()) && !user.getSupersetUserOrganization().isEmpty()) {
+        if (Boolean.TRUE.equals(supersetEnable) && roles.stream().anyMatch(role -> role.getSuiteAccessName().equals(Constants.CLIENT_INSIGHTS))) {
             user.setSupersetId(supersetCreateOrEdit(user));
             userService.saveUser(user);
         }
@@ -366,9 +366,9 @@ public class OrganizationServiceImpl implements OrganizationService {
         User user = mapExistingUser(request, organization, roles, true);
         if (!Objects.isNull(request.getSupersetUserOrganizationIds()) && !request.getSupersetUserOrganizationIds().isEmpty()) {
             user.setSupersetUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getSupersetUserOrganizationIds()));
-            if (Boolean.TRUE.equals(supersetEnable)) {
-                user.setSupersetId(supersetCreateOrEdit(user));
-            }
+        }
+        if (Boolean.TRUE.equals(supersetEnable) && roles.stream().anyMatch(role -> role.getSuiteAccessName().equals(Constants.CLIENT_INSIGHTS))) {
+            user.setSupersetId(supersetCreateOrEdit(user));
         }
         if (!Objects.isNull(request.getSupervisorId())) {
             updateSupervisorForUser(user.getId(), request.getSupervisorId());
@@ -420,7 +420,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         searchRequest.setPhoneNumber(request.getPhoneNumber());
         searchRequest.setId(request.getId());
         userService.phoneNumberValidation(searchRequest);
-        if (Boolean.TRUE.equals(supersetEnable) && !Objects.isNull(existingUser.getSupersetUserOrganization()) && !existingUser.getSupersetUserOrganization().isEmpty()) {
+        if (Boolean.TRUE.equals(supersetEnable) && roles.stream().anyMatch(role -> role.getSuiteAccessName().equals(Constants.CLIENT_INSIGHTS))) {
             existingUser.setSupersetId(supersetCreateOrEdit(existingUser));
         }
         userService.saveUser(existingUser);
@@ -762,7 +762,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         requestDto.setId(user.getId());
         requestDto.setFirstName(user.getFirstName());
         requestDto.setLastName(user.getLastName());
-        List<Long> healthFacilities = user.getSupersetUserOrganization().stream().map(Organization::getFormDataId).toList();
+        List<Long> healthFacilities = !Objects.isNull(user.getSupersetUserOrganization()) ? user.getSupersetUserOrganization().stream().map(Organization::getFormDataId).toList() : new ArrayList<>();
         requestDto.setHealthFacilities(healthFacilities);
         String roleName = user.getRoles()
                 .stream()
