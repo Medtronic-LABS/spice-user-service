@@ -220,7 +220,7 @@ public class UserServiceImpl implements UserService {
                 || !user.getPhoneNumber().matches(Constants.NUMBER_REGEX)) {
             throw new BadRequestException(2001);
         }
-        User existingUser = userRepository.getUserByUsernameOrPhoneNumber(user.getUsername().toLowerCase(), user.getPhoneNumber());
+        User existingUser = userRepository.getUserByUsernameOrPhoneNumber(user.getUsername().toLowerCase(), user.getPhoneNumber(), user.getCountryCode());
         if (!Objects.isNull(existingUser)) {
             throw new SpiceValidation(2002);
         }

@@ -160,11 +160,12 @@ class UserServiceTest {
         userRequest.setPhoneNumber(null);
         assertThrows(BadRequestException.class, () -> userService.createUser(userRequest, true));
         userRequest.setPhoneNumber(TestConstants.PHONE_NUMBER);
+        userRequest.setCountryCode(TestConstants.COUNTRY_CODE);
 
-        when(userRepository.getUserByUsernameOrPhoneNumber(userRequest.getUsername().toLowerCase(), userRequest.getPhoneNumber())).thenReturn(mockUser);
+        when(userRepository.getUserByUsernameOrPhoneNumber(userRequest.getUsername().toLowerCase(), userRequest.getPhoneNumber(), userRequest.getCountryCode())).thenReturn(mockUser);
         assertThrows(SpiceValidation.class, () -> userService.createUser(userRequest, true));
 
-        when(userRepository.getUserByUsernameOrPhoneNumber(userRequest.getUsername().toLowerCase(), userRequest.getPhoneNumber())).thenReturn(null);
+        when(userRepository.getUserByUsernameOrPhoneNumber(userRequest.getUsername().toLowerCase(), userRequest.getPhoneNumber(), userRequest.getCountryCode())).thenReturn(null);
         when(userRepository.save(userRequest)).thenReturn(mockUser);
 
 
