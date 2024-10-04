@@ -150,7 +150,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     public void validateOrganization(String name, String formName) {
-        Organization org = organizationRepository.findByNameAndFormNameAndIsDeletedAndIsActive(name, formName, false, true);
+        Organization org = organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(name, formName, false, true);
         if (!Objects.isNull(org)) {
             throw new SpiceValidation(1002, name);
         }
@@ -708,7 +708,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     @Transactional
     public void createDistrict(DistrictRequestDTO districtRequestDTO) {
-        Organization org = organizationRepository.findByNameAndFormName(districtRequestDTO.getName(), Constants.FORM_NAME_DISTRICT);
+        Organization org = organizationRepository.findByNameIgnoreCaseAndFormName(districtRequestDTO.getName(), Constants.FORM_NAME_DISTRICT);
         if (!Objects.isNull(org)) {
             throw new SpiceValidation(1002, districtRequestDTO.getName());
         }

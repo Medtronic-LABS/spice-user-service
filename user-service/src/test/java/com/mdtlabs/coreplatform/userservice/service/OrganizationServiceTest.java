@@ -102,9 +102,9 @@ class OrganizationServiceTest {
     void testcreateHealthFacility() {
         Organization organization = TestDataProvider.getOrganization();
         HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTO();
-        when(organizationRepository.findByNameAndFormNameAndIsDeletedAndIsActive(request.getName(),Constants.FORM_NAME_HEALTH_FACILITY,  false, true)).thenReturn(organization);
+        when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(request.getName(),Constants.FORM_NAME_HEALTH_FACILITY,  false, true)).thenReturn(organization);
         assertThrows(SpiceValidation.class, () -> organizationService.createHealthFacility(request));
-        when(organizationRepository.findByNameAndFormNameAndIsDeletedAndIsActive(request.getName(),Constants.FORM_NAME_HEALTH_FACILITY, false, true)).thenReturn(null);
+        when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(request.getName(),Constants.FORM_NAME_HEALTH_FACILITY, false, true)).thenReturn(null);
         doNothing().when(userService).validateUsers(request.getUsers());
         organization = new Organization(Constants.FORM_NAME_HEALTH_FACILITY, request.getName(), request.getTenantId());
         when(organizationRepository.save(organization)).thenReturn(organization);
@@ -162,9 +162,9 @@ class OrganizationServiceTest {
     void testCreateRegion() {
         Organization organization = TestDataProvider.getOrganization();
         CountryRequestDTO request = TestDataProvider.getCountryRequestDTO();
-        when(organizationRepository.findByNameAndFormNameAndIsDeletedAndIsActive(request.getName(),Constants.FORM_NAME_COUNTRY, false, true)).thenReturn(organization);
+        when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(request.getName(),Constants.FORM_NAME_COUNTRY, false, true)).thenReturn(organization);
         assertThrows(SpiceValidation.class, () -> organizationService.createRegion(request));
-        when(organizationRepository.findByNameAndFormNameAndIsDeletedAndIsActive(request.getName(),Constants.FORM_NAME_COUNTRY, false, true)).thenReturn(null);
+        when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(request.getName(),Constants.FORM_NAME_COUNTRY, false, true)).thenReturn(null);
         doNothing().when(userService).validateUsers(request.getUsers());
         when(roleService.getRoleByName(Constants.ROLE_REGION_ADMIN)).thenReturn(TestDataProvider.getRole());
         organization = new Organization(Constants.FORM_NAME_COUNTRY, request.getName(), request.getTenantId());

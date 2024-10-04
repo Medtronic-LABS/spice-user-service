@@ -61,7 +61,7 @@ public interface OrganizationRepository extends JpaRepository<Organization, Long
      * @param isActive  The active status of the organization.
      * @return Organization The organization that matches the given parameters.
      */
-    Organization findByNameAndFormNameAndIsDeletedAndIsActive(String name, String formName, boolean isDeleted, boolean isActive);
+    Organization findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(String name, String formName, boolean isDeleted, boolean isActive);
 
     /**
      * This method is used to find a list of organizations by their IDs, which are not deleted and are active.
@@ -129,5 +129,5 @@ public interface OrganizationRepository extends JpaRepository<Organization, Long
      * @param formName  The form name of the organization.
      * @return {@link Organization} The organization that matches the given parameters.
      */
-    Organization findByNameAndFormName(String name, String formName);
+    Organization findByNameIgnoreCaseAndFormName(String name, String formName);
 }
