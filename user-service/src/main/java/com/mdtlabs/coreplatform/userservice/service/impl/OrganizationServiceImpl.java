@@ -232,8 +232,9 @@ public class OrganizationServiceImpl implements OrganizationService {
         validateOrganization(request.getName(), Constants.FORM_NAME_COUNTRY);
         List<Long> roleIds = new ArrayList<>();
         request.getUsers().forEach(user-> {
-            user.setRoleIds(user.getRoleIds());
-            roleIds.addAll(user.getRoleIds());
+            if (Objects.nonNull(user.getRoleIds()) && !user.getRoleIds().isEmpty()) {
+                roleIds.addAll(user.getRoleIds());
+            }
         });
         Map<Long, Role> rolesMap = roleService.getRoleMap(roleIds);
         userService.validateUsers(request.getUsers());
