@@ -286,13 +286,6 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (Objects.nonNull(request.getCommunityUnitId())) {
             user.setCommunityUnitId(request.getCommunityUnitId());
         }
-        UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
-                CommonUtil.getClient(),
-                request);
-        if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
-            throw new SpiceValidation(2020, user.getUsername());
-        }
-        user.setFhirId(userFhirDTO.getFhirId());
         user = userService.createUser(user, Objects.isNull(request.getId()));
         List<String> roleNames = roles.stream().map(Role::getName).toList();
 
@@ -732,15 +725,6 @@ public class OrganizationServiceImpl implements OrganizationService {
         List<Long> roleIds = new ArrayList<>();
         districtRequestDTO.getUsers().forEach(user-> roleIds.addAll(user.getRoleIds()));
         Map<Long, Role> rolesMap = roleService.getRoleMap(roleIds);
-        districtRequestDTO.getUsers().forEach(user -> {
-            UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),
-                    CommonUtil.getAuthCookie(), CommonUtil.getClient(),
-                    user);
-            if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
-                throw new SpiceValidation(2020, user.getUsername());
-            }
-            user.setFhirId(userFhirDTO.getFhirId());
-        });
         List<User> users = mapUsers(districtRequestDTO.getUsers(), organization, rolesMap);
         userService.createUsers(users);
     }
@@ -861,15 +845,6 @@ public class OrganizationServiceImpl implements OrganizationService {
        List<Long> roleIds = new ArrayList<>();
        chiefdomRequestDTO.getUsers().forEach(user-> roleIds.addAll(user.getRoleIds()));
        Map<Long, Role> rolesMap = roleService.getRoleMap(roleIds);
-       chiefdomRequestDTO.getUsers().forEach(user -> {
-           UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),
-                   CommonUtil.getAuthCookie(), CommonUtil.getClient(),
-                   user);
-           if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
-               throw new SpiceValidation(2020, user.getUsername());
-           }
-           user.setFhirId(userFhirDTO.getFhirId());
-       });
        List<User> users = mapUsers(chiefdomRequestDTO.getUsers(), organization, rolesMap);
        userService.createUsers(users);
    }
