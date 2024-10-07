@@ -17,13 +17,11 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.data.redis.core.ListOperations;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.data.redis.core.ValueOperations;
 
 import com.mdtlabs.coreplatform.authservice.common.TestConstants;
 import com.mdtlabs.coreplatform.authservice.common.TestDataProvider;
-import com.mdtlabs.coreplatform.authservice.repository.UserTokenRepository;
+import com.mdtlabs.coreplatform.commonservice.common.repository.UserTokenRepository;
 import com.mdtlabs.coreplatform.authservice.service.impl.UserTokenServiceImpl;
-import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserToken;
 
 @ExtendWith(MockitoExtension.class)
