@@ -146,8 +146,8 @@ public class RoleServiceImpl implements RoleService  {
      * @throws DataNotFoundException if the roleDTO or its level is null
      */
     private RoleDTO getLoggedUserDefaultRole() {
-        RoleDTO roleDTO = UserContextHolder.getUserDto().getRoles().stream().filter(role -> Constants.CLIENT_WEB.equals(role.getSuiteAccessName())).findFirst().orElse(null);
-        
+        RoleDTO roleDTO = UserContextHolder.getUserDto().getRoles().stream().filter(role ->
+                Constants.CLIENT_ADMIN.equals(role.getSuiteAccessName())).findFirst().orElse(null);
         if (Objects.isNull(roleDTO) || Objects.isNull(roleDTO.getLevel())) {
             throw new DataNotFoundException(2025);
         }

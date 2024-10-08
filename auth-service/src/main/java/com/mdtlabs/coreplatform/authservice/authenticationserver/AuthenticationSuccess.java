@@ -186,41 +186,10 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                 if (Objects.nonNull(applicationRoles.get(userClient)) &&
                         applicationRoles.get(userClient).contains(userRole.getName())) {
                     isExist = true;
-                    Role role = new Role(userRole.getId(), userRole.getName(), userRole.getLevel(), userRole.getSuiteAccessName());
+                    Role role = new Role(userRole.getId(), userRole.getName(), userRole.getLevel(),
+                            userRole.getSuiteAccessName(), userRole.getAppTypes());
                     roles.add(role);
                 }
-            }
-        }
-        user.setRoles(roles);
-        if (!isExist) {
-            throw new BadCredentialsException(ErrorConstants.ERROR_USER_DOESNT_ROLE);
-        }
-        return user;
-    }
-
-    /**
-     * <p>
-     * Assigns roles to a user based on a provided role map.
-     * This method takes a role map and a user object.
-     * It iterates over the user's roles and checks if each role exists in the role map.
-     * If a role exists in the role map, it is added to a new set of roles.
-     * The user's roles are then updated to this new set.
-     * If no roles from the role map exist in the user's roles, a BadCredentialsException is thrown.
-     * </p>
-     *
-     * @param roleMap A map of roles to check against the user's roles.
-     * @param user    The user to assign roles to.
-     * @return The user with assigned roles.
-     * @throws BadCredentialsException If the user does not have any role from the role map.
-     */
-    private AuthUserDTO assignCfrUserRole(Map<String, String> roleMap, AuthUserDTO user) {
-        boolean isExist = false;
-        Set<Role> roles = new HashSet<>();
-        for (RoleDTO roleDto : user.getRoles()) {
-            if (null != roleMap.get(roleDto.getName())) {
-                isExist = true;
-                Role role = new Role(roleDto.getId(), roleDto.getName(), roleDto.getLevel(), roleDto.getSuiteAccessName());
-                roles.add(role);
             }
         }
         user.setRoles(roles);

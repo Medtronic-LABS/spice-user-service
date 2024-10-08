@@ -248,7 +248,6 @@ CREATE TABLE clinical_workflow(
   conditions jsonb,
   view_screens VARCHAR[], 
   is_default BOOLEAN,
-  is_ncd_workflow BOOLEAN,
   country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id),
   created_by BIGINT,
   updated_by BIGINT,
