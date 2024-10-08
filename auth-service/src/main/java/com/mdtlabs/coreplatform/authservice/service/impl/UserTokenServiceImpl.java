@@ -4,15 +4,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
-import com.mdtlabs.coreplatform.authservice.repository.UserTokenRepository;
 import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
+import com.mdtlabs.coreplatform.commonservice.common.repository.UserTokenRepository;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserToken;
 
 import java.util.Date;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -28,11 +26,15 @@ import java.util.concurrent.TimeUnit;
 @Service
 public class UserTokenServiceImpl implements UserTokenService {
 
+    private final UserTokenRepository userTokenRepository;
+
     @Autowired
     private RedisTemplate<String, String> redisTemplate;
 
     @Autowired
-    private UserTokenRepository userTokenRepository;
+    public UserTokenServiceImpl(UserTokenRepository userTokenRepository) {
+        this.userTokenRepository = userTokenRepository;
+    }
 
     /**
      * {@inheritDoc}

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 
+import com.mdtlabs.coreplatform.commonservice.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ChiefdomRequestDTO;
@@ -152,7 +153,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     public void validateOrganization(String name, String formName) {
         Organization org = organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(name, formName, false, true);
         if (!Objects.isNull(org)) {
-            throw new SpiceValidation(1002, name);
+            throw new DataConflictException(1002, name);
         }
     }
 
@@ -228,6 +229,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public Country createRegion(CountryRequestDTO request) {
         validateOrganization(request.getName(), Constants.FORM_NAME_COUNTRY);
         List<Long> roleIds = new ArrayList<>();
@@ -710,7 +712,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     public void createDistrict(DistrictRequestDTO districtRequestDTO) {
         Organization org = organizationRepository.findByNameIgnoreCaseAndFormName(districtRequestDTO.getName(), Constants.FORM_NAME_DISTRICT);
         if (!Objects.isNull(org)) {
-            throw new SpiceValidation(1002, districtRequestDTO.getName());
+            throw new DataConflictException(1002, districtRequestDTO.getName());
         }
         userService.validateUsers(districtRequestDTO.getUsers());
         Organization organization = new Organization(Constants.FORM_NAME_DISTRICT,
