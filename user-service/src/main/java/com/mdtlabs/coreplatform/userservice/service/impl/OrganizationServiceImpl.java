@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 
+import com.mdtlabs.coreplatform.commonservice.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ChiefdomRequestDTO;
@@ -150,9 +151,9 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     public void validateOrganization(String name, String formName) {
-        Organization org = organizationRepository.findByNameAndFormNameAndIsDeletedAndIsActive(name, formName, false, true);
+        Organization org = organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(name, formName, false, true);
         if (!Objects.isNull(org)) {
-            throw new SpiceValidation(1002, name);
+            throw new DataConflictException(1002, name);
         }
     }
 
@@ -228,6 +229,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public Country createRegion(CountryRequestDTO request) {
         validateOrganization(request.getName(), Constants.FORM_NAME_COUNTRY);
         List<Long> roleIds = new ArrayList<>();
@@ -287,13 +289,6 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (Objects.nonNull(request.getCommunityUnitId())) {
             user.setCommunityUnitId(request.getCommunityUnitId());
         }
-        UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
-                CommonUtil.getClient(),
-                request);
-        if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
-            throw new SpiceValidation(2020, user.getUsername());
-        }
-        user.setFhirId(userFhirDTO.getFhirId());
         user = userService.createUser(user, Objects.isNull(request.getId()));
         List<String> roleNames = roles.stream().map(Role::getName).toList();
 
@@ -716,9 +711,9 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     @Transactional
     public void createDistrict(DistrictRequestDTO districtRequestDTO) {
-        Organization org = organizationRepository.findByNameAndFormName(districtRequestDTO.getName(), Constants.FORM_NAME_DISTRICT);
+        Organization org = organizationRepository.findByNameIgnoreCaseAndFormName(districtRequestDTO.getName(), Constants.FORM_NAME_DISTRICT);
         if (!Objects.isNull(org)) {
-            throw new SpiceValidation(1002, districtRequestDTO.getName());
+            throw new DataConflictException(1002, districtRequestDTO.getName());
         }
         userService.validateUsers(districtRequestDTO.getUsers());
         Organization organization = new Organization(Constants.FORM_NAME_DISTRICT,
@@ -733,15 +728,6 @@ public class OrganizationServiceImpl implements OrganizationService {
         List<Long> roleIds = new ArrayList<>();
         districtRequestDTO.getUsers().forEach(user-> roleIds.addAll(user.getRoleIds()));
         Map<Long, Role> rolesMap = roleService.getRoleMap(roleIds);
-        districtRequestDTO.getUsers().forEach(user -> {
-            UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),
-                    CommonUtil.getAuthCookie(), CommonUtil.getClient(),
-                    user);
-            if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
-                throw new SpiceValidation(2020, user.getUsername());
-            }
-            user.setFhirId(userFhirDTO.getFhirId());
-        });
         List<User> users = mapUsers(districtRequestDTO.getUsers(), organization, rolesMap);
         userService.createUsers(users);
     }
@@ -862,15 +848,6 @@ public class OrganizationServiceImpl implements OrganizationService {
        List<Long> roleIds = new ArrayList<>();
        chiefdomRequestDTO.getUsers().forEach(user-> roleIds.addAll(user.getRoleIds()));
        Map<Long, Role> rolesMap = roleService.getRoleMap(roleIds);
-       chiefdomRequestDTO.getUsers().forEach(user -> {
-           UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),
-                   CommonUtil.getAuthCookie(), CommonUtil.getClient(),
-                   user);
-           if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
-               throw new SpiceValidation(2020, user.getUsername());
-           }
-           user.setFhirId(userFhirDTO.getFhirId());
-       });
        List<User> users = mapUsers(chiefdomRequestDTO.getUsers(), organization, rolesMap);
        userService.createUsers(users);
    }

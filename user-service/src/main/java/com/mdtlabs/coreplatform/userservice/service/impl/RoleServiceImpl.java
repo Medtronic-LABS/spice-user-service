@@ -127,7 +127,7 @@ public class RoleServiceImpl implements RoleService  {
             if (!roleMap.containsKey(role.getGroupName())) {
                 roleMap.put(role.getGroupName(), new ArrayList<>());
             }
-            if ((!role.getName().equals(Constants.ROLE_SUPER_USER) || role.getName().equals(Constants.ROLE_JOB_USER)) && (role.getLevel() > defaultRole.getLevel())) {
+            if ((!role.getName().equals(Constants.ROLE_SUPER_USER) && !role.getName().equals(Constants.ROLE_JOB_USER)) && (role.getLevel() > defaultRole.getLevel())) {
                 roleMap.get(role.getGroupName()).add(mapper.map(role, RoleResponseDTO.class)); 
             }
             if (defaultRole.getName().equals(Constants.ROLE_SUPER_ADMIN) &&  defaultRole.getLevel().equals(role.getLevel())) {

@@ -311,6 +311,7 @@ services:
       - REDIS_PORT=${REDIS_PORT}
       - SWAGGER_ENABLED=${SWAGGER_ENABLED}
       - SMART_ANC_ENABLED=${SMART_ANC_ENABLED}
+      - LAB_TEST_INTENSIFICATION_LIST=${LAB_TEST_INTENSIFICATION_LIST}
     networks:
       - spice-app-db-network
 

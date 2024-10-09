@@ -220,7 +220,7 @@ public class UserServiceImpl implements UserService {
                 || !user.getPhoneNumber().matches(Constants.NUMBER_REGEX)) {
             throw new BadRequestException(2001);
         }
-        User existingUser = userRepository.getUserByUsernameOrPhoneNumber(user.getUsername().toLowerCase(), user.getPhoneNumber());
+        User existingUser = userRepository.getUserByUsernameOrPhoneNumber(user.getUsername().toLowerCase(), user.getPhoneNumber(), user.getCountryCode());
         if (!Objects.isNull(existingUser)) {
             throw new SpiceValidation(2002);
         }
@@ -1011,8 +1011,12 @@ public class UserServiceImpl implements UserService {
                 throw new DataConflictException(2002);
             }
             userDTO = modelMapper.map(user, UserResponseDTO.class);
+            if (Objects.nonNull(requestData.getIsSiteUsers()) && requestData.getIsSiteUsers() &&
+                    Constants.SPICE_WEB_ROLES.containsValue(userDTO.getDefaultRoleName())) {
+                throw new DataConflictException(11003);
+            }
             if (Constants.SPICE_CFR_ROLES.values().contains(userDTO.getDefaultRoleName())) {
-                throw new BadRequestException(1105);
+                throw new BadRequestException(1106);
             }
             if (UserContextHolder.getUserDto().getRoles().stream().anyMatch(role -> role.getName().equals(Constants.ROLE_HEALTH_FACILITY_ADMIN))
                     && userDTO.getDefaultRoleName().equals(Constants.ROLE_HEALTH_FACILITY_ADMIN)) {
