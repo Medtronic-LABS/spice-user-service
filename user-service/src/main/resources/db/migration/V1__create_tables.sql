@@ -903,3 +903,24 @@ CREATE TABLE audit (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE patient_transfer (
+  id SERIAL PRIMARY KEY,
+  transfer_to BIGINT, FOREIGN KEY (transfer_to) REFERENCES "user"(id),
+  transfer_by BIGINT, FOREIGN KEY (transfer_by) REFERENCES "user"(id),
+  transfer_site BIGINT, FOREIGN KEY (transfer_site) REFERENCES health_facility(id),
+  old_site BIGINT, FOREIGN KEY (old_site) REFERENCES health_facility(id),
+  patient_fhir_id varchar,
+  transfer_reason VARCHAR,
+  transfer_status VARCHAR,
+  reject_reason VARCHAR,
+  old_program_id BIGINT,
+  tenant_id BIGINT,
+  is_show BOOLEAN DEFAULT true,
+  created_by BIGINT NOT NULL,
+  updated_by BIGINT NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  is_active BOOLEAN DEFAULT true,
+  is_deleted BOOLEAN DEFAULT false
+);
