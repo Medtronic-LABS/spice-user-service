@@ -765,10 +765,14 @@ public class UserServiceImpl implements UserService {
                 ? Constants.BOOLEAN_TRUE : Constants.BOOLEAN_FALSE;
         Page<User> users;
 
-        if (superAdminUsers) {
-            users = userRepository.getUsersWithSuperAdmins(tenantIds, searchTerm, roleNames, Constants.SUPER_USER_USERNAME, pageable);
+        if(isCommunityApp(request.getAppTypes())) {
+            users = userRepository.getUsers(tenantIds, searchTerm, request.getCountryId(), roleNames, pageable);
         } else {
-            users = userRepository.getUsers(tenantIds, searchTerm, roleNames, pageable);
+            if (superAdminUsers) {
+                users = userRepository.getUsersWithSuperAdmins(tenantIds, searchTerm, roleNames, Constants.SUPER_USER_USERNAME, pageable);
+            } else {
+                users = userRepository.getUsers(tenantIds, searchTerm, null, roleNames, pageable);
+            }
         }
         List<User> usersList = users.stream().toList();
         List<Long> userIds = new ArrayList<>();
@@ -1179,23 +1183,40 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
-    public List<UserResponseDTO> getPeerSupervisor(List<Long> tenantIds) {
+    public List<UserResponseDTO> getPeerSupervisor(SearchRequestDTO request) {
         List<Long> childTenantIds = new ArrayList<>();
         Map<Long, List<Long>> tenants = organizationUtil.getParentChildTenantMap();
-        tenantIds.forEach(tenantId -> {
+        request.getTenantIds().forEach(tenantId -> {
             childTenantIds.addAll(tenants.get(tenantId));
+            request.setTenantIds(childTenantIds);
         });
-        List<UserResponseDTO> peerSupervisors = getPeerSupervisorByTenants(childTenantIds);
+        List<UserResponseDTO> peerSupervisors = getPeerSupervisorByTenants(request);
         return peerSupervisors;
     }
 
     /**
      * {@inheritDoc}
      */
-    public List<UserResponseDTO> getPeerSupervisorByTenants(List<Long> tenantIds) {
-        List<User> peerSupervisors = userRepository.getUsersByRoleName(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT, tenantIds);
+    public List<UserResponseDTO> getPeerSupervisorByTenants(SearchRequestDTO request) {
+        List<User> peerSupervisors = new ArrayList<>();
+        if (isCommunityApp(request.getAppTypes())) {
+            peerSupervisors.addAll(userRepository.getUsersByRoleName(Constants.PEER_SUPERVISOR, request.getTenantIds()));
+        } else {
+            peerSupervisors.addAll(userRepository.getUsersByRoleName(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT, request.getTenantIds()));
+        }
         return modelMapper.map(peerSupervisors, new TypeToken<List<UserResponseDTO>>() {
         }.getType());
+    }
+
+    /**
+     * This method is used for checking the appTypes
+     *
+     * @param appTypes The list of app types to check (can be null).
+     * @return Returns true if the list is not null, contains exactly one element,
+     *         and that element is equal to COMMUNITY. Otherwise, returns false.
+     */
+    private boolean isCommunityApp(List<String> appTypes) {
+        return appTypes != null && appTypes.size() == Constants.ONE && Constants.APP_TYPE_COMMUNITY.equals(appTypes.get(Constants.ZERO));
     }
 
     /**

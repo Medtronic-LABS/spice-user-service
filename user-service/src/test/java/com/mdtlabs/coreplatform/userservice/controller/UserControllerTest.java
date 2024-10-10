@@ -276,7 +276,7 @@ public class UserControllerTest {
     void getPeerSupervisors() {
         SearchRequestDTO request = new SearchRequestDTO();
         List<UserResponseDTO> userResponses = new ArrayList<>();
-        when(userService.getPeerSupervisor(request.getTenantIds())).thenReturn(userResponses);
+        when(userService.getPeerSupervisor(request)).thenReturn(userResponses);
 
         SuccessResponse<UserResponseDTO> response = userController.getPeerSupervisors(request);
         assertNotNull(response);
@@ -288,7 +288,7 @@ public class UserControllerTest {
     void getPeerSupervisorsByTenant() {
         SearchRequestDTO request = new SearchRequestDTO();
         List<UserResponseDTO> userResponses = new ArrayList<>();
-        when(userService.getPeerSupervisorByTenants(request.getTenantIds())).thenReturn(userResponses);
+        when(userService.getPeerSupervisorByTenants(request)).thenReturn(userResponses);
 
         ResponseEntity<List<UserResponseDTO>> response = userController.getPeerSupervisorsByTenant(request);
         assertNotNull(response);

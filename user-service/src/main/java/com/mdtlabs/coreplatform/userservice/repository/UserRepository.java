@@ -41,6 +41,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     
     String GET_USERS = "select distinct user from User as user join user.roles as role left join user.organizations as uo "
             + " WHERE (coalesce (:roles) is null or role.name in (:roles)) "
+            +  "AND (:countryId is null or user.country.id = :countryId)"
+            +  "AND (:countryId IS null OR role.name NOT IN ('SUPER_USER', 'JOB_USER'))"
             + " AND (COALESCE(:tenantIds) is null OR uo.id in (:tenantIds)) "
             + " AND user.isDeleted=false AND user.isActive=true"+SEARCH_TERM;
 
@@ -187,8 +189,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @return Page<User> Page of users with super admins are retrieved
      */
     @Query(value = GET_USERS)
-    Page<User> getUsers(@Param("tenantIds") Set<Long> tenantIds, @Param("searchTerm") String searchTerm,
-                        @Param("roles") List<String> roles, Pageable pageable);
+    Page<User> getUsers(@Param("tenantIds") Set<Long>tenantIds , @Param("searchTerm") String searchTerm,
+                        @Param("countryId") Long countryId, @Param("roles") List<String> roles, Pageable pageable);
 
     /**
      * Gets users by given tenant ids.

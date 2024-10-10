@@ -446,7 +446,7 @@ public class UserController {
      */
     @PostMapping("/peer-supervisors")
     public SuccessResponse<UserResponseDTO> getPeerSupervisors(@RequestBody SearchRequestDTO request) {
-        return new SuccessResponse<>(SuccessCode.GET_ALL_COMMUNITY_HEALTH_ASSISTANTS, userService.getPeerSupervisor(request.getTenantIds()),
+        return new SuccessResponse<>(SuccessCode.GET_ALL_COMMUNITY_HEALTH_ASSISTANTS, userService.getPeerSupervisor(request),
                 HttpStatus.OK);
     }
 
@@ -462,7 +462,7 @@ public class UserController {
      */
     @PostMapping("/tenant-peer-supervisors")
     public ResponseEntity<List<UserResponseDTO>> getPeerSupervisorsByTenant(@RequestBody SearchRequestDTO request) {
-        return new ResponseEntity<List<UserResponseDTO>>(userService.getPeerSupervisorByTenants(request.getTenantIds()), HttpStatus.OK);
+        return new ResponseEntity<List<UserResponseDTO>>(userService.getPeerSupervisorByTenants(request), HttpStatus.OK);
     }
 
     /**

@@ -402,10 +402,10 @@ public interface UserService {
      * This method is used to fetch peer supervisors associated with a specific tenant.
      * </p>
      *
-     * @param tenantId The ID of the tenant for which peer supervisors are to be retrieved.
+     * @param request The ID of the tenant for which peer supervisors are to be retrieved.
      * @return List<UserResponseDTO> A list of {@link UserResponseDTO} objects representing the peer supervisors.
      */
-    List<UserResponseDTO> getPeerSupervisor(List<Long> tenantId);
+    List<UserResponseDTO> getPeerSupervisor(SearchRequestDTO request);
 
     /**
      * <p>
@@ -414,10 +414,10 @@ public interface UserService {
      * multiple tenants.
      * </p>
      *
-     * @param tenantIds A list of tenant IDs for which peer supervisors are to be retrieved.
+     * @param request A list of tenant IDs for which peer supervisors are to be retrieved.
      * @return List<UserResponseDTO> A list of {@link UserResponseDTO} objects representing the peer supervisors for the specified tenants.
      */
-    List<UserResponseDTO> getPeerSupervisorByTenants(List<Long> tenantIds);
+    List<UserResponseDTO> getPeerSupervisorByTenants(SearchRequestDTO request);
 
     /**
      * <p>

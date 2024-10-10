@@ -1,5 +1,5 @@
 -- Adding app_types to the below tables
-Alter table meta add column app_typess VARCHAR[];
+Alter table meta add column app_types VARCHAR[];
 Alter table symptom add column app_types VARCHAR[];
 Alter table frequency add column app_types VARCHAR[];
 Alter table form_meta add column app_types VARCHAR[];
