@@ -134,7 +134,7 @@ public class RoleServiceImpl implements RoleService  {
                 roleMap.get(role.getGroupName()).add(mapper.map(role, RoleResponseDTO.class));
             }
         });
-        return roleMap;
+            return roleMap;
     }
 
     /**
@@ -145,7 +145,7 @@ public class RoleServiceImpl implements RoleService  {
      * @return the default RoleDTO of the logged-in user
      * @throws DataNotFoundException if the roleDTO or its level is null
      */
-    private RoleDTO getLoggedUserDefaultRole() {
+    public RoleDTO getLoggedUserDefaultRole() {
         RoleDTO roleDTO = UserContextHolder.getUserDto().getRoles().stream().filter(role -> Constants.CLIENT_WEB.equals(role.getSuiteAccessName())).findFirst().orElse(null);
         
         if (Objects.isNull(roleDTO) || Objects.isNull(roleDTO.getLevel())) {

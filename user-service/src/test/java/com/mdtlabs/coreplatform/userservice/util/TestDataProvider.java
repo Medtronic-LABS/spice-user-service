@@ -9,10 +9,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.*;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserPreferences;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictRequestDTO;
 import org.mockito.MockedStatic;
 import org.modelmapper.ModelMapper;
 
@@ -21,16 +19,6 @@ import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserTenantsContextHolder;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Chiefdom;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.District;
@@ -343,4 +331,46 @@ public class TestDataProvider {
         return List.of(userSupervisor);
     }
 
+    public static void getStaticMocks() {
+        UserDTO userDTO = TestDataProvider.getUserDTO();
+        userDTO.setId(TestConstants.ONE);
+        userDTO.setIsSuperUser(Boolean.FALSE);
+        userDTO.setTenantId(TestConstants.ONE);
+
+        RoleDTO roleDTO = new RoleDTO();
+        roleDTO.setSuiteAccessName(Constants.CLIENT_WEB);
+        roleDTO.setLevel(2L);
+
+        Role role = new Role();
+        role.setSuiteAccessName(roleDTO.getSuiteAccessName());
+        role.setLevel(roleDTO.getLevel());
+        role.setGroupName("SPICE");
+        role.setName("SUPER_ADMIN");
+
+        Set<Role> roles = new HashSet<>();
+        roles.add(role);
+
+        // Set the roles in userDTO
+        userDTO.setRoles(roles);
+
+        commonUtil.when(CommonUtil::getAuthToken).thenReturn("BearerTest");
+        userSelectedTenantContextHolder.when(UserSelectedTenantContextHolder::get).thenReturn(1L);
+        userTenantsContextHolder.when(UserTenantsContextHolder::get).thenReturn(List.of(1L));
+        userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userDTO);
+    }
+
+
+    public static Chiefdom getChiefdom() {
+        Chiefdom chiefdom = new Chiefdom();
+        chiefdom.setName("chiefdom");
+        return chiefdom;
+    }
+
+    public static ChiefdomRequestDTO getChiefdomRequestDto() {
+        ChiefdomRequestDTO request = new ChiefdomRequestDTO();
+        request.setName("west china");
+        request.setTenantId(TestConstants.ONE);
+        request.setUsers(List.of(getUserRequestDTO()));
+        return request;
+    }
 }
