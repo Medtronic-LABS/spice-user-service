@@ -154,7 +154,7 @@ CREATE TABLE "user" (
     password_reset_attempts INT,
     country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id),
     timezone_id BIGINT, FOREIGN KEY (timezone_id) REFERENCES timezone(id),
-    culture_id BIGINT, FOREIGN KEY (culture_id) REFERENCES culture(id)
+    culture_id BIGINT, FOREIGN KEY (culture_id) REFERENCES culture(id),
     tenant_id BIGINT,
     fhir_id VARCHAR,
     created_by BIGINT,
@@ -303,21 +303,17 @@ CREATE TABLE menu(
 
 INSERT INTO role(
 	name, level, display_name, suite_access_name, group_name, created_by, updated_by)
-	VALUES ('SUPER_USER', 1, 'Super user', 'admin', 'SPICE', 1, 1);
+	VALUES ('SUPER_USER', 1, 'Super user', 'web', 'SPICE', 1, 1);
 
 INSERT INTO role(
     name, level, display_name, suite_access_name, group_name, created_by, updated_by)
     VALUES ('JOB_USER', 2, 'Job user', 'job', 'SPICE', 1, 1);
 
-INSERT INTO organization (name, form_name, form_data_id) VALUES('SL', 'country', 1);
-
-INSERT INTO country(name, region_code, phone_number_code, tenant_id)  VALUES('SL', '', '21', 1);
-
 INSERT INTO timezone(description, "offset", abbreviation) VALUES ('Indian Time', '+05:30', 'IST');
 
 INSERT INTO public."user"(
 	first_name, last_name, phone_number, username, password, is_blocked, country_code, forget_password_count, invalid_login_attempts, suite_access, is_password_reset_enabled, password_reset_attempts, country_id, timezone_id)
-	VALUES ('test', 'user', '8522432431', 'superuser@test.com', '', false, '21', 0, 0, Array['admin'], false , 0, 1, 1);
+	VALUES ('test', 'user', '8522432431', 'superuser@test.com', '', false, null, 0, 0, Array['web'], false , 0, null, 1);
 
 INSERT INTO public.user_role(
 	user_id, role_id)
@@ -423,7 +419,8 @@ create TABLE dosage_form(
     created_by bigint,
     updated_by bigint,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    display_values jsonb NULL
 );
 
 create TABLE country_classification(
@@ -564,37 +561,6 @@ CREATE TABLE country_role (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE country_customization (
-    id SERIAL PRIMARY KEY,
-    form_input VARCHAR,
-    type VARCHAR,
-    category VARCHAR,
-    is_default BOOLEAN DEFAULT false,
-    tenant_id BIGINT,
-    country_id BIGINT, FOREIGN KEY(country_id) REFERENCES country(id),
-    created_by BIGINT NOT NULL,
-    updated_by BIGINT NOT NULL,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    is_deleted BOOLEAN DEFAULT false,
-    is_active BOOLEAN DEFAULT true,
-    culture_id BIGINT
-);
-
-CREATE TABLE IF NOT EXISTS unit (
-    id SERIAL PRIMARY KEY,
-    name character varying NOT NULL,
-    type character varying NOT NULL,
-    description character varying NOT NULL,
-    display_order integer,
-    created_by bigint NOT NULL,
-    updated_by bigint NOT NULL,
-    created_at timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    is_active boolean DEFAULT true,
-    is_deleted boolean DEFAULT false
-);
-
 CREATE TABLE IF NOT EXISTS user_preferences (
 	id SERIAL PRIMARY KEY,
     type character varying NOT NULL,
@@ -692,7 +658,13 @@ CREATE TABLE program (
   id SERIAL PRIMARY KEY,
   name VARCHAR NOT NULL,
   country_id BIGINT, FOREIGN KEY (country_id) REFERENCES country(id),
-  tenant_id BIGINT
+  tenant_id BIGINT,
+  created_by int8 NOT NULL,
+  updated_by int8 NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP NOT NULL,
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  is_active bool DEFAULT true NULL,
+  is_deleted bool DEFAULT false NULL,
 );
 
 CREATE TABLE outbound_sms (
@@ -882,7 +854,8 @@ CREATE TABLE dosage_frequency (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     is_active BOOLEAN DEFAULT true,
-    is_deleted BOOLEAN DEFAULT false
+    is_deleted BOOLEAN DEFAULT false,
+    display_values jsonb NULL
 );
 
 CREATE TABLE obstetric_examination (
@@ -913,7 +886,8 @@ CREATE TABLE meta (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
   is_active BOOLEAN DEFAULT true,
-  is_deleted BOOLEAN DEFAULT false
+  is_deleted BOOLEAN DEFAULT false,
+  value varchar NULL
 );
 
 CREATE TABLE audit (

@@ -17,19 +17,10 @@ ALTER TABLE public.user ADD COLUMN community_unit_id BIGINT;
 
 ALTER TABLE public.user ADD CONSTRAINT fk_community_unit FOREIGN KEY (community_unit_id) REFERENCES community_unit(id);
 
---Add culture id
-ALTER TABLE public.user
-ADD COLUMN culture_id BIGINT,
-ADD CONSTRAINT fk_culture_id
-FOREIGN KEY (culture_id) REFERENCES culture(id);
-
 --Role level type change
 ALTER TABLE public.role ALTER COLUMN level TYPE bigint USING level::bigint;
 
 --Role
-INSERT INTO public."role"
-("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('SUPER_USER', 1, 'Super User', 'web', 'SPICE', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
 VALUES('CFR_REGION_ADMIN', 10, 'CFR Region Admin', 'cfr_admin', 'SPICE INSIGHTS', 1, 1);
@@ -42,9 +33,6 @@ VALUES('CFR_USER_HEALTH_FACILITY_ADMIN', 10, 'CFR User Health Facility Admin', '
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
 VALUES('CFR_HEALTH_FACILITY_USER', 40, 'CFR Health Facility User', 'cfr_user', 'SPICE INSIGHTS', 1, 1);
-INSERT INTO public."role"
-("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('COMMUNITY_HEALTH_ASSISTANT', 40, 'Community Health Assistant', 'mob', 'SPICE', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
 VALUES('COMMUNITY_HEALTH_PROMOTER', 40, 'Community Health Promoter', 'mob', 'SPICE', 1, 1);
@@ -77,13 +65,13 @@ INSERT INTO public."role"
 VALUES('CFR_QUICKSIGHT_SPICE_ADMIN', 40, 'Quicksight spice admin', 'cfr_quicksight_admin', 'SPICE INSIGHTS', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('CFR_QUICKSIGHT_TC_ADMIN', 40, 'CFR Quicksight TC Admin', "cfr_quicksight_admin", 'SPICE INSIGHTS', 1, 1);
+VALUES('CFR_QUICKSIGHT_TC_ADMIN', 40, 'CFR Quicksight TC Admin', 'cfr_quicksight_admin', 'SPICE INSIGHTS', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
 VALUES('REPORT_ADMIN', 0, 'Report Admin', 'cfr', 'SPICE INSIGHTS', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('HEALTH_FACILITY_ADMIN', 25, 'Health Facility Admin', 'mob', 'SPICE', 1, 1);
+VALUES('HEALTH_FACILITY_ADMIN', 25, 'Health Facility Admin', 'web', 'SPICE', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
 VALUES('HEALTH_COACH', 40, 'Health Coach', 'mob', 'SPICE', 1, 1);
