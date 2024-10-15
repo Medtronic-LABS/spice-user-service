@@ -1168,7 +1168,7 @@ public class UserServiceImpl implements UserService {
      */
     public void phoneNumberValidation(SearchRequestDTO request) {
         User user = userRepository.findByPhoneNumberAndCountryCodeAndIsDeletedFalse(request.getPhoneNumber(), request.getCountryCode());
-        if (!request.getPhoneNumber().matches(Constants.NUMBER_REGEX)) {
+        if (request.getPhoneNumber().matches(Constants.NUMBER_ZERO_REGEX) || (!request.getPhoneNumber().matches(Constants.NUMBER_REGEX))) {
             throw new BadRequestException(2019);
         }
         if (!Objects.isNull(user) && !user.getId().equals(request.getId())) {
