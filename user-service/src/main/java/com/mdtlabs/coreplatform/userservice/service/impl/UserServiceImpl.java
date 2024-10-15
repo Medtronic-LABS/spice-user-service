@@ -730,10 +730,10 @@ public class UserServiceImpl implements UserService {
             if (request.getIsSiteUsers().equals(Constants.BOOLEAN_TRUE)) {
                 suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_USER, Constants.CLIENT_SPICE_MOBILE));
             } else {
-                suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_ADMIN, Constants.CLIENT_WEB));
+                suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_ADMIN, Constants.CLIENT_ADMIN));
             }
         } else {
-            suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_WEB, Constants.CLIENT_SPICE_MOBILE, Constants.CLIENT_CFR_ADMIN,
+            suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_ADMIN, Constants.CLIENT_SPICE_MOBILE, Constants.CLIENT_CFR_ADMIN,
                     Constants.CLIENT_CFR_USER, Constants.CLIENT_CFR_QUICKSIGHT_ADMIN));
         }
 
