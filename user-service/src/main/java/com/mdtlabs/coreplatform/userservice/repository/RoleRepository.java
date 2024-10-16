@@ -26,12 +26,12 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 @Repository
 public interface RoleRepository extends JpaRepository<Role, Long> {
 
-    public static final String GET_ALL_ROLES = "select role from Role as role" + " where role.isActive =:status AND role.groupName is not null";
+    public static final String GET_ALL_ROLES = "select role from Role as role where role.isActive =:status AND role.groupName is not null";
 
-    public static final String GET_ROLE_BY_ID = "select role from Role as role " + "where role.id =:roleId ";
+    public static final String GET_ROLE_BY_ID = "select role from Role as role where role.id =:roleId and role.isActive=true and role.isDeleted = false";
 
     public static final String GET_ROLE_BY_NAME = "select role from Role as role"
-            + " where role.name =:name and role.isDeleted = false";
+            + " where role.name =:name and role.isActive=true and role.isDeleted = false";
 
     public static final String GET_ROLES = "SELECT role from Role as role left join role.countryRoles as countryRoles where role.level >=:level " +
             "and countryRoles.countryId = :countryId OR role.isActive=true ";

@@ -19,9 +19,11 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import com.mdtlabs.coreplatform.userservice.apiinterface.SupersetUserURIInterface;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -33,6 +35,9 @@ import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetLoginRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetUserRequestDto;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetDeleteRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDTO;
@@ -76,9 +81,14 @@ public class OrganizationServiceImpl implements OrganizationService {
     private final UserSupervisorRepository userSupervisorRepository;
     private final RedisTemplate<String, Map<Long, List<Long>>> redisTemplate;
     private final FhirServiceApiInterface fhirServiceApiInterface;
+    private final SupersetUserURIInterface supersetUserURIInterface;
 
-    @Autowired
-    public OrganizationServiceImpl(OrganizationRepository organizationRepository, UserService userService, AdminServiceApiInterface adminServiceApiInterface, RoleService roleService, UserMapper userMapper, VillageRepository villageRepository, UserSupervisorRepository userSupervisorRepository, RedisTemplate<String, Map<Long, List<Long>>> redisTemplate, FhirServiceApiInterface fhirServiceApiInterface) {
+    public OrganizationServiceImpl(OrganizationRepository organizationRepository, UserService userService,
+            AdminServiceApiInterface adminServiceApiInterface, RoleService roleService,
+            UserMapper userMapper, VillageRepository villageRepository,
+            UserSupervisorRepository userSupervisorRepository,
+            RedisTemplate<String, Map<Long, List<Long>>> redisTemplate, FhirServiceApiInterface fhirServiceApiInterface,
+            SupersetUserURIInterface supersetUserURIInterface) {
         this.organizationRepository = organizationRepository;
         this.userService = userService;
         this.adminServiceApiInterface = adminServiceApiInterface;
@@ -88,7 +98,17 @@ public class OrganizationServiceImpl implements OrganizationService {
         this.userSupervisorRepository = userSupervisorRepository;
         this.redisTemplate = redisTemplate;
         this.fhirServiceApiInterface = fhirServiceApiInterface;
+        this.supersetUserURIInterface = supersetUserURIInterface;
     }
+
+    @Value("${app.superset-login-username:}")
+    private String supersetUsername;
+
+    @Value("${app.superset-login-password:}")
+    private String supersetPassword;
+
+    @Value("${superset-enable}")
+    private Boolean supersetEnable;
 
     /**
      * {@inheritDoc}
@@ -98,7 +118,6 @@ public class OrganizationServiceImpl implements OrganizationService {
         redisTemplate.delete(Constants.ORGANIZATION_REDIS_KEY);
         return organization;
     }
-
 
     /**
      * {@inheritDoc}
@@ -151,7 +170,8 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     public void validateOrganization(String name, String formName) {
-        Organization org = organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(name, formName, false, true);
+        Organization org = organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(name, formName,
+                false, true);
         if (!Objects.isNull(org)) {
             throw new DataConflictException(1002, name);
         }
@@ -163,12 +183,13 @@ public class OrganizationServiceImpl implements OrganizationService {
     public HealthFacility createHealthFacility(HealthFacilityRequestDTO request) {
         validateOrganization(request.getName(), Constants.FORM_NAME_HEALTH_FACILITY);
         userService.validateUsers(request.getUsers());
-        Organization organization = new Organization(Constants.FORM_NAME_HEALTH_FACILITY, request.getName(), request.getParentTenantId());
+        Organization organization = new Organization(Constants.FORM_NAME_HEALTH_FACILITY, request.getName(),
+                request.getParentTenantId());
         organization = createOrganization(organization);
         request.setTenantId(organization.getId());
-        HealthFacilityRequestDTO fhirResponse =
-                fhirServiceApiInterface.createOrganization(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
-                        CommonUtil.getClient(), request);
+        HealthFacilityRequestDTO fhirResponse = fhirServiceApiInterface.createOrganization(CommonUtil.getAuthToken(),
+                CommonUtil.getAuthCookie(),
+                CommonUtil.getClient(), request);
         request.setFhirId(fhirResponse.getFhirId());
         HealthFacility healthFacility = adminServiceApiInterface.createHealthFacility(CommonUtil.getAuthToken(),
                 CommonUtil.getAuthCookie(),
@@ -193,6 +214,11 @@ public class OrganizationServiceImpl implements OrganizationService {
                 User user = mapUser(userRequestDTO,
                         organization,
                         userRequestDTO.getRoleIds().stream().map(id -> rolesMap.get(id)).collect(Collectors.toSet()));
+                if (!Objects.isNull(userRequestDTO.getSupersetUserOrganizationIds())
+                        && !userRequestDTO.getSupersetUserOrganizationIds().isEmpty()) {
+                    user.setSupersetUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(
+                            userRequestDTO.getSupersetUserOrganizationIds()));
+                }
                 users.add(user);
             } else {
                 existingUser.add(userRequestDTO);
@@ -213,8 +239,14 @@ public class OrganizationServiceImpl implements OrganizationService {
         users = userService.createUsers(users, existingUserIds);
 
         for (User user : users) {
-            if (!existingUserIds.contains(user.getId()) && !Objects.isNull(usernameSupervisorMap.get(user.getUsername()))) {
+            if (!existingUserIds.contains(user.getId())
+                    && !Objects.isNull(usernameSupervisorMap.get(user.getUsername()))) {
                 userSupervisors.add(new UserSupervisor(user.getId(), usernameSupervisorMap.get(user.getUsername())));
+            }
+            if (Boolean.TRUE.equals(supersetEnable) && user.getRoles().stream()
+                    .anyMatch(role -> role.getSuiteAccessName().equals(Constants.CLIENT_INSIGHTS))) {
+                user.setSupersetId(supersetCreateOrEdit(user));
+                userService.saveUser(user);
             }
         }
         if (!userSupervisors.isEmpty()) {
@@ -233,14 +265,15 @@ public class OrganizationServiceImpl implements OrganizationService {
     public Country createRegion(CountryRequestDTO request) {
         validateOrganization(request.getName(), Constants.FORM_NAME_COUNTRY);
         List<Long> roleIds = new ArrayList<>();
-        request.getUsers().forEach(user-> {
+        request.getUsers().forEach(user -> {
             if (Objects.nonNull(user.getRoleIds()) && !user.getRoleIds().isEmpty()) {
                 roleIds.addAll(user.getRoleIds());
             }
         });
         Map<Long, Role> rolesMap = roleService.getRoleMap(roleIds);
         userService.validateUsers(request.getUsers());
-        Organization organization = new Organization(Constants.FORM_NAME_COUNTRY, request.getName(), request.getTenantId());
+        Organization organization = new Organization(Constants.FORM_NAME_COUNTRY, request.getName(),
+                request.getTenantId());
         organization.setSequence(Constants.LONG_ZERO);
         organization = createOrganization(organization);
         request.setTenantId(organization.getId());
@@ -248,7 +281,7 @@ public class OrganizationServiceImpl implements OrganizationService {
                 UserContextHolder.getUserDto().getClient(), request).getBody();
         organization.setFormDataId(country.getId());
         organization = createOrganization(organization);
-        request.getUsers().forEach(user-> user.setCountry(country));
+        request.getUsers().forEach(user -> user.setCountry(country));
         List<User> users = mapUsers(request.getUsers(), organization, rolesMap);
         userService.createUsers(users);
         return country;
@@ -260,13 +293,16 @@ public class OrganizationServiceImpl implements OrganizationService {
     public UserResponseDTO addAdmin(UserRequestDTO request) {
         Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
         if (roles.stream().anyMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName())
-            || Objects.equals(Constants.ROLE_REPORT_ADMIN, role.getName()))) {
+                || Objects.equals(Constants.ROLE_REPORT_ADMIN, role.getName()))) {
+            if (!Objects.isNull(request.getSupersetUserOrganizationIds())
+                    && !request.getSupersetUserOrganizationIds().isEmpty()) {
+                List<Organization> organizationList = organizationRepository
+                        .findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getSupersetUserOrganizationIds());
+                request.setSupersetUserOrganization(organizationList);
+            }
             return addSuperAdmin(request, roles);
         }
         Organization organization = organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId());
-        if (Objects.isNull(organization)) {
-            throw new DataNotFoundException(1001);
-        }
         if (!Objects.isNull(request.getVillageIds())) {
             request.setVillages(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(),
                     false,
@@ -278,7 +314,8 @@ public class OrganizationServiceImpl implements OrganizationService {
             user = mapExistingUser(request, organization, roles, false);
         } else {
             user = mapUser(request, organization, roles);
-            UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
+            UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),
+                    CommonUtil.getAuthCookie(),
                     CommonUtil.getClient(),
                     request);
             if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
@@ -289,10 +326,15 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (Objects.nonNull(request.getCommunityUnitId())) {
             user.setCommunityUnitId(request.getCommunityUnitId());
         }
+
+        if (!Objects.isNull(request.getSupersetUserOrganizationIds()) && !request.getSupersetUserOrganizationIds().isEmpty()) {
+            user.setSupersetUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getSupersetUserOrganizationIds()));
+        }
         user = userService.createUser(user, Objects.isNull(request.getId()));
         List<String> roleNames = roles.stream().map(Role::getName).toList();
 
-        if (Objects.isNull(request.getSupervisorId()) && roleNames.contains(Constants.ROLE_CHP) && roleNames.contains(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT)) {
+        if (Objects.isNull(request.getSupervisorId()) && roleNames.contains(Constants.ROLE_CHP)
+                && roleNames.contains(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT)) {
             request.setSupervisorId(user.getId());
         }
 
@@ -304,8 +346,13 @@ public class OrganizationServiceImpl implements OrganizationService {
                 UserSupervisor userSupervisor = new UserSupervisor(user.getId(), request.getSupervisorId());
                 userSupervisorRepository.save(userSupervisor);
             } else {
-                updateSupervisorForUser(user.getId(), request.getSupervisorId(), organization.getId());
+                updateSupervisorForUser(user.getId(), request.getSupervisorId());
             }
+        }
+        if (Boolean.TRUE.equals(supersetEnable)
+                && roles.stream().anyMatch(role -> role.getSuiteAccessName().equals(Constants.CLIENT_INSIGHTS))) {
+            user.setSupersetId(supersetCreateOrEdit(user));
+            userService.saveUser(user);
         }
         return new ModelMapper().map(user, UserResponseDTO.class);
     }
@@ -313,12 +360,16 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * <p>
      * Adds a super admin user to the system.
-     * This method maps the provided UserRequestDTO to a User entity, assigns the specified roles,
-     * and sets the user's suite access based on these roles. It then persists the new super admin user to the database.
-     * A UserResponseDTO is returned, but it is not populated with the created user's details in this implementation.
+     * This method maps the provided UserRequestDTO to a User entity, assigns the
+     * specified roles,
+     * and sets the user's suite access based on these roles. It then persists the
+     * new super admin user to the database.
+     * A UserResponseDTO is returned, but it is not populated with the created
+     * user's details in this implementation.
      * </p>
      *
-     * @param request The UserRequestDTO object containing the data for the new user.
+     * @param request The UserRequestDTO object containing the data for the new
+     *                user.
      * @param roles   The set of roles to be assigned to the new super admin user.
      * @return UserResponseDTO An empty UserResponseDTO object.
      */
@@ -326,6 +377,11 @@ public class OrganizationServiceImpl implements OrganizationService {
         User user = new ModelMapper().map(request, User.class);
         setUserRoleAndSuiteAccess(user, null, roles);
         userService.createUser(user, Boolean.TRUE);
+        if (Boolean.TRUE.equals(supersetEnable)
+                && roles.stream().anyMatch(role -> role.getSuiteAccessName().equals(Constants.CLIENT_INSIGHTS))) {
+            user.setSupersetId(supersetCreateOrEdit(user));
+            userService.saveUser(user);
+        }
         return new UserResponseDTO();
     }
 
@@ -336,26 +392,39 @@ public class OrganizationServiceImpl implements OrganizationService {
         Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
         if (roles.stream().anyMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName())
                 || Objects.equals(Constants.ROLE_REPORT_ADMIN, role.getName()))) {
+            if (!Objects.isNull(request.getSupersetUserOrganizationIds())
+                    && !request.getSupersetUserOrganizationIds().isEmpty()) {
+                List<Organization> organizationList = organizationRepository
+                        .findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getSupersetUserOrganizationIds());
+                request.setSupersetUserOrganization(organizationList);
+            }
             return updateSuperAdmin(request, roles);
         }
         Organization organization = organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId());
-        if (Objects.isNull(organization)) {
-            throw new DataNotFoundException(1001);
-        }
         if (!Objects.isNull(request.getVillageIds())) {
-            request.setVillages(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true));
+            request.setVillages(
+                    villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true));
         }
         User user = mapExistingUser(request, organization, roles, true);
-
+        if (!Objects.isNull(request.getSupersetUserOrganizationIds())
+                && !request.getSupersetUserOrganizationIds().isEmpty()) {
+            user.setSupersetUserOrganization(organizationRepository
+                    .findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getSupersetUserOrganizationIds()));
+        }
+        if (Boolean.TRUE.equals(supersetEnable)
+                && roles.stream().anyMatch(role -> role.getSuiteAccessName().equals(Constants.CLIENT_INSIGHTS))) {
+            user.setSupersetId(supersetCreateOrEdit(user));
+        }
         if (!Objects.isNull(request.getSupervisorId())) {
-            updateSupervisorForUser(user.getId(), request.getSupervisorId(), organization.getId());
+            updateSupervisorForUser(user.getId(), request.getSupervisorId());
         }
         if (Objects.nonNull(user.getFhirId())) {
             request.setFhirId(user.getFhirId());
             fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
                     CommonUtil.getClient(), request);
         } else {
-            UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
+            UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),
+                    CommonUtil.getAuthCookie(),
                     CommonUtil.getClient(),
                     request);
             if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
@@ -371,15 +440,21 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * <p>
      * Updates a super admin user's details.
-     * This method is responsible for updating the details of an existing super admin user based on the provided UserRequestDTO.
-     * It performs the update by mapping the request DTO to a new User entity, setting the appropriate roles and suite access,
-     * and then applying these changes to the existing user entity found by ID. It also validates the phone number of the user
-     * to ensure it meets the system's requirements before saving the updated user entity.
+     * This method is responsible for updating the details of an existing super
+     * admin user based on the provided UserRequestDTO.
+     * It performs the update by mapping the request DTO to a new User entity,
+     * setting the appropriate roles and suite access,
+     * and then applying these changes to the existing user entity found by ID. It
+     * also validates the phone number of the user
+     * to ensure it meets the system's requirements before saving the updated user
+     * entity.
      * </p>
      *
-     * @param request The UserRequestDTO object containing the updated data for the super admin user.
+     * @param request The UserRequestDTO object containing the updated data for the
+     *                super admin user.
      * @param roles   The set of roles to be assigned to the super admin user.
-     * @return UserResponseDTO An empty UserResponseDTO object. This implementation does not populate the response DTO with the updated user's details.
+     * @return UserResponseDTO An empty UserResponseDTO object. This implementation
+     *         does not populate the response DTO with the updated user's details.
      */
     private UserResponseDTO updateSuperAdmin(UserRequestDTO request, Set<Role> roles) {
         ModelMapper mapper = new ModelMapper();
@@ -391,9 +466,17 @@ public class OrganizationServiceImpl implements OrganizationService {
                 roles.stream().map(Role::getName).collect(Collectors.toSet()), existingUser);
         mapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
         mapper.map(newUser, existingUser);
+        if (!Objects.isNull(request.getSupersetUserOrganization())
+                && !request.getSupersetUserOrganization().isEmpty()) {
+            existingUser.setSupersetUserOrganization(request.getSupersetUserOrganization());
+        }
         searchRequest.setPhoneNumber(request.getPhoneNumber());
         searchRequest.setId(request.getId());
         userService.phoneNumberValidation(searchRequest);
+        if (Boolean.TRUE.equals(supersetEnable)
+                && roles.stream().anyMatch(role -> role.getSuiteAccessName().equals(Constants.CLIENT_INSIGHTS))) {
+            existingUser.setSupersetId(supersetCreateOrEdit(existingUser));
+        }
         userService.saveUser(existingUser);
         return new UserResponseDTO();
     }
@@ -405,7 +488,8 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (Objects.isNull(request.getTenantIds()) || request.getTenantIds().isEmpty()) {
             return removeSuperAdmin(request);
         }
-        List<Organization> organizations = organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getTenantIds());
+        List<Organization> organizations = organizationRepository
+                .findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getTenantIds());
         if (Objects.isNull(organizations) || request.getTenantIds().size() != organizations.size()) {
             throw new DataNotFoundException(1001);
         }
@@ -415,15 +499,21 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * <p>
      * Removes a super admin user.
-     * This method deactivates and marks a super admin user as deleted based on the provided SearchRequestDTO.
-     * It first retrieves the user by ID, checks if the user exists and if they have the super admin role.
-     * If the user does not exist or does not have the super admin role, it throws an exception.
-     * Otherwise, it sets the user's active status to false, marks them as deleted, saves the changes,
+     * This method deactivates and marks a super admin user as deleted based on the
+     * provided SearchRequestDTO.
+     * It first retrieves the user by ID, checks if the user exists and if they have
+     * the super admin role.
+     * If the user does not exist or does not have the super admin role, it throws
+     * an exception.
+     * Otherwise, it sets the user's active status to false, marks them as deleted,
+     * saves the changes,
      * and returns a UserResponseDTO containing the user's details.
      * </p>
      *
-     * @param request The SearchRequestDTO object containing the identification details of the super admin to be removed.
-     * @return UserResponseDTO The response object containing the details of the removed super admin.
+     * @param request The SearchRequestDTO object containing the identification
+     *                details of the super admin to be removed.
+     * @return UserResponseDTO The response object containing the details of the
+     *         removed super admin.
      * @throws DataNotFoundException if the user does not exist.
      * @throws SpiceValidation       if the user does not have the super admin role.
      */
@@ -432,9 +522,11 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (Objects.isNull(user)) {
             throw new DataNotFoundException(2003);
         }
-        if (!user.getRoles().stream().anyMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName()) ||
-                Objects.equals(Constants.ROLE_REPORT_ADMIN, role.getName()))) {
-            throw new SpiceValidation(1108);
+        if (!Objects.isNull(user.getSupersetUserOrganization()) && !user.getSupersetUserOrganization().isEmpty()) {
+            user.getSupersetUserOrganization().clear();
+        }
+        if (Boolean.TRUE.equals(supersetEnable) && user.getSupersetId() != null) {
+            supersetDelete(user);
         }
         user.setActive(false);
         user.setDeleted(true);
@@ -445,22 +537,28 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * <p>
      * Maps a list of UserRequestDTOs to User entities.
-     * This method iterates over each UserRequestDTO, converts it to a User entity by mapping the provided roles
+     * This method iterates over each UserRequestDTO, converts it to a User entity
+     * by mapping the provided roles
      * and organization details, and then collects these User entities into a list.
      * </p>
      *
-     * @param userRequests A list of UserRequestDTO objects to be mapped to User entities.
+     * @param userRequests A list of UserRequestDTO objects to be mapped to User
+     *                     entities.
      * @param organization The Organization entity to which the users belong.
-     * @param rolesMap     A map of role IDs to Role entities, used to assign roles to the users.
+     * @param rolesMap     A map of role IDs to Role entities, used to assign roles
+     *                     to the users.
      * @return A list of User entities mapped from the provided UserRequestDTOs.
      */
-    private List<User> mapUsers(List<UserRequestDTO> userRequests, Organization organization, Map<Long, Role> rolesMap) {
+    private List<User> mapUsers(List<UserRequestDTO> userRequests, Organization organization,
+            Map<Long, Role> rolesMap) {
         List<User> users = new ArrayList<>();
 
         for (UserRequestDTO userRequestDTO : userRequests) {
-            User user = mapUser(userRequestDTO, organization, userRequestDTO.getRoleIds().stream().map(id -> rolesMap.get(id)).collect(Collectors.toSet()));
+            User user = mapUser(userRequestDTO, organization,
+                    userRequestDTO.getRoleIds().stream().map(id -> rolesMap.get(id)).collect(Collectors.toSet()));
             users.add(user);
-            UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
+            UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),
+                    CommonUtil.getAuthCookie(),
                     CommonUtil.getClient(),
                     userRequestDTO);
             if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
@@ -474,9 +572,12 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * <p>
      * Maps a {@link UserRequestDTO} to a {@link User} entity.
-     * This method utilizes {@link ModelMapper} to map properties from {@link UserRequestDTO} to {@link User},
-     * then sets the user's roles, suite access, and organization based on the provided parameters.
-     * If the user is assigned the role of SUPER_ADMIN, their organization list is set to null,
+     * This method utilizes {@link ModelMapper} to map properties from
+     * {@link UserRequestDTO} to {@link User},
+     * then sets the user's roles, suite access, and organization based on the
+     * provided parameters.
+     * If the user is assigned the role of SUPER_ADMIN, their organization list is
+     * set to null,
      * otherwise, the user is added to the provided organization.
      * </p>
      *
@@ -489,20 +590,24 @@ public class OrganizationServiceImpl implements OrganizationService {
         ModelMapper mapper = new ModelMapper();
         User user = mapper.map(userRequestDTO, User.class);
         setUserRoleAndSuiteAccess(user, organization, roles);
-        user.setTenantId(organization.getId());
+        user.setTenantId(!Objects.isNull(organization) ? organization.getId() : null);
         return user;
     }
 
     /**
      * <p>
      * Sets the roles and suite access for a {@link User} entity.
-     * This method assigns the provided set of roles to the user and determines the suite access based on these roles.
-     * If the user has the SUPER_ADMIN role, their organization list is cleared (set to null).
+     * This method assigns the provided set of roles to the user and determines the
+     * suite access based on these roles.
+     * If the user has the SUPER_ADMIN role, their organization list is cleared (set
+     * to null).
      * Otherwise, the user is added to the specified organization.
      * </p>
      *
-     * @param user         The user entity whose roles and suite access are to be set.
-     * @param organization The organization to which the user will be added, unless they are a SUPER_ADMIN.
+     * @param user         The user entity whose roles and suite access are to be
+     *                     set.
+     * @param organization The organization to which the user will be added, unless
+     *                     they are a SUPER_ADMIN.
      * @param roles        The set of roles to be assigned to the user.
      */
     private void setUserRoleAndSuiteAccess(User user, Organization organization, Set<Role> roles) {
@@ -511,26 +616,34 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (user.getRoles().stream().anyMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName())
                 || Objects.equals(Constants.ROLE_REPORT_ADMIN, role.getName()))) {
             user.setOrganizations(null);
-        } else {
+        } else if (!Objects.isNull(organization)) {
             user.getOrganizations().add(organization);
         }
     }
 
     /**
      * <p>
-     * Maps existing users from a list of UserRequestDTOs to User entities and updates their supervisor relationships.
-     * This method processes each UserRequestDTO, retrieves the corresponding User entity from a pre-fetched map,
-     * updates its properties, roles, and supervisor as per the provided data, and collects these users into a list.
-     * It also handles the creation or update of UserSupervisor entities to reflect any changes in supervisor assignments.
+     * Maps existing users from a list of UserRequestDTOs to User entities and
+     * updates their supervisor relationships.
+     * This method processes each UserRequestDTO, retrieves the corresponding User
+     * entity from a pre-fetched map,
+     * updates its properties, roles, and supervisor as per the provided data, and
+     * collects these users into a list.
+     * It also handles the creation or update of UserSupervisor entities to reflect
+     * any changes in supervisor assignments.
      * </p>
      *
-     * @param userRequests    A list of UserRequestDTO objects representing the users to be updated.
+     * @param userRequests    A list of UserRequestDTO objects representing the
+     *                        users to be updated.
      * @param organization    The organization to which the users belong.
-     * @param rolesMap        A map of role IDs to Role entities, used for assigning roles to the users.
-     * @param userSupervisors A list of UserSupervisor entities to be updated or created based on supervisor changes.
+     * @param rolesMap        A map of role IDs to Role entities, used for assigning
+     *                        roles to the users.
+     * @param userSupervisors A list of UserSupervisor entities to be updated or
+     *                        created based on supervisor changes.
      * @return A list of updated User entities.
      */
-    private List<User> mapExistingUsers(List<UserRequestDTO> userRequests, Organization organization, Map<Long, Role> rolesMap, List<UserSupervisor> userSupervisors) {
+    private List<User> mapExistingUsers(List<UserRequestDTO> userRequests, Organization organization,
+            Map<Long, Role> rolesMap, List<UserSupervisor> userSupervisors) {
         List<Long> existingIds = userRequests.stream().map(UserRequestDTO::getId).toList();
         List<User> users = new ArrayList<>();
         Map<Long, User> usersMap = userService.getUsersByIdsAsMap(existingIds);
@@ -538,7 +651,13 @@ public class OrganizationServiceImpl implements OrganizationService {
         for (UserRequestDTO userRequest : userRequests) {
             User user = usersMap.get(userRequest.getId());
             userMapper.setExistingUser(userRequest, user);
-            setUserRoleAndSuiteAccess(user, organization, userRequest.getRoleIds().stream().map(id -> rolesMap.get(id)).collect(Collectors.toSet()));
+            setUserRoleAndSuiteAccess(user, organization,
+                    userRequest.getRoleIds().stream().map(id -> rolesMap.get(id)).collect(Collectors.toSet()));
+            if (!Objects.isNull(userRequest.getSupersetUserOrganizationIds())
+                    && !userRequest.getSupersetUserOrganizationIds().isEmpty()) {
+                user.setSupersetUserOrganization(organizationRepository
+                        .findByIdInAndIsDeletedFalseAndIsActiveTrue(userRequest.getSupersetUserOrganizationIds()));
+            }
             users.add(user);
             if (!Objects.isNull(userRequest.getSupervisorId())) {
                 UserSupervisor userSupervisor = userSuperVisorMap.get(userRequest.getId());
@@ -561,24 +680,33 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * <p>
      * Maps a single UserRequestDTO to an existing User entity.
-     * This method retrieves an existing User by ID and updates its properties, roles, and organization based on the provided DTO.
-     * It also performs a check to ensure that the user is not being re-added to an organization they are already part of, if it's not an update operation.
+     * This method retrieves an existing User by ID and updates its properties,
+     * roles, and organization based on the provided DTO.
+     * It also performs a check to ensure that the user is not being re-added to an
+     * organization they are already part of, if it's not an update operation.
      * </p>
      *
-     * @param userRequest  The UserRequestDTO containing the updated information for the user.
-     * @param organization The organization to which the user will be added or updated.
+     * @param userRequest  The UserRequestDTO containing the updated information for
+     *                     the user.
+     * @param organization The organization to which the user will be added or
+     *                     updated.
      * @param roles        The set of roles to be assigned to the user.
-     * @param isUpdate     A boolean flag indicating whether this is an update operation.
+     * @param isUpdate     A boolean flag indicating whether this is an update
+     *                     operation.
      * @return The updated User entity.
-     * @throws SpiceValidation if the user is being re-added to an organization they are already part of and it's not an update operation.
+     * @throws SpiceValidation if the user is being re-added to an organization they
+     *                         are already part of and it's not an update operation.
      */
-    private User mapExistingUser(UserRequestDTO userRequest, Organization organization, Set<Role> roles, boolean isUpdate) {
+    private User mapExistingUser(UserRequestDTO userRequest, Organization organization, Set<Role> roles,
+            boolean isUpdate) {
         User user = userService.getUserById(userRequest.getId());
-        if (!isUpdate && user.getOrganizations().stream().anyMatch(org -> Objects.equals(organization.getId(), org.getId()))) {
+        if (!isUpdate && user.getOrganizations().stream()
+                .anyMatch(org -> Objects.equals(organization.getId(), org.getId()))) {
             throw new SpiceValidation(2021);
         }
         userMapper.setExistingUser(userRequest, user);
-        validateRoles(user.getRoles().stream().map(Role::getName).collect(Collectors.toSet()), roles.stream().map(Role::getName).collect(Collectors.toSet()), user);
+        validateRoles(user.getRoles().stream().map(Role::getName).collect(Collectors.toSet()),
+                roles.stream().map(Role::getName).collect(Collectors.toSet()), user);
         setUserRoleAndSuiteAccess(user, organization, roles);
         return user;
     }
@@ -586,15 +714,18 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * <p>
      * Retrieves a mapping of UserSupervisor entities for a given list of user IDs.
-     * This method fetches all active and non-deleted UserSupervisor entities for the specified user IDs and returns a map
-     * where the key is the user ID and the value is the corresponding UserSupervisor entity.
+     * This method fetches all active and non-deleted UserSupervisor entities for
+     * the specified user IDs and returns a map
+     * where the key is the user ID and the value is the corresponding
+     * UserSupervisor entity.
      * </p>
      *
      * @param ids A list of user IDs for which to retrieve UserSupervisor entities.
      * @return A map of user IDs to their corresponding UserSupervisor entities.
      */
     private Map<Long, UserSupervisor> getUserSupervisorAsMap(List<Long> ids) {
-        List<UserSupervisor> userSupervisors = userSupervisorRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(ids);
+        List<UserSupervisor> userSupervisors = userSupervisorRepository
+                .findByUserIdInAndIsDeletedFalseAndIsActiveTrue(ids);
         Map<Long, UserSupervisor> userSupervisorsMap = new HashMap<>();
         if (!Objects.isNull(userSupervisors) && !userSupervisors.isEmpty()) {
             userSupervisors.forEach(userSupervisor -> {
@@ -607,15 +738,17 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * <p>
      * Updates or creates a supervisor relationship for a user.
-     * This method checks if an existing UserSupervisor entity is present for the user. If so, it updates the supervisor ID if it has changed,
-     * marking the old relationship as inactive and deleted. If no existing relationship is found, a new UserSupervisor entity is created.
+     * This method checks if an existing UserSupervisor entity is present for the
+     * user. If so, it updates the supervisor ID if it has changed,
+     * marking the old relationship as inactive and deleted. If no existing
+     * relationship is found, a new UserSupervisor entity is created.
      * </p>
      *
-     * @param userId       The ID of the user for whom the supervisor relationship is to be updated or created.
+     * @param userId       The ID of the user for whom the supervisor relationship
+     *                     is to be updated or created.
      * @param supervisorId The ID of the supervisor to be assigned to the user.
-     * @param tenantId     The ID of the tenant (organization) to which the user belongs.
      */
-    private void updateSupervisorForUser(Long userId, Long supervisorId, Long tenantId) {
+    private void updateSupervisorForUser(Long userId, Long supervisorId) {
         UserSupervisor userSupervisor = userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId);
         if (!Objects.isNull(userSupervisor)) {
             if (!Objects.equals(userSupervisor.getSupervisorId(), supervisorId)) {
@@ -643,7 +776,8 @@ public class OrganizationServiceImpl implements OrganizationService {
         ResponseEntity<String> responseEntity = adminServiceApiInterface.deleteHealthFacility(CommonUtil.getAuthToken(),
                 CommonUtil.getAuthCookie(),
                 UserContextHolder.getUserDto().getClient(), request);
-        fhirServiceApiInterface.deleteOrganization(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(),
+        fhirServiceApiInterface.deleteOrganization(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
+                CommonUtil.getClient(),
                 responseEntity.getBody());
         userService.deleteOrganizationUsers(request);
     }
@@ -656,7 +790,8 @@ public class OrganizationServiceImpl implements OrganizationService {
         if ((!Objects.isNull(request.getName()) && !organization.getName().equals(request.getName()))) {
             organization.setName(request.getName());
         }
-        if (!Objects.isNull(request.getParentTenantId()) && !request.getParentTenantId().equals(organization.getParentOrganizationId())) {
+        if (!Objects.isNull(request.getParentTenantId())
+                && !request.getParentTenantId().equals(organization.getParentOrganizationId())) {
             organization.setParentOrganizationId(request.getParentTenantId());
         }
         organizationRepository.save(organization);
@@ -667,26 +802,31 @@ public class OrganizationServiceImpl implements OrganizationService {
 
     /**
      * <p>
-     * This method is used to validate the roles of a user. It checks the existing roles of the user and the new roles that are to be assigned.
-     * If there are any inconsistencies, it modifies the user's properties or throws an exception.
+     * This method is used to validate the roles of a user. It checks the existing
+     * roles of the user and the new roles that are to be assigned.
+     * If there are any inconsistencies, it modifies the user's properties or throws
+     * an exception.
      * </p>
      *
      * @param existingRoles The set of roles the user currently has.
      * @param newRoles      The set of roles to be assigned to the user.
-     * @param user          The user entity whose roles are being validated and updated.
-     * @throws SpiceValidation if the validation fails due to role-specific constraints.
+     * @param user          The user entity whose roles are being validated and
+     *                      updated.
+     * @throws SpiceValidation if the validation fails due to role-specific
+     *                         constraints.
      */
-    private void validateRoles(Set<String> existingRoles, Set<String>  newRoles, User user) {
-        if (existingRoles.contains(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT) && !newRoles.contains(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT)) {
+    private void validateRoles(Set<String> existingRoles, Set<String> newRoles, User user) {
+        if (existingRoles.contains(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT)
+                && !newRoles.contains(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT)) {
             throw new SpiceValidation(2023);
         }
 
         if (existingRoles.contains(Constants.ROLE_CHP) && !newRoles.contains(Constants.ROLE_CHP)) {
             Set<Long> villageIds = user.getVillages().stream().map(Village::getId).collect(Collectors.toSet());
-            List<User> userList =
-                    userService.getUserByVillageIds(villageIds, user.getId());
+            List<User> userList = userService.getUserByVillageIds(villageIds, user.getId());
             Set<Long> userVillageIds = new HashSet<>();
-            userList.forEach(userObject -> userVillageIds.addAll(userObject.getVillages().stream().map(BaseEntity::getId).toList()));
+            userList.forEach(userObject -> userVillageIds
+                    .addAll(userObject.getVillages().stream().map(BaseEntity::getId).toList()));
             if (!userVillageIds.containsAll(villageIds)) {
                 throw new SpiceValidation(2024);
             }
@@ -696,6 +836,77 @@ public class OrganizationServiceImpl implements OrganizationService {
             user.setOrganizations(null);
             user.setVillages(null);
             user.setTenantId(null);
+        }
+    }
+
+    /**
+     * <p>
+     * This method is used to get token on login API of insights
+     * </p>
+     *
+     * @return String token
+     */
+    private String supersetLogin() {
+        SupersetLoginRequestDTO supersetLoginRequestDTO = new SupersetLoginRequestDTO();
+        supersetLoginRequestDTO.setUsername(supersetUsername);
+        supersetLoginRequestDTO.setPassword(supersetPassword);
+        supersetLoginRequestDTO.setRefresh(Boolean.TRUE);
+        supersetLoginRequestDTO.setProvider(Constants.SUPERSET_LOGIN_PROVIDER_NAME);
+        ResponseEntity<Map<String, Object>> response = supersetUserURIInterface.supersetLogin(supersetLoginRequestDTO);
+        if (Objects.isNull(response.getBody())) {
+            throw new SpiceValidation(2030);
+        }
+        return response.getBody().get(Constants.SUPERSET_ACCESS_TOKEN_KEY).toString();
+    }
+
+
+    /**
+     * <p>
+     * This method is used to call create or edit API for super set id creation
+     * </p>
+     *
+     * @param user  User entity
+     * @return Integer supersetid
+     */
+    private Integer supersetCreateOrEdit(User user) {
+        String token = supersetLogin();
+        SupersetUserRequestDto requestDto = new SupersetUserRequestDto();
+        requestDto.setActive(user.isActive());
+        requestDto.setUsername(user.getUsername());
+        requestDto.setId(user.getId());
+        requestDto.setFirstName(user.getFirstName());
+        requestDto.setLastName(user.getLastName());
+        List<Long> healthFacilities = !Objects.isNull(user.getSupersetUserOrganization()) ? user.getSupersetUserOrganization().stream().map(Organization::getFormDataId).toList() : new ArrayList<>();
+        requestDto.setHealthFacilities(healthFacilities);
+        String roleName = user.getRoles()
+                .stream()
+                .filter(role -> role.getGroupName().equals(Constants.INSIGHTS))
+                .map(Role::getDisplayName)
+                .findFirst().orElse(Constants.EMPTY);
+        requestDto.setRole(roleName);
+        requestDto.setSupersetId(!Objects.isNull(user.getSupersetId()) ? user.getSupersetId() : null);
+        ResponseEntity<Map<String, Object>> response = supersetUserURIInterface.supersetCreateOrEdit(Constants.BEARER.concat(token), requestDto);
+        if (Objects.isNull(response.getBody())) {
+            throw new SpiceValidation(2031);
+        }
+        return (Integer) response.getBody().get(Constants.SUPERSET_ID_KEY);
+    }
+
+    /**
+     * <p>
+     * This method is used to call delete for super set insights
+     * </p>
+     *
+     * @param user  User entity
+     */
+    private void supersetDelete(User user) {
+        String token = supersetLogin();
+        Integer supersetId = !Objects.isNull(user.getSupersetId()) ? user.getSupersetId() : null;
+        SupersetDeleteRequestDTO requestDTO = new SupersetDeleteRequestDTO();
+        requestDTO.setSupersetId(supersetId);
+        ResponseEntity<Map<String, Object>> response = supersetUserURIInterface.supersetDelete(Constants.BEARER.concat(token), requestDTO);
+        if (Objects.isNull(response.getBody())) {
+            throw new SpiceValidation(2032);
         }
     }
 

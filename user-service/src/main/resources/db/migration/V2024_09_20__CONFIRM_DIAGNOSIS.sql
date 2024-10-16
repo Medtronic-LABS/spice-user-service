@@ -1,1 +1,0 @@
-ALTER TABLE diagnosis add column value varchar;

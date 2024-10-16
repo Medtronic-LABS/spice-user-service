@@ -3,7 +3,9 @@ package com.mdtlabs.coreplatform.userservice.mapper;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,7 +37,7 @@ public class UserMapperTest {
         //given
         UserRequestDTO user = TestDataProvider.getUserRequestDTO();
         User existingUser = TestDataProvider.getUser();
-
+        user.setVillages(List.of(TestDataProvider.getVillage()));
         //then
         userMapper.setExistingUser(user, existingUser);
         assertNotNull(existingUser);

@@ -15,10 +15,12 @@ import javax.xml.bind.DatatypeConverter;
 import com.mdtlabs.coreplatform.commonservice.common.exception.InvalidPathException;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mdtlabs.coreplatform.commonservice.common.CommonUtil;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserPreferences;
+import com.mdtlabs.coreplatform.commonservice.common.repository.UserTokenRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserPreferencesRepository;
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
@@ -58,7 +60,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-
+import com. mdtlabs. coreplatform. userservice. apiinterface. ShortUrlInterface;
 import com.mdtlabs.coreplatform.commonservice.apiinterface.AuthServiceApiInterface;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.FieldConstants;
@@ -80,6 +82,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplate;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserToken;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplateValue;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
@@ -110,7 +113,7 @@ class UserServiceTest {
     UserRepository userRepository;
 
     @Mock
-    NotificationInterface notificationApiInterface;
+    private NotificationInterface notificationApiInterface;
 
     @Mock
     OrganizationServiceImpl organizationService;
@@ -141,6 +144,12 @@ class UserServiceTest {
 
     @Mock
     UserPreferencesRepository userPreferencesRepository;
+
+    @Mock
+    private UserTokenRepository userTokenRepository;
+
+    @Mock
+    private ShortUrlInterface shortUrlInterface;
 
     @Test
     void testAddUser() {
@@ -241,11 +250,17 @@ class UserServiceTest {
         template.setSmsTemplateValues(List.of(templateValue));
         ResponseEntity<SMSTemplate> smsTemplate = ResponseEntity.ok(template);
         ReflectionTestUtils.setField(userService, "appUrl", "localhost:80/");
+        ReflectionTestUtils.setField(userService, "environment", "dev");
+        ReflectionTestUtils.setField(userService, "shortenUrlToken", "fdhkshf");
         ValueOperations operations = mock(ValueOperations.class);
         
         when(redisTemplate.opsForValue()).thenReturn(operations);
         when(notificationApiInterface.getSmsTemplateValues(Constants.FORGOT_PASSWORD_USER)).thenReturn(smsTemplate);
-        
+        Map<String, Object> responseMap = new HashMap<>();
+        responseMap.put(Constants.SHORT_URL,"http://shorturl");
+        ResponseEntity<Map<String, Object>> responseEntity = new ResponseEntity<>(responseMap,HttpStatus.OK);
+        when(shortUrlInterface.shortenURL(any(), any())).thenReturn(responseEntity);
+        user.setShortenUrl("shortenurl");
         response = userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE, Constants.SMS, "mob" );
         Assertions.assertNotNull(response);
     }
@@ -598,6 +613,15 @@ class UserServiceTest {
 
         userDTOResponse = userService.validateUser(requestData);
         Assertions.assertEquals(null, userDTOResponse);
+
+        requestData.setTenantId(TestConstants.ONE);
+        user.setTenantId(TestConstants.ONE);
+        when(userRepository.getUserByUsername(requestData.getEmail().toLowerCase()))
+                .thenReturn(user);
+        assertThrows(DataConflictException.class,()->userService.validateUser(requestData));
+
+        requestData.setEmail("");
+        assertThrows(DataNotAcceptableException.class,()->userService.validateUser(requestData));
     }
 
     @Test
@@ -683,6 +707,14 @@ class UserServiceTest {
     }
 
     @Test
+    void getUserByVillageIdsTest() {
+        Set<Long> villageIds = Set.of(1l,2l);
+        List<User> user = List.of(TestDataProvider.getUser());
+        when(userRepository.findAllByVillageIds(villageIds, TestConstants.ONE)).thenReturn(user);
+        assertNotNull(userService.getUserByVillageIds(villageIds, TestConstants.ONE));
+    }
+
+    @Test
     void createUsers() {
         List<User> users = List.of(TestDataProvider.getUser());
         TestDataProvider.init();
@@ -755,7 +787,8 @@ class UserServiceTest {
     @Test
     void updateOrganizationUser() {
         UserRequestDTO userRequest = TestDataProvider.getUserRequestDTO();
-
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
         assertThrows(DataNotAcceptableException.class, () -> userService.updateOrganizationUser(userRequest));
 
         userRequest.setId(1l);
@@ -763,10 +796,13 @@ class UserServiceTest {
 
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userRequest.getId())).thenReturn(user);
         doNothing().when(userMapper).setExistingUser(userRequest, user);
+        user.setFhirId("23232");
+        userRequest.setFhirId("23232");
         when(userRepository.save(user)).thenReturn(user);
-
         User response = userService.updateOrganizationUser(userRequest);
+        when(fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), userRequest)).thenReturn(null);
         assertNotNull(response);
+        TestDataProvider.cleanUp();
     }
 
     @Test
@@ -982,11 +1018,8 @@ class UserServiceTest {
         requestDTO.setId(1l);
         requestDTO.setTenantIds(List.of(1l,2l));
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(requestDTO.getId())).thenReturn(user);
-        List<UserSupervisor> userSupervisor = TestDataProvider.getUserSupervisor();
+        List<UserSupervisor> userSupervisor = new ArrayList<>(TestDataProvider.getUserSupervisor());
         when(userSupervisorRepository.findByUserIdAndIsDeletedAndIsActive(any(), anyBoolean(), anyBoolean())).thenReturn(userSupervisor);
-        List<UserSupervisor> userSupervisors = List.of(new UserSupervisor(1l, 2l));
-
-        userSupervisors = new ArrayList<>();
         UserResponseDTO response = userService.deleteOrganizationUser(requestDTO);
         assertNotNull(response);
 
@@ -1001,6 +1034,14 @@ class UserServiceTest {
         UserResponseDTO userResponse = userService.deleteOrganizationUser(requestDTO);
         assertNotNull(userResponse);
 
+        role = TestDataProvider.getRole();
+        role.setName(Constants.PEER_SUPERVISOR);
+        user.setRoles(Set.of(role));
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(requestDTO.getId())).thenReturn(user);
+        userSupervisor.get(0).setSupervisorId(TestConstants.TWO);
+        when(userSupervisorRepository.findBySupervisorIdAndIsDeletedAndIsActive(any(), anyBoolean(), anyBoolean())).thenReturn(userSupervisor);
+        userResponse = userService.deleteOrganizationUser(requestDTO);
+        assertNotNull(userResponse);
         TestDataProvider.cleanUp();
     }
 
@@ -1106,7 +1147,15 @@ class UserServiceTest {
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
         List<UserRequestDTO> requests = List.of(TestDataProvider.getUserRequestDTO());
-        
+        List<User> users = List.of(TestDataProvider.getUser());
+        when(userRepository.saveAll(any())).thenReturn(users);
+        ReflectionTestUtils.setField(userService, "appUrl", "localhost:80/");
+        ReflectionTestUtils.setField(userService, "environment", "dev");
+        ReflectionTestUtils.setField(userService, "shortenUrlToken", "fdhkshf");
+        Map<String, Object> responseMap = new HashMap<>();
+        responseMap.put(Constants.SHORT_URL,"http://shorturl");
+        ResponseEntity<Map<String, Object>> responseEntity = new ResponseEntity<>(responseMap,HttpStatus.OK);
+        when(shortUrlInterface.shortenURL(any(), any())).thenReturn(responseEntity);
         userService.createSuperAdmin(requests);
         TestDataProvider.cleanUp();
     }
@@ -1475,4 +1524,5 @@ class UserServiceTest {
         when(modelMapper.map(userPreferences,UserPreferencesDTO.class)).thenReturn(userPreferencesDTO);
         Assertions.assertNotNull(userService.getUserPreferencesById(1l));
     }
+
 }

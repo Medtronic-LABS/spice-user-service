@@ -38,6 +38,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserSupervisor
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.HealthFacility;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserToken;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Timezone;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
@@ -341,6 +342,13 @@ public class TestDataProvider {
         userSupervisor.setUserId(TestConstants.ONE);
         userSupervisor.setId(TestConstants.TWO);
         return List.of(userSupervisor);
+    }
+
+    public static List<UserToken> getUserToken() {
+        UserToken userToken = new UserToken();
+        userToken.setUserId(TestConstants.ONE);
+        userToken.setAuthToken("A4353sd");
+        return List.of(userToken);
     }
 
 }

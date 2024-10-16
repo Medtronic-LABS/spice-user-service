@@ -12,6 +12,20 @@ services:
     networks:
      - spice-app-db-network
 
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"  # RabbitMQ default port
+      - "15672:15672"  # RabbitMQ Management UI port
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBIT_MQ_USERNAME}
+      RABBITMQ_DEFAULT_PASS: ${RABBIT_MQ_PASSWORD}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    networks:
+      - spice-app-db-network
+
   authservice:
     image: auth-service
     build:
@@ -79,6 +93,10 @@ services:
       - SHORTEN_URL_TOKEN=${SHORTEN_URL_TOKEN}
       - SHORTEN_URL_DOMAIN=${SHORTEN_URL_DOMAIN}
       - SHORTEN_APP=${SHORTEN_APP}
+      - SUPERSET_LOGIN_USERNAME=${SUPERSET_LOGIN_USERNAME}
+      - SUPERSET_LOGIN_PASSWORD=${SUPERSET_LOGIN_PASSWORD}
+      - SUPERSET_URL=${SUPERSET_URL}
+      - SUPERSET_ENABLE=${SUPERSET_ENABLE}
     volumes:
       - ${PROJECT_PATH}/log:/log
     networks:
@@ -244,7 +262,8 @@ services:
       - ${PROJECT_PATH}/log:/log
     depends_on:
       - redisservice
-    #      - mypostgres
+      - rabbitmq
+      - mypostgres
     environment:
       - DATABASE_URL=${DATABASE_URL}
       - DATABASE_USERNAME=${DATABASE_USERNAME}
@@ -267,11 +286,22 @@ services:
       - REDIS_PORT=${REDIS_PORT}
       - SPICE_SERVICE=${SPICE_SERVICE}
       - CQL_SERVICE=${CQL_SERVICE}
+      - ADMIN_SERVICE=${ADMIN_SERVICE}
       - JOB_USER_PASSWORD=${JOB_USER_PASSWORD}
       - JOB_USER_NAME=${JOB_USER_NAME}
       - SWAGGER_ENABLED=${SWAGGER_ENABLED}
       - SMART_ANC_ENABLED=${SMART_ANC_ENABLED}
       - AWS_ENVIRONMENT=${AWS_ENVIRONMENT}
+      - IS_AWS_SQS_ENABLED=${IS_AWS_SQS_ENABLED}
+      - IS_RABBITMQ_SQS_ENABLED=${IS_RABBITMQ_SQS_ENABLED}
+      - RABBIT_MQ_HOST=${RABBIT_MQ_HOST}
+      - RABBIT_MQ_PORT=${RABBIT_MQ_PORT}
+      - RABBIT_MQ_USERNAME=${RABBIT_MQ_USERNAME}
+      - RABBIT_MQ_PASSWORD=${RABBIT_MQ_PASSWORD}
+      - RABBIT_MQ_EXCHANGE_NAME=${RABBIT_MQ_EXCHANGE_NAME}
+      - RABBIT_MQ_GROUP=${RABBIT_MQ_GROUP}
+      - RABBIT_PRODUCER_CHANNEL=${RABBIT_PRODUCER_CHANNEL}
+      - RABBIT_CONSUMER_CHANNEL=${RABBIT_CONSUMER_CHANNEL}
     networks:
       - spice-app-db-network
       
@@ -403,4 +433,5 @@ volumes:
       type: none
       device: ${SPICE_PROJECT_PATH}/cql-service/src/main/resources/anc/valueset
       o: bind
+  rabbitmq-data:
 

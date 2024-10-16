@@ -74,8 +74,12 @@ public class UserControllerTest {
 //        when(userService.getUserById(UserContextHolder.getUserDto().getId())).thenReturn(user);
         SuccessResponse<UserResponseDTO> response = userController.getUserProfileById();
         assertNotNull(response);
-        assertEquals(response.getStatusCode(), HttpStatus.OK);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
         TestDataProvider.cleanUp();
+
+        response = userController.getUserProfileById();
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
     }
 
     @Test
@@ -106,8 +110,15 @@ public class UserControllerTest {
         assertNotNull(response);
         assertEquals(response.getStatusCode(), HttpStatus.OK);
 
+
         when(userService.forgetPassword(username, appType, null, null)).thenReturn(false);
         response = userController.forgotPasswordValidation(username, appType,Constants.CLIENT_ADMIN);
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+
+        appType = Constants.CLIENT_SPICE_MOBILE;
+        when(userService.forgetPassword(username, appType, null, Constants.CLIENT_ADMIN)).thenReturn(true);
+        response = userController.forgotPasswordValidation(username, appType, Constants.CLIENT_ADMIN);
         assertNotNull(response);
         assertEquals(response.getStatusCode(), HttpStatus.OK);
     }
@@ -280,7 +291,7 @@ public class UserControllerTest {
 
         SuccessResponse<UserResponseDTO> response = userController.getPeerSupervisors(request);
         assertNotNull(response);
-        assertEquals(response.getStatusCode(), HttpStatus.OK);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
 
     }
 

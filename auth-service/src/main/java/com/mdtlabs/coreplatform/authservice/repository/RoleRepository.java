@@ -22,7 +22,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 @Repository
 public interface RoleRepository extends JpaRepository<Role, Long> {
 
-    public static final String GET_ALL_ROLES = "select role from Role as role where role.isActive =true ";
+    public static final String GET_ALL_ROLES = "select role from Role as role where role.isActive=true and role.isDeleted=false";
 
     /**
      * Retrieves all active roles from the database.

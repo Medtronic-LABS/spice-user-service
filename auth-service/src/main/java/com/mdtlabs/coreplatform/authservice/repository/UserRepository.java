@@ -21,12 +21,12 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
 
-    public static String GET_USER_BY_USERNAME = "FROM User as user where user.username=:username and user.isDeleted=false";
+    public static String GET_USER_BY_USERNAME = "FROM User as user where user.username=:username and user.isActive=true and user.isDeleted=false";
 
     public static final String GET_USER_BY_USERNAME_ISACTIVE = "select user from User as user "
             + "where user.username =:username and user.isActive =:status and user.isDeleted=false";
 
-    public static String GET_USER_BY_PHONENUMBER = "FROM User as user where user.phoneNumber=:phoneNumber and user.isDeleted=false";
+    public static String GET_USER_BY_PHONENUMBER = "FROM User as user where user.phoneNumber=:phoneNumber and user.isActive=true and user.isDeleted=false";
 
     /**
      * <p>
