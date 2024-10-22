@@ -60,6 +60,7 @@ public class UserMapper {
         existingUser.setLastName(user.getLastName());
         existingUser.setCountryCode(user.getCountryCode());
         existingUser.setPhoneNumber(user.getPhoneNumber());
+        existingUser.setDesignation(user.getDesignation());
         if (!Objects.isNull(user.getVillages())) {
             existingUser.setVillages(user.getVillages());
         }
