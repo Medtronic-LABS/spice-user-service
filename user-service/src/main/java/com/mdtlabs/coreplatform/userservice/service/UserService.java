@@ -552,4 +552,12 @@ public interface UserService {
      * @return list of user
      */
     public List<User> getUserByRoleName(String roleName);
+
+    /**
+     * <p>
+     * This method is used to update terms and condition details with respect to id.
+     * </p>
+     *
+     */
+    void updateUserTermsAndConditionDetailsById();
 }

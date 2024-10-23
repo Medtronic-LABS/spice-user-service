@@ -1596,4 +1596,21 @@ public class UserServiceImpl implements UserService {
             Logger.logError(exception.getMessage(), exception);
         }
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public void updateUserTermsAndConditionDetailsById() {
+        User user = userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(UserContextHolder.getUserDto().getId());
+
+        if (Objects.isNull(user)) {
+            throw new DataNotFoundException(2003);
+        }
+
+        if (!Boolean.FALSE.equals(user.getIsTermsAndConditionsAccepted())) {
+            throw new DataNotAcceptableException(3001);
+        }
+        user.setIsTermsAndConditionsAccepted(Boolean.TRUE);
+        userRepository.save(user);
+    }
 }
