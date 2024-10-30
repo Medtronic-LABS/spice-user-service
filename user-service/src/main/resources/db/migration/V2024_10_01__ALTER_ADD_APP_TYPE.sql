@@ -16,3 +16,4 @@ Alter table culture add column app_types varchar[];
 Alter table country add column app_types varchar[];
 Alter table clinical_workflow add column app_types varchar[];
 Alter table dosage_frequency add column app_types varchar[];
+Alter table menu add column app_types varchar[];
