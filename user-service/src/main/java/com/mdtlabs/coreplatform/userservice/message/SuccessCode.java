@@ -81,7 +81,9 @@ public enum SuccessCode {
 
     SAVE_COUNTRY(7001),
 
-    VERIFY_TOKEN(9001);
+    VERIFY_TOKEN(9001),
+
+    TERMS_AND_CONDITIONS_SAVE(8001);
 
     private int key;
 

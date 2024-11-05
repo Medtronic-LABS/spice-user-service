@@ -8,6 +8,7 @@ import java.util.Objects;
 
 import com.mdtlabs.coreplatform.commonservice.common.annotations.UserTenantValidation;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
+
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -620,5 +621,18 @@ public class UserController {
             }.getType());
         }
         return ResponseEntity.ok().body(userDTOS);
+    }
+
+    /**
+     * <p>
+     * Update Terms and Condition Value in User Table.
+     * </p>
+     *
+     * @return {@link SuccessResponse} The success message is returned
+     */
+    @PostMapping("/terms-and-conditions/update")
+    public SuccessResponse<UserDTO> updateTermsAndConditionValue() {
+        userService.updateUserTermsAndConditionDetailsById();
+        return new SuccessResponse<>(SuccessCode.TERMS_AND_CONDITIONS_SAVE, HttpStatus.OK);
     }
 }

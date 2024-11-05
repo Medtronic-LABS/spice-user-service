@@ -28,6 +28,7 @@ import io.jsonwebtoken.Jwts.SIG;
 import io.jsonwebtoken.security.Keys;
 import io.jsonwebtoken.security.MacAlgorithm;
 import org.junit.Ignore;
+import org.junit.Assert;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -1525,4 +1526,42 @@ class UserServiceTest {
         Assertions.assertNotNull(userService.getUserPreferencesById(1l));
     }
 
+    @Test
+    void updateUserTermsAndConditionDetailsById() {
+        //given
+        TestDataProvider.init();
+        User user = TestDataProvider.getUser();
+        User existingUser = TestDataProvider.getUser();
+        existingUser.setIsTermsAndConditionsAccepted(Boolean.TRUE);
+
+        //when
+        TestDataProvider.getStaticMock();
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(TestConstants.ONE)).thenReturn(user);
+        when(userRepository.save(existingUser)).thenReturn(existingUser);
+
+        //then
+        userService.updateUserTermsAndConditionDetailsById();
+        verify(userRepository, atLeastOnce()).findByIdAndIsDeletedFalseAndIsActiveTrue(TestConstants.ONE);
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void updateUserTermsAndConditionDetailsByIdException() {
+        //given
+        TestDataProvider.init();
+
+        //when
+        TestDataProvider.getStaticMock();
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(TestConstants.ONE)).thenReturn(null);
+        Assert.assertThrows(DataNotFoundException.class, () -> userService.updateUserTermsAndConditionDetailsById());
+
+        //given
+        User user = TestDataProvider.getUser();
+        user.setIsTermsAndConditionsAccepted(Boolean.TRUE);
+
+        //when
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(TestConstants.ONE)).thenReturn(user);
+        Assert.assertThrows(DataNotAcceptableException.class, () -> userService.updateUserTermsAndConditionDetailsById());
+        TestDataProvider.cleanUp();
+    }
 }

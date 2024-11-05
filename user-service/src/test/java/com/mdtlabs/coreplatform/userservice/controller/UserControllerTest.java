@@ -22,6 +22,7 @@ import org.springframework.http.ResponseEntity;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -511,5 +512,16 @@ public class UserControllerTest {
 
         Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
 
+    }
+
+    @Test
+    void updateTermsAndConditionValue() {
+        //when
+        doNothing().when(userService).updateUserTermsAndConditionDetailsById();
+
+        //then
+        SuccessResponse<UserDTO> response = userController.updateTermsAndConditionValue();
+        Assertions.assertNotNull(response);
+        Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
     }
 }

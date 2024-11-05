@@ -1640,6 +1640,23 @@ public class UserServiceImpl implements UserService {
     }
 
     /**
+     * {@inheritDoc}
+     */
+    public void updateUserTermsAndConditionDetailsById() {
+        User user = userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(UserContextHolder.getUserDto().getId());
+
+        if (Objects.isNull(user)) {
+            throw new DataNotFoundException(2003);
+        }
+
+        if (!Boolean.FALSE.equals(user.getIsTermsAndConditionsAccepted())) {
+            throw new DataNotAcceptableException(3001);
+        }
+        user.setIsTermsAndConditionsAccepted(Boolean.TRUE);
+        userRepository.save(user);
+    }
+
+    /**
      * <p>
      * This method is used to get token on login API of insights
      * </p>
