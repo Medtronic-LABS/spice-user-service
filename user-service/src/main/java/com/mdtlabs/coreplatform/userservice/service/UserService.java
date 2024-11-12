@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.CommonRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
@@ -560,4 +561,14 @@ public interface UserService {
      *
      */
     void updateUserTermsAndConditionDetailsById();
+
+    /**
+     * <p>
+     * Handles the HTTP POST request to retrieve a list of users based on their role.
+     * </p>
+     *
+     * @param requestDTO the request data transfer object containing the role criteria.
+     * @return a SuccessResponse containing the list of users, a success code, the size of the list, and the HTTP status.
+     */
+    List<User> getUserListByRole(CommonRequestDTO requestDTO);
 }

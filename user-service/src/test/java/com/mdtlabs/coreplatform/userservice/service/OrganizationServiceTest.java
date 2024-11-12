@@ -394,7 +394,6 @@ void createRegionThrowDataConflictException() {
 
         mockResponse = organizationService.updateAdmin(request);
         Assertions.assertNotNull(mockResponse);
-        System.out.println("request"+request.toString());
         UserSupervisor userSupervisor = new UserSupervisor(1l, 3l);
 //        when(userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(user.getId())).thenReturn(userSupervisor);
 
