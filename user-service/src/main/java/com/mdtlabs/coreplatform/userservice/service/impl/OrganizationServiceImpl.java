@@ -374,7 +374,14 @@ public class OrganizationServiceImpl implements OrganizationService {
      * @return UserResponseDTO An empty UserResponseDTO object.
      */
     private UserResponseDTO addSuperAdmin(UserRequestDTO request, Set<Role> roles) {
-        User user = new ModelMapper().map(request, User.class);
+        User user = mapUser(request, null, roles);
+        UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
+                CommonUtil.getClient(),
+                request);
+        if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
+            throw new SpiceValidation(2020, user.getUsername());
+        }
+        user.setFhirId(userFhirDTO.getFhirId());
         setUserRoleAndSuiteAccess(user, null, roles);
         userService.createUser(user, Boolean.TRUE);
         if (Boolean.TRUE.equals(supersetEnable)
@@ -470,6 +477,19 @@ public class OrganizationServiceImpl implements OrganizationService {
                 && !request.getSupersetUserOrganization().isEmpty()) {
             existingUser.setSupersetUserOrganization(request.getSupersetUserOrganization());
         }
+        if (Objects.nonNull(existingUser.getFhirId())) {
+            request.setFhirId(existingUser.getFhirId());
+            fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
+                    CommonUtil.getClient(), request);
+        } else {
+            UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
+                    CommonUtil.getClient(),
+                    request);
+            if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
+                throw new SpiceValidation(2020, existingUser.getUsername());
+            }
+            existingUser.setFhirId(userFhirDTO.getFhirId());
+        }
         searchRequest.setPhoneNumber(request.getPhoneNumber());
         searchRequest.setId(request.getId());
         userService.phoneNumberValidation(searchRequest);
@@ -530,6 +550,10 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
         user.setActive(false);
         user.setDeleted(true);
+        if (!Objects.isNull(user.getFhirId())) {
+            fhirServiceApiInterface.deleteUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(),
+                    user.getFhirId());
+        }
         user = userService.saveUser(user);
         return new ModelMapper().map(user, UserResponseDTO.class);
     }
