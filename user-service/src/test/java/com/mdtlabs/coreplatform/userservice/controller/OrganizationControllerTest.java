@@ -2,6 +2,7 @@ package com.mdtlabs.coreplatform.userservice.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 
@@ -160,6 +161,7 @@ public class OrganizationControllerTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
     }
 
+    @Test
     void createDistrict() {
         DistrictRequestDTO districtRequestDTO = new DistrictRequestDTO();
 
@@ -215,5 +217,16 @@ public class OrganizationControllerTest {
         List<Organization> response = organizationController.getOrganizationsByFormName(formName);
         assertNotNull(response);
         assertEquals(organizations, response);
+    }
+
+    @Test
+    void getOrganizationById() {
+        Organization organization = TestDataProvider.getOrganization();
+        long organizationId = 2L;
+        when(organizationService.getOrganizationById(organizationId)).thenReturn(organization);
+        ResponseEntity<Organization> response = organizationController.getOrganizationById(organizationId);
+        assertNotNull(response);
+        assertEquals(200, response.getStatusCodeValue());
+        assertEquals(organization, response.getBody());
     }
 }

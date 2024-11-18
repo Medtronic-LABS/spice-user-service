@@ -5,14 +5,21 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
+import org.junit.jupiter.api.DisplayName;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,7 +30,6 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.userservice.repository.RoleRepository;
@@ -57,7 +63,7 @@ class RoleServiceTest {
         List<Role> response = roleService.getAllRoles();
         assertNotNull(response);
     }
-    
+
     @Test
     void updateRole() {
         Role role = TestDataProvider.getRole();
@@ -111,18 +117,33 @@ class RoleServiceTest {
     void getRoleGroups() {
         //given
         SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
-        List<Role> roles = List.of(TestDataProvider.getRole());
+        Role role = TestDataProvider.getRole();
+        role.setGroupName("");
+        role.setLevel(2L);
+        List<Role> roles = List.of(role);
         TestDataProvider.init();
 
         //when
-        TestDataProvider.getStaticMock();
+        TestDataProvider.getStaticMocks();
         when(roleRepository.getAllRoles(Boolean.TRUE)).thenReturn(roles);
         when(roleRepository.getRolesByCountry(request.getCountryId(), 2L)).thenReturn(roles);
+
 
         //then
         Map<String, List<RoleResponseDTO>> response = roleService.getRoleGroups(request);
         TestDataProvider.cleanUp();
         assertNotNull(response);
+    }
+
+
+    @Test
+    void getRoleGroupsThrowAnException() {
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        List<Role> roles = List.of(TestDataProvider.getRole());
+        UserDTO userDto = mock(UserDTO.class);
+        when(userDto.getRoles()).thenReturn(List.of());
+        UserContextHolder.setUserDto(userDto);
+        assertThrows(DataNotFoundException.class,()-> roleService.getRoleGroups(request));
     }
 
     @Test
@@ -138,9 +159,20 @@ class RoleServiceTest {
     @Test
     void getRoleMap() {
         List<Role> roles = List.of(TestDataProvider.getRole());
-        
+
         when(roleRepository.findByIdIn(List.of(1L))).thenReturn(roles);
-        
+
         assertNotNull(roleService.getRoleMap(List.of(1L)));
     }
+
+    @Test
+    @DisplayName("Get role when the requested name is valid")
+    void getRoleByNameReturnRoleWhenRoleNameIsValid() {
+        Role role = TestDataProvider.getRole();
+        when(roleRepository.getRoleByName(any())).thenReturn(role);
+        Role roleByName = roleService.getRoleByName(role.getName());
+        assertNotNull(roleByName);
+        assertEquals(role.getName(), roleByName.getName(), "Should be same name");
+    }
+
 }

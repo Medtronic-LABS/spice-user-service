@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 
 import com.mdtlabs.coreplatform.commonservice.common.annotations.UserTenantValidation;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.CommonRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
 
 import org.modelmapper.ModelMapper;
@@ -634,5 +635,19 @@ public class UserController {
     public SuccessResponse<UserDTO> updateTermsAndConditionValue() {
         userService.updateUserTermsAndConditionDetailsById();
         return new SuccessResponse<>(SuccessCode.TERMS_AND_CONDITIONS_SAVE, HttpStatus.OK);
+    }
+
+    /**
+     * <p>
+     * Handles the HTTP POST request to retrieve a list of users based on their role.
+     * </p>
+     *
+     * @param requestDTO the request data transfer object containing the role criteria.
+     * @return a SuccessResponse containing the list of users, a success code, the size of the list, and the HTTP status.
+     */
+    @PostMapping("/role-user-list")
+    public SuccessResponse<User> getUserListByRole(@RequestBody CommonRequestDTO requestDTO) {
+        List<User> response = userService.getUserListByRole(requestDTO);
+        return new SuccessResponse<>(SuccessCode.GET_USERS, response, (long) response.size() , HttpStatus.OK);
     }
 }

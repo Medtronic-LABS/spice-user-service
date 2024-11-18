@@ -134,7 +134,7 @@ public class RoleServiceImpl implements RoleService  {
                 roleMap.get(role.getGroupName()).add(mapper.map(role, RoleResponseDTO.class));
             }
         });
-        return roleMap;
+            return roleMap;
     }
 
     /**

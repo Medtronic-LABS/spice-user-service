@@ -127,6 +127,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
     public static final String GET_USERS_BY_ROLENAME = "select user from User as user join user.roles "
             + "as role where role.name=:roleName and user.isActive=true";
 
+    public static final String GET_USERS_BY_ROLE_IDS = "Select user from User user join user.roles as role "
+            + "join user.organizations as org where org.id=:tenantId AND (:searchTerm is null or lower(user.username) "
+            + "LIKE CONCAT('%',lower(:searchTerm),'%')) AND role.id in :roleIds AND user.isDeleted=false";
+
     /**
      * Gets User by username
      *
@@ -462,4 +466,17 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     public User findByUsernameIgnoreCaseAndIsDeletedFalse(String email);
 
+    /**
+     * <p>
+     * Retrieves a list of users based on the specified role IDs, tenant ID, and an optional search term.
+     * </p>
+     *
+     * @param roleIds the list of role IDs to filter users by.
+     * @param tenantId the tenant ID to filter users by.
+     * @param searchTerm an optional search term to further filter users.
+     * @return a list of users matching the specified criteria.
+     */
+    @Query(value = GET_USERS_BY_ROLE_IDS)
+    public List<User> findUsersByRoleIdS(@Param("roleIds") List<Long> roleIds, @Param("tenantId") Long tenantId,
+                                         @Param("searchTerm") String searchTerm);
 }

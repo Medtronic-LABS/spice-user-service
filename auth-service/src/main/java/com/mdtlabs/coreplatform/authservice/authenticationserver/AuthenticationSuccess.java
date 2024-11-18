@@ -356,7 +356,11 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
         if (!Objects.isNull(roleListRedis) && roleListRedis.isEmpty()) {
             roleListRedis = loadRedisData(roleListRedis);
         }
-        return roleListRedis.get(Constants.ZERO);
+        if (roleListRedis != null && !roleListRedis.isEmpty()) {
+            return roleListRedis.get(Constants.ZERO);
+        } else {
+            return new HashMap<>();
+        }
     }
 
     /**
