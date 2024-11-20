@@ -1,0 +1,1 @@
+ALTER TABLE patient_transfer add column member_id VARCHAR;
