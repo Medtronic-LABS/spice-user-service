@@ -1686,7 +1686,7 @@ public class UserServiceImpl implements UserService {
      */
     private void supersetDelete(User user) {
         String token = supersetLogin();
-        Integer supersetId = !Objects.isNull(user.getInsightId()) ? user.getInsight Id() : null;
+        Integer supersetId = !Objects.isNull(user.getInsightId()) ? user.getInsightId() : null;
         SupersetDeleteRequestDTO requestDTO = new SupersetDeleteRequestDTO();
         requestDTO.setSupersetId(supersetId);
         ResponseEntity<Map<String, Object>> response = supersetUserURIInterface.supersetDelete(Constants.BEARER.concat(token), requestDTO);
