@@ -938,10 +938,10 @@ public class UserServiceImpl implements UserService {
             existingUser.setActive(false);
             fhirServiceApiInterface.deleteUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(),
                     existingUser.getFhirId());
-            if (!Objects.isNull(existingUser.getSupersetUserOrganization()) && !existingUser.getSupersetUserOrganization().isEmpty()) {
-                existingUser.getSupersetUserOrganization().clear();
+            if (!Objects.isNull(existingUser.getInsightUserOrganization()) && !existingUser.getInsightUserOrganization().isEmpty()) {
+                existingUser.getInsightUserOrganization().clear();
             }
-            if (Boolean.TRUE.equals(supersetEnable) && existingUser.getSupersetId() != null) {
+            if (Boolean.TRUE.equals(supersetEnable) && existingUser.getInsightId() != null) {
                 supersetDelete(existingUser);
             }
         } else if (request.getTenantIds().contains(existingUser.getTenantId())) {
@@ -1686,7 +1686,7 @@ public class UserServiceImpl implements UserService {
      */
     private void supersetDelete(User user) {
         String token = supersetLogin();
-        Integer supersetId = !Objects.isNull(user.getSupersetId()) ? user.getSupersetId() : null;
+        Integer supersetId = !Objects.isNull(user.getInsightId()) ? user.getInsight Id() : null;
         SupersetDeleteRequestDTO requestDTO = new SupersetDeleteRequestDTO();
         requestDTO.setSupersetId(supersetId);
         ResponseEntity<Map<String, Object>> response = supersetUserURIInterface.supersetDelete(Constants.BEARER.concat(token), requestDTO);
