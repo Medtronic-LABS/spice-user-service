@@ -22,6 +22,7 @@ import java.util.LinkedHashSet;
 import javax.crypto.SecretKey;
 import javax.xml.bind.DatatypeConverter;
 
+import com.mdtlabs.coreplatform.commonservice.common.contexts.UserTenantsContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CommonRequestDTO;
 import com.mdtlabs.coreplatform.userservice.apiinterface.ShortUrlInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.SupersetUserURIInterface;
@@ -731,6 +732,20 @@ public class UserServiceImpl implements UserService {
             response.setTotalCount(0L);
             return response;
         }
+        if(isCommunityApp(request.getAppTypes())) {
+            Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
+                    Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
+            List<Long> tenantIds = request.isUserBased() ? UserTenantsContextHolder.get() : null;
+            tenantIds = request.isTenantBased() ? List.of(request.getTenantId()) : tenantIds;
+            Page<User> users = userRepository.getUsers(Objects.isNull(tenantIds) ? null : new HashSet<>(tenantIds),
+                    searchTerm, request.getCountryId(), null, pageable);
+            if (!Objects.isNull(users) && !users.isEmpty()) {
+                response.setData(modelMapper.map(users.stream().toList(), new TypeToken<List<UserResponseDTO>>() {
+                }.getType()));
+                response.setTotalCount(users.getTotalElements());
+            }
+            return response;
+        }
         List<Sort.Order> sorts = new ArrayList<>();
         sorts.add(new Sort.Order(Sort.Direction.DESC, Constants.UPDATED_AT));
         sorts.add(new Sort.Order(Sort.Direction.DESC, Constants.ID));
@@ -781,14 +796,10 @@ public class UserServiceImpl implements UserService {
                 ? Constants.BOOLEAN_TRUE : Constants.BOOLEAN_FALSE;
         Page<User> users;
 
-        if(isCommunityApp(request.getAppTypes())) {
-            users = userRepository.getUsers(tenantIds, searchTerm, request.getCountryId(), roleNames, pageable);
+        if (superAdminUsers) {
+            users = userRepository.getUsersWithSuperAdmins(tenantIds, searchTerm, roleNames, Constants.SUPER_USER_USERNAME, pageable);
         } else {
-            if (superAdminUsers) {
-                users = userRepository.getUsersWithSuperAdmins(tenantIds, searchTerm, roleNames, Constants.SUPER_USER_USERNAME, pageable);
-            } else {
-                users = userRepository.getUsers(tenantIds, searchTerm, null, roleNames, pageable);
-            }
+            users = userRepository.getUsers(tenantIds, searchTerm, null, roleNames, pageable);
         }
         List<User> usersList = users.stream().toList();
         List<Long> userIds = new ArrayList<>();
