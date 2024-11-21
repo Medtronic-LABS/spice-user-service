@@ -89,7 +89,7 @@ public class UserMapper {
         emailDto.setEmailTemplate(emailTemplate);
         emailDto.setSubject(emailTemplate.getSubject());
         emailDto.setTo(user.getUsername());
-        emailDto.setFormDataId(user.getId());
+        emailDto.setFormDataId(String.valueOf(user.getId()));
         emailDto.setFormName(Constants.EMAIL_FORM_USER);
         return emailDto;
     }
@@ -117,7 +117,7 @@ public class UserMapper {
         emailDto.setSubject(emailTemplate.getSubject());
         emailDto.setTo(user.getUsername());
         emailDto.setFrom(mailUser);
-        emailDto.setFormDataId(user.getId());
+        emailDto.setFormDataId(String.valueOf(user.getId()));
         emailDto.setFormName(Constants.EMAIL_FORM_USER);
         return emailDto;
     }

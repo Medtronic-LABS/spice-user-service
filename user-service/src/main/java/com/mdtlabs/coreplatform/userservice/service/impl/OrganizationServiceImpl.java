@@ -219,6 +219,11 @@ public class OrganizationServiceImpl implements OrganizationService {
                     user.setSupersetUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(
                             userRequestDTO.getSupersetUserOrganizationIds()));
                 }
+                if (!Objects.isNull(userRequestDTO.getReportUserOrganizationIds())
+                        && !userRequestDTO.getReportUserOrganizationIds().isEmpty()) {
+                    user.setReportUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(
+                            userRequestDTO.getReportUserOrganizationIds()));
+                }
                 users.add(user);
             } else {
                 existingUser.add(userRequestDTO);
@@ -300,6 +305,12 @@ public class OrganizationServiceImpl implements OrganizationService {
                         .findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getSupersetUserOrganizationIds());
                 request.setSupersetUserOrganization(organizationList);
             }
+            if (!Objects.isNull(request.getReportUserOrganizationIds())
+                    && !request.getReportUserOrganizationIds().isEmpty()) {
+                List<Organization> organizationList = organizationRepository
+                        .findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getReportUserOrganizationIds());
+                request.setSupersetUserOrganization(organizationList);
+            }
             return addSuperAdmin(request, roles);
         }
         Organization organization = organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId());
@@ -329,6 +340,9 @@ public class OrganizationServiceImpl implements OrganizationService {
 
         if (!Objects.isNull(request.getSupersetUserOrganizationIds()) && !request.getSupersetUserOrganizationIds().isEmpty()) {
             user.setSupersetUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getSupersetUserOrganizationIds()));
+        }
+        if (!Objects.isNull(request.getReportUserOrganizationIds()) && !request.getReportUserOrganizationIds().isEmpty()) {
+            user.setSupersetUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getReportUserOrganizationIds()));
         }
         user = userService.createUser(user, Objects.isNull(request.getId()));
         List<String> roleNames = roles.stream().map(Role::getName).toList();
@@ -405,6 +419,12 @@ public class OrganizationServiceImpl implements OrganizationService {
                         .findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getSupersetUserOrganizationIds());
                 request.setSupersetUserOrganization(organizationList);
             }
+            if (!Objects.isNull(request.getReportUserOrganizationIds())
+                    && !request.getReportUserOrganizationIds().isEmpty()) {
+                List<Organization> organizationList = organizationRepository
+                        .findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getReportUserOrganizationIds());
+                request.setSupersetUserOrganization(organizationList);
+            }
             return updateSuperAdmin(request, roles);
         }
         Organization organization = organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId());
@@ -417,6 +437,11 @@ public class OrganizationServiceImpl implements OrganizationService {
                 && !request.getSupersetUserOrganizationIds().isEmpty()) {
             user.setSupersetUserOrganization(organizationRepository
                     .findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getSupersetUserOrganizationIds()));
+        }
+        if (!Objects.isNull(request.getReportUserOrganizationIds())
+                && !request.getReportUserOrganizationIds().isEmpty()) {
+            user.setReportUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(
+                    request.getReportUserOrganizationIds()));
         }
         if (Boolean.TRUE.equals(supersetEnable)
                 && roles.stream().anyMatch(role -> role.getSuiteAccessName().equals(Constants.CLIENT_INSIGHTS))) {
@@ -476,6 +501,11 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (!Objects.isNull(request.getSupersetUserOrganization())
                 && !request.getSupersetUserOrganization().isEmpty()) {
             existingUser.setSupersetUserOrganization(request.getSupersetUserOrganization());
+        }
+        if (!Objects.isNull(request.getReportUserOrganizationIds())
+                && !request.getReportUserOrganizationIds().isEmpty()) {
+            existingUser.setReportUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(
+                    request.getReportUserOrganizationIds()));
         }
         if (Objects.nonNull(existingUser.getFhirId())) {
             request.setFhirId(existingUser.getFhirId());
@@ -544,6 +574,9 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
         if (!Objects.isNull(user.getSupersetUserOrganization()) && !user.getSupersetUserOrganization().isEmpty()) {
             user.getSupersetUserOrganization().clear();
+        }
+        if (!Objects.isNull(user.getReportUserOrganization()) && !user.getReportUserOrganization().isEmpty()) {
+            user.getReportUserOrganization().clear();
         }
         if (Boolean.TRUE.equals(supersetEnable) && user.getSupersetId() != null) {
             supersetDelete(user);
@@ -681,6 +714,11 @@ public class OrganizationServiceImpl implements OrganizationService {
                     && !userRequest.getSupersetUserOrganizationIds().isEmpty()) {
                 user.setSupersetUserOrganization(organizationRepository
                         .findByIdInAndIsDeletedFalseAndIsActiveTrue(userRequest.getSupersetUserOrganizationIds()));
+            }
+            if (!Objects.isNull(userRequest.getReportUserOrganizationIds())
+                    && !userRequest.getReportUserOrganizationIds().isEmpty()) {
+                user.setSupersetUserOrganization(organizationRepository
+                        .findByIdInAndIsDeletedFalseAndIsActiveTrue(userRequest.getReportUserOrganizationIds()));
             }
             users.add(user);
             if (!Objects.isNull(userRequest.getSupervisorId())) {
