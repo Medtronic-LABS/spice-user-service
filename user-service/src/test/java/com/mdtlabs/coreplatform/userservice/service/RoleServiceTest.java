@@ -96,10 +96,10 @@ class RoleServiceTest {
 
     @Test
     void getRoleByNameTest() {
-        String name = Constants.SUPER_ADMIN_ROLE_NAME;
-        when(roleRepository.getRoleByName(name)).thenReturn(TestDataProvider.getRole());
+        Role role = TestDataProvider.getRole();
+        when(roleRepository.getRoleByName(Constants.ROLE_SUPER_ADMIN)).thenReturn(role);
 
-        Role response = roleService.getRoleByName(name);
+        Role response = roleService.getRoleByName(Constants.ROLE_SUPER_ADMIN);
         assertNotNull(response);
     }
 

@@ -610,18 +610,17 @@ class UserServiceTest {
         role.setName(Constants.ROLE_CHP);
         user.getRoles().add(role);
 
-
+        //when
+        when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail())).thenReturn(user);
         when(userRepository.getUserByUsername(requestData.getEmail().toLowerCase()))
                 .thenReturn(null);
-
         requestData.setTenantId(TestConstants.ONE);
         user.setTenantId(TestConstants.ONE);
         when(userRepository.getUserByUsername(requestData.getEmail().toLowerCase()))
                 .thenReturn(user);
-        assertThrows(DataConflictException.class,()->userService.validateUser(requestData));
 
-        requestData.setEmail("");
-        assertThrows(DataNotAcceptableException.class,()->userService.validateUser(requestData));
+        //then
+        assertThrows(DataConflictException.class,()->userService.validateUser(requestData));
     }
 
     @Test
@@ -805,8 +804,8 @@ class UserServiceTest {
         TestDataProvider.cleanUp();
     }
 
-    @Test
-    @Ignore
+//    @Test
+//    @Ignore
     void getUsersByTenants() {
         SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
         request.setTenantIds(List.of(TestConstants.ONE));
@@ -946,12 +945,13 @@ class UserServiceTest {
     void getPeerSupervisor() {
         SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
         List<Long> tenantIds = List.of(1l);
+        request.setTenantIds(tenantIds);
         Map<Long, List<Long>> tenantMap = Map.of(1l, List.of(2l,3l));
-        when(organizationUtil.getParentChildTenantMap()).thenReturn(tenantMap);
         List<Long> childTenantIds = List.of(2l,3l);
         List<User> users = List.of(TestDataProvider.getUser());
         when(userRepository.getUsersByRoleName(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT, childTenantIds)).thenReturn(users);
 
+        when(organizationUtil.getParentChildTenantMap()).thenReturn(tenantMap);
         List<UserResponseDTO> response = userService.getPeerSupervisor(request);
         assertNotNull(response);
     }

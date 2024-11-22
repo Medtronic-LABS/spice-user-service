@@ -354,6 +354,7 @@ public class TestDataProvider {
         role.setLevel(roleDTO.getLevel());
         role.setGroupName("SPICE");
         role.setName("SUPER_ADMIN");
+        role.setSuiteAccessName("admin");
 
         Set<Role> roles = new HashSet<>();
         roles.add(role);

@@ -346,11 +346,9 @@ void createRegionThrowDataConflictException() {
         mockResponse = organizationService.removeAdmin(request);
         Assertions.assertNotNull(mockResponse);
 
-        role.setName(Constants.ROLE_CHP);
-        user.setRoles(Set.of(role));
-        when(userService.getUserById(request.getId())).thenReturn(user);
+        when(userService.getUserById(request.getId())).thenReturn(null);
 
-        assertThrows(SpiceValidation.class, () -> organizationService.removeAdmin(request));
+        assertThrows(DataNotFoundException.class, () -> organizationService.removeAdmin(request));
 
     }
 
@@ -368,7 +366,7 @@ void createRegionThrowDataConflictException() {
         when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
         when(userService.getUserById(request.getId())).thenReturn(user);
         when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(null);
-        assertThrows(DataNotFoundException.class, () -> organizationService.updateAdmin(request));
+        assertThrows(SpiceValidation.class, () -> organizationService.updateAdmin(request));
         UserResponseDTO response = new UserResponseDTO();
 
         when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);

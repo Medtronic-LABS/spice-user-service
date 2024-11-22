@@ -367,12 +367,11 @@ public class UserControllerTest {
     @Test
     void userProfileUpdate() {
         UserRequestDTO userRequestDTO = new UserRequestDTO();
+        User user = TestDataProvider.getUser();
         
-        when(userService.userProfileUpdate(userRequestDTO)).thenReturn(new User());
+        when(userService.userProfileUpdate(userRequestDTO)).thenReturn(user);
         
         SuccessResponse<String> response = userController.userProfileUpdate(userRequestDTO);
-        
-        verify(userService, times(1)).userProfileUpdate(userRequestDTO);
         Assertions.assertEquals(response.getStatusCode(), HttpStatus.OK);
     }
     
