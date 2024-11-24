@@ -24,6 +24,7 @@ import javax.xml.bind.DatatypeConverter;
 
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserTenantsContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CommonRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.userservice.apiinterface.ShortUrlInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.SupersetUserURIInterface;
 import com.mdtlabs.coreplatform.userservice.model.RequestDTO;
@@ -1368,7 +1369,7 @@ public class UserServiceImpl implements UserService {
         ModelMapper mapper = new ModelMapper();
         User user = getUserById(UserContextHolder.getUserDto().getId());
         UserResponseDTO userResponse = mapper.map(user, UserResponseDTO.class);
-        List<Role> userRoles = user.getRoles().stream().sorted(Comparator.comparingLong(Role::getLevel)).toList();
+        List<Role> userRoles = user.getRoles().stream().sorted(Comparator.comparing(Role::getLevel, Comparator.nullsFirst(Long::compareTo))).toList();
         LinkedHashSet<Role> roles = new LinkedHashSet<>();
         String client = CommonUtil.getClient();
         List<String> clients = Constants.CLIENT_WEB.equals(client) ? Constants.WEB_CLIENTS : Constants.MOB_CLIENTS;

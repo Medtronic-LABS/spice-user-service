@@ -177,7 +177,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
         }
         Map<String, List<String>> applicationRoles = initiateRolesMap();
         boolean isExist = false;
-        List<RoleDTO> userRoles = user.getRoles().stream().sorted(Comparator.comparingLong(RoleDTO::getLevel)).toList();
+        List<RoleDTO> userRoles = user.getRoles().stream().sorted(Comparator.comparing(RoleDTO::getLevel, Comparator.nullsFirst(Long::compareTo))).toList();
         LinkedHashSet<Role> roles = new LinkedHashSet<>();
         List<String> clients = Constants.CLIENT_WEB.equals(client) ? Constants.WEB_CLIENTS
                 : (Constants.CLIENT_JOB.equals(client) ? Constants.JOB_CLIENTS : Constants.MOB_CLIENTS);

@@ -127,14 +127,16 @@ public class RoleServiceImpl implements RoleService  {
             if (!roleMap.containsKey(role.getGroupName())) {
                 roleMap.put(role.getGroupName(), new ArrayList<>());
             }
-            if ((!role.getName().equals(Constants.ROLE_SUPER_USER) && !role.getName().equals(Constants.ROLE_JOB_USER)) && (role.getLevel() > defaultRole.getLevel())) {
-                roleMap.get(role.getGroupName()).add(mapper.map(role, RoleResponseDTO.class)); 
-            }
-            if (defaultRole.getName().equals(Constants.ROLE_SUPER_ADMIN) &&  defaultRole.getLevel().equals(role.getLevel())) {
+                if ((!Constants.ROLE_SUPER_USER.equals(role.getName()) && !Constants.ROLE_JOB_USER.equals(role.getName()))
+                        && (Objects.isNull(role.getLevel()) || Objects.isNull(defaultRole.getLevel()) ||  role.getLevel() > defaultRole.getLevel())) {
+                    roleMap.get(role.getGroupName()).add(mapper.map(role, RoleResponseDTO.class));
+                }
+                if (defaultRole.getName().equals(Constants.ROLE_SUPER_ADMIN) && defaultRole.getLevel()
+                        .equals(role.getLevel())) {
                 roleMap.get(role.getGroupName()).add(mapper.map(role, RoleResponseDTO.class));
-            }
+                }
         });
-            return roleMap;
+        return roleMap;
     }
 
     /**
@@ -146,9 +148,10 @@ public class RoleServiceImpl implements RoleService  {
      * @throws DataNotFoundException if the roleDTO or its level is null
      */
     private RoleDTO getLoggedUserDefaultRole() {
-        RoleDTO roleDTO = UserContextHolder.getUserDto().getRoles().stream().filter(role ->
-                Constants.CLIENT_ADMIN.equals(role.getSuiteAccessName())).findFirst().orElse(null);
-        if (Objects.isNull(roleDTO) || Objects.isNull(roleDTO.getLevel())) {
+            RoleDTO roleDTO = UserContextHolder.getUserDto().getRoles().stream().filter(role ->
+                    Constants.CLIENT_ADMIN.equals(role.getSuiteAccessName())).findFirst().orElse(null);
+        if (Objects.isNull(roleDTO)
+        ) {
             throw new DataNotFoundException(2025);
         }
         return roleDTO;
