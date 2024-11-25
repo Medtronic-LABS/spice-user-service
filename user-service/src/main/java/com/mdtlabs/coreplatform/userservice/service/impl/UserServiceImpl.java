@@ -1294,6 +1294,7 @@ public class UserServiceImpl implements UserService {
             userResponseDTO.setGender(user.getGender());
             userResponseDTO.setCountryCode(user.getCountryCode());
             userResponseDTO.setTimezone(user.getTimezone());
+            userResponseDTO.setDesignation(user.getDesignation());
             userResponseDTOs.add(userResponseDTO);
         }
         return userResponseDTOs;
