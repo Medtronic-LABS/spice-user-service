@@ -7,34 +7,22 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import java.util.Comparator;
-import java.util.LinkedHashSet;
 
 import javax.crypto.SecretKey;
 import javax.xml.bind.DatatypeConverter;
 
-import com.mdtlabs.coreplatform.commonservice.common.contexts.UserTenantsContextHolder;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.CommonRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
-import com.mdtlabs.coreplatform.userservice.apiinterface.ShortUrlInterface;
-import com.mdtlabs.coreplatform.userservice.apiinterface.SupersetUserURIInterface;
-import com.mdtlabs.coreplatform.userservice.model.RequestDTO;
 import io.jsonwebtoken.ExpiredJwtException;
-import com.mdtlabs.coreplatform.commonservice.common.exception.InvalidPathException;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDetailsDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
-import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
-
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.Jwts.SIG;
@@ -44,7 +32,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
@@ -62,22 +49,28 @@ import com.mdtlabs.coreplatform.commonservice.common.FieldConstants;
 import com.mdtlabs.coreplatform.commonservice.common.OrganizationUtil;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserSelectedTenantContextHolder;
+import com.mdtlabs.coreplatform.commonservice.common.contexts.UserTenantsContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.ForbiddenException;
+import com.mdtlabs.coreplatform.commonservice.common.exception.InvalidPathException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.commonservice.common.exception.Validation;
 import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.CommonRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.EmailDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetLoginRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetDeleteRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDetailsDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OutBoundEmailDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SmsDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetDeleteRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetLoginRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
@@ -99,10 +92,14 @@ import com.mdtlabs.coreplatform.commonservice.common.util.Pagination;
 import com.mdtlabs.coreplatform.commonservice.common.util.StringUtil;
 import com.mdtlabs.coreplatform.userservice.apiinterface.FhirServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.NotificationInterface;
+import com.mdtlabs.coreplatform.userservice.apiinterface.ShortUrlInterface;
+import com.mdtlabs.coreplatform.userservice.apiinterface.SupersetUserURIInterface;
 import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
+import com.mdtlabs.coreplatform.userservice.model.RequestDTO;
 import com.mdtlabs.coreplatform.userservice.repository.UserPreferencesRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
+import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 
@@ -736,8 +733,8 @@ public class UserServiceImpl implements UserService {
         if(isCommunityApp(request.getAppTypes())) {
             Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
                     Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
-            List<Long> tenantIds = request.isUserBased() ? UserTenantsContextHolder.get() : null;
-            tenantIds = request.isTenantBased() ? List.of(request.getTenantId()) : tenantIds;
+            List<Long> tenantIds = request.isUserBased() ? UserTenantsContextHolder.get()
+                    : (request.isTenantBased() ? List.of(request.getTenantId()) : null);
             Page<User> users = userRepository.getUsers(Objects.isNull(tenantIds) ? null : new HashSet<>(tenantIds),
                     searchTerm, request.getCountryId(), null, pageable);
             if (!Objects.isNull(users) && !users.isEmpty()) {

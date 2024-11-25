@@ -940,7 +940,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         String roleName = user.getRoles()
                 .stream()
                 .filter(role -> role.getGroupName().equals(Constants.INSIGHTS))
-                .map(Role::getDisplayName)
+                .map(Role::getName)
                 .findFirst().orElse(Constants.EMPTY);
         requestDto.setRole(roleName);
         requestDto.setSupersetId(!Objects.isNull(user.getInsightId()) ? user.getInsightId() : null);
