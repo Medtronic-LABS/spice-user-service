@@ -911,3 +911,19 @@ CREATE TABLE patient_transfer (
   is_active BOOLEAN DEFAULT true,
   is_deleted BOOLEAN DEFAULT false
 );
+
+CREATE FUNCTION update_virtual_id(in_tenant_id bigint)
+ RETURNS bigint
+ LANGUAGE plpgsql
+AS $function$
+    DECLARE out_virtualId bigint;
+    BEGIN
+       update organization set "sequence"  = sequence+1 where id = in_tenant_id;
+      select "sequence" into out_virtualId from organization where id =  in_tenant_id;
+    RETURN out_virtualId;
+    EXCEPTION WHEN OTHERS THEN
+    RAISE NOTICE 'Error in updating virtual id for patient';
+    RETURN -1;
+    END;
+$function$
+;
