@@ -734,7 +734,10 @@ public class UserServiceImpl implements UserService {
             Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
                     Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
             List<Long> tenantIds = request.isUserBased() ? UserTenantsContextHolder.get()
-                    : (request.isTenantBased() ? List.of(request.getTenantId()) : null);
+                    : (request.isTenantBased()
+                    ? (Objects.nonNull(request.getTenantId())
+                    ? List.of(request.getTenantId()) : request.getTenantIds()) : null);
+
             Page<User> users = userRepository.getUsers(Objects.isNull(tenantIds) ? null : new HashSet<>(tenantIds),
                     searchTerm, request.getCountryId(), null, pageable);
             if (!Objects.isNull(users) && !users.isEmpty()) {
