@@ -1030,33 +1030,47 @@ public class UserServiceImpl implements UserService {
         }
         User user = userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail());
         UserResponseDTO userDTO = null;
-        if (!Objects.isNull(user)) {
-            if (Objects.isNull(requestData.getIgnoreTenantId())
-                    && Objects.isNull(requestData.getParentOrganizationId())) {
-                throw new DataConflictException(11003);
-            }
-            if (!Objects.isNull(requestData.getParentOrganizationId()) && (user.getOrganizations().stream()
-                    .map(Organization::getId).toList().contains(requestData.getIgnoreTenantId()))) {
-                throw new DataConflictException(11003);
-            }
-            if (!Objects.isNull(requestData.getParentOrganizationId())) {
-                organizationService.validateParentOrganization(requestData.getParentOrganizationId(), user);
-            }
+        if (Objects.isNull(user)) {
+            return userDTO;
+        }
+        if (isCommunityApp(requestData.getAppTypes())) {
             if (Objects.nonNull(user.getTenantId()) && (user.getTenantId().equals(requestData.getTenantId()))) {
                 throw new DataConflictException(2002);
             }
             userDTO = modelMapper.map(user, UserResponseDTO.class);
-            if (Objects.nonNull(requestData.getIsSiteUsers()) && requestData.getIsSiteUsers() &&
-                    Constants.SPICE_WEB_ROLES.containsValue(userDTO.getDefaultRoleName())) {
-                throw new DataConflictException(11003);
+            if (user.getRoles().stream().anyMatch(role -> Constants.ROLE_CHW.equals(role.getName()))) {
+                UserSupervisor userSupervisor = userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userDTO.getId());
+                if (!Objects.isNull(userSupervisor)) {
+                    userDTO.setSupervisor(modelMapper.map(getUserById(userSupervisor.getSupervisorId()), UserResponseDTO.class));
+                }
             }
-            if (Constants.SPICE_CFR_ROLES.values().contains(userDTO.getDefaultRoleName())) {
-                throw new BadRequestException(1106);
-            }
-            if (UserContextHolder.getUserDto().getRoles().stream().anyMatch(role -> role.getName().equals(Constants.ROLE_HEALTH_FACILITY_ADMIN))
-                    && userDTO.getDefaultRoleName().equals(Constants.ROLE_HEALTH_FACILITY_ADMIN)) {
-                throw new InvalidPathException(50007);
-            }
+            return userDTO;
+        }
+        if (Objects.isNull(requestData.getIgnoreTenantId())
+                && Objects.isNull(requestData.getParentOrganizationId())) {
+            throw new DataConflictException(11003);
+        }
+        if (!Objects.isNull(requestData.getParentOrganizationId()) && (user.getOrganizations().stream()
+                .map(Organization::getId).toList().contains(requestData.getIgnoreTenantId()))) {
+            throw new DataConflictException(11003);
+        }
+        if (!Objects.isNull(requestData.getParentOrganizationId())) {
+            organizationService.validateParentOrganization(requestData.getParentOrganizationId(), user);
+        }
+        if (Objects.nonNull(user.getTenantId()) && (user.getTenantId().equals(requestData.getTenantId()))) {
+            throw new DataConflictException(2002);
+        }
+        userDTO = modelMapper.map(user, UserResponseDTO.class);
+        if (Objects.nonNull(requestData.getIsSiteUsers()) && requestData.getIsSiteUsers() &&
+                Constants.SPICE_WEB_ROLES.containsValue(userDTO.getDefaultRoleName())) {
+            throw new DataConflictException(11003);
+        }
+        if (Constants.SPICE_CFR_ROLES.values().contains(userDTO.getDefaultRoleName())) {
+            throw new BadRequestException(1106);
+        }
+        if (UserContextHolder.getUserDto().getRoles().stream().anyMatch(role -> role.getName().equals(Constants.ROLE_HEALTH_FACILITY_ADMIN))
+                && userDTO.getDefaultRoleName().equals(Constants.ROLE_HEALTH_FACILITY_ADMIN)) {
+            throw new InvalidPathException(50007);
         }
         return userDTO;
     }
