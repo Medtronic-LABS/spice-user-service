@@ -16,7 +16,6 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 
 /**
@@ -168,14 +167,16 @@ public interface UserService {
 
     /**
      * <p>
-     * Adds an organization to a list of users identified by their supervisor IDs.
-     * This method is useful for associating users with a specific organization in bulk, typically for setting up hierarchical relationships.
+     * Adds an organization to a list of users identified by their supervisor IDs. This method is useful for associating
+     * users with a specific organization in bulk, typically for setting up hierarchical relationships.
      * </p>
      *
-     * @param linkedSupervisorIds A list of supervisor IDs representing the users to whom the organization will be added.
+     * @param linkedSupervisorIds A list of supervisor IDs representing the users to whom the organization will be
+     *                            added.
      * @param organization        The organization entity to be added to the users.
+     * @param appTypes            The application type
      */
-    void addOrganizationForUsers(List<Long> linkedSupervisorIds, Organization organization);
+    void addOrganizationForUsers(List<Long> linkedSupervisorIds, Organization organization, List<String> appTypes);
 
     /**
      * <p>

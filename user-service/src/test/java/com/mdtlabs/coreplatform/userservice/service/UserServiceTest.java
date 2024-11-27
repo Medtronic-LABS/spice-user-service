@@ -1,7 +1,6 @@
 package com.mdtlabs.coreplatform.userservice.service;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
@@ -28,7 +27,6 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.Jwts.SIG;
 import io.jsonwebtoken.security.Keys;
 import io.jsonwebtoken.security.MacAlgorithm;
-import org.junit.Ignore;
 import org.junit.Assert;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -64,7 +62,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import com. mdtlabs. coreplatform. userservice. apiinterface. ShortUrlInterface;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import com.mdtlabs.coreplatform.commonservice.apiinterface.AuthServiceApiInterface;
@@ -88,7 +85,6 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplate;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserToken;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplateValue;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
@@ -754,10 +750,10 @@ class UserServiceTest {
         when(userRepository.saveAll(users)).thenReturn(users);
         when(userRepository.getUserByRoleOrId(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT, List.of(organization.getId()), linkedSupervisorIds)).thenReturn(users);
 
-        userService.addOrganizationForUsers(linkedSupervisorIds, organization);
+        userService.addOrganizationForUsers(linkedSupervisorIds, organization, new ArrayList<>());
 
         linkedSupervisorIds = List.of(1L);
-        userService.addOrganizationForUsers(linkedSupervisorIds, organization);
+        userService.addOrganizationForUsers(linkedSupervisorIds, organization, new ArrayList<>());
 
         TestDataProvider.cleanUp();
 //        verify(userRepository, atLeastOnce()).findByIdIn(linkedSupervisorIds);

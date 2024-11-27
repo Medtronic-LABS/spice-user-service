@@ -602,8 +602,13 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
-    public void addOrganizationForUsers(List<Long> linkedSupervisorIds, Organization organization) {
-        List<User> peerSupervisors = userRepository.getUserByRoleOrId(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT, List.of(organization.getId()), linkedSupervisorIds);
+    public void addOrganizationForUsers(List<Long> linkedSupervisorIds, Organization organization,
+            List<String> appTypes) {
+        boolean isCommunityApp = CommonUtil.isCommunityApp(appTypes);
+        String roleName = isCommunityApp ? Constants.PEER_SUPERVISOR : Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT;
+
+        List<User> peerSupervisors = userRepository.getUserByRoleOrId(roleName, List.of(organization.getId()),
+                linkedSupervisorIds);
         List<String> deletedUsers = new ArrayList<>();
         Map<Long, String> usernameIdMap = new HashMap<>();
         if (!Objects.isNull(peerSupervisors) && !peerSupervisors.isEmpty()) {
@@ -612,7 +617,7 @@ public class UserServiceImpl implements UserService {
                     List<UserSupervisor> userSupervisors = userSupervisorRepository.findBySupervisorIdAndIsDeletedAndIsActive(
                             user.getId(), false, true);
                     user.getOrganizations().removeIf(org -> organization.getId().equals(org.getId()));
-                    validatePeerSupervisor(userSupervisors, List.of(organization.getId()));
+                    validatePeerSupervisor(userSupervisors, List.of(organization.getId()), isCommunityApp);
                     if (user.getOrganizations().isEmpty()) {
                         user.setDeleted(true);
                         user.setActive(false);
@@ -637,18 +642,26 @@ public class UserServiceImpl implements UserService {
 
     /**
      * <p>
-     * Validates if any of the specified user supervisors are assigned as CHWs (Community Health Workers) within the given tenant IDs.
-     * This method checks if any user supervisors, identified by their user IDs, are currently assigned the role of a CHW within the specified tenants.
-     * If any such supervisors are found, it throws a {@link SpiceValidation} exception, indicating a validation failure.
+     * Validates if any of the specified user supervisors are assigned as CHWs (Community Health Workers) within the
+     * given tenant IDs. This method checks if any user supervisors, identified by their user IDs, are currently
+     * assigned the role of a CHW within the specified tenants. If any such supervisors are found, it throws a
+     * {@link SpiceValidation} exception, indicating a validation failure.
      * </p>
      *
      * @param userSupervisors A list of {@link UserSupervisor} entities representing the supervisors to be validated.
      * @param tenantIds       A list of tenant IDs within which the supervisors' roles are to be validated.
+     * @param isCommunityApp
      * @throws SpiceValidation if any of the specified supervisors are assigned as CHWs within the given tenant IDs.
      */
-    private void validatePeerSupervisor(List<UserSupervisor> userSupervisors, List<Long> tenantIds) {
-        Set<Long> userId = userSupervisors.stream().map(UserSupervisor::getUserId).collect(Collectors.toSet());
-        List<User> userList = userRepository.findAllByRoleNamesAndTenantId(List.of(Constants.ROLE_CHP), tenantIds);
+    private void validatePeerSupervisor(List<UserSupervisor> userSupervisors, List<Long> tenantIds,
+            boolean isCommunityApp) {
+        Set<Long> userId = isCommunityApp
+                ? userSupervisors.stream()
+                .filter(userSupervisor -> !(userSupervisor.getSupervisorId().equals(userSupervisor.getUserId())))
+                .map(UserSupervisor::getUserId).collect(Collectors.toSet())
+                : userSupervisors.stream().map(UserSupervisor::getUserId).collect(Collectors.toSet());
+
+        List<User> userList = userRepository.findAllByRoleNamesAndTenantId(isCommunityApp ? List.of(Constants.ROLE_CHW) : List.of(Constants.ROLE_CHP), tenantIds);
         if (userList.stream().anyMatch(userObj -> userId.contains(userObj.getId()))) {
             throw new SpiceValidation(2022);
         }
@@ -730,7 +743,7 @@ public class UserServiceImpl implements UserService {
             response.setTotalCount(0L);
             return response;
         }
-        if(isCommunityApp(request.getAppTypes())) {
+        if(CommonUtil.isCommunityApp(request.getAppTypes())) {
             Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
                     Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
             List<Long> tenantIds = request.isUserBased() ? UserTenantsContextHolder.get()
@@ -926,15 +939,18 @@ public class UserServiceImpl implements UserService {
         if (Objects.isNull(request.getId())) {
             throw new DataNotAcceptableException(2013);
         }
+        boolean isCommunityApp =  CommonUtil.isCommunityApp(request.getAppTypes());
+        String roleName = isCommunityApp ? Constants.PEER_SUPERVISOR : Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT;
+
 
         List<UserSupervisor> userSupervisors = new ArrayList<>();
         User existingUser = getUserById(request.getId());
         if (existingUser.getRoles().stream()
-                .anyMatch(role -> Objects.equals(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT, role.getName()))) {
+                .anyMatch(role -> Objects.equals(roleName, role.getName()))) {
             userSupervisors = userSupervisorRepository.findBySupervisorIdAndIsDeletedAndIsActive(request.getId(), false,
                     true);
             if (!Objects.isNull(request.getTenantIds()) && Constants.ONE == request.getTenantIds().size()) {
-                validatePeerSupervisor(userSupervisors, request.getTenantIds());
+                validatePeerSupervisor(userSupervisors, request.getTenantIds(), isCommunityApp);
             }
             userSupervisors.removeIf(userSupervisor -> userSupervisor.getUserId().equals(userSupervisor.getSupervisorId()));
         }
@@ -944,7 +960,7 @@ public class UserServiceImpl implements UserService {
             if (!userSupervisors.isEmpty()) {
                 throw new SpiceValidation(2022);
             }
-            deletePeerSupervisorLink(existingUser, request.getId());
+            deletePeerSupervisorLink(existingUser, request.getId(), isCommunityApp ? Constants.ROLE_CHW : Constants.ROLE_CHP );
             deleteUserTokenByUserName(existingUser.getUsername(), existingUser.getId());
             existingUser.setDeleted(true);
             existingUser.setActive(false);
@@ -981,8 +997,8 @@ public class UserServiceImpl implements UserService {
      * @param existingUser The {@link User} entity whose peer supervisor links are to be deleted.
      * @param id           The unique identifier of the user, used to find associated UserSupervisor entities.
      */
-    private void deletePeerSupervisorLink(User existingUser, Long id) {
-        if (existingUser.getRoles().stream().anyMatch(role -> Objects.equals(Constants.ROLE_CHP, role.getName()))) {
+    private void deletePeerSupervisorLink(User existingUser, Long id, String roleName) {
+        if (existingUser.getRoles().stream().anyMatch(role -> Objects.equals(roleName, role.getName()))) {
             List<UserSupervisor> userSupervisorsList = userSupervisorRepository.findByUserIdAndIsDeletedAndIsActive(
                     id, false, true);
             if (!Objects.isNull(userSupervisorsList) && !userSupervisorsList.isEmpty()) {
@@ -1033,10 +1049,12 @@ public class UserServiceImpl implements UserService {
         }
         User user = userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail());
         UserResponseDTO userDTO = null;
+
         if (Objects.isNull(user)) {
             return userDTO;
         }
-        if (isCommunityApp(requestData.getAppTypes())) {
+
+        if (CommonUtil.isCommunityApp(requestData.getAppTypes())) {
             if (Objects.nonNull(user.getTenantId()) && (user.getTenantId().equals(requestData.getTenantId()))) {
                 throw new DataConflictException(2002);
             }
@@ -1247,24 +1265,13 @@ public class UserServiceImpl implements UserService {
      */
     public List<UserResponseDTO> getPeerSupervisorByTenants(SearchRequestDTO request) {
         List<User> peerSupervisors = new ArrayList<>();
-        if (isCommunityApp(request.getAppTypes())) {
+        if (CommonUtil.isCommunityApp(request.getAppTypes())) {
             peerSupervisors.addAll(userRepository.getUsersByRoleName(Constants.PEER_SUPERVISOR, request.getTenantIds()));
         } else {
             peerSupervisors.addAll(userRepository.getUsersByRoleName(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT, request.getTenantIds()));
         }
         return modelMapper.map(peerSupervisors, new TypeToken<List<UserResponseDTO>>() {
         }.getType());
-    }
-
-    /**
-     * This method is used for checking the appTypes
-     *
-     * @param appTypes The list of app types to check (can be null).
-     * @return Returns true if the list is not null, contains exactly one element,
-     *         and that element is equal to COMMUNITY. Otherwise, returns false.
-     */
-    private boolean isCommunityApp(List<String> appTypes) {
-        return appTypes != null && appTypes.size() == Constants.ONE && Constants.APP_TYPE_COMMUNITY.equals(appTypes.get(Constants.ZERO));
     }
 
     /**
@@ -1407,7 +1414,7 @@ public class UserServiceImpl implements UserService {
             List<UserSupervisor> userSupervisors = userSupervisorRepository
                     .findBySupervisorIdInAndIsDeletedAndIsActive(request.getIds(),
                             false, true);
-            validatePeerSupervisor(userSupervisors, List.of(request.getTenantId()));
+            validatePeerSupervisor(userSupervisors, List.of(request.getTenantId()), CommonUtil.isCommunityApp(request.getAppTypes()));
         }
     }
 

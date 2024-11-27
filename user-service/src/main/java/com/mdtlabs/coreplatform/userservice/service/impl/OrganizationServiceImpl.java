@@ -855,7 +855,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
         organizationRepository.save(organization);
         if (!Objects.isNull(request.getLinkedSupervisorIds())) {
-            userService.addOrganizationForUsers(request.getLinkedSupervisorIds(), organization);
+            userService.addOrganizationForUsers(request.getLinkedSupervisorIds(), organization, request.getAppTypes());
         }
     }
 

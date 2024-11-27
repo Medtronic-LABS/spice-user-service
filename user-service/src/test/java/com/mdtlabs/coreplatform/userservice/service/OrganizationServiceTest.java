@@ -106,7 +106,8 @@ class OrganizationServiceTest {
         List<Long> roleIds = List.of(1l, 1l);
         Map<Long, Role> roles = Map.of(1l, TestDataProvider.getRole());
         when(roleService.getRoleMap(roleIds)).thenReturn(roles);
-        doNothing().when(userService).addOrganizationForUsers(request.getLinkedSupervisorIds(), organization);
+        doNothing().when(userService).addOrganizationForUsers(request.getLinkedSupervisorIds(), organization,
+                request.getAppTypes());
         when(fhirServiceApiInterface.createOrganization(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
                 CommonUtil.getClient(), request)).thenReturn(request);
         when(fhirServiceApiInterface.createOrganization(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), UserContextHolder.getUserDto().getClient(), request)).thenReturn(request);
