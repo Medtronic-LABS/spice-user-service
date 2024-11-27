@@ -91,7 +91,7 @@ public class SecurityConfig {
 						exception.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
 				.logout(
 						logout -> logout.logoutUrl("/logout")
-								.deleteCookies("JSESSIONID", Constants.AUTH_COOKIE_NAME)
+								.deleteCookies("JSESSIONID")
 								.invalidateHttpSession(true)
 								.logoutSuccessHandler(logoutSuccess()))
 				.csrf(AbstractHttpConfigurer::disable);

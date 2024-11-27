@@ -22,6 +22,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
 import org.springframework.util.FileCopyUtils;
@@ -50,6 +51,9 @@ public class LogoutSuccess implements LogoutSuccessHandler {
 
     @Value("${app.private-key}")
     private String privateKey;
+
+    @Value("${app.environment:}")
+    private String environment;
 
     @Autowired
     private UserTokenService userTokenService;
@@ -91,6 +95,23 @@ public class LogoutSuccess implements LogoutSuccessHandler {
                     Constants.COLON, userDetail.getUsername(), Constants.COLON,
                     token.substring(Constants.BEARER.length()));
             userTokenService.deleteUserTokenByToken(redisKey, token.substring(Constants.BEARER.length()));
+            if (Constants.CLIENT_WEB.equals(client)) {
+                ResponseCookie responseCookie;
+                if (Constants.DEV_ENVIRONMENT.equals(environment)) {
+                    responseCookie = ResponseCookie.from(Constants.AUTH_COOKIE_NAME)
+                            .sameSite(org.springframework.boot.web.server.Cookie.SameSite.NONE.attributeValue())
+                            .httpOnly(Boolean.TRUE).secure(Boolean.TRUE)
+                            .maxAge(Constants.LONG_ZERO).path(Constants.FORWARD_SLASH)
+                            .build();
+                } else {
+                    responseCookie = ResponseCookie.from(Constants.AUTH_COOKIE_NAME)
+                            .sameSite(org.springframework.boot.web.server.Cookie.SameSite.STRICT.attributeValue())
+                            .httpOnly(Boolean.TRUE).secure(Boolean.TRUE)
+                            .maxAge(Constants.LONG_ZERO).path(Constants.FORWARD_SLASH)
+                            .build();
+                }
+                response.addHeader(HttpHeaders.SET_COOKIE, responseCookie.toString());
+                }
         } catch (JsonProcessingException | ParseException e) {
             Logger.logError(e);
         }
