@@ -756,16 +756,18 @@ CREATE TABLE deleted_health_facility_program (
 );
 
 CREATE TABLE red_risk_notification (
-  id SERIAL PRIMARY KEY,
-  status VARCHAR,
-  encounter_id VARCHAR,
-  member_id VARCHAR,
-  patient_id VARCHAR,
-  tenant_id BIGINT,
-  created_by BIGINT,
-  updated_by BIGINT,
-  is_deleted BOOLEAN DEFAULT false,
-  ref_id VARCHAR
+	id serial4 NOT NULL,
+	status varchar NULL,
+	encounter_id varchar NULL,
+	member_id varchar NULL,
+	patient_id varchar NULL,
+	tenant_id int8 NULL,
+	created_by int8 NULL,
+	updated_by int8 NULL,
+	created_at timestamptz DEFAULT CURRENT_TIMESTAMP NOT NULL,
+	updated_at timestamptz DEFAULT CURRENT_TIMESTAMP NOT NULL,
+	is_active bool DEFAULT true NULL,
+	is_deleted bool DEFAULT false NULL
 );
 
 CREATE TABLE systemic_examinations (
@@ -927,3 +929,7 @@ AS $function$
     END;
 $function$
 ;
+
+ALTER TABLE health_facility_program REPLICA IDENTITY FULL;
+
+ALTER TABLE deleted_health_facility_program REPLICA IDENTITY FULL;
