@@ -6,11 +6,11 @@ services:
       - 6379:6379
     # command: >
     #   --requirepass ${REDIS_PASSWORD}
-    volumes: 
+    volumes:
       - cache:/data
     restart: always
     networks:
-     - spice-app-db-network
+      - spice-app-db-network
 
   rabbitmq:
     image: rabbitmq:3-management
@@ -54,8 +54,8 @@ services:
     volumes:
       - ${PROJECT_PATH}/log:/log
     networks:
-      - spice-app-db-network    
-       
+      - spice-app-db-network
+
   userservice:
     image: user-service
     build:
@@ -309,7 +309,7 @@ services:
       - RABBIT_CONSUMER_CHANNEL=${RABBIT_CONSUMER_CHANNEL}
     networks:
       - spice-app-db-network
-      
+
   nginx:
     image: nginx:1.13-alpine
     ports:
@@ -404,11 +404,11 @@ services:
     image: postgres
     restart: always
     ports:
-     - "5432:5432"
+      - "5432:5432"
     links:
       - redisservice
     depends_on:
-     - redisservice
+      - redisservice
     environment:
       - DATABASE_URL=${DATABASE_URL}
       - DATABASE_USERNAME=${DATABASE_USERNAME}
@@ -418,7 +418,7 @@ services:
       - POSTGRES_DB=${DATABASE_NAME}
     networks:
       - spice-app-db-network
-      
+
 networks:
   spice-app-db-network:
     driver: bridge
