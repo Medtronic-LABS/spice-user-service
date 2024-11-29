@@ -86,10 +86,6 @@ public class AuthenticationProvider implements org.springframework.security.auth
         if (password.equals(user.getPassword())) {
             isAuthenticated = Boolean.TRUE;
         }
-        if (null != user.getTimezone()) {
-            ModelMapper modelMapper = new ModelMapper();
-            customDateSerializer.setUserZoneId(modelMapper.map(user.getTimezone(), TimezoneDTO.class).getOffset());
-        }
         if (isAuthenticated) {
             Set<GrantedAuthority> authorityList = user.getAuthorities();
             user.setRoles(roles);

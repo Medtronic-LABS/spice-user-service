@@ -91,11 +91,6 @@ public class AuthenticationValidation {
         ObjectMapper objectMapper = new ObjectMapper();
         userDetail = objectMapper.convertValue(rawJson, UserDTO.class);
         userDetail.setAuthorization(jwtToken);
-
-		if (null != userDetail.getTimezone()) {
-			customDateSerializer.setUserZoneId(userDetail.getTimezone().getOffset());
-		}
-        
         String key = Constants.SPICE + Constants.COLON +
                 Constants.LOGIN + Constants.COLON + userDetail.getUsername() +
                 Constants.COLON + userDetail.getAuthorization();
