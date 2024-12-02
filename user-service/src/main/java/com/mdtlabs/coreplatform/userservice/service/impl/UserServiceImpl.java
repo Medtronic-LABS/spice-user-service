@@ -1265,10 +1265,11 @@ public class UserServiceImpl implements UserService {
      */
     public List<UserResponseDTO> getPeerSupervisorByTenants(SearchRequestDTO request) {
         List<User> peerSupervisors = new ArrayList<>();
+        Set<Long> tenantIds = new HashSet<>(request.getTenantIds());
         if (CommonUtil.isCommunityApp(request.getAppTypes())) {
-            peerSupervisors.addAll(userRepository.getUsersByRoleName(Constants.PEER_SUPERVISOR, request.getTenantIds()));
+            peerSupervisors.addAll(userRepository.getUsersByRoleName(Constants.PEER_SUPERVISOR,tenantIds));
         } else {
-            peerSupervisors.addAll(userRepository.getUsersByRoleName(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT, request.getTenantIds()));
+            peerSupervisors.addAll(userRepository.getUsersByRoleName(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT, tenantIds));
         }
         return modelMapper.map(peerSupervisors, new TypeToken<List<UserResponseDTO>>() {
         }.getType());

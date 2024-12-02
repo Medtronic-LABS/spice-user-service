@@ -943,7 +943,7 @@ class UserServiceTest {
         List<Long> tenantIds = List.of(1l);
         request.setTenantIds(tenantIds);
         Map<Long, List<Long>> tenantMap = Map.of(1l, List.of(2l,3l));
-        List<Long> childTenantIds = List.of(2l,3l);
+        Set<Long> childTenantIds = Set.of(2l,3l);
         List<User> users = List.of(TestDataProvider.getUser());
         when(userRepository.getUsersByRoleName(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT, childTenantIds)).thenReturn(users);
 

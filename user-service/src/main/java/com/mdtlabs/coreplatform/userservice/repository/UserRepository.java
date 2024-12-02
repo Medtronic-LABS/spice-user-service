@@ -274,7 +274,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @return List<User>
      */
     @Query(value = GET_USERS_BY_ROLE)
-    List<User> getUsersByRoleName(@Param("roleName") String roleName, @Param("tenantIds") List<Long> tenantIds);
+    List<User> getUsersByRoleName(@Param("roleName") String roleName, @Param("tenantIds") Set<Long> tenantIds);
 
 
     /**
