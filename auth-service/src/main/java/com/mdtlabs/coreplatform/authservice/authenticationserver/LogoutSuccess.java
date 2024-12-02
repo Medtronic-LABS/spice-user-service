@@ -52,6 +52,9 @@ public class LogoutSuccess implements LogoutSuccessHandler {
     @Value("${app.private-key}")
     private String privateKey;
 
+    @Value("${app.domain-name:}")
+    private String domainName;
+
     @Value("${app.environment:}")
     private String environment;
 
@@ -99,12 +102,14 @@ public class LogoutSuccess implements LogoutSuccessHandler {
                 ResponseCookie responseCookie;
                 if (Constants.DEV_ENVIRONMENT.equals(environment)) {
                     responseCookie = ResponseCookie.from(Constants.AUTH_COOKIE_NAME)
+                            .domain(domainName)
                             .sameSite(org.springframework.boot.web.server.Cookie.SameSite.NONE.attributeValue())
                             .httpOnly(Boolean.TRUE).secure(Boolean.TRUE)
                             .maxAge(Constants.LONG_ZERO).path(Constants.FORWARD_SLASH)
                             .build();
                 } else {
                     responseCookie = ResponseCookie.from(Constants.AUTH_COOKIE_NAME)
+                            .domain(domainName)
                             .sameSite(org.springframework.boot.web.server.Cookie.SameSite.STRICT.attributeValue())
                             .httpOnly(Boolean.TRUE).secure(Boolean.TRUE)
                             .maxAge(Constants.LONG_ZERO).path(Constants.FORWARD_SLASH)
