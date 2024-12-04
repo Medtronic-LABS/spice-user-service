@@ -10,15 +10,14 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import org.junit.jupiter.api.DisplayName;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import org.junit.jupiter.api.Test;
@@ -140,7 +139,7 @@ class RoleServiceTest {
     void getRoleGroupsThrowAnException() {
         SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
         List<Role> roles = List.of(TestDataProvider.getRole());
-        UserDTO userDto = mock(UserDTO.class);
+        UserContextDTO userDto = mock(UserContextDTO.class);
         when(userDto.getRoles()).thenReturn(List.of());
         UserContextHolder.setUserDto(userDto);
         assertThrows(DataNotFoundException.class,()-> roleService.getRoleGroups(request));

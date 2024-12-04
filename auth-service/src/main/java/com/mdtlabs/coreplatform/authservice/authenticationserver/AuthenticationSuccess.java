@@ -14,11 +14,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
 import java.util.LinkedHashSet;
 import java.util.Comparator;
+import java.util.stream.Collectors;
 
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.BaseEntity;
 import org.apache.commons.lang3.StringUtils;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,12 +46,11 @@ import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
 import com.mdtlabs.coreplatform.authservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.AuthUserDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.AuthOrganizationDTO;
 
 
 import com.nimbusds.jose.EncryptionMethod;
@@ -135,7 +135,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
             response.setHeader(Constants.CACHE_HEADER_NAME, Constants.CACHE_HEADER_VALUE);
             response.setHeader(Constants.ACCESS_CONTROL_EXPOSE_HEADERS, Constants.AUTHORIZATION);
             try {
-                AuthUserDTO user = getLoggedInUser();
+                UserContextDTO user = getLoggedInUser();
                 if (user != null) {
                     String client = request.getHeader(Constants.HEADER_CLIENT);
                     user.setClient(client);
@@ -171,7 +171,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
      * @return The user with assigned roles.
      * @throws BadCredentialsException If the user does not have any role associated with the client application.
      */
-    private AuthUserDTO assignUserRoleByClient(String client, AuthUserDTO user) {
+    private UserContextDTO assignUserRoleByClient(String client, UserContextDTO user) {
         if (StringUtils.isBlank(client)) {
             throw new BadCredentialsException(ErrorConstants.ERROR_USER_DOESNT_ROLE);
         }
@@ -192,7 +192,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                 }
             }
         }
-        user.setRoles(roles);
+        user.setRoles(roles.stream().toList());
         if (!isExist) {
             throw new BadCredentialsException(ErrorConstants.ERROR_USER_DOESNT_ROLE);
         }
@@ -206,13 +206,13 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
      *
      * @param response {@link HttpServletResponse} The HttpServletResponse object that represents the response to be sent back to
      *                 the client. It contains information such as the response status code, headers, and body is given
-     * @param user     {@link AuthUserDTO} An object of type AuthUserDTO which contains information about the authenticated
+     * @param user     {@link UserContextDTO} An object of type AuthUserDTO which contains information about the authenticated
      *                 user is given
      * @param client   {@link String} The "client" parameter is a String that represents the client application that is
      *                 making the request to the server. It is used to create a user token for the client is given
      * @param appVersion    {@link String} The "appVersion" parameter is a String that represents the application version
      */
-    private void responseHeaderUser(HttpServletResponse response, AuthUserDTO user, String client, String appVersion) {
+    private void responseHeaderUser(HttpServletResponse response, UserContextDTO user, String client, String appVersion) {
         Map<String, Object> userInfo = new ObjectMapper().convertValue(user, Map.class);
         String authToken = null;
         try {
@@ -256,24 +256,19 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
      * information.
      * </p>
      *
-     * @param user     {@link AuthUserDTO} The user parameter is an instance of the AuthUserDTO class, which contains
+     * @param user     {@link UserContextDTO} The user parameter is an instance of the AuthUserDTO class, which contains
      *                 information about the authenticated user, such as their ID and the organizations they belong to
      *                 is given
      * @param userInfo {@link Map<String, Object>} The userInfo parameter is a Map object that contains additional information
      *                 about the user, such as their name, email, and other relevant details is given
      * @return {@link String} The method returns a string that represents an encrypted JWT (JSON Web Token) is given
      */
-    private String authTokenCreation(AuthUserDTO user, Map<String, Object> userInfo) throws JOSEException {
+    private String authTokenCreation(UserContextDTO user, Map<String, Object> userInfo) throws JOSEException {
         List<Long> tenantIds = new ArrayList<>();
-        if (!user.getOrganizations().isEmpty()) {
-            tenantIds = user.getOrganizations().stream().map(AuthOrganizationDTO::getId).toList();
+        if (!user.getOrganizationIds().isEmpty()) {
+            tenantIds = user.getOrganizationIds().stream().toList();
         }
         JWTClaimsSet.Builder claimsSet = new JWTClaimsSet.Builder();
-        Set<String> keysToRemove = Set.of(Constants.CREATED_BY, Constants.UPDATED_BY, Constants.CREATED_AT, Constants.UPDATED_AT,
-                Constants.GENDER, Constants.ACTIVE, Constants.ACCOUNT_EXPIRED, Constants.ACCOUNT_LOCKED, Constants.CREDENTIALS_EXPIRED, Constants.CURRENT_DATE,
-                Constants.MIDDLE_NAME, Constants.COUNTRY_CODE, Constants.IS_BLOCKED, Constants.DEVICE_INFO_ID);
-        userInfo.keySet().removeAll(keysToRemove);
-
         claimsSet.issuer(Constants.TOKEN_ISSUER);
         claimsSet.subject(Constants.AUTH_TOKEN_SUBJECT);
         claimsSet.claim(Constants.USER_DATA, userInfo);
@@ -301,7 +296,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
      *                 requesting the creation of a user token is given
      */
     private void createUserToken(String jwtToken, String client, String appVersion) {
-        AuthUserDTO user = getLoggedInUser();
+        UserContextDTO user = getLoggedInUser();
         if (user != null) {
             userTokenService.saveUserToken(jwtToken.substring(Constants.BEARER.length(), jwtToken.length()), user.getUsername(), client, user.getId(), appVersion);
         }
@@ -313,10 +308,10 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
      * object.
      * </p>
      *
-     * @return {@link AuthUserDTO} The method is returning an instance of the class, which represents the
+     * @return {@link UserContextDTO} The method is returning an instance of the class, which represents the
      * currently logged in user is given
      */
-    private AuthUserDTO getLoggedInUser() {
+    private UserContextDTO getLoggedInUser() {
         if (null == SecurityContextHolder.getContext() || null == SecurityContextHolder.getContext().getAuthentication()
                 || null == SecurityContextHolder.getContext().getAuthentication().getPrincipal()) {
             return null;
@@ -325,13 +320,15 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
             return null;
         }
         Object principal = SecurityContextHolder.getContext().getAuthentication().getPrincipal();
-        AuthUserDTO authUserDTO;
-        authUserDTO = new ModelMapper().map(SecurityContextHolder.getContext().getAuthentication().getPrincipal(),
-                AuthUserDTO.class);
+        UserContextDTO userContextDTO;
+        userContextDTO = new ModelMapper().map(SecurityContextHolder.getContext().getAuthentication().getPrincipal(),
+                UserContextDTO.class);
         User user = (User) principal;
-        authUserDTO.setIsSuperUser(user.getRoles().stream().anyMatch(role -> role.getName().equalsIgnoreCase(Constants.ROLE_SUPER_USER)));
-        authUserDTO.setIsJobUser(user.getRoles().stream().anyMatch(role -> role.getName().equalsIgnoreCase(Constants.ROLE_JOB_USER)));
-        return authUserDTO;
+        userContextDTO.setOrganizationIds(Objects.nonNull(user.getOrganizations()) ? user.getOrganizations().stream().map(BaseEntity::getId).collect(
+                Collectors.toSet()) : new HashSet<>());
+        userContextDTO.setIsSuperUser(user.getRoles().stream().anyMatch(role -> role.getName().equalsIgnoreCase(Constants.ROLE_SUPER_USER)));
+        userContextDTO.setIsJobUser(user.getRoles().stream().anyMatch(role -> role.getName().equalsIgnoreCase(Constants.ROLE_JOB_USER)));
+        return userContextDTO;
     }
 
     /**
@@ -375,7 +372,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
      * @param user   The user to validate the application for.
      * @throws BadCredentialsException If the user does not have access to the client application.
      */
-    private void validateApplication(String client, AuthUserDTO user) {
+    private void validateApplication(String client, UserContextDTO user) {
         List<String> clients = Constants.CLIENT_WEB.equals(client) ? Constants.WEB_CLIENTS
                 : (Constants.CLIENT_JOB.equals(client) ? Constants.JOB_CLIENTS : Constants.MOB_CLIENTS);
         if (!user.getSuiteAccess().stream().anyMatch(clients::contains)) {

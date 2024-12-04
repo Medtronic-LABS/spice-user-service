@@ -1062,21 +1062,6 @@ public class OrganizationServiceImpl implements OrganizationService {
 
     /**
      * <p>
-     * The function retrieves the default role of the logged-in user and returns it as a map.
-     * </p>
-     *
-     * @return {@link Map} A Map<String, String> is being returned.
-     */
-    private RoleDTO getLoggedUserDefaultRole() {
-        RoleDTO roleDTO = UserContextHolder.getUserDto().getDefaultRole();
-        if (Objects.isNull(roleDTO) || Objects.isNull(roleDTO.getLevel())) {
-            throw new DataNotFoundException(2002);
-        }
-        return roleDTO;
-    }
-
-    /**
-     * <p>
      * The function takes a list of role names, a logged user's role name, and a role level, and returns a set of roles
      * based on certain conditions.
      * </p>

@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
 import jakarta.annotation.PostConstruct;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -31,7 +32,6 @@ import com.mdtlabs.coreplatform.commonservice.common.CustomDateSerializer;
 import com.mdtlabs.coreplatform.commonservice.common.exception.Validation;
 import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ContextsDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 
 @Component
 public class AuthenticationValidation {
@@ -86,10 +86,10 @@ public class AuthenticationValidation {
             throw new Validation(20002);
         }
         Object tenants = jwt.getJWTClaimsSet().getClaim(Constants.TENANT_IDS_CLAIM);
-        UserDTO userDetail = null;
+        UserContextDTO userDetail = null;
         Object rawJson = jwt.getJWTClaimsSet().getClaim(Constants.USER_DATA);
         ObjectMapper objectMapper = new ObjectMapper();
-        userDetail = objectMapper.convertValue(rawJson, UserDTO.class);
+        userDetail = objectMapper.convertValue(rawJson, UserContextDTO.class);
         userDetail.setAuthorization(jwtToken);
         String key = Constants.SPICE + Constants.COLON +
                 Constants.LOGIN + Constants.COLON + userDetail.getUsername() +
