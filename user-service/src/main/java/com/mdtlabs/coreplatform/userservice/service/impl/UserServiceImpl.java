@@ -969,6 +969,9 @@ public class UserServiceImpl implements UserService {
             if (!Objects.isNull(existingUser.getInsightUserOrganization()) && !existingUser.getInsightUserOrganization().isEmpty()) {
                 existingUser.getInsightUserOrganization().clear();
             }
+            if (!Objects.isNull(existingUser.getReportUserOrganization()) && !existingUser.getReportUserOrganization().isEmpty()) {
+                existingUser.getReportUserOrganization().clear();
+            }
             if (Boolean.TRUE.equals(supersetEnable) && existingUser.getInsightId() != null) {
                 supersetDelete(existingUser);
             }
