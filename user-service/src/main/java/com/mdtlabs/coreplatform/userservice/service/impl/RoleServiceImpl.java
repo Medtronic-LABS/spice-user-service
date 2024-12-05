@@ -120,21 +120,22 @@ public class RoleServiceImpl implements RoleService  {
      */
     public Map<String, List<RoleResponseDTO>> getRoleGroups(SearchRequestDTO request) {
         ModelMapper mapper = new ModelMapper();
-        RoleDTO defaultRole= getLoggedUserDefaultRole();
+        RoleDTO defaultRole = getLoggedUserDefaultRole();
         List<Role> roles = roleRepository.getRolesByCountry(request.getCountryId(), defaultRole.getLevel());
         Map<String, List<RoleResponseDTO>> roleMap = new HashMap<>();
         roles.forEach(role -> {
             if (!roleMap.containsKey(role.getGroupName())) {
                 roleMap.put(role.getGroupName(), new ArrayList<>());
             }
-                if ((!Constants.ROLE_SUPER_USER.equals(role.getName()) && !Constants.ROLE_JOB_USER.equals(role.getName()))
-                        && (Objects.isNull(role.getLevel()) || Objects.isNull(defaultRole.getLevel()) ||  role.getLevel() > defaultRole.getLevel())) {
-                    roleMap.get(role.getGroupName()).add(mapper.map(role, RoleResponseDTO.class));
-                }
-                if (defaultRole.getName().equals(Constants.ROLE_SUPER_ADMIN) && defaultRole.getLevel()
-                        .equals(role.getLevel())) {
+            if ((!Constants.ROLE_SUPER_USER.equals(role.getName()) && !Constants.ROLE_JOB_USER.equals(role.getName()))
+                    && (Objects.isNull(role.getLevel()) || Objects.isNull(defaultRole.getLevel())
+                    || role.getLevel() > defaultRole.getLevel())) {
                 roleMap.get(role.getGroupName()).add(mapper.map(role, RoleResponseDTO.class));
-                }
+            }
+            if (defaultRole.getName().equals(Constants.ROLE_SUPER_ADMIN) && (!Objects.isNull(role.getLevel())
+                    && !Objects.isNull(defaultRole.getLevel()) && defaultRole.getLevel().equals(role.getLevel()))) {
+                roleMap.get(role.getGroupName()).add(mapper.map(role, RoleResponseDTO.class));
+            }
         });
         return roleMap;
     }
