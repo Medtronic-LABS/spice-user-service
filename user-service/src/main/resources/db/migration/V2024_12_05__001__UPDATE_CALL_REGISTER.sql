@@ -1,0 +1,1 @@
+alter table call_register add column user_id bigint;
