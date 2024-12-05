@@ -33,7 +33,7 @@ import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.Validation;
 import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
 import com.mdtlabs.coreplatform.commonservice.common.util.StringUtil;
 
 
@@ -91,7 +91,7 @@ public class LogoutSuccess implements LogoutSuccessHandler {
             throw new DataNotFoundException();
         }
 
-        UserDTO userDetail = null;
+        UserContextDTO userDetail = null;
         try {
             userDetail = getUserDetails(token.substring(Constants.BEARER.length()));
             String redisKey = StringUtil.concatString(Constants.SPICE, Constants.COLON, Constants.LOGIN,
@@ -148,10 +148,10 @@ public class LogoutSuccess implements LogoutSuccessHandler {
      * </p>
      *
      * @param jwtToken {@link String} The JWT token that contains the user's information is given
-     * @return {@link UserDTO} object, which contains the details of a user obtained
+     * @return {@link UserContextDTO} object, which contains the details of a user obtained
      * from a JWT token is given
      */
-    private UserDTO getUserDetails(String jwtToken) throws JsonProcessingException, ParseException {
+    private UserContextDTO getUserDetails(String jwtToken) throws JsonProcessingException, ParseException {
         if (StringUtils.isBlank(jwtToken)) {
             jwtToken = Constants.SPACE;
         }
@@ -173,10 +173,10 @@ public class LogoutSuccess implements LogoutSuccessHandler {
             Logger.logError(e);
             throw new Validation(20002);
         }
-        UserDTO userDetail = null;
+        UserContextDTO userDetail = null;
         Object rawJson = jwt.getJWTClaimsSet().getClaim(Constants.USER_DATA);
         ObjectMapper objectMapper = new ObjectMapper();
-        userDetail = objectMapper.convertValue(rawJson, UserDTO.class);
+        userDetail = objectMapper.convertValue(rawJson, UserContextDTO.class);
         return userDetail;
     }
 
