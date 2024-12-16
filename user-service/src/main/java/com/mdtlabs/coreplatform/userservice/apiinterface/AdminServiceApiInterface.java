@@ -50,6 +50,25 @@ public interface AdminServiceApiInterface {
 
     /**
      * <p>
+     * Validate a health facility.
+     * This method takes an authorization token, cookie, client, and a HealthFacilityRequestDTO as parameters and
+     * validate a health facility name.
+     * </p>
+     *
+     * @param authorization The authorization token of the user.
+     * @param cookie        The authorization cookie of the user.
+     * @param client        The client from which the request is made.
+     * @param request       The HealthFacilityRequestDTO containing the details of the health facility to be created.
+     * @return A ResponseEntity containing the validated HealthFacilityRequestDTO.
+     */
+    @PostMapping("/healthfacility/verify")
+    ResponseEntity<HealthFacility> validateHealthFacility(@RequestHeader(Constants.AUTHORIZATION) String authorization,
+                                                          @RequestHeader(value = Constants.COOKIE_HEADER, required = false) String cookie,
+                                                          @RequestHeader(Constants.CLIENT) String client,
+                                                          @RequestBody HealthFacilityRequestDTO request);
+
+    /**
+     * <p>
      * Creates a Country.
      * This method takes an authorization token, cookie, client, and a CountryRequestDTO as parameters and creates a country.
      * </p>

@@ -178,7 +178,10 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     public HealthFacility createHealthFacility(HealthFacilityRequestDTO request) {
-        validateOrganization(request.getName(), Constants.FORM_NAME_HEALTH_FACILITY);
+        adminServiceApiInterface.validateHealthFacility(CommonUtil.getAuthToken(),
+                CommonUtil.getAuthCookie(),
+                UserContextHolder.getUserDto().getClient(),
+                request);
         userService.validateUsers(request.getUsers());
         Organization organization = new Organization(Constants.FORM_NAME_HEALTH_FACILITY, request.getName(),
                 request.getParentTenantId());
