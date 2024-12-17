@@ -746,13 +746,17 @@ public class UserServiceImpl implements UserService {
         if(CommonUtil.isCommunityApp(request.getAppTypes())) {
             Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
                     Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
-            List<Long> tenantIds = request.isUserBased() ? UserTenantsContextHolder.get()
-                    : (request.isTenantBased()
-                    ? (Objects.nonNull(request.getTenantId())
-                    ? List.of(request.getTenantId()) : request.getTenantIds()) : null);
+            List<Long> tenantIds = (Objects.nonNull(request.getTenantIds()) && !request.getTenantIds().isEmpty())
+                    ? request.getTenantIds() : (Objects.nonNull(request.getTenantId())
+                    ? List.of(request.getTenantId()) : null);
+            Long phoneNumber = CommonUtil.isAllNumeric(searchTerm) ? Long.valueOf(searchTerm) : null;
+            List<String> roles = (Objects.isNull(request.getRoleNames()) || request.getRoleNames().isEmpty())
+                    ? null : request.getRoleNames();
 
-            Page<User> users = userRepository.getUsers(Objects.isNull(tenantIds) ? null : new HashSet<>(tenantIds),
-                    searchTerm, request.getCountryId(), null, pageable);
+            Page<User> users = userRepository.getUsers(
+                    Objects.isNull(tenantIds) ? null : new HashSet<>(tenantIds),
+                    Objects.isNull(phoneNumber) ? searchTerm : null,
+                    request.getCountryId(), roles, pageable, phoneNumber);
             if (!Objects.isNull(users) && !users.isEmpty()) {
                 response.setData(modelMapper.map(users.stream().toList(), new TypeToken<List<UserResponseDTO>>() {
                 }.getType()));
