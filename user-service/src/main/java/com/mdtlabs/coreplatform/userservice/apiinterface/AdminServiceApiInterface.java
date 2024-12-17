@@ -62,7 +62,7 @@ public interface AdminServiceApiInterface {
      * @return A ResponseEntity containing the validated HealthFacilityRequestDTO.
      */
     @PostMapping("/healthfacility/verify")
-    ResponseEntity<HealthFacility> validateHealthFacility(@RequestHeader(Constants.AUTHORIZATION) String authorization,
+    ResponseEntity<HealthFacility> verifyHealthFacility(@RequestHeader(Constants.AUTHORIZATION) String authorization,
                                                           @RequestHeader(value = Constants.COOKIE_HEADER, required = false) String cookie,
                                                           @RequestHeader(Constants.CLIENT) String client,
                                                           @RequestBody HealthFacilityRequestDTO request);

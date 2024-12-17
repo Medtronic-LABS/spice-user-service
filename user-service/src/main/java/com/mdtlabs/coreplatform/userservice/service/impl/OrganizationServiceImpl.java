@@ -178,7 +178,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     public HealthFacility createHealthFacility(HealthFacilityRequestDTO request) {
-        adminServiceApiInterface.validateHealthFacility(CommonUtil.getAuthToken(),
+        adminServiceApiInterface.verifyHealthFacility(CommonUtil.getAuthToken(),
                 CommonUtil.getAuthCookie(),
                 UserContextHolder.getUserDto().getClient(),
                 request);
