@@ -38,13 +38,15 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.lastName) LIKE"
             + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.username) LIKE"
             + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%')))";
+
+    String PHONE_NUMBER_SEARCH = " AND (COALESCE(:phoneNumber) is null or user.phoneNumber LIKE CONCAT('%', :phoneNumber,'%'))";
     
     String GET_USERS = "select distinct user from User as user join user.roles as role left join user.organizations as uo "
             + " WHERE (coalesce (:roles) is null or role.name in (:roles)) "
-            +  "AND (:countryId is null or user.country.id = :countryId)"
-            +  "AND (:countryId IS null OR role.name NOT IN ('SUPER_USER', 'JOB_USER'))"
+            + " AND (:countryId is null or user.country.id = :countryId)"
+            + " AND (:countryId IS null OR role.name NOT IN ('SUPER_USER', 'JOB_USER'))"
             + " AND (COALESCE(:tenantIds) is null OR uo.id in (:tenantIds)) "
-            + " AND user.isDeleted=false AND user.isActive=true"+SEARCH_TERM;
+            + " AND user.isDeleted=false AND user.isActive=true "+SEARCH_TERM + PHONE_NUMBER_SEARCH;
 
     String GET_USERS_WITH_SUPER_ADMINS = "select distinct user from User as user join user.roles as role left join user.organizations as uo "
             + "WHERE (coalesce (:roles) is null or role.name in (:roles)) "
@@ -193,8 +195,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @return Page<User> Page of users with super admins are retrieved
      */
     @Query(value = GET_USERS)
-    Page<User> getUsers(@Param("tenantIds") Set<Long>tenantIds , @Param("searchTerm") String searchTerm,
-                        @Param("countryId") Long countryId, @Param("roles") List<String> roles, Pageable pageable);
+    Page<User> getUsers(@Param(Constants.TENANT_IDS) Set<Long>tenantIds , @Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
+                        @Param(Constants.COUNTRY_ID) Long countryId, @Param(Constants.ROLE_REDIS_KEY) List<String> roles,
+                        Pageable pageable, @Param(Constants.PARAM_PHONE_NUMBER) Long phoneNumber);
 
     /**
      * Gets users by given tenant ids.

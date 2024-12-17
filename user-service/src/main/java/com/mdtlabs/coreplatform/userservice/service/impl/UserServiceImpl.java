@@ -49,7 +49,6 @@ import com.mdtlabs.coreplatform.commonservice.common.FieldConstants;
 import com.mdtlabs.coreplatform.commonservice.common.OrganizationUtil;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserSelectedTenantContextHolder;
-import com.mdtlabs.coreplatform.commonservice.common.contexts.UserTenantsContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotAcceptableException;
@@ -817,7 +816,7 @@ public class UserServiceImpl implements UserService {
         if (superAdminUsers) {
             users = userRepository.getUsersWithSuperAdmins(tenantIds, searchTerm, roleNames, Constants.SUPER_USER_USERNAME, pageable);
         } else {
-            users = userRepository.getUsers(tenantIds, searchTerm, null, roleNames, pageable);
+            users = userRepository.getUsers(tenantIds, searchTerm, null, roleNames, pageable, null);
         }
         List<User> usersList = users.stream().toList();
         List<Long> userIds = new ArrayList<>();
