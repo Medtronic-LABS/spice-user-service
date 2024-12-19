@@ -188,6 +188,12 @@ services:
       - DOMAIN_NAME=${DOMAIN_NAME}
       - ENVIRONMENT=${ENVIRONMENT}
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS}
+      - HERE_MAP_API_KEY=${HERE_MAP_API_KEY}
+      - IS_CLOUD=${IS_CLOUD}
+      - API_KEY_PATH=${API_KEY_PATH}
+      - SERVER_REGION=${SERVER_REGION}
+      - AWS_ENVIRONMENT=${AWS_ENVIRONMENT}
+
     networks:
       - spice-app-db-network
 
