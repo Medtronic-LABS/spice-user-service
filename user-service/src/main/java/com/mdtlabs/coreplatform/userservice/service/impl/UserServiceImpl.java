@@ -746,8 +746,7 @@ public class UserServiceImpl implements UserService {
             Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
                     Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
             List<Long> tenantIds = (Objects.nonNull(request.getTenantIds()) && !request.getTenantIds().isEmpty())
-                    ? request.getTenantIds() : (Objects.nonNull(request.getTenantId())
-                    ? List.of(request.getTenantId()) : null);
+                    ? request.getTenantIds() : null;
             Long phoneNumber = CommonUtil.isAllNumeric(searchTerm) ? Long.valueOf(searchTerm) : null;
             List<String> roles = (Objects.isNull(request.getRoleNames()) || request.getRoleNames().isEmpty())
                     ? null : request.getRoleNames();
