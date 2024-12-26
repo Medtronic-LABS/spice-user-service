@@ -743,7 +743,7 @@ public class UserServiceImpl implements UserService {
             response.setTotalCount(0L);
             return response;
         }
-        if(CommonUtil.isCommunityApp(request.getAppTypes())) {
+        if (CommonUtil.isCommunityApp(request.getAppTypes())) {
             Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
                     Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
             List<Long> tenantIds = request.isUserBased() ? UserTenantsContextHolder.get()
@@ -768,7 +768,9 @@ public class UserServiceImpl implements UserService {
         List<String> roleNames = null;
         Map<String, List<RoleResponseDTO>> roleMap = roleService.getRoleGroups(request);
         List<RoleResponseDTO> roles = roleMap.get(Constants.GROUP_NAME_SPICE);
-        roles.addAll(roleMap.get(Constants.GROUP_NAME_SPICE_INSIGHTS));
+        if (Objects.nonNull(roleMap.get(Constants.GROUP_NAME_SPICE_INSIGHTS))) {
+            roles.addAll(roleMap.get(Constants.GROUP_NAME_SPICE_INSIGHTS));
+        }
 
         List<String> suiteAccessList;
         if (Objects.nonNull(request.getIsSiteUsers())) {
