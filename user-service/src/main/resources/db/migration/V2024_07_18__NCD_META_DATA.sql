@@ -25,7 +25,8 @@ CREATE TABLE diagnosis (
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
   is_active BOOLEAN DEFAULT true,
-  is_deleted BOOLEAN DEFAULT false
+  is_deleted BOOLEAN DEFAULT false,
+  "value" VARCHAR
 );
 
 CREATE TABLE comorbidity (
@@ -176,6 +177,7 @@ CREATE TABLE reason(
   updated_by BIGINT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  "value" varchar,
   is_active BOOLEAN DEFAULT true,
   is_deleted BOOLEAN DEFAULT false
 );

@@ -254,7 +254,8 @@ CREATE TABLE clinical_workflow(
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
   is_active BOOLEAN DEFAULT true,
-  is_deleted BOOLEAN DEFAULT false
+  is_deleted BOOLEAN DEFAULT false,
+  is_ncd_workflow BOOLEAN
 );
 
 CREATE TABLE health_facility_clinical_workflow(
@@ -933,3 +934,25 @@ $function$
 ALTER TABLE health_facility_program REPLICA IDENTITY FULL;
 
 ALTER TABLE deleted_health_facility_program REPLICA IDENTITY FULL;
+
+CREATE TABLE country_customization (
+    id serial4 NOT NULL,
+    form_input varchar NULL,
+    "type" varchar NULL,
+    category varchar NULL,
+    is_default bool DEFAULT false NULL,
+    tenant_id int8 NULL,
+    country_id int8 NULL,
+    created_by int8 NOT NULL,
+    updated_by int8 NOT NULL,
+    created_at timestamptz DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at timestamptz DEFAULT CURRENT_TIMESTAMP NULL,
+    is_deleted bool DEFAULT false NULL,
+    is_active bool DEFAULT true NULL,
+    culture_id int8 NULL,
+    clinical_workflow_id int8 NULL,
+    CONSTRAINT country_customization_pkey PRIMARY KEY (id),
+    CONSTRAINT country_customization_country_id_fkey FOREIGN KEY (country_id) REFERENCES public.country(id)
+);
+
+ALTER TABLE health_facility_customized_workflow REPLICA IDENTITY FULL;
