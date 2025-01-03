@@ -751,7 +751,7 @@ public class UserServiceImpl implements UserService {
             List<String> roles = (Objects.isNull(request.getRoleNames()) || request.getRoleNames().isEmpty())
                     ? null : request.getRoleNames();
 
-            Page<User> users = userRepository.getUsers(
+            Page<User> users = userRepository.getAllUsers(
                     Objects.isNull(tenantIds) ? null : new HashSet<>(tenantIds),
                     Objects.isNull(phoneNumber) ? searchTerm : null,
                     request.getCountryId(), roles, pageable, phoneNumber);

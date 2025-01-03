@@ -48,6 +48,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + " AND (COALESCE(:tenantIds) is null OR uo.id in (:tenantIds)) "
             + " AND user.isDeleted=false AND user.isActive=true "+SEARCH_TERM + PHONE_NUMBER_SEARCH;
 
+    String GET_ALL_USERS = "select distinct user from User as user join user.roles as role left join user.organizations as uo "
+            + " WHERE (coalesce (:roles) is null or role.name in (:roles)) "
+            + " AND ((:tenantIds IS NULL AND (user.country.id IS NULL OR user.country.id = :countryId)) OR (:tenantIds IS NOT NULL AND user.country.id = :countryId))"
+            + " AND (:countryId IS null OR role.name NOT IN ('SUPER_USER', 'JOB_USER'))"
+            + " AND (COALESCE(:tenantIds) is null OR uo.id in (:tenantIds)) "
+            + " AND user.isDeleted=false AND user.isActive=true "+SEARCH_TERM + PHONE_NUMBER_SEARCH;
+
     String GET_USERS_WITH_SUPER_ADMINS = "select distinct user from User as user join user.roles as role left join user.organizations as uo "
             + "WHERE (coalesce (:roles) is null or role.name in (:roles)) "
             + "AND ((user.tenantId is null and user.username not in (:userName)) or ((COALESCE(:tenantIds) is null) OR (uo.id in (:tenantIds)))) "
@@ -196,6 +203,19 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query(value = GET_USERS)
     Page<User> getUsers(@Param(Constants.TENANT_IDS) Set<Long>tenantIds , @Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
+                        @Param(Constants.COUNTRY_ID) Long countryId, @Param(Constants.ROLE_REDIS_KEY) List<String> roles,
+                        Pageable pageable, @Param(Constants.PARAM_PHONE_NUMBER) Long phoneNumber);
+
+    /**
+     * Gets All users by given tenant ids.
+     *
+     * @param tenantIds tenant ids for which the users need to be listed is given
+     * @param searchTerm the search term for which the users need to be listed is given
+     * @param pageable Pageable of for which the users need to be listed is given
+     * @return Page<User> Page of users with super admins are retrieved
+     */
+    @Query(value = GET_ALL_USERS)
+    Page<User> getAllUsers(@Param(Constants.TENANT_IDS) Set<Long>tenantIds , @Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
                         @Param(Constants.COUNTRY_ID) Long countryId, @Param(Constants.ROLE_REDIS_KEY) List<String> roles,
                         Pageable pageable, @Param(Constants.PARAM_PHONE_NUMBER) Long phoneNumber);
 
