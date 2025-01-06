@@ -770,7 +770,9 @@ public class UserServiceImpl implements UserService {
         List<String> roleNames = null;
         Map<String, List<RoleResponseDTO>> roleMap = roleService.getRoleGroups(request);
         List<RoleResponseDTO> roles = roleMap.get(Constants.GROUP_NAME_SPICE);
-        roles.addAll(roleMap.get(Constants.GROUP_NAME_SPICE_INSIGHTS));
+        if (Objects.nonNull(roleMap.get(Constants.GROUP_NAME_SPICE_INSIGHTS))) {
+            roles.addAll(roleMap.get(Constants.GROUP_NAME_SPICE_INSIGHTS));
+        }
 
         List<String> suiteAccessList;
         if (Objects.nonNull(request.getIsSiteUsers())) {
