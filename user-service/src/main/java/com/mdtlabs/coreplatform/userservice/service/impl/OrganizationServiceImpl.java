@@ -464,7 +464,6 @@ public class OrganizationServiceImpl implements OrganizationService {
             }
             user.setFhirId(userFhirDTO.getFhirId());
         }
-        user.setTenantId(request.getTenantId());
         user = userService.createUser(user, false);
         return new ModelMapper().map(user, UserResponseDTO.class);
     }
