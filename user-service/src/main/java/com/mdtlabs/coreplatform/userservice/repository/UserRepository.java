@@ -50,7 +50,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     String GET_ALL_USERS = "select distinct user from User as user join user.roles as role left join user.organizations as uo "
             + " WHERE (coalesce (:roles) is null or role.name in (:roles)) "
-            + " AND ((:tenantIds IS NULL AND (user.country.id IS NULL OR user.country.id = :countryId)) OR (:tenantIds IS NOT NULL AND user.country.id = :countryId))"
+            + " AND ((COALESCE(:tenantIds) IS NULL AND (user.country.id IS NULL OR user.country.id = :countryId)) OR (COALESCE(:tenantIds) IS NOT NULL AND user.country.id = :countryId))"
             + " AND (:countryId IS null OR role.name NOT IN ('SUPER_USER', 'JOB_USER'))"
             + " AND (COALESCE(:tenantIds) is null OR uo.id in (:tenantIds)) "
             + " AND user.isDeleted=false AND user.isActive=true "+SEARCH_TERM + PHONE_NUMBER_SEARCH;
