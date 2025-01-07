@@ -606,7 +606,6 @@ public class UserServiceImpl implements UserService {
             List<String> appTypes) {
         boolean isCommunityApp = CommonUtil.isCommunityApp(appTypes);
         String roleName = isCommunityApp ? Constants.PEER_SUPERVISOR : Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT;
-
         List<User> peerSupervisors = userRepository.getUserByRoleOrId(roleName, List.of(organization.getId()),
                 linkedSupervisorIds);
         List<String> deletedUsers = new ArrayList<>();
@@ -752,7 +751,7 @@ public class UserServiceImpl implements UserService {
                     ? List.of(request.getTenantId()) : request.getTenantIds()) : null);
 
             Page<User> users = userRepository.getUsers(Objects.isNull(tenantIds) ? null : new HashSet<>(tenantIds),
-                    searchTerm, request.getCountryId(), null, pageable);
+                    searchTerm, request.getCountryId(), null, null, pageable);
             if (!Objects.isNull(users) && !users.isEmpty()) {
                 response.setData(modelMapper.map(users.stream().toList(), new TypeToken<List<UserResponseDTO>>() {
                 }.getType()));
@@ -771,17 +770,20 @@ public class UserServiceImpl implements UserService {
         if (Objects.nonNull(roleMap.get(Constants.GROUP_NAME_SPICE_INSIGHTS))) {
             roles.addAll(roleMap.get(Constants.GROUP_NAME_SPICE_INSIGHTS));
         }
+        if (Objects.nonNull(roleMap.get(Constants.GROUP_NAME_REPORTS))) {
+            roles.addAll(roleMap.get(Constants.GROUP_NAME_REPORTS));
+        }
 
         List<String> suiteAccessList;
         if (Objects.nonNull(request.getIsSiteUsers())) {
             if (request.getIsSiteUsers().equals(Constants.BOOLEAN_TRUE)) {
-                suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_USER, Constants.CLIENT_SPICE_MOBILE));
+                suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_USER, Constants.CLIENT_SPICE_MOBILE, Constants.CLIENT_CFR));
             } else {
-                suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_ADMIN, Constants.CLIENT_ADMIN));
+                suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_ADMIN, Constants.CLIENT_ADMIN, Constants.CLIENT_CFR));
             }
         } else {
             suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_ADMIN, Constants.CLIENT_SPICE_MOBILE, Constants.CLIENT_CFR_ADMIN,
-                    Constants.CLIENT_CFR_USER, Constants.CLIENT_CFR_QUICKSIGHT_ADMIN));
+                    Constants.CLIENT_CFR_USER, Constants.CLIENT_CFR_QUICKSIGHT_ADMIN, Constants.CLIENT_CFR));
         }
 
         if (Objects.nonNull(request.getIsSiteUsers())) {
@@ -790,6 +792,7 @@ public class UserServiceImpl implements UserService {
                     .map(RoleResponseDTO::getName)
                     .collect(Collectors.toList());
         }
+
         List<String> requestRoleNames = request.getRoleNames();
         Set<Long> tenantIds = new HashSet<>();
         roleNames = (Objects.nonNull(requestRoleNames) && requestRoleNames.isEmpty()) ? roleNames : requestRoleNames;
@@ -811,17 +814,15 @@ public class UserServiceImpl implements UserService {
                 && (Objects.nonNull(roleNames) && roleNames.contains(Constants.ROLE_SUPER_ADMIN))
                 ? Constants.BOOLEAN_TRUE : Constants.BOOLEAN_FALSE;
         Page<User> users;
-
         if (superAdminUsers) {
             users = userRepository.getUsersWithSuperAdmins(tenantIds, searchTerm, roleNames, Constants.SUPER_USER_USERNAME, pageable);
         } else {
-            users = userRepository.getUsers(tenantIds, searchTerm, null, roleNames, pageable);
+            users = userRepository.getUsers(tenantIds, searchTerm, null, roleNames, List.of(Constants.ROLE_REPORT_ADMIN, Constants.ROLE_FACILITY_REPORT_ADMIN), pageable);
         }
         List<User> usersList = users.stream().toList();
         List<Long> userIds = new ArrayList<>();
         Map<Long, User> usersMap = new HashMap<>();
         List<User> usersResponseList = new ArrayList<>();
-
         usersList.stream().forEach(user -> {
             userIds.add(user.getId());
             usersMap.put(user.getId(), user);
@@ -1325,6 +1326,7 @@ public class UserServiceImpl implements UserService {
             userResponseDTO.setCountryCode(user.getCountryCode());
             userResponseDTO.setTimezone(user.getTimezone());
             userResponseDTO.setDesignation(user.getDesignation());
+            userResponseDTO.setReportUserOrganization(user.getReportUserOrganization());
             userResponseDTOs.add(userResponseDTO);
         }
         return userResponseDTOs;

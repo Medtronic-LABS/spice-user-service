@@ -818,7 +818,7 @@ class UserServiceTest {
                 TestDataProvider.getRoleResponse(Constants.ROLE_CHIEFDOM_ADMIN)));
         when(roleService.getRoleGroups(request)).thenReturn(roleGroup);
         when(userRepository.getUsers(Set.of(TestConstants.ONE), searchTerm, 5L,
-                List.of(Constants.ROLE_REGION_ADMIN, Constants.ROLE_DISTRICT_ADMIN, Constants.ROLE_CHIEFDOM_ADMIN),
+                List.of(Constants.ROLE_REGION_ADMIN, Constants.ROLE_DISTRICT_ADMIN, Constants.ROLE_CHIEFDOM_ADMIN), null,
                 pageable)).thenReturn(userPage);
 
         ResponseListDTO<UserResponseDTO> response = userService.getUsersByTenants(request);

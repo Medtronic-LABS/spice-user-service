@@ -294,7 +294,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     public UserResponseDTO addAdmin(UserRequestDTO request) {
         Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
-        if (roles.stream().anyMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName())
+        if (roles.stream().allMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName())
                 || Objects.equals(Constants.ROLE_REPORT_ADMIN, role.getName()))) {
             if (!Objects.isNull(request.getInsightUserOrganizationIds())
                     && !request.getInsightUserOrganizationIds().isEmpty()) {
@@ -408,7 +408,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     public UserResponseDTO updateAdmin(UserRequestDTO request) {
         Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
-        if (roles.stream().anyMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName())
+        if (roles.stream().allMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName())
                 || Objects.equals(Constants.ROLE_REPORT_ADMIN, role.getName()))) {
             if (!Objects.isNull(request.getInsightUserOrganizationIds())
                     && !request.getInsightUserOrganizationIds().isEmpty()) {
@@ -429,7 +429,14 @@ public class OrganizationServiceImpl implements OrganizationService {
             request.setVillages(
                     villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true));
         }
-        User user = mapExistingUser(request, organization, roles, true);
+        User user = new User();
+        User existingUser = userService.getUserById(request.getId());
+        if(existingUser.getOrganizations().isEmpty() || Constants.ZERO >= existingUser.getOrganizations().size()) {
+            user = mapExistingUser(request, organization, roles, false);
+        } else {
+            user = mapExistingUser(request, organization, roles, true);
+        }
+
         if (!Objects.isNull(request.getInsightUserOrganizationIds())
                 && !request.getInsightUserOrganizationIds().isEmpty()) {
             user.setInsightUserOrganization(organizationRepository
@@ -666,7 +673,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     private void setUserRoleAndSuiteAccess(User user, Organization organization, Set<Role> roles) {
         user.setRoles(roles);
         user.setSuiteAccess(roles.stream().map(Role::getSuiteAccessName).collect(Collectors.toSet()));
-        if (user.getRoles().stream().anyMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName())
+        if (user.getRoles().stream().allMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName())
                 || Objects.equals(Constants.ROLE_REPORT_ADMIN, role.getName()))) {
             user.setOrganizations(null);
         } else if (!Objects.isNull(organization)) {
