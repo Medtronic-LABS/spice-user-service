@@ -1407,6 +1407,7 @@ public class UserServiceImpl implements UserService {
             for (String userClient : clients) {
                 if (Objects.equals(userClient, userRole.getSuiteAccessName())) {
                     roles.add(userRole);
+                    userResponse.setReportPrivileges(userRole.getReportPrivileges());
                 }
             }
         }
