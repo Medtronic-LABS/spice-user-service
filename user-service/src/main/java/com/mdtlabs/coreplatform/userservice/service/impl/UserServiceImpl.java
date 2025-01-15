@@ -967,7 +967,6 @@ public class UserServiceImpl implements UserService {
             deletePeerSupervisorLink(existingUser, request.getId(), isCommunityApp ? Constants.ROLE_CHW : Constants.ROLE_CHP );
             deleteUserTokenByUserName(existingUser.getUsername(), existingUser.getId());
             existingUser.setDeleted(true);
-            existingUser.setActive(false);
             fhirServiceApiInterface.deleteUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(),
                     existingUser.getFhirId());
             if (!Objects.isNull(existingUser.getInsightUserOrganization()) && !existingUser.getInsightUserOrganization().isEmpty()) {
@@ -991,6 +990,55 @@ public class UserServiceImpl implements UserService {
         }
         userRepository.save(existingUser);
         return new ModelMapper().map(existingUser, UserResponseDTO.class);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public UserResponseDTO deactivateOrganizationUser(SearchRequestDTO request) {
+        if (Objects.isNull(request.getId())) {
+            throw new DataNotAcceptableException(2013);
+        }
+        boolean isCommunityApp = CommonUtil.isCommunityApp(request.getAppTypes());
+        String roleName = isCommunityApp ? Constants.PEER_SUPERVISOR : Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT;
+
+
+        List<UserSupervisor> userSupervisors = new ArrayList<>();
+        User existingUser = getUserById(request.getId());
+        if (existingUser.getRoles().stream()
+                .anyMatch(role -> Objects.equals(roleName, role.getName()))) {
+            userSupervisors = userSupervisorRepository.findBySupervisorIdAndIsDeletedAndIsActive(request.getId(), false,
+                    true);
+            if (!Objects.isNull(request.getTenantIds()) && Constants.ONE == request.getTenantIds().size()) {
+                validatePeerSupervisor(userSupervisors, request.getTenantIds(), isCommunityApp);
+            }
+            userSupervisors.removeIf(userSupervisor -> userSupervisor.getUserId().equals(userSupervisor.getSupervisorId()));
+        }
+        existingUser.getVillages().removeIf(village -> request.getHealthFacilityLinkedVillages().contains(village.getId()));
+        if (!userSupervisors.isEmpty()) {
+            throw new SpiceValidation(2022);
+        }
+        deletePeerSupervisorLink(existingUser, request.getId(), isCommunityApp ? Constants.ROLE_CHW : Constants.ROLE_CHP);
+        deleteUserTokenByUserName(existingUser.getUsername(), existingUser.getId());
+        existingUser.setActive(false);
+        if (Boolean.TRUE.equals(supersetEnable) && existingUser.getInsightId() != null) {
+            supersetDelete(existingUser);
+        }
+        userRepository.save(existingUser);
+        return new ModelMapper().map(existingUser, UserResponseDTO.class);
+    }
+
+
+    /**
+     * {@inheritDoc}
+     */
+    public UserResponseDTO activateAdmin(SearchRequestDTO request) {
+        User user = userRepository.findUsersByIdAndIsActiveFalse(request.getId());
+        if (!Objects.isNull(user)) {
+            user.setActive(Boolean.TRUE);
+            userRepository.save(user);
+        }
+        return new ModelMapper().map(user, UserResponseDTO.class);
     }
 
     /**
@@ -1062,6 +1110,9 @@ public class UserServiceImpl implements UserService {
         }
 
         if (CommonUtil.isCommunityApp(requestData.getAppTypes())) {
+            if (!user.isActive()) {
+                throw new DataConflictException(2033);
+            }
             if (Objects.nonNull(user.getTenantId()) && (user.getTenantId().equals(requestData.getTenantId()))) {
                 throw new DataConflictException(2002);
             }
@@ -1732,6 +1783,7 @@ public class UserServiceImpl implements UserService {
         Integer supersetId = !Objects.isNull(user.getInsightId()) ? user.getInsightId() : null;
         SupersetDeleteRequestDTO requestDTO = new SupersetDeleteRequestDTO();
         requestDTO.setSupersetId(supersetId);
+        requestDTO.setIsActive(user.isActive());
         ResponseEntity<Map<String, Object>> response = supersetUserURIInterface.supersetDelete(Constants.BEARER.concat(token), requestDTO);
         if (Objects.isNull(response.getBody())) {
             throw new SpiceValidation(2032);

@@ -518,6 +518,21 @@ public class UserController {
 
     /**
      * <p>
+     * This method is used to activate an user based on the provided request DTO.
+     * </p>
+     *
+     * @param request {@link SearchRequestDTO} The request contains necessary information
+     *                to activate the list of users is given
+     * @return {@link ResponseEntity} Returns a success message and status
+     * after activating the user for the given ids
+     */
+    @PostMapping("/activate-user")
+    public ResponseEntity<UserResponseDTO> activateAdmin(@RequestBody SearchRequestDTO request) {
+        return new ResponseEntity<>(userService.activateAdmin(request), HttpStatus.OK);
+    }
+
+    /**
+     * <p>
      * Redirect to original reset password url from encode short url
      * </p>
      *

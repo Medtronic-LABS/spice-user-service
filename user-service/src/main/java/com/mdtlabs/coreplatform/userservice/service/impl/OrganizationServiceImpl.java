@@ -546,6 +546,21 @@ public class OrganizationServiceImpl implements OrganizationService {
     }
 
     /**
+     * {@inheritDoc}
+     */
+    public UserResponseDTO deactivateAdmin(SearchRequestDTO request) {
+        if (Objects.isNull(request.getTenantIds()) || request.getTenantIds().isEmpty()) {
+            return deactivateSuperAdmin(request);
+        }
+        List<Organization> organizations = organizationRepository
+                .findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getTenantIds());
+        if (Objects.isNull(organizations) || request.getTenantIds().size() != organizations.size()) {
+            throw new DataNotFoundException(1001);
+        }
+        return userService.deactivateOrganizationUser(request);
+    }
+
+    /**
      * <p>
      * Removes a super admin user.
      * This method deactivates and marks a super admin user as deleted based on the
@@ -577,14 +592,39 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (!Objects.isNull(user.getReportUserOrganization()) && !user.getReportUserOrganization().isEmpty()) {
             user.getReportUserOrganization().clear();
         }
+        user.setDeleted(true);
         if (Boolean.TRUE.equals(supersetEnable) && user.getInsightId() != null) {
             supersetDelete(user);
         }
-        user.setActive(false);
-        user.setDeleted(true);
         if (!Objects.isNull(user.getFhirId())) {
             fhirServiceApiInterface.deleteUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(),
                     user.getFhirId());
+        }
+        user = userService.saveUser(user);
+        return new ModelMapper().map(user, UserResponseDTO.class);
+    }
+
+    /**
+     * <p>
+     * Deactivate a super admin user.
+     * This method deactivates based on the provided SearchRequestDTO.
+     * </p>
+     *
+     * @param request The SearchRequestDTO object containing the identification
+     *                details of the super admin to be deactivated.
+     * @return UserResponseDTO The response object containing the details of the
+     * deactivates super admin.
+     * @throws DataNotFoundException if the user does not exist.
+     * @throws SpiceValidation       if the user does not have the super admin role.
+     */
+    private UserResponseDTO deactivateSuperAdmin(SearchRequestDTO request) {
+        User user = userService.getUserById(request.getId());
+        if (Objects.isNull(user)) {
+            throw new DataNotFoundException(2003);
+        }
+        user.setActive(false);
+        if (Boolean.TRUE.equals(supersetEnable) && user.getInsightId() != null) {
+            supersetDelete(user);
         }
         user = userService.saveUser(user);
         return new ModelMapper().map(user, UserResponseDTO.class);
@@ -965,6 +1005,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         Integer supersetId = !Objects.isNull(user.getInsightId()) ? user.getInsightId() : null;
         SupersetDeleteRequestDTO requestDTO = new SupersetDeleteRequestDTO();
         requestDTO.setSupersetId(supersetId);
+        requestDTO.setIsActive(user.isActive());
         ResponseEntity<Map<String, Object>> response = supersetUserURIInterface.supersetDelete(Constants.BEARER.concat(token), requestDTO);
         if (Objects.isNull(response.getBody())) {
             throw new SpiceValidation(2032);

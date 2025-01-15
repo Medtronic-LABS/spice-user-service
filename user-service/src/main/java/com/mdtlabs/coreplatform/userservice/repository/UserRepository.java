@@ -281,6 +281,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
     User findByPhoneNumberAndIsDeletedFalse(String phoneNumber);
 
     /**
+     * Finds a user by id and isactive false.
+     *
+     * @param id
+     * @return UserResponseDTO
+     */
+    User findUsersByIdAndIsActiveFalse(Long id);
+
+    /**
      * Finds a user by phone number and country code.
      *
      * @param phoneNumber

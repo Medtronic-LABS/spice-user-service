@@ -156,6 +156,20 @@ public class OrganizationController {
 
     /**
      * <p>
+     * Deactivates an admin user from an Organization.
+     * This method takes a SearchRequestDTO as a parameter, deactivates the admin user from the organization using the organizationService, and returns the UserResponseDTO of the deactivated admin user.
+     * </p>
+     *
+     * @param request The SearchRequestDTO containing the details of the admin user to be deactivated.
+     * @return A ResponseEntity containing the UserResponseDTO of the deactivated admin user and the HTTP status.
+     */
+    @PostMapping("/deactivate-user")
+    public ResponseEntity<UserResponseDTO> deactivateAdmin(@RequestBody SearchRequestDTO request) {
+        return new ResponseEntity<>(organizationService.deactivateAdmin(request), HttpStatus.OK);
+    }
+
+    /**
+     * <p>
      * Creates a country organization.
      * This method takes a CountryRequestDTO as a parameter, creates the country organization using the organizationService, and returns a success response.
      * </p>

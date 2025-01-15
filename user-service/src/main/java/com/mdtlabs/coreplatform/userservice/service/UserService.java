@@ -239,6 +239,28 @@ public interface UserService {
 
     /**
      * <p>
+     * Deactivates user based on the criteria specified in {@link SearchRequestDTO}.
+     * This method is responsible for deactivating a user associated with an organization from the database.
+     * </p>
+     *
+     * @param request The {@link SearchRequestDTO} containing the criteria for identifying the user to be Deactivated.
+     * @return UserResponseDTO The response object containing details of the Deactivated user.
+     */
+    UserResponseDTO deactivateOrganizationUser(SearchRequestDTO request);
+
+    /**
+     * <p>
+     * Activates user based on the criteria specified in {@link SearchRequestDTO}.
+     * This method is responsible for activating a user associated with an organization from the database.
+     * </p>
+     *
+     * @param requestDTO The {@link SearchRequestDTO} containing the criteria for identifying the user to be activated.
+     * @return UserResponseDTO The response object containing details of the activated user.
+     */
+    UserResponseDTO activateAdmin(SearchRequestDTO requestDTO);
+
+    /**
+     * <p>
      * Retrieves a mapping of user IDs to {@link User} entities.
      * This method is used to fetch user details in bulk by providing their IDs, optimizing for performance when multiple user details are needed.
      * The returned map has user IDs as keys and the corresponding {@link User} entities as values.

@@ -154,6 +154,18 @@ public interface OrganizationService {
 
     /**
      * <p>
+     * Deactivates an admin from an organization.
+     * This method processes the SearchRequestDTO to identify and deactivate the specified admin from an organization,
+     * returning details of the deactivated admin.
+     * </p>
+     *
+     * @param request The SearchRequestDTO containing the identification details of the admin to be deactivated.
+     * @return UserResponseDTO The response object containing the details of the deactivated admin.
+     */
+    UserResponseDTO deactivateAdmin(SearchRequestDTO request);
+
+    /**
+     * <p>
      * Deletes a health facility based on the provided request details.
      * This method processes the SearchRequestDTO to identify and delete the specified health facility.
      * </p>
