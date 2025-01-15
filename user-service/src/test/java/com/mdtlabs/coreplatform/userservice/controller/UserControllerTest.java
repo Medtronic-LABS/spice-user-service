@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.*;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,16 +31,6 @@ import static org.mockito.Mockito.when;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageResponseDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
@@ -522,5 +513,57 @@ public class UserControllerTest {
         SuccessResponse<UserDTO> response = userController.updateTermsAndConditionValue();
         Assertions.assertNotNull(response);
         Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
+    }
+
+    @Test
+    void getUserListByRole() {
+        //given
+        CommonRequestDTO requestDTO = new CommonRequestDTO();
+        List<User> response = List.of(TestDataProvider.getUser());
+
+        //when
+        when(userService.getUserListByRole(requestDTO)).thenReturn(response);
+        //then
+        SuccessResponse<User> result = userController.getUserListByRole(requestDTO);
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+    }
+
+    @Test
+    void getLockedUsers() {
+        //given
+        SearchRequestDTO requestObject = TestDataProvider.getSearchRequestDTO();
+        Map<String, Object> response = Map.of("Test", TestDataProvider.getUser());
+
+        //when
+        when(userService.getLockedUsers(requestObject)).thenReturn(response);
+
+        //then
+        SuccessResponse<UserOrganizationDTO> result = userController.getLockedUsers(requestObject);
+        Assertions.assertNotNull(result);
+    }
+
+    @Test
+    void activateDeactivateUser() {
+        //given
+        List<Long> tenantIds = List.of(TestConstants.ONE);
+
+        //then
+        ResponseEntity<Boolean> response = userController.activateDeactivateUser(tenantIds,Boolean.TRUE);
+
+    }
+
+    @Test
+    void getUserByTenants() {
+        //given
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        List<UserResponseDTO> response = List.of(TestDataProvider.getUserResponseDTO());
+
+        //when
+        when(userService.getAllUsersByTenantId(request)).thenReturn(response);
+
+        //then
+        List<UserResponseDTO> result = userController.getUserByTenants(request);
+        assertNotNull(result);
+
     }
 }

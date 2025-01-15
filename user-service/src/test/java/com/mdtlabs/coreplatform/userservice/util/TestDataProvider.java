@@ -53,10 +53,14 @@ public class TestDataProvider {
         userDTO.setId(TestConstants.ONE);
         userDTO.setIsSuperUser(Boolean.FALSE);
         userDTO.setTenantId(TestConstants.ONE);
+        UserContextDTO userContextDTO = new UserContextDTO();
+        userContextDTO.setId(TestConstants.ONE);
+        userContextDTO.setIsSuperUser(Boolean.FALSE);
+        userContextDTO.setTenantId(TestConstants.ONE);
         commonUtil.when(CommonUtil::getAuthToken).thenReturn("BearerTest");
         userSelectedTenantContextHolder.when(UserSelectedTenantContextHolder::get).thenReturn(1L);
         userTenantsContextHolder.when(UserTenantsContextHolder::get).thenReturn(List.of(1L));
-        userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userDTO);
+        userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userContextDTO);
     }
 
     public static void getUserDtoMock(boolean isSuperUser) {
@@ -149,6 +153,24 @@ public class TestDataProvider {
         user.setRoleIds(List.of(1l));
         user.setCountry(getCountry());
         user.setTimezone(getTimezone());
+//        user.setInsightUserOrganizationIds(List.of(1L));
+//        user.setReportUserOrganizationIds(List.of(1L));
+        return user;
+    }
+
+    public static UserRequestDTO getUserRequestDTO_insightID() {
+        UserRequestDTO user = new UserRequestDTO();
+        user.setFirstName(TestConstants.FIRST_NAME);
+        user.setLastName(TestConstants.LAST_NAME);
+        user.setPhoneNumber(TestConstants.PHONE_NUMBER);
+        user.setUsername(TestConstants.USER_NAME);
+        user.setTenantId(TestConstants.FIVE);
+        user.setCountryCode(TestConstants.COUNTRY_CODE);
+        user.setRoleIds(List.of(1l));
+        user.setCountry(getCountry());
+        user.setTimezone(getTimezone());
+        user.setInsightUserOrganizationIds(List.of(1L));
+        user.setReportUserOrganizationIds(List.of(1L));
         return user;
     }
 
@@ -173,6 +195,21 @@ public class TestDataProvider {
         request.setName("abc");
         request.setTenantId(null);
         request.setUsers(List.of(getUserRequestDTO(), getUserRequestDTO()));
+        return request;
+    }
+
+    public static HealthFacilityRequestDTO getHealthFacilityRequestDTOWithInsightID() {
+        HealthFacilityRequestDTO request = new HealthFacilityRequestDTO();
+
+        request.setAddress(null);
+        request.setChiefdom(new Chiefdom());
+        request.setDistrict(new District());
+        request.setLanguage(null);
+        request.setLatitude(null);
+        request.setLongitude(null);
+        request.setName("abc");
+        request.setTenantId(null);
+        request.setUsers(List.of(getUserRequestDTO_insightID(), getUserRequestDTO_insightID()));
         return request;
     }
 
@@ -345,6 +382,11 @@ public class TestDataProvider {
         userDTO.setIsSuperUser(Boolean.FALSE);
         userDTO.setTenantId(TestConstants.ONE);
 
+        UserContextDTO userContextDTO = new UserContextDTO();
+        userContextDTO.setId(TestConstants.ONE);
+        userContextDTO.setIsSuperUser(Boolean.FALSE);
+        userContextDTO.setTenantId(TestConstants.ONE);
+
         RoleDTO roleDTO = new RoleDTO();
         roleDTO.setSuiteAccessName(Constants.CLIENT_WEB);
         roleDTO.setLevel(2L);
@@ -361,11 +403,14 @@ public class TestDataProvider {
 
         // Set the roles in userDTO
         userDTO.setRoles(roles);
+        List<Role> rolesList = new ArrayList<>();
+        rolesList.add(role);
+        userContextDTO.setRoles(rolesList);
 
         commonUtil.when(CommonUtil::getAuthToken).thenReturn("BearerTest");
         userSelectedTenantContextHolder.when(UserSelectedTenantContextHolder::get).thenReturn(1L);
         userTenantsContextHolder.when(UserTenantsContextHolder::get).thenReturn(List.of(1L));
-        userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userDTO);
+        userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userContextDTO);
     }
 
 

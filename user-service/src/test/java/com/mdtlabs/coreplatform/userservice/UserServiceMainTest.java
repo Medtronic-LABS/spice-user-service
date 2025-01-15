@@ -1,11 +1,13 @@
 package com.mdtlabs.coreplatform.userservice;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringApplication;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -51,6 +53,12 @@ class UserServiceMainTest {
                     () -> SpringApplication.run(UserserviceApplication.class, ARGS),
                     times(1));
         }
+    }
+
+    @Test
+    void modelMapper() {
+        ModelMapper response = userServiceMain.modelMapper();
+        Assertions.assertNotNull(response);
     }
 
 

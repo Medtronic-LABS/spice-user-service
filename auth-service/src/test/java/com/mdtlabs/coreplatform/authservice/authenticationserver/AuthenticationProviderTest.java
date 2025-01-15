@@ -105,11 +105,6 @@ class AuthenticationProviderTest {
         user.setInvalidLoginTime(invalidLoginDate);
         ReflectionTestUtils.setField(authenticationProvider, "loginTimeLimitInMinutes", 2);
         when(userRepository.getUserByUsername("superuser@test.com")).thenReturn(user);
-        
-        //then
-//        actualAuthentication = authenticationProvider.authenticate(authentication);
-//        assertNotNull(actualAuthentication);
-//        assertEquals(expectedAuthentication, actualAuthentication);
         assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(authentication));
         
         //when
@@ -408,6 +403,34 @@ class AuthenticationProviderTest {
         
         boolean response = authenticationProvider.isLoginLimitExceed(user);
         assertTrue(!response);
-        
+    }
+
+    @Test
+    void isLoginLimitExceed_returnFalse() {
+        ReflectionTestUtils.setField(authenticationProvider, "loginCountLimit", 0);
+        boolean response = authenticationProvider.isLoginLimitExceed(null);
+        assertFalse(response);
+    }
+
+    @Test
+    void isLoginLimitExceed_else() {
+        //given
+        User user = TestDataProvider.getUser();
+        user.setInvalidLoginTime(new Date());
+        ReflectionTestUtils.setField(authenticationProvider, "loginTimeLimitInMinutes", 100);
+        boolean response = authenticationProvider.isLoginLimitExceed(user);
+        assertTrue(response);
+    }
+
+    @Test
+    void isLoginLimitExceed_elseIf() {
+        //given
+        User user = TestDataProvider.getUser();
+        user.setInvalidLoginTime(new Date());
+        user.setInvalidLoginAttempts(Constants.ZERO);
+        ReflectionTestUtils.setField(authenticationProvider, "loginTimeLimitInMinutes", 100);
+        ReflectionTestUtils.setField(authenticationProvider, "loginCountLimit", 100);
+        boolean response = authenticationProvider.isLoginLimitExceed(user);
+        assertFalse(response);
     }
 }

@@ -27,13 +27,13 @@ import java.util.concurrent.TimeUnit;
 public class UserTokenServiceImpl implements UserTokenService {
 
     private final UserTokenRepository userTokenRepository;
+    
+    private final RedisTemplate<String, String> redisTemplate;
 
     @Autowired
-    private RedisTemplate<String, String> redisTemplate;
-
-    @Autowired
-    public UserTokenServiceImpl(UserTokenRepository userTokenRepository) {
+    public UserTokenServiceImpl(UserTokenRepository userTokenRepository, RedisTemplate<String, String> redisTemplate ) {
         this.userTokenRepository = userTokenRepository;
+        this.redisTemplate = redisTemplate;
     }
 
     /**

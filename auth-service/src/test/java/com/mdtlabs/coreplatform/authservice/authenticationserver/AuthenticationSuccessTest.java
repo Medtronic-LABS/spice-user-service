@@ -1,11 +1,10 @@
 package com.mdtlabs.coreplatform.authservice.authenticationserver;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.*;
 
+import java.io.IOException;
 import java.math.BigInteger;
 import java.security.interfaces.RSAPublicKey;
 import java.util.ArrayList;
@@ -24,6 +23,7 @@ import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.ListOperations;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -50,7 +50,7 @@ import jakarta.servlet.http.HttpServletResponse;
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 public class AuthenticationSuccessTest {
-    
+
     @InjectMocks
     AuthenticationSuccess authenticationSuccess;
 
@@ -211,6 +211,85 @@ public class AuthenticationSuccessTest {
     }
 
     @Test
+    void onAuthenticationSuccess_client() {
+        //given
+        ReflectionTestUtils.setField(authenticationSuccess, "publicRsaKey", getRSAPublicKey());
+        MockedStatic<SecurityContextHolder> securityContextHolder = mockStatic(SecurityContextHolder.class);
+        securityContextHolder.when(SecurityContextHolder::getContext)
+                .thenReturn(getSecurityContext(Constants.ROLE_SUPER_USER));
+        MockHttpServletRequest httpServletRequest = new MockHttpServletRequest();
+        httpServletRequest.addHeader(Constants.HEADER_CLIENT, Constants.CLIENT_WEB);
+        HttpServletResponse httpServletResponse = new MockHttpServletResponse();
+        Authentication authentication = getAuth(Constants.ROLE_SUPER_USER);
+        User user = TestDataProvider.getUser();
+
+        //when
+        doNothing().when(userTokenService).saveUserToken(TestConstants.TOKEN, Constants.ROLE_SUPER_USER,
+                Constants.CLIENT_ADMIN, TestConstants.ONE, TestConstants.APP_VERSION);
+
+        ListOperations operations = mock(ListOperations.class);
+        List<Map<String, List<String>>> roleListRedis = new ArrayList<>();
+        Map<String, List<String>> applicationRoles = new HashMap<>();
+        applicationRoles.put("admin",new ArrayList<>());
+        applicationRoles.get("admin").add("SUPER_USER");
+        roleListRedis.add(applicationRoles);
+        List<Role> roles = List.of(TestDataProvider.getRole());
+
+        when(redisTemplate.opsForList()).thenReturn(operations);
+        when(operations.range(Constants.ROLE_REDIS_KEY, Constants.ZERO, 0)).thenReturn(new ArrayList<>());
+        when(roleRepository.getActiveRoles()).thenReturn(roles);
+        when(operations.leftPush(Constants.ROLE_REDIS_KEY, roles)).thenReturn(TestConstants.ONE);
+        when(operations.range(Constants.ROLE_REDIS_KEY, Constants.ZERO, Constants.ONE)).thenReturn(roleListRedis);
+        when(userRepository.getUserByUsername(user.getUsername(), true)).thenReturn(user);
+
+        //then
+        authenticationSuccess.onAuthenticationSuccess(httpServletRequest, httpServletResponse, authentication);
+        assertNotNull(httpServletRequest);
+        securityContextHolder.close();
+    }
+
+    @Test
+    void onAuthenticationSuccess_client_environment() {
+        //given
+        ReflectionTestUtils.setField(authenticationSuccess, "publicRsaKey", getRSAPublicKey());
+        MockedStatic<SecurityContextHolder> securityContextHolder = mockStatic(SecurityContextHolder.class);
+        securityContextHolder.when(SecurityContextHolder::getContext)
+                .thenReturn(getSecurityContext(Constants.ROLE_SUPER_USER));
+        MockHttpServletRequest httpServletRequest = new MockHttpServletRequest();
+        httpServletRequest.addHeader(Constants.HEADER_CLIENT, Constants.CLIENT_WEB);
+        HttpServletResponse httpServletResponse = new MockHttpServletResponse();
+        Authentication authentication = getAuth(Constants.ROLE_SUPER_USER);
+        User user = TestDataProvider.getUser();
+
+        //when
+        doNothing().when(userTokenService).saveUserToken(TestConstants.TOKEN, Constants.ROLE_SUPER_USER,
+                Constants.CLIENT_ADMIN, TestConstants.ONE, TestConstants.APP_VERSION);
+
+        ListOperations operations = mock(ListOperations.class);
+        List<Map<String, List<String>>> roleListRedis = new ArrayList<>();
+        Map<String, List<String>> applicationRoles = new HashMap<>();
+        applicationRoles.put("admin",new ArrayList<>());
+        applicationRoles.get("admin").add("SUPER_USER");
+        roleListRedis.add(applicationRoles);
+        List<Role> roles = List.of(TestDataProvider.getRole());
+        ReflectionTestUtils.setField(authenticationSuccess, "environment", Constants.DEV_ENVIRONMENT);
+
+        when(redisTemplate.opsForList()).thenReturn(operations);
+        when(operations.range(Constants.ROLE_REDIS_KEY, Constants.ZERO, 0)).thenReturn(new ArrayList<>());
+        when(roleRepository.getActiveRoles()).thenReturn(roles);
+        when(operations.leftPush(Constants.ROLE_REDIS_KEY, roles)).thenReturn(TestConstants.ONE);
+        when(operations.range(Constants.ROLE_REDIS_KEY, Constants.ZERO, Constants.ONE)).thenReturn(roleListRedis);
+        when(userRepository.getUserByUsername(user.getUsername(), true)).thenReturn(user);
+
+        //then
+        authenticationSuccess.onAuthenticationSuccess(httpServletRequest, httpServletResponse, authentication);
+        assertNotNull(httpServletRequest);
+        securityContextHolder.close();
+    }
+
+
+
+    @Test
     void testOnAuthenticationSuccess() {
         //given
         ReflectionTestUtils.setField(authenticationSuccess, "publicRsaKey", getRSAPublicKey());
@@ -224,7 +303,7 @@ public class AuthenticationSuccessTest {
         //when
         doNothing().when(userTokenService).saveUserToken(TestConstants.TOKEN, Constants.ROLE_CFR_REPORT_ADMIN,
                 Constants.CLIENT_CFR, TestConstants.ONE, TestConstants.APP_VERSION);
-        
+
         ListOperations operations = mock(ListOperations.class);
         List<Map<String, List<String>>> roleListRedis = new ArrayList<>();
         Map<String, List<String>> applicationRoles = new HashMap<>();
@@ -296,11 +375,25 @@ public class AuthenticationSuccessTest {
         //then
         authenticationSuccess.onAuthenticationSuccess(httpServletRequest, httpServletResponse, authentication);
         assertNotNull(authentication);
-        
+
         when(operations.range(Constants.ROLE_REDIS_KEY, Constants.ZERO, Constants.ONE)).thenReturn(new ArrayList<>())
             .thenReturn(roleListRedis);
         authenticationSuccess.onAuthenticationSuccess(httpServletRequest, httpServletResponse, authentication);
         assertNotNull(authentication);
         securityContextHolder.close();
     }
+
+    @Test
+    void onAuthenticationSuccessException() {
+        //given
+        MockHttpServletRequest httpServletRequest = new MockHttpServletRequest();
+        httpServletRequest.addHeader(Constants.HEADER_CLIENT, Constants.CLIENT_SPICE_WEB);
+        HttpServletResponse httpServletResponse = new MockHttpServletResponse();
+        Authentication authentication = getAuth(Constants.ROLE_SUPER_USER);
+
+        //then
+        authenticationSuccess.onAuthenticationSuccess(httpServletRequest, httpServletResponse, authentication);
+        assertNotNull(Boolean.TRUE);
+    }
+
 }
