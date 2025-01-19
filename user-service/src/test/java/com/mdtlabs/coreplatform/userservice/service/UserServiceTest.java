@@ -824,7 +824,6 @@ class UserServiceTest {
                 TestConstants.ONE, TestConstants.ONE, TestConstants.USER_NAME, TestConstants.ONE, TestConstants.ONE, TestConstants.ONE, TestConstants.USER_NAME, TestConstants.ONE, TestConstants.ONE);
         organizationDetailsDTO.setFormName(Constants.FORM_NAME_CHIEFDOM);
         List<OrganizationDetailsDTO> organizationDetailsDTOs = List.of(organizationDetailsDTO);
-        when(userRepository.getOrganizationsByUsers(List.of(1L), sort)).thenReturn(null);
 
         request.setUserBased(true);
         TestDataProvider.init();
