@@ -14,6 +14,8 @@ import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDetailsDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 
 /**
@@ -104,6 +106,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
                     "(:userId is null or us.supervisor_id = :userId) and u.is_active = true and " +
                     "(COALESCE(:userIds) is null or u.id in (:userIds)) and " +
                     "(COALESCE(:villageIds) is null or v.id in (:villageIds)) and u.is_deleted = false";
+
+    String GET_PEER_SUPERVISOR_USERS_WITH_PAGINATION =
+            "select u.id as id,u.username as username, u.gender as gender, u.first_name as firstName," +
+                    "u.last_name as lastName, u.fhir_id as fhirId,  " +
+                    "u.phone_number as phoneNumber from \"user\" as u " +
+                    "join user_supervisor us on u.id = us.user_id AND us.is_active = true and us.is_deleted =false " +
+                    "where (coalesce(:userId is null or us.supervisor_id = :userId))";
 
     public static final String GET_USERS_BY_TENANT_IDS = "select user from User user "
             + "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false"
@@ -510,4 +519,17 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query(value = GET_USERS_BY_ROLE_IDS)
     public List<User> findUsersByRoleIdS(@Param("roleIds") List<Long> roleIds, @Param("tenantId") Long tenantId,
                                          @Param("searchTerm") String searchTerm);
+
+    /**
+     * <p>
+     *     Retrieves a list of all the linked chw users based on the specified peer supervisor id.
+     * </p>
+     *
+     * @param userId the peer supervisor id.
+     * @param pageable {@link Pageable} The pagination information that contains information such as the page number,
+     *                 page size, sorting criteria, and more is given
+     * @return returns a list of all the linked chw users based on the specified peer supervisor id.
+     */
+    @Query(value = GET_PEER_SUPERVISOR_USERS_WITH_PAGINATION, nativeQuery = true)
+    Page<Map<String, Object>> getChwsByPeerSupervisors(@Param("userId") Long userId, Pageable pageable);
 }

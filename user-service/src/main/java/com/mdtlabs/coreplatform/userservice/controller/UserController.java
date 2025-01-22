@@ -6,10 +6,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import com.mdtlabs.coreplatform.commonservice.common.annotations.UserTenantValidation;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.CommonRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
-
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,11 +24,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.FieldConstants;
+import com.mdtlabs.coreplatform.commonservice.common.annotations.UserTenantValidation;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.CommonRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
@@ -678,5 +677,20 @@ public class UserController {
     public SuccessResponse<UserResponseDTO> reassignUser(@RequestBody UserRequestDTO requestDTO) {
         userService.reassignUser(requestDTO);
         return new SuccessResponse<>(SuccessCode.USER_REASSIGN, HttpStatus.OK);
+    }
+    
+    /**
+     * <p>
+     *     This method used to retrieve chw users based on the peer supervisor.
+     * </p>
+     *
+     * @param requestDTO the request data with the peer supervisor information.
+     * @return a SuccessResponse containing the list of chw users.
+     */
+    @PostMapping("/peer-supervisors/chw-list")
+    public SuccessResponse<UserDTO> getChwListByPeerSupervisors(@RequestBody SearchRequestDTO requestDTO) {
+        List<UserDTO> userList = userService.getChwsByPeerSupervisors(requestDTO);
+        return new SuccessResponse<>(SuccessCode.GET_CHW_USERS, userList, (long) userList.size(), HttpStatus.OK);
+
     }
 }

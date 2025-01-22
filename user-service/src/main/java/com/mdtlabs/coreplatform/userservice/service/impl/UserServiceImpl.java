@@ -22,7 +22,6 @@ import java.util.stream.Collectors;
 import javax.crypto.SecretKey;
 import javax.xml.bind.DatatypeConverter;
 
-import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
@@ -99,6 +98,7 @@ import com.mdtlabs.coreplatform.userservice.model.RequestDTO;
 import com.mdtlabs.coreplatform.userservice.repository.UserPreferencesRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
+import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
@@ -1869,4 +1869,18 @@ public class UserServiceImpl implements UserService {
             userSupervisorRepository.save(new UserSupervisor(userId, supervisorId));
         }
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<UserDTO> getChwsByPeerSupervisors(SearchRequestDTO requestDTO) {
+        if (Objects.isNull(requestDTO.getUserId())) {
+            throw new SpiceValidation(2013);
+        }
+        Pageable pageable = Pagination.setPagination(requestDTO.getSkip(), requestDTO.getLimit());
+        Page<Map<String, Object>> users = userRepository.getChwsByPeerSupervisors(requestDTO.getUserId(), pageable);
+        return Objects.nonNull(users) ? users.stream().map(user ->
+                modelMapper.map(user, UserDTO.class)).collect(Collectors.toList()) : new ArrayList<>();
+    }
+
 }

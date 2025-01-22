@@ -175,6 +175,7 @@ public class AuthenticationSuccessTest {
     void onAuthenticationSuccess() {
         //given
         ReflectionTestUtils.setField(authenticationSuccess, "publicRsaKey", getRSAPublicKey());
+        ReflectionTestUtils.setField(authenticationSuccess , "authTokenLimit", 241l);
         MockedStatic<SecurityContextHolder> securityContextHolder = mockStatic(SecurityContextHolder.class);
         securityContextHolder.when(SecurityContextHolder::getContext)
                 .thenReturn(getSecurityContext(Constants.ROLE_SUPER_USER));
@@ -214,6 +215,7 @@ public class AuthenticationSuccessTest {
     void testOnAuthenticationSuccess() {
         //given
         ReflectionTestUtils.setField(authenticationSuccess, "publicRsaKey", getRSAPublicKey());
+        ReflectionTestUtils.setField(authenticationSuccess , "authTokenLimit", 241l);
         MockedStatic<SecurityContextHolder> securityContextHolder = mockStatic(SecurityContextHolder.class);
         securityContextHolder.when(SecurityContextHolder::getContext)
                 .thenReturn(getSecurityContext(Constants.ROLE_CFR_REPORT_ADMIN));
@@ -262,6 +264,7 @@ public class AuthenticationSuccessTest {
     void verifyOnAuthenticationSuccess() {
         //given
         ReflectionTestUtils.setField(authenticationSuccess, "publicRsaKey", getRSAPublicKey());
+        ReflectionTestUtils.setField(authenticationSuccess , "authTokenLimit", 241l);
         MockedStatic<SecurityContextHolder> securityContextHolder = mockStatic(SecurityContextHolder.class);
         securityContextHolder.when(SecurityContextHolder::getContext)
                 .thenReturn(getSecurityContext(Constants.ROLE_NURSE));

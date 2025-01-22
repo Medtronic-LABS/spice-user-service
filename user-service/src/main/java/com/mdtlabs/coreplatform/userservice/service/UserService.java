@@ -8,6 +8,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.CommonRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
@@ -603,4 +604,15 @@ public interface UserService {
      * @param requestDTO the request data transfer object containing the role criteria.
      */
     void reassignUser(UserRequestDTO requestDTO);
+
+    /**
+     * <p>
+     *     this method used to retrieve linked chw users based on the peer supervisor id.
+     * </p>
+     *
+     * @param requestDTO the request containing the peer supervisor id.
+     * @return the linked chw users retrieved with the pageable.
+     */
+    List<UserDTO> getChwsByPeerSupervisors(SearchRequestDTO requestDTO);
+
 }

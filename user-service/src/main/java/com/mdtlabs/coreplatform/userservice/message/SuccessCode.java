@@ -13,6 +13,7 @@ public enum SuccessCode {
     USER_SAVE(1001),
     USER_UPDATE(1002),
     GET_USERS(1003),
+    GET_CHW_USERS(1019),
     GET_USER(1004),
     USER_DELETE(1005),
     GET_USER_META_DATA(1006),
