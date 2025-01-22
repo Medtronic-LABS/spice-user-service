@@ -257,7 +257,7 @@ public interface UserService {
      * @param requestDTO The {@link SearchRequestDTO} containing the criteria for identifying the user to be activated.
      * @return UserResponseDTO The response object containing details of the activated user.
      */
-    UserResponseDTO activateAdmin(SearchRequestDTO requestDTO);
+    UserResponseDTO activateAdmin(UserRequestDTO requestDTO);
 
     /**
      * <p>
@@ -594,4 +594,13 @@ public interface UserService {
      * @return a SuccessResponse containing the list of users, a success code, the size of the list, and the HTTP status.
      */
     List<User> getUserListByRole(CommonRequestDTO requestDTO);
+
+    /**
+     * <p>
+     * Reassign given chw users to given peer supervisor in deactivate module
+     * </p>
+     *
+     * @param requestDTO the request data transfer object containing the role criteria.
+     */
+    void reassignUser(UserRequestDTO requestDTO);
 }

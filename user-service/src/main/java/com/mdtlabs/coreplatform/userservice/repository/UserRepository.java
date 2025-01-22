@@ -286,7 +286,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @param id
      * @return UserResponseDTO
      */
-    User findUsersByIdAndIsActiveFalse(Long id);
+    User findByIdAndIsActiveFalse(Long id);
 
     /**
      * Finds a user by phone number and country code.

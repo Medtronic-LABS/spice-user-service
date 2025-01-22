@@ -22,6 +22,7 @@ import java.util.stream.Collectors;
 import javax.crypto.SecretKey;
 import javax.xml.bind.DatatypeConverter;
 
+import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
@@ -165,6 +166,7 @@ public class UserServiceImpl implements UserService {
     private final UserTokenRepository userTokenRepository;
     private final ShortUrlInterface shortUrlInterface;
     private final SupersetUserURIInterface supersetUserURIInterface;
+    private final VillageRepository villageRepository;
 
     private final int urlLength = 10;
 
@@ -174,7 +176,7 @@ public class UserServiceImpl implements UserService {
                            OrganizationUtil organizationUtil, RedisTemplate<String, String> redisTemplate,
                            @Lazy OrganizationService organizationService, UserPreferencesRepository userPreferencesRepository,
                            UserTokenRepository userTokenRepository, ShortUrlInterface shortUrlInterface,
-                           SupersetUserURIInterface supersetUserURIInterface) {
+                           SupersetUserURIInterface supersetUserURIInterface, VillageRepository villageRepository) {
         this.userRepository = userRepository;
         this.notificationInterface = notificationInterface;
         this.authServiceApiInterface = authServiceApiInterface;
@@ -189,6 +191,7 @@ public class UserServiceImpl implements UserService {
         this.userTokenRepository = userTokenRepository;
         this.shortUrlInterface = shortUrlInterface;
         this.supersetUserURIInterface = supersetUserURIInterface;
+        this.villageRepository = villageRepository;
     }
 
     @Value("${superset-enable}")
@@ -1000,13 +1003,11 @@ public class UserServiceImpl implements UserService {
             throw new DataNotAcceptableException(2013);
         }
         boolean isCommunityApp = CommonUtil.isCommunityApp(request.getAppTypes());
-        String roleName = isCommunityApp ? Constants.PEER_SUPERVISOR : Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT;
-
 
         List<UserSupervisor> userSupervisors = new ArrayList<>();
         User existingUser = getUserById(request.getId());
         if (existingUser.getRoles().stream()
-                .anyMatch(role -> Objects.equals(roleName, role.getName()))) {
+                .anyMatch(role -> Objects.equals(Constants.PEER_SUPERVISOR, role.getName()))) {
             userSupervisors = userSupervisorRepository.findBySupervisorIdAndIsDeletedAndIsActive(request.getId(), false,
                     true);
             if (!Objects.isNull(request.getTenantIds()) && Constants.ONE == request.getTenantIds().size()) {
@@ -1032,8 +1033,15 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
-    public UserResponseDTO activateAdmin(SearchRequestDTO request) {
-        User user = userRepository.findUsersByIdAndIsActiveFalse(request.getId());
+    public UserResponseDTO activateAdmin(UserRequestDTO request) {
+        User user = userRepository.findByIdAndIsActiveFalse(request.getId());
+        if (!Objects.isNull(request.getVillageIds())) {
+            user.setVillages(
+                    villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true));
+        }
+        if (!Objects.isNull(request.getSupervisorId())) {
+            updateSupervisorForUser(request.getId(), request.getSupervisorId());
+        }
         if (!Objects.isNull(user)) {
             user.setActive(Boolean.TRUE);
             userRepository.save(user);
@@ -1804,5 +1812,61 @@ public class UserServiceImpl implements UserService {
             roleIds.add(role.getId());
         }
         return userRepository.findUsersByRoleIdS(roleIds, requestDto.getTenantId(), requestDto.getSearchTerm());
+    }
+
+
+    /**
+     * {@inheritDoc}
+     */
+    public void reassignUser(UserRequestDTO requestDTO) {
+        if (!Objects.isNull(requestDTO.getUsername())) {
+            UserResponseDTO userResponseDTO = organizationService.addAdmin(requestDTO);
+            requestDTO.setId(userResponseDTO.getId());
+        }
+        List<Map<String,Long>> reassignUserList = requestDTO.getReassignUserList();
+        if (reassignUserList.isEmpty()) {
+            List<UserSupervisor> userSupervisors = userSupervisorRepository.findBySupervisorIdAndIsDeletedAndIsActive(requestDTO.getDeactivateUserId(),Boolean.FALSE,Boolean.TRUE);
+            userSupervisors.forEach(userSupervisor -> updateSupervisorForUser(userSupervisor.getUserId(), requestDTO.getId()));
+        } else {
+            reassignUserList.forEach(user -> {
+                Long chwUserId = user.get(Constants.CHW_ID);
+                Long peerSupervisorId = user.get(Constants.PEER_SUPERVISOR_ID);
+                updateSupervisorForUser(chwUserId, peerSupervisorId);
+            });
+        }
+        User existingUser = getUserById(requestDTO.getDeactivateUserId());
+        deleteUserTokenByUserName(existingUser.getUsername(), existingUser.getId());
+        existingUser.setActive(false);
+        if (Boolean.TRUE.equals(supersetEnable) && existingUser.getInsightId() != null) {
+            supersetDelete(existingUser);
+        }
+        userRepository.save(existingUser);
+    }
+
+    /**
+     * <p>
+     * Updates or creates a supervisor relationship for a user.
+     * This method checks if an existing UserSupervisor entity is present for the
+     * user. If so, it updates the supervisor ID if it has changed,
+     * marking the old relationship as inactive and deleted. If no existing
+     * relationship is found, a new UserSupervisor entity is created.
+     * </p>
+     *
+     * @param userId       The ID of the user for whom the supervisor relationship
+     *                     is to be updated or created.
+     * @param supervisorId The ID of the supervisor to be assigned to the user.
+     */
+    private void updateSupervisorForUser(Long userId, Long supervisorId) {
+        UserSupervisor userSupervisor = userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId);
+        if (!Objects.isNull(userSupervisor)) {
+            if (!Objects.equals(userSupervisor.getSupervisorId(), supervisorId)) {
+                userSupervisor.setActive(false);
+                userSupervisor.setDeleted(true);
+                userSupervisorRepository.save(userSupervisor);
+                userSupervisorRepository.save(new UserSupervisor(userId, supervisorId));
+            }
+        } else {
+            userSupervisorRepository.save(new UserSupervisor(userId, supervisorId));
+        }
     }
 }

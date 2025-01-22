@@ -527,7 +527,7 @@ public class UserController {
      * after activating the user for the given ids
      */
     @PostMapping("/activate-user")
-    public ResponseEntity<UserResponseDTO> activateAdmin(@RequestBody SearchRequestDTO request) {
+    public ResponseEntity<UserResponseDTO> activateAdmin(@RequestBody UserRequestDTO request) {
         return new ResponseEntity<>(userService.activateAdmin(request), HttpStatus.OK);
     }
 
@@ -664,5 +664,19 @@ public class UserController {
     public SuccessResponse<User> getUserListByRole(@RequestBody CommonRequestDTO requestDTO) {
         List<User> response = userService.getUserListByRole(requestDTO);
         return new SuccessResponse<>(SuccessCode.GET_USERS, response, (long) response.size() , HttpStatus.OK);
+    }
+
+    /**
+     * <p>
+     * Reassign given chw users to given peer supervisor in deactivate module
+     * </p>
+     *
+     * @param requestDTO the request data transfer object containing the role criteria.
+     * @return a SuccessResponse
+     */
+    @PostMapping("/reassign-chw")
+    public SuccessResponse<UserResponseDTO> reassignUser(@RequestBody UserRequestDTO requestDTO) {
+        userService.reassignUser(requestDTO);
+        return new SuccessResponse<>(SuccessCode.USER_REASSIGN, HttpStatus.OK);
     }
 }
