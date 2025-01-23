@@ -448,6 +448,9 @@ public class OrganizationServiceImpl implements OrganizationService {
             user.setInsightId(supersetCreateOrEdit(user));
         }
         if (!Objects.isNull(request.getSupervisorId())) {
+            User supervisor = userService.getUserById(request.getSupervisorId());
+            supervisor.getOrganizations().add(organization);
+            userService.saveUser(supervisor);
             updateSupervisorForUser(user.getId(), request.getSupervisorId());
         }
         if (Objects.nonNull(user.getFhirId())) {

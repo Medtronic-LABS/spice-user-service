@@ -1819,18 +1819,29 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public void reassignUser(UserRequestDTO requestDTO) {
+        UserResponseDTO userResponseDTO = null;
         if (!Objects.isNull(requestDTO.getUsername())) {
-            UserResponseDTO userResponseDTO = organizationService.addAdmin(requestDTO);
+            userResponseDTO = organizationService.addAdmin(requestDTO);
             requestDTO.setId(userResponseDTO.getId());
         }
         List<Map<String,Long>> reassignUserList = requestDTO.getReassignUserList();
         if (reassignUserList.isEmpty()) {
             List<UserSupervisor> userSupervisors = userSupervisorRepository.findBySupervisorIdAndIsDeletedAndIsActive(requestDTO.getDeactivateUserId(),Boolean.FALSE,Boolean.TRUE);
+            User peerSupervisor = getUserById(userResponseDTO.getId());
+            userSupervisors.forEach(userSupervisor -> {
+                User user =  getUserById(userSupervisor.getUserId());
+                user.getOrganizations().forEach(organization -> peerSupervisor.getOrganizations().add(organization));
+            });
+            userRepository.save(peerSupervisor);
             userSupervisors.forEach(userSupervisor -> updateSupervisorForUser(userSupervisor.getUserId(), requestDTO.getId()));
         } else {
             reassignUserList.forEach(user -> {
                 Long chwUserId = user.get(Constants.CHW_ID);
                 Long peerSupervisorId = user.get(Constants.PEER_SUPERVISOR_ID);
+                User chwUser =  getUserById(chwUserId);
+                User peerSupervisor = getUserById(peerSupervisorId);
+                chwUser.getOrganizations().forEach(organization -> peerSupervisor.getOrganizations().add(organization));
+                userRepository.save(peerSupervisor);
                 updateSupervisorForUser(chwUserId, peerSupervisorId);
             });
         }
