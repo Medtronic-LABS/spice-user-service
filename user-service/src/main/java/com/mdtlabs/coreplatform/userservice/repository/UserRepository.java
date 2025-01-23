@@ -115,7 +115,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
                     "u.last_name as lastName, u.fhir_id as fhirId,  " +
                     "u.phone_number as phoneNumber from \"user\" as u " +
                     "join user_supervisor us on u.id = us.user_id AND us.is_active = true and us.is_deleted =false " +
-                    "where (coalesce(:userId is null or us.supervisor_id = :userId))";
+                    "and u.id not in (:userId) where (coalesce(:userId is null or us.supervisor_id = :userId))";
 
     public static final String GET_USERS_BY_TENANT_IDS = "select user from User user "
             + "join user.organizations as org where org.id in (:tenantIds) AND user.isDeleted=false"
