@@ -1844,6 +1844,30 @@ public class UserServiceImpl implements UserService {
     }
 
     /**
+     * {@inheritDoc}
+     */
+    public void deactivateHealthFacilityUser(SearchRequestDTO requestDTO) {
+        List<User> users = userRepository.findAllUsersInHealthFacility(requestDTO.getTenantId());
+        users.forEach(user -> {
+            if (user.getRoles().stream().anyMatch(role -> role.getName().equals(Constants.PEER_SUPERVISOR) || role.getName().equals(Constants.ROLE_CHW))) {
+                throw new SpiceValidation(2035);
+            }
+        });
+        users.forEach(user -> {
+            if (user.getOrganizations().size() == 1) {
+                user.setActive(Boolean.FALSE);
+                userRepository.save(user);
+            } else {
+                user.getOrganizations().removeIf(organization -> organization.getId().equals(requestDTO.getTenantId()));
+                if (user.getOrganizations().stream().noneMatch(organization -> organization.getId().equals(user.getTenantId()))) {
+                    user.setTenantId(user.getOrganizations().stream().findFirst().get().getId());
+                }
+                userRepository.save(user);
+            }
+        });
+    }
+
+    /**
      * <p>
      * Updates or creates a supervisor relationship for a user.
      * This method checks if an existing UserSupervisor entity is present for the

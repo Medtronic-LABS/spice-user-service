@@ -678,7 +678,7 @@ public class UserController {
         userService.reassignUser(requestDTO);
         return new SuccessResponse<>(SuccessCode.USER_REASSIGN, HttpStatus.OK);
     }
-    
+
     /**
      * <p>
      *     This method used to retrieve chw users based on the peer supervisor.
@@ -692,5 +692,19 @@ public class UserController {
         List<UserDTO> userList = userService.getChwsByPeerSupervisors(requestDTO);
         return new SuccessResponse<>(SuccessCode.GET_CHW_USERS, userList, (long) userList.size(), HttpStatus.OK);
 
+    }
+
+    /**
+     * <p>
+     * Deactivates the health facility user
+     * </p>
+     *
+     * @param searchRequestDTO the request data transfer object containing the request data.
+     * @return a SuccessResponse
+     */
+    @PostMapping("/deactivate-healthfacility-user")
+    public SuccessResponse<UserResponseDTO> deactivateHealthFacilityUser(@RequestBody SearchRequestDTO searchRequestDTO) {
+        userService.deactivateHealthFacilityUser(searchRequestDTO);
+        return new SuccessResponse<>(SuccessCode.USER_REASSIGN, HttpStatus.OK);
     }
 }

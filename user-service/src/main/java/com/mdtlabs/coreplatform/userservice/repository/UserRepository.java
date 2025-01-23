@@ -57,6 +57,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + " AND (COALESCE(:tenantIds) is null OR uo.id in (:tenantIds)) "
             + " AND user.isDeleted=false "+SEARCH_TERM + PHONE_NUMBER_SEARCH;
 
+    String GET_HEALTH_FACILITY_USERS = "select distinct user from User as user join user.organizations as uo join user.roles as role"
+            + " WHERE uo.id=:tenantId AND uo.isActive=true AND uo.isDeleted=False AND user.isActive=true";
+
     String GET_USERS_WITH_SUPER_ADMINS = "select distinct user from User as user join user.roles as role left join user.organizations as uo "
             + "WHERE (coalesce (:roles) is null or role.name in (:roles)) "
             + "AND ((user.tenantId is null and user.username not in (:userName)) or ((COALESCE(:tenantIds) is null) OR (uo.id in (:tenantIds)))) "
@@ -532,4 +535,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query(value = GET_PEER_SUPERVISOR_USERS_WITH_PAGINATION, nativeQuery = true)
     Page<Map<String, Object>> getChwsByPeerSupervisors(@Param("userId") Long userId, Pageable pageable);
+
+    @Query(value  = GET_HEALTH_FACILITY_USERS)
+    public List<User> findAllUsersInHealthFacility(@Param("tenantId") Long tenantId);
 }

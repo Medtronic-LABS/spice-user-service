@@ -615,4 +615,12 @@ public interface UserService {
      */
     List<UserDTO> getChwsByPeerSupervisors(SearchRequestDTO requestDTO);
 
+    /**
+     * <p>
+     * Deactivate health facility users who is belong that given facility
+     * </p>
+     *
+     * @param requestDTO the request data transfer object containing request data.
+     */
+    void deactivateHealthFacilityUser(SearchRequestDTO requestDTO);
 }
