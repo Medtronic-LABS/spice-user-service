@@ -625,6 +625,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (Objects.isNull(user)) {
             throw new DataNotFoundException(2003);
         }
+        userService.deleteUserTokenByUserName(user.getUsername(), user.getId());
         user.setActive(false);
         if (Boolean.TRUE.equals(supersetEnable) && user.getInsightId() != null) {
             supersetDelete(user);

@@ -94,6 +94,7 @@ import com.mdtlabs.coreplatform.userservice.apiinterface.NotificationInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.ShortUrlInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.SupersetUserURIInterface;
 import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
+import com.mdtlabs.coreplatform.userservice.apiinterface.OfflineServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.model.RequestDTO;
 import com.mdtlabs.coreplatform.userservice.repository.UserPreferencesRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
@@ -167,6 +168,7 @@ public class UserServiceImpl implements UserService {
     private final ShortUrlInterface shortUrlInterface;
     private final SupersetUserURIInterface supersetUserURIInterface;
     private final VillageRepository villageRepository;
+    private final OfflineServiceApiInterface offlineServiceApiInterface;
 
     private final int urlLength = 10;
 
@@ -176,7 +178,7 @@ public class UserServiceImpl implements UserService {
                            OrganizationUtil organizationUtil, RedisTemplate<String, String> redisTemplate,
                            @Lazy OrganizationService organizationService, UserPreferencesRepository userPreferencesRepository,
                            UserTokenRepository userTokenRepository, ShortUrlInterface shortUrlInterface,
-                           SupersetUserURIInterface supersetUserURIInterface, VillageRepository villageRepository) {
+                           SupersetUserURIInterface supersetUserURIInterface, VillageRepository villageRepository, OfflineServiceApiInterface offlineServiceApiInterfac) {
         this.userRepository = userRepository;
         this.notificationInterface = notificationInterface;
         this.authServiceApiInterface = authServiceApiInterface;
@@ -192,6 +194,7 @@ public class UserServiceImpl implements UserService {
         this.shortUrlInterface = shortUrlInterface;
         this.supersetUserURIInterface = supersetUserURIInterface;
         this.villageRepository = villageRepository;
+        this.offlineServiceApiInterface = offlineServiceApiInterfac;
     }
 
     @Value("${superset-enable}")
@@ -1742,6 +1745,13 @@ public class UserServiceImpl implements UserService {
         }
     }
 
+    @Override
+    public Map<String, Date> fetchUserOfflineSyncDetails(SearchRequestDTO searchRequestDTO) {
+        return offlineServiceApiInterface.fetchUserOfflineSyncDetails(CommonUtil.getAuthToken(),
+                CommonUtil.getAuthCookie(),
+                UserContextHolder.getUserDto().getClient(),searchRequestDTO);
+    }
+
     /**
      * {@inheritDoc}
      */
@@ -1866,6 +1876,7 @@ public class UserServiceImpl implements UserService {
         });
         users.forEach(user -> {
             if (user.getOrganizations().size() == 1) {
+                deleteUserTokenByUserName(user.getUsername(), user.getId());
                 user.setActive(Boolean.FALSE);
                 userRepository.save(user);
             } else {
@@ -1873,6 +1884,7 @@ public class UserServiceImpl implements UserService {
                 if (user.getOrganizations().stream().noneMatch(organization -> organization.getId().equals(user.getTenantId()))) {
                     user.setTenantId(user.getOrganizations().stream().findFirst().get().getId());
                 }
+                deleteUserTokenByUserName(user.getUsername(), user.getId());
                 userRepository.save(user);
             }
         });

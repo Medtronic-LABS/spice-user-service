@@ -65,6 +65,7 @@ app:
    auth-service: ${AUTH_SERVICE}
    fhir-service: ${FHIR_SERVICE}
    notification-service: ${NOTIFICATION_SERVICE}
+   offline-service: ${OFFLINE_SERVICE}
    sms-reset-url: ${SMS_RESET_PASSWORD_URL}
    domain-name: ${DOMAIN_NAME}
    environment: ${ENVIRONMENT}

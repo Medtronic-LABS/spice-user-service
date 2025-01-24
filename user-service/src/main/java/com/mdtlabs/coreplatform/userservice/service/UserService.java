@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.userservice.service;
 
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -623,4 +624,23 @@ public interface UserService {
      * @param requestDTO the request data transfer object containing request data.
      */
     void deactivateHealthFacilityUser(SearchRequestDTO requestDTO);
+
+    /**
+     * <p>
+     * Delete User Token by user name to get session expired.
+     * </p>
+     *
+     * @param username
+     * @param userId
+     */
+    void deleteUserTokenByUserName(String username, Long userId);
+
+    /**
+     * <p>
+     * Fetch offline sync log details of user
+     * </p>
+     *
+     * @param searchRequestDTO
+     */
+    Map<String, Date> fetchUserOfflineSyncDetails(SearchRequestDTO searchRequestDTO);
 }

@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Date;
 
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
@@ -706,5 +707,18 @@ public class UserController {
     public SuccessResponse<UserResponseDTO> deactivateHealthFacilityUser(@RequestBody SearchRequestDTO searchRequestDTO) {
         userService.deactivateHealthFacilityUser(searchRequestDTO);
         return new SuccessResponse<>(SuccessCode.USER_REASSIGN, HttpStatus.OK);
+    }
+
+    /**
+     * <p>
+     * Fetch offline sync details of user
+     * </p>
+     *
+     * @param searchRequestDTO the request data transfer object containing the request data.
+     * @return a Map<String, Date>
+     */
+    @PostMapping("/offline-sync-details")
+    public Map<String, Date> fetchUserOfflineSyncDetails(@RequestBody SearchRequestDTO searchRequestDTO) {
+        return userService.fetchUserOfflineSyncDetails(searchRequestDTO);
     }
 }
