@@ -555,11 +555,6 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (Objects.isNull(request.getTenantIds()) || request.getTenantIds().isEmpty()) {
             return deactivateSuperAdmin(request);
         }
-        List<Organization> organizations = organizationRepository
-                .findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getTenantIds());
-        if (Objects.isNull(organizations) || request.getTenantIds().size() != organizations.size()) {
-            throw new DataNotFoundException(1001);
-        }
         return userService.deactivateOrganizationUser(request);
     }
 
@@ -628,7 +623,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         userService.deleteUserTokenByUserName(user.getUsername(), user.getId());
         user.setActive(false);
         if (Boolean.TRUE.equals(supersetEnable) && user.getInsightId() != null) {
-            supersetDelete(user);
+            supersetCreateOrEdit(user);
         }
         user = userService.saveUser(user);
         return new ModelMapper().map(user, UserResponseDTO.class);
