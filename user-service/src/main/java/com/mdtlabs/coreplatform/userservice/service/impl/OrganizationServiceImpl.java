@@ -1004,7 +1004,6 @@ public class OrganizationServiceImpl implements OrganizationService {
         Integer supersetId = !Objects.isNull(user.getInsightId()) ? user.getInsightId() : null;
         SupersetDeleteRequestDTO requestDTO = new SupersetDeleteRequestDTO();
         requestDTO.setSupersetId(supersetId);
-        //requestDTO.setIsActive(user.isActive());
         ResponseEntity<Map<String, Object>> response = supersetUserURIInterface.supersetDelete(Constants.BEARER.concat(token), requestDTO);
         if (Objects.isNull(response.getBody())) {
             throw new SpiceValidation(2032);
