@@ -68,8 +68,8 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SmsDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetDeleteRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetLoginRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetUserRequestDto;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
@@ -92,10 +92,10 @@ import com.mdtlabs.coreplatform.commonservice.common.util.Pagination;
 import com.mdtlabs.coreplatform.commonservice.common.util.StringUtil;
 import com.mdtlabs.coreplatform.userservice.apiinterface.FhirServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.NotificationInterface;
+import com.mdtlabs.coreplatform.userservice.apiinterface.OfflineServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.ShortUrlInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.SupersetUserURIInterface;
 import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
-import com.mdtlabs.coreplatform.userservice.apiinterface.OfflineServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.model.RequestDTO;
 import com.mdtlabs.coreplatform.userservice.repository.UserPreferencesRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
@@ -1483,15 +1483,16 @@ public class UserServiceImpl implements UserService {
         ModelMapper mapper = new ModelMapper();
         User user = getUserById(UserContextHolder.getUserDto().getId());
         UserResponseDTO userResponse = mapper.map(user, UserResponseDTO.class);
+        userResponse.setReportPrivileges(new HashSet<>());
         List<Role> userRoles = user.getRoles().stream().sorted(Comparator.comparing(Role::getLevel, Comparator.nullsFirst(Long::compareTo))).toList();
         LinkedHashSet<Role> roles = new LinkedHashSet<>();
         String client = CommonUtil.getClient();
         List<String> clients = Constants.CLIENT_WEB.equals(client) ? Constants.WEB_CLIENTS : Constants.MOB_CLIENTS;
         for (Role userRole : userRoles) {
+            userResponse.getReportPrivileges().addAll(userRole.getReportPrivileges());
             for (String userClient : clients) {
                 if (Objects.equals(userClient, userRole.getSuiteAccessName())) {
                     roles.add(userRole);
-                    userResponse.setReportPrivileges(userRole.getReportPrivileges());
                 }
             }
         }

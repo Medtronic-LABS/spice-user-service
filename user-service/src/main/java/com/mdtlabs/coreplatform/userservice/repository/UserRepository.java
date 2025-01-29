@@ -14,8 +14,6 @@ import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDetailsDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 
 /**
@@ -42,20 +40,20 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%')))";
 
     String PHONE_NUMBER_SEARCH = " AND (COALESCE(:phoneNumber) is null or user.phoneNumber LIKE CONCAT('%', :phoneNumber,'%'))";
-    
+
     String GET_USERS = "select distinct user from User as user join user.roles as role left join user.organizations as uo "
             + " WHERE (coalesce (:roles) is null or role.name in (:roles)) "
             + " AND (:countryId is null or user.country.id = :countryId)"
             + " AND (:countryId IS null OR role.name NOT IN ('SUPER_USER', 'JOB_USER'))"
             + " AND (COALESCE(:tenantIds) is null OR uo.id in (:tenantIds)) "
-            + " AND user.isDeleted=false AND user.isActive=true "+SEARCH_TERM + PHONE_NUMBER_SEARCH;
+            + " AND user.isDeleted=false AND user.isActive=true " + SEARCH_TERM + PHONE_NUMBER_SEARCH;
 
     String GET_ALL_USERS = "select distinct user from User as user join user.roles as role left join user.organizations as uo "
             + " WHERE (coalesce (:roles) is null or role.name in (:roles)) "
             + " AND ((COALESCE(:tenantIds) IS NULL AND (user.country.id IS NULL OR user.country.id = :countryId)) OR (COALESCE(:tenantIds) IS NOT NULL AND user.country.id = :countryId))"
             + " AND (:countryId IS null OR role.name NOT IN ('SUPER_USER', 'JOB_USER'))"
             + " AND (COALESCE(:tenantIds) is null OR uo.id in (:tenantIds)) "
-            + " AND user.isDeleted=false "+SEARCH_TERM + PHONE_NUMBER_SEARCH;
+            + " AND user.isDeleted=false " + SEARCH_TERM + PHONE_NUMBER_SEARCH;
 
     String GET_HEALTH_FACILITY_USERS = "select distinct user from User as user join user.organizations as uo join user.roles as role"
             + " WHERE uo.id=:tenantId AND uo.isActive=true AND uo.isDeleted=False AND user.isActive=true";
@@ -208,40 +206,40 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /**
      * Gets users by given tenant ids.
      *
-     * @param tenantIds tenant ids for which the users need to be listed is given
+     * @param tenantIds  tenant ids for which the users need to be listed is given
      * @param searchTerm the search term for which the users need to be listed is given
-     * @param pageable Pageable of for which the users need to be listed is given
+     * @param pageable   Pageable of for which the users need to be listed is given
      * @return Page<User> Page of users with super admins are retrieved
      */
     @Query(value = GET_USERS)
-    Page<User> getUsers(@Param(Constants.TENANT_IDS) Set<Long>tenantIds , @Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
+    Page<User> getUsers(@Param(Constants.TENANT_IDS) Set<Long> tenantIds, @Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
                         @Param(Constants.COUNTRY_ID) Long countryId, @Param(Constants.ROLE_REDIS_KEY) List<String> roles,
                         Pageable pageable, @Param(Constants.PARAM_PHONE_NUMBER) Long phoneNumber);
 
     /**
      * Gets All users by given tenant ids.
      *
-     * @param tenantIds tenant ids for which the users need to be listed is given
+     * @param tenantIds  tenant ids for which the users need to be listed is given
      * @param searchTerm the search term for which the users need to be listed is given
-     * @param pageable Pageable of for which the users need to be listed is given
+     * @param pageable   Pageable of for which the users need to be listed is given
      * @return Page<User> Page of users with super admins are retrieved
      */
     @Query(value = GET_ALL_USERS)
-    Page<User> getAllUsers(@Param(Constants.TENANT_IDS) Set<Long>tenantIds , @Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
-                        @Param(Constants.COUNTRY_ID) Long countryId, @Param(Constants.ROLE_REDIS_KEY) List<String> roles,
-                        Pageable pageable, @Param(Constants.PARAM_PHONE_NUMBER) Long phoneNumber);
+    Page<User> getAllUsers(@Param(Constants.TENANT_IDS) Set<Long> tenantIds, @Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
+                           @Param(Constants.COUNTRY_ID) Long countryId, @Param(Constants.ROLE_REDIS_KEY) List<String> roles,
+                           Pageable pageable, @Param(Constants.PARAM_PHONE_NUMBER) Long phoneNumber);
 
     /**
      * Gets users by given tenant ids.
      *
-     * @param tenantIds tenant ids for which the users need to be listed is given
+     * @param tenantIds  tenant ids for which the users need to be listed is given
      * @param searchTerm the search term for which the users need to be listed is given
-     * @param pageable Pageable of for which the users need to be listed is given
+     * @param pageable   Pageable of for which the users need to be listed is given
      * @return Page<User> Page of users with super admins are retrieved
      */
     @Query(value = GET_USERS_WITH_SUPER_ADMINS)
     Page<User> getUsersWithSuperAdmins(@Param("tenantIds") Set<Long> tenantIds, @Param("searchTerm") String searchTerm,
-            @Param("roles") List<String> roles, @Param("userName") String userName, Pageable pageable);
+                                       @Param("roles") List<String> roles, @Param("userName") String userName, Pageable pageable);
 
     /**
      * Gets a user by username and phonenumber.
@@ -393,14 +391,16 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     /**
      * Get mapped user to PeerSupervisor
+     *
      * @param l supervisor id
      * @return List of users
      */
     @Query(value = GET_PEER_SUPERVISOR_MAPPED_USERS, nativeQuery = true)
-    List<User> getUsersMappedToPeerSupervisor(@Param("userId")long l);
+    List<User> getUsersMappedToPeerSupervisor(@Param("userId") long l);
 
     /**
      * Get mapped user to PeerSupervisor
+     *
      * @param l supervisor id
      * @return List of users
      */
@@ -427,8 +427,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * </p>
      *
      * @param shortToken {@link String} - Short Forgot password token
-     * @param isActive {@link Boolean} - isActive value
-     * @param isDeleted {@link Boolean} - isDeleted value
+     * @param isActive   {@link Boolean} - isActive value
+     * @param isDeleted  {@link Boolean} - isDeleted value
      * @return a {@link Boolean} value based on the existence of the User based on given values.
      */
     boolean existsByForgetPasswordShortTokenAndIsActiveAndIsDeleted(String shortToken, boolean isActive, boolean isDeleted);
@@ -439,7 +439,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * </p>
      *
      * @param tenantIds {@link List<Long>} The request contains necessary information
-     *                 to get the users
+     *                  to get the users
      * @return {@link List<User>} Return the list users details
      */
     @Query(value = GET_USERS_BY_TENANT_IDS)
@@ -490,6 +490,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query(value = GET_ORGANIZATIONS)
     List<OrganizationDetailsDTO> getOrganizationsByUsers(@Param(Constants.USER_ID_PARAM) List<Long> userIds, Sort sort);
+
     /**
      * Gets a user by roleName.
      *
@@ -498,7 +499,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query(value = GET_USERS_BY_ROLENAME)
     List<User> getUsersByRole(@Param("roleName") String roleName);
-    
+
     /**
      * <p>
      * Validates a user by its user name and return it if exists.
@@ -514,8 +515,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * Retrieves a list of users based on the specified role IDs, tenant ID, and an optional search term.
      * </p>
      *
-     * @param roleIds the list of role IDs to filter users by.
-     * @param tenantId the tenant ID to filter users by.
+     * @param roleIds    the list of role IDs to filter users by.
+     * @param tenantId   the tenant ID to filter users by.
      * @param searchTerm an optional search term to further filter users.
      * @return a list of users matching the specified criteria.
      */
@@ -525,10 +526,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     /**
      * <p>
-     *     Retrieves a list of all the linked chw users based on the specified peer supervisor id.
+     * Retrieves a list of all the linked chw users based on the specified peer supervisor id.
      * </p>
      *
-     * @param userId the peer supervisor id.
+     * @param userId   the peer supervisor id.
      * @param pageable {@link Pageable} The pagination information that contains information such as the page number,
      *                 page size, sorting criteria, and more is given
      * @return returns a list of all the linked chw users based on the specified peer supervisor id.
@@ -536,6 +537,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query(value = GET_PEER_SUPERVISOR_USERS_WITH_PAGINATION, nativeQuery = true)
     Page<Map<String, Object>> getChwsByPeerSupervisors(@Param("userId") Long userId, Pageable pageable);
 
-    @Query(value  = GET_HEALTH_FACILITY_USERS)
+    /**
+     * <p>
+     *  Retrieves a list of all the linked healFacility users based on the specified organizationId.
+     * </p>
+     *
+     * @param tenantId  organizationId
+     * @return          list of all the linked healFacility users
+     */
+    @Query(value = GET_HEALTH_FACILITY_USERS)
     public List<User> findAllUsersInHealthFacility(@Param("tenantId") Long tenantId);
 }
