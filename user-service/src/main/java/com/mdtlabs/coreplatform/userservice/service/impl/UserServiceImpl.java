@@ -19,6 +19,9 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import javax.crypto.SecretKey;
 import javax.xml.bind.DatatypeConverter;
 
@@ -907,15 +910,16 @@ public class UserServiceImpl implements UserService {
      * - The Report User Organization is stored as a list, even if it contains only a single organization.
      */
     private static void setReportUserOrganizations(Map<String, Object> row, User user) {
-        List<Organization> reportUserOrganizationList = new ArrayList<>();
-        Organization reportUserOrganization = new Organization();
-        reportUserOrganization.setId(Objects.nonNull(row.get(Constants.REPORT_USER_ORGANIZATION_ID)) ? Long.parseLong(String.valueOf(row.get(Constants.REPORT_USER_ORGANIZATION_ID))) : null);
-        reportUserOrganization.setName(String.valueOf(row.get(Constants.REPORT_USER_ORGANIZATION_NAME)));
-        reportUserOrganization.setFormDataId(Objects.nonNull(row.get(Constants.REPORT_USER_ORGANIZATION_FORM_DATA_ID)) ? Long.parseLong(String.valueOf(row.get(Constants.REPORT_USER_ORGANIZATION_FORM_DATA_ID))) : null);
-        reportUserOrganization.setParentOrganizationId(Objects.nonNull(row.get(Constants.REPORT_USER_ORGANIZATION_PARENT_ORGANIZATION_ID)) ? Long.parseLong(String.valueOf(row.get(Constants.REPORT_USER_ORGANIZATION_PARENT_ORGANIZATION_ID))) : null);
-        reportUserOrganization.setFormName(String.valueOf(row.get(Constants.REPORT_USER_ORGANIZATION_FORM_NAME)));
-        reportUserOrganizationList.add(reportUserOrganization);
-        user.setReportUserOrganization(Objects.nonNull(row.get(Constants.REPORT_USER_ORGANIZATION_ID)) ? reportUserOrganizationList : new ArrayList<>());
+        ObjectMapper objectMapper = new ObjectMapper();
+        try {
+            List<Organization> organizations = objectMapper.readValue(String.valueOf(row.get(Constants.REPORT_ORGANIZATIONS)),
+                    new TypeReference<>() {
+                    });
+            user.setReportUserOrganization(organizations.stream().filter(organization ->
+                    Objects.nonNull(organization.getId())).toList());
+        } catch (Exception e) {
+            Logger.logError("Error while converting report user organization");
+        }
     }
 
     /**

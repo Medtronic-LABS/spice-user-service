@@ -173,11 +173,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " \"result\".insightUserOrganizationFormDataId as insightUserOrganizationFormDataId, " +
             " \"result\".insightUserOrganizationParentOrganizationId as insightUserOrganizationParentOrganizationId, " +
             " \"result\".insightUserOrganizationFormName as insightUserOrganizationFormName, " +
-            " \"result\".reportUserOrganizationId as reportUserOrganizationId, " +
-            " \"result\".reportUserOrganizationName as reportUserOrganizationName, " +
-            " \"result\".reportUserOrganizationFormDataId as reportUserOrganizationFormDataId, " +
-            " \"result\".reportUserOrganizationParentOrganizationId as reportUserOrganizationParentOrganizationId, " +
-            " \"result\".reportUserOrganizationFormName as reportUserOrganizationFormName " +
+            " \"result\".reportOrganizations as reportOrganizations " +
             " FROM (" +
             " SELECT " +
             " distinct on (u.id) u.id as id, " +
@@ -238,16 +234,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " hf_c.name as healthFacilityChiefdomName, " +
             " hf_c.tenant_id as healthFacilityChiefdomTenantId, " +
             " hf_c.district_id as healthFacilityChiefdomParentOrgId, " +
-            " ruo_organization.id AS reportUserOrganizationId, " +
-            " ruo_organization.name AS reportUserOrganizationName, " +
-            " ruo_organization.form_data_id AS reportUserOrganizationFormDataId, " +
-            " ruo_organization.parent_organization_id AS reportUserOrganizationParentOrganizationId, " +
-            " ruo_organization.form_name AS reportUserOrganizationFormName, " +
             " iuo_organization.id AS insightUserOrganizationId, " +
             " iuo_organization.name AS insightUserOrganizationName, " +
             " iuo_organization.form_data_id AS insightUserOrganizationFormDataId, " +
             " iuo_organization.parent_organization_id AS insightUserOrganizationParentOrganizationId, " +
-            " iuo_organization.form_name AS insightUserOrganizationFormName " +
+            " iuo_organization.form_name AS insightUserOrganizationFormName, " +
+            " cast(JSON_AGG(json_build_object('id', ruo_organization.id, 'name', ruo_organization.name, " +
+            " 'formDataId', ruo_organization.form_data_id, 'formName', ruo_organization.form_name, 'parentOrganizationId', " +
+            " ruo_organization.parent_organization_id, 'sequence', ruo_organization.sequence)) as text) AS reportOrganizations " +
             " FROM  " +
             " \"user\" AS u " +
             " LEFT JOIN " +
@@ -306,11 +300,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " c.id, " +
             " d.id, " +
             " hf.id, " +
-            " ruo_organization.id, " +
-            " ruo_organization.name, " +
-            " ruo_organization.form_data_id, " +
-            " ruo_organization.parent_organization_id, " +
-            " ruo_organization.form_name, " +
             " iuo_organization.id, " +
             " iuo_organization.name, " +
             " iuo_organization.form_data_id, " +
