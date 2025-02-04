@@ -239,7 +239,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " iuo_organization.form_data_id AS insightUserOrganizationFormDataId, " +
             " iuo_organization.parent_organization_id AS insightUserOrganizationParentOrganizationId, " +
             " iuo_organization.form_name AS insightUserOrganizationFormName, " +
-            " cast(JSON_AGG(json_build_object('id', ruo_organization.id, 'name', ruo_organization.name, " +
+            " cast(JSON_AGG(distinct jsonb_build_object('id', ruo_organization.id, 'name', ruo_organization.name, " +
             " 'formDataId', ruo_organization.form_data_id, 'formName', ruo_organization.form_name, 'parentOrganizationId', " +
             " ruo_organization.parent_organization_id, 'sequence', ruo_organization.sequence)) as text) AS reportOrganizations " +
             " FROM  " +
