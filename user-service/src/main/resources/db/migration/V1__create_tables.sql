@@ -957,5 +957,3 @@ CREATE TABLE country_customization (
 );
 
 ALTER TABLE health_facility_customized_workflow REPLICA IDENTITY FULL;
-
-ALTER TABLE report_user_organization REPLICA IDENTITY FULL;
