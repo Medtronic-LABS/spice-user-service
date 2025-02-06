@@ -256,7 +256,8 @@ CREATE TABLE clinical_workflow(
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
   is_active BOOLEAN DEFAULT true,
   is_deleted BOOLEAN DEFAULT false,
-  is_ncd_workflow BOOLEAN
+  is_ncd_workflow BOOLEAN,
+  json_display_values jsonb
 );
 
 CREATE TABLE health_facility_clinical_workflow(
@@ -364,7 +365,9 @@ CREATE TABLE meta_code_details (
     resource VARCHAR,
     observation_type VARCHAR,
     resource_property VARCHAR,
-    resource_property_value VARCHAR
+    resource_property_value VARCHAR,
+    form_data_id integer,
+    form_name varchar
 );
 
 
