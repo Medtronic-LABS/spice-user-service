@@ -1,0 +1,1 @@
+ALTER TABLE report_user_organization REPLICA IDENTITY FULL;
