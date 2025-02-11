@@ -52,7 +52,6 @@ import com.mdtlabs.coreplatform.commonservice.common.FieldConstants;
 import com.mdtlabs.coreplatform.commonservice.common.OrganizationUtil;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserSelectedTenantContextHolder;
-import com.mdtlabs.coreplatform.commonservice.common.contexts.UserTenantsContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotAcceptableException;
@@ -72,6 +71,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SmsDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetDeleteRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetLoginRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetUserRequestDto;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
@@ -99,6 +99,7 @@ import com.mdtlabs.coreplatform.commonservice.common.util.Pagination;
 import com.mdtlabs.coreplatform.commonservice.common.util.StringUtil;
 import com.mdtlabs.coreplatform.userservice.apiinterface.FhirServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.NotificationInterface;
+import com.mdtlabs.coreplatform.userservice.apiinterface.OfflineServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.ShortUrlInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.SupersetUserURIInterface;
 import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
@@ -106,6 +107,7 @@ import com.mdtlabs.coreplatform.userservice.model.RequestDTO;
 import com.mdtlabs.coreplatform.userservice.repository.UserPreferencesRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
+import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
@@ -173,6 +175,8 @@ public class UserServiceImpl implements UserService {
     private final UserTokenRepository userTokenRepository;
     private final ShortUrlInterface shortUrlInterface;
     private final SupersetUserURIInterface supersetUserURIInterface;
+    private final VillageRepository villageRepository;
+    private final OfflineServiceApiInterface offlineServiceApiInterface;
 
     private final int urlLength = 10;
 
@@ -182,7 +186,7 @@ public class UserServiceImpl implements UserService {
                            OrganizationUtil organizationUtil, RedisTemplate<String, String> redisTemplate,
                            @Lazy OrganizationService organizationService, UserPreferencesRepository userPreferencesRepository,
                            UserTokenRepository userTokenRepository, ShortUrlInterface shortUrlInterface,
-                           SupersetUserURIInterface supersetUserURIInterface) {
+                           SupersetUserURIInterface supersetUserURIInterface, VillageRepository villageRepository, OfflineServiceApiInterface offlineServiceApiInterfac) {
         this.userRepository = userRepository;
         this.notificationInterface = notificationInterface;
         this.authServiceApiInterface = authServiceApiInterface;
@@ -197,6 +201,8 @@ public class UserServiceImpl implements UserService {
         this.userTokenRepository = userTokenRepository;
         this.shortUrlInterface = shortUrlInterface;
         this.supersetUserURIInterface = supersetUserURIInterface;
+        this.villageRepository = villageRepository;
+        this.offlineServiceApiInterface = offlineServiceApiInterfac;
     }
 
     @Value("${superset-enable}")
@@ -752,13 +758,16 @@ public class UserServiceImpl implements UserService {
         if (CommonUtil.isCommunityApp(request.getAppTypes())) {
             Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
                     Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
-            List<Long> tenantIds = request.isUserBased() ? UserTenantsContextHolder.get()
-                    : (request.isTenantBased()
-                    ? (Objects.nonNull(request.getTenantId())
-                    ? List.of(request.getTenantId()) : request.getTenantIds()) : null);
+            List<Long> tenantIds = (Objects.nonNull(request.getTenantIds()) && !request.getTenantIds().isEmpty())
+                    ? request.getTenantIds() : null;
+            Long phoneNumber = CommonUtil.isAllNumeric(searchTerm) ? Long.valueOf(searchTerm) : null;
+            List<String> roles = (Objects.isNull(request.getRoleNames()) || request.getRoleNames().isEmpty())
+                    ? null : request.getRoleNames();
 
-            Page<User> users = userRepository.getUsers(Objects.isNull(tenantIds) ? null : new HashSet<>(tenantIds),
-                    searchTerm, request.getCountryId(), null, null, pageable);
+             Page<User> users = userRepository.getAllUsers(
+                    Objects.isNull(tenantIds) ? null : new HashSet<>(tenantIds),
+                    Objects.isNull(phoneNumber) ? searchTerm : null,
+                    request.getCountryId(), roles, pageable, phoneNumber);
             if (!Objects.isNull(users) && !users.isEmpty()) {
                 response.setData(modelMapper.map(users.stream().toList(), new TypeToken<List<UserResponseDTO>>() {
                 }.getType()));
@@ -1261,7 +1270,6 @@ public class UserServiceImpl implements UserService {
             deletePeerSupervisorLink(existingUser, request.getId(), isCommunityApp ? Constants.ROLE_CHW : Constants.ROLE_CHP );
             deleteUserTokenByUserName(existingUser.getUsername(), existingUser.getId());
             existingUser.setDeleted(true);
-            existingUser.setActive(false);
             fhirServiceApiInterface.deleteUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(),
                     existingUser.getFhirId());
             if (!Objects.isNull(existingUser.getInsightUserOrganization()) && !existingUser.getInsightUserOrganization().isEmpty()) {
@@ -1285,6 +1293,81 @@ public class UserServiceImpl implements UserService {
         }
         userRepository.save(existingUser);
         return new ModelMapper().map(existingUser, UserResponseDTO.class);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public UserResponseDTO deactivateOrganizationUser(SearchRequestDTO request) {
+        if (Objects.isNull(request.getId())) {
+            throw new DataNotAcceptableException(2013);
+        }
+        boolean isCommunityApp = CommonUtil.isCommunityApp(request.getAppTypes());
+
+        User existingUser = getUserById(request.getId());
+        existingUser.getVillages().clear();
+        deletePeerSupervisorLink(existingUser, request.getId(), isCommunityApp ? Constants.ROLE_CHW : Constants.ROLE_CHP);
+        deleteUserTokenByUserName(existingUser.getUsername(), existingUser.getId());
+        existingUser.setActive(false);
+        if (Boolean.TRUE.equals(supersetEnable) && existingUser.getInsightId() != null) {
+            supersetCreateOrEdit(existingUser);
+        }
+        userRepository.save(existingUser);
+        return new ModelMapper().map(existingUser, UserResponseDTO.class);
+    }
+
+    /**
+     * <p>
+     * This method is used to call create or edit API for super set id creation
+     * </p>
+     *
+     * @param user  User entity
+     * @return Integer supersetid
+     */
+    private Integer supersetCreateOrEdit(User user) {
+        String token = supersetLogin();
+        SupersetUserRequestDto requestDto = new SupersetUserRequestDto();
+        requestDto.setActive(user.isActive());
+        requestDto.setUsername(user.getUsername());
+        requestDto.setId(user.getId());
+        requestDto.setFirstName(user.getFirstName());
+        requestDto.setLastName(user.getLastName());
+        List<Long> healthFacilities = !Objects.isNull(user.getInsightUserOrganization()) ? user.getInsightUserOrganization().stream().map(Organization::getFormDataId).toList() : new ArrayList<>();
+        requestDto.setHealthFacilities(healthFacilities);
+        String roleName = user.getRoles()
+                .stream()
+                .filter(role -> role.getGroupName().equals(Constants.INSIGHTS))
+                .map(Role::getName)
+                .findFirst().orElse(Constants.EMPTY);
+        requestDto.setRole(roleName);
+        requestDto.setSupersetId(!Objects.isNull(user.getInsightId()) ? user.getInsightId() : null);
+        ResponseEntity<Map<String, Object>> response = supersetUserURIInterface.supersetCreateOrEdit(Constants.BEARER.concat(token), requestDto);
+        if (Objects.isNull(response.getBody())) {
+            throw new SpiceValidation(2031);
+        }
+        return (Integer) response.getBody().get(Constants.SUPERSET_ID_KEY);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public UserResponseDTO activateAdmin(UserRequestDTO request) {
+        User user = userRepository.findByIdAndIsActiveFalse(request.getId());
+        if (!Objects.isNull(request.getVillageIds())) {
+            user.setVillages(
+                    villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true));
+        }
+        if (!Objects.isNull(request.getSupervisorId())) {
+            updateSupervisorForUser(request.getId(), request.getSupervisorId());
+        }
+        if (!Objects.isNull(user)) {
+            user.setActive(Boolean.TRUE);
+            userRepository.save(user);
+            if (Boolean.TRUE.equals(supersetEnable) && user.getInsightId() != null) {
+                supersetCreateOrEdit(user);
+            }
+        }
+        return new ModelMapper().map(user, UserResponseDTO.class);
     }
 
     /**
@@ -1356,6 +1439,9 @@ public class UserServiceImpl implements UserService {
         }
 
         if (CommonUtil.isCommunityApp(requestData.getAppTypes())) {
+            if (!user.isActive()) {
+                throw new DataConflictException(2033);
+            }
             if (Objects.nonNull(user.getTenantId()) && (user.getTenantId().equals(requestData.getTenantId()))) {
                 throw new DataConflictException(2002);
             }
@@ -1694,11 +1780,13 @@ public class UserServiceImpl implements UserService {
         ModelMapper mapper = new ModelMapper();
         User user = getUserById(UserContextHolder.getUserDto().getId());
         UserResponseDTO userResponse = mapper.map(user, UserResponseDTO.class);
+        userResponse.setReportPrivileges(new HashSet<>());
         List<Role> userRoles = user.getRoles().stream().sorted(Comparator.comparing(Role::getLevel, Comparator.nullsFirst(Long::compareTo))).toList();
         LinkedHashSet<Role> roles = new LinkedHashSet<>();
         String client = CommonUtil.getClient();
         List<String> clients = Constants.CLIENT_WEB.equals(client) ? Constants.WEB_CLIENTS : Constants.MOB_CLIENTS;
         for (Role userRole : userRoles) {
+            userResponse.getReportPrivileges().addAll(userRole.getReportPrivileges());
             for (String userClient : clients) {
                 if (Objects.equals(userClient, userRole.getSuiteAccessName())) {
                     roles.add(userRole);
@@ -1977,6 +2065,13 @@ public class UserServiceImpl implements UserService {
         }
     }
 
+    @Override
+    public Map<String, Date> fetchUserOfflineSyncDetails(SearchRequestDTO searchRequestDTO) {
+        return offlineServiceApiInterface.fetchUserOfflineSyncDetails(CommonUtil.getAuthToken(),
+                CommonUtil.getAuthCookie(),
+                UserContextHolder.getUserDto().getClient(),searchRequestDTO);
+    }
+
     /**
      * {@inheritDoc}
      */
@@ -2056,4 +2151,113 @@ public class UserServiceImpl implements UserService {
         user.setCulture(modelMapper.map(requestDTO.getCulture(), Culture.class));
         userRepository.save(user);
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public void reassignUser(UserRequestDTO requestDTO) {
+        UserResponseDTO userResponseDTO = null;
+        if (!Objects.isNull(requestDTO.getUsername())) {
+            userResponseDTO = organizationService.addAdmin(requestDTO);
+            requestDTO.setId(userResponseDTO.getId());
+        }
+        List<Map<String,Long>> reassignUserList = requestDTO.getReassignUserList();
+        if (reassignUserList.isEmpty()) {
+            List<UserSupervisor> userSupervisors = userSupervisorRepository.findBySupervisorIdAndIsDeletedAndIsActive(requestDTO.getDeactivateUserId(),Boolean.FALSE,Boolean.TRUE);
+            User peerSupervisor = getUserById(userResponseDTO.getId());
+            userSupervisors.forEach(userSupervisor -> {
+                User user =  getUserById(userSupervisor.getUserId());
+                user.getOrganizations().forEach(organization -> peerSupervisor.getOrganizations().add(organization));
+            });
+            userRepository.save(peerSupervisor);
+            userSupervisors.forEach(userSupervisor -> updateSupervisorForUser(userSupervisor.getUserId(), requestDTO.getId()));
+        } else {
+            reassignUserList.forEach(user -> {
+                Long chwUserId = user.get(Constants.CHW_ID);
+                Long peerSupervisorId = user.get(Constants.PEER_SUPERVISOR_ID);
+                User chwUser =  getUserById(chwUserId);
+                User peerSupervisor = getUserById(peerSupervisorId);
+                chwUser.getOrganizations().forEach(organization -> peerSupervisor.getOrganizations().add(organization));
+                userRepository.save(peerSupervisor);
+                updateSupervisorForUser(chwUserId, peerSupervisorId);
+            });
+        }
+        User existingUser = getUserById(requestDTO.getDeactivateUserId());
+        deleteUserTokenByUserName(existingUser.getUsername(), existingUser.getId());
+        existingUser.setActive(false);
+        if (Boolean.TRUE.equals(supersetEnable) && existingUser.getInsightId() != null) {
+                supersetCreateOrEdit(existingUser);
+        }
+        userRepository.save(existingUser);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public void deactivateHealthFacilityUser(SearchRequestDTO requestDTO) {
+        List<User> users = userRepository.findAllUsersInHealthFacility(requestDTO.getTenantId());
+        users.forEach(user -> {
+            if (user.getRoles().stream().anyMatch(role -> role.getName().equals(Constants.PEER_SUPERVISOR) || role.getName().equals(Constants.ROLE_CHW))) {
+                throw new SpiceValidation(2035);
+            }
+        });
+        users.forEach(user -> {
+            if (user.getOrganizations().size() == 1) {
+                deleteUserTokenByUserName(user.getUsername(), user.getId());
+                user.setActive(Boolean.FALSE);
+                if (Boolean.TRUE.equals(supersetEnable) && user.getInsightId() != null) {
+                    supersetCreateOrEdit(user);
+                }
+                userRepository.save(user);
+            } else {
+                user.getOrganizations().removeIf(organization -> organization.getId().equals(requestDTO.getTenantId()));
+                if (user.getOrganizations().stream().noneMatch(organization -> organization.getId().equals(user.getTenantId()))) {
+                    user.setTenantId(user.getOrganizations().stream().findFirst().get().getId());
+                }
+                deleteUserTokenByUserName(user.getUsername(), user.getId());
+                userRepository.save(user);
+            }
+        });
+    }
+
+    /**
+     * <p>
+     * Updates or creates a supervisor relationship for a user.
+     * This method checks if an existing UserSupervisor entity is present for the
+     * user. If so, it updates the supervisor ID if it has changed,
+     * marking the old relationship as inactive and deleted. If no existing
+     * relationship is found, a new UserSupervisor entity is created.
+     * </p>
+     *
+     * @param userId       The ID of the user for whom the supervisor relationship
+     *                     is to be updated or created.
+     * @param supervisorId The ID of the supervisor to be assigned to the user.
+     */
+    private void updateSupervisorForUser(Long userId, Long supervisorId) {
+        UserSupervisor userSupervisor = userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId);
+        if (!Objects.isNull(userSupervisor)) {
+            if (!Objects.equals(userSupervisor.getSupervisorId(), supervisorId)) {
+                userSupervisor.setActive(false);
+                userSupervisor.setDeleted(true);
+                userSupervisorRepository.save(userSupervisor);
+                userSupervisorRepository.save(new UserSupervisor(userId, supervisorId));
+            }
+        } else {
+            userSupervisorRepository.save(new UserSupervisor(userId, supervisorId));
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<UserDTO> getChwsByPeerSupervisors(SearchRequestDTO requestDTO) {
+        if (Objects.isNull(requestDTO.getUserId())) {
+            throw new SpiceValidation(2013);
+        }
+        Pageable pageable = Pagination.setPagination(requestDTO.getSkip(), requestDTO.getLimit());
+        Page<Map<String, Object>> users = userRepository.getChwsByPeerSupervisors(requestDTO.getUserId(), pageable);
+        return Objects.nonNull(users) ? users.stream().map(user ->
+                modelMapper.map(user, UserDTO.class)).collect(Collectors.toList()) : new ArrayList<>();
+    }
+
 }

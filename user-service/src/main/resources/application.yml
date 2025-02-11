@@ -52,6 +52,7 @@ app:
    login-time-limit-in-hour: ${LOGIN_TIME_LIMIT_IN_HOUR:1}
    login-count-limit: ${LOGIN_COUNT_LIMIT:5}
    forgot-password-time-limit-in-minutes: ${FORGOT_PASSWORD_TIME_LIMIT_IN_MINUTES:60}
+   auth-token-time-limit-in-minutes: ${AUTH_TOKEN_TIME_LIMIT_IN_MINUTES:240}
    forget-password-count-limit: ${FORGET_PASSWORD_COUNT_LIMIT:5}
    reset-password-count-limit: ${RESET_PASSWORD_COUNT_LIMIT:5}
    reset-password-time-limit-in-minutes: ${RESET_PASSWORD_TIME_LIMIT_IN_MINUTES:60}
@@ -64,6 +65,7 @@ app:
    auth-service: ${AUTH_SERVICE}
    fhir-service: ${FHIR_SERVICE}
    notification-service: ${NOTIFICATION_SERVICE}
+   offline-service: ${OFFLINE_SERVICE}
    sms-reset-url: ${SMS_RESET_PASSWORD_URL}
    domain-name: ${DOMAIN_NAME}
    environment: ${ENVIRONMENT}

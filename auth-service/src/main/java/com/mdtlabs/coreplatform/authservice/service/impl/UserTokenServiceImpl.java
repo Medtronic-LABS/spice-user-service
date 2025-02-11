@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.authservice.service.impl;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -30,6 +31,9 @@ public class UserTokenServiceImpl implements UserTokenService {
     
     private final RedisTemplate<String, String> redisTemplate;
 
+    @Value("${app.auth-token-time-limit-in-minutes}")
+    private Long authTokenLimit;
+
     @Autowired
     public UserTokenServiceImpl(UserTokenRepository userTokenRepository, RedisTemplate<String, String> redisTemplate ) {
         this.userTokenRepository = userTokenRepository;
@@ -44,7 +48,7 @@ public class UserTokenServiceImpl implements UserTokenService {
             String key = new StringBuilder().append(Constants.SPICE).append(Constants.COLON).append(Constants.LOGIN)
                     .append(Constants.COLON).append(username).append(Constants.COLON).append(authToken).toString();
             redisTemplate.opsForList().leftPush(key, authToken);
-            redisTemplate.expire(key, Constants.AUTH_TOKEN_EXPIRY_MINUTES, TimeUnit.MINUTES);
+            redisTemplate.expire(key, authTokenLimit, TimeUnit.MINUTES);
             UserToken usertoken = new UserToken();
             usertoken.setAuthToken(authToken);
             usertoken.setClient(client);

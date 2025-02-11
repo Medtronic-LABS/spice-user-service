@@ -80,6 +80,9 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
     @Value("${app.public-key}")
     private String publicKey;
 
+    @Value("${app.auth-token-time-limit-in-minutes}")
+    private Long authTokenLimit;
+
     @Value("${app.domain-name:}")
     private String domainName;
 
@@ -230,7 +233,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                             .sameSite(org.springframework.boot.web.server.Cookie.SameSite.NONE.attributeValue())
                             .domain(domainName)
                             .httpOnly(Boolean.TRUE).secure(Boolean.TRUE)
-                            .maxAge(Duration.ofMinutes(Constants.AUTH_TOKEN_EXPIRY_MINUTES)).path(Constants.FORWARD_SLASH)
+                            .maxAge(Duration.ofMinutes(authTokenLimit)).path(Constants.FORWARD_SLASH)
                             .build();
                 } else {
                     cookie = ResponseCookie.from(Constants.AUTH_COOKIE_NAME,
@@ -238,7 +241,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                             .sameSite(Cookie.SameSite.STRICT.attributeValue())
                             .domain(domainName)
                             .httpOnly(Boolean.TRUE).secure(Boolean.TRUE)
-                            .maxAge(Duration.ofMinutes(Constants.AUTH_TOKEN_EXPIRY_MINUTES)).path(Constants.FORWARD_SLASH)
+                            .maxAge(Duration.ofMinutes(authTokenLimit)).path(Constants.FORWARD_SLASH)
                             .build();
                 }
                 response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
@@ -275,7 +278,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
         claimsSet.claim(Constants.TENANT_IDS_CLAIM, tenantIds);
         claimsSet.claim(Constants.APPLICATION_TYPE, Constants.WEB);
         claimsSet.expirationTime(
-                Date.from(ZonedDateTime.now().plusMinutes(Constants.AUTH_TOKEN_EXPIRY_MINUTES).toInstant()));
+                Date.from(ZonedDateTime.now().plusMinutes(authTokenLimit).toInstant()));
         claimsSet.notBeforeTime(new Date());
         claimsSet.jwtID(UUID.randomUUID().toString());
         JWEHeader header = new JWEHeader(JWEAlgorithm.RSA_OAEP_256, EncryptionMethod.A128GCM);

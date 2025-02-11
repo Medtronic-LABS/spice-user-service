@@ -38,6 +38,7 @@ app:
    auth-service: ${AUTH_SERVICE}
    domain-name: ${DOMAIN_NAME}
    environment: ${ENVIRONMENT}
+   auth-token-time-limit-in-minutes: ${AUTH_TOKEN_TIME_LIMIT_IN_MINUTES:240}
    allowed-origins: ${ALLOWED_ORIGINS:*}
 
 spicelog: 

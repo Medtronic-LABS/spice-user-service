@@ -407,6 +407,14 @@ public class TestDataProvider {
         rolesList.add(role);
         userContextDTO.setRoles(rolesList);
 
+        // Set the userContextDTO
+        userContextDTO.setId(TestConstants.ONE);
+        userContextDTO.setFirstName(TestConstants.FIRST_NAME);
+        userContextDTO.setLastName(TestConstants.LAST_NAME);
+        userContextDTO.setUsername(TestConstants.USER_NAME);
+        userContextDTO.setRoles(roles.stream().toList());
+
+
         commonUtil.when(CommonUtil::getAuthToken).thenReturn("BearerTest");
         userSelectedTenantContextHolder.when(UserSelectedTenantContextHolder::get).thenReturn(1L);
         userTenantsContextHolder.when(UserTenantsContextHolder::get).thenReturn(List.of(1L));

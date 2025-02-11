@@ -41,6 +41,9 @@ public class AuthenticationValidation {
     @Value("${app.private-key}")
     private String privateKey;
 
+    @Value("${app.auth-token-time-limit-in-minutes}")
+    private Long authTokenLimit;
+
     private final RedisTemplate<String, String> redisTemplate;
     private final CustomDateSerializer customDateSerializer;
 
@@ -102,7 +105,7 @@ public class AuthenticationValidation {
         if (Objects.nonNull(client) && (Constants.CLIENT_WEB.equals(client))) {
             userDetail.setCookie(cookie);
         }
-        redisTemplate.expire(key, Constants.AUTH_TOKEN_EXPIRY_MINUTES, TimeUnit.MINUTES);
+        redisTemplate.expire(key, authTokenLimit, TimeUnit.MINUTES);
         return new ContextsDTO(userDetail, tenants);
     }
 

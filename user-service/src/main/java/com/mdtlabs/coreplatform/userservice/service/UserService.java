@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.userservice.service;
 
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -237,6 +238,28 @@ public interface UserService {
      * @return UserResponseDTO The response object containing details of the deleted user.
      */
     UserResponseDTO deleteOrganizationUser(SearchRequestDTO request);
+
+    /**
+     * <p>
+     * Deactivates user based on the criteria specified in {@link SearchRequestDTO}.
+     * This method is responsible for deactivating a user associated with an organization from the database.
+     * </p>
+     *
+     * @param request The {@link SearchRequestDTO} containing the criteria for identifying the user to be Deactivated.
+     * @return UserResponseDTO The response object containing details of the Deactivated user.
+     */
+    UserResponseDTO deactivateOrganizationUser(SearchRequestDTO request);
+
+    /**
+     * <p>
+     * Activates user based on the criteria specified in {@link SearchRequestDTO}.
+     * This method is responsible for activating a user associated with an organization from the database.
+     * </p>
+     *
+     * @param requestDTO The {@link SearchRequestDTO} containing the criteria for identifying the user to be activated.
+     * @return UserResponseDTO The response object containing details of the activated user.
+     */
+    UserResponseDTO activateAdmin(UserRequestDTO requestDTO);
 
     /**
      * <p>
@@ -582,4 +605,50 @@ public interface UserService {
      * @param requestDTO
      */
     void updateCulture(UserDTO requestDTO);
+
+    /* 
+     * Reassign given chw users to given peer supervisor in deactivate module
+     * </p>
+     *
+     * @param requestDTO the request data transfer object containing the role criteria.
+     */
+    void reassignUser(UserRequestDTO requestDTO);
+
+    /**
+     * <p>
+     *     this method used to retrieve linked chw users based on the peer supervisor id.
+     * </p>
+     *
+     * @param requestDTO the request containing the peer supervisor id.
+     * @return the linked chw users retrieved with the pageable.
+     */
+    List<UserDTO> getChwsByPeerSupervisors(SearchRequestDTO requestDTO);
+
+    /**
+     * <p>
+     * Deactivate health facility users who is belong that given facility
+     * </p>
+     *
+     * @param requestDTO the request data transfer object containing request data.
+     */
+    void deactivateHealthFacilityUser(SearchRequestDTO requestDTO);
+
+    /**
+     * <p>
+     * Delete User Token by user name to get session expired.
+     * </p>
+     *
+     * @param username
+     * @param userId
+     */
+    void deleteUserTokenByUserName(String username, Long userId);
+
+    /**
+     * <p>
+     * Fetch offline sync log details of user
+     * </p>
+     *
+     * @param searchRequestDTO
+     */
+    Map<String, Date> fetchUserOfflineSyncDetails(SearchRequestDTO searchRequestDTO);
 }

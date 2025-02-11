@@ -5,10 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-
-import com.mdtlabs.coreplatform.commonservice.common.annotations.UserTenantValidation;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.CommonRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
+import java.util.Date;
 
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
@@ -28,11 +25,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.FieldConstants;
+import com.mdtlabs.coreplatform.commonservice.common.annotations.UserTenantValidation;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.CommonRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
@@ -518,6 +518,21 @@ public class UserController {
 
     /**
      * <p>
+     * This method is used to activate an user based on the provided request DTO.
+     * </p>
+     *
+     * @param request {@link SearchRequestDTO} The request contains necessary information
+     *                to activate the list of users is given
+     * @return {@link ResponseEntity} Returns a success message and status
+     * after activating the user for the given ids
+     */
+    @PostMapping("/activate-user")
+    public ResponseEntity<UserResponseDTO> activateAdmin(@RequestBody UserRequestDTO request) {
+        return new ResponseEntity<>(userService.activateAdmin(request), HttpStatus.OK);
+    }
+
+    /**
+     * <p>
      * Redirect to original reset password url from encode short url
      * </p>
      *
@@ -663,5 +678,60 @@ public class UserController {
     public SuccessResponse<String> updateCulture(@RequestBody UserDTO requestDto) {
         userService.updateCulture(requestDto);
         return new SuccessResponse<>(SuccessCode.USER_UPDATE, HttpStatus.OK);
+    }
+    
+    /**
+     * Reassign given chw users to given peer supervisor in deactivate module
+     * </p>
+     *
+     * @param requestDTO the request data transfer object containing the role criteria.
+     * @return a SuccessResponse
+     */
+    @PostMapping("/reassign-chw")
+    public SuccessResponse<UserResponseDTO> reassignUser(@RequestBody UserRequestDTO requestDTO) {
+        userService.reassignUser(requestDTO);
+        return new SuccessResponse<>(SuccessCode.USER_REASSIGN, HttpStatus.OK);
+    }
+
+    /**
+     * <p>
+     *     This method used to retrieve chw users based on the peer supervisor.
+     * </p>
+     *
+     * @param requestDTO the request data with the peer supervisor information.
+     * @return a SuccessResponse containing the list of chw users.
+     */
+    @PostMapping("/peer-supervisors/chw-list")
+    public SuccessResponse<UserDTO> getChwListByPeerSupervisors(@RequestBody SearchRequestDTO requestDTO) {
+        List<UserDTO> userList = userService.getChwsByPeerSupervisors(requestDTO);
+        return new SuccessResponse<>(SuccessCode.GET_CHW_USERS, userList, (long) userList.size(), HttpStatus.OK);
+
+    }
+
+    /**
+     * <p>
+     * Deactivates the health facility user
+     * </p>
+     *
+     * @param searchRequestDTO the request data transfer object containing the request data.
+     * @return a SuccessResponse
+     */
+    @PostMapping("/deactivate-healthfacility-user")
+    public SuccessResponse<UserResponseDTO> deactivateHealthFacilityUser(@RequestBody SearchRequestDTO searchRequestDTO) {
+        userService.deactivateHealthFacilityUser(searchRequestDTO);
+        return new SuccessResponse<>(SuccessCode.USER_REASSIGN, HttpStatus.OK);
+    }
+
+    /**
+     * <p>
+     * Fetch offline sync details of user
+     * </p>
+     *
+     * @param searchRequestDTO the request data transfer object containing the request data.
+     * @return a Map<String, Date>
+     */
+    @PostMapping("/offline-sync-details")
+    public Map<String, Date> fetchUserOfflineSyncDetails(@RequestBody SearchRequestDTO searchRequestDTO) {
+        return userService.fetchUserOfflineSyncDetails(searchRequestDTO);
     }
 }
