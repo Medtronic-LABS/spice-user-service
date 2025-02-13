@@ -52,7 +52,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + " WHERE (coalesce (:roles) is null or role.name in (:roles)) "
             + " AND ((COALESCE(:tenantIds) IS NULL AND (user.country.id IS NULL OR user.country.id = :countryId)) OR (COALESCE(:tenantIds) IS NOT NULL AND user.country.id = :countryId))"
             + " AND (:countryId IS null OR role.name NOT IN ('SUPER_USER', 'JOB_USER'))"
-            + " AND (COALESCE(:tenantIds) is null OR uo.id in (:tenantIds) or (user.tenantId is null and (coalesce (:cfrRoles) is null or role.name in (:cfrRoles)))) "
+            + " AND (COALESCE(:tenantIds) is null OR uo.id in (:tenantIds)) "
             + " AND user.isDeleted=false " + SEARCH_TERM + PHONE_NUMBER_SEARCH;
 
     String GET_HEALTH_FACILITY_USERS = "select distinct user from User as user join user.organizations as uo join user.roles as role"
