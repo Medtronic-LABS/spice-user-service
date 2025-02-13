@@ -182,7 +182,9 @@ public class OrganizationServiceImpl implements OrganizationService {
                 CommonUtil.getAuthCookie(),
                 UserContextHolder.getUserDto().getClient(),
                 request);
-        userService.validateUsers(request.getUsers());
+        if (Objects.nonNull(request.getUsers()) && !request.getUsers().isEmpty()) {
+            userService.validateUsers(request.getUsers());
+        }
         Organization organization = new Organization(Constants.FORM_NAME_HEALTH_FACILITY, request.getName(),
                 request.getParentTenantId());
         organization = createOrganization(organization);
@@ -205,34 +207,36 @@ public class OrganizationServiceImpl implements OrganizationService {
         Map<String, Long> usernameSupervisorMap = new HashMap<>();
 
         List<Long> roleIds = new ArrayList<>();
-        request.getUsers().forEach(user -> roleIds.addAll(user.getRoleIds()));
-        Map<Long, Role> rolesMap = roleService.getRoleMap(roleIds);
         List<UserSupervisor> userSupervisors = new ArrayList<>();
-
-        for (UserRequestDTO userRequestDTO : request.getUsers()) {
-            if (Objects.isNull(userRequestDTO.getId())) {
-                User user = mapUser(userRequestDTO,
-                        organization,
-                        userRequestDTO.getRoleIds().stream().map(id -> rolesMap.get(id)).collect(Collectors.toSet()));
-                if (!Objects.isNull(userRequestDTO.getInsightUserOrganizationIds())
-                        && !userRequestDTO.getInsightUserOrganizationIds().isEmpty()) {
-                    user.setInsightUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(
-                            userRequestDTO.getInsightUserOrganizationIds()));
+        if (Objects.nonNull(request.getUsers()) && ! request.getUsers().isEmpty()) {
+            request.getUsers().forEach(user -> roleIds.addAll(user.getRoleIds()));
+            Map<Long, Role> rolesMap = roleService.getRoleMap(roleIds);
+            for (UserRequestDTO userRequestDTO : request.getUsers()) {
+                if (Objects.isNull(userRequestDTO.getId())) {
+                    User user = mapUser(userRequestDTO,
+                            organization,
+                            userRequestDTO.getRoleIds().stream().map(id -> rolesMap.get(id)).collect(Collectors.toSet()));
+                    if (!Objects.isNull(userRequestDTO.getInsightUserOrganizationIds())
+                            && !userRequestDTO.getInsightUserOrganizationIds().isEmpty()) {
+                        user.setInsightUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(
+                                userRequestDTO.getInsightUserOrganizationIds()));
+                    }
+                    if (!Objects.isNull(userRequestDTO.getReportUserOrganizationIds())
+                            && !userRequestDTO.getReportUserOrganizationIds().isEmpty()) {
+                        user.setReportUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(
+                                userRequestDTO.getReportUserOrganizationIds()));
+                    }
+                    users.add(user);
+                } else {
+                    existingUser.add(userRequestDTO);
+                    existingUserIds.add(userRequestDTO.getId());
                 }
-                if (!Objects.isNull(userRequestDTO.getReportUserOrganizationIds())
-                        && !userRequestDTO.getReportUserOrganizationIds().isEmpty()) {
-                    user.setReportUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(
-                            userRequestDTO.getReportUserOrganizationIds()));
-                }
-                users.add(user);
-            } else {
-                existingUser.add(userRequestDTO);
-                existingUserIds.add(userRequestDTO.getId());
+                usernameSupervisorMap.put(userRequestDTO.getUsername(), userRequestDTO.getSupervisorId());
             }
-            usernameSupervisorMap.put(userRequestDTO.getUsername(), userRequestDTO.getSupervisorId());
-        }
-        if (!existingUser.isEmpty()) {
-            users.addAll(mapExistingUsers(existingUser, organization, rolesMap, userSupervisors));
+
+            if (!existingUser.isEmpty()) {
+                users.addAll(mapExistingUsers(existingUser, organization, rolesMap, userSupervisors));
+            }
         }
         Map<String, String> userFhirIdMap = new HashMap<>();
         for (UserRequestDTO userRequestDTO : fhirResponse.getUsers()) {

@@ -532,24 +532,25 @@ public class UserServiceImpl implements UserService {
         List<String> phoneNumbers = new ArrayList<>();
         List<String> uniqueUsernames = new ArrayList<>();
         List<String> uniquePhoneNumbers = new ArrayList<>();
-
-        for (UserRequestDTO user : users) {
-            if (Objects.isNull(user.getUsername())
-                    || (Objects.isNull(user.getRoleIds()) || user.getRoleIds().isEmpty())
-                    || Objects.isNull(user.getPhoneNumber())
-                    || !user.getPhoneNumber().matches(Constants.NUMBER_REGEX)) {
-                isValidUser = false;
-                break;
-            } else if (Objects.isNull(user.getId())) {
-                usernames.add(user.getUsername());
-                phoneNumbers.add(user.getPhoneNumber());
+        if (Objects.nonNull(users) && !users.isEmpty()) {
+            for (UserRequestDTO user : users) {
+                if (Objects.isNull(user.getUsername())
+                        || (Objects.isNull(user.getRoleIds()) || user.getRoleIds().isEmpty())
+                        || Objects.isNull(user.getPhoneNumber())
+                        || !user.getPhoneNumber().matches(Constants.NUMBER_REGEX)) {
+                    isValidUser = false;
+                    break;
+                } else if (Objects.isNull(user.getId())) {
+                    usernames.add(user.getUsername());
+                    phoneNumbers.add(user.getPhoneNumber());
+                }
+                if ((!uniqueUsernames.isEmpty() && uniqueUsernames.contains(user.getUsername()))
+                        || (!uniquePhoneNumbers.isEmpty() && uniquePhoneNumbers.contains(user.getPhoneNumber()))) {
+                    throw new DataConflictException(2026);
+                }
+                uniqueUsernames.add(user.getUsername());
+                uniquePhoneNumbers.add(user.getPhoneNumber());
             }
-            if ((!uniqueUsernames.isEmpty() && uniqueUsernames.contains(user.getUsername()))
-                    || (!uniquePhoneNumbers.isEmpty() && uniquePhoneNumbers.contains(user.getPhoneNumber()))) {
-                throw new DataConflictException(2026);
-            }
-            uniqueUsernames.add(user.getUsername());
-            uniquePhoneNumbers.add(user.getPhoneNumber());
         }
         if (!isValidUser) {
             throw new BadRequestException(2001);
