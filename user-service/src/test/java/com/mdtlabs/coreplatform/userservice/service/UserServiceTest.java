@@ -804,27 +804,27 @@ class UserServiceTest {
         SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
         request.setTenantIds(List.of(TestConstants.ONE));
         request.setIsSiteUsers(Constants.BOOLEAN_TRUE);
-
-        Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
-                Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
-
+        request.setIsFacilityUsersOnly(Constants.BOOLEAN_TRUE);
         Page<User> userPage = new PageImpl<>(List.of(TestDataProvider.getUser()));
         Map<String, List<RoleResponseDTO>> roleGroup = Map.of(Constants.GROUP_NAME_SPICE, List.of(TestDataProvider.getRoleResponse(Constants.ROLE_REGION_ADMIN),
                 TestDataProvider.getRoleResponse(Constants.ROLE_DISTRICT_ADMIN),
                 TestDataProvider.getRoleResponse(Constants.ROLE_CHIEFDOM_ADMIN)));
+        Map<Long, List<Long>> tenantMap = Map.of(1l, List.of(2l, 3l));
+
+        ObjectMapper objectMapper = new ObjectMapper();
+        Map<String, Object> userMap = objectMapper.convertValue(TestDataProvider.getUser(), Map.class);
+        userMap.put(Constants.SUITE_ACCESS, "value");
+        userMap.put(Constants.ROLE_REDIS_KEY, "role");
+        Page<Map<String, Object>> users = new PageImpl<>(List.of(userMap));
         when(roleService.getRoleGroups(request)).thenReturn(roleGroup);
         when(userRepository.getUsers(any(), any(), any(), any(), any(), any())).thenReturn(userPage);
-
+        when(organizationUtil.getParentChildTenantMap()).thenReturn(tenantMap);
+        when(userRepository.getUsersnative(any(), any(), any(), any(), any(), any(),anyBoolean(),any())).thenReturn(users);
         ResponseListDTO<UserResponseDTO> response = userService.getUsersByTenants(request);
         assertNotNull(response);
-        Sort.Order updatedAtOrder = new Sort.Order(DESC, Constants.U_UPDATED_AT);
-        Sort.Order idOrder = new Sort.Order(DESC, Constants.USER_ID_PARAM);
-        Sort sort = Sort.by(updatedAtOrder, idOrder);
         OrganizationDetailsDTO organizationDetailsDTO = new OrganizationDetailsDTO(TestConstants.ONE, Constants.FORM_NAME_CHIEFDOM, TestConstants.ONE, TestConstants.COUNTRY_NAME, TestConstants.ONE,
                 TestConstants.ONE, TestConstants.ONE, TestConstants.USER_NAME, TestConstants.ONE, TestConstants.ONE, TestConstants.ONE, TestConstants.USER_NAME, TestConstants.ONE, TestConstants.ONE);
         organizationDetailsDTO.setFormName(Constants.FORM_NAME_CHIEFDOM);
-        List<OrganizationDetailsDTO> organizationDetailsDTOs = List.of(organizationDetailsDTO);
-
         request.setUserBased(true);
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
@@ -833,15 +833,11 @@ class UserServiceTest {
 
         request.setUserBased(false);
         request.setTenantBased(true);
-        request.setTenantId(1l);
+        request.setTenantId(1L);
         response = userService.getUsersByTenants(request);
         assertNotNull(response);
-
-        userPage = null;
         response = userService.getUsersByTenants(request);
         assertNotNull(response);
-
-        userPage = new PageImpl<>(new ArrayList<>());
         response = userService.getUsersByTenants(request);
         assertNotNull(response);
         TestDataProvider.cleanUp();

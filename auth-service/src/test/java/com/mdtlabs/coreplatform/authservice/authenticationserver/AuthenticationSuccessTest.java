@@ -235,6 +235,7 @@ public class AuthenticationSuccessTest {
         applicationRoles.get("admin").add("SUPER_USER");
         roleListRedis.add(applicationRoles);
         List<Role> roles = List.of(TestDataProvider.getRole());
+        ReflectionTestUtils.setField(authenticationSuccess, "authTokenLimit", TestConstants.ONE);
 
         when(redisTemplate.opsForList()).thenReturn(operations);
         when(operations.range(Constants.ROLE_REDIS_KEY, Constants.ZERO, 0)).thenReturn(new ArrayList<>());
@@ -274,7 +275,7 @@ public class AuthenticationSuccessTest {
         roleListRedis.add(applicationRoles);
         List<Role> roles = List.of(TestDataProvider.getRole());
         ReflectionTestUtils.setField(authenticationSuccess, "environment", Constants.DEV_ENVIRONMENT);
-
+        ReflectionTestUtils.setField(authenticationSuccess, "authTokenLimit", TestConstants.ONE);
         when(redisTemplate.opsForList()).thenReturn(operations);
         when(operations.range(Constants.ROLE_REDIS_KEY, Constants.ZERO, 0)).thenReturn(new ArrayList<>());
         when(roleRepository.getActiveRoles()).thenReturn(roles);

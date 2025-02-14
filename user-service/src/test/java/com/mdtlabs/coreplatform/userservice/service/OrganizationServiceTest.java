@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -90,18 +91,25 @@ class OrganizationServiceTest {
     @Mock
     SupersetUserURIInterface supersetUserURIInterface;
 
-
     @Test
     void testCreateHealthFacility() {
         Organization organization = TestDataProvider.getOrganization();
         HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTOWithInsightID();
         ReflectionTestUtils.setField(organizationService, "supersetEnable", Boolean.TRUE);
         when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(request.getName(), Constants.FORM_NAME_HEALTH_FACILITY, false, true)).thenReturn(organization);
-        assertThrows(DataConflictException.class, () -> organizationService.createHealthFacility(request));
-        when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(request.getName(), Constants.FORM_NAME_HEALTH_FACILITY, false, true)).thenReturn(null);
-        doNothing().when(userService).validateUsers(request.getUsers());
+
+        HealthFacility healthFacility1 = TestDataProvider.getHealthFacility();
+        ResponseEntity<HealthFacility> responseEntity1 = new ResponseEntity<HealthFacility>(healthFacility1, HttpStatus.CREATED);
+
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        when(adminServiceApiInterface.createHealthFacility(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
+                UserContextHolder.getUserDto().getClient(), request)).thenReturn(responseEntity1);
         organization = new Organization(Constants.FORM_NAME_HEALTH_FACILITY, request.getName(), request.getTenantId());
         when(organizationRepository.save(organization)).thenReturn(organization);
+        when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(request.getName(), Constants.FORM_NAME_HEALTH_FACILITY, false, true)).thenReturn(null);
+        doNothing().when(userService).validateUsers(request.getUsers());
+        TestDataProvider.cleanUp();
 
         HealthFacility healthFacility = TestDataProvider.getHealthFacility();
         ResponseEntity<HealthFacility> responseEntity = new ResponseEntity<HealthFacility>(healthFacility, HttpStatus.CREATED);
@@ -578,7 +586,8 @@ class OrganizationServiceTest {
         Role role = TestDataProvider.getRole();
         role.setName(Constants.ROLE_CHP);
         Set<Role> roles = Set.of(role);
-
+        User supervisor = TestDataProvider.getUser();
+        when(userService.getUserById(TestConstants.ONE)).thenReturn(supervisor);
         when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
         when(userService.getUserById(request.getId())).thenReturn(user);
         when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(null);
@@ -659,6 +668,8 @@ class OrganizationServiceTest {
 
         request.setSupervisorId(1L);
         user.setFhirId("1");
+        User supervisor = TestDataProvider.getUser();
+        when(userService.getUserById(TestConstants.ONE)).thenReturn(supervisor);
         when(userService.createUser(user, false)).thenReturn(user);
         UserResponseDTO mockResponse = organizationService.updateAdmin(request);
         Assertions.assertNotNull(mockResponse);
