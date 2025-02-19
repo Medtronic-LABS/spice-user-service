@@ -549,6 +549,13 @@ public interface UserService {
     List<UserVillageDTO> getUserVillagesOfPeerSupervisorWithPagination(SearchRequestDTO request);
 
     /**
+     * Get supervisor based on user id
+     *
+     * @return UserResponseDTO supervisor details
+     */
+    UserResponseDTO getPeerSupervisorsByUserId(Long userId);
+
+    /**
      * <p>
      * This method is used to activate or deactivate the users from fhir
      * </p>

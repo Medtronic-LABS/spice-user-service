@@ -575,6 +575,19 @@ public class UserController {
     }
 
     /**
+     * <p>
+     * get Peer supervisor linked with chw users
+     * </p>
+     *
+     * @param userId
+     * @return supervisor user
+     */
+    @PostMapping("/peer-supervisor/{userId}")
+    public UserResponseDTO getPeerSupervisorsByUserId(@PathVariable("userId") Long userId) {
+        return userService.getPeerSupervisorsByUserId(userId);
+    }
+
+    /**
      * Get user preferences details by user id.
      *
      * @param userId - Contains the user id.

@@ -1845,6 +1845,14 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
+    public UserResponseDTO getPeerSupervisorsByUserId(Long userId) {
+        User peerSupervisor = userRepository.getPeerSupervisorsByUserId(userId);
+        return modelMapper.map(peerSupervisor, UserResponseDTO.class);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public UserPreferencesDTO saveUserPreferences(UserPreferencesDTO request) {
         UserPreferences userPreferences = null;
         userPreferences = userPreferencesRepository.getPreferencesByType(request.getUserId(),

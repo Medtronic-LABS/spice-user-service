@@ -94,6 +94,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
             "select u.* from \"user\" as u join user_supervisor as us ON u.id =us" + ".user_id " +
                     "where us.supervisor_id = :userId AND u.is_active = true AND u.is_deleted = false AND us.is_active = true";
 
+    String GET_PEER_SUPERVISOR_BY_USERID = "select u.* from \"user\" as u join user_supervisor as us ON u.id =us.supervisor_id " +
+            "where us.user_id = :userId AND u.is_active = true AND u.is_deleted = false AND us.is_active = true AND us.is_deleted = false";
+
     String GET_PEER_SUPERVISOR_MAPPED_USERS_WITH_PAGINATION =
             "select distinct (u.id) as id, u.first_name as firstName, u.last_name as lastName, u.fhir_id as fhirId, " +
                     "uv.village_id as villageId, v.name as villageName " +
@@ -325,7 +328,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " iuo_organization.parent_organization_id, " +
             " iuo_organization.form_name " +
             " ) as \"result\" " ;
-    
+
     public static final String SEARCH_TERM_BASE = " AND result.isDeleted = false " +
             " AND result.isActive = true " +
             " AND (COALESCE(:searchTerm) is null OR " +
@@ -640,6 +643,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query(value = GET_PEER_SUPERVISOR_MAPPED_USERS, nativeQuery = true)
     List<User> getUsersMappedToPeerSupervisor(@Param("userId") long l);
+
+    /**
+     * Get mapped user to PeerSupervisor
+     * @param userId user id
+     * @return  supervisor
+     */
+    @Query(value = GET_PEER_SUPERVISOR_BY_USERID, nativeQuery = true)
+    User getPeerSupervisorsByUserId(@Param("userId")Long userId);
 
     /**
      * Get mapped user to PeerSupervisor
