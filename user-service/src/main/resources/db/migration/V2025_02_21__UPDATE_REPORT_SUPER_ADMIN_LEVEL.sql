@@ -1,0 +1,1 @@
+UPDATE role set level=5 where name ='REPORT_SUPER_ADMIN';
