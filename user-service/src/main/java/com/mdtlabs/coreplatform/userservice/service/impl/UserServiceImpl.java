@@ -1847,7 +1847,7 @@ public class UserServiceImpl implements UserService {
      */
     public UserResponseDTO getPeerSupervisorsByUserId(Long userId) {
         User peerSupervisor = userRepository.getPeerSupervisorsByUserId(userId);
-        return modelMapper.map(peerSupervisor, UserResponseDTO.class);
+        return Objects.nonNull(peerSupervisor) ? modelMapper.map(peerSupervisor, UserResponseDTO.class) : null;
     }
 
     /**
