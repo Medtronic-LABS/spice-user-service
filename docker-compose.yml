@@ -97,6 +97,8 @@ services:
       - SUPERSET_LOGIN_PASSWORD=${SUPERSET_LOGIN_PASSWORD}
       - SUPERSET_URL=${SUPERSET_URL}
       - SUPERSET_ENABLE=${SUPERSET_ENABLE}
+      - APP_VERSION=${APP_VERSION}
+      - SUPPORT_MAIL=${SUPPORT_MAIL}
     volumes:
       - ${PROJECT_PATH}/log:/log
     networks:

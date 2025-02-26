@@ -298,8 +298,8 @@ class UserServiceTest {
 
         data.put("app_url_email", "mockedJweToken");
         data.put("email", "testUser");
-        when(userMapper.setUserCreationEmailTemplate(user, emailTemplate, emailDto, data)).thenReturn(expectedEmailDto);
-        when(userMapper.setUserCreationEmailTemplate(any(), any(), any(), any())).thenReturn(expectedEmailDto);
+        when(userMapper.setUserCreationEmailTemplate(user, emailTemplate, emailDto, data, Boolean.FALSE)).thenReturn(expectedEmailDto);
+        when(userMapper.setUserCreationEmailTemplate(any(), any(), any(), any(), anyBoolean())).thenReturn(expectedEmailDto);
         when(notificationApiInterface.createOutBoundEmail(any())).thenReturn(isCreateOutbound);
         userService.sendEmail(user, jweToken, isFromCreation, appType);
 

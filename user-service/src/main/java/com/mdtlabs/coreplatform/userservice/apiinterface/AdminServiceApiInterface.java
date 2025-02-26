@@ -2,6 +2,7 @@ package com.mdtlabs.coreplatform.userservice.apiinterface;
 
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -136,4 +137,20 @@ public interface AdminServiceApiInterface {
     ResponseEntity<Chiefdom> createChiefdom(@RequestHeader(Constants.AUTHORIZATION) String authorization,
                                               @RequestHeader(Constants.CLIENT) String client,
                                               @RequestBody ChiefdomRequestDTO chiefdomRequestDTO);
+
+    /**
+     * <p>
+     * Get HealthFacility by given ID
+     * </p>
+     *
+     * @param authorization {@link String} The "Authorization" header is typically used to send a token or credentials to
+     *                      authenticate the user making the request
+     * @param client {@link String} The client name used to authenticate the user based on the type of user(Mobile or Admin)
+     * @param id
+     * @return HealthFacility of the given ID
+     */
+    @PostMapping("/healthfacility-by-id/{id}")
+    HealthFacility getHealthFacilityById(@RequestHeader(Constants.AUTHORIZATION) String authorization,
+                                         @RequestHeader(Constants.CLIENT) String client,
+                                         @PathVariable("id") Long id);
 }

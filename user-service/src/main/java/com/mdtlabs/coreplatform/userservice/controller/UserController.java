@@ -664,4 +664,15 @@ public class UserController {
         userService.updateCulture(requestDto);
         return new SuccessResponse<>(SuccessCode.USER_UPDATE, HttpStatus.OK);
     }
+
+    /**
+     * Used to send support email.
+     * @param requestDTO
+     * @return
+     */
+    @PostMapping("/support")
+    SuccessResponse<String> supportUsers(@RequestBody SearchRequestDTO requestDTO) {
+        userService.supportUsers(requestDTO);
+        return new SuccessResponse<>(SuccessCode.SUPPORT_RESPONSE_MESSAGE, HttpStatus.OK);
+    }
 }

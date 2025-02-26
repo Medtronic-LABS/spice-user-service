@@ -85,6 +85,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Culture;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Designation;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplate;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.HealthFacility;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.SMSTemplate;
@@ -97,6 +98,7 @@ import com.mdtlabs.coreplatform.commonservice.common.repository.UserTokenReposit
 import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
 import com.mdtlabs.coreplatform.commonservice.common.util.Pagination;
 import com.mdtlabs.coreplatform.commonservice.common.util.StringUtil;
+import com.mdtlabs.coreplatform.userservice.apiinterface.AdminServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.FhirServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.NotificationInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.ShortUrlInterface;
@@ -123,6 +125,9 @@ public class UserServiceImpl implements UserService {
 
     @Value("${app.email-app-url}")
     private String appUrl;
+
+    @Value("${app.app-version}")
+    private String appVersion;
 
     @Value("${app.forget-password-count-limit}")
     private int forgotPasswordCountLimit;
@@ -173,16 +178,19 @@ public class UserServiceImpl implements UserService {
     private final UserTokenRepository userTokenRepository;
     private final ShortUrlInterface shortUrlInterface;
     private final SupersetUserURIInterface supersetUserURIInterface;
+    private final AdminServiceApiInterface adminApiInterface;
 
     private final int urlLength = 10;
 
-    public UserServiceImpl(UserRepository userRepository, NotificationInterface notificationInterface,
+    public UserServiceImpl(AdminServiceApiInterface adminApiInterface,
+                           UserRepository userRepository, NotificationInterface notificationInterface,
                            AuthServiceApiInterface authServiceApiInterface, FhirServiceApiInterface fhirServiceApiInterface,
                            UserSupervisorRepository userSupervisorRepository, UserMapper userMapper, RoleService roleService,
                            OrganizationUtil organizationUtil, RedisTemplate<String, String> redisTemplate,
                            @Lazy OrganizationService organizationService, UserPreferencesRepository userPreferencesRepository,
                            UserTokenRepository userTokenRepository, ShortUrlInterface shortUrlInterface,
                            SupersetUserURIInterface supersetUserURIInterface) {
+        this.adminApiInterface = adminApiInterface;
         this.userRepository = userRepository;
         this.notificationInterface = notificationInterface;
         this.authServiceApiInterface = authServiceApiInterface;
@@ -416,7 +424,7 @@ public class UserServiceImpl implements UserService {
         data.put(Constants.APP_URL_EMAIL,  user.getShortenUrl());
         data.put(Constants.NAME, StringUtil.concatString(user.getFirstName(), Constants.SPACE, user.getLastName()));
         data.put(Constants.EMAIL, user.getUsername());
-        return userMapper.setUserCreationEmailTemplate(user, emailTemplate, emailDto, data);
+        return userMapper.setUserCreationEmailTemplate(user, emailTemplate, emailDto, data, Boolean.FALSE);
     }
 
     /**
@@ -827,7 +835,8 @@ public class UserServiceImpl implements UserService {
         tenantIds = tenantIds.isEmpty() ? null : tenantIds;
         Boolean superAdminUsers = (Objects.nonNull(organization) && request.getCountryId().equals(organization.getFormDataId())) &&
                 (Objects.nonNull(request.getIsSiteUsers()) && request.getIsSiteUsers().equals(Constants.BOOLEAN_FALSE))
-                && (Objects.nonNull(roleNames) && roleNames.contains(Constants.ROLE_SUPER_ADMIN))
+                && (Objects.nonNull(roleNames) && (roleNames.contains(Constants.ROLE_SUPER_ADMIN)
+                || roleNames.contains(Constants.ROLE_REPORT_SUPER_ADMIN)))
                 ? Constants.BOOLEAN_TRUE : Constants.BOOLEAN_FALSE;
         List<Role> rolesList = roleService.getAllRoles();
         Map<String, Role> rolesMap = new HashMap<>();
@@ -2055,5 +2064,50 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.findById(requestDTO.getId()).orElseThrow(() -> new DataNotFoundException(1010));
         user.setCulture(modelMapper.map(requestDTO.getCulture(), Culture.class));
         userRepository.save(user);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public boolean supportUsers(SearchRequestDTO requestDTO) {
+        User user = userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(requestDTO.getUserId());
+        HealthFacility healthFacility = adminApiInterface.getHealthFacilityById(CommonUtil.getAuthToken(),
+                CommonUtil.getClient(), requestDTO.getHealthFacilityId());
+        if(Objects.isNull(healthFacility)) {
+            throw new SpiceValidation(1021);
+        }
+        ResponseEntity<EmailTemplate> emailTemplateResponse = notificationInterface.getEmailTemplate("Support_Email", Constants.SPICE);
+        if (null == emailTemplateResponse.getBody()) {
+            throw new SpiceValidation(3010);
+        }
+        EmailDTO emailDTO = constructSupportEmail(user, emailTemplateResponse.getBody(), requestDTO.getSummary(), healthFacility);
+        createOutBoundEmail(emailDTO);
+        return true;
+    }
+
+    /**
+     * Used to construct email for support menu
+     * @param user
+     * @param emailTemplate
+     * @param summary
+     * @return
+     */
+    private EmailDTO constructSupportEmail(User user, EmailTemplate emailTemplate, String summary, HealthFacility healthFacility) {
+        try {
+
+            EmailDTO emailDto = new EmailDTO();
+            Map<String, String> data = new HashMap<>();
+            data.put(Constants.USERNAME, user.getUsername());
+            data.put(Constants.PARAM_PHONE_NUMBER, user.getPhoneNumber());
+            data.put(Constants.SUMMARY, summary);
+            data.put(Constants.HEALTH_FACILITY, healthFacility.getName());
+            data.put(Constants.DATE_COLUMN, StringUtil.getDateString(new Date(), Constants.DD_MM_YYYY));
+            emailDto = userMapper.setUserCreationEmailTemplate(user, emailTemplate, emailDto, data, Boolean.TRUE);
+            emailDto.setSubject(emailTemplate.getSubject() + " " + appVersion);
+            return emailDto;
+        } catch (Exception e) {
+            e.getMessage();
+            return null;
+        }
     }
 }

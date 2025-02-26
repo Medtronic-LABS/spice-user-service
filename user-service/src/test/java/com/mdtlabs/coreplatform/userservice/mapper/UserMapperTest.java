@@ -56,7 +56,7 @@ public class UserMapperTest {
         emailDTO.setBody(StringUtil.parseEmailTemplate(emailTemplate.getBody(), data));
 
         //then
-        EmailDTO actualEmailDto = userMapper.setUserCreationEmailTemplate(user, emailTemplate, emailDTO, data);
+        EmailDTO actualEmailDto = userMapper.setUserCreationEmailTemplate(user, emailTemplate, emailDTO, data, Boolean.FALSE);
         assertNotNull(actualEmailDto);
         assertEquals(emailDTO, actualEmailDto);
     }

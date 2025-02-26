@@ -3,6 +3,7 @@ package com.mdtlabs.coreplatform.userservice.mapper;
 import java.util.Map;
 import java.util.Objects;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
@@ -25,6 +26,9 @@ import com.mdtlabs.coreplatform.commonservice.common.util.StringUtil;
  */
 @Component
 public class UserMapper {
+
+    @Value("${app.supportMail}")
+    private String supportMail;
 
     /**
      * <p>
@@ -90,11 +94,12 @@ public class UserMapper {
      * @return The set up EmailDTO.
      */
     public EmailDTO setUserCreationEmailTemplate(User user, EmailTemplate emailTemplate, EmailDTO emailDto,
-                                                 Map<String, String> data) {
+                                                 Map<String, String> data, boolean isFromSupport) {
         emailDto.setBody(StringUtil.parseEmailTemplate(emailTemplate.getBody(), data));
         emailDto.setEmailTemplate(emailTemplate);
         emailDto.setSubject(emailTemplate.getSubject());
         emailDto.setTo(user.getUsername());
+        emailDto.setTo(isFromSupport ? supportMail : user.getUsername());
         emailDto.setFormDataId(String.valueOf(user.getId()));
         emailDto.setFormName(Constants.EMAIL_FORM_USER);
         return emailDto;

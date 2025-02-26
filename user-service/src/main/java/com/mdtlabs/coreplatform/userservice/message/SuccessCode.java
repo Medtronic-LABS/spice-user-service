@@ -83,6 +83,7 @@ public enum SuccessCode {
 
     VERIFY_TOKEN(9001),
 
+    SUPPORT_RESPONSE_MESSAGE(5012),
     TERMS_AND_CONDITIONS_SAVE(8001);
 
     private int key;

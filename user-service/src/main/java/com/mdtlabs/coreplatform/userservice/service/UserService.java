@@ -18,6 +18,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageRespon
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
+import com.mdtlabs.coreplatform.userservice.model.RequestDTO;
 
 /**
  * <p>
@@ -582,4 +583,11 @@ public interface UserService {
      * @param requestDTO
      */
     void updateCulture(UserDTO requestDTO);
+
+    /**
+     * Used to send support email.
+     * @param requestDTO
+     * @return
+     */
+    boolean supportUsers(SearchRequestDTO requestDTO);
 }
