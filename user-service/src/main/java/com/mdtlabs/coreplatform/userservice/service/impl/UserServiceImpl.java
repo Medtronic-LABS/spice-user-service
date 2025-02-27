@@ -794,14 +794,16 @@ public class UserServiceImpl implements UserService {
         List<String> notInSuiteAccessList;
         if (Objects.nonNull(request.getIsSiteUsers())) {
             if (request.getIsSiteUsers().equals(Constants.BOOLEAN_TRUE)) {
-                suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_USER, Constants.CLIENT_SPICE_MOBILE, Constants.CLIENT_CFR));
+                suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_USER, Constants.CLIENT_SPICE_MOBILE, Constants.CLIENT_INSIGHTS, Constants.CLIENT_CFR));
                 notInSuiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_ADMIN, Constants.CLIENT_ADMIN));
             } else {
-                suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_ADMIN, Constants.CLIENT_ADMIN, Constants.CLIENT_CFR));
+                suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_ADMIN, Constants.CLIENT_ADMIN,
+                        Constants.CLIENT_CFR, Constants.CLIENT_INSIGHTS));
                 notInSuiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_USER, Constants.CLIENT_SPICE_MOBILE));
             }
         } else {
-            suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_ADMIN, Constants.CLIENT_SPICE_MOBILE, Constants.CLIENT_CFR_ADMIN,
+            suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_ADMIN, Constants.CLIENT_SPICE_MOBILE,
+                    Constants.CLIENT_CFR_ADMIN, Constants.CLIENT_INSIGHTS,
                     Constants.CLIENT_CFR_USER, Constants.CLIENT_CFR_QUICKSIGHT_ADMIN, Constants.CLIENT_CFR));
             notInSuiteAccessList = new ArrayList<>();
         }
@@ -843,6 +845,8 @@ public class UserServiceImpl implements UserService {
         rolesList.forEach(role -> {
             rolesMap.put(role.getName(), role);
         });
+        String[] insightsReportRoles = roleService.findAllByGroupNamesIn(List.of(Constants.GROUP_NAME_SPICE_INSIGHTS,
+                Constants.GROUP_NAME_REPORTS)).stream().map(Role::getName).toArray(String[]::new);
         Page<Map<String, Object>> users;
         if (superAdminUsers) {
             users = userRepository.getUsersWithSuperAdminsNative(tenantIds.toArray(new Long[0]), searchTerm, (Objects.nonNull(roleNames) ? roleNames.toArray(new String[0]) : null),
@@ -850,7 +854,9 @@ public class UserServiceImpl implements UserService {
         } else {
             users = userRepository.getUsersnative(tenantIds.toArray(new Long[0]), searchTerm, null, (Objects.nonNull(roleNames) ? roleNames.toArray(new String[0]) : null),
                     (Objects.nonNull(notInRoleNames) ? notInRoleNames.toArray(new String[0]) : null),
-                    List.of(Constants.ROLE_REPORT_ADMIN, Constants.ROLE_FACILITY_REPORT_ADMIN).toArray(new String[0]), request.getIsFacilityUsersOnly(), pageable);
+                    insightsReportRoles,
+                    request.getIsFacilityUsersOnly(),
+                    pageable);
         }
         List<User> userList = new ArrayList<>();
         List<Map<String, Object>> mappedResult = users.getContent().stream().toList();
@@ -949,15 +955,16 @@ public class UserServiceImpl implements UserService {
      * is absent, an empty list is assigned instead.
      */
     private static void setInsightUserOrganizations(Map<String, Object> row, User user) {
-        List<Organization> insightUserOrganizationList = new ArrayList<>();
-        Organization insightUserOrganization = new Organization();
-        insightUserOrganization.setId(Objects.nonNull(row.get(Constants.INSIGHT_USER_ORGANIZATION_ID)) ? Long.parseLong(String.valueOf(row.get(Constants.INSIGHT_USER_ORGANIZATION_ID))) : null);
-        insightUserOrganization.setName(String.valueOf(row.get(Constants.INSIGHT_USER_ORGANIZATION_NAME)));
-        insightUserOrganization.setFormDataId(Objects.nonNull(row.get(Constants.INSIGHT_USER_ORGANIZATION_FORM_DATA_ID)) ? Long.parseLong(String.valueOf(row.get(Constants.INSIGHT_USER_ORGANIZATION_FORM_DATA_ID))) : null);
-        insightUserOrganization.setParentOrganizationId(Objects.nonNull(row.get(Constants.INSIGHT_USER_ORGANIZATION_PARENT_ORGANIZATION_ID)) ? Long.parseLong(String.valueOf(row.get(Constants.INSIGHT_USER_ORGANIZATION_PARENT_ORGANIZATION_ID))) : null);
-        insightUserOrganization.setFormName(String.valueOf(row.get(Constants.INSIGHT_USER_ORGANIZATION_FORM_NAME)));
-        insightUserOrganizationList.add(insightUserOrganization);
-        user.setInsightUserOrganization(Objects.nonNull(row.get(Constants.INSIGHT_USER_ORGANIZATION_ID)) ? insightUserOrganizationList : new ArrayList<>());
+        ObjectMapper objectMapper = new ObjectMapper();
+        try {
+            List<Organization> organizations = objectMapper.readValue(String.valueOf(row.get(Constants.INSIGHT_USER_ORGANIZATIONS)),
+                    new TypeReference<>() {
+                    });
+            user.setInsightUserOrganization(organizations.stream().filter(organization ->
+                    Objects.nonNull(organization.getId())).toList());
+        } catch (Exception e) {
+            Logger.logError("Error while converting Insights user organization");
+        }
     }
 
     /**
@@ -1377,31 +1384,37 @@ public class UserServiceImpl implements UserService {
             }
             return userDTO;
         }
-        if (Objects.isNull(requestData.getIgnoreTenantId())
-                && Objects.isNull(requestData.getParentOrganizationId())) {
-            throw new DataConflictException(11003);
-        }
-        if (!Objects.isNull(requestData.getParentOrganizationId()) && (user.getOrganizations().stream()
-                .map(Organization::getId).toList().contains(requestData.getIgnoreTenantId()))) {
-            throw new DataConflictException(11003);
-        }
-        if (!Objects.isNull(requestData.getParentOrganizationId())) {
-            organizationService.validateParentOrganization(requestData.getParentOrganizationId(), user);
-        }
-        if (Objects.nonNull(user.getTenantId()) && (user.getTenantId().equals(requestData.getTenantId()))) {
-            throw new DataConflictException(2002);
-        }
         userDTO = modelMapper.map(user, UserResponseDTO.class);
-        if (Objects.nonNull(requestData.getIsSiteUsers()) && requestData.getIsSiteUsers() &&
-                Constants.SPICE_WEB_ROLES.containsValue(userDTO.getDefaultRoleName())) {
-            throw new DataConflictException(11003);
-        }
-        if (Constants.SPICE_CFR_ROLES.values().contains(userDTO.getDefaultRoleName())) {
-            throw new BadRequestException(1106);
-        }
-        if (UserContextHolder.getUserDto().getRoles().stream().anyMatch(role -> role.getName().equals(Constants.ROLE_HEALTH_FACILITY_ADMIN))
-                && userDTO.getDefaultRoleName().equals(Constants.ROLE_HEALTH_FACILITY_ADMIN)) {
-            throw new InvalidPathException(50007);
+        if (user.getRoles().stream().anyMatch(role -> Constants.GROUP_NAME_SPICE.equals(role.getGroupName()))
+                && user.getRoles().stream().noneMatch(role -> Constants.ROLE_RED_RISK_USER.equals(role.getName()))) {
+            if (Objects.isNull(requestData.getIgnoreTenantId())
+                    && Objects.isNull(requestData.getParentOrganizationId())) {
+                throw new DataConflictException(11003);
+            }
+            if (!Objects.isNull(requestData.getParentOrganizationId()) && (user.getOrganizations().stream()
+                    .map(Organization::getId).toList().contains(requestData.getIgnoreTenantId()))) {
+                throw new DataConflictException(11003);
+            }
+            if (!Objects.isNull(requestData.getParentOrganizationId())) {
+                organizationService.validateParentOrganization(requestData.getParentOrganizationId(), user);
+            }
+            if (Objects.nonNull(user.getTenantId()) && (user.getTenantId().equals(requestData.getTenantId()))) {
+                throw new DataConflictException(2002);
+            }
+            if (Objects.nonNull(requestData.getIsSiteUsers()) && requestData.getIsSiteUsers() &&
+                    Constants.SPICE_WEB_ROLES.containsValue(userDTO.getDefaultRoleName())) {
+                throw new DataConflictException(11003);
+            }
+            if (Constants.SPICE_CFR_ROLES.values().contains(userDTO.getDefaultRoleName())) {
+                throw new BadRequestException(1106);
+            }
+            if (UserContextHolder.getUserDto()
+                    .getRoles()
+                    .stream()
+                    .anyMatch(role -> role.getName().equals(Constants.ROLE_HEALTH_FACILITY_ADMIN))
+                    && userDTO.getDefaultRoleName().equals(Constants.ROLE_HEALTH_FACILITY_ADMIN)) {
+                throw new InvalidPathException(50007);
+            }
         }
         return userDTO;
     }

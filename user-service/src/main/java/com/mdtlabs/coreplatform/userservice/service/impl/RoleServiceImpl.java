@@ -157,4 +157,11 @@ public class RoleServiceImpl implements RoleService  {
         }
         return roleDTO;
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public Set<Role> findAllByGroupNamesIn(List<String> groupNames) {
+        return roleRepository.findAllByGroupNameInAndIsDeletedFalseAndIsActiveTrue(groupNames);
+    }
 }

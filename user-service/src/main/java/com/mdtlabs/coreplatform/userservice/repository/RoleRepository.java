@@ -113,4 +113,12 @@ public interface RoleRepository extends JpaRepository<Role, Long> {
     @Query(value = GET_ROLES)
     public List<Role> getRolesByCountry(@Param("countryId") Long countryId, @Param("level") Long level);
 
+    /**
+     * Retrieves a set of active roles that are not deleted and are associated with the specified group names.
+     *
+     * @param groupNames A list of group names to filter roles by.
+     * @return A set of active, non-deleted roles associated with the given group names.
+     */
+    Set<Role> findAllByGroupNameInAndIsDeletedFalseAndIsActiveTrue(List<String> groupNames);
+
 }
