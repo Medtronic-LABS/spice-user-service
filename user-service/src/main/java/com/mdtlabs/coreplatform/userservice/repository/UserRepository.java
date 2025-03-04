@@ -293,12 +293,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " c_d.id, " +
             " c.id, " +
             " d.id, " +
-            " hf.id, " +
-            " iuo_organization.id, " +
-            " iuo_organization.name, " +
-            " iuo_organization.form_data_id, " +
-            " iuo_organization.parent_organization_id, " +
-            " iuo_organization.form_name " +
+            " hf.id " +
             " ) as \"result\" " ;
     
     public static final String SEARCH_TERM_BASE = " AND result.isDeleted = false " +

@@ -136,6 +136,10 @@ public class RoleServiceImpl implements RoleService  {
                     && !Objects.isNull(defaultRole.getLevel()) && defaultRole.getLevel().equals(role.getLevel()))) {
                 roleMap.get(role.getGroupName()).add(mapper.map(role, RoleResponseDTO.class));
             }
+            if (defaultRole.getName().equals(Constants.ROLE_REPORT_SUPER_ADMIN) && (!Objects.isNull(role.getLevel())
+                    && !Objects.isNull(defaultRole.getLevel()) && defaultRole.getLevel().equals(role.getLevel()))) {
+                roleMap.get(role.getGroupName()).add(mapper.map(role, RoleResponseDTO.class));
+            }
         });
         return roleMap;
     }

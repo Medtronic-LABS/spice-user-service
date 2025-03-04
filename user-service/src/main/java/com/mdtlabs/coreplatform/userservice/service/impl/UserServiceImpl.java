@@ -1148,10 +1148,14 @@ public class UserServiceImpl implements UserService {
      *         the ID will be set to null. Other fields are set to their string representations.
      */
     private static Culture getCulture(Map<String, Object> row) {
-        Culture culture = new Culture();
-        culture.setId(Objects.nonNull(row.get(Constants.CULTURE_ID)) ? Long.parseLong(String.valueOf(row.get(Constants.CULTURE_ID))) : null);
-        culture.setName(String.valueOf(row.get(Constants.CULTURE_NAME)));
-        culture.setCode(String.valueOf(row.get(Constants.CULTURE_CODE)));
+        Culture culture = null;
+        if (Objects.nonNull(row.get(Constants.CULTURE_ID))) {
+            culture = new Culture();
+            culture.setId(Objects.nonNull(row.get(Constants.CULTURE_ID)) ? Long.parseLong(String.valueOf(row.get(
+                    Constants.CULTURE_ID))) : null);
+            culture.setName(String.valueOf(row.get(Constants.CULTURE_NAME)));
+            culture.setCode(String.valueOf(row.get(Constants.CULTURE_CODE)));
+        }
         return culture;
     }
 
