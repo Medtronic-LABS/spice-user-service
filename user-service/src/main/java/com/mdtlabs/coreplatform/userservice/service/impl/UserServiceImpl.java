@@ -64,6 +64,7 @@ import com.mdtlabs.coreplatform.commonservice.common.exception.Validation;
 import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CommonRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.EmailDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDetailsDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OutBoundEmailDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
@@ -1648,6 +1649,12 @@ public class UserServiceImpl implements UserService {
             userResponseDTO.setTimezone(user.getTimezone());
             userResponseDTO.setDesignation(user.getDesignation());
             userResponseDTO.setReportUserOrganization(user.getReportUserOrganization());
+            if (Objects.nonNull(user.getInsightUserOrganization())
+                    && !user.getInsightUserOrganization().isEmpty()) {
+                userResponseDTO.setInsightUserOrganization(
+                        modelMapper.map(user.getInsightUserOrganization(), new TypeToken<List<OrganizationDTO>>() {
+                }.getType()));
+            }
             userResponseDTOs.add(userResponseDTO);
         }
         return userResponseDTOs;
