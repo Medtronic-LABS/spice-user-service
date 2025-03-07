@@ -6,14 +6,12 @@ import java.util.Set;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDetailsDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 
 /**
@@ -75,7 +73,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             "(:tenantIds)";
     String GET_USERNAME_AND_PHONE_NUMBER = "FROM User as user where (user.username=:username OR user.phoneNumber = :phoneNumber) and user.countryCode = :countryCode and user.isDeleted=false and user.isActive=true";
 
-    String GET_USERNAME_AND_PHONE_NUMBER_IN = "FROM User as user where (user.username in (:usernames) OR user.phoneNumber in (:phoneNumbers)) and user.isDeleted=false and user.isActive=true";
+    String GET_USERNAME_AND_PHONE_NUMBER_IN = "FROM User as user where (user.username in (:usernames) OR user.phoneNumber in (:phoneNumbers) OR user.userUnitId in (:userUnitIds)) and user.isDeleted=false and user.isActive=true";
 
     String GET_USERS_BY_ROLE = "select user from User as user join user.roles as role"
             + " join user.organizations as org WHERE ((COALESCE(:tenantIds) is null OR org.id in (:tenantIds)) "
@@ -505,7 +503,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @return List<User>
      */
     @Query(value = GET_USERNAME_AND_PHONE_NUMBER_IN)
-    List<User> getUsersByUsernameOrPhoneNumber(@Param("usernames") List<String> username, @Param("phoneNumbers") List<String> phoneNumber);
+    List<User> getUsersByUsernameOrPhoneNumber(@Param("usernames") List<String> username,
+                                               @Param("phoneNumbers") List<String> phoneNumber,
+                                               @Param("userUnitIds") List<String> userUnitIds);
 
     /**
      * Gets a list super admins
@@ -791,4 +791,24 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query(value = GET_HEALTH_FACILITY_USERS)
     public List<User> findAllUsersInHealthFacility(@Param("tenantId") Long tenantId);
+
+    /**
+     * <p>
+     *     This method used to retrieve user based on the userUnitId.
+     * </p>
+     * @param userUnitId the user unit id.
+     * @return the user based on the userUnitId.
+     */
+    User findByUserUnitIdAndIsDeletedFalse(String userUnitId);
+
+    /**
+     * <p>
+     *     This method returns the user based on the user unit id not in user id.
+     * </p>
+     *
+     * @param userUnitId the request user unit id
+     * @param id the user id.
+     * @return the user based on the user unit id and not in user id.
+     */
+    User findByUserUnitIdAndIdNotAndIsDeletedFalse(String userUnitId, Long id);
 }

@@ -19,12 +19,11 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 import javax.crypto.SecretKey;
 import javax.xml.bind.DatatypeConverter;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
@@ -63,7 +62,6 @@ import com.mdtlabs.coreplatform.commonservice.common.exception.Validation;
 import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CommonRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.EmailDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDetailsDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OutBoundEmailDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
@@ -532,6 +530,8 @@ public class UserServiceImpl implements UserService {
         List<String> phoneNumbers = new ArrayList<>();
         List<String> uniqueUsernames = new ArrayList<>();
         List<String> uniquePhoneNumbers = new ArrayList<>();
+        List<String> uniqueUserUnitIds = new ArrayList<>();
+        List<String> userUnitIds = new ArrayList<>();
         if (Objects.nonNull(users) && !users.isEmpty()) {
             for (UserRequestDTO user : users) {
                 if (Objects.isNull(user.getUsername())
@@ -543,23 +543,32 @@ public class UserServiceImpl implements UserService {
                 } else if (Objects.isNull(user.getId())) {
                     usernames.add(user.getUsername());
                     phoneNumbers.add(user.getPhoneNumber());
+                    if (Objects.nonNull(user.getUserUnitId())) {
+                        userUnitIds.add(user.getUserUnitId());
+                    }
                 }
                 if ((!uniqueUsernames.isEmpty() && uniqueUsernames.contains(user.getUsername()))
                         || (!uniquePhoneNumbers.isEmpty() && uniquePhoneNumbers.contains(user.getPhoneNumber()))) {
                     throw new DataConflictException(2026);
                 }
+                if ((Objects.nonNull(user.getUserUnitId()) && (!uniqueUserUnitIds.isEmpty() && uniquePhoneNumbers.contains(user.getPhoneNumber())))) {
+                    throw new DataConflictException(2026);
+                }
                 uniqueUsernames.add(user.getUsername());
                 uniquePhoneNumbers.add(user.getPhoneNumber());
+                if (Objects.nonNull(user.getUserUnitId())) {
+                    uniqueUserUnitIds.add(user.getUserUnitId());
+                }
             }
         }
         if (!isValidUser) {
             throw new BadRequestException(2001);
         }
-        List<User> existingUsers = userRepository.getUsersByUsernameOrPhoneNumber(usernames, phoneNumbers);
+        List<User> existingUsers = userRepository.getUsersByUsernameOrPhoneNumber(usernames, phoneNumbers, userUnitIds);
         users.stream().forEach(userObj -> {
             List<User> filteredUsers = existingUsers.stream()
                     .filter(user -> (user.getPhoneNumber().equals(userObj.getPhoneNumber()) && user.getCountryCode().equals(userObj.getCountryCode()))
-                            || (user.getUsername().equals(userObj.getUsername())))
+                            || (user.getUsername().equals(userObj.getUsername()) || (Objects.nonNull(userObj.getUserUnitId()) && (Objects.nonNull(user.getUserUnitId()) && user.getUserUnitId().equals(user.getUserUnitId())))))
                     .collect(Collectors.toList());
 
             if(!Objects.isNull(filteredUsers) && !filteredUsers.isEmpty()) {
@@ -2269,4 +2278,16 @@ public class UserServiceImpl implements UserService {
                 modelMapper.map(user, UserDTO.class)).collect(Collectors.toList()) : new ArrayList<>();
     }
 
+    /**
+     * {@inheritDoc}
+     */
+    public boolean validateUserUnitId(UserRequestDTO requestDTO) {
+        User user = Objects.nonNull(requestDTO.getId())
+                ? userRepository.findByUserUnitIdAndIdNotAndIsDeletedFalse(requestDTO.getUserUnitId(), requestDTO.getId())
+                : userRepository.findByUserUnitIdAndIsDeletedFalse(requestDTO.getUserUnitId());
+        if (Objects.nonNull(user)) {
+            return false;
+        }
+        return true;
+    }
 }

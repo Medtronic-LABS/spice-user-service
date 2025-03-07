@@ -658,4 +658,14 @@ public interface UserService {
      * @param searchRequestDTO
      */
     Map<String, Date> fetchUserOfflineSyncDetails(SearchRequestDTO searchRequestDTO);
+
+    /**
+     * <p>
+     *     This method to validate the user unit id is already exists or not
+     * </p>
+     *
+     * @param requestDTO user request with unit id.
+     * @return true if the userUnit exists
+     */
+    boolean validateUserUnitId(UserRequestDTO requestDTO);
 }
