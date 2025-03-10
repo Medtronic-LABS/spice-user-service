@@ -890,7 +890,7 @@ public class UserServiceImpl implements UserService {
      * to the User. Once all the attributes are set, the User is added to the `testUsers` list.
      * - Each created User is added to the `testUsers` list, which is passed by reference.
      */
-    private static void setUsers(List<Map<String, Object>> mappedResult, List<User> testUsers, Map<String, Role> roleMap) {
+    private void setUsers(List<Map<String, Object>> mappedResult, List<User> testUsers, Map<String, Role> roleMap) {
         mappedResult.forEach(row -> {
             User user = new User();
             setData(row, user);
@@ -925,7 +925,7 @@ public class UserServiceImpl implements UserService {
      * is assigned instead.
      * - The Report User Organization is stored as a list, even if it contains only a single organization.
      */
-    private static void setReportUserOrganizations(Map<String, Object> row, User user) {
+    private void setReportUserOrganizations(Map<String, Object> row, User user) {
         ObjectMapper objectMapper = new ObjectMapper();
         try {
             List<Organization> organizations = objectMapper.readValue(String.valueOf(row.get(Constants.REPORT_ORGANIZATIONS)),
@@ -955,7 +955,7 @@ public class UserServiceImpl implements UserService {
      * in the row, the newly created organization is added to the User's Insight User Organization list. If the ID
      * is absent, an empty list is assigned instead.
      */
-    private static void setInsightUserOrganizations(Map<String, Object> row, User user) {
+    private void setInsightUserOrganizations(Map<String, Object> row, User user) {
         ObjectMapper objectMapper = new ObjectMapper();
         try {
             List<Organization> organizations = objectMapper.readValue(String.valueOf(row.get(Constants.INSIGHT_USER_ORGANIZATIONS)),
@@ -984,7 +984,7 @@ public class UserServiceImpl implements UserService {
      * to a Set, which is subsequently assigned to the User object's roles field.
      * - The roles are stored in a Set to ensure uniqueness and eliminate duplicates.
      */
-    private static void setRoles(Map<String, Role> rolesMap, Map<String, Object> row, User user) {
+    private void setRoles(Map<String, Role> rolesMap, Map<String, Object> row, User user) {
         String rolesString = (String) row.get(Constants.ROLE_REDIS_KEY);
         List<String> userRoles = Arrays.asList(rolesString.split(Constants.COMMA));
         Set<Role> roleSet = new HashSet<>();
@@ -1010,7 +1010,7 @@ public class UserServiceImpl implements UserService {
      * Existing organizations in the User object are retained, and the new organizations are merged into the set.
      * - Each new organization is assigned an ID, form data ID, parent organization ID, name, and form type.
      */
-    private static void setOrganization(Map<String, Object> row, User user) {
+    private void setOrganization(Map<String, Object> row, User user) {
         Set<Organization> organizations = new HashSet<>();
         if (Constants.FORM_NAME_DISTRICT.equals(String.valueOf(row.get(Constants.FORM_NAME)))) {
             Organization districtOrganization = new Organization();
@@ -1076,12 +1076,15 @@ public class UserServiceImpl implements UserService {
      * If certain keys are missing or null, the corresponding User fields will
      * be set to null (e.g., "suiteAccess", "tenantId").
      */
-    private static void setData(Map<String, Object> row, User user) {
+    private void setData(Map<String, Object> row, User user) {
         user.setId(Long.parseLong(String.valueOf(row.get(Constants.ID))));
         user.setFirstName(String.valueOf(row.get(Constants.PARAM_FIRST_NAME)));
         user.setUsername(String.valueOf(row.get(Constants.USERNAME)));
         user.setPhoneNumber(String.valueOf(row.get(Constants.PARAM_PHONE_NUMBER)));
         user.setLastName(String.valueOf(row.get(Constants.PARAM_LAST_NAME)));
+        if (Objects.nonNull(row.get(Constants.GENDER))) {
+            user.setGender(String.valueOf(row.get(Constants.GENDER)));
+        }
         user.setCountryCode(String.valueOf(row.get(Constants.COUNTRY_CODE)));
         user.setFhirId(String.valueOf(row.get(Constants.FHIR_ID)));
         String suiteAccessString = Objects.nonNull(row.get(Constants.SUITE_ACCESS)) ? (String) row.get(Constants.SUITE_ACCESS) : null;
@@ -1105,7 +1108,7 @@ public class UserServiceImpl implements UserService {
      *         If "timezoneId" is missing or invalid, the ID will be set to null.
      *         The "offset" and "description" fields will be set to their string representations.
      */
-    private static Timezone getTimezone(Map<String, Object> row) {
+    private Timezone getTimezone(Map<String, Object> row) {
         Timezone timezone = new Timezone();
         timezone.setId(Objects.nonNull(row.get(Constants.TIMEZONE_ID)) ? Long.parseLong(String.valueOf(row.get(Constants.TIMEZONE_ID))) : null);
         timezone.setOffset(String.valueOf(row.get(Constants.OFFSET)));
@@ -1127,7 +1130,7 @@ public class UserServiceImpl implements UserService {
      *         If "designationId" is missing or invalid, the ID will be set to null.
      *         The "designationName" field will be set to its string representation.
      */
-    private static Designation getDesignation(Map<String, Object> row) {
+    private Designation getDesignation(Map<String, Object> row) {
         Designation designation = new Designation();
         designation.setId(Objects.nonNull(row.get(Constants.DESIGNATION_ID)) ? Long.parseLong(String.valueOf(row.get(Constants.DESIGNATION_ID))) : null);
         designation.setName(String.valueOf(row.get(Constants.DESIGNATION_NAME)));
@@ -1148,7 +1151,7 @@ public class UserServiceImpl implements UserService {
      * @return a Culture object populated with the values from the row. If "cultureId" is missing or invalid,
      *         the ID will be set to null. Other fields are set to their string representations.
      */
-    private static Culture getCulture(Map<String, Object> row) {
+    private Culture getCulture(Map<String, Object> row) {
         Culture culture = null;
         if (Objects.nonNull(row.get(Constants.CULTURE_ID))) {
             culture = new Culture();
@@ -1174,16 +1177,23 @@ public class UserServiceImpl implements UserService {
      * @return a Country object populated with the values from the map. If certain keys are missing
      *         or have null values, the corresponding fields in the Country object will be null.
      */
-    private static Country getCountry(Map<String, Object> row) {
-        Country country = new Country();
-        country.setId(Objects.nonNull(row.get(Constants.COUNTRY_ID)) ? Long.parseLong(String.valueOf(row.get(Constants.COUNTRY_ID))) : null);
-        country.setName(String.valueOf(row.get(Constants.COUNTRY_NAME)));
-        country.setPhoneNumberCode(String.valueOf(row.get(Constants.PHONE_NUMBER_CODE)));
-        country.setTenantId(Objects.nonNull(row.get(Constants.COUNTRY_TENANT_ID)) ? Long.parseLong(String.valueOf(row.get(Constants.COUNTRY_TENANT_ID))) : null);
-        country.setUnitMeasurement(String.valueOf(row.get(Constants.UNIT_MEASUREMENT)));
-        country.setRegionCode(String.valueOf(row.get(Constants.REGION_CODE)));
-        String appTypesString = (String) row.get(Constants.APP_TYPES);
-        country.setAppTypes(appTypesString!= null ?  Arrays.asList(appTypesString.split(Constants.COMMA)) : null);
+    private Country getCountry(Map<String, Object> row) {
+        Country country = null;
+        if (Objects.nonNull(row.get(Constants.COUNTRY_ID))) {
+            country = new Country();
+            country.setId(Objects.nonNull(row.get(Constants.COUNTRY_ID)) ? Long.parseLong(String.valueOf(row.get(
+                    Constants.COUNTRY_ID))) : null);
+            country.setName(String.valueOf(row.get(Constants.COUNTRY_NAME)));
+            country.setPhoneNumberCode(String.valueOf(row.get(Constants.PHONE_NUMBER_CODE)));
+            country.setTenantId(Objects.nonNull(row.get(Constants.COUNTRY_TENANT_ID)) ? Long.parseLong(String.valueOf(
+                    row.get(Constants.COUNTRY_TENANT_ID))) : null);
+            country.setUnitMeasurement(String.valueOf(row.get(Constants.UNIT_MEASUREMENT)));
+            if (Objects.nonNull(row.get(Constants.REGION_CODE))) {
+                country.setRegionCode(String.valueOf(row.get(Constants.REGION_CODE)));
+            }
+            String appTypesString = (String) row.get(Constants.APP_TYPES);
+            country.setAppTypes(appTypesString != null ? Arrays.asList(appTypesString.split(Constants.COMMA)) : null);
+        }
         return country;
     }
 
