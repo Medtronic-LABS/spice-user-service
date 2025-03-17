@@ -188,11 +188,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " \"result\".healthFacilityChiefdomName as healthFacilityChiefdomName, " +
             " \"result\".healthFacilityChiefdomTenantId as healthFacilityChiefdomTenantId, " +
             " \"result\".healthFacilityChiefdomParentOrgId as healthFacilityChiefdomParentOrgId, " +
-            " \"result\".insightUserOrganizationId as insightUserOrganizationId, " +
-            " \"result\".insightUserOrganizationName as insightUserOrganizationName, " +
-            " \"result\".insightUserOrganizationFormDataId as insightUserOrganizationFormDataId, " +
-            " \"result\".insightUserOrganizationParentOrganizationId as insightUserOrganizationParentOrganizationId, " +
-            " \"result\".insightUserOrganizationFormName as insightUserOrganizationFormName, " +
+            " \"result\".insightUserOrganizations as insightUserOrganizations, " +
             " \"result\".reportOrganizations as reportOrganizations " +
             " FROM (" +
             " SELECT " +
@@ -254,11 +250,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " hf_c.name as healthFacilityChiefdomName, " +
             " hf_c.tenant_id as healthFacilityChiefdomTenantId, " +
             " hf_c.district_id as healthFacilityChiefdomParentOrgId, " +
-            " iuo_organization.id AS insightUserOrganizationId, " +
-            " iuo_organization.name AS insightUserOrganizationName, " +
-            " iuo_organization.form_data_id AS insightUserOrganizationFormDataId, " +
-            " iuo_organization.parent_organization_id AS insightUserOrganizationParentOrganizationId, " +
-            " iuo_organization.form_name AS insightUserOrganizationFormName, " +
+            " cast(JSON_AGG(distinct jsonb_build_object('id', iuo_organization.id, 'name', iuo_organization.name, " +
+            " 'formDataId', iuo_organization.form_data_id, 'formName', iuo_organization.form_name, 'parentOrganizationId', " +
+            " iuo_organization.parent_organization_id, 'sequence', iuo_organization.sequence)) as text) AS insightUserOrganizations, " +
             " cast(JSON_AGG(distinct jsonb_build_object('id', ruo_organization.id, 'name', ruo_organization.name, " +
             " 'formDataId', ruo_organization.form_data_id, 'formName', ruo_organization.form_name, 'parentOrganizationId', " +
             " ruo_organization.parent_organization_id, 'sequence', ruo_organization.sequence)) as text) AS reportOrganizations " +
@@ -319,12 +313,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " c_d.id, " +
             " c.id, " +
             " d.id, " +
-            " hf.id, " +
-            " iuo_organization.id, " +
-            " iuo_organization.name, " +
-            " iuo_organization.form_data_id, " +
-            " iuo_organization.parent_organization_id, " +
-            " iuo_organization.form_name " +
+            " hf.id " +
             " ) as \"result\" " ;
 
     public static final String SEARCH_TERM_BASE = " AND result.isDeleted = false " +

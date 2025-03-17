@@ -74,6 +74,8 @@ app:
    superset-login-password: ${SUPERSET_LOGIN_PASSWORD}
    superset-url: ${SUPERSET_URL}
    superset-enable: ${SUPERSET_ENABLE}
+   supportMail: ${SUPPORT_MAIL}
+   app-version: ${APP_VERSION}
 
 spicelog:
   fileName: './log/SpiceApplicationLog.log'

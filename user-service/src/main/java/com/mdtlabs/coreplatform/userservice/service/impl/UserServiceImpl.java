@@ -62,6 +62,8 @@ import com.mdtlabs.coreplatform.commonservice.common.exception.Validation;
 import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CommonRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.EmailDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDetailsDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OutBoundEmailDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
@@ -83,6 +85,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Culture;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Designation;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplate;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.HealthFacility;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.SMSTemplate;
@@ -95,6 +98,7 @@ import com.mdtlabs.coreplatform.commonservice.common.repository.UserTokenReposit
 import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
 import com.mdtlabs.coreplatform.commonservice.common.util.Pagination;
 import com.mdtlabs.coreplatform.commonservice.common.util.StringUtil;
+import com.mdtlabs.coreplatform.userservice.apiinterface.AdminServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.FhirServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.NotificationInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.OfflineServiceApiInterface;
@@ -123,6 +127,9 @@ public class UserServiceImpl implements UserService {
 
     @Value("${app.email-app-url}")
     private String appUrl;
+
+    @Value("${app.app-version}")
+    private String appVersion;
 
     @Value("${app.forget-password-count-limit}")
     private int forgotPasswordCountLimit;
@@ -175,16 +182,19 @@ public class UserServiceImpl implements UserService {
     private final SupersetUserURIInterface supersetUserURIInterface;
     private final VillageRepository villageRepository;
     private final OfflineServiceApiInterface offlineServiceApiInterface;
+    private final AdminServiceApiInterface adminApiInterface;
 
     private final int urlLength = 10;
 
-    public UserServiceImpl(UserRepository userRepository, NotificationInterface notificationInterface,
+    public UserServiceImpl(AdminServiceApiInterface adminApiInterface,
+                           UserRepository userRepository, NotificationInterface notificationInterface,
                            AuthServiceApiInterface authServiceApiInterface, FhirServiceApiInterface fhirServiceApiInterface,
                            UserSupervisorRepository userSupervisorRepository, UserMapper userMapper, RoleService roleService,
                            OrganizationUtil organizationUtil, RedisTemplate<String, String> redisTemplate,
                            @Lazy OrganizationService organizationService, UserPreferencesRepository userPreferencesRepository,
                            UserTokenRepository userTokenRepository, ShortUrlInterface shortUrlInterface,
                            SupersetUserURIInterface supersetUserURIInterface, VillageRepository villageRepository, OfflineServiceApiInterface offlineServiceApiInterfac) {
+        this.adminApiInterface = adminApiInterface;
         this.userRepository = userRepository;
         this.notificationInterface = notificationInterface;
         this.authServiceApiInterface = authServiceApiInterface;
@@ -420,7 +430,7 @@ public class UserServiceImpl implements UserService {
         data.put(Constants.APP_URL_EMAIL,  user.getShortenUrl());
         data.put(Constants.NAME, StringUtil.concatString(user.getFirstName(), Constants.SPACE, user.getLastName()));
         data.put(Constants.EMAIL, user.getUsername());
-        return userMapper.setUserCreationEmailTemplate(user, emailTemplate, emailDto, data);
+        return userMapper.setUserCreationEmailTemplate(user, emailTemplate, emailDto, data, Boolean.FALSE);
     }
 
     /**
@@ -805,14 +815,16 @@ public class UserServiceImpl implements UserService {
         List<String> notInSuiteAccessList;
         if (Objects.nonNull(request.getIsSiteUsers())) {
             if (request.getIsSiteUsers().equals(Constants.BOOLEAN_TRUE)) {
-                suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_USER, Constants.CLIENT_SPICE_MOBILE, Constants.CLIENT_CFR));
+                suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_USER, Constants.CLIENT_SPICE_MOBILE, Constants.CLIENT_INSIGHTS, Constants.CLIENT_CFR));
                 notInSuiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_ADMIN, Constants.CLIENT_ADMIN));
             } else {
-                suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_ADMIN, Constants.CLIENT_ADMIN, Constants.CLIENT_CFR));
+                suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_ADMIN, Constants.CLIENT_ADMIN,
+                        Constants.CLIENT_CFR, Constants.CLIENT_INSIGHTS));
                 notInSuiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_USER, Constants.CLIENT_SPICE_MOBILE));
             }
         } else {
-            suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_ADMIN, Constants.CLIENT_SPICE_MOBILE, Constants.CLIENT_CFR_ADMIN,
+            suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_ADMIN, Constants.CLIENT_SPICE_MOBILE,
+                    Constants.CLIENT_CFR_ADMIN, Constants.CLIENT_INSIGHTS,
                     Constants.CLIENT_CFR_USER, Constants.CLIENT_CFR_QUICKSIGHT_ADMIN, Constants.CLIENT_CFR));
             notInSuiteAccessList = new ArrayList<>();
         }
@@ -846,13 +858,16 @@ public class UserServiceImpl implements UserService {
         tenantIds = tenantIds.isEmpty() ? null : tenantIds;
         Boolean superAdminUsers = (Objects.nonNull(organization) && request.getCountryId().equals(organization.getFormDataId())) &&
                 (Objects.nonNull(request.getIsSiteUsers()) && request.getIsSiteUsers().equals(Constants.BOOLEAN_FALSE))
-                && (Objects.nonNull(roleNames) && roleNames.contains(Constants.ROLE_SUPER_ADMIN))
+                && (Objects.nonNull(roleNames) && (roleNames.contains(Constants.ROLE_SUPER_ADMIN)
+                || roleNames.contains(Constants.ROLE_REPORT_SUPER_ADMIN)))
                 ? Constants.BOOLEAN_TRUE : Constants.BOOLEAN_FALSE;
         List<Role> rolesList = roleService.getAllRoles();
         Map<String, Role> rolesMap = new HashMap<>();
         rolesList.forEach(role -> {
             rolesMap.put(role.getName(), role);
         });
+        String[] insightsReportRoles = roleService.findAllByGroupNamesIn(List.of(Constants.GROUP_NAME_SPICE_INSIGHTS,
+                Constants.GROUP_NAME_REPORTS)).stream().map(Role::getName).toArray(String[]::new);
         Page<Map<String, Object>> users;
         if (superAdminUsers) {
             users = userRepository.getUsersWithSuperAdminsNative(tenantIds.toArray(new Long[0]), searchTerm, (Objects.nonNull(roleNames) ? roleNames.toArray(new String[0]) : null),
@@ -860,7 +875,9 @@ public class UserServiceImpl implements UserService {
         } else {
             users = userRepository.getUsersnative(tenantIds.toArray(new Long[0]), searchTerm, null, (Objects.nonNull(roleNames) ? roleNames.toArray(new String[0]) : null),
                     (Objects.nonNull(notInRoleNames) ? notInRoleNames.toArray(new String[0]) : null),
-                    List.of(Constants.ROLE_REPORT_ADMIN, Constants.ROLE_FACILITY_REPORT_ADMIN).toArray(new String[0]), request.getIsFacilityUsersOnly(), pageable);
+                    insightsReportRoles,
+                    request.getIsFacilityUsersOnly(),
+                    pageable);
         }
         List<User> userList = new ArrayList<>();
         List<Map<String, Object>> mappedResult = users.getContent().stream().toList();
@@ -893,7 +910,7 @@ public class UserServiceImpl implements UserService {
      * to the User. Once all the attributes are set, the User is added to the `testUsers` list.
      * - Each created User is added to the `testUsers` list, which is passed by reference.
      */
-    private static void setUsers(List<Map<String, Object>> mappedResult, List<User> testUsers, Map<String, Role> roleMap) {
+    private void setUsers(List<Map<String, Object>> mappedResult, List<User> testUsers, Map<String, Role> roleMap) {
         mappedResult.forEach(row -> {
             User user = new User();
             setData(row, user);
@@ -928,7 +945,7 @@ public class UserServiceImpl implements UserService {
      * is assigned instead.
      * - The Report User Organization is stored as a list, even if it contains only a single organization.
      */
-    private static void setReportUserOrganizations(Map<String, Object> row, User user) {
+    private void setReportUserOrganizations(Map<String, Object> row, User user) {
         ObjectMapper objectMapper = new ObjectMapper();
         try {
             List<Organization> organizations = objectMapper.readValue(String.valueOf(row.get(Constants.REPORT_ORGANIZATIONS)),
@@ -958,16 +975,17 @@ public class UserServiceImpl implements UserService {
      * in the row, the newly created organization is added to the User's Insight User Organization list. If the ID
      * is absent, an empty list is assigned instead.
      */
-    private static void setInsightUserOrganizations(Map<String, Object> row, User user) {
-        List<Organization> insightUserOrganizationList = new ArrayList<>();
-        Organization insightUserOrganization = new Organization();
-        insightUserOrganization.setId(Objects.nonNull(row.get(Constants.INSIGHT_USER_ORGANIZATION_ID)) ? Long.parseLong(String.valueOf(row.get(Constants.INSIGHT_USER_ORGANIZATION_ID))) : null);
-        insightUserOrganization.setName(String.valueOf(row.get(Constants.INSIGHT_USER_ORGANIZATION_NAME)));
-        insightUserOrganization.setFormDataId(Objects.nonNull(row.get(Constants.INSIGHT_USER_ORGANIZATION_FORM_DATA_ID)) ? Long.parseLong(String.valueOf(row.get(Constants.INSIGHT_USER_ORGANIZATION_FORM_DATA_ID))) : null);
-        insightUserOrganization.setParentOrganizationId(Objects.nonNull(row.get(Constants.INSIGHT_USER_ORGANIZATION_PARENT_ORGANIZATION_ID)) ? Long.parseLong(String.valueOf(row.get(Constants.INSIGHT_USER_ORGANIZATION_PARENT_ORGANIZATION_ID))) : null);
-        insightUserOrganization.setFormName(String.valueOf(row.get(Constants.INSIGHT_USER_ORGANIZATION_FORM_NAME)));
-        insightUserOrganizationList.add(insightUserOrganization);
-        user.setInsightUserOrganization(Objects.nonNull(row.get(Constants.INSIGHT_USER_ORGANIZATION_ID)) ? insightUserOrganizationList : new ArrayList<>());
+    private void setInsightUserOrganizations(Map<String, Object> row, User user) {
+        ObjectMapper objectMapper = new ObjectMapper();
+        try {
+            List<Organization> organizations = objectMapper.readValue(String.valueOf(row.get(Constants.INSIGHT_USER_ORGANIZATIONS)),
+                    new TypeReference<>() {
+                    });
+            user.setInsightUserOrganization(organizations.stream().filter(organization ->
+                    Objects.nonNull(organization.getId())).toList());
+        } catch (Exception e) {
+            Logger.logError("Error while converting Insights user organization");
+        }
     }
 
     /**
@@ -986,7 +1004,7 @@ public class UserServiceImpl implements UserService {
      * to a Set, which is subsequently assigned to the User object's roles field.
      * - The roles are stored in a Set to ensure uniqueness and eliminate duplicates.
      */
-    private static void setRoles(Map<String, Role> rolesMap, Map<String, Object> row, User user) {
+    private void setRoles(Map<String, Role> rolesMap, Map<String, Object> row, User user) {
         String rolesString = (String) row.get(Constants.ROLE_REDIS_KEY);
         List<String> userRoles = Arrays.asList(rolesString.split(Constants.COMMA));
         Set<Role> roleSet = new HashSet<>();
@@ -1012,7 +1030,7 @@ public class UserServiceImpl implements UserService {
      * Existing organizations in the User object are retained, and the new organizations are merged into the set.
      * - Each new organization is assigned an ID, form data ID, parent organization ID, name, and form type.
      */
-    private static void setOrganization(Map<String, Object> row, User user) {
+    private void setOrganization(Map<String, Object> row, User user) {
         Set<Organization> organizations = new HashSet<>();
         if (Constants.FORM_NAME_DISTRICT.equals(String.valueOf(row.get(Constants.FORM_NAME)))) {
             Organization districtOrganization = new Organization();
@@ -1078,12 +1096,15 @@ public class UserServiceImpl implements UserService {
      * If certain keys are missing or null, the corresponding User fields will
      * be set to null (e.g., "suiteAccess", "tenantId").
      */
-    private static void setData(Map<String, Object> row, User user) {
+    private void setData(Map<String, Object> row, User user) {
         user.setId(Long.parseLong(String.valueOf(row.get(Constants.ID))));
         user.setFirstName(String.valueOf(row.get(Constants.PARAM_FIRST_NAME)));
         user.setUsername(String.valueOf(row.get(Constants.USERNAME)));
         user.setPhoneNumber(String.valueOf(row.get(Constants.PARAM_PHONE_NUMBER)));
         user.setLastName(String.valueOf(row.get(Constants.PARAM_LAST_NAME)));
+        if (Objects.nonNull(row.get(Constants.GENDER))) {
+            user.setGender(String.valueOf(row.get(Constants.GENDER)));
+        }
         user.setCountryCode(String.valueOf(row.get(Constants.COUNTRY_CODE)));
         user.setFhirId(String.valueOf(row.get(Constants.FHIR_ID)));
         String suiteAccessString = Objects.nonNull(row.get(Constants.SUITE_ACCESS)) ? (String) row.get(Constants.SUITE_ACCESS) : null;
@@ -1107,7 +1128,7 @@ public class UserServiceImpl implements UserService {
      *         If "timezoneId" is missing or invalid, the ID will be set to null.
      *         The "offset" and "description" fields will be set to their string representations.
      */
-    private static Timezone getTimezone(Map<String, Object> row) {
+    private Timezone getTimezone(Map<String, Object> row) {
         Timezone timezone = new Timezone();
         timezone.setId(Objects.nonNull(row.get(Constants.TIMEZONE_ID)) ? Long.parseLong(String.valueOf(row.get(Constants.TIMEZONE_ID))) : null);
         timezone.setOffset(String.valueOf(row.get(Constants.OFFSET)));
@@ -1129,7 +1150,7 @@ public class UserServiceImpl implements UserService {
      *         If "designationId" is missing or invalid, the ID will be set to null.
      *         The "designationName" field will be set to its string representation.
      */
-    private static Designation getDesignation(Map<String, Object> row) {
+    private Designation getDesignation(Map<String, Object> row) {
         Designation designation = new Designation();
         designation.setId(Objects.nonNull(row.get(Constants.DESIGNATION_ID)) ? Long.parseLong(String.valueOf(row.get(Constants.DESIGNATION_ID))) : null);
         designation.setName(String.valueOf(row.get(Constants.DESIGNATION_NAME)));
@@ -1150,11 +1171,15 @@ public class UserServiceImpl implements UserService {
      * @return a Culture object populated with the values from the row. If "cultureId" is missing or invalid,
      *         the ID will be set to null. Other fields are set to their string representations.
      */
-    private static Culture getCulture(Map<String, Object> row) {
-        Culture culture = new Culture();
-        culture.setId(Objects.nonNull(row.get(Constants.CULTURE_ID)) ? Long.parseLong(String.valueOf(row.get(Constants.CULTURE_ID))) : null);
-        culture.setName(String.valueOf(row.get(Constants.CULTURE_NAME)));
-        culture.setCode(String.valueOf(row.get(Constants.CULTURE_CODE)));
+    private Culture getCulture(Map<String, Object> row) {
+        Culture culture = null;
+        if (Objects.nonNull(row.get(Constants.CULTURE_ID))) {
+            culture = new Culture();
+            culture.setId(Objects.nonNull(row.get(Constants.CULTURE_ID)) ? Long.parseLong(String.valueOf(row.get(
+                    Constants.CULTURE_ID))) : null);
+            culture.setName(String.valueOf(row.get(Constants.CULTURE_NAME)));
+            culture.setCode(String.valueOf(row.get(Constants.CULTURE_CODE)));
+        }
         return culture;
     }
 
@@ -1172,16 +1197,23 @@ public class UserServiceImpl implements UserService {
      * @return a Country object populated with the values from the map. If certain keys are missing
      *         or have null values, the corresponding fields in the Country object will be null.
      */
-    private static Country getCountry(Map<String, Object> row) {
-        Country country = new Country();
-        country.setId(Objects.nonNull(row.get(Constants.COUNTRY_ID)) ? Long.parseLong(String.valueOf(row.get(Constants.COUNTRY_ID))) : null);
-        country.setName(String.valueOf(row.get(Constants.COUNTRY_NAME)));
-        country.setPhoneNumberCode(String.valueOf(row.get(Constants.PHONE_NUMBER_CODE)));
-        country.setTenantId(Objects.nonNull(row.get(Constants.COUNTRY_TENANT_ID)) ? Long.parseLong(String.valueOf(row.get(Constants.COUNTRY_TENANT_ID))) : null);
-        country.setUnitMeasurement(String.valueOf(row.get(Constants.UNIT_MEASUREMENT)));
-        country.setRegionCode(String.valueOf(row.get(Constants.REGION_CODE)));
-        String appTypesString = (String) row.get(Constants.APP_TYPES);
-        country.setAppTypes(appTypesString!= null ?  Arrays.asList(appTypesString.split(Constants.COMMA)) : null);
+    private Country getCountry(Map<String, Object> row) {
+        Country country = null;
+        if (Objects.nonNull(row.get(Constants.COUNTRY_ID))) {
+            country = new Country();
+            country.setId(Objects.nonNull(row.get(Constants.COUNTRY_ID)) ? Long.parseLong(String.valueOf(row.get(
+                    Constants.COUNTRY_ID))) : null);
+            country.setName(String.valueOf(row.get(Constants.COUNTRY_NAME)));
+            country.setPhoneNumberCode(String.valueOf(row.get(Constants.PHONE_NUMBER_CODE)));
+            country.setTenantId(Objects.nonNull(row.get(Constants.COUNTRY_TENANT_ID)) ? Long.parseLong(String.valueOf(
+                    row.get(Constants.COUNTRY_TENANT_ID))) : null);
+            country.setUnitMeasurement(String.valueOf(row.get(Constants.UNIT_MEASUREMENT)));
+            if (Objects.nonNull(row.get(Constants.REGION_CODE))) {
+                country.setRegionCode(String.valueOf(row.get(Constants.REGION_CODE)));
+            }
+            String appTypesString = (String) row.get(Constants.APP_TYPES);
+            country.setAppTypes(appTypesString != null ? Arrays.asList(appTypesString.split(Constants.COMMA)) : null);
+        }
         return country;
     }
 
@@ -1464,31 +1496,37 @@ public class UserServiceImpl implements UserService {
             }
             return userDTO;
         }
-        if (Objects.isNull(requestData.getIgnoreTenantId())
-                && Objects.isNull(requestData.getParentOrganizationId())) {
-            throw new DataConflictException(11003);
-        }
-        if (!Objects.isNull(requestData.getParentOrganizationId()) && (user.getOrganizations().stream()
-                .map(Organization::getId).toList().contains(requestData.getIgnoreTenantId()))) {
-            throw new DataConflictException(11003);
-        }
-        if (!Objects.isNull(requestData.getParentOrganizationId())) {
-            organizationService.validateParentOrganization(requestData.getParentOrganizationId(), user);
-        }
-        if (Objects.nonNull(user.getTenantId()) && (user.getTenantId().equals(requestData.getTenantId()))) {
-            throw new DataConflictException(2002);
-        }
         userDTO = modelMapper.map(user, UserResponseDTO.class);
-        if (Objects.nonNull(requestData.getIsSiteUsers()) && requestData.getIsSiteUsers() &&
-                Constants.SPICE_WEB_ROLES.containsValue(userDTO.getDefaultRoleName())) {
-            throw new DataConflictException(11003);
-        }
-        if (Constants.SPICE_CFR_ROLES.values().contains(userDTO.getDefaultRoleName())) {
-            throw new BadRequestException(1106);
-        }
-        if (UserContextHolder.getUserDto().getRoles().stream().anyMatch(role -> role.getName().equals(Constants.ROLE_HEALTH_FACILITY_ADMIN))
-                && userDTO.getDefaultRoleName().equals(Constants.ROLE_HEALTH_FACILITY_ADMIN)) {
-            throw new InvalidPathException(50007);
+        if (user.getRoles().stream().anyMatch(role -> Constants.GROUP_NAME_SPICE.equals(role.getGroupName()))
+                && user.getRoles().stream().noneMatch(role -> Constants.ROLE_RED_RISK_USER.equals(role.getName()))) {
+            if (Objects.isNull(requestData.getIgnoreTenantId())
+                    && Objects.isNull(requestData.getParentOrganizationId())) {
+                throw new DataConflictException(11003);
+            }
+            if (!Objects.isNull(requestData.getParentOrganizationId()) && (user.getOrganizations().stream()
+                    .map(Organization::getId).toList().contains(requestData.getIgnoreTenantId()))) {
+                throw new DataConflictException(11003);
+            }
+            if (!Objects.isNull(requestData.getParentOrganizationId())) {
+                organizationService.validateParentOrganization(requestData.getParentOrganizationId(), user);
+            }
+            if (Objects.nonNull(user.getTenantId()) && (user.getTenantId().equals(requestData.getTenantId()))) {
+                throw new DataConflictException(2002);
+            }
+            if (Objects.nonNull(requestData.getIsSiteUsers()) && requestData.getIsSiteUsers() &&
+                    Constants.SPICE_WEB_ROLES.containsValue(userDTO.getDefaultRoleName())) {
+                throw new DataConflictException(11003);
+            }
+            if (Constants.SPICE_CFR_ROLES.values().contains(userDTO.getDefaultRoleName())) {
+                throw new BadRequestException(1106);
+            }
+            if (UserContextHolder.getUserDto()
+                    .getRoles()
+                    .stream()
+                    .anyMatch(role -> role.getName().equals(Constants.ROLE_HEALTH_FACILITY_ADMIN))
+                    && userDTO.getDefaultRoleName().equals(Constants.ROLE_HEALTH_FACILITY_ADMIN)) {
+                throw new InvalidPathException(50007);
+            }
         }
         return userDTO;
     }
@@ -1718,6 +1756,12 @@ public class UserServiceImpl implements UserService {
             userResponseDTO.setTimezone(user.getTimezone());
             userResponseDTO.setDesignation(user.getDesignation());
             userResponseDTO.setReportUserOrganization(user.getReportUserOrganization());
+            if (Objects.nonNull(user.getInsightUserOrganization())
+                    && !user.getInsightUserOrganization().isEmpty()) {
+                userResponseDTO.setInsightUserOrganization(
+                        modelMapper.map(user.getInsightUserOrganization(), new TypeToken<List<OrganizationDTO>>() {
+                }.getType()));
+            }
             userResponseDTOs.add(userResponseDTO);
         }
         return userResponseDTOs;
@@ -2289,5 +2333,46 @@ public class UserServiceImpl implements UserService {
             return false;
         }
         return true;
+    }
+    public boolean supportUsers(SearchRequestDTO requestDTO) {
+        User user = userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(requestDTO.getUserId());
+        HealthFacility healthFacility = adminApiInterface.getHealthFacilityById(CommonUtil.getAuthToken(),
+                CommonUtil.getClient(), requestDTO.getHealthFacilityId());
+        if(Objects.isNull(healthFacility)) {
+            throw new SpiceValidation(1021);
+        }
+        ResponseEntity<EmailTemplate> emailTemplateResponse = notificationInterface.getEmailTemplate("Support_Email", Constants.SPICE);
+        if (null == emailTemplateResponse.getBody()) {
+            throw new SpiceValidation(3010);
+        }
+        EmailDTO emailDTO = constructSupportEmail(user, emailTemplateResponse.getBody(), requestDTO.getSummary(), healthFacility);
+        createOutBoundEmail(emailDTO);
+        return true;
+    }
+
+    /**
+     * Used to construct email for support menu
+     * @param user
+     * @param emailTemplate
+     * @param summary
+     * @return
+     */
+    private EmailDTO constructSupportEmail(User user, EmailTemplate emailTemplate, String summary, HealthFacility healthFacility) {
+        try {
+
+            EmailDTO emailDto = new EmailDTO();
+            Map<String, String> data = new HashMap<>();
+            data.put(Constants.USERNAME, user.getUsername());
+            data.put(Constants.PARAM_PHONE_NUMBER, user.getPhoneNumber());
+            data.put(Constants.SUMMARY, summary);
+            data.put(Constants.HEALTH_FACILITY, healthFacility.getName());
+            data.put(Constants.DATE_COLUMN, StringUtil.getDateString(new Date(), Constants.DD_MM_YYYY));
+            emailDto = userMapper.setUserCreationEmailTemplate(user, emailTemplate, emailDto, data, Boolean.TRUE);
+            emailDto.setSubject(emailTemplate.getSubject() + " " + appVersion);
+            return emailDto;
+        } catch (Exception e) {
+            e.getMessage();
+            return null;
+        }
     }
 }

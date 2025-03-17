@@ -747,4 +747,15 @@ public class UserController {
     public Map<String, Date> fetchUserOfflineSyncDetails(@RequestBody SearchRequestDTO searchRequestDTO) {
         return userService.fetchUserOfflineSyncDetails(searchRequestDTO);
     }
+
+    /**
+     * Used to send support email.
+     * @param requestDTO
+     * @return
+     */
+    @PostMapping("/support")
+    SuccessResponse<String> supportUsers(@RequestBody SearchRequestDTO requestDTO) {
+        userService.supportUsers(requestDTO);
+        return new SuccessResponse<>(SuccessCode.SUPPORT_RESPONSE_MESSAGE, HttpStatus.OK);
+    }
 }

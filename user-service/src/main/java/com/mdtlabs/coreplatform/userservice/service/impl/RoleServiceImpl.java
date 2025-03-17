@@ -127,12 +127,16 @@ public class RoleServiceImpl implements RoleService  {
             if (!roleMap.containsKey(role.getGroupName())) {
                 roleMap.put(role.getGroupName(), new ArrayList<>());
             }
-            if ((!Constants.ROLE_SUPER_USER.equals(role.getName()) && !Constants.ROLE_JOB_USER.equals(role.getName()) && !Constants.ROLE_REPORT_SUPER_ADMIN.equals(role.getName()))
+            if ((!Constants.ROLE_SUPER_USER.equals(role.getName()) && !Constants.ROLE_JOB_USER.equals(role.getName()))
                     && (Objects.isNull(role.getLevel()) || Objects.isNull(defaultRole.getLevel())
                     || role.getLevel() > defaultRole.getLevel())) {
                 roleMap.get(role.getGroupName()).add(mapper.map(role, RoleResponseDTO.class));
             }
             if (defaultRole.getName().equals(Constants.ROLE_SUPER_ADMIN) && (!Objects.isNull(role.getLevel())
+                    && !Objects.isNull(defaultRole.getLevel()) && defaultRole.getLevel().equals(role.getLevel()))) {
+                roleMap.get(role.getGroupName()).add(mapper.map(role, RoleResponseDTO.class));
+            }
+            if (defaultRole.getName().equals(Constants.ROLE_REPORT_SUPER_ADMIN) && (!Objects.isNull(role.getLevel())
                     && !Objects.isNull(defaultRole.getLevel()) && defaultRole.getLevel().equals(role.getLevel()))) {
                 roleMap.get(role.getGroupName()).add(mapper.map(role, RoleResponseDTO.class));
             }
@@ -156,5 +160,12 @@ public class RoleServiceImpl implements RoleService  {
             throw new DataNotFoundException(2025);
         }
         return roleDTO;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public Set<Role> findAllByGroupNamesIn(List<String> groupNames) {
+        return roleRepository.findAllByGroupNameInAndIsDeletedFalseAndIsActiveTrue(groupNames);
     }
 }

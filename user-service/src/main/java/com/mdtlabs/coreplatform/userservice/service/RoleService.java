@@ -122,4 +122,13 @@ public interface RoleService {
      * @return A map where each key represents a group identifier and each value is a list of {@link RoleResponseDTO} objects belonging to that group.
      */
 	Map<String, List<RoleResponseDTO>> getRoleGroups(SearchRequestDTO request);
+
+    /**
+     * Retrieves a set of roles associated with the specified group names.
+     *
+     * @param groupNames A list of group names to filter roles by.
+     * @return A set of roles associated with the given group names.
+     */
+    Set<Role> findAllByGroupNamesIn(List<String> groupNames);
+
 }
