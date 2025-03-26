@@ -5,6 +5,8 @@ CREATE TABLE patient_status (
   member_id varchar,
   encounter_type varchar,
   category varchar,
+  reason varchar,
+  type varchar,
   created_by BIGINT,
   updated_by BIGINT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
