@@ -1,0 +1,1 @@
+alter table medication add column group_id bigint;
