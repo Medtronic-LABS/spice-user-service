@@ -1,5 +1,5 @@
 CREATE TABLE public.rx_buddy (
-    id SERIAL NOT NULL,
+    id SERIAL PRIMARY KEY,
     name VARCHAR(255),
     relationship VARCHAR(100),
     phone_number VARCHAR(20),
@@ -9,10 +9,9 @@ CREATE TABLE public.rx_buddy (
     village_id VARCHAR(20),
     is_monitor_sheet_provided BOOLEAN,
     next_visit_date TIMESTAMP,
-    monitoring_sheet TIMESTAMP [],
-    is_symptoms_getting_worse BOOLEAN,
-    had_reaction_to_your_medications BOOLEAN,
     type VARCHAR(50),
+    latitude VARCHAR(20),
+    longitude VARCHAR(20),
     -- Audit fields
     created_by BIGINT,
     updated_by BIGINT,
