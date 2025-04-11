@@ -6,6 +6,7 @@ CREATE TABLE public.rx_buddy_follow_up (
     had_reaction_to_your_medications BOOLEAN,
     latitude VARCHAR(20),
     longitude VARCHAR(20),
+    followup_id BIGINT,
     -- Audit fields
     created_by BIGINT,
     updated_by BIGINT,
