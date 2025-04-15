@@ -24,6 +24,9 @@ import javax.xml.bind.DatatypeConverter;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.*;
+import com.mdtlabs.coreplatform.userservice.model.DeactivatedHealthFacilityUser;
+import com.mdtlabs.coreplatform.userservice.repository.*;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
@@ -80,19 +83,6 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.Culture;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.Designation;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplate;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.HealthFacility;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.SMSTemplate;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.Timezone;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserPreferences;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserSupervisor;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserToken;
 import com.mdtlabs.coreplatform.commonservice.common.repository.UserTokenRepository;
 import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
 import com.mdtlabs.coreplatform.commonservice.common.util.Pagination;
@@ -105,10 +95,6 @@ import com.mdtlabs.coreplatform.userservice.apiinterface.ShortUrlInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.SupersetUserURIInterface;
 import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
 import com.mdtlabs.coreplatform.userservice.model.RequestDTO;
-import com.mdtlabs.coreplatform.userservice.repository.UserPreferencesRepository;
-import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
-import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
-import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
@@ -182,6 +168,7 @@ public class UserServiceImpl implements UserService {
     private final VillageRepository villageRepository;
     private final OfflineServiceApiInterface offlineServiceApiInterface;
     private final AdminServiceApiInterface adminApiInterface;
+    private final DeactivatedHealthfacilityUserRepository deactivatedHealthfacilityUserRepository;
 
     private final int urlLength = 10;
 
@@ -192,7 +179,8 @@ public class UserServiceImpl implements UserService {
                            OrganizationUtil organizationUtil, RedisTemplate<String, String> redisTemplate,
                            @Lazy OrganizationService organizationService, UserPreferencesRepository userPreferencesRepository,
                            UserTokenRepository userTokenRepository, ShortUrlInterface shortUrlInterface,
-                           SupersetUserURIInterface supersetUserURIInterface, VillageRepository villageRepository, OfflineServiceApiInterface offlineServiceApiInterfac) {
+                           SupersetUserURIInterface supersetUserURIInterface, VillageRepository villageRepository,
+                           OfflineServiceApiInterface offlineServiceApiInterfac, DeactivatedHealthfacilityUserRepository deactivatedHealthfacilityUserRepository) {
         this.adminApiInterface = adminApiInterface;
         this.userRepository = userRepository;
         this.notificationInterface = notificationInterface;
@@ -210,6 +198,7 @@ public class UserServiceImpl implements UserService {
         this.supersetUserURIInterface = supersetUserURIInterface;
         this.villageRepository = villageRepository;
         this.offlineServiceApiInterface = offlineServiceApiInterfac;
+        this.deactivatedHealthfacilityUserRepository = deactivatedHealthfacilityUserRepository;
     }
 
     @Value("${superset-enable}")
@@ -2261,28 +2250,128 @@ public class UserServiceImpl implements UserService {
      */
     public void deactivateHealthFacilityUser(SearchRequestDTO requestDTO) {
         List<User> users = userRepository.findAllUsersInHealthFacility(requestDTO.getTenantId());
-        users.forEach(user -> {
-            if (user.getRoles().stream().anyMatch(role -> role.getName().equals(Constants.PEER_SUPERVISOR) || role.getName().equals(Constants.ROLE_CHW))) {
-                throw new SpiceValidation(2035);
+        HealthFacility healthFacility = adminApiInterface.getHealthFacilityById(CommonUtil.getAuthToken(), CommonUtil.getClient(), requestDTO.getId());
+
+        Set<Long> villageIds = healthFacility.getLinkedVillages().stream().map(Village::getId).collect(Collectors.toSet());
+
+        users.forEach(user -> {deactivateUserAndRemoveOrganizationMapping(user, villageIds, requestDTO);});
+        saveOrUpdateDeactivatedHealthFacilityUserBackUp(users, requestDTO);
+    }
+
+    private void deactivateUserAndRemoveOrganizationMapping(User user, Set<Long> villageIds, SearchRequestDTO requestDTO) {
+        List<User> users = new ArrayList<>();
+        user.getVillages().removeIf(villageId -> villageIds.contains(villageId.getId()));
+
+        if (user.getOrganizations().size() == 1 || user.getInsightUserOrganization().size() == 1 || user.getReportUserOrganization().size() == 1) {
+            deactivateUser(user, users, requestDTO);
+        } else {
+            removeOrganizationMapping(user, requestDTO, users);
+        }
+        userRepository.saveAll(users);
+    }
+
+    private void deactivateUser(User user, List<User> users, SearchRequestDTO requestDTO) {
+        deleteUserTokenByUserName(user.getUsername(), user.getId());
+        if (user.getRoles().stream().anyMatch(role -> role.getName().equals(Constants.PEER_SUPERVISOR))) {
+            removeSupervisorAndUserMapping(user, requestDTO);
+        }
+        user.setActive(Boolean.FALSE);
+        if (Boolean.TRUE.equals(supersetEnable) && user.getInsightId() != null) {
+            supersetCreateOrEdit(user);
+        }
+        users.add(user);
+    }
+
+    private void removeSupervisorAndUserMapping(User user, SearchRequestDTO requestDTO) {
+        List<UserSupervisor> userSupervisors = userSupervisorRepository.findBySupervisorIdAndTenantId(
+                user.getId(), requestDTO.getTenantId(), true, false);
+        userSupervisorRepository.deleteAll(userSupervisors);
+    }
+
+
+    private void removeOrganizationMapping(User user, SearchRequestDTO requestDTO, List<User> users) {
+        if (user.getRoles().stream().anyMatch(role -> role.getName().equals(Constants.PEER_SUPERVISOR))) {
+            removeSupervisorAndUserMapping(user, requestDTO);
+        }
+        user.getOrganizations().removeIf(organization -> organization.getId().equals(requestDTO.getTenantId()));
+
+        // Update tenant ID if necessary
+        if (user.getOrganizations().isEmpty() || user.getOrganizations().stream().noneMatch(organization -> organization.getId().equals(user.getTenantId()))) {
+            if (!user.getOrganizations().isEmpty()) {
+                user.setTenantId(user.getOrganizations().stream().findFirst().get().getId());
             }
-        });
-        users.forEach(user -> {
-            if (user.getOrganizations().size() == 1) {
-                deleteUserTokenByUserName(user.getUsername(), user.getId());
-                user.setActive(Boolean.FALSE);
-                if (Boolean.TRUE.equals(supersetEnable) && user.getInsightId() != null) {
-                    supersetCreateOrEdit(user);
-                }
-                userRepository.save(user);
-            } else {
-                user.getOrganizations().removeIf(organization -> organization.getId().equals(requestDTO.getTenantId()));
-                if (user.getOrganizations().stream().noneMatch(organization -> organization.getId().equals(user.getTenantId()))) {
-                    user.setTenantId(user.getOrganizations().stream().findFirst().get().getId());
-                }
-                deleteUserTokenByUserName(user.getUsername(), user.getId());
-                userRepository.save(user);
-            }
-        });
+        }
+
+        user.getReportUserOrganization().removeIf(reportOrg -> reportOrg.getId().equals(requestDTO.getTenantId()));
+        user.getInsightUserOrganization().removeIf(insightOrg -> insightOrg.getId().equals(requestDTO.getTenantId()));
+        deleteUserTokenByUserName(user.getUsername(), user.getId());
+        users.add(user);
+    }
+
+    private void saveOrUpdateDeactivatedHealthFacilityUserBackUp(List<User> users, SearchRequestDTO requestDTO) {
+
+        DeactivatedHealthFacilityUser deactivatedUser = deactivatedHealthfacilityUserRepository.findByHealthFacilityId(requestDTO.getTenantId());
+        Set<Long> reportUserIds = new HashSet<>();
+        Set<Long> insightUserIds = new HashSet<>();
+        Set<Long> spiceUserIds = new HashSet<>();
+
+        if (Objects.isNull(deactivatedUser)) {
+            users.stream().forEach(user -> {
+                user.getSuiteAccess().forEach(suite -> {
+                    if (suite.equals(Constants.CLIENT_CFR)) {
+                        reportUserIds.add(user.getId());
+                    } else if (suite.equals(Constants.CLIENT_INSIGHTS)) {
+                        insightUserIds.add(user.getId());
+                    } else {
+                        spiceUserIds.add(user.getId());
+                    }
+                });
+            });
+            saveDeactivatedUser(requestDTO, reportUserIds, insightUserIds, spiceUserIds);
+        } else {
+            users.forEach(user -> {
+                user.getSuiteAccess().forEach(suite -> {
+                    if (suite.equals(Constants.CLIENT_CFR)) {
+                        if (Objects.isNull(deactivatedUser.getReportUsers())) {
+                            deactivatedUser.setReportUsers(new HashSet<>());
+                        }
+                        if (!deactivatedUser.getReportUsers().contains(user.getId())) {
+                            deactivatedUser.getReportUsers().add(user.getId());
+                        }
+                    } else if (suite.equals(Constants.CLIENT_INSIGHTS)) {
+                        if (Objects.isNull(deactivatedUser.getInsightUsers())) {
+                            deactivatedUser.setInsightUsers(new HashSet<>());
+                        }
+                        if (!deactivatedUser.getInsightUsers().contains(user.getId())) {
+                            deactivatedUser.getInsightUsers().add(user.getId());
+                        }
+                    } else {
+                        if (Objects.isNull(deactivatedUser.getUsers())) {
+                            deactivatedUser.setUsers(new HashSet<>());
+                        }
+                        if (!deactivatedUser.getUsers().contains(user.getId())) {
+                            deactivatedUser.getUsers().add(user.getId());
+                        }
+                    }
+                });
+            });
+
+            deactivatedHealthfacilityUserRepository.save(deactivatedUser);
+        }
+
+    }
+
+    private void saveDeactivatedUser(SearchRequestDTO requestDTO, Set<Long> reportUserIds,
+                                     Set<Long> insightUserIds, Set<Long> spiceUserIds) {
+        if (Objects.nonNull(requestDTO.getTenantId()) || !insightUserIds.isEmpty()
+                || !reportUserIds.isEmpty() || !spiceUserIds.isEmpty()) {
+            DeactivatedHealthFacilityUser deactivatedHealthFacilityUser = new DeactivatedHealthFacilityUser();
+            deactivatedHealthFacilityUser.setHealthFacilityId(requestDTO.getTenantId());
+            deactivatedHealthFacilityUser.setInsightUsers(insightUserIds);
+            deactivatedHealthFacilityUser.setReportUsers(reportUserIds);
+            deactivatedHealthFacilityUser.setUsers(spiceUserIds);
+            deactivatedHealthfacilityUserRepository.save(deactivatedHealthFacilityUser);
+        }
     }
 
     /**

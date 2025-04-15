@@ -53,8 +53,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + " AND (COALESCE(:tenantIds) is null OR uo.id in (:tenantIds)) "
             + " AND user.isDeleted=false " + SEARCH_TERM + PHONE_NUMBER_SEARCH;
 
-    String GET_HEALTH_FACILITY_USERS = "select distinct user from User as user join user.organizations as uo join user.roles as role"
-            + " WHERE uo.id=:tenantId AND uo.isActive=true AND uo.isDeleted=False AND user.isActive=true";
+    String GET_HEALTH_FACILITY_USERS = "SELECT DISTINCT u.* " +
+            "FROM \"user\" u " +
+            "LEFT JOIN user_organization uo ON u.id = uo.user_id AND uo.organization_id = :tenantId " +
+            "LEFT JOIN insight_user_organization iuo ON u.id = iuo.user_id AND iuo.organization_id = :tenantId " +
+            "LEFT JOIN report_user_organization ruo ON u.id = ruo.user_id AND ruo.organization_id = :tenantId " +
+            "LEFT JOIN organization o ON o.id = :tenantId AND o.is_active = TRUE AND o.is_deleted = FALSE " +
+            "WHERE u.is_active = TRUE " +
+            "AND (uo.user_id IS NOT NULL OR ruo.user_id IS NOT NULL OR iuo.user_id IS NOT NULL)";
 
     String GET_ALL_USERS_BY_ROLES = "select distinct user FROM User user" +
             " left join fetch user.roles as role " +
@@ -777,8 +783,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @param tenantId  organizationId
      * @return          list of all the linked healFacility users
      */
-    @Query(value = GET_HEALTH_FACILITY_USERS)
-    public List<User> findAllUsersInHealthFacility(@Param("tenantId") Long tenantId);
+    @Query(value = GET_HEALTH_FACILITY_USERS, nativeQuery = true)
+    List<User> findAllUsersInHealthFacility(@Param("tenantId") Long tenantId);
 
     /**
      * <p>

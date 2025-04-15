@@ -3,6 +3,8 @@ package com.mdtlabs.coreplatform.userservice.repository;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserSupervisor;
@@ -22,6 +24,10 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserSupervisor
 @Repository
 public interface UserSupervisorRepository extends JpaRepository<UserSupervisor, Long> {
 
+    String GET_SUPERVISOR_BY_IDS_AND_TENANTID = "SELECT us.* FROM user_supervisor us JOIN user_organization uo " +
+            "ON uo.user_id = us.user_id WHERE us.supervisor_id = :supervisorId AND uo.organization_id = :tenantId " +
+            "AND us.is_active = :isActive AND us.is_deleted = :isDeleted";
+
     /**
      * <p>
      * Retrieves a list of UserSupervisor entities where the user ID is within the specified list,
@@ -33,6 +39,10 @@ public interface UserSupervisorRepository extends JpaRepository<UserSupervisor, 
      * @return List<UserSupervisor> A list of UserSupervisor entities matching the criteria.
      */
     List<UserSupervisor> findByUserIdInAndIsDeletedFalseAndIsActiveTrue(List<Long> ids);
+
+    @Query(value = GET_SUPERVISOR_BY_IDS_AND_TENANTID, nativeQuery = true)
+    List<UserSupervisor> findBySupervisorIdAndTenantId(@Param("supervisorId") Long supervisorId,
+            @Param("tenantId") Long tenantId, @Param("isActive") Boolean isActive, @Param("isDeleted") Boolean isDeleted);
 
     /**
      * <p>
