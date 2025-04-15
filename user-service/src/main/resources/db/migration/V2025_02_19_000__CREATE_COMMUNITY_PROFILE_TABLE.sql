@@ -3,6 +3,8 @@ CREATE TABLE public.community_profile (
     description VARCHAR,
     register_completed TIMESTAMP,
     village_id VARCHAR,
+    latitude VARCHAR(20),
+    longitude VARCHAR(20),
 
     -- JSONB fields
     water_and_sanitation_facilities JSONB,
