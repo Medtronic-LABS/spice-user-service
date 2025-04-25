@@ -7,6 +7,7 @@ CREATE TABLE public.rx_buddy_follow_up (
     latitude VARCHAR(20),
     longitude VARCHAR(20),
     followup_id BIGINT,
+    next_visit_date TIMESTAMP WITH TIME ZONE,
     -- Audit fields
     created_by BIGINT,
     updated_by BIGINT,
