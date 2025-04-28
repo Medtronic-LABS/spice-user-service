@@ -299,9 +299,9 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     public UserResponseDTO addAdmin(UserRequestDTO request) {
-        if (Objects.nonNull(request.getUserUnitId()) && !userService.validateUserUnitId(request)) {
-            throw new BadRequestException(3002);
-        }
+//        if (Objects.nonNull(request.getUserUnitId()) && !userService.validateUserUnitId(request)) {
+//            throw new BadRequestException(3002);
+//        }
         Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
         if (roles.stream().allMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName())
                 || Objects.equals(Constants.ROLE_REPORT_ADMIN, role.getName()) || Objects.equals(Constants.ROLE_FACILITY_REPORT_ADMIN, role.getName()))) {
@@ -416,9 +416,9 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     public UserResponseDTO updateAdmin(UserRequestDTO request) {
-        if (Objects.nonNull(request.getUserUnitId()) && ! userService.validateUserUnitId(request) ) {
-            throw new BadRequestException(3002);
-        }
+//        if (Objects.nonNull(request.getUserUnitId()) && ! userService.validateUserUnitId(request) ) {
+//            throw new BadRequestException(3002);
+//        }
         Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
         if (roles.stream().allMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName())
                 || Objects.equals(Constants.ROLE_REPORT_ADMIN, role.getName()) || Objects.equals(Constants.ROLE_FACILITY_REPORT_ADMIN, role.getName()))) {

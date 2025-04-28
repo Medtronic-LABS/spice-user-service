@@ -74,9 +74,9 @@ public class UserMapper {
         if (!Objects.isNull(user.getVillages())) {
             existingUser.setVillages(user.getVillages());
         }
-        if (Objects.nonNull(user.getUserUnitId())) {
-            existingUser.setUserUnitId(user.getUserUnitId());
-        }
+//        if (Objects.nonNull(user.getUserUnitId())) {
+//            existingUser.setUserUnitId(user.getUserUnitId());
+//        }
     }
 
     /**

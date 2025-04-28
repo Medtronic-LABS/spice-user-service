@@ -73,7 +73,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             "(:tenantIds)";
     String GET_USERNAME_AND_PHONE_NUMBER = "FROM User as user where (user.username=:username OR user.phoneNumber = :phoneNumber) and user.countryCode = :countryCode and user.isDeleted=false and user.isActive=true";
 
-    String GET_USERNAME_AND_PHONE_NUMBER_IN = "FROM User as user where (user.username in (:usernames) OR user.phoneNumber in (:phoneNumbers) OR user.userUnitId in (:userUnitIds)) and user.isDeleted=false and user.isActive=true";
+    String GET_USERNAME_AND_PHONE_NUMBER_IN = "FROM User as user where (user.username in (:usernames) OR user.phoneNumber in (:phoneNumbers)) and user.isDeleted=false and user.isActive=true";
 
     String GET_USERS_BY_ROLE = "select user from User as user join user.roles as role"
             + " join user.organizations as org WHERE ((COALESCE(:tenantIds) is null OR org.id in (:tenantIds)) "
@@ -493,8 +493,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query(value = GET_USERNAME_AND_PHONE_NUMBER_IN)
     List<User> getUsersByUsernameOrPhoneNumber(@Param("usernames") List<String> username,
-                                               @Param("phoneNumbers") List<String> phoneNumber,
-                                               @Param("userUnitIds") List<String> userUnitIds);
+                                               @Param("phoneNumbers") List<String> phoneNumber);
 
     /**
      * Gets a list super admins

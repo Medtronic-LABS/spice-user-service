@@ -523,7 +523,7 @@ class UserServiceTest {
         user.setUsername("testuser");
         List<User> users2 = List.of(user);
 
-        when(userRepository.getUsersByUsernameOrPhoneNumber(usernames, phoneNumbers, userUnitIds)).thenReturn(users2);
+        when(userRepository.getUsersByUsernameOrPhoneNumber(usernames, phoneNumbers)).thenReturn(users2);
         assertThrows(SpiceValidation.class, () -> userService.validateUsers(users));
     }
 
