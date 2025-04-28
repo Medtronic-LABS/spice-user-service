@@ -668,7 +668,7 @@ public interface UserService {
      * @param requestDTO user request with unit id.
      * @return true if the userUnit exists
      */
-    boolean validateUserUnitId(UserRequestDTO requestDTO);
+//    boolean validateUserUnitId(UserRequestDTO requestDTO);
     
     /**
      * Used to send support email.

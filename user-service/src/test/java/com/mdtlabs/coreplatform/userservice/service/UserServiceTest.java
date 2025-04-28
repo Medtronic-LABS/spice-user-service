@@ -498,7 +498,7 @@ class UserServiceTest {
         List<String> phoneNumbers = List.of("9858482492");
         UserRequestDTO userRequest = TestDataProvider.getUserRequestDTO();
         List<UserRequestDTO> users = List.of(userRequest);
-        List<String> userUnitIds = List.of("12345");
+//        List<String> userUnitIds = List.of("12345");
 
         userRequest.setUsername(null);
 

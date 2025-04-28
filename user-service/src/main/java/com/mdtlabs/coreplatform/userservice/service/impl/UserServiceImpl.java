@@ -581,7 +581,7 @@ public class UserServiceImpl implements UserService {
             //removed condition if you needed add it { && (Objects.nonNull(user.getUserUnitId()) && user.getUserUnitId().equals(user.getUserUnitId())) } in filter
             List<User> filteredUsers = existingUsers.stream()
                     .filter(user -> (user.getPhoneNumber().equals(userObj.getPhoneNumber()) && user.getCountryCode().equals(userObj.getCountryCode()))
-                            || (user.getUsername().equals(userObj.getUsername()) || (Objects.nonNull(userObj.getUserUnitId()))))
+                            || (user.getUsername().equals(userObj.getUsername())))
                     .collect(Collectors.toList());
 
             if(!Objects.isNull(filteredUsers) && !filteredUsers.isEmpty()) {
@@ -2328,15 +2328,15 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
-    public boolean validateUserUnitId(UserRequestDTO requestDTO) {
-        User user = Objects.nonNull(requestDTO.getId())
-                ? userRepository.findByUserUnitIdAndIdNotAndIsDeletedFalse(requestDTO.getUserUnitId(), requestDTO.getId())
-                : userRepository.findByUserUnitIdAndIsDeletedFalse(requestDTO.getUserUnitId());
-        if (Objects.nonNull(user)) {
-            return false;
-        }
-        return true;
-    }
+//    public boolean validateUserUnitId(UserRequestDTO requestDTO) {
+//        User user = Objects.nonNull(requestDTO.getId())
+//                ? userRepository.findByUserUnitIdAndIdNotAndIsDeletedFalse(requestDTO.getUserUnitId(), requestDTO.getId())
+//                : userRepository.findByUserUnitIdAndIsDeletedFalse(requestDTO.getUserUnitId());
+//        if (Objects.nonNull(user)) {
+//            return false;
+//        }
+//        return true;
+//    }
     public boolean supportUsers(SearchRequestDTO requestDTO) {
         User user = userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(requestDTO.getUserId());
         HealthFacility healthFacility = adminApiInterface.getHealthFacilityById(CommonUtil.getAuthToken(),

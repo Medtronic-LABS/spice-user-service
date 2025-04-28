@@ -787,7 +787,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @param userUnitId the user unit id.
      * @return the user based on the userUnitId.
      */
-    User findByUserUnitIdAndIsDeletedFalse(String userUnitId);
+//    User findByUserUnitIdAndIsDeletedFalse(String userUnitId);
 
     /**
      * <p>
@@ -798,5 +798,5 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @param id the user id.
      * @return the user based on the user unit id and not in user id.
      */
-    User findByUserUnitIdAndIdNotAndIsDeletedFalse(String userUnitId, Long id);
+//    User findByUserUnitIdAndIdNotAndIsDeletedFalse(String userUnitId, Long id);
 }
