@@ -5,7 +5,7 @@ CREATE TABLE patient_status (
   member_id varchar,
   encounter_type varchar,
   encounter_name varchar,
-  reasons varchar[],
+  referred_reasons varchar[],
   type varchar,
   created_by BIGINT,
   updated_by BIGINT,
