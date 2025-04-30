@@ -12,6 +12,5 @@ CREATE TABLE public.inapp_notification (
 	created_at timestamptz DEFAULT CURRENT_TIMESTAMP NULL,
 	updated_at timestamptz DEFAULT CURRENT_TIMESTAMP NULL,
 	is_active bool DEFAULT true NULL,
-	is_deleted bool DEFAULT false NULL,
-	CONSTRAINT inapp_notification_pkey PRIMARY KEY (id)
+	is_deleted bool DEFAULT false NULL
 );
