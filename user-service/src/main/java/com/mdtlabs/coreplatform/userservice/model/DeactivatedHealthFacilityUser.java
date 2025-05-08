@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.userservice.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.BaseEntity;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import jakarta.persistence.Id;
@@ -34,12 +35,7 @@ import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 @Entity
 @Data
 @Table(name = TableConstants.DEACTIVATED_HEALTHFACILITY_USERS)
-public class DeactivatedHealthFacilityUser {
-
-    @Id
-    @Column(name = FieldConstants.ID)
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+public class DeactivatedHealthFacilityUser extends BaseEntity {
 
     @Column(name = Constants.HEALTH_FACILITY_ID)
     private Long healthFacilityId;
@@ -49,32 +45,4 @@ public class DeactivatedHealthFacilityUser {
     private Set<Long> reportUsers;
 
     private Set<Long> insightUsers;
-
-    @Column(name = FieldConstants.CREATED_BY, updatable = false, nullable = true)
-    private Long createdBy = getUserValue();
-
-    @Column(name = FieldConstants.UPDATED_BY, nullable = true)
-    private Long updatedBy;
-
-    @Column(name = FieldConstants.CREATED_AT, columnDefinition = "TIMESTAMP", nullable = false, updatable = false)
-    @CreationTimestamp
-    @Temporal(TemporalType.TIMESTAMP)
-    private Date createdAt;
-
-    @Column(name = FieldConstants.UPDATED_AT, columnDefinition = "TIMESTAMP")
-    @UpdateTimestamp
-    @Temporal(TemporalType.TIMESTAMP)
-    private Date updatedAt;
-
-    /**
-     * This method is used to get user value
-     *
-     * @return String - user value
-     */
-    @JsonIgnore
-    public long getUserValue() {
-        return (!StringUtils.isEmpty(CommonUtil.jobUserName) && Objects.nonNull(createdBy)) ? createdBy :
-                Objects.nonNull(UserContextHolder.getUserDto()) ? UserContextHolder.getUserDto().getId() :
-                        Constants.ZERO;
-    }
 }
