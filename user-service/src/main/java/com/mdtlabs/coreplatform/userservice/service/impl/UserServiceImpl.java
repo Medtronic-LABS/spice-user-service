@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
@@ -45,6 +46,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.mdtlabs.coreplatform.commonservice.apiinterface.AuthServiceApiInterface;
 import com.mdtlabs.coreplatform.commonservice.common.CommonUtil;
@@ -775,11 +777,19 @@ public class UserServiceImpl implements UserService {
             Long phoneNumber = CommonUtil.isAllNumeric(searchTerm) ? Long.valueOf(searchTerm) : null;
             List<String> roles = (Objects.isNull(request.getRoleNames()) || request.getRoleNames().isEmpty())
                     ? null : request.getRoleNames();
-
+            Set<Long> userIds = new HashSet<>();
+            if (request.isIncludesDisabled()) {
+                DeactivatedHealthFacilityUser deactivatedHealthFacilityUser = deactivatedHealthfacilityUserRepository.getHealthFacilityUserByTenantId(request.getTenantIds().getFirst());
+                if (Objects.nonNull(deactivatedHealthFacilityUser)) {
+                    userIds.addAll(Objects.nonNull(deactivatedHealthFacilityUser.getUsers()) ? deactivatedHealthFacilityUser.getUsers() : Collections.emptySet());
+                    userIds.addAll(Objects.nonNull(deactivatedHealthFacilityUser.getInsightUsers()) ? deactivatedHealthFacilityUser.getInsightUsers() : Collections.emptySet());
+                    userIds.addAll(Objects.nonNull(deactivatedHealthFacilityUser.getReportUsers()) ? deactivatedHealthFacilityUser.getReportUsers() : Collections.emptySet());
+                }
+            }
              Page<User> users = userRepository.getAllUsers(
                     Objects.isNull(tenantIds) ? null : new HashSet<>(tenantIds),
                     Objects.isNull(phoneNumber) ? searchTerm : null,
-                    request.getCountryId(), roles, pageable, phoneNumber);
+                    request.getCountryId(), roles, pageable, phoneNumber, request.isIncludesDisabled(), userIds);
             if (!Objects.isNull(users) && !users.isEmpty()) {
                 response.setData(modelMapper.map(users.stream().toList(), new TypeToken<List<UserResponseDTO>>() {
                 }.getType()));
@@ -2248,29 +2258,60 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public void deactivateHealthFacilityUser(SearchRequestDTO requestDTO) {
-        List<User> users = userRepository.findAllUsersInHealthFacility(requestDTO.getTenantId());
+        List<User> users = userRepository.findAllUsersInHealthFacility(requestDTO.getTenantId(), Constants.BOOLEAN_TRUE);
         HealthFacility healthFacility = adminApiInterface.getHealthFacilityById(CommonUtil.getAuthToken(), CommonUtil.getClient(), requestDTO.getId());
-
         Set<Long> villageIds = healthFacility.getLinkedVillages().stream().map(Village::getId).collect(Collectors.toSet());
-
-        users.forEach(user -> {deactivateUserAndRemoveOrganizationMapping(user, villageIds, requestDTO);});
-        saveOrUpdateDeactivatedHealthFacilityUserBackUp(users, requestDTO);
+        Map<String, Set<Long>> removedUsers = new HashMap<>();
+        removedUsers.put(Constants.USERS, new HashSet<>());
+        removedUsers.put(Constants.INSIGHT_USER_ORGANIZATIONS, new HashSet<>());
+        removedUsers.put(Constants.REPORT_ORGANIZATIONS, new HashSet<>());
+        users.forEach(user -> {deactivateUserAndRemoveOrganizationMapping(user, villageIds, requestDTO, removedUsers);});
+        saveOrUpdateDeactivatedHealthFacilityUserBackUp(removedUsers, requestDTO);
     }
 
-    private void deactivateUserAndRemoveOrganizationMapping(User user, Set<Long> villageIds, SearchRequestDTO requestDTO) {
-        List<User> users = new ArrayList<>();
+    /**
+     * The `deactivateUserAndRemoveOrganizationMapping` method deactivates a user and removes organization
+     * mappings based on certain conditions.
+     *
+     * @param user         The `user` parameter is an object of type `User`, which likely represents a user in your
+     *                     system. This method `deactivateUserAndRemoveOrganizationMapping` is responsible for deactivating a
+     *                     user and removing organization mappings based on the provided parameters and conditions.
+     * @param villageIds   A set of village IDs that need to be removed from the user's villages list.
+     * @param requestDTO   The `requestDTO` parameter in the `deactivateUserAndRemoveOrganizationMapping`
+     *                     method is of type `SearchRequestDTO`. It is used to pass additional search criteria or information
+     *                     to the method for processing.
+     * @param removedUsers The `removedUsers` parameter in the `deactivateUserAndRemoveOrganizationMapping`
+     *                     method is a list that will be populated with any users that are removed during the process. These
+     *                     users are removed as part of the logic within the method, either by deactivating the user or
+     *                     removing organization mappings.
+     */
+    private void deactivateUserAndRemoveOrganizationMapping(User user, Set<Long> villageIds, SearchRequestDTO requestDTO,
+                                                            Map<String, Set<Long>> removedUsers) {
         user.getVillages().removeIf(villageId -> villageIds.contains(villageId.getId()));
 
-        if (user.getOrganizations().size() == 1 || user.getInsightUserOrganization().size() == 1 || user.getReportUserOrganization().size() == 1) {
-            deactivateUser(user, users, requestDTO);
+        if (user.getOrganizations().size() <= Constants.ONE
+                && user.getInsightUserOrganization().size() <= Constants.ONE
+                && user.getReportUserOrganization().size() <= Constants.ONE) {
+            deactivateUser(user, requestDTO);
         } else {
-            removeOrganizationMapping(user, requestDTO, users);
+            removeOrganizationMapping(user, requestDTO, removedUsers);
         }
-        userRepository.saveAll(users);
+        userRepository.save(user);
     }
 
-    private void deactivateUser(User user, List<User> users, SearchRequestDTO requestDTO) {
+    /**
+     * The `deactivateUser` method deactivates a user, deletes their token, removes supervisor mapping if
+     * they are a peer supervisor, sets the user as inactive, and optionally creates or edits a user in
+     * Superset if Superset is enabled and the user has an insight ID.
+     *
+     * @param user       The `user` parameter is an object of type `User`, which likely contains information
+     *                   about a user in the system such as their username, roles, active status, and insight ID.
+     * @param requestDTO The `requestDTO` parameter in the `deactivateUser` method is of type
+     *                   `SearchRequestDTO`. It is used to pass search criteria or filters for searching users.
+     */
+    private void deactivateUser(User user, SearchRequestDTO requestDTO) {
         deleteUserTokenByUserName(user.getUsername(), user.getId());
         if (user.getRoles().stream().anyMatch(role -> role.getName().equals(Constants.PEER_SUPERVISOR))) {
             removeSupervisorAndUserMapping(user, requestDTO);
@@ -2279,97 +2320,118 @@ public class UserServiceImpl implements UserService {
         if (Boolean.TRUE.equals(supersetEnable) && user.getInsightId() != null) {
             supersetCreateOrEdit(user);
         }
-        users.add(user);
     }
 
+    /**
+     * This function removes all supervisor-user mappings for a specific user and tenant.
+     *
+     * @param user       The `user` parameter is an object of type `User`, which represents a user in the system.
+     * @param requestDTO The `requestDTO` parameter is an object of type `SearchRequestDTO` which contains
+     *                   information related to a search request. It likely includes details such as the tenant ID for which
+     *                   the search is being performed.
+     */
     private void removeSupervisorAndUserMapping(User user, SearchRequestDTO requestDTO) {
-        List<UserSupervisor> userSupervisors = userSupervisorRepository.findBySupervisorIdAndTenantId(
-                user.getId(), requestDTO.getTenantId(), true, false);
-        userSupervisorRepository.deleteAll(userSupervisors);
+        List<UserSupervisor> userSupervisors = userSupervisorRepository.findBySupervisorIdAndIsDeletedAndIsActive(
+                user.getId(), true, false);
+        if (Objects.nonNull(userSupervisors) && !userSupervisors.isEmpty()) {
+            List<User> users = userRepository.findByIdIn(userSupervisors.stream().map(UserSupervisor::getUserId).toList());
+            if (Objects.nonNull(users) && !users.isEmpty()) {
+                List<Long> ids = users.stream()
+                        .filter(savedUser -> savedUser.getOrganizations().stream()
+                                .anyMatch(organization -> requestDTO.getId().equals(organization.getFormDataId())))
+                        .map(User::getId)
+                        .toList();
+                List<UserSupervisor> userSupervisorList = userSupervisorRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(ids);
+                userSupervisorList.forEach(
+                        userSupervisor -> {
+                            userSupervisor.setActive(Boolean.FALSE);
+                            userSupervisor.setDeleted(Boolean.TRUE);
+                        }
+                );
+                userSupervisorRepository.saveAll(userSupervisorList);
+            }
+        }
     }
 
-
-    private void removeOrganizationMapping(User user, SearchRequestDTO requestDTO, List<User> users) {
+    /**
+     * The `removeOrganizationMapping` method removes organization mappings for a user based on a search
+     * request, updates the tenant ID if necessary, and adds the user to a list of removed users.
+     *
+     * @param user         The `user` parameter in the `removeOrganizationMapping` method represents a user entity
+     *                     in the system. This user has roles, organizations, report user organizations, and insight user
+     *                     organizations associated with them. The method is responsible for removing organization mappings for
+     *                     the user based on the `requestDTO` provided and
+     * @param requestDTO   `requestDTO` is an object of type `SearchRequestDTO` which contains information
+     *                     related to a search request, including the `tenantId` that is used to identify a specific
+     *                     organization.
+     * @param removedUsers The `removedUsers` parameter is a list that stores the users that have been
+     *                     removed during the execution of the `removeOrganizationMapping` method. Each user that is removed
+     *                     from the system is added to this list for tracking and further processing if needed.
+     */
+    private void removeOrganizationMapping(User user, SearchRequestDTO requestDTO, Map<String, Set<Long>> removedUsers) {
         if (user.getRoles().stream().anyMatch(role -> role.getName().equals(Constants.PEER_SUPERVISOR))) {
             removeSupervisorAndUserMapping(user, requestDTO);
         }
-        user.getOrganizations().removeIf(organization -> organization.getId().equals(requestDTO.getTenantId()));
+        if (user.getOrganizations().removeIf(organization -> organization.getId().equals(requestDTO.getTenantId()))) {
+            removedUsers.get(Constants.USERS).add(user.getId());
+        };
 
-        // Update tenant ID if necessary
         if (user.getOrganizations().isEmpty() || user.getOrganizations().stream().noneMatch(organization -> organization.getId().equals(user.getTenantId()))) {
             if (!user.getOrganizations().isEmpty()) {
                 user.setTenantId(user.getOrganizations().stream().findFirst().get().getId());
             }
         }
 
-        user.getReportUserOrganization().removeIf(reportOrg -> reportOrg.getId().equals(requestDTO.getTenantId()));
-        user.getInsightUserOrganization().removeIf(insightOrg -> insightOrg.getId().equals(requestDTO.getTenantId()));
-        deleteUserTokenByUserName(user.getUsername(), user.getId());
-        users.add(user);
-    }
-
-    private void saveOrUpdateDeactivatedHealthFacilityUserBackUp(List<User> users, SearchRequestDTO requestDTO) {
-
-        DeactivatedHealthFacilityUser deactivatedUser = deactivatedHealthfacilityUserRepository.findByHealthFacilityId(requestDTO.getTenantId());
-        Set<Long> reportUserIds = new HashSet<>();
-        Set<Long> insightUserIds = new HashSet<>();
-        Set<Long> spiceUserIds = new HashSet<>();
-
-        if (Objects.isNull(deactivatedUser)) {
-            users.stream().forEach(user -> {
-                user.getSuiteAccess().forEach(suite -> {
-                    if (suite.equals(Constants.CLIENT_CFR)) {
-                        reportUserIds.add(user.getId());
-                    } else if (suite.equals(Constants.CLIENT_INSIGHTS)) {
-                        insightUserIds.add(user.getId());
-                    } else {
-                        spiceUserIds.add(user.getId());
-                    }
-                });
-            });
-            saveDeactivatedUser(requestDTO, reportUserIds, insightUserIds, spiceUserIds);
-        } else {
-            users.forEach(user -> {
-                user.getSuiteAccess().forEach(suite -> {
-                    if (suite.equals(Constants.CLIENT_CFR)) {
-                        if (Objects.isNull(deactivatedUser.getReportUsers())) {
-                            deactivatedUser.setReportUsers(new HashSet<>());
-                        }
-                        if (!deactivatedUser.getReportUsers().contains(user.getId())) {
-                            deactivatedUser.getReportUsers().add(user.getId());
-                        }
-                    } else if (suite.equals(Constants.CLIENT_INSIGHTS)) {
-                        if (Objects.isNull(deactivatedUser.getInsightUsers())) {
-                            deactivatedUser.setInsightUsers(new HashSet<>());
-                        }
-                        if (!deactivatedUser.getInsightUsers().contains(user.getId())) {
-                            deactivatedUser.getInsightUsers().add(user.getId());
-                        }
-                    } else {
-                        if (Objects.isNull(deactivatedUser.getUsers())) {
-                            deactivatedUser.setUsers(new HashSet<>());
-                        }
-                        if (!deactivatedUser.getUsers().contains(user.getId())) {
-                            deactivatedUser.getUsers().add(user.getId());
-                        }
-                    }
-                });
-            });
-
-            deactivatedHealthfacilityUserRepository.save(deactivatedUser);
+        if (user.getReportUserOrganization().removeIf(reportOrg -> reportOrg.getId().equals(requestDTO.getTenantId()))) {
+            removedUsers.get(Constants.REPORT_ORGANIZATIONS).add(user.getId());
         }
 
+        if (user.getInsightUserOrganization().removeIf(insightOrg -> insightOrg.getId().equals(requestDTO.getTenantId()))) {
+            removedUsers.get(Constants.INSIGHT_USER_ORGANIZATIONS).add(user.getId());
+        }
+        deleteUserTokenByUserName(user.getUsername(), user.getId());
     }
 
-    private void saveDeactivatedUser(SearchRequestDTO requestDTO, Set<Long> reportUserIds,
-                                     Set<Long> insightUserIds, Set<Long> spiceUserIds) {
-        if (Objects.nonNull(requestDTO.getTenantId()) || !insightUserIds.isEmpty()
-                || !reportUserIds.isEmpty() || !spiceUserIds.isEmpty()) {
+    /**
+     * The function `saveOrUpdateDeactivatedHealthFacilityUserBackUp` saves or updates deactivated
+     * health facility users based on their suite access.
+     *
+     * @param users      The `users` parameter in the `saveOrUpdateDeactivatedHealthFacilityUserBackUp`
+     *                   method is a list of User objects. These User objects represent the users associated with a
+     *                   health facility. The method processes these users based on their suite access and updates the
+     *                   deactivated user information accordingly.
+     * @param requestDTO The `saveOrUpdateDeactivatedHealthFacilityUserBackUp` method takes a list of
+     *                   `User` objects and a `SearchRequestDTO` object as parameters. The `requestDTO` parameter is used
+     *                   to retrieve the `id` of the health facility for which the deactivated user information needs to
+     *                   be
+     */
+    private void saveOrUpdateDeactivatedHealthFacilityUserBackUp(Map<String, Set<Long>> users, SearchRequestDTO requestDTO) {
+        DeactivatedHealthFacilityUser deactivatedUser = deactivatedHealthfacilityUserRepository.findByHealthFacilityId(requestDTO.getId());
+
+        if (Objects.isNull(deactivatedUser)) {
+            saveDeactivatedUser(requestDTO, users);
+        } else {
+            deactivatedUser.getReportUsers().addAll(users.get(Constants.REPORT_ORGANIZATIONS));
+            deactivatedUser.getInsightUsers().addAll(users.get(Constants.INSIGHT_USER_ORGANIZATIONS));
+            deactivatedUser.getUsers().addAll(users.get(Constants.USERS));
+        }
+        deactivatedHealthfacilityUserRepository.save(deactivatedUser);
+    }
+
+    /**
+     * The `saveDeactivatedUser` method saves deactivated user information for a health facility if certain
+     * conditions are met.
+     *
+     * @param requestDTO     The `requestDTO` parameter is of type `SearchRequestDTO`, which contains
+     *                       information related to a search request, such as `tenantId` and `id`.
+     */
+    private void saveDeactivatedUser(SearchRequestDTO requestDTO, Map<String, Set<Long>> userIds) {
+        if (Objects.nonNull(requestDTO.getTenantId())) {
             DeactivatedHealthFacilityUser deactivatedHealthFacilityUser = new DeactivatedHealthFacilityUser();
-            deactivatedHealthFacilityUser.setHealthFacilityId(requestDTO.getTenantId());
-            deactivatedHealthFacilityUser.setInsightUsers(insightUserIds);
-            deactivatedHealthFacilityUser.setReportUsers(reportUserIds);
-            deactivatedHealthFacilityUser.setUsers(spiceUserIds);
+            deactivatedHealthFacilityUser.setHealthFacilityId(requestDTO.getId());
+            deactivatedHealthFacilityUser.setInsightUsers(userIds.get(Constants.INSIGHT_USER_ORGANIZATIONS));
+            deactivatedHealthFacilityUser.setReportUsers(userIds.get(Constants.REPORT_ORGANIZATIONS));
+            deactivatedHealthFacilityUser.setUsers(userIds.get(Constants.USERS));
             deactivatedHealthfacilityUserRepository.save(deactivatedHealthFacilityUser);
         }
     }
@@ -2465,6 +2527,223 @@ public class UserServiceImpl implements UserService {
         } catch (Exception e) {
             e.getMessage();
             return null;
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public void activateHealthFacilityUser(SearchRequestDTO requestDTO) {
+        DeactivatedHealthFacilityUser deactivatedFacility = deactivatedHealthfacilityUserRepository.findByHealthFacilityId(requestDTO.getId());
+        List<User> userList = userRepository.findAllUsersInHealthFacility(requestDTO.getTenantId(), Constants.BOOLEAN_FALSE);
+        Set<Long> userIds = new HashSet<>();
+        if (Objects.nonNull(userList) && !userList.isEmpty()) {
+            userIds.addAll(userList.stream().map(User::getId).toList());
+        }
+
+        if (Objects.nonNull(deactivatedFacility)) {
+            userIds.addAll(deactivatedFacility.getReportUsers());
+            userIds.addAll(deactivatedFacility.getInsightUsers());
+            userIds.addAll(deactivatedFacility.getUsers());
+            Map<Long, Map<String, List<Long>>> removedUsers = new HashMap<>();
+            activateUsers(userIds, deactivatedFacility, removedUsers, requestDTO.getTenantId());
+
+        deactivatedHealthfacilityUserRepository.save(deactivatedFacility);
+        }
+    }
+
+    /**
+     * The `activateUsers` method activates users by mapping organizations and saving user data.
+     *
+     * @param userIds                       A set of user IDs that need to be activated.
+     * @param deactivatedHealthFacilityUser The `deactivatedHealthFacilityUser` parameter seems to be an
+     *                                      object of type `DeactivatedHealthFacilityUser`. It is likely used to store information about a user
+     *                                      who has been deactivated from a health facility. This object may contain details such as user
+     *                                      information, deactivation status, and possibly
+     * @param removedUsers                  The `removedUsers` parameter is a `Map<Long, Map<String, List<Long>>>` which
+     *                                      stores information about removed users. The outer map's key is a `Long` representing a user ID, and
+     *                                      the value is an inner map. The inner map has a `String` key and a
+     * @param tenantId                      The `tenantId` parameter in the `activateUsers` method is used to identify the
+     *                                      specific tenant or organization for which the activation of users is being performed. It is used to
+     *                                      retrieve the organization (health facility) associated with the given `tenantId` from the
+     *                                      `organizationService`. This organization is
+     */
+    private void activateUsers(Set<Long> userIds, DeactivatedHealthFacilityUser deactivatedHealthFacilityUser,
+                               Map<Long, Map<String, List<Long>>> removedUsers, Long tenantId) {
+        Map<String, List<Long>> reportMap = new HashMap<>();
+        reportMap.put(Constants.REPORT_ORGANIZATIONS, new ArrayList<>());
+        reportMap.put(Constants.INSIGHT_USER_ORGANIZATIONS, new ArrayList<>());
+        reportMap.put(Constants.HEALTH_FACILITY_IDS, new ArrayList<>());
+
+        Organization healthFacility = organizationService.getOrganizationById(tenantId);
+        List<User> users = userRepository.findAllById(userIds);
+
+        users.forEach(user -> {
+            if (user.getRoles().stream().noneMatch(role -> Constants.ROLE_CHW.equals(role.getName()))) {
+                mapOrganization(deactivatedHealthFacilityUser, removedUsers, user, reportMap, healthFacility);
+            }
+        });
+        removeMappedUsers(removedUsers);
+        userRepository.saveAll(users);
+    }
+
+    /**
+     * The `removeMappedUsers` function removes mapped users from a repository based on specified
+     * criteria.
+     *
+     * @param removedUsers The `removeMappedUsers` method takes a `Map<Long, Map<String, List<Long>>>
+     *                     removedUsers` as a parameter. This map contains Long keys mapped to inner maps, where each inner
+     *                     map contains String keys mapped to List<Long> values.
+     */
+    private void removeMappedUsers(Map<Long, Map<String, List<Long>>> removedUsers) {
+        if (!removedUsers.keySet().isEmpty()) {
+            List<DeactivatedHealthFacilityUser> deactivatedHealthFacilityUsers = deactivatedHealthfacilityUserRepository.findByHealthFacilityIdIn(removedUsers.keySet());
+            if (Objects.nonNull(deactivatedHealthFacilityUsers) && !deactivatedHealthFacilityUsers.isEmpty()) {
+                deactivatedHealthFacilityUsers.stream().filter(deactivatedUser -> removedUsers.containsKey(deactivatedUser.getHealthFacilityId())).forEach(
+                        healthFacilityUser -> {
+                            healthFacilityUser.getReportUsers().addAll(removedUsers.get(healthFacilityUser.getHealthFacilityId()).get(Constants.REPORT_ORGANIZATIONS));
+                            healthFacilityUser.getInsightUsers().addAll(removedUsers.get(healthFacilityUser.getHealthFacilityId()).get(Constants.INSIGHT_USER_ORGANIZATIONS));
+                            healthFacilityUser.getUsers().addAll(removedUsers.get(healthFacilityUser.getHealthFacilityId()).get(Constants.USERS));
+                        }
+                );
+                deactivatedHealthfacilityUserRepository.saveAll(deactivatedHealthFacilityUsers);
+            }
+        }
+    }
+
+    /**
+     * The `mapOrganization` function updates user organization mappings based on a deactivated health
+     * facility user's data.
+     *
+     * @param deactivatedHealthFacilityUser This method `mapOrganization` takes this object
+     *                                      along with other parameters like `removedUsers`, `user`, `reportMap`, and `healthFacility` to
+     *                                      perform certain operations
+     * @param removedUsers                  It is used to store information about removed users in the context of a deactivated health facility user.
+     * @param user                          The user entity in the
+     *                                      that is being processed within the method to map it to a specific health facility
+     *                                      organization based on certain conditions and criteria.
+     * @param reportMap                     It is being used to store information related to reports in the `mapOrganization` method
+     * @param healthFacility                `healthFacility` is an object representing an organization or a health
+     *                                      facility.
+     */
+    private static void mapOrganization(
+            DeactivatedHealthFacilityUser deactivatedHealthFacilityUser,
+            Map<Long, Map<String, List<Long>>> removedUsers,
+            User user,
+            Map<String, List<Long>> reportMap,
+            Organization healthFacility
+    ) {
+        handleReportUser(deactivatedHealthFacilityUser, removedUsers, user, reportMap, healthFacility);
+        handleInsightUser(deactivatedHealthFacilityUser, removedUsers, user, reportMap, healthFacility);
+        handleGeneralUser(deactivatedHealthFacilityUser, removedUsers, user, reportMap, healthFacility);
+        user.setActive(Constants.BOOLEAN_TRUE);
+    }
+
+    /**
+     * The `handleReport` function updates user organization mappings based on a deactivated health
+     * facility user's data.
+     *
+     * @param deactivatedHealthFacilityUser This method `mapOrganization` takes this object
+     *                                      along with other parameters like `removedUsers`, `user`, `reportMap`, and `healthFacility` to
+     *                                      perform certain operations
+     * @param removedUsers                  It is used to store information about removed users in the context of a deactivated health facility user.
+     * @param user                          The user entity in the
+     *                                      that is being processed within the method to map it to a specific health facility
+     *                                      organization based on certain conditions and criteria.
+     * @param reportMap                     It is being used to store information related to reports in the `mapOrganization` method
+     * @param healthFacility                `healthFacility` is an object representing an organization or a health
+     *                                      facility.
+     */
+    private static void handleReportUser(
+            DeactivatedHealthFacilityUser deactivatedHealthFacilityUser,
+            Map<Long, Map<String, List<Long>>> removedUsers,
+            User user,
+            Map<String, List<Long>> reportMap,
+            Organization healthFacility
+    ) {
+        if (Objects.nonNull(deactivatedHealthFacilityUser.getReportUsers()) && !deactivatedHealthFacilityUser.getReportUsers().isEmpty()
+                && deactivatedHealthFacilityUser.getReportUsers().contains(user.getId())) {
+            deactivatedHealthFacilityUser.getReportUsers().remove(user.getId());
+            if (Objects.nonNull(user.getReportUserOrganization()) && Constants.ONE == user.getReportUserOrganization().size()
+                    && !user.getReportUserOrganization().getFirst().isActive()) {
+                reportMap.get(Constants.REPORT_ORGANIZATIONS).add(user.getId());
+                removedUsers.put(user.getReportUserOrganization().getFirst().getFormDataId(), reportMap);
+                user.getReportUserOrganization().clear();
+                user.setTenantId(healthFacility.getId());
+            }
+            user.getReportUserOrganization().add(healthFacility);
+        }
+    }
+
+    /**
+     * The `handleInsightUser` function updates user organization mappings based on a deactivated health
+     * facility user's data.
+     *
+     * @param deactivatedHealthFacilityUser This method `mapOrganization` takes this object
+     *                                      along with other parameters like `removedUsers`, `user`, `reportMap`, and `healthFacility` to
+     *                                      perform certain operations
+     * @param removedUsers                  It is used to store information about removed users in the context of a deactivated health facility user.
+     * @param user                          The user entity in the
+     *                                      that is being processed within the method to map it to a specific health facility
+     *                                      organization based on certain conditions and criteria.
+     * @param reportMap                     It is being used to store information related to reports in the `mapOrganization` method
+     * @param healthFacility                `healthFacility` is an object representing an organization or a health
+     *                                      facility.
+     */
+    private static void handleInsightUser(
+            DeactivatedHealthFacilityUser deactivatedHealthFacilityUser,
+            Map<Long, Map<String, List<Long>>> removedUsers,
+            User user,
+            Map<String, List<Long>> reportMap,
+            Organization healthFacility
+    ) {
+        if (Objects.nonNull(deactivatedHealthFacilityUser.getInsightUsers()) && !deactivatedHealthFacilityUser.getInsightUsers().isEmpty()
+                && deactivatedHealthFacilityUser.getInsightUsers().contains(user.getId())) {
+            deactivatedHealthFacilityUser.getInsightUsers().remove(user.getId());
+            if (Objects.nonNull(user.getInsightUserOrganization()) && Constants.ONE == user.getInsightUserOrganization().size()
+                    && !user.getInsightUserOrganization().getFirst().isActive()) {
+                reportMap.get(Constants.INSIGHT_USER_ORGANIZATIONS).add(user.getId());
+                removedUsers.put(user.getInsightUserOrganization().getFirst().getFormDataId(), reportMap);
+                user.getInsightUserOrganization().clear();
+                user.setTenantId(healthFacility.getId());
+            }
+            user.getInsightUserOrganization().add(healthFacility);
+        }
+    }
+
+    /**
+     * The `handleGeneralUser` function updates user organization mappings based on a deactivated health
+     * facility user's data.
+     *
+     * @param deactivatedHealthFacilityUser This method `mapOrganization` takes this object
+     *                                      along with other parameters like `removedUsers`, `user`, `reportMap`, and `healthFacility` to
+     *                                      perform certain operations
+     * @param removedUsers                  It is used to store information about removed users in the context of a deactivated health facility user.
+     * @param user                          The user entity in the
+     *                                      that is being processed within the method to map it to a specific health facility
+     *                                      organization based on certain conditions and criteria.
+     * @param reportMap                     It is being used to store information related to reports in the `mapOrganization` method
+     * @param healthFacility                `healthFacility` is an object representing an organization or a health
+     *                                      facility.
+     */
+    private static void handleGeneralUser(
+            DeactivatedHealthFacilityUser deactivatedHealthFacilityUser,
+            Map<Long, Map<String, List<Long>>> removedUsers,
+            User user,
+            Map<String, List<Long>> reportMap,
+            Organization healthFacility
+    ) {
+        if (Objects.nonNull(deactivatedHealthFacilityUser.getUsers()) && !deactivatedHealthFacilityUser.getUsers().isEmpty()
+                && deactivatedHealthFacilityUser.getUsers().contains(user.getId())) {
+            deactivatedHealthFacilityUser.getUsers().remove(user.getId());
+            if (Objects.nonNull(user.getOrganizations()) && Constants.ONE == user.getOrganizations().size()
+                    && !user.getOrganizations().stream().toList().getFirst().isActive()) {
+                reportMap.get(Constants.USERS).add(user.getId());
+                removedUsers.put(user.getOrganizations().stream().toList().getFirst().getFormDataId(), reportMap);
+                user.getOrganizations().clear();
+                user.setTenantId(healthFacility.getId());
+            }
+            user.getOrganizations().add(healthFacility);
         }
     }
 }

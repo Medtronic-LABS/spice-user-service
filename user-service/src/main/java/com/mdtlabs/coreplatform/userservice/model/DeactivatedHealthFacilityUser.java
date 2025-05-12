@@ -37,12 +37,15 @@ import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 @Table(name = TableConstants.DEACTIVATED_HEALTHFACILITY_USERS)
 public class DeactivatedHealthFacilityUser extends BaseEntity {
 
-    @Column(name = Constants.HEALTH_FACILITY_ID)
+    @Column(name = FieldConstants.HEALTH_FACILITY_ID)
     private Long healthFacilityId;
 
+    @Column(name = FieldConstants.USERS)
     private Set<Long> users;
 
+    @Column(name = FieldConstants.REPORT_USERS)
     private Set<Long> reportUsers;
 
+    @Column(name = FieldConstants.INSIGHT_USERS)
     private Set<Long> insightUsers;
 }

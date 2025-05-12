@@ -50,7 +50,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + " WHERE (coalesce (:roles) is null or role.name in (:roles)) "
             + " AND ((COALESCE(:tenantIds) IS NULL AND (user.country.id IS NULL OR user.country.id = :countryId)) OR (COALESCE(:tenantIds) IS NOT NULL AND user.country.id = :countryId))"
             + " AND (:countryId IS null OR role.name NOT IN ('SUPER_USER', 'JOB_USER'))"
-            + " AND (COALESCE(:tenantIds) is null OR uo.id in (:tenantIds)) "
+            + " AND ((:includesDisabled = true and user.id in (:userIds)) or  (:includesDisabled = false and COALESCE(:tenantIds) is null OR uo.id in (:tenantIds))) "
             + " AND user.isDeleted=false " + SEARCH_TERM + PHONE_NUMBER_SEARCH;
 
     String GET_HEALTH_FACILITY_USERS = "SELECT DISTINCT u.* " +
@@ -59,7 +59,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             "LEFT JOIN insight_user_organization iuo ON u.id = iuo.user_id AND iuo.organization_id = :tenantId " +
             "LEFT JOIN report_user_organization ruo ON u.id = ruo.user_id AND ruo.organization_id = :tenantId " +
             "LEFT JOIN organization o ON o.id = :tenantId AND o.is_active = TRUE AND o.is_deleted = FALSE " +
-            "WHERE u.is_active = TRUE " +
+            "WHERE u.is_active = :isActive " +
             "AND (uo.user_id IS NOT NULL OR ruo.user_id IS NOT NULL OR iuo.user_id IS NOT NULL)";
 
     String GET_ALL_USERS_BY_ROLES = "select distinct user FROM User user" +
@@ -425,7 +425,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query(value = GET_ALL_USERS)
     Page<User> getAllUsers(@Param(Constants.TENANT_IDS) Set<Long> tenantIds, @Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
                            @Param(Constants.COUNTRY_ID) Long countryId, @Param(Constants.ROLE_REDIS_KEY) List<String> roles,
-                           Pageable pageable, @Param(Constants.PARAM_PHONE_NUMBER) Long phoneNumber);
+                           Pageable pageable, @Param(Constants.PARAM_PHONE_NUMBER) Long phoneNumber,
+                           @Param(Constants.INCLUDES_DISABLED) boolean includesDisabled, @Param("userIds") Set<Long> userIds);
 
     /**
      * <p>
@@ -784,7 +785,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @return          list of all the linked healFacility users
      */
     @Query(value = GET_HEALTH_FACILITY_USERS, nativeQuery = true)
-    List<User> findAllUsersInHealthFacility(@Param("tenantId") Long tenantId);
+    List<User> findAllUsersInHealthFacility(@Param(Constants.TENANT_IDS_CLAIM) Long tenantId, @Param(Constants.IS_ACTIVE) Boolean isActive);
 
     /**
      * <p>

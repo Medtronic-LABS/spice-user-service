@@ -758,4 +758,18 @@ public class UserController {
         userService.supportUsers(requestDTO);
         return new SuccessResponse<>(SuccessCode.SUPPORT_RESPONSE_MESSAGE, HttpStatus.OK);
     }
+
+    /**
+     * <p>
+     * Activates the health facility user
+     * </p>
+     *
+     * @param searchRequestDTO the request data transfer object containing the request data.
+     * @return A success response of health facility activation is returned
+     */
+    @PostMapping("/activate-healthfacility-user")
+    public SuccessResponse<UserResponseDTO> activateHealthFacilityUser(@RequestBody SearchRequestDTO searchRequestDTO) {
+        userService.activateHealthFacilityUser(searchRequestDTO);
+        return new SuccessResponse<>(SuccessCode.USER_REASSIGN, HttpStatus.OK);
+    }
 }

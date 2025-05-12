@@ -676,4 +676,13 @@ public interface UserService {
      * @return
      */
     boolean supportUsers(SearchRequestDTO requestDTO);
+
+    /**
+     * <p>
+     * Activates the health facility user
+     * </p>
+     *
+     * @param requestDTO the request data transfer object containing the request data.
+     */
+    void activateHealthFacilityUser(SearchRequestDTO requestDTO);
 }
