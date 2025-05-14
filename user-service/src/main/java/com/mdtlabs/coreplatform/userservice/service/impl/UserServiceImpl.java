@@ -1431,7 +1431,7 @@ public class UserServiceImpl implements UserService {
                 Map<String, List<Long>> reportMap = new HashMap<>();
                 reportMap.put(Constants.REPORT_ORGANIZATIONS, new ArrayList<>());
                 reportMap.put(Constants.INSIGHT_USER_ORGANIZATIONS, new ArrayList<>());
-                reportMap.put(Constants.HEALTH_FACILITY_IDS, new ArrayList<>());
+                reportMap.put(Constants.USERS, new ArrayList<>());
                 Organization healthFacility = organizationService.getOrganizationById(request.getTenantId());
                 mapOrganization(deactivatedUser, removedUsers, user, reportMap, healthFacility );
                 removeMappedUsers(removedUsers);
@@ -2609,7 +2609,7 @@ public class UserServiceImpl implements UserService {
         Map<String, List<Long>> reportMap = new HashMap<>();
         reportMap.put(Constants.REPORT_ORGANIZATIONS, new ArrayList<>());
         reportMap.put(Constants.INSIGHT_USER_ORGANIZATIONS, new ArrayList<>());
-        reportMap.put(Constants.HEALTH_FACILITY_IDS, new ArrayList<>());
+        reportMap.put(Constants.USERS, new ArrayList<>());
 
         Organization healthFacility = organizationService.getOrganizationById(tenantId);
         List<User> users = userRepository.findAllById(userIds);
