@@ -1184,4 +1184,29 @@ public class OrganizationServiceImpl implements OrganizationService {
             throw new DataNotAcceptableException(50002);
         }
     }
+
+    /**
+     * <p>
+     * This method sets new, non-duplicate villages from the request to the given user.
+     * </p>
+     *
+     * @param request      the DTO containing the list of village IDs to be associated
+     * @param existingUser the user whose existing villages are checked for duplicates
+     */
+    private void setVillagesToUser(UserRequestDTO request, User existingUser) {
+        if (Objects.nonNull(request.getVillageIds()) && !request.getVillageIds().isEmpty()) {
+            List<Long> existingVillageIds = existingUser.getVillages()
+                    .stream().map(Village::getId).toList();
+
+            List<Long> newVillageIds = request.getVillageIds();
+            List<Long> uniqueVillageIds = newVillageIds.stream().filter(id -> !existingVillageIds.contains(id)).toList();
+            List<Village> villagesToAdd = new ArrayList<>();
+            if (!uniqueVillageIds.isEmpty()) {
+                villagesToAdd = villageRepository.findByIdInAndIsDeletedAndIsActive(uniqueVillageIds,
+                        Constants.BOOLEAN_FALSE, Constants.BOOLEAN_TRUE);
+            }
+            villagesToAdd.addAll(existingUser.getVillages());
+            request.setVillages(villagesToAdd);
+        }
+    }
 }

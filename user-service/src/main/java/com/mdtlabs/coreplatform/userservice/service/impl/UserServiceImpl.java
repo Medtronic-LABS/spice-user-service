@@ -795,19 +795,14 @@ public class UserServiceImpl implements UserService {
             List<String> roles = (Objects.isNull(request.getRoleNames()) || request.getRoleNames().isEmpty())
                     ? null : request.getRoleNames();
             Set<Long> userIds = new HashSet<>();
-            if (request.isIncludesDisabled()) {
-                DeactivatedHealthFacilityUser deactivatedHealthFacilityUser = deactivatedHealthfacilityUserRepository.getHealthFacilityUserByTenantId(request.getTenantIds().getFirst());
-                if (Objects.nonNull(deactivatedHealthFacilityUser)) {
-                    userIds.addAll(Objects.nonNull(deactivatedHealthFacilityUser.getUsers()) ? deactivatedHealthFacilityUser.getUsers() : Collections.emptySet());
-                    userIds.addAll(Objects.nonNull(deactivatedHealthFacilityUser.getInsightUsers()) ? deactivatedHealthFacilityUser.getInsightUsers() : Collections.emptySet());
-                    userIds.addAll(Objects.nonNull(deactivatedHealthFacilityUser.getReportUsers()) ? deactivatedHealthFacilityUser.getReportUsers() : Collections.emptySet());
-                }
-            }
-             Page<User> users = userRepository.getAllUsers(
+            List<Long> deactivatedIds = new ArrayList<>();
+            getDeactivatedHealthFacilityUser(request, tenantIds, deactivatedIds, userIds);
+            Page<User> users = userRepository.getAllUsers(
                     Objects.isNull(tenantIds) ? null : new HashSet<>(tenantIds),
                     Objects.isNull(phoneNumber) ? searchTerm : null,
                     request.getCountryId(), roles, pageable, phoneNumber, request.isIncludesDisabled(), userIds);
-            if (!Objects.isNull(users) && !users.isEmpty()) {
+            if (Objects.nonNull(users) && !users.isEmpty()) {
+                setActiveForDeactivatedUsers(users, deactivatedIds);
                 response.setData(modelMapper.map(users.stream().toList(), new TypeToken<List<UserResponseDTO>>() {
                 }.getType()));
                 response.setTotalCount(users.getTotalElements());
@@ -1364,14 +1359,24 @@ public class UserServiceImpl implements UserService {
             throw new DataNotAcceptableException(2013);
         }
         boolean isCommunityApp = CommonUtil.isCommunityApp(request.getAppTypes());
-
+        String roleName = isCommunityApp ? Constants.ROLE_CHW : Constants.ROLE_CHP;
         User existingUser = getUserById(request.getId());
-        existingUser.getVillages().clear();
-        deletePeerSupervisorLink(existingUser, request.getId(), isCommunityApp ? Constants.ROLE_CHW : Constants.ROLE_CHP);
-        deleteUserTokenByUserName(existingUser.getUsername(), existingUser.getId());
-        existingUser.setActive(false);
-        if (Boolean.TRUE.equals(supersetEnable) && existingUser.getInsightId() != null) {
-            supersetCreateOrEdit(existingUser);
+
+        if (Objects.nonNull(existingUser.getRoles()) &&
+                existingUser.getRoles().stream().anyMatch(role -> role.getName().equals(Constants.ROLE_CHW))) {
+            HealthFacility healthFacility = adminApiInterface.getHealthFacilityById(CommonUtil.getAuthToken(), CommonUtil.getClient(), request.getHealthFacilityId());
+            Set<Long> villageIds = healthFacility.getLinkedVillages().stream().map(Village::getId).collect(Collectors.toSet());
+            existingUser.getVillages().removeIf(villageId -> villageIds.contains(villageId.getId()));
+            deletePeerSupervisorLinkByFacility(existingUser, request.getHealthFacilityId());
+            deactivateUserFromHealthFacility(request, existingUser);
+        } else {
+            existingUser.getVillages().clear();
+            deletePeerSupervisorLink(existingUser, request.getId(), roleName);
+            deleteUserTokenByUserName(existingUser.getUsername(), existingUser.getId());
+            existingUser.setActive(false);
+            if (Boolean.TRUE.equals(supersetEnable) && existingUser.getInsightId() != null) {
+                supersetCreateOrEdit(existingUser);
+            }
         }
         userRepository.save(existingUser);
         return new ModelMapper().map(existingUser, UserResponseDTO.class);
@@ -1413,29 +1418,32 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public UserResponseDTO activateAdmin(UserRequestDTO request) {
-        User user = userRepository.findByIdAndIsActiveFalse(request.getId());
+        User user = userRepository.findByIdAndIsDeletedFalse(request.getId());
 
         if (!Objects.isNull(user)) {
 
-            if (Objects.nonNull(user.getRoles())
-                    && user.getRoles().stream().anyMatch(role -> Constants.ROLE_CHW.equals(role.getName()))) {
+            if (Objects.nonNull(user.getRoles()) && user.getRoles().stream()
+                    .anyMatch(role -> Constants.ROLE_CHW.equals(role.getName()))) {
                 if (!Objects.isNull(request.getVillageIds())) {
-                    user.setVillages(
-                            villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true));
+                    user.setVillages(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(),
+                            Constants.BOOLEAN_FALSE, Constants.BOOLEAN_TRUE));
                 }
+
                 if (!Objects.isNull(request.getSupervisorId())) {
                     updateSupervisorForUser(request.getId(), request.getSupervisorId());
                 }
                 DeactivatedHealthFacilityUser deactivatedUser = deactivatedHealthfacilityUserRepository.findByHealthFacilityId(request.getHealthFacilityId());
-                Map<Long, Map<String, List<Long>>> removedUsers = new HashMap<>();
-                Map<String, List<Long>> reportMap = new HashMap<>();
-                reportMap.put(Constants.REPORT_ORGANIZATIONS, new ArrayList<>());
-                reportMap.put(Constants.INSIGHT_USER_ORGANIZATIONS, new ArrayList<>());
-                reportMap.put(Constants.USERS, new ArrayList<>());
-                Organization healthFacility = organizationService.getOrganizationById(request.getTenantId());
-                mapOrganization(deactivatedUser, removedUsers, user, reportMap, healthFacility );
-                removeMappedUsers(removedUsers);
-                deactivatedHealthfacilityUserRepository.save(deactivatedUser);
+                if (Objects.nonNull(deactivatedUser)) {
+                    Map<Long, Map<String, List<Long>>> removedUsers = new HashMap<>();
+                    Map<String, List<Long>> reportMap = new HashMap<>();
+                    reportMap.put(Constants.REPORT_ORGANIZATIONS, new ArrayList<>());
+                    reportMap.put(Constants.INSIGHT_USER_ORGANIZATIONS, new ArrayList<>());
+                    reportMap.put(Constants.USERS, new ArrayList<>());
+                    Organization healthFacility = organizationService.getOrganizationById(request.getTenantId());
+                    mapOrganization(deactivatedUser, removedUsers, user, reportMap, healthFacility);
+                    removeMappedUsers(removedUsers);
+                    deactivatedHealthfacilityUserRepository.save(deactivatedUser);
+                }
                 user.setActive(Boolean.TRUE);
                 userRepository.save(user);
             } else {
@@ -2780,6 +2788,133 @@ public class UserServiceImpl implements UserService {
                 user.setTenantId(healthFacility.getId());
             }
             user.getOrganizations().add(healthFacility);
+        }
+    }
+
+    /**
+     * <p>
+     * This methodFetches deactivated user IDs associated with a health facility, based on tenant ID.
+     * </p>
+     *
+     * @param request        The request DTO containing filtering options, including tenant IDs.
+     * @param tenantIds      A list of tenant IDs to search from.
+     * @param deactivatedIds A list to populate with IDs of deactivated users from the facility.
+     * @param userIds        A set to populate with deactivated user IDs for downstream filtering.*
+     */
+    private void getDeactivatedHealthFacilityUser(SearchRequestDTO request, List<Long> tenantIds, List<Long> deactivatedIds, Set<Long> userIds) {
+        if (request.isIncludesDisabled() && Objects.nonNull(tenantIds) && !tenantIds.isEmpty()) {
+            DeactivatedHealthFacilityUser deactivatedHealthFacilityUser = deactivatedHealthfacilityUserRepository.getHealthFacilityUserByTenantId(request.getTenantIds().getFirst());
+            if (Objects.nonNull(deactivatedHealthFacilityUser)) {
+                deactivatedIds.addAll(Objects.nonNull(deactivatedHealthFacilityUser.getUsers()) ? deactivatedHealthFacilityUser.getUsers() : Collections.emptySet());
+                userIds.addAll(deactivatedIds);
+            }
+        }
+    }
+
+    /**
+     * <p>
+     * This method used to set active status of users in the provided list as
+     * inactive if their IDs are found in the deactivated user list.
+     * </p>
+     *
+     * @param users          A pageable list of users to evaluate.
+     * @param deactivatedIds A list of user IDs known to be deactivated.
+     */
+    private void setActiveForDeactivatedUsers(Page<User> users, List<Long> deactivatedIds) {
+        users.stream()
+                .filter(user -> deactivatedIds.contains(user.getId()))
+                .forEach(user -> {
+                    if (user.isActive()) {
+                        user.setActive(Boolean.FALSE);
+                    }
+                });
+    }
+
+    /**
+     * <p>
+     * This method deactivates a user from a specific health facility.
+     * </p>
+     *
+     * @param request      The request containing the health facility ID to remove the user from.
+     * @param existingUser The user being deactivated or unlinked from the health facility.
+     */
+    private void deactivateUserFromHealthFacility(SearchRequestDTO request, User existingUser) {
+        if (existingUser.getOrganizations().size() == Constants.ONE
+                && existingUser.getOrganizations().iterator().next().getFormDataId()
+                .equals(request.getHealthFacilityId())) {
+            existingUser.setActive(Boolean.FALSE);
+            deleteUserTokenByUserName(existingUser.getUsername(), existingUser.getId());
+        } else {
+            mapOrganizationForDeactivatedUser(request, existingUser);
+        }
+    }
+
+    /**
+     * <p>
+     * This method removes the specified health facility from the user's associated organizations
+     * and maps the user to a {@link DeactivatedHealthFacilityUser} record for tracking purposes.
+     * </p>
+     *
+     * @param request      The request containing the health facility ID to remove.
+     * @param existingUser The user being removed from the specified health facility.
+     */
+    private void mapOrganizationForDeactivatedUser(SearchRequestDTO request, User existingUser) {
+        Set<Organization> organizations = existingUser.getOrganizations();
+        organizations.removeIf(organization -> organization.getFormDataId().equals(request.getHealthFacilityId()));
+
+        if (!organizations.isEmpty() &&
+                organizations.stream().map(Organization::getId)
+                        .noneMatch(id -> id.equals(existingUser.getTenantId()))) {
+            existingUser.setTenantId(organizations.iterator().next().getId());
+        }
+        DeactivatedHealthFacilityUser deactivatedHealthFacilityUser = deactivatedHealthfacilityUserRepository.findByHealthFacilityId(request.getHealthFacilityId());
+
+        if (Objects.nonNull(deactivatedHealthFacilityUser)) {
+            deactivatedHealthFacilityUser.getUsers().add(existingUser.getId());
+            deactivatedHealthfacilityUserRepository.save(deactivatedHealthFacilityUser);
+        } else {
+            DeactivatedHealthFacilityUser healthFacilityUser = new DeactivatedHealthFacilityUser();
+            Set<Long> users = new HashSet<>();
+            users.add(existingUser.getId());
+            healthFacilityUser.setHealthFacilityId(request.getHealthFacilityId());
+            healthFacilityUser.setInsightUsers(new HashSet<>());
+            healthFacilityUser.setReportUsers(new HashSet<>());
+            healthFacilityUser.setUsers(users);
+            deactivatedHealthfacilityUserRepository.save(healthFacilityUser);
+        }
+    }
+
+    /**
+     * <p>
+     * This method Deactivates supervisor links for a user based on the specified health facility.
+     * </p>
+     *
+     * @param existingUser     The user whose supervisor links should be checked and deactivated.
+     * @param healthFacilityId The ID of the health facility to filter supervisors by.
+     */
+    private void deletePeerSupervisorLinkByFacility(User existingUser, Long healthFacilityId) {
+        List<UserSupervisor> userSupervisors = userSupervisorRepository
+                .findByUserIdAndIsDeletedAndIsActive(existingUser.getId(), Constants.BOOLEAN_FALSE, Constants.BOOLEAN_TRUE);
+        if (Objects.nonNull(userSupervisors) && !userSupervisors.isEmpty()) {
+            List<Long> supervisorIds = userSupervisors.stream()
+                    .map(UserSupervisor::getSupervisorId)
+                    .toList();
+            List<User> supervisors = userRepository.findByIdInAndIsDeletedAndIsActive(supervisorIds, Constants.BOOLEAN_FALSE, Constants.BOOLEAN_TRUE);
+
+            // Filter UserSupervisor records where the supervisor's organizations match the user's organization
+            Set<Long> supervisorIdsInSameOrg = supervisors.stream()
+                    .filter(user -> user.getOrganizations().stream()
+                            .anyMatch(org -> Objects.equals(org.getFormDataId(), healthFacilityId)))
+                    .map(User::getId)
+                    .collect(Collectors.toSet());
+
+            userSupervisors.stream()
+                    .filter(user -> supervisorIdsInSameOrg.contains(user.getSupervisorId()))
+                    .forEach(userSupervisor -> {
+                        userSupervisor.setActive(Boolean.FALSE);
+                        userSupervisor.setDeleted(Boolean.TRUE);
+                    });
+            userSupervisorRepository.saveAll(userSupervisors);
         }
     }
 }

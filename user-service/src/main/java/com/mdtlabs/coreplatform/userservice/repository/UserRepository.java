@@ -789,6 +789,16 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     /**
      * <p>
+     * This method used to retrieve not deleted user based on given id.
+     * </p>
+     *
+     * @param id the user id is given.
+     * @return the user based on the given user id is returned.
+     */
+    User findByIdAndIsDeletedFalse(Long id);
+
+    /**
+     * <p>
      *     This method used to retrieve user based on the userUnitId.
      * </p>
      * @param userUnitId the user unit id.
