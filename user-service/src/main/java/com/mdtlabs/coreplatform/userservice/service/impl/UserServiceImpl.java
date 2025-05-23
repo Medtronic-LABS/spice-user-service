@@ -2917,4 +2917,12 @@ public class UserServiceImpl implements UserService {
             userSupervisorRepository.saveAll(userSupervisors);
         }
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public UserResponseDTO getUser(Long id) {
+        User user = userRepository.findById(id).orElseThrow(() -> new DataNotFoundException(2003));
+        return  modelMapper.map(user, UserResponseDTO.class);
+    }
 }

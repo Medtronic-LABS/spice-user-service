@@ -685,4 +685,11 @@ public interface UserService {
      * @param requestDTO the request data transfer object containing the request data.
      */
     void activateHealthFacilityUser(SearchRequestDTO requestDTO);
+
+    /** This method used to get a user by id.
+     * 
+     * @param id
+     * @return User
+     */
+    UserResponseDTO getUser(Long id);
 }

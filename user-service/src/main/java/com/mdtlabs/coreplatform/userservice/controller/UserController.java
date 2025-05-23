@@ -772,4 +772,14 @@ public class UserController {
         userService.activateHealthFacilityUser(searchRequestDTO);
         return new SuccessResponse<>(SuccessCode.USER_REASSIGN, HttpStatus.OK);
     }
+
+    /** Gets user details by id.
+     * 
+     * @param id
+     * @return ResponseEntity<UserResponseDTO>
+     */
+    @PostMapping("/{id}")
+    public ResponseEntity<UserResponseDTO> getUser(@PathVariable("id") Long id) {
+        return new ResponseEntity<UserResponseDTO>(userService.getUser(id), HttpStatus.OK);
+    }
 }
