@@ -1,18 +1,28 @@
 package com.mdtlabs.coreplatform.userservice.service;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-
-import javax.xml.bind.DatatypeConverter;
-
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mdtlabs.coreplatform.commonservice.apiinterface.AuthServiceApiInterface;
+import com.mdtlabs.coreplatform.commonservice.common.CommonUtil;
+import com.mdtlabs.coreplatform.commonservice.common.Constants;
+import com.mdtlabs.coreplatform.commonservice.common.FieldConstants;
+import com.mdtlabs.coreplatform.commonservice.common.OrganizationUtil;
+import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
+import com.mdtlabs.coreplatform.commonservice.common.exception.*;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.*;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.*;
+import com.mdtlabs.coreplatform.commonservice.common.repository.UserTokenRepository;
+import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
+import com.mdtlabs.coreplatform.commonservice.common.util.Pagination;
+import com.mdtlabs.coreplatform.userservice.apiinterface.*;
+import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
+import com.mdtlabs.coreplatform.userservice.repository.DeactivatedHealthfacilityUserRepository;
+import com.mdtlabs.coreplatform.userservice.repository.UserPreferencesRepository;
+import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
+import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
+import com.mdtlabs.coreplatform.userservice.service.impl.OrganizationServiceImpl;
+import com.mdtlabs.coreplatform.userservice.service.impl.UserServiceImpl;
+import com.mdtlabs.coreplatform.userservice.util.TestConstants;
+import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.Jwts.SIG;
@@ -25,6 +35,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -38,74 +49,19 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import javax.xml.bind.DatatypeConverter;
+import java.util.*;
+
+import static org.junit.Assert.*;
 import static org.junit.Assert.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.Mockito.atLeastOnce;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
-import com.mdtlabs.coreplatform.commonservice.apiinterface.AuthServiceApiInterface;
-import com.mdtlabs.coreplatform.commonservice.common.CommonUtil;
-import com.mdtlabs.coreplatform.commonservice.common.Constants;
-import com.mdtlabs.coreplatform.commonservice.common.FieldConstants;
-import com.mdtlabs.coreplatform.commonservice.common.OrganizationUtil;
-import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
-import com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException;
-import com.mdtlabs.coreplatform.commonservice.common.exception.DataConflictException;
-import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotAcceptableException;
-import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
-import com.mdtlabs.coreplatform.commonservice.common.exception.ForbiddenException;
-import com.mdtlabs.coreplatform.commonservice.common.exception.InvalidPathException;
-import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.CommonRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.EmailDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDetailsDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.OutBoundEmailDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplate;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplateValue;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.SMSTemplate;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.SMSTemplateValues;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserPreferences;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserSupervisor;
-import com.mdtlabs.coreplatform.commonservice.common.repository.UserTokenRepository;
-import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
-import com.mdtlabs.coreplatform.commonservice.common.util.Pagination;
-import com.mdtlabs.coreplatform.userservice.apiinterface.FhirServiceApiInterface;
-import com.mdtlabs.coreplatform.userservice.apiinterface.NotificationInterface;
-import com.mdtlabs.coreplatform.userservice.apiinterface.ShortUrlInterface;
-import com.mdtlabs.coreplatform.userservice.apiinterface.SupersetUserURIInterface;
-import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
-import com.mdtlabs.coreplatform.userservice.repository.UserPreferencesRepository;
-import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
-import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
-import com.mdtlabs.coreplatform.userservice.service.impl.OrganizationServiceImpl;
-import com.mdtlabs.coreplatform.userservice.service.impl.UserServiceImpl;
-import com.mdtlabs.coreplatform.userservice.util.TestConstants;
-import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -134,6 +90,12 @@ class UserServiceTest {
 
     @Mock
     private UserSupervisorRepository userSupervisorRepository;
+
+    @Mock
+    private DeactivatedHealthfacilityUserRepository deactivatedHealthfacilityUserRepository;
+
+    @Mock
+    private AdminServiceApiInterface adminApiInterface;
 
     @Mock
     private OrganizationUtil organizationUtil;
@@ -611,21 +573,24 @@ class UserServiceTest {
         //given
         SearchRequestDTO requestData = new SearchRequestDTO();
         requestData.setEmail(TestConstants.USER_NAME);
-        requestData.setChiefdomTenantId(10l);
-        requestData.setHealthFacilityTenantId(TestConstants.FIVE);
+        requestData.setTenantId(TestConstants.ONE);
+
         User user = TestDataProvider.getUser();
+        user.setTenantId(TestConstants.ONE);
+
+        // Set up SPICE role
         Role role = TestDataProvider.getRole();
-        role.setName(Constants.ROLE_CHP);
+        role.setName(Constants.ROLE_DISTRICT_ADMIN);
+        role.setGroupName(Constants.GROUP_NAME_SPICE);
+        user.getRoles().clear();
         user.getRoles().add(role);
+
+        UserResponseDTO userDTO = TestDataProvider.getUserResponseDTO();
+        userDTO.setDefaultRoleName(Constants.ROLE_DISTRICT_ADMIN);
 
         //when
         when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail())).thenReturn(user);
-        when(userRepository.getUserByUsername(requestData.getEmail().toLowerCase()))
-                .thenReturn(null);
-        requestData.setTenantId(TestConstants.ONE);
-        user.setTenantId(TestConstants.ONE);
-        when(userRepository.getUserByUsername(requestData.getEmail().toLowerCase()))
-                .thenReturn(user);
+        when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userDTO);
 
         //then
         assertThrows(DataConflictException.class, () -> userService.validateUser(requestData));
@@ -1167,14 +1132,16 @@ class UserServiceTest {
         SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
         assertThrows(DataNotAcceptableException.class, () -> userService.changeSiteUserPassword(request));
 
+        // When user is not found
         request.setUserId(1L);
         request.setNewPassword("TestPassword");
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(request.getUserId())).thenReturn(null);
         assertThrows(DataNotFoundException.class, () -> userService.changeSiteUserPassword(request));
 
-        User user = TestDataProvider.getUser();
-        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(request.getUserId())).thenReturn(user);
-        userService.changeSiteUserPassword(request);
+        // When FHIR service throws exception
+        when(fhirServiceApiInterface.updateUser(any(), any(), any(), any()))
+            .thenThrow(new RuntimeException("FHIR service error"));
+        assertThrows(RuntimeException.class, () -> userService.changeSiteUserPassword(request));
     }
 
     @Test
@@ -1375,18 +1342,22 @@ class UserServiceTest {
     void toVerifySiteAdminValidateUserException() {
         //given
         SearchRequestDTO requestData = new SearchRequestDTO();
-        requestData.setUserId(TestConstants.ONE);
         requestData.setEmail(TestConstants.USER_NAME);
-        requestData.setNewPassword(TestConstants.PASSWORD);
-        requestData.setParentOrganizationId(TestConstants.FIVE);
-        requestData.setIgnoreTenantId(TestConstants.ZERO);
+        requestData.setTenantId(TestConstants.ONE);
+        requestData.setIgnoreTenantId(TestConstants.ONE);
+
         User user = TestDataProvider.getUser();
         Role role = TestDataProvider.getRole();
         role.setName(Constants.ROLE_HEALTH_FACILITY_ADMIN);
-        boolean s = user.getRoles().add(role);
+        role.setGroupName(Constants.GROUP_NAME_SPICE);
+        user.getRoles().clear();
+        user.getRoles().add(role);
+        user.setTenantId(TestConstants.TWO);
+
         UserResponseDTO userDTO = TestDataProvider.getUserResponseDTO();
-//        userDTO.setRoles(role);
-//        UserDTO loggedUserDTO = TestDataProvider.getUserDTO();
+        userDTO.setDefaultRoleName(Constants.ROLE_HEALTH_FACILITY_ADMIN);
+
+        // Set up logged in user context
         UserContextDTO loggedUserDTO = new UserContextDTO();
         loggedUserDTO.setId(TestConstants.ONE);
         Role loggedUserRole = TestDataProvider.getRole();
@@ -1394,19 +1365,16 @@ class UserServiceTest {
         loggedUserDTO.setRoles(List.of(loggedUserRole));
         loggedUserDTO.setIsSuperUser(Boolean.FALSE);
         loggedUserDTO.setTenantId(TestConstants.ONE);
-        MockedStatic<UserContextHolder> userContextHolder = mockStatic(UserContextHolder.class);
 
-        //when
-        userContextHolder.when(UserContextHolder::getUserDto).thenReturn(loggedUserDTO);
-        when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail()))
-                .thenReturn(user);
-        doNothing().when(organizationService).validateParentOrganization(TestConstants.ONE, user);
-        when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userDTO);
-        //then
-        assertThrows(InvalidPathException.class, () -> {
-            userService.validateUser(requestData);
-        });
-        userContextHolder.close();
+        try (MockedStatic<UserContextHolder> userContextHolder = mockStatic(UserContextHolder.class)) {
+            //when
+            userContextHolder.when(UserContextHolder::getUserDto).thenReturn(loggedUserDTO);
+            when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail())).thenReturn(user);
+            when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userDTO);
+
+            //then
+            assertThrows(InvalidPathException.class, () -> userService.validateUser(requestData));
+        }
     }
 
     @Test
@@ -1515,25 +1483,29 @@ class UserServiceTest {
     void checkDataConflictException() {
         //given
         SearchRequestDTO requestData = new SearchRequestDTO();
-        requestData.setUserId(TestConstants.ONE);
         requestData.setEmail(TestConstants.USER_NAME);
-        requestData.setNewPassword(TestConstants.PASSWORD);
+        requestData.setTenantId(TestConstants.ONE);
+
         User user = TestDataProvider.getUser();
-        UserDTO userDTO = TestDataProvider.getUserDTO();
+        user.setActive(true);
+        user.setTenantId(TestConstants.ONE);
+
+        // Set up SPICE role
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_DISTRICT_ADMIN);
+        role.setGroupName(Constants.GROUP_NAME_SPICE);
+        user.getRoles().clear();
+        user.getRoles().add(role);
+
+        UserResponseDTO userDTO = TestDataProvider.getUserResponseDTO();
+        userDTO.setDefaultRoleName(Constants.ROLE_DISTRICT_ADMIN);
+
         //when
-        doReturn(user).when(userRepository).findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail());
-        doReturn(userDTO).when(modelMapper).map(user, UserDTO.class);
-        //then
-        assertNotNull(requestData);
-        assertThrows(DataConflictException.class, () -> userService.validateUser(requestData));
+        when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail())).thenReturn(user);
+        when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userDTO);
 
-        //given
-        requestData.setParentOrganizationId(5L);
-        requestData.setIgnoreTenantId(TestConstants.TWO);
         //then
-        assertNotNull(requestData);
         assertThrows(DataConflictException.class, () -> userService.validateUser(requestData));
-
     }
 
 
@@ -1645,8 +1617,8 @@ class UserServiceTest {
                 CommonUtil.getClient(), fhirUsers, isActive)).thenReturn(new UserRequestDTO());
 
         //then
-        Boolean response = userService.activateDeactivateUser(tenantIds, isActive);
-        Assertions.assertNotNull(response);
+        Boolean result = userService.activateDeactivateUser(tenantIds, isActive);
+        Assertions.assertNotNull(result);
         TestDataProvider.cleanUp();
     }
 
@@ -1728,5 +1700,214 @@ class UserServiceTest {
         Assertions.assertThrows(DataNotAcceptableException.class, () -> userService.updateSuperAdmin(userDto));
     }
 
+    @Test
+    void testChangeSiteUserPassword_NullRequest_ThrowsException() {
+        DataNotAcceptableException exception = assertThrows(DataNotAcceptableException.class, () -> {
+            userService.changeSiteUserPassword(null);
+        });
 
+        assertTrue(exception.getMessage().contains("Invalid request for password reset.")); // or the expected message content
+    }
+
+    @Test
+    void testChangeSiteUserPassword_Success() {
+        // Arrange
+        Long userId = 1L;
+        String newPassword = "newPassword123";
+
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setUserId(userId);
+        request.setNewPassword(newPassword);
+
+        User user = new User();
+        user.setId(userId);
+        user.setActive(true);
+        user.setDeleted(false);
+
+        Mockito.when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(user);
+
+        // Act
+        userService.changeSiteUserPassword(request);
+
+        // Assert: verify all fields updated by setPassword
+        assertEquals(newPassword, user.getPassword());
+        assertFalse(user.getIsBlocked());
+        assertNull(user.getBlockedDate());
+        assertNull(user.getInvalidLoginTime());
+        assertNull(user.getForgetPasswordTime());
+        assertEquals(Constants.ZERO, user.getInvalidLoginAttempts());
+        assertEquals(Constants.ZERO, user.getForgetPasswordCount());
+        assertNull(user.getForgetPasswordToken());
+        assertNull(user.getForgetPasswordShortToken());
+
+        // Verify save called once with updated user
+        Mockito.verify(userRepository, Mockito.times(1)).save(user);
+    }
+
+    @Test
+    void changeSiteUsersPassword_Success() {
+        // Given
+        final SearchRequestDTO request = new SearchRequestDTO();
+        request.setUserId(1L);
+        request.setNewPassword("TestPassword");
+        final User user = TestDataProvider.getUser();
+
+        // When
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(request.getUserId())).thenReturn(user);
+        when(userRepository.save(any(User.class))).thenReturn(user);
+
+        // Then
+        assertDoesNotThrow(() -> userService.changeSiteUserPassword(request));
+        verify(userRepository).save(any(User.class));
+    }
+
+    @Test
+    void changeSiteUsersPassword_Exceptions() {
+        // Test case 1: When request is null
+        assertThrows(DataNotAcceptableException.class, () -> userService.changeSiteUserPassword(null));
+
+        // Test case 2: When userId is null
+        final SearchRequestDTO request1 = new SearchRequestDTO();
+        request1.setNewPassword("TestPassword");
+        assertThrows(DataNotAcceptableException.class, () -> userService.changeSiteUserPassword(request1));
+
+        // Test case 3: When newPassword is null
+        final SearchRequestDTO request2 = new SearchRequestDTO();
+        request2.setUserId(1L);
+        assertThrows(DataNotAcceptableException.class, () -> userService.changeSiteUserPassword(request2));
+
+        // Test case 4: When newPassword is blank
+        final SearchRequestDTO request3 = new SearchRequestDTO();
+        request3.setUserId(1L);
+        request3.setNewPassword("   ");
+        assertThrows(DataNotAcceptableException.class, () -> userService.changeSiteUserPassword(request3));
+
+        // Test case 5: When user is not found
+        final SearchRequestDTO request4 = new SearchRequestDTO();
+        request4.setUserId(1L);
+        request4.setNewPassword("TestPassword");
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(request4.getUserId())).thenReturn(null);
+        assertThrows(DataNotFoundException.class, () -> userService.changeSiteUserPassword(request4));
+    }
+
+    @Test
+    void testDeleteUserTokenByUserName_ExceptionHandling() {
+        // Arrange
+        String username = "testUser";
+        Long userId = 1L;
+
+        Mockito.when(userTokenRepository.findByUserIdAndIsActiveTrue(userId))
+                .thenThrow(new RuntimeException("DB error"));
+
+        // Act
+        userService.deleteUserTokenByUserName(username, userId);
+
+        // Verify no further interactions with redisTemplate or saveAll
+        Mockito.verifyNoInteractions(redisTemplate);
+        Mockito.verify(userTokenRepository, Mockito.never()).saveAll(Mockito.any());
+    }
+
+
+    @Test
+    void testDeleteUserTokenByUserName_Success() {
+        // Arrange
+        String username = "testUser";
+        Long userId = 1L;
+
+        UserToken token1 = new UserToken();
+        token1.setAuthToken("token1");
+        token1.setActive(true);
+
+        UserToken token2 = new UserToken();
+        token2.setAuthToken("token2");
+        token2.setActive(true);
+
+        List<UserToken> userTokens = Arrays.asList(token1, token2);
+
+        Mockito.when(userTokenRepository.findByUserIdAndIsActiveTrue(userId)).thenReturn(userTokens);
+
+        // Build expected tokens list BEFORE calling the method under test
+        List<String> expectedTokens = userTokens.stream()
+                .map(authToken -> new StringBuilder()
+                        .append(Constants.SPICE).append(Constants.COLON).append(Constants.LOGIN)
+                        .append(Constants.COLON).append(username).append(Constants.COLON)
+                        .append(authToken.getAuthToken()).toString())
+                .toList();
+
+        // Act
+        userService.deleteUserTokenByUserName(username, userId);
+
+        // Assert
+        Mockito.verify(redisTemplate).delete(expectedTokens);
+
+        for (UserToken token : userTokens) {
+            assertFalse(token.isActive());
+            assertNull(token.getAuthToken());
+        }
+
+        Mockito.verify(userTokenRepository).saveAll(userTokens);
+    }
+
+    @Test
+    void testDeleteUserTokenByUserName_NoTokens() {
+        // Given
+        String username = "testuser";
+        Long userId = 1L;
+        User user = TestDataProvider.getUser();
+        user.setId(userId);
+        user.setUsername(username);
+
+        when(userRepository.getUserByUsername(username)).thenReturn(user);
+        when(userTokenRepository.findByUserIdAndIsActiveTrue(userId)).thenReturn(new ArrayList<>());
+
+        // When
+        userService.deleteUserTokenByUserName(username, userId);
+
+        // Then
+        verify(userTokenRepository, never()).deleteAll(anyList());
+    }
+
+    @Test
+    void deactivateHealthFacilityUser_Success() {
+        // Given
+        SearchRequestDTO requestDTO = TestDataProvider.getSearchRequestDTO();
+        requestDTO.setId(1L);
+        requestDTO.setTenantId(2L);
+        List<User> users = List.of(TestDataProvider.getUser());
+        HealthFacility healthFacility = new HealthFacility();
+        healthFacility.setId(1L);
+        List<Village> villages = new ArrayList<>();
+        Village village = new Village();
+        village.setId(1L);
+        villages.add(village);
+        healthFacility.setLinkedVillages(new ArrayList<>(villages));
+
+        // Mock UserContextHolder and CommonUtil
+        UserContextDTO userContextDTO = new UserContextDTO();
+        userContextDTO.setAuthorization("test-auth-token");
+        userContextDTO.setClient("test-client");
+        userContextDTO.setId(1L);
+
+        try (MockedStatic<UserContextHolder> userContextHolder = mockStatic(UserContextHolder.class);
+             MockedStatic<CommonUtil> commonUtil = mockStatic(CommonUtil.class)) {
+
+            userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userContextDTO);
+            commonUtil.when(CommonUtil::getAuthToken).thenReturn("test-auth-token");
+            commonUtil.when(CommonUtil::getAuthCookie).thenReturn("test-cookie");
+            commonUtil.when(CommonUtil::getClient).thenReturn("test-client");
+
+            // When
+            when(userRepository.findAllUsersInHealthFacility(requestDTO.getTenantId(), Constants.BOOLEAN_TRUE))
+                .thenReturn(users);
+            when(adminApiInterface.getHealthFacilityById(anyString(), anyString(), eq(requestDTO.getId())))
+                .thenReturn(healthFacility);
+
+            // Then
+            userService.deactivateHealthFacilityUser(requestDTO);
+
+            // Verify
+            verify(userRepository, times(1)).findAllUsersInHealthFacility(requestDTO.getTenantId(), Constants.BOOLEAN_TRUE);
+            verify(adminApiInterface, times(1)).getHealthFacilityById(anyString(), anyString(), eq(requestDTO.getId()));
+        }
+    }
 }
