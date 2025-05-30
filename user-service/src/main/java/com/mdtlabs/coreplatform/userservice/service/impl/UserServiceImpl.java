@@ -812,6 +812,7 @@ public class UserServiceImpl implements UserService {
                     request.getCountryId(), roles, pageable, phoneNumber, request.isIncludesDisabled(), userIds);
             if (Objects.nonNull(users) && !users.isEmpty()) {
                 setActiveForDeactivatedUsers(users, deactivatedIds);
+                removeChwRole(users, request);
                 response.setData(modelMapper.map(users.stream().toList(), new TypeToken<List<UserResponseDTO>>() {
                 }.getType()));
                 response.setTotalCount(users.getTotalElements());
@@ -2348,6 +2349,11 @@ public class UserServiceImpl implements UserService {
                 && user.getInsightUserOrganization().size() <= Constants.ONE
                 && user.getReportUserOrganization().size() <= Constants.ONE) {
             deactivateUser(user, requestDTO);
+        } else if (user.getRoles().stream().anyMatch(role -> role.getName().equals(Constants.ROLE_CHW))
+                && user.getOrganizations().size() <= Constants.ONE
+                && ((user.getInsightUserOrganization().size() > Constants.ONE
+                || user.getReportUserOrganization().size() > Constants.ONE))) {
+            removedUsers.get(Constants.USERS).add(user.getId());
         } else {
             removeOrganizationMapping(user, requestDTO, removedUsers);
         }
@@ -2838,6 +2844,52 @@ public class UserServiceImpl implements UserService {
                     }
                 });
     }
+    /**
+     * <p>
+     * Removes the CHW (Community Health Worker) role from the provided list of users.
+     * This method evaluates the users based on the given search request and performs
+     * necessary operations to remove the CHW role if applicable.
+     * </p>
+     *
+     * @param users   A pageable list of users to process for CHW role removal.
+     * @param request The search request containing criteria for processing users.
+     */
+    private void removeChwRole(Page<User> users, SearchRequestDTO request) {
+
+        if (!request.isIncludesDisabled()) {
+            List<User> chwUsers = users.stream()
+                .filter(user -> user.isActive() && 
+                    user.getRoles().stream().anyMatch(role -> role.getName().equals(Constants.ROLE_CHW)) &&
+                    user.getOrganizations().size() == Constants.ONE)
+                .collect(Collectors.toList());
+            if (chwUsers.isEmpty()) {
+                return;
+            }
+            Set<Long> healthFacilityIds = chwUsers.stream()
+                .map(user -> user.getOrganizations().iterator().next().getFormDataId())
+                .collect(Collectors.toSet());
+            Map<Long, Set<Long>> deactivatedUsersByFacility = new HashMap<>();
+            if (!healthFacilityIds.isEmpty()) {
+                List<DeactivatedHealthFacilityUser> deactivatedFacilities = 
+                    deactivatedHealthfacilityUserRepository.findByHealthFacilityIdIn(healthFacilityIds);
+
+                deactivatedFacilities.forEach(facility -> {
+                    if (Objects.nonNull(facility.getUsers())) {
+                        deactivatedUsersByFacility.put(facility.getHealthFacilityId(), facility.getUsers());
+                    }
+                });
+            }
+
+            chwUsers.forEach(user -> {
+                Long facilityId = user.getOrganizations().iterator().next().getFormDataId();
+                Set<Long> deactivatedUsers = deactivatedUsersByFacility.get(facilityId);
+                
+                if (Objects.nonNull(deactivatedUsers) && deactivatedUsers.contains(user.getId())) {
+                    user.getRoles().removeIf(role -> role.getName().equals(Constants.ROLE_CHW));
+                }
+            });
+        }
+    }
 
     /**
      * <p>
@@ -2868,29 +2920,38 @@ public class UserServiceImpl implements UserService {
      * @param existingUser The user being removed from the specified health facility.
      */
     private void mapOrganizationForDeactivatedUser(SearchRequestDTO request, User existingUser) {
-        Set<Organization> organizations = existingUser.getOrganizations();
-        organizations.removeIf(organization -> organization.getFormDataId().equals(request.getHealthFacilityId()));
-
-        if (!organizations.isEmpty() &&
-                organizations.stream().map(Organization::getId)
-                        .noneMatch(id -> id.equals(existingUser.getTenantId()))) {
-            existingUser.setTenantId(organizations.iterator().next().getId());
-        }
         DeactivatedHealthFacilityUser deactivatedHealthFacilityUser = deactivatedHealthfacilityUserRepository.findByHealthFacilityId(request.getHealthFacilityId());
 
-        if (Objects.nonNull(deactivatedHealthFacilityUser)) {
+        if (existingUser.getOrganizations().size() <= Constants.ONE
+                && ((existingUser.getInsightUserOrganization().size() > Constants.ONE
+                || existingUser.getReportUserOrganization().size() > Constants.ONE))) {
             deactivatedHealthFacilityUser.getUsers().add(existingUser.getId());
             deactivatedHealthfacilityUserRepository.save(deactivatedHealthFacilityUser);
         } else {
-            DeactivatedHealthFacilityUser healthFacilityUser = new DeactivatedHealthFacilityUser();
-            Set<Long> users = new HashSet<>();
-            users.add(existingUser.getId());
-            healthFacilityUser.setHealthFacilityId(request.getHealthFacilityId());
-            healthFacilityUser.setInsightUsers(new HashSet<>());
-            healthFacilityUser.setReportUsers(new HashSet<>());
-            healthFacilityUser.setUsers(users);
-            deactivatedHealthfacilityUserRepository.save(healthFacilityUser);
+            Set<Organization> organizations = existingUser.getOrganizations();
+            organizations.removeIf(organization -> organization.getFormDataId().equals(request.getHealthFacilityId()));
+
+            if (!organizations.isEmpty() &&
+                    organizations.stream().map(Organization::getId)
+                            .noneMatch(id -> id.equals(existingUser.getTenantId()))) {
+                existingUser.setTenantId(organizations.iterator().next().getId());
+
+                if (Objects.nonNull(deactivatedHealthFacilityUser)) {
+                    deactivatedHealthFacilityUser.getUsers().add(existingUser.getId());
+                    deactivatedHealthfacilityUserRepository.save(deactivatedHealthFacilityUser);
+                } else {
+                    DeactivatedHealthFacilityUser healthFacilityUser = new DeactivatedHealthFacilityUser();
+                    Set<Long> users = new HashSet<>();
+                    users.add(existingUser.getId());
+                    healthFacilityUser.setHealthFacilityId(request.getHealthFacilityId());
+                    healthFacilityUser.setInsightUsers(new HashSet<>());
+                    healthFacilityUser.setReportUsers(new HashSet<>());
+                    healthFacilityUser.setUsers(users);
+                    deactivatedHealthfacilityUserRepository.save(healthFacilityUser);
+                }
+            }
         }
+
     }
 
     /**
