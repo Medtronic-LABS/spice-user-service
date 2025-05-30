@@ -40,7 +40,7 @@ INSERT INTO public.meta
 VALUES
     ('Voluntary Counselling & Testing', 1, null, 'entry_point', true, false, 'voluntaryCounsellingAndTesting',null, null, null, null, null, '{COMMUNITY}', null),
     ('HIV Self Testing', 2, null, 'entry_point', true, false, 'hivSelfTesting', null, null, null, null, null, '{COMMUNITY}', null),
-    ('Tuberculosis', 3, null, 'entry_point', true, false, 'tuberculosis', null, null, null, null, null, '{COMMUNITY}', null),
+    ('Tuberculosis', 3, null, 'entry_point', true, false, 'tb', null, null, null, null, null, '{COMMUNITY}', null),
     ('Out Patient Department', 4, null, 'entry_point', true, false, 'outPatientDepartment', null, null, null, null, null, '{COMMUNITY}', null),
     ('Accident & Emergency Department', 5, null, 'entry_point', true, false, 'accidentAndEmergencyDepartment', null, null, null, null, null, '{COMMUNITY}', null),
     ('Paediatrics, EPI / Under 5', 6, null, 'entry_point', true, false, 'PaediatricsAndEPIOrUnderFive',null, null, null, null, null, '{COMMUNITY}', null),
@@ -146,7 +146,7 @@ INSERT INTO public.presenting_complaints(name, display_order, value, created_by,
 INSERT INTO public.comorbidity(
 name, status, display_order, type, created_at, updated_at, is_active, is_deleted, value)
 	VALUES
-         ('Tuberculosis',false,1,'HIV_REVIEW','2024-03-21 12:08:21.958+05:30','2024-03-21 12:08:21.958+05:30',true,false,'tuberculosis'),
+         ('Tuberculosis',false,1,'HIV_REVIEW','2024-03-21 12:08:21.958+05:30','2024-03-21 12:08:21.958+05:30',true,false,'tb'),
          ('Cryptococcal meningitis',false,2,'HIV_REVIEW','2024-03-21 12:08:21.958+05:30','2024-03-21 12:08:21.958+05:30',true,false,'cryptococcalMeningitis'),
          ('Hypertension',false,3,'HIV_REVIEW','2024-03-21 12:08:21.958+05:30','2024-03-21 12:08:21.958+05:30',true,false,'hypertension'),
          ('Diabetes',false,4,'HIV_REVIEW','2024-03-21 12:08:21.958+05:30','2024-03-21 12:08:21.958+05:30',true,false,'diabetes'),
@@ -227,4 +227,3 @@ VALUES
     ('WHO Stage 3', 1,'HIV_REVIEW', 'emtct_ahd_status', true, false, 'whoStageThree', null, null, null, null, null, '{COMMUNITY}', null),
     ('WHO Stage 4', 2, 'HIV_REVIEW', 'emtct_ahd_status', true, false, 'whoStageFive', null, null, null, null, null, '{COMMUNITY}', null),
 	('CD4 <200', 3,'HIV_REVIEW', 'emtct_ahd_status', true, false, 'cd4LessThan200', null, null, null, null, null, '{COMMUNITY}', null);
-
