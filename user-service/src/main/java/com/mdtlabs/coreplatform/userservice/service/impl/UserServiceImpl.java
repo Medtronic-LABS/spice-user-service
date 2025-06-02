@@ -755,6 +755,15 @@ public class UserServiceImpl implements UserService {
                 userResponse.setSupervisor(modelMapper.map(supervisor, UserResponseDTO.class));
             }
         }
+        if (!Objects.isNull(userResponse.getVillages()) && !userResponse.getVillages().isEmpty()) {
+            Map<Long, VillageDTO> userVillageMap = userResponse.getVillages().stream().collect(Collectors.toMap(VillageDTO::getId, villageDto -> villageDto));
+            List<Map<String, Long>> villages =  villageRepository.getHealthFacilityIdByIds(userVillageMap.keySet());
+            villages.forEach(village -> {
+                if (!Objects.isNull(userVillageMap.get(village.get(Constants.ID)))) {
+                    userVillageMap.get(village.get(Constants.ID)).setHealthFacilityId(village.get(Constants.HEALTH_FACILITY_ID));
+                }
+            });
+        }
         return userResponse;
     }
 

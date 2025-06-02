@@ -1,8 +1,11 @@
 package com.mdtlabs.coreplatform.userservice.repository;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
@@ -21,6 +24,8 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
 @Repository
 public interface VillageRepository extends JpaRepository<Village, Long> {
 
+    String GET_HEALTH_FACILITY_IDS_BY_VILLAGE = "select v.id as id, hfv.health_facility_id as healthFacilityId from village v join health_facility_village hfv on v.id=hfv.village_id where v.id in (:ids)";
+
     /**
      * <p>
      * Retrieves a list of villages based on the provided criteria.
@@ -35,4 +40,12 @@ public interface VillageRepository extends JpaRepository<Village, Long> {
      */
     List<Village> findByIdInAndIsDeletedAndIsActive(List<Long> linkedVillageIds, boolean isDeleted, boolean isActive);
 
+    /**
+     * Get village health facility id and id from given id.
+     *
+     * @param ids
+     * @return List<Map<String, Long>>
+     */
+    @Query(value = GET_HEALTH_FACILITY_IDS_BY_VILLAGE, nativeQuery = true)
+    List<Map<String, Long>> getHealthFacilityIdByIds(Set<Long> ids);
 }
