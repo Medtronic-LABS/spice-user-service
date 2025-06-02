@@ -187,7 +187,7 @@ INSERT INTO public.meta
 VALUES
     ('Reactive', 1,'HIV_REVIEW', 'hiv_test_results', true, false, 'reactive', null, null, null, null, null, '{COMMUNITY}', null),
     ('Non Reactive', 2, 'HIV_REVIEW', 'hiv_test_results', true, false, 'nonreactive', null, null, null, null, null, '{COMMUNITY}', null),
-    ('inconclusive', 3, 'HIV_REVIEW', 'hiv_test_results', true, false, 'inconclusive', null, null, null, null, null, '{COMMUNITY}', null);
+    ('Inconclusive', 3, 'HIV_REVIEW', 'hiv_test_results', true, false, 'inconclusive', null, null, null, null, null, '{COMMUNITY}', null);
 
 INSERT INTO public.meta
 (name, display_order, type, category, is_active, is_deleted, value, description, created_by, updated_by, created_at, updated_at, app_types, display_values)
