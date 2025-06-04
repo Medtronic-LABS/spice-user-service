@@ -758,9 +758,11 @@ public class UserServiceImpl implements UserService {
         if (!Objects.isNull(userResponse.getVillages()) && !userResponse.getVillages().isEmpty()) {
             Map<Long, VillageDTO> userVillageMap = userResponse.getVillages().stream().collect(Collectors.toMap(VillageDTO::getId, villageDto -> villageDto));
             List<Map<String, Long>> villages =  villageRepository.getHealthFacilityIdByIds(userVillageMap.keySet());
+
             villages.forEach(village -> {
-                if (!Objects.isNull(userVillageMap.get(village.get(Constants.ID)))) {
-                    userVillageMap.get(village.get(Constants.ID)).setHealthFacilityId(village.get(Constants.HEALTH_FACILITY_ID));
+                Long villageId = ((Number) village.get(Constants.ID)).longValue();
+                if (userVillageMap.containsKey(villageId)) {
+                    userVillageMap.get(villageId).setHealthFacilityId(village.get(Constants.HEALTH_FACILITY_ID));
                 }
             });
         }
