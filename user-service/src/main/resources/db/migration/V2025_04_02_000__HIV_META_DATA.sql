@@ -109,7 +109,7 @@ VALUES
     ('TP-Transferred to another eMTCT cohort (New Pregnancy)', 5, 'HIV_REVIEW', 'emtct_visit_status', true, false, 'tpTransferredToAnotherEMTCTCohort', null, null, null, null, null, '{COMMUNITY}', null),
     ('TA-Transitioned to ART clinic', 6, 'HIV_REVIEW', 'emtct_visit_status', true, false, 'taTransitionedToARTClinic', null, null, null, null, null, '{COMMUNITY}', null),
     ('X-Missed Appointment/Defaulted', 7, 'HIV_REVIEW', 'emtct_visit_status', true, false, 'xmissedAppointmentOrDefaulted', null, null, null, null, null, '{COMMUNITY}', null),
-    ('LTFU-LostToFollow Up', 8, 'HIV_REVIEW', 'emtct_visit_status', true, false, 'tpTransferredToAnotherEMTCTCohort', null, null, null, null, null, '{COMMUNITY}', null),
+    ('LTFU-LostToFollow Up', 8, 'HIV_REVIEW', 'emtct_visit_status', true, false, 'ltfuLostFollowUp', null, null, null, null, null, '{COMMUNITY}', null),
     ('D-Dead', 9, 'HIV_REVIEW', 'emtct_visit_status',true, false, 'd-dead', null, null, null, null, null, '{COMMUNITY}', null);
 
 INSERT INTO public.meta
