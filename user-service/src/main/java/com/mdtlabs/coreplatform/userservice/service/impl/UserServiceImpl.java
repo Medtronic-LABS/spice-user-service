@@ -2937,20 +2937,19 @@ public class UserServiceImpl implements UserService {
                     organizations.stream().map(Organization::getId)
                             .noneMatch(id -> id.equals(existingUser.getTenantId()))) {
                 existingUser.setTenantId(organizations.iterator().next().getId());
-
-                if (Objects.nonNull(deactivatedHealthFacilityUser)) {
-                    deactivatedHealthFacilityUser.getUsers().add(existingUser.getId());
-                    deactivatedHealthfacilityUserRepository.save(deactivatedHealthFacilityUser);
-                } else {
-                    DeactivatedHealthFacilityUser healthFacilityUser = new DeactivatedHealthFacilityUser();
-                    Set<Long> users = new HashSet<>();
-                    users.add(existingUser.getId());
-                    healthFacilityUser.setHealthFacilityId(request.getHealthFacilityId());
-                    healthFacilityUser.setInsightUsers(new HashSet<>());
-                    healthFacilityUser.setReportUsers(new HashSet<>());
-                    healthFacilityUser.setUsers(users);
-                    deactivatedHealthfacilityUserRepository.save(healthFacilityUser);
-                }
+            }
+            if (Objects.nonNull(deactivatedHealthFacilityUser)) {
+                deactivatedHealthFacilityUser.getUsers().add(existingUser.getId());
+                deactivatedHealthfacilityUserRepository.save(deactivatedHealthFacilityUser);
+            } else {
+                DeactivatedHealthFacilityUser healthFacilityUser = new DeactivatedHealthFacilityUser();
+                Set<Long> users = new HashSet<>();
+                users.add(existingUser.getId());
+                healthFacilityUser.setHealthFacilityId(request.getHealthFacilityId());
+                healthFacilityUser.setInsightUsers(new HashSet<>());
+                healthFacilityUser.setReportUsers(new HashSet<>());
+                healthFacilityUser.setUsers(users);
+                deactivatedHealthfacilityUserRepository.save(healthFacilityUser);
             }
         }
 
