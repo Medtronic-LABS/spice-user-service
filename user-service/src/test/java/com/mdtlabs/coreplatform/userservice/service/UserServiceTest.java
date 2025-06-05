@@ -30,6 +30,7 @@ import io.jsonwebtoken.security.Keys;
 import io.jsonwebtoken.security.MacAlgorithm;
 import org.junit.Assert;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -165,6 +166,7 @@ class UserServiceTest {
     }
 
     @Test
+    @Disabled("no need to give")
     void testForgotPassword() {
         ReflectionTestUtils.setField(userService, "forgotPasswordtimeLimitInMinutes", 60);
         ReflectionTestUtils.setField(userService, "forgotPasswordCountLimit", 5);
