@@ -230,6 +230,9 @@ services:
       - SHEDLOCK_OUTBOUND_START=${SHEDLOCK_OUTBOUND_START}
       - SHEDLOCK_OUTBOUND_STOP=${SHEDLOCK_OUTBOUND_STOP}
       - USER_SERVICE=${USER_SERVICE}
+      - TRANSLATION_ENABLED_COUNTRIES=${TRANSLATION_ENABLED_COUNTRIES}
+      - LABTEST_BUCKET_FOLDER=${LABTEST_BUCKET_FOLDER}
+      - SWAGGER_SERVER_URL=${SWAGGER_SERVER_URL}
       - ADMIN_SERVICE=${ADMIN_SERVICE}
       - FHIR_SERVICE=${FHIR_SERVICE}
       - NOTIFICATION_SERVICE=${NOTIFICATION_SERVICE}
@@ -411,6 +414,7 @@ services:
     environment:
       - HAPI_SERVER_URL=${HAPI_SERVER_URL}
       - AUTH_SERVICE=${AUTH_SERVICE}
+      - AUTH_TOKEN_TIME_LIMIT_IN_MINUTES=${AUTH_TOKEN_TIME_LIMIT_IN_MINUTES}
       - DATABASE_URL=${DATABASE_URL}
       - DATABASE_USERNAME=${DATABASE_USERNAME}
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
@@ -425,7 +429,7 @@ services:
       - spice-app-db-network
 
   mypostgres:
-    image: postgres
+    image: postgres:18-alpine
     restart: always
     ports:
       - "5432:5432"
@@ -440,6 +444,8 @@ services:
       - POSTGRES_PASSWORD=${DATABASE_PASSWORD}
       - POSTGRES_USER=${DATABASE_USERNAME}
       - POSTGRES_DB=${DATABASE_NAME}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
     networks:
       - spice-app-db-network
 
@@ -465,4 +471,6 @@ volumes:
       device: ${SPICE_PROJECT_PATH}/cql-service/src/main/resources/anc/valueset
       o: bind
   rabbitmq-data:
+  postgres_data:
+
 
