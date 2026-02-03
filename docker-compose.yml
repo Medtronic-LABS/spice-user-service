@@ -37,8 +37,10 @@ services:
     links:
       - redisservice
     depends_on:
-      - redisservice
-      - mypostgres
+      redisservice:
+        condition: service_started
+      mypostgres:
+        condition: service_healthy
     environment:
       - DATABASE_URL=${DATABASE_URL}
       - DATABASE_USERNAME=${DATABASE_USERNAME}
@@ -68,8 +70,10 @@ services:
     links:
       - redisservice
     depends_on:
-      - mypostgres
-      - redisservice
+      mypostgres:
+        condition: service_healthy
+      redisservice:
+        condition: service_started
     environment:
       - DATABASE_URL=${DATABASE_URL}
       - DATABASE_USERNAME=${DATABASE_USERNAME}
@@ -120,8 +124,10 @@ services:
     volumes:
       - ${PROJECT_PATH}/log:/log
     depends_on:
-      - redisservice
-      - mypostgres
+      redisservice:
+        condition: service_started
+      mypostgres:
+        condition: service_healthy
     environment:
       - DATABASE_URL=${DATABASE_URL}
       - DATABASE_USERNAME=${DATABASE_USERNAME}
@@ -176,8 +182,10 @@ services:
     volumes:
       - ${PROJECT_PATH}/log:/log
     depends_on:
-      - redisservice
-      - mypostgres
+      redisservice:
+        condition: service_started
+      mypostgres:
+        condition: service_healthy
     environment:
       - DATABASE_URL=${DATABASE_URL}
       - DATABASE_USERNAME=${DATABASE_USERNAME}
@@ -217,8 +225,10 @@ services:
     volumes:
       - ${PROJECT_PATH}/log:/log
     depends_on:
-      - redisservice
-      - mypostgres
+      redisservice:
+        condition: service_started
+      mypostgres:
+        condition: service_healthy
     environment:
       - DATABASE_URL=${DATABASE_URL}
       - DATABASE_USERNAME=${DATABASE_USERNAME}
@@ -289,9 +299,12 @@ services:
     volumes:
       - ${PROJECT_PATH}/log:/log
     depends_on:
-      - redisservice
-      - rabbitmq
-      - mypostgres
+      redisservice:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+      mypostgres:
+        condition: service_healthy
     environment:
       - DATABASE_URL=${DATABASE_URL}
       - DATABASE_USERNAME=${DATABASE_USERNAME}
@@ -339,6 +352,9 @@ services:
     ports:
       - 80:80
     restart: always
+    depends_on:
+      - userservice
+      - authservice
     volumes:
       - ${PROJECT_PATH}/nginx.conf:/etc/nginx/conf.d/default.conf
     networks:
@@ -354,6 +370,11 @@ services:
     restart: always
     volumes:
       - ${PROJECT_PATH}/log:/log
+    depends_on:
+      mypostgres:
+        condition: service_healthy
+      redisservice:
+        condition: service_started
     environment:
       - HAPI_SERVER_URL=${HAPI_SERVER_URL}
       - HAPI_IDENTIFIER_URL=${HAPI_IDENTIFIER_URL}
@@ -386,6 +407,9 @@ services:
     ports:
       - ${FHIR_SERVER_PORT}:${FHIR_SERVER_PORT}
     restart: always
+    depends_on:
+      mypostgres:
+        condition: service_healthy
     environment:
       - FHIR_SERVER_PORT=${FHIR_SERVER_PORT}
       - FHIR_DATASOURCE_URL=${FHIR_DATASOURCE_URL}
@@ -411,6 +435,11 @@ services:
       - ${PROJECT_PATH}/log:/log
       - cql:/cql
       - valueset:/valueset
+    depends_on:
+      mypostgres:
+        condition: service_healthy
+      redisservice:
+        condition: service_started
     environment:
       - HAPI_SERVER_URL=${HAPI_SERVER_URL}
       - AUTH_SERVICE=${AUTH_SERVICE}
@@ -429,14 +458,15 @@ services:
       - spice-app-db-network
 
   mypostgres:
-    image: postgres:18-alpine
+    image: postgres
     restart: always
     ports:
       - "5432:5432"
     links:
       - redisservice
     depends_on:
-      - redisservice
+      redisservice:
+        condition: service_started
     environment:
       - DATABASE_URL=${DATABASE_URL}
       - DATABASE_USERNAME=${DATABASE_USERNAME}
@@ -444,8 +474,19 @@ services:
       - POSTGRES_PASSWORD=${DATABASE_PASSWORD}
       - POSTGRES_USER=${DATABASE_USERNAME}
       - POSTGRES_DB=${DATABASE_NAME}
+      - FHIR_DATABASE_NAME=${FHIR_DATABASE_NAME:-fhir_db}
+      - PROJECT_PATH=${PROJECT_PATH}
+    command: postgres -c max_connections=200
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - ${PROJECT_PATH}/docker-entrypoint-initdb.sh:/docker-entrypoint-initdb.d/01-init-databases.sh:ro
+      - ${PROJECT_PATH}/sl_spice.sql:/docker-entrypoint-initdb.d/sl_spice.sql:ro
+      - ${PROJECT_PATH}/sl_fhir.sql:/docker-entrypoint-initdb.d/sl_fhir.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} && psql -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-postgres} -c 'SELECT 1' > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
     networks:
       - spice-app-db-network
 
@@ -471,6 +512,5 @@ volumes:
       device: ${SPICE_PROJECT_PATH}/cql-service/src/main/resources/anc/valueset
       o: bind
   rabbitmq-data:
-  postgres_data:
 
 

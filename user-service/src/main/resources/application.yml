@@ -38,11 +38,12 @@ springdoc:
   packagesToScan: com.mdtlabs.coreplatform.userservice
   swagger-ui:
     enabled: ${SWAGGER_ENABLED:false}
-    configUrl: /user/swagger-ui/v3/api-docs/swagger-config
-    url: /user/swagger-ui/v3/api-docs
+    path: /swagger-ui.html
   api-docs:
     enabled: ${SWAGGER_ENABLED:false}
-    path: /user/swagger-ui/v3/api-docs
+    path: /v3/api-docs
+    groups:
+      enabled: true
 
 app:
    url: http://localhost
