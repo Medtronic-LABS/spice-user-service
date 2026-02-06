@@ -115,11 +115,7 @@ public class AuthenticationProvider implements org.springframework.security.auth
             throw new BadCredentialsException(ErrorConstants.ERROR_USERNAME_PASSWORD_BLANK);
         }
         User user = null;
-        if (username.matches(Constants.NUMBER_REGEX)) {
-            user = userRepository.getUserByPhonenumber(username);
-        } else {
-            user = userRepository.getUserByUsername(username);
-        }
+        user = userRepository.getUserByAny(username);
         if (null == user) {
             Logger.logError(StringUtil.constructString(ErrorConstants.INFO_USER_NOT_EXIST, username));
             throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_USER);

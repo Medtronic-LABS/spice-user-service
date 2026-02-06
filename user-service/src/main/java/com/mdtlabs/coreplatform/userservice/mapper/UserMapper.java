@@ -62,6 +62,7 @@ public class UserMapper {
         existingUser.setGender(user.getGender());
         existingUser.setFirstName(user.getFirstName());
         existingUser.setLastName(user.getLastName());
+        existingUser.setEmail(user.getEmail());
         existingUser.setCountryCode(user.getCountryCode());
         existingUser.setPhoneNumber(user.getPhoneNumber());
         existingUser.setDesignation(user.getDesignation());
@@ -101,8 +102,8 @@ public class UserMapper {
         emailDto.setBody(StringUtil.parseEmailTemplate(emailTemplate.getBody(), data));
         emailDto.setEmailTemplate(emailTemplate);
         emailDto.setSubject(emailTemplate.getSubject());
-        emailDto.setTo(user.getUsername());
-        emailDto.setTo(isFromSupport ? supportMail : user.getUsername());
+        emailDto.setTo(user.getEmail());
+        emailDto.setTo(isFromSupport ? supportMail : user.getEmail());
         emailDto.setFormDataId(String.valueOf(user.getId()));
         emailDto.setFormName(Constants.EMAIL_FORM_USER);
         return emailDto;
@@ -129,7 +130,7 @@ public class UserMapper {
         emailDto.setBody(StringUtil.parseEmailTemplate(emailTemplate.getBody(), data));
         emailDto.setFromName(mailUser);
         emailDto.setSubject(emailTemplate.getSubject());
-        emailDto.setTo(user.getUsername());
+        emailDto.setTo(user.getEmail());
         emailDto.setFrom(mailUser);
         emailDto.setFormDataId(String.valueOf(user.getId()));
         emailDto.setFormName(Constants.EMAIL_FORM_USER);

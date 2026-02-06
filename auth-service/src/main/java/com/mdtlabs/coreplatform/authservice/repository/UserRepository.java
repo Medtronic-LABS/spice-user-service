@@ -28,6 +28,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     public static String GET_USER_BY_PHONENUMBER = "FROM User as user where user.phoneNumber=:phoneNumber and user.isActive=true and user.isDeleted=false";
 
+    public static String GET_USER_BY_ANY_USERNAME_OR_PHONE_NUMBER_OR_EMAIL = "FROM User as user where (user.username=:identifier or user.phoneNumber=:identifier or user.email=:identifier) and user.isActive=true and user.isDeleted=false";
+
+    
     /**
      * <p>
      * Retrieves a User entity by username.
@@ -53,6 +56,15 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query(value = GET_USER_BY_PHONENUMBER)
     public User getUserByPhonenumber(@Param("phoneNumber") String phoneNumber);
+
+
+
+    
+    @Query(value = GET_USER_BY_ANY_USERNAME_OR_PHONE_NUMBER_OR_EMAIL)
+    public User getUserByAny(@Param("identifier") String identifier);
+
+
+
 
     /**
      * <p>
