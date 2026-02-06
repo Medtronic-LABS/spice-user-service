@@ -10,6 +10,7 @@ This document tracks the database seed/master-data changes added to support **UH
   - `V2026_02_04_001__ADD_COUNTRY_ID_TO_HEALTH_FACILITY_TYPE.sql` (feature/uhis-34)
   - `V2026_02_04_002__MENU_COUNTRY_ID_SET_NULL.sql` (feature/uhis-34)
   - `V2026_02_04_003__SET_COUNTRY_ID_FOR_BD_HF_TYPES.sql` (feature/uhis-34)
+  - `V2026_02_05_173434__CREATE_SUB_VILLAGE_TABLE.sql` (feature/uhis-41)
 
 ### Migration Details
 
@@ -45,4 +46,28 @@ This document tracks the database seed/master-data changes added to support **UH
   - Only updates records where `country_id IS NULL` or `country_id <> 2`
   - Includes safety check to ensure country with `id = 2` exists before updating
 
-
+#### V2026_02_05_173434__CREATE_SUB_VILLAGE_TABLE.sql
+**Schema changes:**
+  - Created new `public.sub_village` table to support sub-village functionality
+  - **Table structure:**
+    - `id` (SERIAL PRIMARY KEY) - Auto-increment primary key
+    - `name` (VARCHAR) - Sub village name
+    - `code` (VARCHAR) - Sub village code (optional, can be auto-generated)
+    - `type` (VARCHAR) - Sub village type (inherited from parent village)
+    - `village_id` (BIGINT, FK) - Foreign key to `village(id)` (parent village reference)
+    - `country_id` (BIGINT, FK) - Foreign key to `country(id)`
+    - `district_id` (BIGINT, FK) - Foreign key to `district(id)`
+    - `chiefdom_id` (BIGINT, FK) - Foreign key to `chiefdom(id)`
+    - `tenant_id` (BIGINT) - Tenant identifier
+    - `created_by` (BIGINT) - Creator user ID
+    - `updated_by` (BIGINT) - Last updater user ID
+    - `created_at` (TIMESTAMP WITH TIME ZONE) - Creation timestamp (default: CURRENT_TIMESTAMP)
+    - `updated_at` (TIMESTAMP WITH TIME ZONE) - Last update timestamp (default: CURRENT_TIMESTAMP)
+    - `is_active` (BOOLEAN) - Active status flag (default: true)
+    - `is_deleted` (BOOLEAN) - Soft delete flag (default: false)
+  - **Key features:**
+    - Maintains hierarchical relationships (country → district → chiefdom → village → sub_village)
+    - Supports multi-tenancy through `tenant_id`
+    - Includes audit fields (`created_by`, `updated_by`, `created_at`, `updated_at`)
+    - Supports soft delete through `is_deleted` flag
+    - Note: Does NOT include `health_facility_id`, `member_sequence`, or `household_sequence` columns
