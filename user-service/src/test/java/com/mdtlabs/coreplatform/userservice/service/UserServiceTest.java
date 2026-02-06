@@ -148,10 +148,10 @@ class UserServiceTest {
         userRequest.setPhoneNumber(TestConstants.PHONE_NUMBER);
         userRequest.setCountryCode(TestConstants.COUNTRY_CODE);
 
-        when(userRepository.getUserByUsernameOrPhoneNumber(userRequest.getUsername().toLowerCase(), userRequest.getPhoneNumber(), userRequest.getCountryCode())).thenReturn(mockUser);
+        when(userRepository.getUserByUsernameOrPhoneNumberOrEmail(userRequest.getUsername().toLowerCase(), userRequest.getPhoneNumber(), userRequest.getEmail().toLowerCase(), userRequest.getCountryCode())).thenReturn(mockUser);
         assertThrows(SpiceValidation.class, () -> userService.createUser(userRequest, true));
 
-        when(userRepository.getUserByUsernameOrPhoneNumber(userRequest.getUsername().toLowerCase(), userRequest.getPhoneNumber(), userRequest.getCountryCode())).thenReturn(null);
+        when(userRepository.getUserByUsernameOrPhoneNumberOrEmail(userRequest.getUsername().toLowerCase(), userRequest.getPhoneNumber(), userRequest.getEmail().toLowerCase(), userRequest.getCountryCode())).thenReturn(null);
         when(userRepository.save(userRequest)).thenReturn(mockUser);
 
 

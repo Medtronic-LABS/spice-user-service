@@ -256,19 +256,37 @@ public class UserServiceImpl implements UserService {
      * @throws SpiceValidation     if the username or phone number already exists in the system.
      */
     private void validateUser(User user) {
-        if (Objects.isNull(user)
-                || Objects.isNull(user.getUsername())
-                || (Objects.isNull(user.getRoles()) || user.getRoles().isEmpty())
-                || StringUtils.isEmpty(user.getPhoneNumber())
-                || !user.getPhoneNumber().matches(Constants.NUMBER_REGEX)) {
+        if (user == null || user.getUsername() == null) {
             throw new BadRequestException(2001);
         }
-        User existingUser = userRepository.getUserByUsernameOrPhoneNumber(user.getUsername().toLowerCase(), user.getPhoneNumber(), user.getCountryCode());
-        if (!Objects.isNull(existingUser)) {
+    
+        if (user.getRoles() == null || user.getRoles().isEmpty()) {
+            throw new BadRequestException(2001);
+        }
+    
+        String phone = user.getPhoneNumber();
+        if (phone == null || phone.isBlank() || !phone.matches(Constants.NUMBER_REGEX)) {
+            throw new BadRequestException(2001);
+        }
+    
+        String email = user.getEmail();
+        if (email != null && !email.isBlank() && !CommonUtil.validateEmail(email)) {
+            throw new BadRequestException(2033);
+        }
+    
+        String usernameLower = user.getUsername().toLowerCase();
+        String emailLower = (email == null) ? null : email.toLowerCase();
+    
+        User existingUser =
+            userRepository.getUserByUsernameOrPhoneNumberOrEmail(
+                usernameLower, phone, emailLower, user.getCountryCode()
+            );
+    
+        if (existingUser != null) {
             throw new SpiceValidation(2002);
         }
-
     }
+    
 
     /**
      * <p>
@@ -1528,10 +1546,15 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public UserResponseDTO validateUser(SearchRequestDTO requestData) {
-        if (requestData.getEmail().isBlank()) {
+        if ((requestData.getEmail()!=null && requestData.getEmail().isBlank()) && (requestData.getUsername()!=null && requestData.getUsername().isBlank())) {
             throw new DataNotAcceptableException(5003);
         }
-        User user = userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail());
+        User user = null;
+        if (requestData.getEmail()!=null && !requestData.getEmail().isBlank()) {
+            user =userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(requestData.getEmail());
+        }else{
+            user =  userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getUsername());
+        }
         UserResponseDTO userDTO = null;
 
         if (Objects.isNull(user)) {
@@ -1932,7 +1955,7 @@ public class UserServiceImpl implements UserService {
         List<UserResponseDTO> userResponseDTOS = users.stream()
                 .map(user -> modelMapper.map(user, UserResponseDTO.class)).toList();
         return userResponseDTOS.stream().map(user -> {
-            UserVillageResponseDTO userVillageResponseDTO = new UserVillageResponseDTO(user.getId(), user.getUsername(),
+            UserVillageResponseDTO userVillageResponseDTO = new UserVillageResponseDTO(user.getId(), user.getUsername(),user.getEmail(),
                     user.getFirstName(), user.getLastName(), user.getFhirId());
             user.getVillages().forEach(village -> {
                 userVillageResponseDTO.getVillages()

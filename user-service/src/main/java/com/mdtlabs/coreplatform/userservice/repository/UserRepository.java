@@ -77,7 +77,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     String GET_ALL_USERS_BY_TENANT_ID = "select distinct user FROM User user" +
             " join user.organizations as org WHERE user.isDeleted=false AND user.isActive=true AND org.id in " +
             "(:tenantIds)";
-    String GET_USERNAME_AND_PHONE_NUMBER = "FROM User as user where (user.username=:username OR user.phoneNumber = :phoneNumber) and user.countryCode = :countryCode and user.isDeleted=false and user.isActive=true";
+    String GET_USERNAME_AND_PHONE_NUMBER_OR_EMAIL = "FROM User as user where (user.username=:username OR user.phoneNumber = :phoneNumber OR user.email = :email) and user.countryCode = :countryCode and user.isDeleted=false and user.isActive=true";
 
     String GET_USERNAME_AND_PHONE_NUMBER_IN = "FROM User as user where (user.username in (:usernames) OR user.phoneNumber in (:phoneNumbers)) and user.isDeleted=false and user.isActive=true";
 
@@ -488,8 +488,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @param phoneNumber
      * @return User
      */
-    @Query(value = GET_USERNAME_AND_PHONE_NUMBER)
-    User getUserByUsernameOrPhoneNumber(@Param("username") String username, @Param("phoneNumber") String phoneNumber, @Param("countryCode") String countryCode);
+    @Query(value = GET_USERNAME_AND_PHONE_NUMBER_OR_EMAIL)
+    User getUserByUsernameOrPhoneNumberOrEmail(@Param("username") String username, @Param("phoneNumber") String phoneNumber,@Param("email") String email, @Param("countryCode") String countryCode);
 
     /**
      * Gets a users by usernames and phonenumbers.
@@ -747,7 +747,22 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @param email user name
      * @return User entity.
      */
-    public User findByUsernameIgnoreCaseAndIsDeletedFalse(String email);
+    public User findByUsernameIgnoreCaseAndIsDeletedFalse(String username);
+
+
+
+    /**
+     * <p>
+     * Validates a user by its email and return it if exists.
+     * </p>
+     *
+     * @param email email
+     * @return User entity.
+     */
+    public User findByEmailIgnoreCaseAndIsDeletedFalse(String email);
+
+
+    
 
     /**
      * <p>

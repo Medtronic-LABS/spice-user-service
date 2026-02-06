@@ -343,7 +343,7 @@ public class TestDataProvider {
 
     public static List<UserVillageResponseDTO> getUserVillageResponseDTO() {
         UserVillageResponseDTO response = new UserVillageResponseDTO();
-
+        response.setEmail(TestConstants.EMAIL);
         response.setId(1L);
         response.setName(TestConstants.NAME);
         response.setUsername(TestConstants.NAME);

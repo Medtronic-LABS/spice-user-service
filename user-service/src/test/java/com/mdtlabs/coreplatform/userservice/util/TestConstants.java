@@ -32,7 +32,7 @@ public class TestConstants {
     public static final String SEARCH_TERM = "searchTerm";
     public static final String USER_TYPE = "testUserType";
     public static final String CHILD = "testChild";
-    public static final String EMAIL = "email";
+    public static final String EMAIL = "testEmail@gmail.com";
     public static final String PASS_WORD = "password";
     public static final String USER_INFO = "testUserInfo";
     public static final String PARENT_ID = "parentOrganizationId";
