@@ -11,6 +11,7 @@ This document tracks the database seed/master-data changes added to support **UH
   - `V2026_02_04_002__MENU_COUNTRY_ID_SET_NULL.sql` (feature/uhis-34)
   - `V2026_02_04_003__SET_COUNTRY_ID_FOR_BD_HF_TYPES.sql` (feature/uhis-34)
   - `V2026_02_05_173434__CREATE_SUB_VILLAGE_TABLE.sql` (feature/uhis-41)
+  - `V2026_02_06_001__ADD_EMAIL_IN_USER_ADD_NX_VISIT_IN_RX_BUDDY.sql`
 
 ### Migration Details
 
@@ -71,3 +72,17 @@ This document tracks the database seed/master-data changes added to support **UH
     - Includes audit fields (`created_by`, `updated_by`, `created_at`, `updated_at`)
     - Supports soft delete through `is_deleted` flag
     - Note: Does NOT include `health_facility_id`, `member_sequence`, or `household_sequence` columns
+
+#### V2026_02_06_001__ADD_EMAIL_IN_USER_ADD_NX_VISIT_IN_RX_BUDDY.sql
+**Schema changes:**
+  - **`public.user` table:**
+    - Added `email` column (VARCHAR(255)) to store user email addresses
+    - Uses `IF NOT EXISTS` check to ensure idempotency
+    - Allows NULL values (optional field)
+  - **`public.rx_buddy_follow_up` table:**
+    - Added `next_visit_date` column (TIMESTAMP WITH TIME ZONE) to track scheduled next visit dates
+    - Uses `IF NOT EXISTS` check to ensure idempotency
+    - Allows NULL values (optional field)
+  - **Purpose:**
+    - Enables email-based user identification and communication
+    - Supports scheduling and tracking of follow-up visits for Rx Buddy patients

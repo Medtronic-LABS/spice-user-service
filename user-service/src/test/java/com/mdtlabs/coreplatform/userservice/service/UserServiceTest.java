@@ -147,6 +147,7 @@ class UserServiceTest {
         assertThrows(BadRequestException.class, () -> userService.createUser(userRequest, true));
         userRequest.setPhoneNumber(TestConstants.PHONE_NUMBER);
         userRequest.setCountryCode(TestConstants.COUNTRY_CODE);
+        userRequest.setEmail(TestConstants.EMAIL);
 
         when(userRepository.getUserByUsernameOrPhoneNumberOrEmail(userRequest.getUsername().toLowerCase(), userRequest.getPhoneNumber(), userRequest.getEmail().toLowerCase(), userRequest.getCountryCode())).thenReturn(mockUser);
         assertThrows(SpiceValidation.class, () -> userService.createUser(userRequest, true));
@@ -591,11 +592,16 @@ class UserServiceTest {
         userDTO.setDefaultRoleName(Constants.ROLE_DISTRICT_ADMIN);
 
         //when
-        when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail())).thenReturn(user);
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        // Mock isCommunityApp to return true to trigger the community app validation path
+        TestDataProvider.mockIsCommunityApp(true);
+        when(userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(requestData.getEmail())).thenReturn(user);
         when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userDTO);
 
         //then
         assertThrows(DataConflictException.class, () -> userService.validateUser(requestData));
+        TestDataProvider.cleanUp();
     }
 
     @Test
@@ -1322,11 +1328,12 @@ class UserServiceTest {
         loggedUserDTO.setRoles(List.of(loggedUserRole));
         loggedUserDTO.setIsSuperUser(Boolean.FALSE);
         loggedUserDTO.setTenantId(TestConstants.ONE);
-        MockedStatic<UserContextHolder> userContextHolder = mockStatic(UserContextHolder.class);
-
         //when
-        userContextHolder.when(UserContextHolder::getUserDto).thenReturn(loggedUserDTO);
-        when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail()))
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        // Override with specific user context for this test
+        TestDataProvider.getUserDtoMock(false);
+        when(userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(requestData.getEmail()))
                 .thenReturn(user);
         doNothing().when(organizationService).validateParentOrganization(TestConstants.ONE, user);
         when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userDTO);
@@ -1337,7 +1344,7 @@ class UserServiceTest {
         Assertions.assertEquals(userDTO.getFirstName(), userDTOResponse.getFirstName());
         Assertions.assertEquals(user.getUsername(), userDTO.getUsername());
         assertNotNull(requestData);
-        userContextHolder.close();
+        TestDataProvider.cleanUp();
     }
 
     @Test
@@ -1368,15 +1375,17 @@ class UserServiceTest {
         loggedUserDTO.setIsSuperUser(Boolean.FALSE);
         loggedUserDTO.setTenantId(TestConstants.ONE);
 
-        try (MockedStatic<UserContextHolder> userContextHolder = mockStatic(UserContextHolder.class)) {
-            //when
-            userContextHolder.when(UserContextHolder::getUserDto).thenReturn(loggedUserDTO);
-            when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail())).thenReturn(user);
-            when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userDTO);
+        //when
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        // Override with specific user context for this test - need to set role to HEALTH_FACILITY_ADMIN
+        TestDataProvider.setUserContextDTO(loggedUserDTO);
+        when(userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(requestData.getEmail())).thenReturn(user);
+        when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userDTO);
 
-            //then
-            assertThrows(InvalidPathException.class, () -> userService.validateUser(requestData));
-        }
+        //then
+        assertThrows(InvalidPathException.class, () -> userService.validateUser(requestData));
+        TestDataProvider.cleanUp();
     }
 
     @Test
@@ -1401,12 +1410,13 @@ class UserServiceTest {
         loggedUserDTO.setRoles(List.of(TestDataProvider.getRole()));
         loggedUserDTO.setIsSuperUser(Boolean.FALSE);
         loggedUserDTO.setTenantId(TestConstants.ONE);
-        MockedStatic<UserContextHolder> userContextHolder;
-        userContextHolder = mockStatic(UserContextHolder.class);
-
+        
         //when
-        userContextHolder.when(UserContextHolder::getUserDto).thenReturn(loggedUserDTO);
-        when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail()))
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        // Override with specific user context for this test
+        TestDataProvider.getUserDtoMock(false);
+        when(userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(requestData.getEmail()))
                 .thenReturn(user);
         when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userDTO);
         //then
@@ -1423,7 +1433,7 @@ class UserServiceTest {
         Assertions.assertEquals(userDTO.getFirstName(), userDTOResponse.getFirstName());
         Assertions.assertEquals(user.getUsername(), userDTO.getUsername());
         assertNotNull(user);
-        userContextHolder.close();
+        TestDataProvider.cleanUp();
     }
 
 
@@ -1464,11 +1474,13 @@ class UserServiceTest {
         loggedUserDTO.setRoles(List.of(TestDataProvider.getRole()));
         loggedUserDTO.setIsSuperUser(Boolean.FALSE);
         loggedUserDTO.setTenantId(TestConstants.ONE);
-        MockedStatic<UserContextHolder> userContextHolder = mockStatic(UserContextHolder.class);
 
         //when
-        userContextHolder.when(UserContextHolder::getUserDto).thenReturn(loggedUserDTO);
-        when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail()))
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        // Override with specific user context for this test
+        TestDataProvider.getUserDtoMock(false);
+        when(userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(requestData.getEmail()))
                 .thenReturn(user);
         doNothing().when(organizationService).validateParentOrganization(TestConstants.ONE, user);
         when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userDTO);
@@ -1478,7 +1490,7 @@ class UserServiceTest {
         Assertions.assertEquals(userDTO.getFirstName(), userDTOResponse.getFirstName());
         Assertions.assertEquals(user.getUsername(), userDTO.getUsername());
         assertNotNull(requestData);
-        userContextHolder.close();
+        TestDataProvider.cleanUp();
     }
 
     @Test
@@ -1503,11 +1515,16 @@ class UserServiceTest {
         userDTO.setDefaultRoleName(Constants.ROLE_DISTRICT_ADMIN);
 
         //when
-        when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getEmail())).thenReturn(user);
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        // Mock isCommunityApp to return true to trigger the community app validation path
+        TestDataProvider.mockIsCommunityApp(true);
+        when(userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(requestData.getEmail())).thenReturn(user);
         when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userDTO);
 
         //then
         assertThrows(DataConflictException.class, () -> userService.validateUser(requestData));
+        TestDataProvider.cleanUp();
     }
 
 
@@ -1644,13 +1661,15 @@ class UserServiceTest {
         userContextDTO.setId(123L);
         User user = new User();
         //then
-        userContextHolder = mockStatic(UserContextHolder.class);
-        userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userContextDTO);
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        // Override with specific user context for this test
+        TestDataProvider.getUserDtoMock(false);
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(123L)).thenReturn(user);
 
         Map<String, Object> result = userService.getLockedUsers(requestObject);
         Assertions.assertNotNull(result);
-        userContextHolder.close();
+        TestDataProvider.cleanUp();
     }
 
     @Test

@@ -1,5 +1,7 @@
 package com.mdtlabs.coreplatform.userservice.util;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mockStatic;
 
 import java.text.MessageFormat;
@@ -40,12 +42,26 @@ public class TestDataProvider {
     private static MockedStatic<UserContextHolder> userContextHolder;
     private static MockedStatic<MessageFormat> messageFormat;
 
+    private static <T> MockedStatic<T> safeMockStatic(Class<T> classToMock) {
+        try {
+            return mockStatic(classToMock);
+        } catch (org.mockito.exceptions.base.MockitoException e) {
+            // If mock is already registered, clean up and try again
+            cleanUp();
+            return mockStatic(classToMock);
+        }
+    }
+
     public static void init() {
-        commonUtil = mockStatic(CommonUtil.class);
-        userSelectedTenantContextHolder = mockStatic(UserSelectedTenantContextHolder.class);
-        userTenantsContextHolder = mockStatic(UserTenantsContextHolder.class);
-        userContextHolder = mockStatic(UserContextHolder.class);
-        messageFormat = mockStatic(MessageFormat.class);
+        // Always clean up first to ensure no stale mocks
+        cleanUp();
+        
+        // Use safe wrapper to handle cases where Mockito still thinks a mock is registered
+        commonUtil = safeMockStatic(CommonUtil.class);
+        userSelectedTenantContextHolder = safeMockStatic(UserSelectedTenantContextHolder.class);
+        userTenantsContextHolder = safeMockStatic(UserTenantsContextHolder.class);
+        userContextHolder = safeMockStatic(UserContextHolder.class);
+        messageFormat = safeMockStatic(MessageFormat.class);
     }
 
     public static void getStaticMock() {
@@ -58,16 +74,27 @@ public class TestDataProvider {
         userContextDTO.setIsSuperUser(Boolean.FALSE);
         userContextDTO.setTenantId(TestConstants.ONE);
         commonUtil.when(CommonUtil::getAuthToken).thenReturn("BearerTest");
+        commonUtil.when(() -> CommonUtil.validateEmail(anyString())).thenReturn(true);
         userSelectedTenantContextHolder.when(UserSelectedTenantContextHolder::get).thenReturn(1L);
         userTenantsContextHolder.when(UserTenantsContextHolder::get).thenReturn(List.of(1L));
         userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userContextDTO);
     }
 
     public static void getUserDtoMock(boolean isSuperUser) {
-        UserDTO userDTO = TestDataProvider.getUserDTO();
-        userDTO.setId(TestConstants.ONE);
-        userDTO.setIsSuperUser(isSuperUser);
-        userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userDTO);
+        UserContextDTO userContextDTO = new UserContextDTO();
+        userContextDTO.setId(TestConstants.ONE);
+        userContextDTO.setIsSuperUser(isSuperUser);
+        userContextDTO.setTenantId(TestConstants.ONE);
+        userContextDTO.setRoles(List.of(TestDataProvider.getRole()));
+        userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userContextDTO);
+    }
+
+    public static void setUserContextDTO(UserContextDTO userContextDTO) {
+        userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userContextDTO);
+    }
+
+    public static void mockIsCommunityApp(boolean isCommunityApp) {
+        commonUtil.when(() -> CommonUtil.isCommunityApp(any())).thenReturn(isCommunityApp);
     }
 
     public static void getMessageValidatorMock() {
@@ -76,11 +103,26 @@ public class TestDataProvider {
     }
 
     public static void cleanUp() {
-        commonUtil.close();
-        userSelectedTenantContextHolder.close();
-        userTenantsContextHolder.close();
-        userContextHolder.close();
-        messageFormat.close();
+        if (commonUtil != null) {
+            commonUtil.close();
+            commonUtil = null;
+        }
+        if (userSelectedTenantContextHolder != null) {
+            userSelectedTenantContextHolder.close();
+            userSelectedTenantContextHolder = null;
+        }
+        if (userTenantsContextHolder != null) {
+            userTenantsContextHolder.close();
+            userTenantsContextHolder = null;
+        }
+        if (userContextHolder != null) {
+            userContextHolder.close();
+            userContextHolder = null;
+        }
+        if (messageFormat != null) {
+            messageFormat.close();
+            messageFormat = null;
+        }
     }
 
     public static UserDTO getUserDTO() {

@@ -86,7 +86,7 @@ class AuthenticationProviderTest {
         //when
         doNothing().when(customDateSerializer).setUserZoneId(convertedTimeZone.getOffset());
         ;
-        when(userRepository.getUserByUsername("superuser@test.com")).thenReturn(user);
+        when(userRepository.getUserByAny("superuser@test.com")).thenReturn(user);
         when(userRepository.save(user)).thenReturn(user);
         when(roleRepository.getActiveRoles()).thenReturn(roles);
         when(authentication.getCredentials()).thenReturn("spice123");
@@ -104,12 +104,12 @@ class AuthenticationProviderTest {
         Date invalidLoginDate = java.sql.Date.valueOf(localDate);
         user.setInvalidLoginTime(invalidLoginDate);
         ReflectionTestUtils.setField(authenticationProvider, "loginTimeLimitInMinutes", 2);
-        when(userRepository.getUserByUsername("superuser@test.com")).thenReturn(user);
+        when(userRepository.getUserByAny("superuser@test.com")).thenReturn(user);
         assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(authentication));
         
         //when
         user.setPassword(null);
-        when(userRepository.getUserByUsername("superuser@test.com")).thenReturn(user);
+        when(userRepository.getUserByAny("superuser@test.com")).thenReturn(user);
         
         assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(authentication));
         
@@ -117,14 +117,14 @@ class AuthenticationProviderTest {
         user.setIsBlocked(Boolean.FALSE);
         user.setPassword("NewPassword");
         user.setInvalidLoginTime(null);
-        when(userRepository.getUserByUsername("superuser@test.com")).thenReturn(user);
+        when(userRepository.getUserByAny("superuser@test.com")).thenReturn(user);
         assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(authentication));
         
         //when
         user.setIsBlocked(Boolean.TRUE);
         user.setInvalidLoginTime(invalidLoginDate);
         ReflectionTestUtils.setField(authenticationProvider, "loginTimeLimitInMinutes", -1);
-        when(userRepository.getUserByUsername("superuser@test.com")).thenReturn(user);
+        when(userRepository.getUserByAny("superuser@test.com")).thenReturn(user);
 
         assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(authentication));
         
@@ -135,13 +135,13 @@ class AuthenticationProviderTest {
         //when
         user.setInvalidLoginAttempts(1);
         ReflectionTestUtils.setField(authenticationProvider, "loginCountLimit", 2);
-        when(userRepository.getUserByUsername("superuser@test.com")).thenReturn(user);
+        when(userRepository.getUserByAny("superuser@test.com")).thenReturn(user);
         
         assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(authentication));
         
         user.setInvalidLoginAttempts(1);
         ReflectionTestUtils.setField(authenticationProvider, "loginCountLimit", 3);
-        when(userRepository.getUserByUsername("superuser@test.com")).thenReturn(user);
+        when(userRepository.getUserByAny("superuser@test.com")).thenReturn(user);
         
         assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(authentication));
         
