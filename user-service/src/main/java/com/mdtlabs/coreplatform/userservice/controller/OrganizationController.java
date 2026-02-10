@@ -31,6 +31,7 @@ import com.mdtlabs.coreplatform.commonservice.common.annotations.UserTenantValid
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictOrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UpdateDisplayValuesRequestDTO;
 
 import java.util.List;
 
@@ -307,5 +308,20 @@ public class OrganizationController {
     @PostMapping("/organizations-by-form-name/{formName}")
     public List<Organization> getOrganizationsByFormName(@PathVariable String formName) {
         return organizationService.getOrganizations(formName);
+    }
+
+    /**
+     * <p>
+     * Updates the display values for a specific country.
+     * </p>
+     *
+     * @param request {@link UpdateDisplayValuesRequestDTO} Request containing country ID and display values
+     * @return {@link SuccessResponse Country} Updated country entity
+     */
+    @UserTenantValidation
+    @PutMapping("/update-country-display-values")
+    public SuccessResponse<Country> updateCountryDisplayValues(@Valid @RequestBody UpdateDisplayValuesRequestDTO request) {
+        Country country = organizationService.updateCountryDisplayValues(request);
+        return new SuccessResponse<>(SuccessCode.COUNTRY_DISPLAY_VALUES_UPDATE, country, HttpStatus.OK);
     }
 }

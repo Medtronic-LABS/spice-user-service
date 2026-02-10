@@ -18,6 +18,8 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.District;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.HealthFacility;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Chiefdom;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UpdateDisplayValuesRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.SuccessMessage;
 
 /**
  * <p>
@@ -172,4 +174,23 @@ public interface AdminServiceApiInterface {
     HealthFacility getHealthFacilityById(@RequestHeader(Constants.AUTHORIZATION) String authorization,
                                          @RequestHeader(Constants.CLIENT) String client,
                                          @PathVariable("id") Long id);
+
+    /**
+     * <p>
+     * Updates the display values for a specific country.
+     * </p>
+     *
+     * @param authorization The authorization token of the user.
+     * @param cookie        The authorization cookie of the user.
+     * @param client        The client from which the request is made.
+     * @param request       The UpdateDisplayValuesRequestDTO containing the country
+     *                      ID and display values.
+     * @return A ResponseEntity containing the success response.
+     */
+    @PutMapping("/country-customization/update-display-values")
+    ResponseEntity<SuccessMessage<Country>> updateCountryDisplayValues(
+            @RequestHeader(Constants.AUTHORIZATION) String authorization,
+            @RequestHeader(value = Constants.COOKIE_HEADER, required = false) String cookie,
+            @RequestHeader(Constants.CLIENT) String client,
+            @RequestBody UpdateDisplayValuesRequestDTO request);
 }

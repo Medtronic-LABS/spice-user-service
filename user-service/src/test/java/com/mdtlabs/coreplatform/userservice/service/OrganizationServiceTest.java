@@ -7,12 +7,12 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.*;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.*;
 import com.mdtlabs.coreplatform.userservice.apiinterface.SupersetUserURIInterface;
 import org.junit.jupiter.api.Assertions;
+import com.mdtlabs.coreplatform.commonservice.common.SuccessMessage;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -1037,4 +1037,67 @@ class OrganizationServiceTest {
         assertNotNull(response);
     }
 
+    @Test
+    void testUpdateCountryDisplayValues() {
+        // given
+        UpdateDisplayValuesRequestDTO request = new UpdateDisplayValuesRequestDTO();
+        request.setId(1L);
+        request.setDisplayValues(Map.of("key", "value"));
+        Country country = TestDataProvider.getCountry();
+        SuccessMessage<Country> successMessage = new SuccessMessage<>(true, "Success", country, null, 200, null);
+        ResponseEntity<SuccessMessage<Country>> responseEntity = new ResponseEntity<>(successMessage, HttpStatus.OK);
+
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        // when
+        doReturn(responseEntity).when(adminServiceApiInterface).updateCountryDisplayValues(any(), any(), any(), eq(request));
+        when(modelMapper.map(any(), eq(Country.class))).thenReturn(country);
+
+        // then
+        Country result = organizationService.updateCountryDisplayValues(request);
+        TestDataProvider.cleanUp();
+        assertNotNull(result);
+        assertEquals(country.getName(), result.getName());
+    }
+
+    @Test
+    void testUpdateCountryDisplayValues_Failure() {
+        // given
+        UpdateDisplayValuesRequestDTO request = new UpdateDisplayValuesRequestDTO();
+        request.setId(1L);
+        request.setDisplayValues(Map.of("key", "value"));
+        ResponseEntity<SuccessMessage<Country>> responseEntity = new ResponseEntity<>(null, HttpStatus.OK);
+
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        // when
+        doReturn(responseEntity).when(adminServiceApiInterface).updateCountryDisplayValues(any(), any(), any(), eq(request));
+
+        // then
+        assertThrows(DataNotFoundException.class, () -> organizationService.updateCountryDisplayValues(request));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void testUpdateCountryDisplayValues_EntityNull_Failure() {
+        // given
+        UpdateDisplayValuesRequestDTO request = new UpdateDisplayValuesRequestDTO();
+        request.setId(1L);
+        request.setDisplayValues(Map.of("key", "value"));
+        SuccessMessage<Country> successMessage = new SuccessMessage<Country>(true, "Success", null, null, 200, null);
+        successMessage.setEntity(null);
+        ResponseEntity<SuccessMessage<Country>> responseEntity = new ResponseEntity<>(successMessage, HttpStatus.OK);
+
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        // when
+        doReturn(responseEntity).when(adminServiceApiInterface).updateCountryDisplayValues(any(), any(), any(), eq(request));
+
+        // then
+        assertThrows(DataNotFoundException.class, () -> organizationService.updateCountryDisplayValues(request));
+        TestDataProvider.cleanUp();
+    }
 }

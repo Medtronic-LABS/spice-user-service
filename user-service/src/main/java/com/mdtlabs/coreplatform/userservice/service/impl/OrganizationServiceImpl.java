@@ -46,6 +46,8 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserSupervisor;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UpdateDisplayValuesRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.SuccessMessage;
 import com.mdtlabs.coreplatform.userservice.apiinterface.AdminServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.FhirServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.SupersetUserURIInterface;
@@ -78,6 +80,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     private final RedisTemplate<String, Map<Long, List<Long>>> redisTemplate;
     private final FhirServiceApiInterface fhirServiceApiInterface;
     private final SupersetUserURIInterface supersetUserURIInterface;
+    private final ModelMapper modelMapper = new ModelMapper();
 
     public OrganizationServiceImpl(OrganizationRepository organizationRepository, UserService userService,
             AdminServiceApiInterface adminServiceApiInterface, RoleService roleService,
@@ -120,9 +123,8 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     public Long updateOrganization(OrganizationDTO organiation) {
         Organization updatingOrg = organizationRepository.findByIdAndIsDeletedFalse(organiation.getId());
-        ModelMapper mapper = new ModelMapper();
-        mapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
-        mapper.map(organiation, updatingOrg);
+        this.modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
+        this.modelMapper.map(organiation, updatingOrg);
         return createOrganization(updatingOrg).getId();
     }
 
@@ -269,6 +271,22 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * {@inheritDoc}
      */
+    public Country updateCountryDisplayValues(UpdateDisplayValuesRequestDTO request) {
+        ResponseEntity<SuccessMessage<Country>> response = adminServiceApiInterface.updateCountryDisplayValues(
+                CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
+                UserContextHolder.getUserDto().getClient(), request);
+
+        if (Objects.nonNull(response) && Objects.nonNull(response.getBody()) 
+            && Objects.nonNull(response.getBody().getEntity())) {
+            Object entity = response.getBody().getEntity();
+            return this.modelMapper.map(entity, Country.class);
+        }
+        throw new DataNotFoundException(1001);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     @Transactional
     public Country createRegion(CountryRequestDTO request) {
         validateOrganization(request.getName(), Constants.FORM_NAME_COUNTRY);
@@ -374,7 +392,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             user.setInsightId(supersetCreateOrEdit(user));
             userService.saveUser(user);
         }
-        return new ModelMapper().map(user, UserResponseDTO.class);
+        return this.modelMapper.map(user, UserResponseDTO.class);
     }
 
     /**
@@ -484,7 +502,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             user.setFhirId(userFhirDTO.getFhirId());
         }
         user = userService.createUser(user, false);
-        return new ModelMapper().map(user, UserResponseDTO.class);
+        return this.modelMapper.map(user, UserResponseDTO.class);
     }
 
     /**
@@ -507,15 +525,14 @@ public class OrganizationServiceImpl implements OrganizationService {
      *         does not populate the response DTO with the updated user's details.
      */
     private UserResponseDTO updateSuperAdmin(UserRequestDTO request, Set<Role> roles) {
-        ModelMapper mapper = new ModelMapper();
         SearchRequestDTO searchRequest = new SearchRequestDTO();
-        User newUser = mapper.map(request, User.class);
+        User newUser = this.modelMapper.map(request, User.class);
         setUserRoleAndSuiteAccess(newUser, null, roles);
         User existingUser = userService.getUserById(request.getId());
         validateRoles(existingUser.getRoles().stream().map(Role::getName).collect(Collectors.toSet()),
                 roles.stream().map(Role::getName).collect(Collectors.toSet()), existingUser);
-        mapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
-        mapper.map(newUser, existingUser);
+        this.modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
+        this.modelMapper.map(newUser, existingUser);
         if (!Objects.isNull(request.getInsightUserOrganization())
                 && !request.getInsightUserOrganization().isEmpty()) {
             existingUser.setInsightUserOrganization(request.getInsightUserOrganization());
@@ -615,7 +632,7 @@ public class OrganizationServiceImpl implements OrganizationService {
                     user.getFhirId());
         }
         user = userService.saveUser(user);
-        return new ModelMapper().map(user, UserResponseDTO.class);
+        return this.modelMapper.map(user, UserResponseDTO.class);
     }
 
     /**
@@ -642,7 +659,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             supersetCreateOrEdit(user);
         }
         user = userService.saveUser(user);
-        return new ModelMapper().map(user, UserResponseDTO.class);
+        return this.modelMapper.map(user, UserResponseDTO.class);
     }
 
     /**
@@ -698,8 +715,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      * @return The mapped {@link User} entity with roles and organization set.
      */
     private User mapUser(UserRequestDTO userRequestDTO, Organization organization, Set<Role> roles) {
-        ModelMapper mapper = new ModelMapper();
-        User user = mapper.map(userRequestDTO, User.class);
+        User user = this.modelMapper.map(userRequestDTO, User.class);
         setUserRoleAndSuiteAccess(user, organization, roles);
         user.setTenantId(!Objects.isNull(organization) ? organization.getId() : null);
         return user;

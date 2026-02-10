@@ -14,10 +14,12 @@ import org.springframework.http.ResponseEntity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
+import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ChiefdomRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictOrganizationDTO;
@@ -27,6 +29,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UpdateDisplayValuesRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.HealthFacility;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
@@ -226,4 +229,38 @@ public class OrganizationControllerTest {
         assertEquals(200, response.getStatusCodeValue());
         assertEquals(organization, response.getBody());
     }
+
+    @Test
+    void updateCountryDisplayValues() {
+        // given
+        UpdateDisplayValuesRequestDTO request = new UpdateDisplayValuesRequestDTO();
+        request.setId(1L);
+        request.setDisplayValues(java.util.Map.of("key", "value"));
+        Country country = new Country();
+        country.setId(1L);
+
+        // when
+        when(organizationService.updateCountryDisplayValues(request)).thenReturn(country);
+
+        // then
+        SuccessResponse<Country> response = organizationController.updateCountryDisplayValues(request);
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(country, ((com.mdtlabs.coreplatform.commonservice.common.SuccessMessage<Country>) response.getBody()).getEntity());
+    }
+
+    @Test
+    void updateCountryDisplayValues_Failure() {
+        // given
+        UpdateDisplayValuesRequestDTO request = new UpdateDisplayValuesRequestDTO();
+        request.setId(1L);
+        request.setDisplayValues(java.util.Map.of("key", "value"));
+
+        // when
+        when(organizationService.updateCountryDisplayValues(request)).thenThrow(new DataNotFoundException(1001));
+
+        // then
+        assertThrows(DataNotFoundException.class, () -> organizationController.updateCountryDisplayValues(request));
+    }
+
 }

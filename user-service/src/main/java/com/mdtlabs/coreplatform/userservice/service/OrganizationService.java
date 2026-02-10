@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UpdateDisplayValuesRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDTO;
@@ -256,4 +257,13 @@ public interface OrganizationService {
      * @param user - user
      */
     void validateParentOrganization(Long parentOrganizationId, User user);
+    /**
+     * <p>
+     * Updates the display values for a specific country.
+     * </p>
+     *
+     * @param request The UpdateDisplayValuesRequestDTO containing the country ID and display values.
+     * @return The updated Country entity.
+     */
+    Country updateCountryDisplayValues(UpdateDisplayValuesRequestDTO request);
 }
