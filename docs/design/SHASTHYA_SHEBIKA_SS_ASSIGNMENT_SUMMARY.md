@@ -51,7 +51,7 @@ This implementation adds Shasthya Shebika (SS) assignment functionality with sub
 
 **Purpose**: Store SS entities assigned to SK users
 
-**Migration File**: `V2026_02_XX_000__CREATE_SHASTHYA_SHEBIKA_TABLE.sql`
+**Migration File**: `V2026_02_XX_001__CREATE_SHASTHYA_SHEBIKA_TABLE.sql`
 
 **Complete SQL Script**:
 
@@ -86,7 +86,7 @@ CREATE INDEX idx_shasthya_shebika_tenant ON shasthya_shebika(tenant_id);
 
 **Purpose**: Junction table for SS ↔ Sub-Village relationship
 
-**Migration File**: `V2026_02_XX_001__CREATE_SS_SUB_VILLAGE_TABLE.sql`
+**Migration File**: `V2026_02_XX_002__CREATE_SS_SUB_VILLAGE_TABLE.sql`
 
 **Complete SQL Script**:
 
@@ -123,17 +123,17 @@ CREATE INDEX idx_ss_sub_village_active ON ss_sub_village(is_active, is_deleted);
 
 ### Metadata Updates
 
-#### 3. `meta_data` Table
+#### 3. `meta` Table
 
 **Purpose**: Store SS ID prefix values (SS01 to SS50)
 
-**Migration File**: `V2026_02_XX_002__INSERT_SS_PREFIX_METADATA.sql`
+**Migration File**: `V2026_02_XX_003__INSERT_SS_PREFIX_METADATA.sql`
 
 **Complete SQL Script**:
 
 ```sql
 -- Insert SS ID metadata (SS01 to SS50)
-INSERT INTO meta_data ("name", display_order, "type", created_by, updated_by) 
+INSERT INTO public.meta ("name", display_order, "type", created_by, updated_by) 
 VALUES 
   ('SS01', 1, 'Shasthya Shebika Prefix', 1, 1),
   ('SS02', 2, 'Shasthya Shebika Prefix', 1, 1),
@@ -184,7 +184,8 @@ VALUES
   ('SS47', 47, 'Shasthya Shebika Prefix', 1, 1),
   ('SS48', 48, 'Shasthya Shebika Prefix', 1, 1),
   ('SS49', 49, 'Shasthya Shebika Prefix', 1, 1),
-  ('SS50', 50, 'Shasthya Shebika Prefix', 1, 1);
+  ('SS50', 50, 'Shasthya Shebika Prefix', 1, 1)
+ON CONFLICT DO NOTHING;
 ```
 
 **Note**: Format is SS01-SS50 (with leading zero) as per requirement, not SS1-SS50.
@@ -193,7 +194,7 @@ VALUES
 
 **Purpose**: Add SHASTIYA_KORMI role for Shastiya Kormi users
 
-**Migration File**: `V2026_02_XX_003__INSERT_SHASTIYA_KORMI_ROLE.sql`
+**Migration File**: `V2026_02_XX_004__INSERT_SHASTIYA_KORMI_ROLE.sql`
 
 **Complete SQL Script**:
 
@@ -201,8 +202,10 @@ VALUES
 -- Insert SHASTIYA_KORMI role (if not exists)
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, is_active, is_deleted, app_types, created_by, updated_by)
-VALUES('SHASTIYA_KORMI', 40, 'Shastiya Kormi', 'mob', 'SPICE', true, false, '{COMMUNITY}', 1, 1)
-ON CONFLICT (name) DO NOTHING;
+SELECT 'SHASTIYA_KORMI', 40, 'Shastiya Kormi', 'mob', 'SPICE', true, false, '{COMMUNITY}', 1, 1
+WHERE NOT EXISTS (
+    SELECT 1 FROM public."role" WHERE "name" = 'SHASTIYA_KORMI'
+);
 ```
 
 **Note**: This role is checked before insertion to avoid duplicates if it already exists.
@@ -211,7 +214,7 @@ ON CONFLICT (name) DO NOTHING;
 
 **Purpose**: Add API role permissions for SS management
 
-**Migration File**: `V2026_02_XX_004__INSERT_SS_API_ROLE_PERMISSIONS.sql`
+**Migration File**: `V2026_02_XX_005__INSERT_SS_API_ROLE_PERMISSIONS.sql`
 
 **Complete SQL Script**:
 
@@ -356,7 +359,7 @@ graph TB
         SSR[SsSubVillageRepository]
         DB1[(shasthya_shebika)]
         DB2[(ss_sub_village)]
-        DB3[(meta_data)]
+        DB3[(meta)]
     end
     
     subgraph "SPICE Service"
@@ -406,7 +409,7 @@ erDiagram
     SHASTHYA_SHEBIKA ||--o{ SS_SUB_VILLAGE : "has"
     SUB_VILLAGE ||--|| SS_SUB_VILLAGE : "assigned to"
     VILLAGE ||--o{ SUB_VILLAGE : "contains"
-    META_DATA ||--o{ SHASTHYA_SHEBIKA : "provides ss_id"
+    META ||--o{ SHASTHYA_SHEBIKA : "provides ss_id"
     
     USER {
         bigint id PK
@@ -445,7 +448,7 @@ erDiagram
         string code
     }
     
-    META_DATA {
+    META {
         bigint id PK
         string name "SS01-SS50"
         string type "Shasthya Shebika Prefix"
@@ -606,11 +609,11 @@ sequenceDiagram
 
 | Sequence | Migration File | Purpose |
 |----------|---------------|---------|
-| 000 | `V2026_02_XX_000__CREATE_SHASTHYA_SHEBIKA_TABLE.sql` | Create SS table |
-| 001 | `V2026_02_XX_001__CREATE_SS_SUB_VILLAGE_TABLE.sql` | Create junction table |
-| 002 | `V2026_02_XX_002__INSERT_SS_PREFIX_METADATA.sql` | Insert SS01-SS50 metadata |
-| 003 | `V2026_02_XX_003__INSERT_SHASTIYA_KORMI_ROLE.sql` | Add SHASTIYA_KORMI role |
-| 004 | `V2026_02_XX_004__INSERT_SS_API_ROLE_PERMISSIONS.sql` | Add API permissions |
+| 001 | `V2026_02_XX_001__CREATE_SHASTHYA_SHEBIKA_TABLE.sql` | Create SS table |
+| 002 | `V2026_02_XX_002__CREATE_SS_SUB_VILLAGE_TABLE.sql` | Create junction table |
+| 003 | `V2026_02_XX_003__INSERT_SS_PREFIX_METADATA.sql` | Insert SS01-SS50 metadata into meta table |
+| 004 | `V2026_02_XX_004__INSERT_SHASTIYA_KORMI_ROLE.sql` | Add SHASTIYA_KORMI role |
+| 005 | `V2026_02_XX_005__INSERT_SS_API_ROLE_PERMISSIONS.sql` | Add API permissions |
 
 **Note**: Replace `XX` with actual day of month when creating files.
 
@@ -974,7 +977,7 @@ Follow Flyway naming pattern: `V{YYYY}_{MM}_{DD}_{###}__{DESCRIPTION}.sql`
 **Changes**:
 - Database schema: `shasthya_shebika` and `ss_sub_village` tables with sub-village assignment support
 - Role and permissions: Added SHASTIYA_KORMI role and API permissions
-- Metadata: Inserted SS01-SS50 prefixes into meta_data table
+- Metadata: Inserted SS01-SS50 prefixes into meta table
 - APIs: 5 new Admin Service endpoints + 1 SPICE Service endpoint + static data API modification
 - Constraints: One sub-village = one SS enforced via partial unique index
 - Integration: Inter-service calls between Admin Service and SPICE Service

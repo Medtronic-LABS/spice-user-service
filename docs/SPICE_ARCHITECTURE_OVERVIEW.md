@@ -778,7 +778,7 @@ erDiagram
 
 **Metadata & Configuration:**
 - `meta` - System metadata
-- `meta_data` - Extended metadata (includes SS prefix metadata SS01-SS50)
+- `meta` - System metadata (includes SS prefix metadata SS01-SS50)
 - `meta_code_details` - Code mappings for FHIR
 - `form_meta` - Form definitions
 - `form_meta_ui` - Form UI components (JSONB)
@@ -897,8 +897,7 @@ erDiagram
 
 **Administrative Data:**
 - `category` - Data categories
-- `meta` - System metadata (shared with User Service)
-- `meta_data` - Extended metadata including SS prefix (SS01-SS50)
+- `meta` - System metadata (shared with User Service, includes SS prefix metadata SS01-SS50)
 - `form_meta` - Form metadata (shared with User Service)
 - `clinical_workflow` - Workflow definitions (shared with User Service)
 
@@ -1042,7 +1041,7 @@ erDiagram
     USER ||--o{ SHASTHYA_SHEBIKA : "assigned to"
     SHASTHYA_SHEBIKA ||--o{ SS_SUB_VILLAGE : "has"
     SUB_VILLAGE ||--|| SS_SUB_VILLAGE : "assigned to"
-    META_DATA ||--o{ SHASTHYA_SHEBIKA : "provides ss_id"
+    META ||--o{ SHASTHYA_SHEBIKA : "provides ss_id"
     
     PATIENT ||--o{ ASSESSMENT : "has"
     PATIENT ||--o{ SCREENING : "has"
@@ -1158,7 +1157,7 @@ erDiagram
         boolean is_deleted
     }
     
-    META_DATA {
+    META {
         bigint id PK
         string name "SS01-SS50"
         string type "Shasthya Shebika Prefix"
@@ -1410,7 +1409,7 @@ erDiagram
 |---------|-----------------|----------------------|------------|
 | **User Service** | Core Database | ~40+ | `user`, `role`, `organization`, `country`, `health_facility`, `village`, `meta`, `symptom`, `medication`, `clinical_workflow` |
 | **SPICE Service** | Core Database | ~30+ | `patient`, `assessment`, `screening`, `prescription`, `follow_up`, `examination`, `diagnosis`, `bp_log`, `glucose_log` |
-| **Admin Service** | Core Database | ~10+ | `category`, `meta` (shared), `form_meta` (shared), `sub_village`, `shasthya_shebika`, `ss_sub_village`, `meta_data` |
+| **Admin Service** | Core Database | ~10+ | `category`, `meta` (shared), `form_meta` (shared), `sub_village`, `shasthya_shebika`, `ss_sub_village` |
 | **FHIR Mapper** | Core Database (read) | N/A | Reads from SPICE Service tables, creates FHIR resources |
 | **Notification Service** | Core Database | ~4+ | `notification`, `outbound_sms`, `outbound_email`, `shedlock` |
 | **Offline Service** | Core Database | ~3+ | `offline_sync_log`, `meta_offline_sync` + shared patient/clinical tables |
@@ -1501,7 +1500,7 @@ erDiagram
 - `user`, `role`, `user_role`, `user_organization`
 - `organization`, `health_facility`, `country`, `district`, `chiefdom`, `village`, `sub_village`
 - `clinical_workflow`, `form_meta_ui`, `model_questions`, `model_answers`
-- `meta`, `meta_data`, `symptom`, `medication`, `classification`, `brand`, `dosage_form`
+- `meta`, `symptom`, `medication`, `classification`, `brand`, `dosage_form`
 - `program`, `culture_values`, `menu`
 
 #### Integrations:
@@ -1654,7 +1653,7 @@ erDiagram
 - `category`, `meta` (shared with User Service), `form_meta` (shared)
 - `village`, `sub_village` (new)
 - `shasthya_shebika` (new), `ss_sub_village` (new)
-- `meta_data` (for SS prefix metadata)
+- `meta` (for SS prefix metadata)
 
 #### Integrations:
 - SPICE Service (metadata access, SS data for static data API)
@@ -2037,7 +2036,7 @@ erDiagram
   - `sub_village` - Sub-village entities with village reference
   - `shasthya_shebika` - SS entities assigned to SK users
   - `ss_sub_village` - Junction table for SS-sub-village assignments
-  - `meta_data` - Extended metadata including SS prefix values
+  - `meta` - System metadata including SS prefix values
 - **Schema Updates:**
   - `user` table: Added `email` column
   - `rx_buddy_follow_up` table: Added `next_visit_date` column
