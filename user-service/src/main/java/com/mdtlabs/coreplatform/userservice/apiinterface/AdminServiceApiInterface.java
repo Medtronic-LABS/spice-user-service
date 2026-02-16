@@ -14,12 +14,15 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictRequestDT
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ChiefdomRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.District;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.HealthFacility;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Chiefdom;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UpdateDisplayValuesRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.SuccessMessage;
+import java.util.List;
+import java.util.Map;
 
 /**
  * <p>
@@ -193,4 +196,24 @@ public interface AdminServiceApiInterface {
             @RequestHeader(value = Constants.COOKIE_HEADER, required = false) String cookie,
             @RequestHeader(Constants.CLIENT) String client,
             @RequestBody UpdateDisplayValuesRequestDTO request);
+
+    /**
+     * Retrieves Shasthya Shebikas (SS) assigned to one or more Shastiya Kormi (SK) users.
+     * <p>
+     * This method communicates with the admin-service to retrieve all SS entities
+     * assigned to the specified SK user IDs. Returns a map where the key is the SK user ID
+     * and the value is a list of SS DTOs assigned to that SK user.
+     * </p>
+     *
+     * @param authorization The authorization token provided in the "Authorization" header.
+     * @param tenantId      The tenant ID provided in the "TenantId" header.
+     * @param shasthyaKormiIds The list of SK user IDs for which SS are to be retrieved.
+     * @return A {@link Map} where keys are SK user IDs and values are lists of {@link ShasthyaShebikaDTO}
+     *         representing all SS assigned to each SK user.
+     */
+    @PostMapping("/shasthya-shebika/by-shasthya-kormi-id")
+    Map<Long, List<ShasthyaShebikaDTO>> getShasthyaShebikasByShasthyaKormiId(
+            @RequestHeader(Constants.AUTHORIZATION) String authorization,
+            @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId,
+            @RequestBody List<Long> shasthyaKormiIds);
 }

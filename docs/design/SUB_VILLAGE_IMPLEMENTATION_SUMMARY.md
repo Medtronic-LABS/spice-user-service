@@ -140,7 +140,7 @@ The following new APIs need to be created, mirroring the existing village APIs:
   - Map sub villages to their parent villages
 - **Response DTO Update**: 
   - Update `StaticUserDataResponseDTO` to include sub villages
-  - Add field: `Map<Long, List<SubVillageDTO>> subVillagesByVillage` or `List<SubVillageDTO> subVillages`
+  - Add field: `List<SubVillageDTO> subVillages`
 - **API Interface Update**:
   - Update `AdminServiceApiInterface` in spice-service to add method for getting sub villages by village IDs
 

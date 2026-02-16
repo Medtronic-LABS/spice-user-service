@@ -7,6 +7,7 @@ import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.FieldConstants;
 import com.mdtlabs.coreplatform.commonservice.common.OrganizationUtil;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
+import com.mdtlabs.coreplatform.commonservice.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.exception.*;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.*;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.*;
@@ -19,6 +20,7 @@ import com.mdtlabs.coreplatform.userservice.repository.DeactivatedHealthfacility
 import com.mdtlabs.coreplatform.userservice.repository.UserPreferencesRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
+import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.impl.OrganizationServiceImpl;
 import com.mdtlabs.coreplatform.userservice.service.impl.UserServiceImpl;
 import com.mdtlabs.coreplatform.userservice.util.TestConstants;
@@ -125,6 +127,9 @@ class UserServiceTest {
 
     @Mock
     SupersetUserURIInterface supersetUserURIInterface;
+
+    @Mock
+    private VillageRepository villageRepository;
 
 
     @Test
@@ -1929,6 +1934,227 @@ class UserServiceTest {
             // Verify
             verify(userRepository, times(1)).findAllUsersInHealthFacility(requestDTO.getTenantId(), Constants.BOOLEAN_TRUE);
             verify(adminApiInterface, times(1)).getHealthFacilityById(anyString(), anyString(), eq(requestDTO.getId()));
+        }
+    }
+
+    @Test
+    void testGetUserDetails_WithSKRole_ShouldPopulateShasthyaShebikas() {
+        // Given
+        Long userId = 1L;
+        User user = TestDataProvider.getUser();
+        user.setId(userId);
+        
+        Role skRole = new Role();
+        skRole.setName(Constants.ROLE_SHASTIYA_KORMI);
+        user.setRoles(Set.of(skRole));
+        
+        UserResponseDTO userResponseDTO = new UserResponseDTO();
+        userResponseDTO.setId(userId);
+        userResponseDTO.setRoles(Set.of(skRole));
+        
+        List<com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO> ssList = new ArrayList<>();
+        com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO ssDTO = 
+                new com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO();
+        ssDTO.setId(1L);
+        ssDTO.setName("Test SS");
+        ssDTO.setSsId("SS01");
+        ssList.add(ssDTO);
+        
+        Map<Long, List<com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO>> ssMap = 
+                Map.of(userId, ssList);
+
+        try (MockedStatic<UserContextHolder> userContextHolder = mockStatic(UserContextHolder.class);
+             MockedStatic<CommonUtil> commonUtil = mockStatic(CommonUtil.class);
+             MockedStatic<UserSelectedTenantContextHolder> tenantHolder = mockStatic(UserSelectedTenantContextHolder.class)) {
+            
+            commonUtil.when(CommonUtil::getAuthToken).thenReturn("test-token");
+            tenantHolder.when(UserSelectedTenantContextHolder::get).thenReturn(1L);
+            
+            when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(user);
+            when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userResponseDTO);
+            when(userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(null);
+            when(villageRepository.getHealthFacilityIdByIds(any())).thenReturn(new ArrayList<>());
+            when(adminApiInterface.getShasthyaShebikasByShasthyaKormiId(anyString(), anyLong(), anyList()))
+                    .thenReturn(ssMap);
+
+            // When
+            UserResponseDTO result = userService.getUserDetails(userId);
+
+            // Then
+            assertNotNull(result);
+            assertNotNull(result.getShasthyaShebikas());
+            assertEquals(1, result.getShasthyaShebikas().size());
+            assertEquals("Test SS", result.getShasthyaShebikas().get(0).getName());
+            verify(adminApiInterface, times(1)).getShasthyaShebikasByShasthyaKormiId(anyString(), anyLong(), anyList());
+        }
+    }
+
+    @Test
+    void testGetUserDetails_WithNonSKRole_ShouldNotFetchShasthyaShebikas() {
+        // Given
+        Long userId = 1L;
+        User user = TestDataProvider.getUser();
+        user.setId(userId);
+        
+        Role otherRole = new Role();
+        otherRole.setName("OTHER_ROLE");
+        user.setRoles(Set.of(otherRole));
+        
+        UserResponseDTO userResponseDTO = new UserResponseDTO();
+        userResponseDTO.setId(userId);
+        userResponseDTO.setRoles(Set.of(otherRole));
+
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(user);
+        when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userResponseDTO);
+        when(userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(null);
+        when(villageRepository.getHealthFacilityIdByIds(any())).thenReturn(new ArrayList<>());
+
+        // When
+        UserResponseDTO result = userService.getUserDetails(userId);
+
+        // Then
+        assertNotNull(result);
+        assertNull(result.getShasthyaShebikas());
+        verify(adminApiInterface, never()).getShasthyaShebikasByShasthyaKormiId(anyString(), anyLong(), anyList());
+    }
+
+    @Test
+    void testGetUserProfile_WithSKRole_ShouldPopulateShasthyaShebikas() {
+        // Given
+        User user = TestDataProvider.getUser();
+        user.setId(1L);
+        
+        Role skRole = new Role();
+        skRole.setName(Constants.ROLE_SHASTIYA_KORMI);
+        user.setRoles(Set.of(skRole));
+        
+        UserResponseDTO userResponseDTO = new UserResponseDTO();
+        userResponseDTO.setId(1L);
+        userResponseDTO.setRoles(Set.of(skRole));
+        
+        List<com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO> ssList = new ArrayList<>();
+        Map<Long, List<com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO>> ssMap = 
+                Map.of(1L, ssList);
+
+        try (MockedStatic<UserContextHolder> userContextHolder = mockStatic(UserContextHolder.class);
+             MockedStatic<CommonUtil> commonUtil = mockStatic(CommonUtil.class);
+             MockedStatic<UserSelectedTenantContextHolder> tenantHolder = mockStatic(UserSelectedTenantContextHolder.class)) {
+            
+            UserContextDTO userContextDTO = new UserContextDTO();
+            userContextDTO.setId(1L);
+            userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userContextDTO);
+            
+            commonUtil.when(CommonUtil::getClient).thenReturn("mob");
+            commonUtil.when(CommonUtil::getAuthToken).thenReturn("test-token");
+            tenantHolder.when(UserSelectedTenantContextHolder::get).thenReturn(1L);
+            
+            when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(1L)).thenReturn(user);
+            when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userResponseDTO);
+            when(adminApiInterface.getShasthyaShebikasByShasthyaKormiId(anyString(), anyLong(), anyList()))
+                    .thenReturn(ssMap);
+
+            // When
+            UserResponseDTO result = userService.getUserProfile();
+
+            // Then
+            assertNotNull(result);
+            verify(adminApiInterface, times(1)).getShasthyaShebikasByShasthyaKormiId(anyString(), anyLong(), anyList());
+        }
+    }
+
+    @Test
+    void testGetUser_WithSKRole_ShouldPopulateShasthyaShebikas() {
+        // Given
+        Long userId = 1L;
+        User user = TestDataProvider.getUser();
+        user.setId(userId);
+        
+        Role skRole = new Role();
+        skRole.setName(Constants.ROLE_SHASTIYA_KORMI);
+        user.setRoles(Set.of(skRole));
+        
+        UserResponseDTO userResponseDTO = new UserResponseDTO();
+        userResponseDTO.setId(userId);
+        userResponseDTO.setRoles(Set.of(skRole));
+        
+        List<com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO> ssList = new ArrayList<>();
+        Map<Long, List<com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO>> ssMap = 
+                Map.of(userId, ssList);
+
+        try (MockedStatic<CommonUtil> commonUtil = mockStatic(CommonUtil.class);
+             MockedStatic<UserSelectedTenantContextHolder> tenantHolder = mockStatic(UserSelectedTenantContextHolder.class)) {
+            
+            commonUtil.when(CommonUtil::getAuthToken).thenReturn("test-token");
+            tenantHolder.when(UserSelectedTenantContextHolder::get).thenReturn(1L);
+            
+            when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+            when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userResponseDTO);
+            when(adminApiInterface.getShasthyaShebikasByShasthyaKormiId(anyString(), anyLong(), anyList()))
+                    .thenReturn(ssMap);
+
+            // When
+            UserResponseDTO result = userService.getUser(userId);
+
+            // Then
+            assertNotNull(result);
+            verify(adminApiInterface, times(1)).getShasthyaShebikasByShasthyaKormiId(anyString(), anyLong(), anyList());
+        }
+    }
+
+    @Test
+    void testMapUsersToUserResponseDTO_WithSKUsers_ShouldPopulateShasthyaShebikasInBulk() {
+        // Given
+        User skUser1 = TestDataProvider.getUser();
+        skUser1.setId(1L);
+        Role skRole = new Role();
+        skRole.setName(Constants.ROLE_SHASTIYA_KORMI);
+        skUser1.setRoles(Set.of(skRole));
+        
+        User skUser2 = TestDataProvider.getUser();
+        skUser2.setId(2L);
+        skUser2.setRoles(Set.of(skRole));
+        
+        User regularUser = TestDataProvider.getUser();
+        regularUser.setId(3L);
+        Role otherRole = new Role();
+        otherRole.setName("OTHER_ROLE");
+        regularUser.setRoles(Set.of(otherRole));
+        
+        List<User> users = List.of(skUser1, skUser2, regularUser);
+        
+        List<com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO> ssList1 = new ArrayList<>();
+        com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO ssDTO1 = 
+                new com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO();
+        ssDTO1.setId(1L);
+        ssDTO1.setName("SS 1");
+        ssList1.add(ssDTO1);
+        
+        Map<Long, List<com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO>> ssMap = 
+                Map.of(1L, ssList1, 2L, Collections.emptyList());
+
+        try (MockedStatic<UserContextHolder> userContextHolder = mockStatic(UserContextHolder.class);
+             MockedStatic<CommonUtil> commonUtil = mockStatic(CommonUtil.class);
+             MockedStatic<UserSelectedTenantContextHolder> tenantHolder = mockStatic(UserSelectedTenantContextHolder.class)) {
+            
+            UserContextDTO userContextDTO = new UserContextDTO();
+            userContextDTO.setClient("mob");
+            userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userContextDTO);
+            
+            commonUtil.when(CommonUtil::getAuthToken).thenReturn("test-token");
+            commonUtil.when(CommonUtil::getClient).thenReturn("mob");
+            tenantHolder.when(UserSelectedTenantContextHolder::get).thenReturn(1L);
+            
+            when(userRepository.findAllBySuiteAccess("mob")).thenReturn(users);
+            when(adminApiInterface.getShasthyaShebikasByShasthyaKormiId(anyString(), anyLong(), anyList()))
+                    .thenReturn(ssMap);
+
+            // When
+            List<UserResponseDTO> result = userService.getAllMobileUsers();
+
+            // Then - Verify that SS API was called with both SK user IDs
+            assertNotNull(result);
+            verify(adminApiInterface, atLeastOnce()).getShasthyaShebikasByShasthyaKormiId(
+                    eq("test-token"), eq(1L), argThat(list -> list.contains(1L) && list.contains(2L)));
         }
     }
 }

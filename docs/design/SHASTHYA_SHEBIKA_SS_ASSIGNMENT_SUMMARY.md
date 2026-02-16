@@ -251,6 +251,15 @@ INSERT INTO public.api_role_permission
 | GET | `/admin-service/shasthya-shebika/{id}/sub-villages` | Get sub-villages assigned to SS | SUPER_ADMIN, SHASTIYA_KORMI |
 | PUT | `/admin-service/shasthya-shebika/remove` | Soft delete SS | SUPER_ADMIN |
 
+**Note**: All sub-village list APIs now include SS information in responses (if assigned):
+- `POST /admin-service/sub-villages-list`
+- `POST /admin-service/sub-villages-by-ids`
+- `GET /admin-service/village/{villageId}/sub-villages-list`
+- `POST /admin-service/sub-villages-by-village-ids`
+- `GET /admin-service/data/sub-villages/{villageId}`
+
+Each sub-village in the response includes optional fields: `assignedShasthyaShebikaId`, `assignedShasthyaShebikaName`, `assignedShasthyaShebikaSsId` (null if no SS assigned).
+
 ### SPICE Service APIs (New/Modified)
 
 | Method | Endpoint | Purpose | Changes |
@@ -284,7 +293,9 @@ INSERT INTO public.api_role_permission
 - `SsSubVillageRepository` - Data access layer for SS-sub-village junction table
 
 **Modified Components**:
-- None (new feature)
+- `SubVillageService` / `SubVillageServiceImpl` - **NEW**: Populate SS information in sub-village responses
+- `SubVillageDTO` - **NEW**: Add optional fields for SS information (`assignedShasthyaShebikaId`, `assignedShasthyaShebikaName`, `assignedShasthyaShebikaSsId`)
+- `SsSubVillageRepository` - **NEW**: Add batch query method `findShasthyaShebikaBySubVillageIds()` for performance optimization
 
 **Database Migrations**:
 - 4 migration files (tables, metadata, permissions)
@@ -294,6 +305,7 @@ INSERT INTO public.api_role_permission
 - Sub-village assignment management
 - Validation and business rule enforcement
 - Inter-service API endpoints for SPICE service
+- **NEW**: Populate SS information in all sub-village API responses (bidirectional navigation)
 
 ---
 
@@ -331,11 +343,16 @@ INSERT INTO public.api_role_permission
 - `TableConstants` - Add `TABLE_SHASTHYA_SHEBIKA`, `TABLE_SS_SUB_VILLAGE` constants
 - `FieldConstants` - Add field name constants (`SS_ID`, `SHASTHYA_SHEBIKA_ID`, etc.)
 - `Constants` - Add SS-related constants (`ROLE_SHASTIYA_KORMI`, `SHASTHYA_SHEBIKA_PREFIX`)
+- `SubVillageDTO` - **NEW**: Add optional fields for SS information:
+  - `assignedShasthyaShebikaId` (Long)
+  - `assignedShasthyaShebikaName` (String)
+  - `assignedShasthyaShebikaSsId` (String)
 
 **Key Responsibilities**:
 - Shared entity definitions
 - Common DTOs for inter-service communication
 - Shared constants
+- **NEW**: Support bidirectional navigation (Sub-Village → SS) via DTO fields
 
 ---
 
@@ -550,11 +567,30 @@ sequenceDiagram
 
 ---
 
-### Phase 5: User Management Integration
+### Phase 5: User Management Integration and Sub-Village SS Association
+
+**Tasks**:
+1. Update user creation/update flows (if needed)
+2. Update user DTOs (if needed)
+3. **Update SubVillageDTO** (NEW):
+   - Add optional fields: `assignedShasthyaShebikaId`, `assignedShasthyaShebikaName`, `assignedShasthyaShebikaSsId`
+   - Enable bidirectional navigation: Sub-Village → SS
+4. **Update SubVillageService** (NEW):
+   - Modify all sub-village fetch methods to populate SS information using batch queries
+   - Add helper method for SS info population
+5. **Update SsSubVillageRepository** (NEW):
+   - Add batch query method: `findShasthyaShebikaBySubVillageIds()`
+6. **Update Static Data API** (NEW):
+   - Include SS information in sub-village responses
+7. UI integration support (if applicable)
 
 **Deliverables**:
 - Updated user creation/update flows (if needed)
 - Updated user DTOs (if needed)
+- Updated `SubVillageDTO` with SS information fields
+- Updated `SubVillageService` with SS population logic
+- Updated `SsSubVillageRepository` with batch query method
+- Updated static data API to include SS info in sub-villages
 - UI integration support (if applicable)
 
 **Dependencies**: Phase 2, Phase 3
@@ -719,7 +755,10 @@ Follow Flyway naming pattern: `V{YYYY}_{MM}_{DD}_{###}__{DESCRIPTION}.sql`
         "villageId": 10,
         "countryId": 1,
         "districtId": 5,
-        "chiefdomId": 8
+        "chiefdomId": 8,
+        "assignedShasthyaShebikaId": 456,
+        "assignedShasthyaShebikaName": "Rashida Begum",
+        "assignedShasthyaShebikaSsId": "SS01"
       },
       {
         "id": 103,
@@ -728,7 +767,10 @@ Follow Flyway naming pattern: `V{YYYY}_{MM}_{DD}_{###}__{DESCRIPTION}.sql`
         "villageId": 10,
         "countryId": 1,
         "districtId": 5,
-        "chiefdomId": 8
+        "chiefdomId": 8,
+        "assignedShasthyaShebikaId": 457,
+        "assignedShasthyaShebikaName": "Fatima Khatun",
+        "assignedShasthyaShebikaSsId": "SS02"
       },
       {
         "id": 104,
@@ -737,7 +779,10 @@ Follow Flyway naming pattern: `V{YYYY}_{MM}_{DD}_{###}__{DESCRIPTION}.sql`
         "villageId": 11,
         "countryId": 1,
         "districtId": 5,
-        "chiefdomId": 8
+        "chiefdomId": 8,
+        "assignedShasthyaShebikaId": 457,
+        "assignedShasthyaShebikaName": "Fatima Khatun",
+        "assignedShasthyaShebikaSsId": "SS02"
       },
       {
         "id": 105,
@@ -746,7 +791,10 @@ Follow Flyway naming pattern: `V{YYYY}_{MM}_{DD}_{###}__{DESCRIPTION}.sql`
         "villageId": 11,
         "countryId": 1,
         "districtId": 5,
-        "chiefdomId": 8
+        "chiefdomId": 8,
+        "assignedShasthyaShebikaId": 458,
+        "assignedShasthyaShebikaName": "Ayesha Begum",
+        "assignedShasthyaShebikaSsId": "SS03"
       }
     ],
     "shasthyaShebikas": [
@@ -903,7 +951,10 @@ Follow Flyway naming pattern: `V{YYYY}_{MM}_{DD}_{###}__{DESCRIPTION}.sql`
         "villageId": 10,
         "countryId": 1,
         "districtId": 5,
-        "chiefdomId": 8
+        "chiefdomId": 8,
+        "assignedShasthyaShebikaId": null,
+        "assignedShasthyaShebikaName": null,
+        "assignedShasthyaShebikaSsId": null
       },
       {
         "id": 102,
@@ -912,7 +963,10 @@ Follow Flyway naming pattern: `V{YYYY}_{MM}_{DD}_{###}__{DESCRIPTION}.sql`
         "villageId": 10,
         "countryId": 1,
         "districtId": 5,
-        "chiefdomId": 8
+        "chiefdomId": 8,
+        "assignedShasthyaShebikaId": null,
+        "assignedShasthyaShebikaName": null,
+        "assignedShasthyaShebikaSsId": null
       },
       {
         "id": 104,
@@ -921,7 +975,10 @@ Follow Flyway naming pattern: `V{YYYY}_{MM}_{DD}_{###}__{DESCRIPTION}.sql`
         "villageId": 11,
         "countryId": 1,
         "districtId": 5,
-        "chiefdomId": 8
+        "chiefdomId": 8,
+        "assignedShasthyaShebikaId": 457,
+        "assignedShasthyaShebikaName": "Fatima Khatun",
+        "assignedShasthyaShebikaSsId": "SS02"
       }
     ],
     "shasthyaShebikas": null,
@@ -953,8 +1010,13 @@ Follow Flyway naming pattern: `V{YYYY}_{MM}_{DD}_{###}__{DESCRIPTION}.sql`
 2. **`subVillages`** (NEW):
    - Array of all sub-villages for the user's villages
    - Each sub-village includes: `id`, `name`, `code`, `villageId`, `countryId`, `districtId`, `chiefdomId`
+   - **NEW**: Each sub-village also includes SS information if assigned:
+     - `assignedShasthyaShebikaId`: SS ID (if assigned, null otherwise)
+     - `assignedShasthyaShebikaName`: SS name (if assigned, null otherwise)
+     - `assignedShasthyaShebikaSsId`: SS code like "SS01" (if assigned, null otherwise)
    - Available for all users (not role-specific)
    - Mobile app can filter/group by `villageId` for hierarchical display
+   - Mobile app can identify which SS is assigned to each sub-village
 
 3. **SS Sub-Village Assignment**:
    - Each SS in `shasthyaShebikas` array contains `subVillages` array

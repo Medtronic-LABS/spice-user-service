@@ -784,6 +784,7 @@ public class UserServiceImpl implements UserService {
                 }
             });
         }
+        populateShasthyaShebikasForUser(userResponse, user);
         return userResponse;
     }
 
@@ -833,8 +834,10 @@ public class UserServiceImpl implements UserService {
             if (Objects.nonNull(users) && !users.isEmpty()) {
                 setActiveForDeactivatedUsers(users, deactivatedIds);
                 removeChwRole(users, request);
-                response.setData(modelMapper.map(users.stream().toList(), new TypeToken<List<UserResponseDTO>>() {
-                }.getType()));
+                List<UserResponseDTO> userResponseDTOs = modelMapper.map(users.stream().toList(), new TypeToken<List<UserResponseDTO>>() {
+                }.getType());
+                populateShasthyaShebikasForUsers(userResponseDTOs, users.stream().toList());
+                response.setData(userResponseDTOs);
                 response.setTotalCount(users.getTotalElements());
             }
             return response;
@@ -928,8 +931,10 @@ public class UserServiceImpl implements UserService {
         setUsers(mappedResult, userList, rolesMap);
         List<User> usersList = userList.stream().toList();
         if (!Objects.isNull(userList) && !userList.isEmpty()) {
-            response.setData(modelMapper.map(usersList, new TypeToken<List<UserResponseDTO>>() {
-            }.getType()));
+            List<UserResponseDTO> userResponseDTOs = modelMapper.map(usersList, new TypeToken<List<UserResponseDTO>>() {
+            }.getType());
+            populateShasthyaShebikasForUsers(userResponseDTOs, usersList);
+            response.setData(userResponseDTOs);
             response.setTotalCount(users.getTotalElements());
         }
         return response;
@@ -1378,7 +1383,9 @@ public class UserServiceImpl implements UserService {
             }
         }
         userRepository.save(existingUser);
-        return new ModelMapper().map(existingUser, UserResponseDTO.class);
+        UserResponseDTO userResponse = new ModelMapper().map(existingUser, UserResponseDTO.class);
+        populateShasthyaShebikasForUser(userResponse, existingUser);
+        return userResponse;
     }
 
     /**
@@ -1409,7 +1416,9 @@ public class UserServiceImpl implements UserService {
             }
         }
         userRepository.save(existingUser);
-        return new ModelMapper().map(existingUser, UserResponseDTO.class);
+        UserResponseDTO userResponse = new ModelMapper().map(existingUser, UserResponseDTO.class);
+        populateShasthyaShebikasForUser(userResponse, existingUser);
+        return userResponse;
     }
 
     /**
@@ -1483,7 +1492,9 @@ public class UserServiceImpl implements UserService {
                     supersetCreateOrEdit(user);
                 }
             }
-            return new ModelMapper().map(user, UserResponseDTO.class);
+            UserResponseDTO userResponse = new ModelMapper().map(user, UserResponseDTO.class);
+            populateShasthyaShebikasForUser(userResponse, user);
+            return userResponse;
         }
         return new UserResponseDTO();
     }
@@ -1575,9 +1586,11 @@ public class UserServiceImpl implements UserService {
                     userDTO.setSupervisor(modelMapper.map(getUserById(userSupervisor.getSupervisorId()), UserResponseDTO.class));
                 }
             }
+            populateShasthyaShebikasForUser(userDTO, user);
             return userDTO;
         }
         userDTO = modelMapper.map(user, UserResponseDTO.class);
+        populateShasthyaShebikasForUser(userDTO, user);
         if (user.getRoles().stream().anyMatch(role -> Constants.GROUP_NAME_SPICE.equals(role.getGroupName()))
                 && user.getRoles().stream().noneMatch(role -> Constants.ROLE_RED_RISK_USER.equals(role.getName()))) {
             if (Objects.isNull(requestData.getIgnoreTenantId())
@@ -1845,7 +1858,64 @@ public class UserServiceImpl implements UserService {
             }
             userResponseDTOs.add(userResponseDTO);
         }
+        populateShasthyaShebikasForUsers(userResponseDTOs, users);
         return userResponseDTOs;
+    }
+
+    /**
+     * Populates Shasthya Shebikas data for SK role users in bulk.
+     *
+     * @param userResponseDTOs List of user response DTOs to populate
+     * @param users List of user entities
+     */
+    private void populateShasthyaShebikasForUsers(List<UserResponseDTO> userResponseDTOs, List<User> users) {
+        // Filter SK users
+        List<Long> skUserIds = users.stream()
+                .filter(user -> user.getRoles() != null && user.getRoles().stream()
+                        .anyMatch(role -> role != null && Constants.ROLE_SHASTIYA_KORMI.equals(role.getName())))
+                .map(User::getId)
+                .toList();
+
+        if (skUserIds.isEmpty()) {
+            return;
+        }
+
+        try {
+            Long tenantId = UserSelectedTenantContextHolder.get();
+            Map<Long, List<com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO>> ssMap = 
+                    adminApiInterface.getShasthyaShebikasByShasthyaKormiId(
+                            CommonUtil.getAuthToken(), tenantId, skUserIds);
+
+            // Map SS data to corresponding user response DTOs
+            Map<Long, UserResponseDTO> userResponseMap = userResponseDTOs.stream()
+                    .collect(Collectors.toMap(UserResponseDTO::getId, dto -> dto));
+
+            ssMap.forEach((userId, ssList) -> {
+                UserResponseDTO userResponse = userResponseMap.get(userId);
+                if (userResponse != null) {
+                    userResponse.setShasthyaShebikas(ssList);
+                }
+            });
+
+            // Set empty list for SK users that don't have SS assigned
+            skUserIds.forEach(userId -> {
+                UserResponseDTO userResponse = userResponseMap.get(userId);
+                if (userResponse != null && userResponse.getShasthyaShebikas() == null) {
+                    userResponse.setShasthyaShebikas(Collections.emptyList());
+                }
+            });
+        } catch (Exception e) {
+            Logger.logError("Error fetching Shasthya Shebikas for SK users in bulk", e);
+            // Set empty list for all SK users on error
+            Map<Long, UserResponseDTO> userResponseMap = userResponseDTOs.stream()
+                    .collect(Collectors.toMap(UserResponseDTO::getId, dto -> dto));
+            skUserIds.forEach(userId -> {
+                UserResponseDTO userResponse = userResponseMap.get(userId);
+                if (userResponse != null) {
+                    userResponse.setShasthyaShebikas(Collections.emptyList());
+                }
+            });
+        }
     }
 
     /**
@@ -1929,6 +1999,7 @@ public class UserServiceImpl implements UserService {
             }
         }
         userResponse.setRoles(roles);
+        populateShasthyaShebikasForUser(userResponse, user);
         return userResponse;
     }
 
@@ -3017,6 +3088,32 @@ public class UserServiceImpl implements UserService {
      */
     public UserResponseDTO getUser(Long id) {
         User user = userRepository.findById(id).orElseThrow(() -> new DataNotFoundException(2003));
-        return  modelMapper.map(user, UserResponseDTO.class);
+        UserResponseDTO userResponse = modelMapper.map(user, UserResponseDTO.class);
+        populateShasthyaShebikasForUser(userResponse, user);
+        return userResponse;
+    }
+
+    /**
+     * Populates Shasthya Shebikas data for SK role users.
+     *
+     * @param userResponse The user response DTO to populate
+     * @param user The user entity
+     */
+    private void populateShasthyaShebikasForUser(UserResponseDTO userResponse, User user) {
+        if (user.getRoles() != null && user.getRoles().stream()
+                .anyMatch(role -> role != null && Constants.ROLE_SHASTIYA_KORMI.equals(role.getName()))) {
+            try {
+                Long tenantId = UserSelectedTenantContextHolder.get();
+                Map<Long, List<com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO>> ssMap = 
+                        adminApiInterface.getShasthyaShebikasByShasthyaKormiId(
+                                CommonUtil.getAuthToken(), tenantId, List.of(user.getId()));
+                List<com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO> ssList = 
+                        ssMap.getOrDefault(user.getId(), Collections.emptyList());
+                userResponse.setShasthyaShebikas(ssList);
+            } catch (Exception e) {
+                Logger.logError("Error fetching Shasthya Shebikas for SK user: " + user.getId(), e);
+                userResponse.setShasthyaShebikas(Collections.emptyList());
+            }
+        }
     }
 }
