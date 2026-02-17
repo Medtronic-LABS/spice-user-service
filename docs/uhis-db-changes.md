@@ -17,6 +17,7 @@ This document tracks the database seed/master-data changes added to support **UH
   - `V2026_02_10_003__INSERT_SS_PREFIX_METADATA.sql` (Shasthya Shebika SS assignment)
   - `V2026_02_10_004__INSERT_SHASTIYA_KORMI_ROLE.sql` (Shasthya Shebika SS assignment)
   - `V2026_02_10_005__INSERT_SS_API_ROLE_PERMISSIONS.sql` (Shasthya Shebika SS assignment)
+  - `V2026_02_17_001__ADD_SK_CHW__ROLES_TO_API_ROLE_PERMISSIONS.sql` (UHIS-104: Add CHW & SHASTIYA_KORMI roles to API permissions)
 
 ### Migration Details
 
@@ -181,3 +182,24 @@ This document tracks the database seed/master-data changes added to support **UH
     - Controls access to SS management endpoints
     - SUPER_ADMIN has full access to all SS management operations
     - SHASTIYA_KORMI can view SS assigned to them and get SS prefix metadata
+
+#### V2026_02_17_001__ADD_SK_CHW__ROLES_TO_API_ROLE_PERMISSIONS.sql
+**Data changes (idempotent):**
+  - **`public.api_role_permission` table:**
+    - **Step 1 – INSERT missing APIs:** For any API (from the list below) that does not yet have a row in the table, inserts a new `API_PERMISSION` entry with roles `{CHW,SHASTIYA_KORMI}`, defaulting HTTP method to `POST` (with `GET`/`PUT` where contextually appropriate).
+    - **Step 2 – UPDATE existing APIs to add `CHW`:** Appends `CHW` to the `roles` array on all matching rows where it is not already present.
+    - **Step 3 – UPDATE existing APIs to add `SHASTIYA_KORMI`:** Appends `SHASTIYA_KORMI` to the `roles` array on all matching rows where it is not already present.
+  - **Idempotency guarantees:**
+    - `WHERE NOT EXISTS` prevents duplicate inserts
+    - `NOT ('ROLE' = ANY(roles))` prevents duplicate role entries in existing arrays
+    - No deletions or overwrites of existing data
+  - **APIs covered (~165 unique endpoints across 6 services):**
+    - `AUTH_SERVICE` – `/session`
+    - `SPICE_SERVICE` – 145 endpoints covering static-data, patient, medical-review, screening, assessment, prescription-request, investigation, household, follow-up, immunisation, community-profile, mentalhealth, HIV, TB, family-planning, bplog, glucoselog, patient-transfer, devicedetails, report, and patient-nutrition-lifestyle
+    - `OFFLINE_SERVICE` – `/offline-sync/create`, `/offline-sync/status`, `/offline-sync/fetch-synced-data`, `/offline-sync/upload-signatures`
+    - `ADMIN_SERVICE` – `/medication/search`, `/medication/list-by-group`, `/healthfacilities-by-district-id`, `/lab-test-customization/list`, `/terms-and-conditions/details`, `/country/healthfacility-list`
+    - `USER_SERVICE` – `/user/users-by-tenant-id`, `/user/peer-supervisor/linked-chw`, `/user/preferences`, `/user/preferences/save`, `/user/forgot-password/{email}/{client}`, `/user/verify-token/{token}`, `/user/reset-password/{token}`, `/user/terms-and-conditions/update`, `/user/role-user-list`, `/user/update-culture`, `/user/support`
+    - `NOTIFICATION_SERVICE` – `/inapp-notification/list`, `/inapp-notification/clear`
+  - **Purpose:**
+    - Grants `CHW` (Community Health Worker) and `SHASTIYA_KORMI` roles access to all community-app APIs
+    - Ensures both roles can use the Bangladesh Community app workflows end-to-end (patient management, medical reviews, screenings, prescriptions, investigations, follow-ups, etc.)
