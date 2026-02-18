@@ -20,6 +20,8 @@ This document tracks the database seed/master-data changes added to support **UH
   - `V2026_02_17_001__ADD_SK_CHW__ROLES_TO_API_ROLE_PERMISSIONS.sql` (UHIS-104: Add CHW & SHASTIYA_KORMI roles to API permissions)
   - `V2026_02_17_002__FIX_APP_VERSION_METHOD_AND_ADD_ROLES_TO_SLASH_API.sql` (Fix app-version method & add roles to `/` API)
 
+  - `V2026_02_18_000__INSERT_COUNTRY_ROLE_BANGLADESH_CHW.sql` (Bangladesh country-role mapping)
+
 ### Migration Details
 
 #### V2026_02_04_000__UHIS6_BD_COMMUNITY_MASTER_DATA.sql
@@ -184,6 +186,14 @@ This document tracks the database seed/master-data changes added to support **UH
     - SUPER_ADMIN has full access to all SS management operations
     - SHASTIYA_KORMI can view SS assigned to them and get SS prefix metadata
 
+#### V2026_02_18_000__INSERT_COUNTRY_ROLE_BANGLADESH_CHW.sql
+**Data inserted:**
+  - **`public.country_role` table:**
+    - Inserted entry mapping "Bangladesh" (country_id) to "CHW" (role_id)
+    - `display_name` = 'SHASTIYA_KORMI'
+    - `created_by` = 1, `updated_by` = 1
+    - Uses subqueries to fetch IDs based on name for robustness
+    - Includes `WHERE NOT EXISTS` check to ensure idempotency
 #### V2026_02_17_001__ADD_SK_CHW__ROLES_TO_API_ROLE_PERMISSIONS.sql
 **Data changes (idempotent):**
   - **`public.api_role_permission` table:**
