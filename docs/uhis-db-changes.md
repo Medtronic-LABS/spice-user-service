@@ -18,6 +18,7 @@ This document tracks the database seed/master-data changes added to support **UH
   - `V2026_02_10_004__INSERT_SHASTIYA_KORMI_ROLE.sql` (Shasthya Shebika SS assignment)
   - `V2026_02_10_005__INSERT_SS_API_ROLE_PERMISSIONS.sql` (Shasthya Shebika SS assignment)
   - `V2026_02_17_001__ADD_SK_CHW__ROLES_TO_API_ROLE_PERMISSIONS.sql` (UHIS-104: Add CHW & SHASTIYA_KORMI roles to API permissions)
+  - `V2026_02_17_002__FIX_APP_VERSION_METHOD_AND_ADD_ROLES_TO_SLASH_API.sql` (Fix app-version method & add roles to `/` API)
 
 ### Migration Details
 
@@ -203,3 +204,16 @@ This document tracks the database seed/master-data changes added to support **UH
   - **Purpose:**
     - Grants `CHW` (Community Health Worker) and `SHASTIYA_KORMI` roles access to all community-app APIs
     - Ensures both roles can use the Bangladesh Community app workflows end-to-end (patient management, medical reviews, screenings, prescriptions, investigations, follow-ups, etc.)
+
+#### V2026_02_17_002__FIX_APP_VERSION_METHOD_AND_ADD_ROLES_TO_SLASH_API.sql
+**Data fixes (idempotent):**
+  - **`public.api_role_permission` table:**
+    - **Fix 1 – `/static-data/app-version` method:** Updates the HTTP method from `GET` to `POST` for the `/static-data/app-version` API. The previous migration (`V2026_02_17_001`) incorrectly inserted this endpoint as a GET; it is actually a POST API.
+    - **Fix 2 – Add `SHASTIYA_KORMI` to `api = '/'` rows:** Appends `SHASTIYA_KORMI` to the `roles` array on all rows where `api = '/'` and the role is not already present.
+    - **Fix 3 – Add `REGION_ADMIN` to `api = '/'` rows:** Appends `REGION_ADMIN` to the `roles` array on all rows where `api = '/'` and the role is not already present.
+  - **Idempotency guarantees:**
+    - Method update only targets rows where method is still `GET` (no-op if already fixed)
+    - `NOT ('ROLE' = ANY(roles))` prevents duplicate role entries in existing arrays
+  - **Purpose:**
+    - Corrects the HTTP method for the app-version endpoint so it matches the actual POST API definition
+    - Grants `SHASTIYA_KORMI` and `REGION_ADMIN` roles access to the root (`/`) API permissions, ensuring these roles are included in the base permission set
