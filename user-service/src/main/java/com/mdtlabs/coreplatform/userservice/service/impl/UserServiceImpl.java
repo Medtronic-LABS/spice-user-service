@@ -31,6 +31,8 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.Jwts.SIG;
 import io.jsonwebtoken.security.Keys;
 import io.jsonwebtoken.security.MacAlgorithm;
+import lombok.extern.slf4j.Slf4j;
+
 import org.apache.commons.lang3.StringUtils;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
@@ -754,7 +756,9 @@ public class UserServiceImpl implements UserService {
      */
     public User getUserById(Long id) {
         User user = userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(id);
+        Logger.logInfo("The data got from db "+user);
         if (Objects.isNull(user)) {
+            Logger.logInfo("Object is Null");
             throw new DataNotFoundException(2003);
         }
         return user;
