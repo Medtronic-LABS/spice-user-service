@@ -117,6 +117,7 @@ import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
+import com.mdtlabs.coreplatform.userservice.util.UserNormalizationUtil;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 
@@ -276,12 +277,14 @@ public class UserServiceImpl implements UserService {
             throw new BadRequestException(2033);
         }
     
-        String usernameLower = user.getUsername().toLowerCase();
-        String emailLower = (email == null) ? null : email.toLowerCase();
+        user.setUsername(UserNormalizationUtil.normalizeToLowerCase(user.getUsername()));
+        if (email != null) {
+            user.setEmail(UserNormalizationUtil.normalizeToLowerCase(email));
+        }
     
         User existingUser =
             userRepository.getUserByUsernameOrPhoneNumberOrEmail(
-                usernameLower, phone, emailLower, user.getCountryCode()
+                user.getUsername(), phone, user.getEmail(), user.getCountryCode()
             );
     
         if (existingUser != null) {
@@ -329,6 +332,8 @@ public class UserServiceImpl implements UserService {
                     userRepository.save(user);
                     return Boolean.TRUE;
                 } catch (Exception exception) {
+                    Logger.logError(String.format("[FORGOT-PWD] Exception for user: %s, error: %s",
+                            user.getUsername(), exception.getMessage()));
                     Logger.logError(String.valueOf(exception));
                 }
             }
@@ -637,8 +642,11 @@ public class UserServiceImpl implements UserService {
      */
     public List<User> createUsers(List<User> users) {
         List<User> userResponse = null;
+        Logger.logInfo(String.format("[CREATE-USERS] Saving %d users", users.size()));
         userResponse = userRepository.saveAll(users);
         for (User user : userResponse) {
+            Logger.logInfo(String.format("[CREATE-USERS] Saved user: id=%d, username=%s, email=%s, passwordIsNull=%s",
+                    user.getId(), user.getUsername(), user.getEmail(), user.getPassword() == null));
             forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient(), null);
         }
         return userResponse;
@@ -756,7 +764,7 @@ public class UserServiceImpl implements UserService {
      */
     public User getUserById(Long id) {
         User user = userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(id);
-        Logger.logInfo("The data got from db "+user);
+        Logger.logInfo(String.format("The data got from db %s", user));
         if (Objects.isNull(user)) {
             Logger.logInfo("Object is Null");
             throw new DataNotFoundException(2003);
@@ -3115,7 +3123,7 @@ public class UserServiceImpl implements UserService {
                         ssMap.getOrDefault(user.getId(), Collections.emptyList());
                 userResponse.setShasthyaShebikas(ssList);
             } catch (Exception e) {
-                Logger.logError("Error fetching Shasthya Shebikas for SK user: " + user.getId(), e);
+                Logger.logError(String.format("Error fetching Shasthya Shebikas for SK user: %s", user.getId()), e);
                 userResponse.setShasthyaShebikas(Collections.emptyList());
             }
         }

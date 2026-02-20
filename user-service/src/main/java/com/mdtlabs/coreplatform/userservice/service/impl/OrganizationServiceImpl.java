@@ -53,6 +53,7 @@ import com.mdtlabs.coreplatform.userservice.apiinterface.FhirServiceApiInterface
 import com.mdtlabs.coreplatform.userservice.apiinterface.SupersetUserURIInterface;
 import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
 import com.mdtlabs.coreplatform.userservice.repository.OrganizationRepository;
+import com.mdtlabs.coreplatform.userservice.util.UserNormalizationUtil;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
@@ -716,6 +717,16 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     private User mapUser(UserRequestDTO userRequestDTO, Organization organization, Set<Role> roles) {
         User user = this.modelMapper.map(userRequestDTO, User.class);
+        String normalizedUsername = UserNormalizationUtil.normalizeToLowerCase(user.getUsername());
+        if (normalizedUsername != null) {
+            user.setUsername(normalizedUsername);
+        }
+        String normalizedEmail = UserNormalizationUtil.normalizeToLowerCase(user.getEmail());
+        if (normalizedEmail != null) {
+            user.setEmail(normalizedEmail);
+        }
+        user.setActive(true);
+        user.setDeleted(false);
         setUserRoleAndSuiteAccess(user, organization, roles);
         user.setTenantId(!Objects.isNull(organization) ? organization.getId() : null);
         return user;

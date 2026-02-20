@@ -24,6 +24,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -51,6 +52,13 @@ import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class OrganizationServiceTest {
+
+    /*
+     * Note on userService.createUser(any(User.class), ...): The service builds the User via mapUser()
+     * so the test does not have the exact instance. Using any(User.class) avoids reference equality
+     * but may hide bugs (e.g. wrong username/email). Prefer eq(user) when the test has the exact
+     * user instance; consider argThat with key-field checks if verifying passed user is important.
+     */
 
     @InjectMocks
     OrganizationServiceImpl organizationService;
@@ -230,7 +238,7 @@ class OrganizationServiceTest {
         user.getRoles().addAll(roles);
         user.setOrganizations(Set.of(TestDataProvider.getOrganization()));
         user.getSuiteAccess().add("Admin");
-        when(userService.createUser(user, true)).thenReturn(user);
+        when(userService.createUser(any(User.class), eq(true))).thenReturn(user);
         when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), request)).thenReturn(request);
         when(userService.saveUser(user)).thenReturn(user);
         assertThrows(SpiceValidation.class, () -> organizationService.addAdmin(request));
@@ -245,7 +253,7 @@ class OrganizationServiceTest {
         organization.setId(1L);
         organizations.add(organization);
         user.setOrganizations(organizations);
-        when(userService.createUser(user, true)).thenReturn(user);
+        when(userService.createUser(any(User.class), eq(true))).thenReturn(user);
         when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), request)).thenReturn(userFhirDTO);
         when(userService.getUserById(request.getSupervisorId())).thenReturn(user);
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(request.getSupervisorId())).thenReturn(user);
@@ -270,7 +278,7 @@ class OrganizationServiceTest {
         existinguser.setId(1l);
         request.setId(1l);
         when(userService.getUserById(request.getId())).thenReturn(existinguser);
-        when(userService.createUser(existinguser, false)).thenReturn(existinguser);
+        when(userService.createUser(any(User.class), eq(false))).thenReturn(existinguser);
         doNothing().when(userMapper).setExistingUser(request, existinguser, organization);
         when(userService.saveUser(existinguser)).thenReturn(existinguser);
         when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), request)).thenReturn(request);
@@ -365,7 +373,7 @@ class OrganizationServiceTest {
         user.getRoles().addAll(roles);
         user.setOrganizations(Set.of(TestDataProvider.getOrganization()));
         user.getSuiteAccess().add("Admin");
-        when(userService.createUser(user, true)).thenReturn(user);
+        when(userService.createUser(any(User.class), eq(true))).thenReturn(user);
         when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), request)).thenReturn(request);
         when(userService.saveUser(user)).thenReturn(user);
         assertThrows(SpiceValidation.class, () -> organizationService.addAdmin(request));
@@ -380,7 +388,7 @@ class OrganizationServiceTest {
         organization.setId(1L);
         organizations.add(organization);
         user.setOrganizations(organizations);
-        when(userService.createUser(user, true)).thenReturn(user);
+        when(userService.createUser(any(User.class), eq(true))).thenReturn(user);
         when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), request)).thenReturn(userFhirDTO);
         when(userService.getUserById(request.getSupervisorId())).thenReturn(user);
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(request.getSupervisorId())).thenReturn(user);
@@ -404,7 +412,7 @@ class OrganizationServiceTest {
         existinguser.setId(1l);
         request.setId(1l);
         when(userService.getUserById(request.getId())).thenReturn(existinguser);
-        when(userService.createUser(existinguser, false)).thenReturn(existinguser);
+        when(userService.createUser(any(User.class), eq(false))).thenReturn(existinguser);
         doNothing().when(userMapper).setExistingUser(request, existinguser, organization);
         when(userService.saveUser(existinguser)).thenReturn(existinguser);
         when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), request)).thenReturn(request);
@@ -1099,5 +1107,82 @@ class OrganizationServiceTest {
         // then
         assertThrows(DataNotFoundException.class, () -> organizationService.updateCountryDisplayValues(request));
         TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void mapUserConvertsUsernameToLowerCase() throws Exception {
+        //given
+        UserRequestDTO requestDTO = TestDataProvider.getUserRequestDTO();
+        requestDTO.setUsername("TestUser@Example.COM");
+        requestDTO.setEmail("TestUser@Example.COM");
+        Organization organization = TestDataProvider.getOrganization();
+        Role role = TestDataProvider.getRole();
+        Set<Role> roles = Set.of(role);
+
+        when(modelMapper.map(requestDTO, User.class)).thenAnswer(invocation -> {
+            User u = new User();
+            u.setUsername(requestDTO.getUsername());
+            u.setEmail(requestDTO.getEmail());
+            return u;
+        });
+
+        //when - invoke private mapUser via reflection
+        java.lang.reflect.Method mapUserMethod = OrganizationServiceImpl.class
+                .getDeclaredMethod("mapUser", UserRequestDTO.class, Organization.class, Set.class);
+        mapUserMethod.setAccessible(true);
+        User result = (User) mapUserMethod.invoke(organizationService, requestDTO, organization, roles);
+
+        //then
+        assertEquals("testuser@example.com", result.getUsername());
+        assertEquals("testuser@example.com", result.getEmail());
+    }
+
+    @Test
+    void mapUserHandlesAlreadyLowercaseValues() throws Exception {
+        //given
+        UserRequestDTO requestDTO = TestDataProvider.getUserRequestDTO();
+        requestDTO.setUsername("alreadylowercase@test.com");
+        requestDTO.setEmail("alreadylowercase@test.com");
+        Organization organization = TestDataProvider.getOrganization();
+        Role role = TestDataProvider.getRole();
+        Set<Role> roles = Set.of(role);
+
+        when(modelMapper.map(requestDTO, User.class)).thenAnswer(invocation -> {
+            User u = new User();
+            u.setUsername(requestDTO.getUsername());
+            u.setEmail(requestDTO.getEmail());
+            return u;
+        });
+
+        //when
+        java.lang.reflect.Method mapUserMethod = OrganizationServiceImpl.class
+                .getDeclaredMethod("mapUser", UserRequestDTO.class, Organization.class, Set.class);
+        mapUserMethod.setAccessible(true);
+        User result = (User) mapUserMethod.invoke(organizationService, requestDTO, organization, roles);
+
+        //then
+        assertEquals("alreadylowercase@test.com", result.getUsername());
+        assertEquals("alreadylowercase@test.com", result.getEmail());
+    }
+
+    @Test
+    void mapUserHandlesNullUsernameAndEmail() throws Exception {
+        //given
+        UserRequestDTO requestDTO = TestDataProvider.getUserRequestDTO();
+        requestDTO.setUsername(null);
+        requestDTO.setEmail(null);
+        Organization organization = TestDataProvider.getOrganization();
+        Role role = TestDataProvider.getRole();
+        Set<Role> roles = Set.of(role);
+
+        //when
+        java.lang.reflect.Method mapUserMethod = OrganizationServiceImpl.class
+                .getDeclaredMethod("mapUser", UserRequestDTO.class, Organization.class, Set.class);
+        mapUserMethod.setAccessible(true);
+        User result = (User) mapUserMethod.invoke(organizationService, requestDTO, organization, roles);
+
+        //then
+        assertNull(result.getUsername());
+        assertNull(result.getEmail());
     }
 }

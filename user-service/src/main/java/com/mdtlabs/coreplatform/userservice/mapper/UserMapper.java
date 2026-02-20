@@ -102,8 +102,8 @@ public class UserMapper {
         emailDto.setBody(StringUtil.parseEmailTemplate(emailTemplate.getBody(), data));
         emailDto.setEmailTemplate(emailTemplate);
         emailDto.setSubject(emailTemplate.getSubject());
-        emailDto.setTo(user.getEmail());
-        emailDto.setTo(isFromSupport ? supportMail : user.getEmail());
+        String recipientEmail = getRecipientEmail(user.getEmail(), user.getUsername());
+        emailDto.setTo(isFromSupport ? supportMail : recipientEmail);
         emailDto.setFormDataId(String.valueOf(user.getId()));
         emailDto.setFormName(Constants.EMAIL_FORM_USER);
         return emailDto;
@@ -130,7 +130,8 @@ public class UserMapper {
         emailDto.setBody(StringUtil.parseEmailTemplate(emailTemplate.getBody(), data));
         emailDto.setFromName(mailUser);
         emailDto.setSubject(emailTemplate.getSubject());
-        emailDto.setTo(user.getEmail());
+        String recipientEmail = getRecipientEmail(user.getEmail(), user.getUsername());
+        emailDto.setTo(recipientEmail);
         emailDto.setFrom(mailUser);
         emailDto.setFormDataId(String.valueOf(user.getId()));
         emailDto.setFormName(Constants.EMAIL_FORM_USER);
@@ -168,6 +169,30 @@ public class UserMapper {
             user.setTimezone(new Timezone(userDto.getTimezone().getId()));
         }
         return user;
+    }
+
+    /**
+     * Resolves the recipient email for sending mail: prefers the user's email if present and non-blank,
+     * falls back to username only when it looks like a valid email format (e.g. contains @).
+     * Returns null when neither is a suitable email address.
+     */
+    private static String getRecipientEmail(String email, String username) {
+        if (email != null && !email.isBlank()) {
+            return email;
+        }
+        if (username != null && !username.isBlank() && looksLikeEmail(username)) {
+            return username;
+        }
+        return null;
+    }
+
+    /** Returns true if the string has the form of an email (local-part@domain). */
+    private static boolean looksLikeEmail(String s) {
+        if (s == null || s.isBlank()) {
+            return false;
+        }
+        int at = s.indexOf('@');
+        return at > 0 && at < s.length() - 1 && s.indexOf('.', at + 1) > at + 1;
     }
 
 }

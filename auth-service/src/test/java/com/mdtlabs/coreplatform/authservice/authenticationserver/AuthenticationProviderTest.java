@@ -433,4 +433,89 @@ class AuthenticationProviderTest {
         boolean response = authenticationProvider.isLoginLimitExceed(user);
         assertFalse(response);
     }
+
+    @Test
+    void authenticateConvertsUsernameToLowerCase() {
+        //given
+        Authentication authentication = mock(Authentication.class);
+        List<Role> roles = List.of(TestDataProvider.getRole());
+        User user = TestDataProvider.getUser();
+        user.setIsBlocked(Boolean.FALSE);
+        user.setInvalidLoginAttempts(Constants.ZERO);
+
+        //when
+        when(authentication.getPrincipal()).thenReturn("SuperUser@Test.COM");
+        when(authentication.getCredentials()).thenReturn(TestConstants.PASSWORD);
+        when(userRepository.getUserByAny("superuser@test.com")).thenReturn(user);
+        when(userRepository.save(user)).thenReturn(user);
+        when(roleRepository.getActiveRoles()).thenReturn(roles);
+
+        //then
+        Authentication result = authenticationProvider.authenticate(authentication);
+        assertNotNull(result);
+        assertEquals(user, result.getPrincipal());
+    }
+
+    @Test
+    void authenticateWithMixedCaseUsernameMatchesLowercaseInDb() {
+        //given
+        Authentication authentication = mock(Authentication.class);
+        List<Role> roles = List.of(TestDataProvider.getRole());
+        User user = TestDataProvider.getUser();
+        user.setIsBlocked(Boolean.FALSE);
+        user.setInvalidLoginAttempts(Constants.ZERO);
+
+        //when
+        when(authentication.getPrincipal()).thenReturn("SUPERUSER@TEST.COM");
+        when(authentication.getCredentials()).thenReturn(TestConstants.PASSWORD);
+        when(userRepository.getUserByAny("superuser@test.com")).thenReturn(user);
+        when(userRepository.save(user)).thenReturn(user);
+        when(roleRepository.getActiveRoles()).thenReturn(roles);
+
+        //then
+        Authentication result = authenticationProvider.authenticate(authentication);
+        assertNotNull(result);
+    }
+
+    @Test
+    void authenticateWithAlreadyLowercaseUsername() {
+        //given
+        Authentication authentication = mock(Authentication.class);
+        List<Role> roles = List.of(TestDataProvider.getRole());
+        User user = TestDataProvider.getUser();
+        user.setIsBlocked(Boolean.FALSE);
+        user.setInvalidLoginAttempts(Constants.ZERO);
+
+        //when
+        when(authentication.getPrincipal()).thenReturn("superuser@test.com");
+        when(authentication.getCredentials()).thenReturn(TestConstants.PASSWORD);
+        when(userRepository.getUserByAny("superuser@test.com")).thenReturn(user);
+        when(userRepository.save(user)).thenReturn(user);
+        when(roleRepository.getActiveRoles()).thenReturn(roles);
+
+        //then
+        Authentication result = authenticationProvider.authenticate(authentication);
+        assertNotNull(result);
+    }
+
+    @Test
+    void authenticateWithPhoneNumberFindsUserByPhone() {
+        // Verifies getUserByAny works when identifier is a phone number (case-insensitive query with LOWER)
+        Authentication authentication = mock(Authentication.class);
+        List<Role> roles = List.of(TestDataProvider.getRole());
+        User user = TestDataProvider.getUser();
+        user.setPhoneNumber("9876543210");
+        user.setIsBlocked(Boolean.FALSE);
+        user.setInvalidLoginAttempts(Constants.ZERO);
+
+        when(authentication.getPrincipal()).thenReturn("9876543210");
+        when(authentication.getCredentials()).thenReturn(TestConstants.PASSWORD);
+        when(userRepository.getUserByAny("9876543210")).thenReturn(user);
+        when(userRepository.save(user)).thenReturn(user);
+        when(roleRepository.getActiveRoles()).thenReturn(roles);
+
+        Authentication result = authenticationProvider.authenticate(authentication);
+        assertNotNull(result);
+        assertEquals(user, result.getPrincipal());
+    }
 }

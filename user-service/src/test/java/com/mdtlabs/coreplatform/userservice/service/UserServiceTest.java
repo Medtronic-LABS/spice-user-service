@@ -1938,40 +1938,153 @@ class UserServiceTest {
     }
 
     @Test
+    void validateUserConvertsUsernameAndEmailToLowerCase() {
+        //given
+        User user = TestDataProvider.getUser();
+        user.setUsername("TestUser@Example.COM");
+        user.setEmail("TestEmail@Example.COM");
+        user.setPhoneNumber(TestConstants.PHONE_NUMBER);
+        user.setCountryCode(TestConstants.COUNTRY_CODE);
+
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        //when
+        when(userRepository.getUserByUsernameOrPhoneNumberOrEmail(
+                "testuser@example.com", TestConstants.PHONE_NUMBER,
+                "testemail@example.com", TestConstants.COUNTRY_CODE))
+                .thenReturn(null);
+        when(userRepository.save(user)).thenReturn(user);
+
+        User result = userService.createUser(user, true);
+        TestDataProvider.cleanUp();
+
+        //then
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals("testuser@example.com", user.getUsername());
+        Assertions.assertEquals("testemail@example.com", user.getEmail());
+    }
+
+    @Test
+    void validateUserConvertsAlreadyLowercaseValues() {
+        //given
+        User user = TestDataProvider.getUser();
+        user.setUsername("alreadylower@test.com");
+        user.setEmail("alreadylower@test.com");
+        user.setPhoneNumber(TestConstants.PHONE_NUMBER);
+        user.setCountryCode(TestConstants.COUNTRY_CODE);
+
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        //when
+        when(userRepository.getUserByUsernameOrPhoneNumberOrEmail(
+                "alreadylower@test.com", TestConstants.PHONE_NUMBER,
+                "alreadylower@test.com", TestConstants.COUNTRY_CODE))
+                .thenReturn(null);
+        when(userRepository.save(user)).thenReturn(user);
+
+        User result = userService.createUser(user, true);
+        TestDataProvider.cleanUp();
+
+        //then
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals("alreadylower@test.com", user.getUsername());
+        Assertions.assertEquals("alreadylower@test.com", user.getEmail());
+    }
+
+    @Test
+    void validateUserHandlesNullEmail() {
+        //given
+        User user = TestDataProvider.getUser();
+        user.setUsername("TestUser@Example.COM");
+        user.setEmail(null);
+        user.setPhoneNumber(TestConstants.PHONE_NUMBER);
+        user.setCountryCode(TestConstants.COUNTRY_CODE);
+
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        //when
+        when(userRepository.getUserByUsernameOrPhoneNumberOrEmail(
+                "testuser@example.com", TestConstants.PHONE_NUMBER,
+                null, TestConstants.COUNTRY_CODE))
+                .thenReturn(null);
+        when(userRepository.save(user)).thenReturn(user);
+
+        User result = userService.createUser(user, true);
+        TestDataProvider.cleanUp();
+
+        //then
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals("testuser@example.com", user.getUsername());
+        Assertions.assertNull(user.getEmail());
+    }
+
+    @Test
+    void validateUserDuplicateCheckUsesLowercaseValues() {
+        //given
+        User user = TestDataProvider.getUser();
+        user.setUsername("DUPLICATE@TEST.COM");
+        user.setEmail("DUPLICATE@TEST.COM");
+        user.setPhoneNumber(TestConstants.PHONE_NUMBER);
+        user.setCountryCode(TestConstants.COUNTRY_CODE);
+        User existingUser = TestDataProvider.getUser();
+
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        //when
+        when(userRepository.getUserByUsernameOrPhoneNumberOrEmail(
+                "duplicate@test.com", TestConstants.PHONE_NUMBER,
+                "duplicate@test.com", TestConstants.COUNTRY_CODE))
+                .thenReturn(existingUser);
+
+        //then
+        Assertions.assertThrows(SpiceValidation.class, () -> userService.createUser(user, true));
+        TestDataProvider.cleanUp();
+    }
+
+    @Mock
+    UserResponseDTO userResponseDTO;
+
+    @Mock
+    User user;
+
+    @Test
     void testGetUserDetails_WithSKRole_ShouldPopulateShasthyaShebikas() {
         // Given
         Long userId = 1L;
         User user = TestDataProvider.getUser();
         user.setId(userId);
-        
         Role skRole = new Role();
         skRole.setName(Constants.ROLE_SHASTIYA_KORMI);
         user.setRoles(Set.of(skRole));
-        
-        UserResponseDTO userResponseDTO = new UserResponseDTO();
-        userResponseDTO.setId(userId);
-        userResponseDTO.setRoles(Set.of(skRole));
-        
+
+        UserResponseDTO responseDTO = new UserResponseDTO();
+        responseDTO.setId(userId);
+        responseDTO.setRoles(Set.of(skRole));
+
         List<com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO> ssList = new ArrayList<>();
-        com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO ssDTO = 
+        com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO ssDTO =
                 new com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO();
         ssDTO.setId(1L);
         ssDTO.setName("Test SS");
         ssDTO.setSsId("SS01");
         ssList.add(ssDTO);
-        
-        Map<Long, List<com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO>> ssMap = 
+
+        Map<Long, List<com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO>> ssMap =
                 Map.of(userId, ssList);
 
         try (MockedStatic<UserContextHolder> userContextHolder = mockStatic(UserContextHolder.class);
              MockedStatic<CommonUtil> commonUtil = mockStatic(CommonUtil.class);
              MockedStatic<UserSelectedTenantContextHolder> tenantHolder = mockStatic(UserSelectedTenantContextHolder.class)) {
-            
+
             commonUtil.when(CommonUtil::getAuthToken).thenReturn("test-token");
             tenantHolder.when(UserSelectedTenantContextHolder::get).thenReturn(1L);
-            
+
             when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(user);
-            when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userResponseDTO);
+            when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(responseDTO);
             when(userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(null);
             when(villageRepository.getHealthFacilityIdByIds(any())).thenReturn(new ArrayList<>());
             when(adminApiInterface.getShasthyaShebikasByShasthyaKormiId(anyString(), anyLong(), anyList()))
@@ -2157,4 +2270,5 @@ class UserServiceTest {
                     eq("test-token"), eq(1L), argThat(list -> list.contains(1L) && list.contains(2L)));
         }
     }
+
 }
