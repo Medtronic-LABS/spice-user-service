@@ -179,6 +179,14 @@ class OrganizationServiceTest {
         assertThrows(DataConflictException.class, () -> organizationService.createRegion(request));
     }
 
+    @Test
+    void createHealthFacilityThrowDataConflictExceptionWhenNameIsDuplicate() {
+        Organization organization = TestDataProvider.getOrganization();
+        HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTOWithInsightID();
+        when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(request.getName(), Constants.FORM_NAME_HEALTH_FACILITY, false, true)).thenReturn(organization);
+        assertThrows(DataConflictException.class, () -> organizationService.createHealthFacility(request));
+    }
+
 
     @Test
     void testCreateRegion() {
@@ -816,6 +824,47 @@ class OrganizationServiceTest {
 
         organizationService.updateHealthFacility(request);
 
+    }
+
+    @Test
+    void updateHealthFacilityThrowDataConflictExceptionWhenNameIsDuplicate() {
+        Organization currentOrg = TestDataProvider.getOrganization();
+        currentOrg.setId(1L);
+        currentOrg.setFormName(Constants.FORM_NAME_HEALTH_FACILITY);
+        currentOrg.setName("Clinic A");
+
+        Organization otherOrg = TestDataProvider.getOrganization();
+        otherOrg.setId(2L);
+        otherOrg.setFormName(Constants.FORM_NAME_HEALTH_FACILITY);
+        otherOrg.setName("Other Facility");
+
+        when(organizationRepository.findById(1L)).thenReturn(Optional.of(currentOrg));
+        when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(
+                "Other Facility", Constants.FORM_NAME_HEALTH_FACILITY, false, true)).thenReturn(otherOrg);
+
+        HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTO();
+        request.setTenantId(1L);
+        request.setName("Other Facility");
+
+        assertThrows(DataConflictException.class, () -> organizationService.updateHealthFacility(request));
+    }
+
+    @Test
+    void updateHealthFacilityWhenNameUnchangedNoException() {
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+        organization.setFormName(Constants.FORM_NAME_HEALTH_FACILITY);
+        organization.setName("Clinic A");
+
+        when(organizationRepository.findById(1L)).thenReturn(Optional.of(organization));
+
+        HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTO();
+        request.setTenantId(1L);
+        request.setName("clinic a");
+
+        organizationService.updateHealthFacility(request);
+
+        verify(organizationRepository).save(organization);
     }
 
     @Test

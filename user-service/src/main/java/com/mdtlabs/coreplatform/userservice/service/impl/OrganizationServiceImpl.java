@@ -180,6 +180,9 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     public HealthFacility createHealthFacility(HealthFacilityRequestDTO request) {
+        if (request.getName() != null && !request.getName().isBlank()) {
+            validateOrganization(request.getName(), Constants.FORM_NAME_HEALTH_FACILITY);
+        }
         adminServiceApiInterface.verifyHealthFacility(CommonUtil.getAuthToken(),
                 CommonUtil.getAuthCookie(),
                 UserContextHolder.getUserDto().getClient(),
@@ -933,7 +936,10 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     public void updateHealthFacility(HealthFacilityRequestDTO request) {
         Organization organization = organizationRepository.findById(request.getTenantId()).get();
-        if ((!Objects.isNull(request.getName()) && !organization.getName().equals(request.getName()))) {
+        boolean nameEffectivelyChanged = request.getName() != null && !request.getName().isBlank()
+                && (organization.getName() == null || !organization.getName().equalsIgnoreCase(request.getName()));
+        if (nameEffectivelyChanged) {
+            validateOrganization(request.getName(), Constants.FORM_NAME_HEALTH_FACILITY);
             organization.setName(request.getName());
         }
         if (!Objects.isNull(request.getParentTenantId())
