@@ -22,6 +22,15 @@ This document tracks the database seed/master-data changes added to support **UH
 
   - `V2026_02_18_000__INSERT_COUNTRY_ROLE_BANGLADESH_CHW.sql` (Bangladesh country-role mapping)
 
+  - **Branch, Area Manager & Divisional Manager (Phase 1 – UC-11, UC-12):**
+  - `V2026_03_03_001__CREATE_BRANCH_TABLE.sql` (Branch table; no Division in scope)
+  - `V2026_03_03_002__CREATE_USER_BRANCH_TABLE.sql` (User–branch junction: SK, PO, FO, AM, DM)
+  - `V2026_03_03_003__CREATE_USER_DISTRICT_TABLE.sql` (User–district junction: Divisional Manager only)
+  - `V2026_03_03_004__INSERT_AM_DM_PO_FO_ROLES.sql` (AREA_MANAGER, DIVISIONAL_MANAGER, PO, FO roles)
+  - `V2026_03_03_005__INSERT_BRANCH_AM_DM_API_PERMISSIONS.sql` (Branch CRUD/list + update-branches, update-districts)
+  - `V2026_03_03_006__CREATE_USER_CHIEFDOM_TABLE.sql` (User–chiefdom/upazila junction: Area Manager only)
+  - `V2026_03_03_007__INSERT_USER_UPDATE_UPAZILAS_PERMISSION.sql` (POST /user/update-upazilas for AM)
+
 ### Migration Details
 
 #### V2026_02_04_000__UHIS6_BD_COMMUNITY_MASTER_DATA.sql
@@ -227,3 +236,59 @@ This document tracks the database seed/master-data changes added to support **UH
   - **Purpose:**
     - Corrects the HTTP method for the app-version endpoint so it matches the actual POST API definition
     - Grants `SHASTIYA_KORMI` and `REGION_ADMIN` roles access to the root (`/`) API permissions, ensuring these roles are included in the base permission set
+
+---
+
+### Branch, Area Manager & Divisional Manager (Phase 1 – UC-11, UC-12)
+
+#### V2026_03_03_001__CREATE_BRANCH_TABLE.sql
+**Schema changes:**
+  - Created new `public.branch` table for reporting hierarchy (Branch below Region).
+  - **Table structure:**
+    - `id` (SERIAL PRIMARY KEY), `name` (VARCHAR NOT NULL), `code` (VARCHAR NOT NULL), `current_account_code` (VARCHAR NOT NULL)
+    - `district_id` (BIGINT NOT NULL, FK to `district(id)`), `chiefdom_id` (BIGINT, FK to `chiefdom(id)`)
+    - `sk_position_count`, `ss_position_count`, `po_position_count`, `fo_position_count` (INT, default 0)
+    - `tenant_id`, `created_by`, `updated_by`, `created_at`, `updated_at`, `is_active`, `is_deleted`
+    - Unique constraint `branch_code_tenant_unique` on `(code, tenant_id)`
+  - **Note:** Division is out of scope; no `division_id` column. Indexes on `district_id`, `chiefdom_id`, `is_active`/`is_deleted`, `tenant_id`.
+
+#### V2026_03_03_002__CREATE_USER_BRANCH_TABLE.sql
+**Schema changes:**
+  - Created new `public.user_branch` junction table.
+  - **Table structure:** `id` (SERIAL PRIMARY KEY), `user_id` (BIGINT NOT NULL, FK to `user(id)`), `branch_id` (BIGINT NOT NULL, FK to `branch(id)`), tenant/audit columns, `is_active`, `is_deleted`.
+  - Unique constraint `user_branch_unique` on `(user_id, branch_id)`. Indexes on `user_id`, `branch_id`, active/deleted.
+  - **Purpose:** Tags users (SK, PO, FO, Area Manager, Divisional Manager) to one or more branches.
+
+#### V2026_03_03_003__CREATE_USER_DISTRICT_TABLE.sql
+**Schema changes:**
+  - Created new `public.user_district` junction table.
+  - **Table structure:** `id` (SERIAL PRIMARY KEY), `user_id` (BIGINT NOT NULL, FK to `user(id)`), `district_id` (BIGINT NOT NULL, FK to `district(id)`), tenant/audit columns, `is_active`, `is_deleted`.
+  - Unique constraint `user_district_unique` on `(user_id, district_id)`. Indexes on `user_id`, `district_id`, active/deleted.
+  - **Purpose:** Assigns **Divisional Manager** to multiple districts; scope is district-level only.
+
+#### V2026_03_03_004__INSERT_AM_DM_PO_FO_ROLES.sql
+**Data inserted:**
+  - **`public.role` table:** Inserted four roles (idempotent via `WHERE NOT EXISTS`):
+    - `AREA_MANAGER` – level 15, display_name 'Area Manager', suite_access 'web', group 'SPICE', `app_types` = '{COMMUNITY}'
+    - `DIVISIONAL_MANAGER` – level 12, display_name 'Divisional Manager', suite_access 'web', group 'SPICE', `app_types` = '{COMMUNITY}'
+    - `PO` – level 40, display_name 'Program Organizer', suite_access 'mob', group 'SPICE', `app_types` = '{COMMUNITY}'
+    - `FO` – level 40, display_name 'Field Organizer', suite_access 'mob', group 'SPICE', `app_types` = '{COMMUNITY}'
+
+#### V2026_03_03_005__INSERT_BRANCH_AM_DM_API_PERMISSIONS.sql
+**Data inserted:**
+  - **`public.api_role_permission` table:** Inserted API permissions (all `type` = 'API_PERMISSION'):
+    - Branch CRUD: `POST /branch/create`, `PUT /branch/update` (SUPER_ADMIN); `POST /branch/list`, `GET /branch/{id}` (SUPER_ADMIN, AREA_MANAGER, DIVISIONAL_MANAGER); `POST /branch/list-by-user` (SUPER_ADMIN, AREA_MANAGER, DIVISIONAL_MANAGER) – ADMIN_SERVICE.
+    - User assignment: `POST /user/update-branches`, `POST /user/update-districts` (SUPER_ADMIN) – USER_SERVICE.
+
+#### V2026_03_03_006__CREATE_USER_CHIEFDOM_TABLE.sql
+**Schema changes:**
+  - Created new `public.user_chiefdom` junction table.
+  - **Table structure:** `id` (SERIAL PRIMARY KEY), `user_id` (BIGINT NOT NULL, FK to `user(id)`), `chiefdom_id` (BIGINT NOT NULL, FK to `chiefdom(id)`), tenant/audit columns, `is_active`, `is_deleted`.
+  - Unique constraint `user_chiefdom_unique` on `(user_id, chiefdom_id)`. Indexes on `user_id`, `chiefdom_id`, active/deleted.
+  - **Purpose:** Assigns **Area Manager** to multiple upazilas (chiefdoms); these upazilas can be from multiple districts. Scope is upazila-level.
+
+#### V2026_03_03_007__INSERT_USER_UPDATE_UPAZILAS_PERMISSION.sql
+**Data inserted:**
+  - **`public.api_role_permission` table:** Inserted one API permission:
+    - `POST /user/update-upazilas` – Roles: `{SUPER_ADMIN}` – Service: `USER_SERVICE` – type: 'API_PERMISSION'.
+  - **Purpose:** Allows SUPER_ADMIN to set a user’s upazilas (chiefdom IDs) for Area Manager assignment.
