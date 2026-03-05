@@ -194,6 +194,17 @@ This document tracks the database seed/master-data changes added to support **UH
     - Controls access to SS management endpoints
     - SUPER_ADMIN has full access to all SS management operations
     - SHASTIYA_KORMI can view SS assigned to them and get SS prefix metadata
+#### V2026_03_05_001_ADD_MENU_FOR_SK_.sql
+**Data inserted:**
+  - **`public.menu` table:**
+    - Inserted API role permissions for SS management endpoints:
+      - Inserted menu configuration for role SHASTIYA_KORMI for country_id = 2.
+  - **Condition**
+    - The script inserts the record only if a menu     entry does not already exist for: role_name = 'SHASTIYA_KORMI' and country_id = 2
+  - **Purpose:**
+    - Provides the Community App menu configuration for the SHASTIYA_KORMI role.
+    - Enables navigation for: Household management Viewing and managing assigned patients.
+    - Ensures idempotent deployment, preventing duplicate menu entries during repeated migrations or environment setups.
 
 #### V2026_02_18_000__INSERT_COUNTRY_ROLE_BANGLADESH_CHW.sql
 **Data inserted:**
