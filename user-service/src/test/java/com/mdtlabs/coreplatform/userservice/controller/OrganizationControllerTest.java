@@ -263,4 +263,59 @@ public class OrganizationControllerTest {
         assertThrows(DataNotFoundException.class, () -> organizationController.updateCountryDisplayValues(request));
     }
 
+    @Test
+    void checkFacilityNameUnique_returnsTrue() {
+        String name = "Clinic A";
+        Long tenantId = 1L;
+        when(organizationService.isFacilityNameUnique(name, tenantId)).thenReturn(true);
+
+        ResponseEntity<java.util.Map<String, Boolean>> response =
+                organizationController.checkFacilityNameUnique(name, tenantId);
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(Boolean.TRUE, response.getBody().get("unique"));
+    }
+
+    @Test
+    void checkFacilityNameUnique_returnsFalse() {
+        String name = "Clinic A";
+        Long tenantId = null;
+        when(organizationService.isFacilityNameUnique(name, tenantId)).thenReturn(false);
+
+        ResponseEntity<java.util.Map<String, Boolean>> response =
+                organizationController.checkFacilityNameUnique(name, tenantId);
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(Boolean.FALSE, response.getBody().get("unique"));
+    }
+
+    @Test
+    void checkPostalCodeUnique_returnsTrue() {
+        String postalCode = "12345";
+        Long tenantId = 1L;
+        when(organizationService.isPostalCodeUnique(postalCode, tenantId)).thenReturn(true);
+
+        ResponseEntity<java.util.Map<String, Boolean>> response =
+                organizationController.checkPostalCodeUnique(postalCode, tenantId);
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(Boolean.TRUE, response.getBody().get("unique"));
+    }
+
+    @Test
+    void checkPostalCodeUnique_returnsFalse() {
+        String postalCode = "12345";
+        Long tenantId = null;
+        when(organizationService.isPostalCodeUnique(postalCode, tenantId)).thenReturn(false);
+
+        ResponseEntity<java.util.Map<String, Boolean>> response =
+                organizationController.checkPostalCodeUnique(postalCode, tenantId);
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(Boolean.FALSE, response.getBody().get("unique"));
+    }
 }

@@ -250,6 +250,30 @@ public interface OrganizationService {
 
     /**
      * <p>
+     * Checks whether a facility name is unique. For create, pass excludeTenantId as null.
+     * For update, pass the current facility's tenantId to exclude it from the check.
+     * </p>
+     *
+     * @param name              The facility name to check (case-insensitive).
+     * @param excludeTenantId   Optional tenant ID to exclude (e.g. current facility when editing).
+     * @return true if the name is unique (or only used by the excluded tenant), false otherwise.
+     */
+    boolean isFacilityNameUnique(String name, Long excludeTenantId);
+
+    /**
+     * <p>
+     * Checks whether a postal code is unique for health facilities. For create, pass excludeTenantId as null.
+     * For update, pass the current facility's tenantId to exclude it from the check.
+     * </p>
+     *
+     * @param postalCode        The postal code to check (case-insensitive).
+     * @param excludeTenantId   Optional tenant ID to exclude (e.g. current facility when editing).
+     * @return true if the postal code is unique (or only used by the excluded tenant), false otherwise.
+     */
+    boolean isPostalCodeUnique(String postalCode, Long excludeTenantId);
+
+    /**
+     * <p>
      * To validate parent organization.
      * </p>
      *

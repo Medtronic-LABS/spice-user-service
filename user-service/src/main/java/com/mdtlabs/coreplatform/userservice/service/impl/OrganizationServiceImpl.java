@@ -179,6 +179,42 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * {@inheritDoc}
      */
+    @Override
+    public boolean isFacilityNameUnique(String name, Long excludeTenantId) {
+        String trimmedName = name != null ? name.trim() : null;
+        if (trimmedName == null || trimmedName.isEmpty()) {
+            throw new DataNotAcceptableException(1003);
+        }
+        Organization org = organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(trimmedName,
+                Constants.FORM_NAME_HEALTH_FACILITY, false, true);
+        if (org == null) {
+            return true;
+        }
+        return excludeTenantId != null && org.getId().equals(excludeTenantId);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean isPostalCodeUnique(String postalCode, Long excludeTenantId) {
+        String trimmedPostalCode = postalCode != null ? postalCode.trim() : null;
+        if (trimmedPostalCode == null || trimmedPostalCode.isEmpty()) {
+            throw new DataNotAcceptableException(1003);
+        }
+        if (UserContextHolder.getUserDto() == null) {
+            throw new DataNotAcceptableException(1003);
+        }
+        return Boolean.TRUE.equals(adminServiceApiInterface.checkPostalCodeUnique(CommonUtil.getAuthToken(),
+                CommonUtil.getAuthCookie(),
+                UserContextHolder.getUserDto().getClient(),
+                trimmedPostalCode,
+                excludeTenantId));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public HealthFacility createHealthFacility(HealthFacilityRequestDTO request) {
         if (request.getName() != null && !request.getName().isBlank()) {
             validateOrganization(request.getName(), Constants.FORM_NAME_HEALTH_FACILITY);
@@ -935,7 +971,11 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     public void updateHealthFacility(HealthFacilityRequestDTO request) {
-        Organization organization = organizationRepository.findById(request.getTenantId()).get();
+        if (Objects.isNull(request.getTenantId())) {
+            throw new BadRequestException(20004);
+        }
+        Organization organization = organizationRepository.findById(request.getTenantId())
+                .orElseThrow(() -> new DataNotFoundException(1001));
         boolean nameEffectivelyChanged = request.getName() != null && !request.getName().isBlank()
                 && (organization.getName() == null || !organization.getName().equalsIgnoreCase(request.getName()));
         if (nameEffectivelyChanged) {

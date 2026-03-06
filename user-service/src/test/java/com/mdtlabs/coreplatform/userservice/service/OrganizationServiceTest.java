@@ -27,7 +27,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -48,6 +50,7 @@ import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.impl.OrganizationServiceImpl;
 import com.mdtlabs.coreplatform.userservice.util.TestConstants;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
+import org.mockito.MockedStatic;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -1013,6 +1016,128 @@ class OrganizationServiceTest {
 //        doThrow(new DataConflictException()).when(organizationRepository).findByNameIgnoreCaseAndFormName(districtRequestDTO.getName(), Constants.FORM_NAME_DISTRICT);
         assertThrows(DataConflictException.class, () -> organizationService.createDistrict(districtRequestDTO));
 //        organizationService.createDistrict(districtRequestDTO);
+    }
+
+    @Test
+    void updateHealthFacility_throwsBadRequestWhenTenantIdMissing() {
+        HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTO();
+        request.setTenantId(null);
+
+        assertThrows(BadRequestException.class, () -> organizationService.updateHealthFacility(request));
+    }
+
+    @Test
+    void updateHealthFacility_throwsDataNotFoundWhenOrganizationMissing() {
+        HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTO();
+        request.setTenantId(1L);
+
+        when(organizationRepository.findById(1L)).thenReturn(Optional.empty());
+
+        assertThrows(DataNotFoundException.class, () -> organizationService.updateHealthFacility(request));
+    }
+
+    @Test
+    void isFacilityNameUnique_throwsDataNotAcceptableWhenNameNullOrBlank() {
+        assertThrows(DataNotAcceptableException.class, () -> organizationService.isFacilityNameUnique(null, null));
+        assertThrows(DataNotAcceptableException.class, () -> organizationService.isFacilityNameUnique("   ", null));
+    }
+
+    @Test
+    void isFacilityNameUnique_returnsTrueWhenNoOrganizationFound() {
+        String name = "Clinic A";
+        when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(
+                name.trim(), Constants.FORM_NAME_HEALTH_FACILITY, false, true)).thenReturn(null);
+
+        assertTrue(organizationService.isFacilityNameUnique(name, null));
+    }
+
+    @Test
+    void isFacilityNameUnique_returnsTrueWhenSameTenantId() {
+        String name = "Clinic A";
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(5L);
+
+        when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(
+                name.trim(), Constants.FORM_NAME_HEALTH_FACILITY, false, true)).thenReturn(organization);
+
+        assertTrue(organizationService.isFacilityNameUnique("  Clinic A  ", 5L));
+    }
+
+    @Test
+    void isFacilityNameUnique_returnsFalseWhenDifferentTenantId() {
+        String name = "Clinic A";
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(5L);
+
+        when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(
+                name.trim(), Constants.FORM_NAME_HEALTH_FACILITY, false, true)).thenReturn(organization);
+
+        assertFalse(organizationService.isFacilityNameUnique(name, 10L));
+    }
+
+    @Test
+    void isPostalCodeUnique_throwsDataNotAcceptableWhenNullOrBlank() {
+        assertThrows(DataNotAcceptableException.class, () -> organizationService.isPostalCodeUnique(null, null));
+        assertThrows(DataNotAcceptableException.class, () -> organizationService.isPostalCodeUnique("   ", null));
+    }
+
+    @Test
+    void isPostalCodeUnique_throwsDataNotAcceptableWhenUserDtoNull() {
+        try (MockedStatic<UserContextHolder> mocked = mockStatic(UserContextHolder.class)) {
+            mocked.when(UserContextHolder::getUserDto).thenReturn(null);
+            assertThrows(DataNotAcceptableException.class,
+                    () -> organizationService.isPostalCodeUnique("12345", null));
+        }
+    }
+
+    @Test
+    void isPostalCodeUnique_returnsTrueWhenAdminReturnsTrue() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        when(adminServiceApiInterface.checkPostalCodeUnique(any(), any(), any(), eq("12345"), eq(1L)))
+                .thenReturn(true);
+        assertTrue(organizationService.isPostalCodeUnique("  12345  ", 1L));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void isPostalCodeUnique_returnsFalseWhenAdminReturnsFalse() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        when(adminServiceApiInterface.checkPostalCodeUnique(any(), any(), any(), eq("12345"), eq(null)))
+                .thenReturn(false);
+        assertFalse(organizationService.isPostalCodeUnique("12345", null));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void isFacilityNameUnique_returnsFalseWhenExcludeTenantIdNullAndOrgExists() {
+        String name = "Clinic A";
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(5L);
+        when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(
+                name.trim(), Constants.FORM_NAME_HEALTH_FACILITY, false, true)).thenReturn(organization);
+
+        assertFalse(organizationService.isFacilityNameUnique(name, null));
+    }
+
+    @Test
+    void updateHealthFacility_nameNotUpdatedWhenRequestNameNull() {
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+        organization.setFormName(Constants.FORM_NAME_HEALTH_FACILITY);
+        organization.setName("Clinic A");
+
+        when(organizationRepository.findById(1L)).thenReturn(Optional.of(organization));
+
+        HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTO();
+        request.setTenantId(1L);
+        request.setName(null);
+
+        organizationService.updateHealthFacility(request);
+
+        verify(organizationRepository).save(organization);
+        assertEquals("Clinic A", organization.getName());
     }
 
     @Test

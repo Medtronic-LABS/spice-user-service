@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
 import jakarta.validation.Valid;
 
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
@@ -241,6 +243,44 @@ public class OrganizationController {
     public ResponseEntity<Organization> getOrganizationById(
             @PathVariable(value = Constants.ID) long organizationId) {
         return ResponseEntity.ok().body(organizationService.getOrganizationById(organizationId));
+    }
+
+    /**
+     * <p>
+     * Checks whether a health facility name is unique. For create, omit tenantId.
+     * For update, pass the current facility's tenantId to exclude it from the check.
+     * </p>
+     *
+     * @param name     The facility name to check (case-insensitive).
+     * @param tenantId Optional tenant ID to exclude when checking (e.g. current facility when editing).
+     * @return A map with key "unique" (true if the name is available, false if already in use).
+     */
+    @UserTenantValidation
+    @GetMapping("/check-facility-name-unique")
+    public ResponseEntity<Map<String, Boolean>> checkFacilityNameUnique(
+            @RequestParam("name") String name,
+            @RequestParam(value = "tenantId", required = false) Long tenantId) {
+        boolean unique = organizationService.isFacilityNameUnique(name, tenantId);
+        return ResponseEntity.ok(Map.of("unique", unique));
+    }
+
+    /**
+     * <p>
+     * Checks whether a postal code is unique among health facilities. For create, omit tenantId.
+     * For update, pass the current facility's tenantId to exclude it from the check.
+     * </p>
+     *
+     * @param postalCode The postal code to check (case-insensitive).
+     * @param tenantId   Optional tenant ID to exclude when checking (e.g. current facility when editing).
+     * @return A map with key "unique" (true if the postal code is available, false if already in use).
+     */
+    @UserTenantValidation
+    @GetMapping("/check-postal-code-unique")
+    public ResponseEntity<Map<String, Boolean>> checkPostalCodeUnique(
+            @RequestParam("postalCode") String postalCode,
+            @RequestParam(value = "tenantId", required = false) Long tenantId) {
+        boolean unique = organizationService.isPostalCodeUnique(postalCode, tenantId);
+        return ResponseEntity.ok(Map.of("unique", unique));
     }
 
     /**

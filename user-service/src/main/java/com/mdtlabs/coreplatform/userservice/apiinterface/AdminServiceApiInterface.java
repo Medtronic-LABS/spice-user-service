@@ -2,11 +2,13 @@ package com.mdtlabs.coreplatform.userservice.apiinterface;
 
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
@@ -177,6 +179,24 @@ public interface AdminServiceApiInterface {
     HealthFacility getHealthFacilityById(@RequestHeader(Constants.AUTHORIZATION) String authorization,
                                          @RequestHeader(Constants.CLIENT) String client,
                                          @PathVariable("id") Long id);
+
+    /**
+     * Checks whether the given postal code is unique among health facilities.
+     * When excludeTenantId is provided (e.g. when editing), that facility is excluded from the check.
+     *
+     * @param authorization   The authorization token.
+     * @param cookie          The authorization cookie (optional).
+     * @param client          The client identifier.
+     * @param postalCode      The postal code to check (case-insensitive).
+     * @param excludeTenantId Optional tenant ID to exclude (e.g. current facility's tenantId when updating).
+     * @return true if the postal code is unique, false otherwise.
+     */
+    @PostMapping("/healthfacility/check-postal-code-unique")
+    Boolean checkPostalCodeUnique(@RequestHeader(Constants.AUTHORIZATION) String authorization,
+                                 @RequestHeader(value = Constants.COOKIE_HEADER, required = false) String cookie,
+                                 @RequestHeader(Constants.CLIENT) String client,
+                                 @RequestParam("postalCode") String postalCode,
+                                 @RequestParam(value = "excludeTenantId", required = false) Long excludeTenantId);
 
     /**
      * <p>
