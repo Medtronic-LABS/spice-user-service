@@ -274,6 +274,134 @@ class UserServiceTest {
     }
 
     @Test
+    @DisplayName("forgetPassword: when input looks like email, finds user by email column first")
+    void forgetPassword_whenInputLooksLikeEmail_findsUserByEmail() {
+        ReflectionTestUtils.setField(userService, "forgotPasswordtimeLimitInMinutes", 60);
+        ReflectionTestUtils.setField(userService, "forgotPasswordCountLimit", 5);
+        ReflectionTestUtils.setField(userService, "mailUser", "noreply@test.com");
+        ReflectionTestUtils.setField(userService, "appUrl", "http://localhost/");
+        ReflectionTestUtils.setField(userService, "environment", "dev");
+        ReflectionTestUtils.setField(userService, "shortenUrlToken", "test-token");
+        Map<String, Object> shortUrlResponseMap = new HashMap<>();
+        shortUrlResponseMap.put(Constants.SHORT_URL, "http://short.url/abc");
+        when(shortUrlInterface.shortenURL(any(), any())).thenReturn(ResponseEntity.ok(shortUrlResponseMap));
+
+        String emailInput = "user@example.com";
+        User user = TestDataProvider.getUser();
+        user.setEmail(emailInput);
+        user.setForgetPasswordCount(0);
+        user.setIsBlocked(false);
+
+        when(userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(emailInput)).thenReturn(user);
+        when(userRepository.save(any(User.class))).thenReturn(user);
+
+        EmailTemplate emailTemplate = new EmailTemplate();
+        emailTemplate.setSubject("Reset password");
+        emailTemplate.setBody("Reset link: [app_url_email]");
+        when(notificationApiInterface.getEmailTemplate(Constants.FORGOT_PASSWORD_USER, Constants.SPICE))
+                .thenReturn(ResponseEntity.ok(emailTemplate));
+        when(notificationApiInterface.createOutBoundEmail(any())).thenReturn(ResponseEntity.ok(Boolean.TRUE));
+        when(userMapper.setForgotPasswordEmailTemplate(any(), any(), any(), any(), any())).thenAnswer(inv -> inv.getArgument(3));
+        when(modelMapper.map(any(EmailDTO.class), eq(OutBoundEmailDTO.class))).thenReturn(new OutBoundEmailDTO());
+
+        Boolean result = userService.forgetPassword(emailInput, Constants.SPICE, null, null);
+
+        assertTrue(result);
+        verify(userRepository).findByEmailIgnoreCaseAndIsDeletedFalse(emailInput);
+        verify(userRepository, never()).getUserByUsername(anyString());
+    }
+
+    @Test
+    @DisplayName("forgetPassword: when input looks like email and email lookup returns null, falls back to username")
+    void forgetPassword_whenInputLooksLikeEmail_andEmailNotFound_fallsBackToUsername() {
+        ReflectionTestUtils.setField(userService, "forgotPasswordtimeLimitInMinutes", 60);
+        ReflectionTestUtils.setField(userService, "forgotPasswordCountLimit", 5);
+        ReflectionTestUtils.setField(userService, "mailUser", "noreply@test.com");
+        ReflectionTestUtils.setField(userService, "appUrl", "http://localhost/");
+        ReflectionTestUtils.setField(userService, "environment", "dev");
+        ReflectionTestUtils.setField(userService, "shortenUrlToken", "test-token");
+        Map<String, Object> shortUrlResponseMap = new HashMap<>();
+        shortUrlResponseMap.put(Constants.SHORT_URL, "http://short.url/abc");
+        when(shortUrlInterface.shortenURL(any(), any())).thenReturn(ResponseEntity.ok(shortUrlResponseMap));
+
+        String emailInput = "legacy@example.com";
+        User user = TestDataProvider.getUser();
+        user.setUsername(emailInput);
+        user.setForgetPasswordCount(0);
+        user.setIsBlocked(false);
+
+        when(userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(emailInput)).thenReturn(null);
+        when(userRepository.getUserByUsername(emailInput)).thenReturn(user);
+        when(userRepository.save(any(User.class))).thenReturn(user);
+
+        EmailTemplate emailTemplate = new EmailTemplate();
+        emailTemplate.setSubject("Reset password");
+        emailTemplate.setBody("Reset link: [app_url_email]");
+        when(notificationApiInterface.getEmailTemplate(Constants.FORGOT_PASSWORD_USER, Constants.SPICE))
+                .thenReturn(ResponseEntity.ok(emailTemplate));
+        when(notificationApiInterface.createOutBoundEmail(any())).thenReturn(ResponseEntity.ok(Boolean.TRUE));
+        when(userMapper.setForgotPasswordEmailTemplate(any(), any(), any(), any(), any())).thenAnswer(inv -> inv.getArgument(3));
+        when(modelMapper.map(any(EmailDTO.class), eq(OutBoundEmailDTO.class))).thenReturn(new OutBoundEmailDTO());
+
+        Boolean result = userService.forgetPassword(emailInput, Constants.SPICE, null, null);
+
+        assertTrue(result);
+        verify(userRepository).findByEmailIgnoreCaseAndIsDeletedFalse(emailInput);
+        verify(userRepository).getUserByUsername(emailInput);
+    }
+
+    @Test
+    @DisplayName("forgetPassword: when input looks like email and user not found by email or username, throws DataNotFoundException")
+    void forgetPassword_whenInputLooksLikeEmail_andUserNotFound_throwsDataNotFoundException() {
+        String emailInput = "nobody@example.com";
+        when(userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(emailInput)).thenReturn(null);
+        when(userRepository.getUserByUsername(emailInput)).thenReturn(null);
+
+        assertThrows(DataNotFoundException.class,
+                () -> userService.forgetPassword(emailInput, Constants.SPICE, null, null));
+
+        verify(userRepository).findByEmailIgnoreCaseAndIsDeletedFalse(emailInput);
+        verify(userRepository).getUserByUsername(emailInput);
+    }
+
+    @Test
+    @DisplayName("forgetPassword: when input is username not email, does not call findByEmail")
+    void forgetPassword_whenInputIsUsername_notEmail_usesGetUserByUsernameOnly() {
+        ReflectionTestUtils.setField(userService, "forgotPasswordtimeLimitInMinutes", 60);
+        ReflectionTestUtils.setField(userService, "forgotPasswordCountLimit", 5);
+        ReflectionTestUtils.setField(userService, "mailUser", "noreply@test.com");
+        ReflectionTestUtils.setField(userService, "appUrl", "http://localhost/");
+        ReflectionTestUtils.setField(userService, "environment", "dev");
+        ReflectionTestUtils.setField(userService, "shortenUrlToken", "test-token");
+        Map<String, Object> shortUrlResponseMap = new HashMap<>();
+        shortUrlResponseMap.put(Constants.SHORT_URL, "http://short.url/abc");
+        when(shortUrlInterface.shortenURL(any(), any())).thenReturn(ResponseEntity.ok(shortUrlResponseMap));
+
+        String usernameInput = "testEmailId"; // no @, so not treated as email
+        User user = TestDataProvider.getUser();
+        user.setForgetPasswordCount(0);
+        user.setIsBlocked(false);
+
+        when(userRepository.getUserByUsername(usernameInput)).thenReturn(user);
+        when(userRepository.save(any(User.class))).thenReturn(user);
+
+        EmailTemplate emailTemplate = new EmailTemplate();
+        emailTemplate.setSubject("Reset password");
+        emailTemplate.setBody("Reset link");
+        when(notificationApiInterface.getEmailTemplate(Constants.FORGOT_PASSWORD_USER, Constants.SPICE))
+                .thenReturn(ResponseEntity.ok(emailTemplate));
+        when(notificationApiInterface.createOutBoundEmail(any())).thenReturn(ResponseEntity.ok(Boolean.TRUE));
+        when(userMapper.setForgotPasswordEmailTemplate(any(), any(), any(), any(), any())).thenAnswer(inv -> inv.getArgument(3));
+        when(modelMapper.map(any(EmailDTO.class), eq(OutBoundEmailDTO.class))).thenReturn(new OutBoundEmailDTO());
+
+        Boolean result = userService.forgetPassword(usernameInput, Constants.SPICE, null, null);
+
+        assertTrue(result);
+        verify(userRepository).getUserByUsername(usernameInput);
+        verify(userRepository, never()).findByEmailIgnoreCaseAndIsDeletedFalse(anyString());
+    }
+
+    @Test
     void testSendEmailForUserCreation() {
         ReflectionTestUtils.setField(userService, "mailUser", "test@test.com");
 
@@ -519,6 +647,46 @@ class UserServiceTest {
 
         when(userRepository.getUsersByUsernameOrPhoneNumber(usernames, phoneNumbers)).thenReturn(users2);
         assertThrows(SpiceValidation.class, () -> userService.validateUsers(users));
+    }
+
+    @Test
+    @DisplayName("validateUsers with duplicate username among new users throws DataConflictException 2026")
+    void validateUsers_duplicateUsernameAmongNewUsers_throwsDataConflictException() {
+        UserRequestDTO u1 = TestDataProvider.getUserRequestDTO();
+        u1.setId(null);
+        u1.setUsername("sameuser");
+        u1.setPhoneNumber("1111111111");
+        u1.setRoleIds(List.of(1L));
+        UserRequestDTO u2 = TestDataProvider.getUserRequestDTO();
+        u2.setId(null);
+        u2.setUsername("sameuser");
+        u2.setPhoneNumber("2222222222");
+        u2.setRoleIds(List.of(1L));
+        List<UserRequestDTO> users = List.of(u1, u2);
+
+        assertThrows(DataConflictException.class, () -> userService.validateUsers(users));
+    }
+
+    @Test
+    @DisplayName("validateUsers with null or empty list does not throw")
+    void validateUsers_nullOrEmptyList_doesNotThrow() {
+        assertDoesNotThrow(() -> userService.validateUsers(null));
+        assertDoesNotThrow(() -> userService.validateUsers(Collections.emptyList()));
+    }
+
+    @Test
+    @DisplayName("validateUsers with only existing users does not call getUsersByUsernameOrPhoneNumber")
+    void validateUsers_onlyExistingUsers_doesNotCallRepository() {
+        UserRequestDTO existing = TestDataProvider.getUserRequestDTO();
+        existing.setId(1L);
+        existing.setUsername("existing");
+        existing.setPhoneNumber("9999999999");
+        existing.setRoleIds(List.of(1L));
+        List<UserRequestDTO> users = List.of(existing);
+
+        userService.validateUsers(users);
+
+        verify(userRepository, never()).getUsersByUsernameOrPhoneNumber(any(), any());
     }
 
     @Test
@@ -1434,11 +1602,12 @@ class UserServiceTest {
     void shouldReturnEmptyListWhenNoMobileUsersExist() {
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
-        when(userRepository.findAllBySuiteAccess("test-client")).thenReturn(Collections.emptyList());
+        String client = UserContextHolder.getUserDto().getClient();
+        when(userRepository.findAllBySuiteAccess(client)).thenReturn(Collections.emptyList());
 
         List<UserResponseDTO> response = userService.getAllMobileUsers();
 
-        verify(userRepository, times(1)).findAllBySuiteAccess("test-client");
+        verify(userRepository, times(1)).findAllBySuiteAccess(client);
         TestDataProvider.cleanUp();
         assertNotNull(response);
         assertTrue(response.isEmpty());

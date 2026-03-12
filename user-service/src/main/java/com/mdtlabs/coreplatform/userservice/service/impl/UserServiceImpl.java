@@ -434,12 +434,33 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public Boolean forgetPassword(String username, String appType, String type, String client) {
-        User user = username.matches(Constants.NUMBER_REGEX) ? userRepository.findByPhoneNumberAndIsDeletedFalse(username)
-                : userRepository.getUserByUsername(username);
+        User user;
+        if (username.matches(Constants.NUMBER_REGEX)) {
+            user = userRepository.findByPhoneNumberAndIsDeletedFalse(username);
+        } else if (looksLikeEmail(username)) {
+            // Look up by email first (email column); fallback to username for legacy data where email was in username
+            user = userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(username);
+            if (user == null) {
+                user = userRepository.getUserByUsername(username);
+            }
+        } else {
+            user = userRepository.getUserByUsername(username);
+        }
         if (Objects.isNull(user)) {
             throw new DataNotFoundException(2003);
         }
         return forgotPassword(user, Boolean.FALSE, appType, client);
+    }
+
+    /**
+     * Returns true if the string has the form of an email (local-part@domain).
+     */
+    private static boolean looksLikeEmail(String s) {
+        if (s == null || s.isBlank()) {
+            return false;
+        }
+        int at = s.indexOf('@');
+        return at > 0 && at < s.length() - 1 && s.indexOf('.', at + 1) > at + 1;
     }
 
     /**
@@ -490,7 +511,11 @@ public class UserServiceImpl implements UserService {
                                                 EmailTemplate emailTemplate, String appType) {
         data.put(Constants.APP_URL_EMAIL,  user.getShortenUrl());
         data.put(Constants.NAME, StringUtil.concatString(user.getFirstName(), Constants.SPACE, user.getLastName()));
-        data.put(Constants.EMAIL, user.getUsername());
+        // Prefer email column; fallback to username when it was historically used as email
+        String emailForTemplate = (user.getEmail() != null && !user.getEmail().isBlank())
+                ? user.getEmail()
+                : user.getUsername();
+        data.put(Constants.EMAIL, emailForTemplate);
         return userMapper.setUserCreationEmailTemplate(user, emailTemplate, emailDto, data, Boolean.FALSE);
     }
 
@@ -515,7 +540,11 @@ public class UserServiceImpl implements UserService {
                                           EmailTemplate emailTemplate, String appType) {
         data.put(Constants.APP_URL_EMAIL,  user.getShortenUrl());
         data.put(Constants.NAME, StringUtil.concatString(user.getFirstName(), Constants.SPACE, user.getLastName()));
-        data.put(Constants.EMAIL, user.getUsername());
+        // Prefer email column; fallback to username when it was historically used as email
+        String emailForTemplate = (user.getEmail() != null && !user.getEmail().isBlank())
+                ? user.getEmail()
+                : user.getUsername();
+        data.put(Constants.EMAIL, emailForTemplate);
         return userMapper.setForgotPasswordEmailTemplate(emailTemplate, mailUser, user, emailDto, data);
     }
 
