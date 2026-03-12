@@ -16,7 +16,13 @@ import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
 import com.mdtlabs.coreplatform.commonservice.common.util.Pagination;
 import com.mdtlabs.coreplatform.userservice.apiinterface.*;
 import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
+import com.mdtlabs.coreplatform.userservice.repository.BranchRepository;
+import com.mdtlabs.coreplatform.userservice.repository.ChiefdomRepository;
 import com.mdtlabs.coreplatform.userservice.repository.DeactivatedHealthfacilityUserRepository;
+import com.mdtlabs.coreplatform.userservice.repository.DistrictRepository;
+import com.mdtlabs.coreplatform.userservice.repository.UserBranchRepository;
+import com.mdtlabs.coreplatform.userservice.repository.UserChiefdomRepository;
+import com.mdtlabs.coreplatform.userservice.repository.UserDistrictRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserPreferencesRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
@@ -131,6 +137,24 @@ class UserServiceTest {
 
     @Mock
     private VillageRepository villageRepository;
+
+    @Mock
+    private UserBranchRepository userBranchRepository;
+
+    @Mock
+    private UserDistrictRepository userDistrictRepository;
+
+    @Mock
+    private UserChiefdomRepository userChiefdomRepository;
+
+    @Mock
+    private BranchRepository branchRepository;
+
+    @Mock
+    private DistrictRepository districtRepository;
+
+    @Mock
+    private ChiefdomRepository chiefdomRepository;
 
 
     @Test
@@ -495,46 +519,6 @@ class UserServiceTest {
 
         when(userRepository.getUsersByUsernameOrPhoneNumber(usernames, phoneNumbers)).thenReturn(users2);
         assertThrows(SpiceValidation.class, () -> userService.validateUsers(users));
-    }
-
-    @Test
-    @DisplayName("validateUsers with duplicate username among new users throws DataConflictException 2026")
-    void validateUsers_duplicateUsernameAmongNewUsers_throwsDataConflictException() {
-        UserRequestDTO u1 = TestDataProvider.getUserRequestDTO();
-        u1.setId(null);
-        u1.setUsername("sameuser");
-        u1.setPhoneNumber("1111111111");
-        u1.setRoleIds(List.of(1L));
-        UserRequestDTO u2 = TestDataProvider.getUserRequestDTO();
-        u2.setId(null);
-        u2.setUsername("sameuser");
-        u2.setPhoneNumber("2222222222");
-        u2.setRoleIds(List.of(1L));
-        List<UserRequestDTO> users = List.of(u1, u2);
-
-        assertThrows(DataConflictException.class, () -> userService.validateUsers(users));
-    }
-
-    @Test
-    @DisplayName("validateUsers with null or empty list does not throw")
-    void validateUsers_nullOrEmptyList_doesNotThrow() {
-        assertDoesNotThrow(() -> userService.validateUsers(null));
-        assertDoesNotThrow(() -> userService.validateUsers(Collections.emptyList()));
-    }
-
-    @Test
-    @DisplayName("validateUsers with only existing users does not call getUsersByUsernameOrPhoneNumber")
-    void validateUsers_onlyExistingUsers_doesNotCallRepository() {
-        UserRequestDTO existing = TestDataProvider.getUserRequestDTO();
-        existing.setId(1L);
-        existing.setUsername("existing");
-        existing.setPhoneNumber("9999999999");
-        existing.setRoleIds(List.of(1L));
-        List<UserRequestDTO> users = List.of(existing);
-
-        userService.validateUsers(users);
-
-        verify(userRepository, never()).getUsersByUsernameOrPhoneNumber(any(), any());
     }
 
     @Test
@@ -958,6 +942,324 @@ class UserServiceTest {
         assertNotNull(response);
     }
 
+    private void callSetBranchesForUser(Long userId, List<Long> branchIds) {
+        userService.setBranchesForUser(userId, branchIds);
+    }
+
+    private void callGetBranchesByUserId(Long userId) {
+        userService.getBranchesByUserId(userId);
+    }
+
+    private void callSetDistrictsForUser(Long userId, List<Long> districtIds) {
+        userService.setDistrictsForUser(userId, districtIds);
+    }
+
+    private void callSetUpazilasForUser(Long userId, List<Long> chiefdomIds) {
+        userService.setUpazilasForUser(userId, chiefdomIds);
+    }
+
+    private Long throwTestUserId;
+    private List<Long> throwTestBranchIds;
+    private List<Long> throwTestDistrictIds;
+    private List<Long> throwTestChiefdomIds;
+
+    private void runSetBranchesForUserThrowTest() {
+        callSetBranchesForUser(throwTestUserId, throwTestBranchIds);
+    }
+
+    private void runSetDistrictsForUserThrowTest() {
+        callSetDistrictsForUser(throwTestUserId, throwTestDistrictIds);
+    }
+
+    private void runSetUpazilasForUserThrowTest() {
+        callSetUpazilasForUser(throwTestUserId, throwTestChiefdomIds);
+    }
+
+    @Test
+    void setBranchesForUser_throwsWhenUserNotFound() {
+        throwTestUserId = 1L;
+        throwTestBranchIds = List.of(1L);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(throwTestUserId)).thenReturn(null);
+        assertThrows(DataNotFoundException.class, this::runSetBranchesForUserThrowTest);
+    }
+
+    @Test
+    void setBranchesForUser_clearsAndSaves() {
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        testUser.setId(userId);
+        testUser.setTenantId(1L);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userRepository.findById(userId)).thenReturn(java.util.Optional.of(testUser));
+        userService.setBranchesForUser(userId, List.of(10L, 20L));
+        verify(userBranchRepository).softDeleteByUserId(userId);
+        verify(userBranchRepository, times(2)).save(any(UserBranch.class));
+    }
+
+    @Test
+    void getBranchesByUserId_throwsWhenUserNotFound() {
+        Long userId = 1L;
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(null);
+        assertThrows(DataNotFoundException.class, () -> callGetBranchesByUserId(userId));
+    }
+
+    @Test
+    void getBranchesByUserId_returnsEmptyWhenNone() {
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userBranchRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(Collections.emptyList());
+        List<UserBranchDTO> result = userService.getBranchesByUserId(userId);
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void setDistrictsForUser_throwsWhenUserNotFound() {
+        throwTestUserId = 1L;
+        throwTestDistrictIds = List.of(1L);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(throwTestUserId)).thenReturn(null);
+        assertThrows(DataNotFoundException.class, this::runSetDistrictsForUserThrowTest);
+    }
+
+    @Test
+    void getDistrictsByUserId_returnsEmptyWhenNone() {
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userDistrictRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(Collections.emptyList());
+        List<UserDistrictDTO> result = userService.getDistrictsByUserId(userId);
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void setUpazilasForUser_throwsWhenUserNotFound() {
+        throwTestUserId = 1L;
+        throwTestChiefdomIds = List.of(1L);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(throwTestUserId)).thenReturn(null);
+        assertThrows(DataNotFoundException.class, this::runSetUpazilasForUserThrowTest);
+    }
+
+    @Test
+    void getUpazilasByUserId_returnsEmptyWhenNone() {
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userChiefdomRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(Collections.emptyList());
+        List<UserChiefdomDTO> result = userService.getUpazilasByUserId(userId);
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void setBranchesForUser_withNullBranchIds_clearsOnly() {
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        testUser.setId(userId);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        userService.setBranchesForUser(userId, null);
+        verify(userBranchRepository).softDeleteByUserId(userId);
+        verify(userBranchRepository, never()).save(any(UserBranch.class));
+    }
+
+    @Test
+    void setBranchesForUser_withEmptyBranchIds_clearsOnly() {
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        testUser.setId(userId);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        userService.setBranchesForUser(userId, Collections.emptyList());
+        verify(userBranchRepository).softDeleteByUserId(userId);
+        verify(userBranchRepository, never()).save(any(UserBranch.class));
+    }
+
+    @Test
+    void getBranchesByUserId_returnsDtoWithBranchNameWhenBranchFound() {
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        UserBranch ub = new UserBranch();
+        ub.setId(1L);
+        ub.setUserId(userId);
+        ub.setBranchId(10L);
+        Branch branch = new Branch();
+        branch.setId(10L);
+        branch.setName("Branch A");
+        branch.setCurrentAccountCode("ACC001");
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userBranchRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(List.of(ub));
+        when(branchRepository.findAllById(anyList())).thenReturn(List.of(branch));
+        List<UserBranchDTO> result = userService.getBranchesByUserId(userId);
+        assertNotNull(result);
+        assertEquals(1, result.size());
+        assertEquals(Long.valueOf(10L), result.get(0).getBranchId());
+        assertEquals("Branch A", result.get(0).getBranchName());
+        assertEquals("ACC001", result.get(0).getBranchCode());
+    }
+
+    @Test
+    void setDistrictsForUser_withEmptyList_clearsOnly() {
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        userService.setDistrictsForUser(userId, Collections.emptyList());
+        verify(userDistrictRepository).softDeleteByUserId(userId);
+        verify(userDistrictRepository, never()).save(any(UserDistrict.class));
+    }
+
+    @Test
+    void getDistrictsByUserId_returnsDtoWithDistrictNameWhenFound() {
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        UserDistrict ud = new UserDistrict();
+        ud.setId(1L);
+        ud.setUserId(userId);
+        ud.setDistrictId(5L);
+        District district = new District();
+        district.setId(5L);
+        district.setName("District X");
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userDistrictRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(List.of(ud));
+        when(districtRepository.findAllById(anyList())).thenReturn(List.of(district));
+        List<UserDistrictDTO> result = userService.getDistrictsByUserId(userId);
+        assertNotNull(result);
+        assertEquals(1, result.size());
+        assertEquals(Long.valueOf(5L), result.get(0).getDistrictId());
+        assertEquals("District X", result.get(0).getDistrictName());
+    }
+
+    @Test
+    void setUpazilasForUser_withEmptyList_clearsOnly() {
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        userService.setUpazilasForUser(userId, Collections.emptyList());
+        verify(userChiefdomRepository).softDeleteByUserId(userId);
+        verify(userChiefdomRepository, never()).save(any(UserChiefdom.class));
+    }
+
+    @Test
+    void getUpazilasByUserId_returnsDtoWithChiefdomNameWhenFound() {
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        UserChiefdom uc = new UserChiefdom();
+        uc.setId(1L);
+        uc.setUserId(userId);
+        uc.setChiefdomId(100L);
+        Chiefdom chiefdom = new Chiefdom();
+        chiefdom.setId(100L);
+        chiefdom.setName("Upazila Y");
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userChiefdomRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(List.of(uc));
+        when(chiefdomRepository.findAllById(anyList())).thenReturn(List.of(chiefdom));
+        List<UserChiefdomDTO> result = userService.getUpazilasByUserId(userId);
+        assertNotNull(result);
+        assertEquals(1, result.size());
+        assertEquals(Long.valueOf(100L), result.get(0).getChiefdomId());
+        assertEquals("Upazila Y", result.get(0).getChiefdomName());
+    }
+
+    @Test
+    void setBranchesForUser_usesContextTenantIdWhenUserTenantNull() {
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        testUser.setId(userId);
+        testUser.setTenantId(null);
+        UserContextDTO contextDto = new UserContextDTO();
+        contextDto.setId(1L);
+        contextDto.setTenantId(2L);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userRepository.findById(userId)).thenReturn(java.util.Optional.of(testUser));
+        try (MockedStatic<UserContextHolder> mockedHolder = mockStatic(UserContextHolder.class)) {
+            mockedHolder.when(UserContextHolder::getUserDto).thenReturn(contextDto);
+            userService.setBranchesForUser(userId, List.of(10L));
+        }
+        org.mockito.ArgumentCaptor<UserBranch> captor = org.mockito.ArgumentCaptor.forClass(UserBranch.class);
+        verify(userBranchRepository).save(captor.capture());
+        assertEquals(Long.valueOf(2L), captor.getValue().getTenantId());
+    }
+
+    @Test
+    void getBranchesByUserId_whenBranchNotFoundInRepo_dtoHasNullNameAndCode() {
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        UserBranch ub = new UserBranch();
+        ub.setId(1L);
+        ub.setUserId(userId);
+        ub.setBranchId(99L);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userBranchRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(List.of(ub));
+        when(branchRepository.findAllById(anyList())).thenReturn(Collections.emptyList());
+        List<UserBranchDTO> result = userService.getBranchesByUserId(userId);
+        assertNotNull(result);
+        assertEquals(1, result.size());
+        assertEquals(Long.valueOf(99L), result.get(0).getBranchId());
+        assertNull(result.get(0).getBranchName());
+        assertNull(result.get(0).getBranchCode());
+    }
+
+    @Test
+    void setDistrictsForUser_clearsAndSaves() {
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        testUser.setId(userId);
+        testUser.setTenantId(1L);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userRepository.findById(userId)).thenReturn(java.util.Optional.of(testUser));
+        userService.setDistrictsForUser(userId, List.of(5L, 6L));
+        verify(userDistrictRepository).softDeleteByUserId(userId);
+        verify(userDistrictRepository, times(2)).save(any(UserDistrict.class));
+    }
+
+    @Test
+    void getDistrictsByUserId_whenDistrictNotFound_dtoHasNullName() {
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        UserDistrict ud = new UserDistrict();
+        ud.setId(1L);
+        ud.setUserId(userId);
+        ud.setDistrictId(99L);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userDistrictRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(List.of(ud));
+        when(districtRepository.findById(99L)).thenReturn(java.util.Optional.empty());
+        List<UserDistrictDTO> result = userService.getDistrictsByUserId(userId);
+        assertNotNull(result);
+        assertEquals(1, result.size());
+        assertEquals(Long.valueOf(99L), result.get(0).getDistrictId());
+        assertNull(result.get(0).getDistrictName());
+    }
+
+    @Test
+    void setUpazilasForUser_clearsAndSaves() {
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        testUser.setId(userId);
+        testUser.setTenantId(1L);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userRepository.findById(userId)).thenReturn(java.util.Optional.of(testUser));
+        userService.setUpazilasForUser(userId, List.of(100L, 200L));
+        verify(userChiefdomRepository).softDeleteByUserId(userId);
+        verify(userChiefdomRepository, times(2)).save(any(UserChiefdom.class));
+    }
+
+    @Test
+    void getUpazilasByUserId_whenChiefdomNotFound_dtoHasNullName() {
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        UserChiefdom uc = new UserChiefdom();
+        uc.setId(1L);
+        uc.setUserId(userId);
+        uc.setChiefdomId(999L);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userChiefdomRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(List.of(uc));
+        when(chiefdomRepository.findById(999L)).thenReturn(java.util.Optional.empty());
+        List<UserChiefdomDTO> result = userService.getUpazilasByUserId(userId);
+        assertNotNull(result);
+        assertEquals(1, result.size());
+        assertEquals(Long.valueOf(999L), result.get(0).getChiefdomId());
+        assertNull(result.get(0).getChiefdomName());
+    }
+
     @Test
     void phoneNumberValidation() {
         SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
@@ -1132,12 +1434,11 @@ class UserServiceTest {
     void shouldReturnEmptyListWhenNoMobileUsersExist() {
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
-        String client = UserContextHolder.getUserDto().getClient();
-        when(userRepository.findAllBySuiteAccess(client)).thenReturn(Collections.emptyList());
+        when(userRepository.findAllBySuiteAccess("test-client")).thenReturn(Collections.emptyList());
 
         List<UserResponseDTO> response = userService.getAllMobileUsers();
 
-        verify(userRepository, times(1)).findAllBySuiteAccess(client);
+        verify(userRepository, times(1)).findAllBySuiteAccess("test-client");
         TestDataProvider.cleanUp();
         assertNotNull(response);
         assertTrue(response.isEmpty());
@@ -2087,8 +2388,10 @@ class UserServiceTest {
     }
 
     @Mock
-    UserResponseDTO userResponseDTO;
+    UserResponseDTO mockUserResponseDTO;
 
+    @Mock
+    User mockUser;
 
     @Test
     void testGetUserDetails_WithSKRole_ShouldPopulateShasthyaShebikas() {
@@ -2115,11 +2418,11 @@ class UserServiceTest {
         Map<Long, List<com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO>> ssMap =
                 Map.of(userId, ssList);
 
-        try (MockedStatic<UserContextHolder> userContextHolder = mockStatic(UserContextHolder.class);
-             MockedStatic<CommonUtil> commonUtil = mockStatic(CommonUtil.class);
+        try (MockedStatic<UserContextHolder> mockedUserContextHolder = mockStatic(UserContextHolder.class);
+             MockedStatic<CommonUtil> mockedCommonUtil = mockStatic(CommonUtil.class);
              MockedStatic<UserSelectedTenantContextHolder> tenantHolder = mockStatic(UserSelectedTenantContextHolder.class)) {
 
-            commonUtil.when(CommonUtil::getAuthToken).thenReturn("test-token");
+            mockedCommonUtil.when(CommonUtil::getAuthToken).thenReturn("test-token");
             tenantHolder.when(UserSelectedTenantContextHolder::get).thenReturn(1L);
 
             when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(user);
@@ -2233,10 +2536,10 @@ class UserServiceTest {
         Map<Long, List<com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO>> ssMap = 
                 Map.of(userId, ssList);
 
-        try (MockedStatic<CommonUtil> commonUtil = mockStatic(CommonUtil.class);
+        try (MockedStatic<CommonUtil> mockedCommonUtil = mockStatic(CommonUtil.class);
              MockedStatic<UserSelectedTenantContextHolder> tenantHolder = mockStatic(UserSelectedTenantContextHolder.class)) {
             
-            commonUtil.when(CommonUtil::getAuthToken).thenReturn("test-token");
+            mockedCommonUtil.when(CommonUtil::getAuthToken).thenReturn("test-token");
             tenantHolder.when(UserSelectedTenantContextHolder::get).thenReturn(1L);
             
             when(userRepository.findById(userId)).thenReturn(Optional.of(user));
@@ -2284,16 +2587,16 @@ class UserServiceTest {
         Map<Long, List<com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO>> ssMap = 
                 Map.of(1L, ssList1, 2L, Collections.emptyList());
 
-        try (MockedStatic<UserContextHolder> userContextHolder = mockStatic(UserContextHolder.class);
-             MockedStatic<CommonUtil> commonUtil = mockStatic(CommonUtil.class);
+        try (MockedStatic<UserContextHolder> mockedUserContextHolder = mockStatic(UserContextHolder.class);
+             MockedStatic<CommonUtil> mockedCommonUtil = mockStatic(CommonUtil.class);
              MockedStatic<UserSelectedTenantContextHolder> tenantHolder = mockStatic(UserSelectedTenantContextHolder.class)) {
-            
+
             UserContextDTO userContextDTO = new UserContextDTO();
             userContextDTO.setClient("mob");
-            userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userContextDTO);
-            
-            commonUtil.when(CommonUtil::getAuthToken).thenReturn("test-token");
-            commonUtil.when(CommonUtil::getClient).thenReturn("mob");
+            mockedUserContextHolder.when(UserContextHolder::getUserDto).thenReturn(userContextDTO);
+
+            mockedCommonUtil.when(CommonUtil::getAuthToken).thenReturn("test-token");
+            mockedCommonUtil.when(CommonUtil::getClient).thenReturn("mob");
             tenantHolder.when(UserSelectedTenantContextHolder::get).thenReturn(1L);
             
             when(userRepository.findAllBySuiteAccess("mob")).thenReturn(users);

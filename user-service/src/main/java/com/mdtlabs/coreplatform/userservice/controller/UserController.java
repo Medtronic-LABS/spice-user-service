@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.FieldConstants;
+import com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.commonservice.common.annotations.UserTenantValidation;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CommonRequestDTO;
@@ -34,6 +35,9 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserBranchDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserChiefdomDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDistrictDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
@@ -42,6 +46,9 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageRespon
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.userservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
+import com.mdtlabs.coreplatform.userservice.model.UserBranchUpdateRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.UserChiefdomUpdateRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.UserDistrictUpdateRequestDTO;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 
 /**
@@ -60,6 +67,12 @@ public class UserController {
     private UserService userService;
 
     private ModelMapper modelMapper = new ModelMapper();
+
+    private static void validateUserId(Long userId) {
+        if (userId == null) {
+            throw new BadRequestException(2019);
+        }
+    }
 
     /**
      * <p>
@@ -418,6 +431,78 @@ public class UserController {
     public ResponseEntity<UserResponseDTO> getUserVillages(@PathVariable("userId") Long userId) {
         UserResponseDTO userResponseDTO = modelMapper.map(userService.getUserById(userId), UserResponseDTO.class);
         return new ResponseEntity<UserResponseDTO>(userResponseDTO, HttpStatus.OK);
+    }
+
+    /**
+     * Sets branches for a user (Phase 3: Branch/AM/DM). Replaces existing assignments.
+     *
+     * @param request userId and list of branchIds.
+     * @return Success response.
+     */
+    @PostMapping("/update-branches")
+    public SuccessResponse<Boolean> updateBranches(@RequestBody UserBranchUpdateRequestDTO request) {
+        validateUserId(request.getUserId());
+        userService.setBranchesForUser(request.getUserId(), request.getBranchIds());
+        return new SuccessResponse<>(SuccessCode.USER_BRANCHES_UPDATED, HttpStatus.OK);
+    }
+
+    /**
+     * Gets branches assigned to a user.
+     *
+     * @param userId The user ID.
+     * @return List of UserBranchDTO.
+     */
+    @GetMapping("/{userId}/branches")
+    public SuccessResponse<List<UserBranchDTO>> getUserBranches(@PathVariable("userId") Long userId) {
+        return new SuccessResponse<>(SuccessCode.GET_USER, userService.getBranchesByUserId(userId), HttpStatus.OK);
+    }
+
+    /**
+     * Sets districts for a user (Phase 3: DM). Replaces existing assignments.
+     *
+     * @param request userId and list of districtIds.
+     * @return Success response.
+     */
+    @PostMapping("/update-districts")
+    public SuccessResponse<Boolean> updateDistricts(@RequestBody UserDistrictUpdateRequestDTO request) {
+        validateUserId(request.getUserId());
+        userService.setDistrictsForUser(request.getUserId(), request.getDistrictIds());
+        return new SuccessResponse<>(SuccessCode.USER_DISTRICTS_UPDATED, HttpStatus.OK);
+    }
+
+    /**
+     * Gets districts assigned to a user (design: GET /user/{userId}/districts).
+     *
+     * @param userId The user ID.
+     * @return List of UserDistrictDTO.
+     */
+    @GetMapping("/{userId}/districts")
+    public SuccessResponse<List<UserDistrictDTO>> getUserDistricts(@PathVariable("userId") Long userId) {
+        return new SuccessResponse<>(SuccessCode.GET_USER, userService.getDistrictsByUserId(userId), HttpStatus.OK);
+    }
+
+    /**
+     * Sets upazilas (chiefdoms) for a user (Phase 3: AM). Replaces existing assignments.
+     *
+     * @param request userId and list of chiefdomIds.
+     * @return Success response.
+     */
+    @PostMapping("/update-upazilas")
+    public SuccessResponse<Boolean> updateUpazilas(@RequestBody UserChiefdomUpdateRequestDTO request) {
+        validateUserId(request.getUserId());
+        userService.setUpazilasForUser(request.getUserId(), request.getChiefdomIds());
+        return new SuccessResponse<>(SuccessCode.USER_UPAZILAS_UPDATED, HttpStatus.OK);
+    }
+
+    /**
+     * Gets upazilas (chiefdoms) assigned to a user.
+     *
+     * @param userId The user ID.
+     * @return List of UserChiefdomDTO.
+     */
+    @GetMapping("/{userId}/upazilas")
+    public SuccessResponse<List<UserChiefdomDTO>> getUserUpazilas(@PathVariable("userId") Long userId) {
+        return new SuccessResponse<>(SuccessCode.GET_USER, userService.getUpazilasByUserId(userId), HttpStatus.OK);
     }
 
     /**

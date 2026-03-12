@@ -418,7 +418,7 @@ INSERT INTO public.api_role_permission ("method", api, roles, service_name, "typ
 
 - **BranchDTO**: id, name, code, currentAccountCode, divisionId, divisionName, districtId, districtName, chiefdomId, chiefdomName, skPositionCount, ssPositionCount, poPositionCount, foPositionCount, isActive.  
 - **BranchRequestDTO** (create/update): same fields as BranchDTO without id where applicable; validation: name/code/currentAccountCode non-blank, code unique.  
-- **BranchListRequestDTO**: search (branch name/code), pagination, sort.  
+- **BranchListRequestDTO**: search (branch name/code), pagination, sort; optional filters: **countryId** (Long), **districtIds** (List&lt;Long&gt;), **chiefdomIds** (List&lt;Long&gt;) for filtering the branch list by country, multiple districts, or multiple chiefdoms (upazilas).  
 - **UserBranchDTO**: userId, branchId, branchName, branchCode (for display).  
 - **UserChiefdomDTO**: userId, chiefdomId, chiefdomName (for display; AM).  
 - **UserDistrictDTO**: userId, districtId, districtName (for display; DM).  
@@ -436,11 +436,18 @@ INSERT INTO public.api_role_permission ("method", api, roles, service_name, "typ
 |--------|----------|---------|--------|
 | POST | `/branch/create` | Create branch | SUPER_ADMIN |
 | PUT | `/branch/update/{id}` | Update branch | SUPER_ADMIN |
-| POST | `/branch/list` | List branches with search/pagination | SUPER_ADMIN, AREA_MANAGER, DIVISIONAL_MANAGER |
+| POST | `/branch/list` | List branches with search/pagination and optional filters | SUPER_ADMIN, AREA_MANAGER, DIVISIONAL_MANAGER |
 | GET | `/branch/{id}` | Get branch by ID | SUPER_ADMIN, AREA_MANAGER, DIVISIONAL_MANAGER |
 | POST | `/branch/list-by-user` | List branches assigned to current user (for AM/DM dropdowns) | SUPER_ADMIN, AREA_MANAGER, DIVISIONAL_MANAGER |
 
-**List response**: Paginated list of BranchDTO; for AM/DM, list is filtered to branches linked via `user_branch` for the current user.
+**Branch list request (POST `/branch/list`)**: In addition to search (branch name/code) and pagination, the list API supports optional filters:
+- **countryId** (Long, optional): Filter branches by country (via district.country_id or equivalent hierarchy).
+- **districtIds** (List&lt;Long&gt;, optional): Filter branches by one or more district IDs; branches whose `district_id` is in the list are returned.
+- **chiefdomIds** (List&lt;Long&gt;, optional): Filter branches by one or more chiefdom (upazila) IDs; branches whose `chiefdom_id` is in the list are returned.
+
+When multiple filters are provided, branches are typically restricted to those matching all criteria (AND semantics); e.g. countryId and districtIds together return branches in that country and in those districts.
+
+**List response**: Paginated list of BranchDTO; for AM/DM, list is filtered to branches linked via `user_branch` for the current user when using list-by-user.
 
 **Create/Update request**: BranchRequestDTO; validation: duplicate code, mandatory Division/District/Upazila as per PRD.
 
@@ -472,6 +479,7 @@ INSERT INTO public.api_role_permission ("method", api, roles, service_name, "typ
 
 - **BranchService**  
   - create(BranchRequestDTO), update(id, BranchRequestDTO), getById(id), list(BranchListRequestDTO).  
+  - list(BranchListRequestDTO) supports optional filters: **countryId** (filter by country, e.g. via district–country hierarchy), **districtIds** (filter by one or more district IDs), **chiefdomIds** (filter by one or more chiefdom/upazila IDs).  
   - listByUser(): for current user (from context), return branches from user_branch (User Service or Admin Service calls User Service to resolve user’s branch IDs, then return branch list).  
   - Validate branch code uniqueness (tenant-scoped).
 
@@ -492,7 +500,7 @@ INSERT INTO public.api_role_permission ("method", api, roles, service_name, "typ
 
 ### Repository Layer
 
-- **BranchRepository**: JPA repository for Branch; custom queries for list with search (name, code), and by ids for listByUser.  
+- **BranchRepository**: JPA repository for Branch; custom queries for list with search (name, code), optional filters by countryId, districtIds, chiefdomIds, and by ids for listByUser.  
 - **UserBranchRepository**: findByUserIdAndIsActiveTrueAndIsDeletedFalse; deleteByUserId (before replace).  
 - **UserDistrictRepository**: findByUserIdAndIsActiveTrueAndIsDeletedFalse; deleteByUserId (before replace).  
 - **DivisionRepository** (if Division table exists): findByCountryId, list with pagination.
@@ -621,12 +629,13 @@ A sample static data user-data response is in `user-service/docs/design/static_d
 - Branch list filtered by current user for AM/DM (list-by-user or list with filter).  
 - **Deliverables**: Branch CRUD APIs (create/update/list/get), list-by-user, unit tests.
 
-### Phase 3: User–Branch, User–District, and User–Upazila
+### Phase 3: User–Branch, User–District, User–Upazila, and Branch List Filters
 
 - UserBranchRepository, UserDistrictRepository, UserChiefdomRepository (User Service).  
 - UserBranchService, UserDistrictService, UserChiefdomService (or extend UserService).  
 - APIs: update-branches, update-districts, update-upazilas, get user branches, get user districts, get user upazilas.  
-- **Deliverables**: User branch, district (DM), and upazila (AM) APIs; validation (at least one branch for SK/PO/FO/AM/DM; upazilas for AM; districts for DM).
+- **Branch list API filters (Admin Service)**: Extend POST `/branch/list` to support optional filters **countryId**, **districtIds** (List), **chiefdomIds** (List). Update request DTO (e.g. BranchListRequestDTO or SearchRequestDTO), BranchRepository query (join/subquery for country via district), and BranchServiceImpl (AND semantics when multiple filters provided).  
+- **Deliverables**: User branch, district (DM), and upazila (AM) APIs; validation (at least one branch for SK/PO/FO/AM/DM; upazilas for AM; districts for DM); branch list filters (countryId, districtIds, chiefdomIds); unit tests.
 
 ### Phase 4: User Management UI Integration
 
@@ -683,7 +692,7 @@ Division (level above District in the Branch form and reporting hierarchy) is **
 |--------|----------|---------|
 | POST | `/branch/create` | Create branch |
 | PUT | `/branch/update/{id}` | Update branch |
-| POST | `/branch/list` | List branches (with filters) |
+| POST | `/branch/list` | List branches (search, pagination; optional filters: countryId, districtIds, chiefdomIds) |
 | GET | `/branch/{id}` | Get branch |
 | POST | `/branch/list-by-user` | List branches for current user |
 | POST | `/user/update-branches` | Set user branches |

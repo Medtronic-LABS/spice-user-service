@@ -1082,6 +1082,72 @@ class OrganizationServiceTest {
     }
 
     @Test
+    void updateHealthFacility_throwsWhenOrganizationNotFound() {
+        HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTO();
+        request.setTenantId(999L);
+        when(organizationRepository.findById(999L)).thenReturn(Optional.empty());
+
+        assertThrows(DataNotFoundException.class, () -> organizationService.updateHealthFacility(request));
+        verify(organizationRepository, never()).save(any());
+    }
+
+    @Test
+    void updateHealthFacility_nameEffectivelyChanged_updatesName() {
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+        organization.setFormName(Constants.FORM_NAME_HEALTH_FACILITY);
+        organization.setName("Old Name");
+
+        when(organizationRepository.findById(1L)).thenReturn(Optional.of(organization));
+        when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(
+                "New Name", Constants.FORM_NAME_HEALTH_FACILITY, false, true)).thenReturn(null);
+
+        HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTO();
+        request.setTenantId(1L);
+        request.setName("New Name");
+
+        organizationService.updateHealthFacility(request);
+
+        assertEquals("New Name", organization.getName());
+        verify(organizationRepository).save(organization);
+    }
+
+    @Test
+    void updateHealthFacility_parentTenantIdDifferent_updatesParent() {
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+        organization.setParentOrganizationId(null);
+
+        when(organizationRepository.findById(1L)).thenReturn(Optional.of(organization));
+
+        HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTO();
+        request.setTenantId(1L);
+        request.setParentTenantId(2L);
+
+        organizationService.updateHealthFacility(request);
+
+        assertEquals(Long.valueOf(2L), organization.getParentOrganizationId());
+        verify(organizationRepository).save(organization);
+    }
+
+    @Test
+    void updateHealthFacility_linkedSupervisorIds_callsAddOrganizationForUsers() {
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+
+        when(organizationRepository.findById(1L)).thenReturn(Optional.of(organization));
+
+        HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTO();
+        request.setTenantId(1L);
+        request.setLinkedSupervisorIds(List.of(10L, 20L));
+
+        organizationService.updateHealthFacility(request);
+
+        verify(userService).addOrganizationForUsers(List.of(10L, 20L), organization, request.getAppTypes());
+        verify(organizationRepository).save(organization);
+    }
+
+    @Test
     void getOrganizations() {
         //Given
         String formName = Constants.FORM_NAME;

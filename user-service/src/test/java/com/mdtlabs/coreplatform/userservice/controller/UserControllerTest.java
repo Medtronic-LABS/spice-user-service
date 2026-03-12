@@ -22,7 +22,9 @@ import org.springframework.http.ResponseEntity;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.times;
@@ -31,9 +33,13 @@ import static org.mockito.Mockito.when;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
+import com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
+import com.mdtlabs.coreplatform.userservice.model.UserBranchUpdateRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.UserChiefdomUpdateRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.UserDistrictUpdateRequestDTO;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 import com.mdtlabs.coreplatform.userservice.util.TestConstants;
@@ -565,5 +571,113 @@ public class UserControllerTest {
         List<UserResponseDTO> result = userController.getUserByTenants(request);
         assertNotNull(result);
 
+    }
+
+    // --- Phase 3: Branch/AM/DM endpoints ---
+
+    @Test
+    void updateBranches_success() {
+        UserBranchUpdateRequestDTO request = new UserBranchUpdateRequestDTO();
+        request.setUserId(1L);
+        request.setBranchIds(List.of(10L, 20L));
+        doNothing().when(userService).setBranchesForUser(1L, request.getBranchIds());
+
+        SuccessResponse<Boolean> response = userController.updateBranches(request);
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(userService, times(1)).setBranchesForUser(1L, request.getBranchIds());
+    }
+
+    @Test
+    void updateBranches_throwsWhenUserIdNull() {
+        UserBranchUpdateRequestDTO request = new UserBranchUpdateRequestDTO();
+        request.setUserId(null);
+
+        assertThrows(BadRequestException.class, () -> userController.updateBranches(request));
+        verify(userService, times(0)).setBranchesForUser(any(), any());
+    }
+
+    @Test
+    void getUserBranches() {
+        Long userId = 1L;
+        List<UserBranchDTO> branches = new ArrayList<>();
+        when(userService.getBranchesByUserId(userId)).thenReturn(branches);
+
+        SuccessResponse<List<UserBranchDTO>> response = userController.getUserBranches(userId);
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(userService, times(1)).getBranchesByUserId(userId);
+    }
+
+    @Test
+    void updateDistricts_success() {
+        UserDistrictUpdateRequestDTO request = new UserDistrictUpdateRequestDTO();
+        request.setUserId(1L);
+        request.setDistrictIds(List.of(5L, 6L));
+        doNothing().when(userService).setDistrictsForUser(1L, request.getDistrictIds());
+
+        SuccessResponse<Boolean> response = userController.updateDistricts(request);
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(userService, times(1)).setDistrictsForUser(1L, request.getDistrictIds());
+    }
+
+    @Test
+    void updateDistricts_throwsWhenUserIdNull() {
+        UserDistrictUpdateRequestDTO request = new UserDistrictUpdateRequestDTO();
+        request.setUserId(null);
+
+        assertThrows(BadRequestException.class, () -> userController.updateDistricts(request));
+    }
+
+    @Test
+    void getUserDistricts() {
+        Long userId = 1L;
+        List<UserDistrictDTO> districts = new ArrayList<>();
+        when(userService.getDistrictsByUserId(userId)).thenReturn(districts);
+
+        SuccessResponse<List<UserDistrictDTO>> response = userController.getUserDistricts(userId);
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(userService, times(1)).getDistrictsByUserId(userId);
+    }
+
+    @Test
+    void updateUpazilas_success() {
+        UserChiefdomUpdateRequestDTO request = new UserChiefdomUpdateRequestDTO();
+        request.setUserId(1L);
+        request.setChiefdomIds(List.of(100L, 200L));
+        doNothing().when(userService).setUpazilasForUser(1L, request.getChiefdomIds());
+
+        SuccessResponse<Boolean> response = userController.updateUpazilas(request);
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(userService, times(1)).setUpazilasForUser(1L, request.getChiefdomIds());
+    }
+
+    @Test
+    void updateUpazilas_throwsWhenUserIdNull() {
+        UserChiefdomUpdateRequestDTO request = new UserChiefdomUpdateRequestDTO();
+        request.setUserId(null);
+
+        assertThrows(BadRequestException.class, () -> userController.updateUpazilas(request));
+    }
+
+    @Test
+    void getUserUpazilas() {
+        Long userId = 1L;
+        List<UserChiefdomDTO> upazilas = new ArrayList<>();
+        when(userService.getUpazilasByUserId(userId)).thenReturn(upazilas);
+
+        SuccessResponse<List<UserChiefdomDTO>> response = userController.getUserUpazilas(userId);
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(userService, times(1)).getUpazilasByUserId(userId);
     }
 }

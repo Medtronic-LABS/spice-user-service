@@ -14,6 +14,9 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDT
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserBranchDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserChiefdomDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDistrictDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
@@ -412,6 +415,54 @@ public interface UserService {
      * @return A list of {@link VillageDTO} objects representing the villages associated with the user.
      */
     List<VillageDTO> getUserVillages(Long userId);
+
+    /**
+     * Sets branches for a user (replace existing). Used for SK, PO, FO, AM, DM.
+     *
+     * @param userId    The user ID.
+     * @param branchIds List of branch IDs to assign (can be empty to clear).
+     */
+    void setBranchesForUser(Long userId, List<Long> branchIds);
+
+    /**
+     * Gets branches assigned to a user.
+     *
+     * @param userId The user ID.
+     * @return List of UserBranchDTO with branch name/code.
+     */
+    List<UserBranchDTO> getBranchesByUserId(Long userId);
+
+    /**
+     * Sets districts for a user (replace existing). Used for Divisional Manager.
+     *
+     * @param userId     The user ID.
+     * @param districtIds List of district IDs to assign (can be empty to clear).
+     */
+    void setDistrictsForUser(Long userId, List<Long> districtIds);
+
+    /**
+     * Gets districts assigned to a user.
+     *
+     * @param userId The user ID.
+     * @return List of UserDistrictDTO with district name.
+     */
+    List<UserDistrictDTO> getDistrictsByUserId(Long userId);
+
+    /**
+     * Sets upazilas (chiefdoms) for a user (replace existing). Used for Area Manager.
+     *
+     * @param userId     The user ID.
+     * @param chiefdomIds List of chiefdom IDs to assign (can be empty to clear).
+     */
+    void setUpazilasForUser(Long userId, List<Long> chiefdomIds);
+
+    /**
+     * Gets upazilas (chiefdoms) assigned to a user.
+     *
+     * @param userId The user ID.
+     * @return List of UserChiefdomDTO with chiefdom name.
+     */
+    List<UserChiefdomDTO> getUpazilasByUserId(Long userId);
 
     /**
      * <p>

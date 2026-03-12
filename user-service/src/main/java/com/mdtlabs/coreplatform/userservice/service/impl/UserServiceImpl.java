@@ -31,7 +31,6 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.Jwts.SIG;
 import io.jsonwebtoken.security.Keys;
 import io.jsonwebtoken.security.MacAlgorithm;
-import lombok.extern.slf4j.Slf4j;
 
 import org.apache.commons.lang3.StringUtils;
 import org.modelmapper.Conditions;
@@ -78,6 +77,9 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetUserReque
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserBranchDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserChiefdomDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDistrictDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
@@ -94,6 +96,12 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.SMSTemplate;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Timezone;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Branch;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Chiefdom;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.District;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserBranch;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserChiefdom;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserDistrict;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserPreferences;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserSupervisor;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserToken;
@@ -111,7 +119,13 @@ import com.mdtlabs.coreplatform.userservice.apiinterface.SupersetUserURIInterfac
 import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
 import com.mdtlabs.coreplatform.userservice.model.DeactivatedHealthFacilityUser;
 import com.mdtlabs.coreplatform.userservice.model.RequestDTO;
+import com.mdtlabs.coreplatform.userservice.repository.BranchRepository;
+import com.mdtlabs.coreplatform.userservice.repository.ChiefdomRepository;
 import com.mdtlabs.coreplatform.userservice.repository.DeactivatedHealthfacilityUserRepository;
+import com.mdtlabs.coreplatform.userservice.repository.DistrictRepository;
+import com.mdtlabs.coreplatform.userservice.repository.UserBranchRepository;
+import com.mdtlabs.coreplatform.userservice.repository.UserChiefdomRepository;
+import com.mdtlabs.coreplatform.userservice.repository.UserDistrictRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserPreferencesRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
@@ -191,6 +205,12 @@ public class UserServiceImpl implements UserService {
     private final OfflineServiceApiInterface offlineServiceApiInterface;
     private final AdminServiceApiInterface adminApiInterface;
     private final DeactivatedHealthfacilityUserRepository deactivatedHealthfacilityUserRepository;
+    private final UserBranchRepository userBranchRepository;
+    private final UserDistrictRepository userDistrictRepository;
+    private final UserChiefdomRepository userChiefdomRepository;
+    private final BranchRepository branchRepository;
+    private final DistrictRepository districtRepository;
+    private final ChiefdomRepository chiefdomRepository;
 
     private final int urlLength = 10;
 
@@ -202,7 +222,10 @@ public class UserServiceImpl implements UserService {
                            @Lazy OrganizationService organizationService, UserPreferencesRepository userPreferencesRepository,
                            UserTokenRepository userTokenRepository, ShortUrlInterface shortUrlInterface,
                            SupersetUserURIInterface supersetUserURIInterface, VillageRepository villageRepository,
-                           OfflineServiceApiInterface offlineServiceApiInterfac, DeactivatedHealthfacilityUserRepository deactivatedHealthfacilityUserRepository) {
+                           OfflineServiceApiInterface offlineServiceApiInterfac, DeactivatedHealthfacilityUserRepository deactivatedHealthfacilityUserRepository,
+                           UserBranchRepository userBranchRepository, UserDistrictRepository userDistrictRepository,
+                           UserChiefdomRepository userChiefdomRepository, BranchRepository branchRepository,
+                           DistrictRepository districtRepository, ChiefdomRepository chiefdomRepository) {
         this.adminApiInterface = adminApiInterface;
         this.userRepository = userRepository;
         this.notificationInterface = notificationInterface;
@@ -221,6 +244,12 @@ public class UserServiceImpl implements UserService {
         this.villageRepository = villageRepository;
         this.offlineServiceApiInterface = offlineServiceApiInterfac;
         this.deactivatedHealthfacilityUserRepository = deactivatedHealthfacilityUserRepository;
+        this.userBranchRepository = userBranchRepository;
+        this.userDistrictRepository = userDistrictRepository;
+        this.userChiefdomRepository = userChiefdomRepository;
+        this.branchRepository = branchRepository;
+        this.districtRepository = districtRepository;
+        this.chiefdomRepository = chiefdomRepository;
     }
 
     @Value("${superset-enable}")
@@ -1822,6 +1851,140 @@ public class UserServiceImpl implements UserService {
             }.getType());
         }
         return villages;
+    }
+
+    /**
+     * Resolves tenant ID from user or current context (Phase 3 assignment helpers).
+     */
+    private Long getTenantIdFromUserOrContext(User user) {
+        return user.getTenantId() != null ? user.getTenantId() : UserContextHolder.getUserDto().getTenantId();
+    }
+
+    @Override
+    @Transactional
+    public void setBranchesForUser(Long userId, List<Long> branchIds) {
+        User user = getUserById(userId);
+        userBranchRepository.softDeleteByUserId(userId);
+        if (branchIds != null && !branchIds.isEmpty()) {
+            Long tenantId = getTenantIdFromUserOrContext(user);
+            for (Long branchId : branchIds) {
+                UserBranch ub = new UserBranch();
+                ub.setUserId(userId);
+                ub.setBranchId(branchId);
+                ub.setTenantId(tenantId);
+                userBranchRepository.save(ub);
+            }
+        }
+    }
+
+    @Override
+    public List<UserBranchDTO> getBranchesByUserId(Long userId) {
+        getUserById(userId);
+        List<UserBranch> list = userBranchRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId);
+        List<UserBranchDTO> result = new ArrayList<>();
+        if (list.isEmpty()) {
+            return result;
+        }
+        List<Long> branchIds = list.stream().map(UserBranch::getBranchId).distinct().collect(Collectors.toList());
+        Map<Long, Branch> branchMap = branchRepository.findAllById(branchIds).stream()
+                .collect(Collectors.toMap(Branch::getId, b -> b));
+        for (UserBranch ub : list) {
+            UserBranchDTO dto = new UserBranchDTO();
+            dto.setId(ub.getId());
+            dto.setUserId(ub.getUserId());
+            dto.setBranchId(ub.getBranchId());
+            Branch b = branchMap.get(ub.getBranchId());
+            if (b != null) {
+                dto.setBranchName(b.getName());
+                dto.setBranchCode(b.getCurrentAccountCode());
+            }
+            result.add(dto);
+        }
+        return result;
+    }
+
+    @Override
+    @Transactional
+    public void setDistrictsForUser(Long userId, List<Long> districtIds) {
+        User user = getUserById(userId);
+        userDistrictRepository.softDeleteByUserId(userId);
+        if (districtIds != null && !districtIds.isEmpty()) {
+            Long tenantId = getTenantIdFromUserOrContext(user);
+            for (Long districtId : districtIds) {
+                UserDistrict ud = new UserDistrict();
+                ud.setUserId(userId);
+                ud.setDistrictId(districtId);
+                ud.setTenantId(tenantId);
+                userDistrictRepository.save(ud);
+            }
+        }
+    }
+
+    @Override
+    public List<UserDistrictDTO> getDistrictsByUserId(Long userId) {
+        getUserById(userId);
+        List<UserDistrict> list = userDistrictRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId);
+        List<UserDistrictDTO> result = new ArrayList<>();
+        if (list.isEmpty()) {
+            return result;
+        }
+        List<Long> districtIds = list.stream().map(UserDistrict::getDistrictId).distinct().collect(Collectors.toList());
+        Map<Long, District> districtMap = districtRepository.findAllById(districtIds).stream()
+                .collect(Collectors.toMap(District::getId, d -> d));
+        for (UserDistrict ud : list) {
+            UserDistrictDTO dto = new UserDistrictDTO();
+            dto.setId(ud.getId());
+            dto.setUserId(ud.getUserId());
+            dto.setDistrictId(ud.getDistrictId());
+            District d = districtMap.get(ud.getDistrictId());
+            if (d != null) {
+                dto.setDistrictName(d.getName());
+            }
+            result.add(dto);
+        }
+        return result;
+    }
+
+    @Override
+    @Transactional
+    public void setUpazilasForUser(Long userId, List<Long> chiefdomIds) {
+        User user = getUserById(userId);
+        userChiefdomRepository.softDeleteByUserId(userId);
+        if (chiefdomIds != null && !chiefdomIds.isEmpty()) {
+            Long tenantId = getTenantIdFromUserOrContext(user);
+            for (Long chiefdomId : chiefdomIds) {
+                UserChiefdom uc = new UserChiefdom();
+                uc.setUserId(userId);
+                uc.setChiefdomId(chiefdomId);
+                uc.setTenantId(tenantId);
+                userChiefdomRepository.save(uc);
+            }
+        }
+    }
+
+    @Override
+    public List<UserChiefdomDTO> getUpazilasByUserId(Long userId) {
+        getUserById(userId);
+        List<UserChiefdom> list = userChiefdomRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId);
+        List<UserChiefdomDTO> result = new ArrayList<>();
+        if (list.isEmpty()) {
+            return result;
+        }
+        List<Long> chiefdomIds = list.stream().map(UserChiefdom::getChiefdomId).distinct().collect(Collectors.toList());
+        Map<Long, Chiefdom> chiefdomMap = chiefdomRepository.findAllById(chiefdomIds).stream()
+                .collect(Collectors.toMap(Chiefdom::getId, c -> c));
+        for (UserChiefdom uc : list) {
+            UserChiefdomDTO dto = new UserChiefdomDTO();
+            dto.setId(uc.getId());
+            dto.setUserId(uc.getUserId());
+            dto.setChiefdomId(uc.getChiefdomId());
+            Chiefdom c = chiefdomMap.get(uc.getChiefdomId());
+            if (c != null) {
+                dto.setChiefdomName(c.getName());
+            }
+            result.add(dto);
+        }
+        return result;
     }
 
     /**
