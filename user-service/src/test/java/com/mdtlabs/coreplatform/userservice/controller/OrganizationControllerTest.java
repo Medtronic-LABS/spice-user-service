@@ -26,8 +26,10 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictOrganizat
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDTO;
+import com.mdtlabs.coreplatform.userservice.model.HealthFacilityAndUserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.SuccessMessage;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UpdateDisplayValuesRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
@@ -140,14 +142,17 @@ public class OrganizationControllerTest {
 
     @Test
     void createHealthFacility() {
-        HealthFacilityRequestDTO requestDTO = new HealthFacilityRequestDTO();
+        HealthFacilityAndUserRequestDTO requestDTO = new HealthFacilityAndUserRequestDTO();
         HealthFacility healthFacility = new HealthFacility();
+        healthFacility.setId(121L);
 
-        when(organizationService.createHealthFacility(requestDTO)).thenReturn(null);
+        when(organizationService.createHealthFacility(requestDTO)).thenReturn(healthFacility);
 
         SuccessResponse<HealthFacility> response = organizationController.createHealthFacility(requestDTO);
         assertNotNull(response);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertEquals(healthFacility, ((SuccessMessage<?>) response.getBody()).getEntity());
     }
 
     @Test

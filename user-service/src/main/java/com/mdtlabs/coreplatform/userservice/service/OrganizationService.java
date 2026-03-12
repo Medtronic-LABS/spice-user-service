@@ -3,19 +3,20 @@ package com.mdtlabs.coreplatform.userservice.service;
 import java.util.List;
 import java.util.Map;
 
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.ChiefdomRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UpdateDisplayValuesRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.ChiefdomRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UpdateDisplayValuesRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.HealthFacility;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
+import com.mdtlabs.coreplatform.userservice.model.HealthFacilityAndUserRequestDTO;
 
 /**
  * <p>
@@ -139,7 +140,7 @@ public interface OrganizationService {
      * @param request The HealthFacilityRequestDTO containing the details for the new health facility to be created.
      * @return HealthFacilityRequestDTO
      */
-    HealthFacility createHealthFacility(HealthFacilityRequestDTO request);
+    HealthFacility createHealthFacility(HealthFacilityAndUserRequestDTO request);
 
     /**
      * <p>
@@ -248,17 +249,6 @@ public interface OrganizationService {
      */
     List<Organization> getOrganizations(String formName);
 
-    /**
-     * <p>
-     * Checks whether a facility name is unique. For create, pass excludeTenantId as null.
-     * For update, pass the current facility's tenantId to exclude it from the check.
-     * </p>
-     *
-     * @param name              The facility name to check (case-insensitive).
-     * @param excludeTenantId   Optional tenant ID to exclude (e.g. current facility when editing).
-     * @return true if the name is unique (or only used by the excluded tenant), false otherwise.
-     */
-    boolean isFacilityNameUnique(String name, Long excludeTenantId);
 
     /**
      * <p>
@@ -271,6 +261,18 @@ public interface OrganizationService {
      * @return true if the postal code is unique (or only used by the excluded tenant), false otherwise.
      */
     boolean isPostalCodeUnique(String postalCode, Long excludeTenantId);
+
+    /**
+     * <p>
+     * Checks whether a health facility name is unique. For create, pass excludeTenantId as null.
+     * For update, pass the current facility's tenantId to exclude it from the check.
+     * </p>
+     *
+     * @param name              The facility name to check (case-insensitive).
+     * @param excludeTenantId   Optional tenant ID to exclude (e.g. current facility when editing).
+     * @return true if the name is unique (or only used by the excluded tenant), false otherwise.
+     */
+    boolean isFacilityNameUnique(String name, Long excludeTenantId);
 
     /**
      * <p>

@@ -28,6 +28,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.HealthFacility
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.userservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
+import com.mdtlabs.coreplatform.userservice.model.HealthFacilityAndUserRequestDTO;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.commonservice.common.annotations.UserTenantValidation;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictOrganizationDTO;
@@ -196,9 +197,9 @@ public class OrganizationController {
      * @return A SuccessResponse containing the created HealthFacilityRequestDTO and the HTTP status.
      */
     @PostMapping("/create-healthfacility")
-    public SuccessResponse<HealthFacility> createHealthFacility(@RequestBody HealthFacilityRequestDTO request) {
-        organizationService.createHealthFacility(request);
-        return new SuccessResponse<>(SuccessCode.SAVE_HEALTH_FACILITY, HttpStatus.CREATED);
+    public SuccessResponse<HealthFacility> createHealthFacility(@Valid @RequestBody HealthFacilityAndUserRequestDTO request) {
+        HealthFacility healthFacility = organizationService.createHealthFacility(request);
+        return new SuccessResponse<>(SuccessCode.SAVE_HEALTH_FACILITY, healthFacility, HttpStatus.CREATED);
     }
 
     /**

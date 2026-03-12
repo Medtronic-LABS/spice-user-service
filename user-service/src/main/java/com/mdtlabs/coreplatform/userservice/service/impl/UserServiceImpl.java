@@ -564,63 +564,113 @@ public class UserServiceImpl implements UserService {
     }
 
     /**
-     * {@inheritDoc}
+     * Validates the list of users (e.g. for health facility / region creation).
+     * Ensures roleIds, username and phoneNumber are present and valid for new users.
+     * Duplicate check: detects duplicates only among new users within the request and between
+     * new users and existing users (in request or in DB via getUsersByUsernameOrPhoneNumber).
+     * Duplicate username/phone within the request for existing users only is not checked.
      */
     public void validateUsers(List<UserRequestDTO> users) {
         boolean isValidUser = true;
+        String validationFailureReason = null;
+        int failingUserIndex = -1;
         List<String> usernames = new ArrayList<>();
         List<String> phoneNumbers = new ArrayList<>();
         List<String> uniqueUsernames = new ArrayList<>();
         List<String> uniquePhoneNumbers = new ArrayList<>();
-//        List<String> uniqueUserUnitIds = new ArrayList<>();
-//        List<String> userUnitIds = new ArrayList<>();
+        Logger.logInfo(String.format("[validateUsers] Entry: users=%s", users == null ? "null" : "size=" + users.size()));
         if (Objects.nonNull(users) && !users.isEmpty()) {
-            for (UserRequestDTO user : users) {
-                if (Objects.isNull(user.getUsername())
-                        || (Objects.isNull(user.getRoleIds()) || user.getRoleIds().isEmpty())
-                        || Objects.isNull(user.getPhoneNumber())
-                        || !user.getPhoneNumber().matches(Constants.NUMBER_REGEX)) {
+            for (int i = 0; i < users.size(); i++) {
+                UserRequestDTO user = users.get(i);
+                Logger.logInfo(String.format("[validateUsers] User[%d]: id=%s, username=%s, phoneNumber=%s, countryCode=%s, roleIds=%s",
+                        i, user.getId(), user.getUsername(), user.getPhoneNumber(), user.getCountryCode(), user.getRoleIds()));
+                boolean isNewUser = Objects.isNull(user.getId());
+                boolean validRoleIds = user.getRoleIds() != null && !user.getRoleIds().isEmpty();
+                if (!validRoleIds) {
+                    validationFailureReason = "roleIds is null or empty";
+                    failingUserIndex = i;
                     isValidUser = false;
+                    Logger.logError(String.format("[validateUsers] Validation failed at user[%d]: %s (roleIds=%s)",
+                            i, validationFailureReason, user.getRoleIds()));
                     break;
-                } else if (Objects.isNull(user.getId())) {
-                    usernames.add(user.getUsername());
-                    phoneNumbers.add(user.getPhoneNumber());
-//                    if (Objects.nonNull(user.getUserUnitId())) {
-//                        userUnitIds.add(user.getUserUnitId());
-//                    }
                 }
-                if ((!uniqueUsernames.isEmpty() && uniqueUsernames.contains(user.getUsername()))
-                        || (!uniquePhoneNumbers.isEmpty() && uniquePhoneNumbers.contains(user.getPhoneNumber()))) {
+                if (isNewUser) {
+                    String username = user.getUsername();
+                    String phoneNumber = user.getPhoneNumber() != null ? user.getPhoneNumber().trim() : null;
+                    boolean validUsername = username != null && !username.isBlank();
+                    boolean validPhone = phoneNumber != null && !phoneNumber.isBlank()
+                            && phoneNumber.matches(Constants.NUMBER_REGEX);
+                    if (!validUsername) {
+                        validationFailureReason = "username is null or blank";
+                        failingUserIndex = i;
+                        isValidUser = false;
+                        Logger.logError(String.format("[validateUsers] Validation failed at user[%d]: %s (username=%s)",
+                                i, validationFailureReason, user.getUsername()));
+                        break;
+                    }
+                    if (!validPhone) {
+                        validationFailureReason = String.format("phoneNumber invalid: value=%s, null=%s, blank=%s, matchesRegex=%s",
+                                user.getPhoneNumber(),
+                                phoneNumber == null,
+                                phoneNumber != null && phoneNumber.isBlank(),
+                                phoneNumber != null && !phoneNumber.isBlank() && phoneNumber.matches(Constants.NUMBER_REGEX));
+                        failingUserIndex = i;
+                        isValidUser = false;
+                        Logger.logError(String.format("[validateUsers] Validation failed at user[%d]: %s (NUMBER_REGEX=%s)",
+                                i, validationFailureReason, Constants.NUMBER_REGEX));
+                        break;
+                    }
+                    usernames.add(username.trim());
+                    phoneNumbers.add(phoneNumber);
+                } else {
+                    if (user.getUsername() != null && !user.getUsername().isBlank()) {
+                        uniqueUsernames.add(user.getUsername());
+                    }
+                    if (user.getPhoneNumber() != null && !user.getPhoneNumber().trim().isBlank()) {
+                        uniquePhoneNumbers.add(user.getPhoneNumber().trim());
+                    }
+                }
+                if (!isNewUser) {
+                    continue;
+                }
+                String username = user.getUsername() != null ? user.getUsername().trim() : null;
+                String phone = user.getPhoneNumber() != null ? user.getPhoneNumber().trim() : null;
+                if ((username != null && !uniqueUsernames.isEmpty() && uniqueUsernames.contains(username))
+                        || (phone != null && !uniquePhoneNumbers.isEmpty() && uniquePhoneNumbers.contains(phone))) {
                     throw new DataConflictException(2026);
                 }
-//                if ((Objects.nonNull(user.getUserUnitId()) && (!uniqueUserUnitIds.isEmpty() && uniquePhoneNumbers.contains(user.getPhoneNumber())))) {
-//                    throw new DataConflictException(2026);
-//                }
-                if (uniquePhoneNumbers.contains(user.getPhoneNumber())) {
-                    throw new DataConflictException(2026);
+                if (username != null) {
+                    uniqueUsernames.add(username);
                 }
-                uniqueUsernames.add(user.getUsername());
-                uniquePhoneNumbers.add(user.getPhoneNumber());
-//                if (Objects.nonNull(user.getUserUnitId())) {
-//                    uniqueUserUnitIds.add(user.getUserUnitId());
-//                }
+                if (phone != null) {
+                    uniquePhoneNumbers.add(phone);
+                }
             }
         }
         if (!isValidUser) {
+            Logger.logError(String.format("[validateUsers] Throwing BadRequestException(2001): reason=%s, failingUserIndex=%d, usersSize=%d",
+                    validationFailureReason, failingUserIndex, users == null ? 0 : users.size()));
             throw new BadRequestException(2001);
         }
+        if (usernames.isEmpty() && phoneNumbers.isEmpty()) {
+            return;
+        }
         List<User> existingUsers = userRepository.getUsersByUsernameOrPhoneNumber(usernames, phoneNumbers);
-        users.stream().forEach(userObj -> {
-            //removed condition if you needed add it { && (Objects.nonNull(user.getUserUnitId()) && user.getUserUnitId().equals(user.getUserUnitId())) } in filter
-            List<User> filteredUsers = existingUsers.stream()
-                    .filter(user -> (user.getPhoneNumber().equals(userObj.getPhoneNumber()) && user.getCountryCode().equals(userObj.getCountryCode()))
-                            || (user.getUsername().equals(userObj.getUsername())))
-                    .collect(Collectors.toList());
-
-            if(!Objects.isNull(filteredUsers) && !filteredUsers.isEmpty()) {
-                throw new SpiceValidation(2003);
-            }
-        });
+        users.stream()
+                .filter(userObj -> Objects.isNull(userObj.getId()))
+                .forEach(userObj -> {
+                    String username = userObj.getUsername();
+                    String phone = userObj.getPhoneNumber() != null ? userObj.getPhoneNumber().trim() : null;
+                    String countryCode = userObj.getCountryCode();
+                    List<User> filteredUsers = existingUsers.stream()
+                            .filter(user -> (phone != null && Objects.equals(user.getPhoneNumber(), phone)
+                                    && Objects.equals(user.getCountryCode(), countryCode))
+                                    || (username != null && username.equals(user.getUsername())))
+                            .collect(Collectors.toList());
+                    if (!filteredUsers.isEmpty()) {
+                        throw new SpiceValidation(2003);
+                    }
+                });
     }
 
     /**

@@ -13,6 +13,9 @@ import java.util.Set;
 
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.*;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserPreferences;
+import com.mdtlabs.coreplatform.userservice.model.HealthFacilityAndUserRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.ShasthyaShebikaItemDTO;
+import com.mdtlabs.coreplatform.userservice.model.UserWithSSRequestDTO;
 import org.mockito.MockedStatic;
 import org.modelmapper.ModelMapper;
 
@@ -73,6 +76,9 @@ public class TestDataProvider {
         userContextDTO.setId(TestConstants.ONE);
         userContextDTO.setIsSuperUser(Boolean.FALSE);
         userContextDTO.setTenantId(TestConstants.ONE);
+        userContextDTO.setAuthorization("BearerTest");
+        userContextDTO.setClient("test-client");
+
         commonUtil.when(CommonUtil::getAuthToken).thenReturn("BearerTest");
         commonUtil.when(() -> CommonUtil.validateEmail(anyString())).thenReturn(true);
         userSelectedTenantContextHolder.when(UserSelectedTenantContextHolder::get).thenReturn(1L);
@@ -252,6 +258,48 @@ public class TestDataProvider {
         request.setName("abc");
         request.setTenantId(null);
         request.setUsers(List.of(getUserRequestDTO_insightID(), getUserRequestDTO_insightID()));
+        return request;
+    }
+
+    /**
+     * Returns HealthFacilityAndUserRequestDTO with same facility data as getHealthFacilityRequestDTOWithInsightID()
+     * and users as List of UserWithSSRequestDTO (each wrapping a UserRequestDTO).
+     */
+    public static HealthFacilityAndUserRequestDTO getHealthFacilityAndUserRequestDTOWithInsightID() {
+        HealthFacilityRequestDTO facilityDto = getHealthFacilityRequestDTOWithInsightID();
+        HealthFacilityAndUserRequestDTO request = new HealthFacilityAndUserRequestDTO();
+        request.setAddress(facilityDto.getAddress());
+        request.setChiefdom(facilityDto.getChiefdom());
+        request.setDistrict(facilityDto.getDistrict());
+        request.setLanguage(facilityDto.getLanguage());
+        request.setLatitude(facilityDto.getLatitude());
+        request.setLongitude(facilityDto.getLongitude());
+        request.setName(facilityDto.getName());
+        request.setTenantId(facilityDto.getTenantId());
+        request.setParentTenantId(facilityDto.getParentTenantId());
+        request.setLinkedSupervisorIds(facilityDto.getLinkedSupervisorIds());
+        request.setAppTypes(facilityDto.getAppTypes());
+        List<UserWithSSRequestDTO> usersWithSS = new ArrayList<>();
+        for (UserRequestDTO userDto : facilityDto.getUsers()) {
+            UserWithSSRequestDTO wrapper = new UserWithSSRequestDTO();
+            wrapper.setUser(userDto);
+            usersWithSS.add(wrapper);
+        }
+        request.setUsers(usersWithSS);
+        return request;
+    }
+
+    /**
+     * Returns HealthFacilityAndUserRequestDTO with one user that has non-empty shasthyaShebikas,
+     * for tests that exercise the Shasthya Shebika creation path.
+     */
+    public static HealthFacilityAndUserRequestDTO getHealthFacilityAndUserRequestDTOWithShasthyaShebikas() {
+        HealthFacilityAndUserRequestDTO request = getHealthFacilityAndUserRequestDTOWithInsightID();
+        ShasthyaShebikaItemDTO shebika = new ShasthyaShebikaItemDTO();
+        shebika.setName("Test Shebika");
+        shebika.setSsId("SS001");
+        shebika.setPhoneNumber(TestConstants.PHONE_NUMBER);
+        request.getUsers().get(0).setShasthyaShebikas(List.of(shebika));
         return request;
     }
 

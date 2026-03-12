@@ -17,6 +17,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityReq
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ChiefdomRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO;
+import com.mdtlabs.coreplatform.userservice.model.KormiWithShebikasRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.District;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.HealthFacility;
@@ -236,4 +237,21 @@ public interface AdminServiceApiInterface {
             @RequestHeader(Constants.AUTHORIZATION) String authorization,
             @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId,
             @RequestBody List<Long> shasthyaKormiIds);
+
+    /**
+     * Creates or updates a Shasthya Kormi user and their Shasthya Shebikas (same flow as POST /healthfacility/user-add
+     * when shasthyaShebikas is present). When {@code request.shasthyaKormi.id} is set, the user is updated and
+     * shebikas are created/updated; otherwise a new Kormi user and shebikas are created.
+     *
+     * @param authorization The authorization token.
+     * @param cookie        The authorization cookie (optional).
+     * @param client        The client identifier.
+     * @param request       The Kormi user and list of shebika items.
+     */
+    @PostMapping("/shasthya-shebika/kormi-with-shebikas")
+    void createOrUpdateKormiWithShebikas(
+            @RequestHeader(Constants.AUTHORIZATION) String authorization,
+            @RequestHeader(value = Constants.COOKIE_HEADER, required = false) String cookie,
+            @RequestHeader(Constants.CLIENT) String client,
+            @RequestBody KormiWithShebikasRequestDTO request);
 }

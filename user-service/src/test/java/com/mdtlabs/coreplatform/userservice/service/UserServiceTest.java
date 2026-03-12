@@ -33,6 +33,7 @@ import io.jsonwebtoken.security.MacAlgorithm;
 import org.junit.Assert;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -168,7 +169,6 @@ class UserServiceTest {
         TestDataProvider.cleanUp();
         Assertions.assertNotNull(userResponse);
         Assertions.assertNotNull(userResponseNotValidating);
-        // Assertions.assertEquals(mockUser, userResponse);
     }
 
     @Test
@@ -495,6 +495,46 @@ class UserServiceTest {
 
         when(userRepository.getUsersByUsernameOrPhoneNumber(usernames, phoneNumbers)).thenReturn(users2);
         assertThrows(SpiceValidation.class, () -> userService.validateUsers(users));
+    }
+
+    @Test
+    @DisplayName("validateUsers with duplicate username among new users throws DataConflictException 2026")
+    void validateUsers_duplicateUsernameAmongNewUsers_throwsDataConflictException() {
+        UserRequestDTO u1 = TestDataProvider.getUserRequestDTO();
+        u1.setId(null);
+        u1.setUsername("sameuser");
+        u1.setPhoneNumber("1111111111");
+        u1.setRoleIds(List.of(1L));
+        UserRequestDTO u2 = TestDataProvider.getUserRequestDTO();
+        u2.setId(null);
+        u2.setUsername("sameuser");
+        u2.setPhoneNumber("2222222222");
+        u2.setRoleIds(List.of(1L));
+        List<UserRequestDTO> users = List.of(u1, u2);
+
+        assertThrows(DataConflictException.class, () -> userService.validateUsers(users));
+    }
+
+    @Test
+    @DisplayName("validateUsers with null or empty list does not throw")
+    void validateUsers_nullOrEmptyList_doesNotThrow() {
+        assertDoesNotThrow(() -> userService.validateUsers(null));
+        assertDoesNotThrow(() -> userService.validateUsers(Collections.emptyList()));
+    }
+
+    @Test
+    @DisplayName("validateUsers with only existing users does not call getUsersByUsernameOrPhoneNumber")
+    void validateUsers_onlyExistingUsers_doesNotCallRepository() {
+        UserRequestDTO existing = TestDataProvider.getUserRequestDTO();
+        existing.setId(1L);
+        existing.setUsername("existing");
+        existing.setPhoneNumber("9999999999");
+        existing.setRoleIds(List.of(1L));
+        List<UserRequestDTO> users = List.of(existing);
+
+        userService.validateUsers(users);
+
+        verify(userRepository, never()).getUsersByUsernameOrPhoneNumber(any(), any());
     }
 
     @Test
@@ -1092,11 +1132,12 @@ class UserServiceTest {
     void shouldReturnEmptyListWhenNoMobileUsersExist() {
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
-        when(userRepository.findAllBySuiteAccess(null)).thenReturn(Collections.emptyList());
+        String client = UserContextHolder.getUserDto().getClient();
+        when(userRepository.findAllBySuiteAccess(client)).thenReturn(Collections.emptyList());
 
         List<UserResponseDTO> response = userService.getAllMobileUsers();
 
-        verify(userRepository, times(1)).findAllBySuiteAccess(null);
+        verify(userRepository, times(1)).findAllBySuiteAccess(client);
         TestDataProvider.cleanUp();
         assertNotNull(response);
         assertTrue(response.isEmpty());
@@ -2048,8 +2089,6 @@ class UserServiceTest {
     @Mock
     UserResponseDTO userResponseDTO;
 
-    @Mock
-    User user;
 
     @Test
     void testGetUserDetails_WithSKRole_ShouldPopulateShasthyaShebikas() {

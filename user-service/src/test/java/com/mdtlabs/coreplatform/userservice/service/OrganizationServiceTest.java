@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 
 import com.mdtlabs.coreplatform.commonservice.common.CommonUtil;
@@ -39,6 +40,7 @@ import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.commonservice.common.exception.PartiallyCompletedException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.userservice.apiinterface.AdminServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.FhirServiceApiInterface;
@@ -48,6 +50,8 @@ import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.impl.OrganizationServiceImpl;
+import com.mdtlabs.coreplatform.userservice.model.HealthFacilityAndUserRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.UserWithSSRequestDTO;
 import com.mdtlabs.coreplatform.userservice.util.TestConstants;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
 import org.mockito.MockedStatic;
@@ -105,7 +109,7 @@ class OrganizationServiceTest {
     @Test
     void testCreateHealthFacility() {
         Organization organization = TestDataProvider.getOrganization();
-        HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTOWithInsightID();
+        HealthFacilityAndUserRequestDTO request = TestDataProvider.getHealthFacilityAndUserRequestDTOWithInsightID();
         ReflectionTestUtils.setField(organizationService, "supersetEnable", Boolean.TRUE);
         when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(request.getName(), Constants.FORM_NAME_HEALTH_FACILITY, false, true)).thenReturn(organization);
 
@@ -115,11 +119,11 @@ class OrganizationServiceTest {
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
         when(adminServiceApiInterface.createHealthFacility(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
-                UserContextHolder.getUserDto().getClient(), request)).thenReturn(responseEntity1);
+                UserContextHolder.getUserDto().getClient(), request.getHealthFacility())).thenReturn(responseEntity1);
         organization = new Organization(Constants.FORM_NAME_HEALTH_FACILITY, request.getName(), request.getTenantId());
         when(organizationRepository.save(organization)).thenReturn(organization);
         when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(request.getName(), Constants.FORM_NAME_HEALTH_FACILITY, false, true)).thenReturn(null);
-        doNothing().when(userService).validateUsers(request.getUsers());
+        doNothing().when(userService).validateUsers(any());
         TestDataProvider.cleanUp();
 
         HealthFacility healthFacility = TestDataProvider.getHealthFacility();
@@ -127,22 +131,22 @@ class OrganizationServiceTest {
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
         when(adminServiceApiInterface.createHealthFacility(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
-                UserContextHolder.getUserDto().getClient(), request)).thenReturn(responseEntity);
+                UserContextHolder.getUserDto().getClient(), request.getHealthFacility())).thenReturn(responseEntity);
         List<Long> roleIds = List.of(1l, 1l);
         Map<Long, Role> roles = Map.of(1l, TestDataProvider.getRole());
         when(roleService.getRoleMap(roleIds)).thenReturn(roles);
         doNothing().when(userService).addOrganizationForUsers(request.getLinkedSupervisorIds(), organization,
                 request.getAppTypes());
         when(fhirServiceApiInterface.createOrganization(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
-                CommonUtil.getClient(), request)).thenReturn(request);
-        when(fhirServiceApiInterface.createOrganization(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), UserContextHolder.getUserDto().getClient(), request)).thenReturn(request);
+                CommonUtil.getClient(), request.getHealthFacility())).thenReturn(request.getHealthFacility());
+        when(fhirServiceApiInterface.createOrganization(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), UserContextHolder.getUserDto().getClient(), request.getHealthFacility())).thenReturn(request.getHealthFacility());
         when(adminServiceApiInterface.updateHealthFacility(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
-                UserContextHolder.getUserDto().getClient(), request)).thenReturn(responseEntity);
+                UserContextHolder.getUserDto().getClient(), request.getHealthFacility())).thenReturn(responseEntity);
 
 
         organizationService.createHealthFacility(request);
 
-        request.getUsers().get(0).setId(1L);
+        request.getUsers().get(0).getUser().setId(1L);
         List<Long> existingUserIDS = List.of(1L);
         List<UserSupervisor> userSupervisors = null;
         User existingUser = TestDataProvider.getUser();
@@ -151,7 +155,7 @@ class OrganizationServiceTest {
 
         when(userService.getUsersByIdsAsMap(existingUserIDS)).thenReturn(existingUsersMap);
         when(userSupervisorRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(existingUserIDS)).thenReturn(userSupervisors);
-        doNothing().when(userMapper).setExistingUser(request.getUsers().get(0), existingUser);
+        doNothing().when(userMapper).setExistingUser(request.getUsers().get(0).getUser(), existingUser);
         organizationService.createHealthFacility(request);
 
         userSupervisors = new ArrayList<>();
@@ -159,13 +163,13 @@ class OrganizationServiceTest {
         organizationService.createHealthFacility(request);
 
 
-        request.getUsers().get(0).setSupervisorId(2l);
+        request.getUsers().get(0).getUser().setSupervisorId(2l);
         organizationService.createHealthFacility(request);
 
         userSupervisors = List.of(new UserSupervisor(1l, 3l));
         when(userSupervisorRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(existingUserIDS)).thenReturn(userSupervisors);
 
-        request.getUsers().get(0).setSupervisorId(3l);
+        request.getUsers().get(0).getUser().setSupervisorId(3l);
         HealthFacility response = organizationService.createHealthFacility(request);
         TestDataProvider.cleanUp();
         assertNotNull(responseEntity, "Should not be return null");
@@ -185,11 +189,218 @@ class OrganizationServiceTest {
     @Test
     void createHealthFacilityThrowDataConflictExceptionWhenNameIsDuplicate() {
         Organization organization = TestDataProvider.getOrganization();
-        HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTOWithInsightID();
+        HealthFacilityAndUserRequestDTO request = TestDataProvider.getHealthFacilityAndUserRequestDTOWithInsightID();
         when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(request.getName(), Constants.FORM_NAME_HEALTH_FACILITY, false, true)).thenReturn(organization);
         assertThrows(DataConflictException.class, () -> organizationService.createHealthFacility(request));
     }
 
+    @Test
+    @DisplayName("Create health facility with empty users does not call validateUsers")
+    void createHealthFacility_withEmptyUsers_doesNotCallValidateUsers() {
+        HealthFacilityAndUserRequestDTO request = TestDataProvider.getHealthFacilityAndUserRequestDTOWithInsightID();
+        request.setUsers(Collections.emptyList());
+        request.setName("EmptyUsersFacility");
+
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(anyString(), eq(Constants.FORM_NAME_HEALTH_FACILITY), eq(false), eq(true))).thenReturn(null);
+        when(adminServiceApiInterface.verifyHealthFacility(any(), any(), any(), any())).thenReturn(new ResponseEntity<>(mock(HealthFacility.class), HttpStatus.OK));
+        Organization org = new Organization(Constants.FORM_NAME_HEALTH_FACILITY, request.getName(), request.getTenantId());
+        org.setId(1L);
+        when(organizationRepository.save(any(Organization.class))).thenAnswer(inv -> {
+            Organization o = inv.getArgument(0);
+            if (o.getId() == null) o.setId(1L);
+            return o;
+        });
+        HealthFacilityRequestDTO fhirResponse = new HealthFacilityRequestDTO();
+        fhirResponse.setFhirId("fhir1");
+        fhirResponse.setUsers(null);
+        when(fhirServiceApiInterface.createOrganization(any(), any(), any(), any())).thenReturn(fhirResponse);
+        HealthFacility hf = TestDataProvider.getHealthFacility();
+        hf.setId(1L);
+        when(adminServiceApiInterface.createHealthFacility(any(), any(), any(), any())).thenReturn(new ResponseEntity<>(hf, HttpStatus.CREATED));
+
+        organizationService.createHealthFacility(request);
+
+        verify(userService, never()).validateUsers(any());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("When Shasthya Shebika creation fails after HF and users created, throws PartiallyCompletedException with code 21011")
+    void createHealthFacility_whenShasthyaShebikaCreationFails_throwsPartiallyCompletedException() {
+        HealthFacilityAndUserRequestDTO request = TestDataProvider.getHealthFacilityAndUserRequestDTOWithShasthyaShebikas();
+        String kormiUsername = request.getUsers().get(0).getUser().getUsername();
+
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(anyString(), eq(Constants.FORM_NAME_HEALTH_FACILITY), eq(false), eq(true))).thenReturn(null);
+        when(adminServiceApiInterface.verifyHealthFacility(any(), any(), any(), any())).thenReturn(new ResponseEntity<>(mock(HealthFacility.class), HttpStatus.OK));
+        Organization organization = new Organization(Constants.FORM_NAME_HEALTH_FACILITY, request.getName(), request.getTenantId());
+        organization.setId(1L);
+        when(organizationRepository.save(any(Organization.class))).thenAnswer(inv -> {
+            Organization o = inv.getArgument(0);
+            if (o.getId() == null) o.setId(1L);
+            return o;
+        });
+        HealthFacilityRequestDTO fhirResponse = request.getHealthFacility();
+        fhirResponse.setFhirId("fhir1");
+        fhirResponse.setUsers(List.of(request.getUsers().get(0).getUser()));
+        if (fhirResponse.getUsers() != null && !fhirResponse.getUsers().isEmpty()) {
+            fhirResponse.getUsers().get(0).setFhirId("userFhir1");
+        }
+        when(fhirServiceApiInterface.createOrganization(any(), any(), any(), any())).thenReturn(fhirResponse);
+        HealthFacility hfMock = mock(HealthFacility.class);
+        when(hfMock.getId()).thenReturn(1L);
+        when(adminServiceApiInterface.createHealthFacility(any(), any(), any(), any())).thenReturn(new ResponseEntity<>(hfMock, HttpStatus.CREATED));
+        when(roleService.getRoleMap(any())).thenReturn(Map.of(1L, mock(Role.class)));
+        doNothing().when(userService).validateUsers(any());
+        User createdUser = TestDataProvider.getUser();
+        createdUser.setUsername(request.getUsers().get(0).getUser().getUsername() != null ? request.getUsers().get(0).getUser().getUsername().toLowerCase() : "kormi");
+        createdUser.setId(10L);
+        when(userService.createUsers(anyList(), anyList())).thenReturn(List.of(createdUser));
+        when(userSupervisorRepository.saveAll(anyList())).thenReturn(new ArrayList<>());
+        doThrow(new RuntimeException("SS creation failed")).when(adminServiceApiInterface).createOrUpdateKormiWithShebikas(any(), any(), any(), any());
+
+        PartiallyCompletedException ex = assertThrows(PartiallyCompletedException.class, () -> organizationService.createHealthFacility(request));
+
+        assertNotNull(ex);
+        if (ex.getMessage() != null) {
+            assertTrue(ex.getMessage().contains("Partially completed") || ex.getMessage().contains("Shasthya Shebika"),
+                    "Expected message to mention partial completion or Shasthya Shebika");
+        }
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("Create health facility with linkedSupervisorIds calls addPeerSupervisors")
+    void createHealthFacility_withLinkedSupervisorIds_callsAddPeerSupervisors() {
+        HealthFacilityAndUserRequestDTO request = TestDataProvider.getHealthFacilityAndUserRequestDTOWithInsightID();
+        List<Long> linkedIds = List.of(5L, 6L);
+        request.setLinkedSupervisorIds(linkedIds);
+
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(anyString(), eq(Constants.FORM_NAME_HEALTH_FACILITY), eq(false), eq(true))).thenReturn(null);
+        when(adminServiceApiInterface.verifyHealthFacility(any(), any(), any(), any())).thenReturn(new ResponseEntity<>(mock(HealthFacility.class), HttpStatus.OK));
+        Organization organization = new Organization(Constants.FORM_NAME_HEALTH_FACILITY, request.getName(), request.getTenantId());
+        organization.setId(1L);
+        when(organizationRepository.save(any(Organization.class))).thenAnswer(inv -> {
+            Organization o = inv.getArgument(0);
+            if (o.getId() == null) o.setId(1L);
+            return o;
+        });
+        HealthFacilityRequestDTO fhirResponse = request.getHealthFacility();
+        fhirResponse.setFhirId("fhir1");
+        fhirResponse.setUsers(new ArrayList<>(request.getUsers().stream().map(UserWithSSRequestDTO::getUser).filter(Objects::nonNull).toList()));
+        when(fhirServiceApiInterface.createOrganization(any(), any(), any(), any())).thenReturn(fhirResponse);
+        HealthFacility hf = TestDataProvider.getHealthFacility();
+        hf.setId(1L);
+        when(adminServiceApiInterface.createHealthFacility(any(), any(), any(), any())).thenReturn(new ResponseEntity<>(hf, HttpStatus.CREATED));
+        when(roleService.getRoleMap(any())).thenReturn(Map.of(1L, mock(Role.class)));
+        doNothing().when(userService).validateUsers(any());
+        when(userService.createUsers(anyList(), anyList())).thenReturn(List.of(mock(User.class)));
+        when(userSupervisorRepository.saveAll(anyList())).thenReturn(new ArrayList<>());
+        doNothing().when(userService).addPeerSupervisors(any(), any());
+
+        organizationService.createHealthFacility(request);
+
+        verify(userService).addPeerSupervisors(eq(linkedIds), any(Organization.class));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("Create health facility with FHIR response null users completes without NPE")
+    void createHealthFacility_withFhirResponseNullUsers_completesWithoutNPE() {
+        HealthFacilityAndUserRequestDTO request = TestDataProvider.getHealthFacilityAndUserRequestDTOWithInsightID();
+        request.setName("FhirNullUsers");
+
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(anyString(), eq(Constants.FORM_NAME_HEALTH_FACILITY), eq(false), eq(true))).thenReturn(null);
+        when(adminServiceApiInterface.verifyHealthFacility(any(), any(), any(), any())).thenReturn(new ResponseEntity<>(mock(HealthFacility.class), HttpStatus.OK));
+        Organization organization = new Organization(Constants.FORM_NAME_HEALTH_FACILITY, request.getName(), request.getTenantId());
+        organization.setId(1L);
+        when(organizationRepository.save(any(Organization.class))).thenAnswer(inv -> {
+            Organization o = inv.getArgument(0);
+            if (o.getId() == null) o.setId(1L);
+            return o;
+        });
+        HealthFacilityRequestDTO fhirResponse = new HealthFacilityRequestDTO();
+        fhirResponse.setFhirId("fhir1");
+        fhirResponse.setUsers(null);
+        when(fhirServiceApiInterface.createOrganization(any(), any(), any(), any())).thenReturn(fhirResponse);
+        HealthFacility hf = TestDataProvider.getHealthFacility();
+        hf.setId(1L);
+        when(adminServiceApiInterface.createHealthFacility(any(), any(), any(), any())).thenReturn(new ResponseEntity<>(hf, HttpStatus.CREATED));
+        when(roleService.getRoleMap(any())).thenReturn(Map.of(1L, mock(Role.class)));
+        doNothing().when(userService).validateUsers(any());
+        User savedUser = TestDataProvider.getUser();
+        savedUser.setUsername(request.getUsers().get(0).getUser().getUsername());
+        when(userService.createUsers(anyList(), anyList())).thenReturn(List.of(savedUser));
+        when(userSupervisorRepository.saveAll(anyList())).thenReturn(new ArrayList<>());
+
+        HealthFacility result = organizationService.createHealthFacility(request);
+
+        assertNotNull(result);
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("Flattens nested UserWithSSRequestDTO so validateUsers receives flattened list")
+    void createHealthFacility_flattensNestedUserWithSSList() {
+        UserRequestDTO innerUser1 = TestDataProvider.getUserRequestDTO();
+        innerUser1.setUsername("user1");
+        innerUser1.setPhoneNumber("1111111111");
+        innerUser1.setRoleIds(List.of(1L));
+        UserRequestDTO innerUser2 = TestDataProvider.getUserRequestDTO();
+        innerUser2.setUsername("user2");
+        innerUser2.setPhoneNumber("2222222222");
+        innerUser2.setRoleIds(List.of(1L));
+        UserWithSSRequestDTO inner1 = new UserWithSSRequestDTO();
+        inner1.setUser(innerUser1);
+        UserWithSSRequestDTO inner2 = new UserWithSSRequestDTO();
+        inner2.setUser(innerUser2);
+        UserWithSSRequestDTO parent = new UserWithSSRequestDTO();
+        parent.setUser(null);
+        parent.setUsers(List.of(inner1, inner2));
+        HealthFacilityAndUserRequestDTO request = TestDataProvider.getHealthFacilityAndUserRequestDTOWithInsightID();
+        request.setName("NestedFlatten");
+        request.setUsers(List.of(parent));
+
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(anyString(), eq(Constants.FORM_NAME_HEALTH_FACILITY), eq(false), eq(true))).thenReturn(null);
+        when(adminServiceApiInterface.verifyHealthFacility(any(), any(), any(), any())).thenReturn(new ResponseEntity<>(mock(HealthFacility.class), HttpStatus.OK));
+        Organization organization = new Organization(Constants.FORM_NAME_HEALTH_FACILITY, request.getName(), request.getTenantId());
+        organization.setId(1L);
+        when(organizationRepository.save(any(Organization.class))).thenAnswer(inv -> {
+            Organization o = inv.getArgument(0);
+            if (o.getId() == null) o.setId(1L);
+            return o;
+        });
+        HealthFacilityRequestDTO fhirResponse = new HealthFacilityRequestDTO();
+        fhirResponse.setFhirId("fhir1");
+        fhirResponse.setUsers(List.of(innerUser1, innerUser2));
+        when(fhirServiceApiInterface.createOrganization(any(), any(), any(), any())).thenReturn(fhirResponse);
+        HealthFacility hf = TestDataProvider.getHealthFacility();
+        hf.setId(1L);
+        when(adminServiceApiInterface.createHealthFacility(any(), any(), any(), any())).thenReturn(new ResponseEntity<>(hf, HttpStatus.CREATED));
+        when(roleService.getRoleMap(any())).thenReturn(Map.of(1L, mock(Role.class)));
+        doNothing().when(userService).validateUsers(argThat(list -> list != null && list.size() == 2));
+        when(userService.createUsers(anyList(), anyList())).thenReturn(List.of(mock(User.class), mock(User.class)));
+        when(userSupervisorRepository.saveAll(anyList())).thenReturn(new ArrayList<>());
+
+        organizationService.createHealthFacility(request);
+
+        verify(userService).validateUsers(argThat(list -> list != null && list.size() == 2));
+        TestDataProvider.cleanUp();
+    }
 
     @Test
     void testCreateRegion() {

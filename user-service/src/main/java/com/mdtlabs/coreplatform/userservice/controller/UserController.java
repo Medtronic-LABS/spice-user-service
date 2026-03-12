@@ -27,7 +27,6 @@ import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.FieldConstants;
 import com.mdtlabs.coreplatform.commonservice.common.annotations.UserTenantValidation;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
-import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CommonRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
@@ -44,8 +43,6 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.userservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
-
-import lombok.extern.slf4j.Slf4j;
 
 /**
  * <p>
@@ -419,9 +416,7 @@ public class UserController {
      */
     @PostMapping("/user-villages/{userId}")
     public ResponseEntity<UserResponseDTO> getUserVillages(@PathVariable("userId") Long userId) {
-        Logger.logInfo("Getting villages for user with id "+userId);
         UserResponseDTO userResponseDTO = modelMapper.map(userService.getUserById(userId), UserResponseDTO.class);
-        Logger.logInfo("Checking user response dto "+userResponseDTO);
         return new ResponseEntity<UserResponseDTO>(userResponseDTO, HttpStatus.OK);
     }
 

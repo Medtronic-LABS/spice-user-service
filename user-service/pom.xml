@@ -21,7 +21,7 @@
 		<sonar.dynamicAnalysis>reuseReports</sonar.dynamicAnalysis>
 		<sonar.jacoco.reportPath>${project.basedir}/../target/jacoco.exec</sonar.jacoco.reportPath>
 		<sonar.language>java</sonar.language>
-		<sonar.coverage.exclusions>**/model/*/*/*.java,**/model/*/*.java,
+		<sonar.coverage.exclusions>**/model/**/*.java,**/model/*/*/*.java,**/model/*/*.java,
 			**/exception/*.java,**/contexts/*.java,**/logger/*.java,**/*Constants.java,**/domain/*.java,
 			**/telecounselor/*.java,**/response/*.java,**/SecurityConfiguration.java
 		</sonar.coverage.exclusions>
@@ -139,6 +139,15 @@
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>
 				<version>${jacoco.version}</version>
+				<configuration>
+					<!-- Exclude model/DTOs (Lombok @Data getters/setters etc.) and other low-value classes -->
+					<excludes>
+						<exclude>**/model/**</exclude>
+						<exclude>**/config/**</exclude>
+						<exclude>**/*Constants*.class</exclude>
+						<exclude>**/exception/**</exclude>
+					</excludes>
+				</configuration>
 				<executions>
 				<execution>
 					<id>jacoco-initialize</id>

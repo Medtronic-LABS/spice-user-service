@@ -20,9 +20,11 @@ import org.springframework.transaction.annotation.Transactional;
 import com.mdtlabs.coreplatform.commonservice.common.CommonUtil;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
+import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
 import com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataConflictException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotAcceptableException;
+import com.mdtlabs.coreplatform.commonservice.common.exception.PartiallyCompletedException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ChiefdomRequestDTO;
@@ -52,6 +54,9 @@ import com.mdtlabs.coreplatform.userservice.apiinterface.AdminServiceApiInterfac
 import com.mdtlabs.coreplatform.userservice.apiinterface.FhirServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.SupersetUserURIInterface;
 import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
+import com.mdtlabs.coreplatform.userservice.model.HealthFacilityAndUserRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.KormiWithShebikasRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.UserWithSSRequestDTO;
 import com.mdtlabs.coreplatform.userservice.repository.OrganizationRepository;
 import com.mdtlabs.coreplatform.userservice.util.UserNormalizationUtil;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
@@ -215,79 +220,132 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * {@inheritDoc}
      */
-    public HealthFacility createHealthFacility(HealthFacilityRequestDTO request) {
+    public HealthFacility createHealthFacility(HealthFacilityAndUserRequestDTO request) {
+        Logger.logInfo(String.format("[createHealthFacility] Starting: name=%s, parentTenantId=%s",
+                request.getName(), request.getParentTenantId()));
+        List<UserWithSSRequestDTO> flatUsers = validateAndFlattenUsers(request);
+        CreateHFResult hfResult = createOrganizationAndHealthFacility(request);
+        UserBuildResult userResult = buildUsersAndMaps(flatUsers, hfResult.organization);
+        applyFhirIdsToUsers(userResult.users, hfResult.fhirResponse);
+        List<User> createdUsers = persistUsersAndSupervisors(userResult, hfResult.organization);
+        createShasthyaShebikasForKormis(flatUsers, createdUsers, hfResult.organization);
+        addLinkedPeerSupervisorsIfAny(request, hfResult.organization);
+        Logger.logInfo(String.format("[createHealthFacility] Completed successfully: healthFacilityId=%s", hfResult.healthFacility.getId()));
+        return hfResult.healthFacility;
+    }
+
+    private List<UserWithSSRequestDTO> validateAndFlattenUsers(HealthFacilityAndUserRequestDTO request) {
         if (request.getName() != null && !request.getName().isBlank()) {
             validateOrganization(request.getName(), Constants.FORM_NAME_HEALTH_FACILITY);
         }
+        Logger.logInfo("[createHealthFacility] Validating health facility via admin API");
         adminServiceApiInterface.verifyHealthFacility(CommonUtil.getAuthToken(),
                 CommonUtil.getAuthCookie(),
                 UserContextHolder.getUserDto().getClient(),
-                request);
-        if (Objects.nonNull(request.getUsers()) && !request.getUsers().isEmpty()) {
-            userService.validateUsers(request.getUsers());
+                request.getHealthFacility());
+        List<UserWithSSRequestDTO> flatUsers = flattenUserWithSSList(request.getUsers());
+        if (Objects.nonNull(flatUsers) && !flatUsers.isEmpty()) {
+            request.setUsers(flatUsers);
+            userService.validateUsers(flatUsers.stream().map(UserWithSSRequestDTO::getUser).filter(Objects::nonNull).toList());
         }
+        return flatUsers;
+    }
+
+    private CreateHFResult createOrganizationAndHealthFacility(HealthFacilityAndUserRequestDTO request) {
+        Logger.logInfo("[createHealthFacility] Creating organization record");
         Organization organization = new Organization(Constants.FORM_NAME_HEALTH_FACILITY, request.getName(),
                 request.getParentTenantId());
         organization = createOrganization(organization);
         request.setTenantId(organization.getId());
+        Logger.logInfo(String.format("[createHealthFacility] Organization created: id=%s", organization.getId()));
+        Logger.logInfo("[createHealthFacility] Creating organization in FHIR");
         HealthFacilityRequestDTO fhirResponse = fhirServiceApiInterface.createOrganization(CommonUtil.getAuthToken(),
                 CommonUtil.getAuthCookie(),
-                CommonUtil.getClient(), request);
+                CommonUtil.getClient(), request.getHealthFacility());
         request.setFhirId(fhirResponse.getFhirId());
+        Logger.logInfo("[createHealthFacility] Creating health facility via admin API");
         HealthFacility healthFacility = adminServiceApiInterface.createHealthFacility(CommonUtil.getAuthToken(),
                 CommonUtil.getAuthCookie(),
                 UserContextHolder.getUserDto().getClient(),
-                request).getBody();
+                request.getHealthFacility()).getBody();
         request.setId(healthFacility.getId());
         organization.setFormDataId(healthFacility.getId());
         organization = createOrganization(organization);
-        List<User> users = new ArrayList<>();
+        Logger.logInfo(String.format("[createHealthFacility] Health facility created: id=%s", healthFacility.getId()));
+        return new CreateHFResult(organization, healthFacility, fhirResponse);
+    }
 
+    private UserBuildResult buildUsersAndMaps(List<UserWithSSRequestDTO> flatUsers, Organization organization) {
+        List<User> users = new ArrayList<>();
         List<UserRequestDTO> existingUser = new ArrayList<>();
         List<Long> existingUserIds = new ArrayList<>();
         Map<String, Long> usernameSupervisorMap = new HashMap<>();
-
-        List<Long> roleIds = new ArrayList<>();
         List<UserSupervisor> userSupervisors = new ArrayList<>();
-        if (Objects.nonNull(request.getUsers()) && ! request.getUsers().isEmpty()) {
-            request.getUsers().forEach(user -> roleIds.addAll(user.getRoleIds()));
-            Map<Long, Role> rolesMap = roleService.getRoleMap(roleIds);
-            for (UserRequestDTO userRequestDTO : request.getUsers()) {
-                if (Objects.isNull(userRequestDTO.getId())) {
-                    User user = mapUser(userRequestDTO,
-                            organization,
-                            userRequestDTO.getRoleIds().stream().map(id -> rolesMap.get(id)).collect(Collectors.toSet()));
-                    if (!Objects.isNull(userRequestDTO.getInsightUserOrganizationIds())
-                            && !userRequestDTO.getInsightUserOrganizationIds().isEmpty()) {
-                        user.setInsightUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(
-                                userRequestDTO.getInsightUserOrganizationIds()));
-                    }
-                    if (!Objects.isNull(userRequestDTO.getReportUserOrganizationIds())
-                            && !userRequestDTO.getReportUserOrganizationIds().isEmpty()) {
-                        user.setReportUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(
-                                userRequestDTO.getReportUserOrganizationIds()));
-                    }
-                    users.add(user);
-                } else {
-                    existingUser.add(userRequestDTO);
-                    existingUserIds.add(userRequestDTO.getId());
-                }
-                usernameSupervisorMap.put(userRequestDTO.getUsername(), userRequestDTO.getSupervisorId());
-            }
-
-            if (!existingUser.isEmpty()) {
-                users.addAll(mapExistingUsers(existingUser, organization, rolesMap, userSupervisors));
-            }
+        if (Objects.isNull(flatUsers) || flatUsers.isEmpty()) {
+            return new UserBuildResult(users, existingUserIds, usernameSupervisorMap);
         }
+        List<Long> roleIds = new ArrayList<>();
+        flatUsers.forEach(userWithSS -> {
+            if (userWithSS.getUser() != null && userWithSS.getUser().getRoleIds() != null) {
+                roleIds.addAll(userWithSS.getUser().getRoleIds());
+            }
+        });
+        Map<Long, Role> rolesMap = roleService.getRoleMap(roleIds);
+        for (UserWithSSRequestDTO userWithSS : flatUsers) {
+            UserRequestDTO userRequestDTO = userWithSS.getUser();
+            if (userRequestDTO == null) {
+                continue;
+            }
+            if (Objects.isNull(userRequestDTO.getId())) {
+                List<Long> rids = userRequestDTO.getRoleIds() != null ? userRequestDTO.getRoleIds() : List.of();
+                User user = mapUser(userRequestDTO,
+                        organization,
+                        rids.stream().map(rolesMap::get).filter(Objects::nonNull).collect(Collectors.toSet()));
+                if (!Objects.isNull(userRequestDTO.getInsightUserOrganizationIds())
+                        && !userRequestDTO.getInsightUserOrganizationIds().isEmpty()) {
+                    user.setInsightUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(
+                            userRequestDTO.getInsightUserOrganizationIds()));
+                }
+                if (!Objects.isNull(userRequestDTO.getReportUserOrganizationIds())
+                        && !userRequestDTO.getReportUserOrganizationIds().isEmpty()) {
+                    user.setReportUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(
+                            userRequestDTO.getReportUserOrganizationIds()));
+                }
+                users.add(user);
+            } else {
+                existingUser.add(userRequestDTO);
+                existingUserIds.add(userRequestDTO.getId());
+            }
+            usernameSupervisorMap.put(userRequestDTO.getUsername(), userRequestDTO.getSupervisorId());
+        }
+        if (!existingUser.isEmpty()) {
+            users.addAll(mapExistingUsers(existingUser, organization, rolesMap, userSupervisors));
+        }
+        return new UserBuildResult(users, existingUserIds, usernameSupervisorMap);
+    }
+
+    private void applyFhirIdsToUsers(List<User> users, HealthFacilityRequestDTO fhirResponse) {
         Map<String, String> userFhirIdMap = new HashMap<>();
-        for (UserRequestDTO userRequestDTO : fhirResponse.getUsers()) {
-            userFhirIdMap.put(userRequestDTO.getUsername(), userRequestDTO.getFhirId());
+        List<UserRequestDTO> fhirUsers = (fhirResponse.getUsers() != null) ? fhirResponse.getUsers() : List.of();
+        for (UserRequestDTO userRequestDTO : fhirUsers) {
+            if (userRequestDTO.getUsername() != null) {
+                userFhirIdMap.put(userRequestDTO.getUsername(), userRequestDTO.getFhirId());
+            }
         }
         for (User user : users) {
             user.setFhirId(userFhirIdMap.get(user.getUsername()));
         }
-        users = userService.createUsers(users, existingUserIds);
+    }
 
+    private List<User> persistUsersAndSupervisors(UserBuildResult userResult, Organization organization) {
+        List<User> users = userResult.users;
+        List<Long> existingUserIds = userResult.existingUserIds;
+        Map<String, Long> usernameSupervisorMap = userResult.usernameSupervisorMap;
+        Logger.logInfo(String.format("[createHealthFacility] Creating users: count=%d (existingIds=%d)",
+                users.size(), existingUserIds.size()));
+        users = userService.createUsers(users, existingUserIds);
+        Logger.logInfo(String.format("[createHealthFacility] Users created: count=%d", users.size()));
+        List<UserSupervisor> userSupervisors = new ArrayList<>();
         for (User user : users) {
             if (!existingUserIds.contains(user.getId())
                     && !Objects.isNull(usernameSupervisorMap.get(user.getUsername()))) {
@@ -302,10 +360,118 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (!userSupervisors.isEmpty()) {
             userSupervisorRepository.saveAll(userSupervisors);
         }
-        if (!Objects.isNull(request.getLinkedSupervisorIds()) && !request.getLinkedSupervisorIds().isEmpty()) {
-            userService.addPeerSupervisors(request.getLinkedSupervisorIds(), organization);
+        return users;
+    }
+
+    private void createShasthyaShebikasForKormis(List<UserWithSSRequestDTO> flatUsers, List<User> users,
+            Organization organization) {
+        if (Objects.isNull(flatUsers) || flatUsers.isEmpty()) {
+            return;
         }
-        return healthFacility;
+        long ssRequestCount = flatUsers.stream()
+                .filter(u -> u.getShasthyaShebikas() != null && !u.getShasthyaShebikas().isEmpty())
+                .count();
+        Logger.logInfo(String.format("[createHealthFacility] Shasthya Shebika phase: %d Kormi(s) with shebikas to create", ssRequestCount));
+        Map<String, User> usernameToUser = users.stream()
+                .collect(Collectors.toMap(u -> UserNormalizationUtil.normalizeToLowerCase(u.getUsername()), u -> u, (a, b) -> a));
+        for (UserWithSSRequestDTO userWithSS : flatUsers) {
+            createShasthyaShebikasForOneKormi(userWithSS, usernameToUser, organization);
+        }
+    }
+
+    private void createShasthyaShebikasForOneKormi(UserWithSSRequestDTO userWithSS, Map<String, User> usernameToUser,
+            Organization organization) {
+        if (userWithSS.getShasthyaShebikas() == null || userWithSS.getShasthyaShebikas().isEmpty()) {
+            return;
+        }
+        UserRequestDTO kormiRequestDto = userWithSS.getUser();
+        if (kormiRequestDto == null) {
+            return;
+        }
+        String kormiUsername = kormiRequestDto.getUsername();
+        User createdUser = usernameToUser.get(UserNormalizationUtil.normalizeToLowerCase(kormiUsername));
+        if (createdUser == null) {
+            Logger.logError(String.format("[createHealthFacility] Shasthya Shebika skipped: Kormi username=%s not found in created users (map keys: %s)",
+                    kormiUsername, usernameToUser.keySet()));
+            return;
+        }
+        try {
+            UserRequestDTO kormiForAdmin = this.modelMapper.map(kormiRequestDto, UserRequestDTO.class);
+            kormiForAdmin.setId(createdUser.getId());
+            kormiForAdmin.setTenantId(organization.getId());
+            KormiWithShebikasRequestDTO kormiRequest = new KormiWithShebikasRequestDTO();
+            kormiRequest.setShasthyaKormi(kormiForAdmin);
+            kormiRequest.setShasthyaShebikas(userWithSS.getShasthyaShebikas());
+            Logger.logInfo(String.format("[createHealthFacility] Creating Shasthya Shebikas for Kormi user: username=%s, userId=%s, shebikaCount=%d",
+                    kormiUsername, createdUser.getId(), userWithSS.getShasthyaShebikas().size()));
+            adminServiceApiInterface.createOrUpdateKormiWithShebikas(
+                    CommonUtil.getAuthToken(),
+                    CommonUtil.getAuthCookie(),
+                    UserContextHolder.getUserDto().getClient(),
+                    kormiRequest);
+            Logger.logInfo(String.format("[createHealthFacility] Shasthya Shebika creation succeeded for Kormi user: username=%s, userId=%s",
+                    kormiUsername, createdUser.getId()));
+        } catch (Exception e) {
+            Logger.logError(String.format("[createHealthFacility] Shasthya Shebika creation failed for Kormi user: username=%s, userId=%s, error=%s",
+                    kormiUsername, createdUser.getId(), e.getMessage()), e);
+            throw new PartiallyCompletedException(21011,
+                    "Partially completed: Health facility and user (" + kormiUsername + ") were created, but Shasthya Shebika creation failed: " + e.getMessage());
+        }
+    }
+
+    private void addLinkedPeerSupervisorsIfAny(HealthFacilityAndUserRequestDTO request, Organization organization) {
+        if (Objects.isNull(request.getLinkedSupervisorIds()) || request.getLinkedSupervisorIds().isEmpty()) {
+            return;
+        }
+        Logger.logInfo("[createHealthFacility] Adding linked peer supervisors");
+        userService.addPeerSupervisors(request.getLinkedSupervisorIds(), organization);
+    }
+
+    private static final class CreateHFResult {
+        final Organization organization;
+        final HealthFacility healthFacility;
+        final HealthFacilityRequestDTO fhirResponse;
+
+        CreateHFResult(Organization organization, HealthFacility healthFacility, HealthFacilityRequestDTO fhirResponse) {
+            this.organization = organization;
+            this.healthFacility = healthFacility;
+            this.fhirResponse = fhirResponse;
+        }
+    }
+
+    private static final class UserBuildResult {
+        final List<User> users;
+        final List<Long> existingUserIds;
+        final Map<String, Long> usernameSupervisorMap;
+
+        UserBuildResult(List<User> users, List<Long> existingUserIds, Map<String, Long> usernameSupervisorMap) {
+            this.users = users;
+            this.existingUserIds = existingUserIds;
+            this.usernameSupervisorMap = usernameSupervisorMap;
+        }
+    }
+
+    /**
+     * Flattens a list of UserWithSSRequestDTO so that any element with a non-empty nested
+     * {@code users} array is replaced by those inner users. Supports the payload shape where
+     * clients send one wrapper per group with a nested "users" array containing the actual user(s).
+     *
+     * @param users the list from the request (may be null)
+     * @return flattened list, or empty list if input is null
+     */
+    private List<UserWithSSRequestDTO> flattenUserWithSSList(List<UserWithSSRequestDTO> users) {
+        if (users == null || users.isEmpty()) {
+            return List.of();
+        }
+        List<UserWithSSRequestDTO> result = new ArrayList<>();
+        for (UserWithSSRequestDTO item : users) {
+            if (item.getUsers() != null && !item.getUsers().isEmpty()) {
+                result.addAll(flattenUserWithSSList(item.getUsers()));
+            } else {
+                result.add(item);
+            }
+        }
+        return result;
     }
 
     /**
