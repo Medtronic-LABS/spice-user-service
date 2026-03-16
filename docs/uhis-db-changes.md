@@ -21,6 +21,9 @@ This document tracks the database seed/master-data changes added to support **UH
   - `V2026_02_17_002__FIX_APP_VERSION_METHOD_AND_ADD_ROLES_TO_SLASH_API.sql` (Fix app-version method & add roles to `/` API)
 
   - `V2026_02_18_000__INSERT_COUNTRY_ROLE_BANGLADESH_CHW.sql` (Bangladesh country-role mapping)
+  - 
+  - `V2026_03_14_001__CREATE_DIVISION_TABLE.sql` (Division entity: level between Country and District (e.g. Bangladesh Divisions)
+  - `V2026_03_14_002__ADD_DISTRICT_DIVISION_FK.sql` (division_id to district for Division entity and supports backward compatibility)
 
   - **Branch, Area Manager & Divisional Manager (Phase 1 – UC-11, UC-12):**
   - `V2026_03_03_001__CREATE_BRANCH_TABLE.sql` (Branch table; no Division in scope)
@@ -247,6 +250,31 @@ This document tracks the database seed/master-data changes added to support **UH
   - **Purpose:**
     - Corrects the HTTP method for the app-version endpoint so it matches the actual POST API definition
     - Grants `SHASTIYA_KORMI` and `REGION_ADMIN` roles access to the root (`/`) API permissions, ensuring these roles are included in the base permission set
+
+#### V2026_03_14_001__CREATE_DIVISION_TABLE.sql
+**Schema changes:**
+  - Created new `public.division` table to represent the administrative level between country and district (e.g. Bangladesh divisions).
+  - **Table structure (high-level):**
+    - Primary key `id`
+    - Core attributes such as `name` and `code`
+    - Geographic linkage to `country_id`
+    - Standard tenant/audit columns (`tenant_id`, `created_by`, `updated_by`, `created_at`, `updated_at`) and soft-delete flags (`is_active`, `is_deleted`) consistent with other master-data tables.
+  - Indexes/constraints added to support lookups by country and basic uniqueness on code within a tenant (where defined in the SQL).
+  - Uses `IF NOT EXISTS` checks where applicable to keep the migration idempotent.
+  - **Purpose:**
+    - Introduces a reusable Division entity so reporting hierarchies and location assignments can distinguish the level between country and district (e.g. Dhaka Division in Bangladesh).
+
+#### V2026_03_14_002__ADD_DISTRICT_DIVISION_FK.sql
+**Schema changes:**
+  - Updated `public.district` table to add a nullable `division_id` column (BIGINT) referencing `public.division(id)`.
+  - Added foreign key constraint to maintain referential integrity between districts and divisions.
+  - Added supporting indexes on `division_id` (and, where applicable, composite indexes with `tenant_id` / `is_active` / `is_deleted`) to keep common queries performant.
+  - Designed to be backward compatible:
+    - Existing districts remain valid even if `division_id` is NULL.
+    - Does not drop or change existing country/district relationships.
+  - Uses conditional `ALTER TABLE` logic so re-running the migration is a no-op if the column/constraint already exists.
+  - **Purpose:**
+    - Links districts to the new Division entity while ensuring existing data and application flows continue to work during rollout.
 
 ---
 
