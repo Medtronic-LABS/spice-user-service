@@ -761,8 +761,15 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     public User findByEmailIgnoreCaseAndIsDeletedFalse(String email);
 
-
-    
+    /**
+     * Finds users whose email (case-insensitive) is in the given list.
+     * Caller should pass lowercased emails for correct matching.
+     *
+     * @param emails list of lowercased email values
+     * @return list of users with matching email (non-deleted, active)
+     */
+    @Query("FROM User u WHERE LOWER(u.email) IN :emails AND u.isDeleted = false AND u.isActive = true")
+    List<User> findUsersByEmailInIgnoreCaseAndIsDeletedFalse(@Param("emails") List<String> emails);
 
     /**
      * <p>

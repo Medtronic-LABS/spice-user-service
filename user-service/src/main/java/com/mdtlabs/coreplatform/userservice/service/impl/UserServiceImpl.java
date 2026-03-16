@@ -623,10 +623,11 @@ public class UserServiceImpl implements UserService {
 
     /**
      * Validates the list of users (e.g. for health facility / region creation).
-     * Ensures roleIds, username and phoneNumber are present and valid for new users.
+     * Ensures roleIds, username, phoneNumber and email are present and valid for new users.
      * Duplicate check: detects duplicates only among new users within the request and between
-     * new users and existing users (in request or in DB via getUsersByUsernameOrPhoneNumber).
-     * Duplicate username/phone within the request for existing users only is not checked.
+     * new users and existing users (in request or in DB via getUsersByUsernameOrPhoneNumber and
+     * findUsersByEmailInIgnoreCaseAndIsDeletedFalse for email).
+     * Duplicate username/phone/email within the request for existing users only is not checked.
      */
     public void validateUsers(List<UserRequestDTO> users) {
         boolean isValidUser = true;
@@ -636,6 +637,8 @@ public class UserServiceImpl implements UserService {
         List<String> phoneNumbers = new ArrayList<>();
         List<String> uniqueUsernames = new ArrayList<>();
         List<String> uniquePhoneNumbers = new ArrayList<>();
+        List<String> emailsToCheck = new ArrayList<>();
+        List<String> uniqueEmails = new ArrayList<>();
         Logger.logInfo(String.format("[validateUsers] Entry: users=%s", users == null ? "null" : "size=" + users.size()));
         if (Objects.nonNull(users) && !users.isEmpty()) {
             for (int i = 0; i < users.size(); i++) {
@@ -703,6 +706,16 @@ public class UserServiceImpl implements UserService {
                 if (phone != null) {
                     uniquePhoneNumbers.add(phone);
                 }
+                // Duplicate email check (email column only): within request and against DB
+                String email = user.getEmail() != null ? user.getEmail().trim() : null;
+                if (email != null && !email.isBlank()) {
+                    String emailLower = UserNormalizationUtil.normalizeToLowerCase(email);
+                    if (uniqueEmails.contains(emailLower)) {
+                        throw new DataConflictException(2026);
+                    }
+                    uniqueEmails.add(emailLower);
+                    emailsToCheck.add(emailLower);
+                }
             }
         }
         if (!isValidUser) {
@@ -710,8 +723,14 @@ public class UserServiceImpl implements UserService {
                     validationFailureReason, failingUserIndex, users == null ? 0 : users.size()));
             throw new BadRequestException(2001);
         }
-        if (usernames.isEmpty() && phoneNumbers.isEmpty()) {
+        if (usernames.isEmpty() && phoneNumbers.isEmpty() && emailsToCheck.isEmpty()) {
             return;
+        }
+        if (!emailsToCheck.isEmpty()) {
+            List<User> existingUsersByEmail = userRepository.findUsersByEmailInIgnoreCaseAndIsDeletedFalse(emailsToCheck);
+            if (!existingUsersByEmail.isEmpty()) {
+                throw new SpiceValidation(2003);
+            }
         }
         List<User> existingUsers = userRepository.getUsersByUsernameOrPhoneNumber(usernames, phoneNumbers);
         users.stream()

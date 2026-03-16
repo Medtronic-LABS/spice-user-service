@@ -650,6 +650,109 @@ class UserServiceTest {
     }
 
     @Test
+    @DisplayName("validateUsers with duplicate username among new users throws DataConflictException 2026")
+    void validateUsers_duplicateUsernameAmongNewUsers_throwsDataConflictException() {
+        UserRequestDTO u1 = TestDataProvider.getUserRequestDTO();
+        u1.setId(null);
+        u1.setUsername("sameuser");
+        u1.setPhoneNumber("1111111111");
+        u1.setRoleIds(List.of(1L));
+        UserRequestDTO u2 = TestDataProvider.getUserRequestDTO();
+        u2.setId(null);
+        u2.setUsername("sameuser");
+        u2.setPhoneNumber("2222222222");
+        u2.setRoleIds(List.of(1L));
+        List<UserRequestDTO> users = List.of(u1, u2);
+
+        assertThrows(DataConflictException.class, () -> userService.validateUsers(users));
+    }
+
+    @Test
+    @DisplayName("validateUsers with null or empty list does not throw")
+    void validateUsers_nullOrEmptyList_doesNotThrow() {
+        assertDoesNotThrow(() -> userService.validateUsers(null));
+        assertDoesNotThrow(() -> userService.validateUsers(Collections.emptyList()));
+    }
+
+    @Test
+    @DisplayName("validateUsers with duplicate email among new users throws DataConflictException 2026")
+    void validateUsers_duplicateEmailAmongNewUsers_throwsDataConflictException() {
+        UserRequestDTO u1 = TestDataProvider.getUserRequestDTO();
+        u1.setId(null);
+        u1.setUsername("user1");
+        u1.setPhoneNumber("1111111111");
+        u1.setEmail("same@example.com");
+        u1.setRoleIds(List.of(1L));
+        UserRequestDTO u2 = TestDataProvider.getUserRequestDTO();
+        u2.setId(null);
+        u2.setUsername("user2");
+        u2.setPhoneNumber("2222222222");
+        u2.setEmail("same@example.com");
+        u2.setRoleIds(List.of(1L));
+        List<UserRequestDTO> users = List.of(u1, u2);
+
+        assertThrows(DataConflictException.class, () -> userService.validateUsers(users));
+    }
+
+    @Test
+    @DisplayName("validateUsers when new user email already exists in DB throws SpiceValidation 2003")
+    void validateUsers_existingEmailInDb_throwsSpiceValidation() {
+        UserRequestDTO newUser = TestDataProvider.getUserRequestDTO();
+        newUser.setId(null);
+        newUser.setUsername("newuser");
+        newUser.setPhoneNumber("9999999999");
+        newUser.setEmail("existing@example.com");
+        newUser.setRoleIds(List.of(1L));
+        List<UserRequestDTO> users = List.of(newUser);
+
+        List<User> existingUserByEmail = List.of(TestDataProvider.getUser());
+        when(userRepository.findUsersByEmailInIgnoreCaseAndIsDeletedFalse(List.of("existing@example.com")))
+                .thenReturn(existingUserByEmail);
+        when(userRepository.getUsersByUsernameOrPhoneNumber(List.of("newuser"), List.of("9999999999")))
+                .thenReturn(Collections.emptyList());
+
+        assertThrows(SpiceValidation.class, () -> userService.validateUsers(users));
+        verify(userRepository).findUsersByEmailInIgnoreCaseAndIsDeletedFalse(List.of("existing@example.com"));
+    }
+
+    @Test
+    @DisplayName("validateUsers treats email as case-insensitive and lowercases before repository call")
+    void validateUsers_existingEmailInDb_caseInsensitive_throwsSpiceValidation() {
+        UserRequestDTO newUser = TestDataProvider.getUserRequestDTO();
+        newUser.setId(null);
+        newUser.setUsername("newuser");
+        newUser.setPhoneNumber("9999999999");
+        newUser.setEmail("Existing@Example.COM");
+        newUser.setRoleIds(List.of(1L));
+        List<UserRequestDTO> users = List.of(newUser);
+
+        List<User> existingUserByEmail = List.of(TestDataProvider.getUser());
+        when(userRepository.findUsersByEmailInIgnoreCaseAndIsDeletedFalse(List.of("existing@example.com")))
+                .thenReturn(existingUserByEmail);
+        when(userRepository.getUsersByUsernameOrPhoneNumber(List.of("newuser"), List.of("9999999999")))
+                .thenReturn(Collections.emptyList());
+
+        assertThrows(SpiceValidation.class, () -> userService.validateUsers(users));
+        verify(userRepository).findUsersByEmailInIgnoreCaseAndIsDeletedFalse(List.of("existing@example.com"));
+    }
+
+    @Test
+    @DisplayName("validateUsers with only existing users does not call getUsersByUsernameOrPhoneNumber")
+    void validateUsers_onlyExistingUsers_doesNotCallRepository() {
+        UserRequestDTO existing = TestDataProvider.getUserRequestDTO();
+        existing.setId(1L);
+        existing.setUsername("existing");
+        existing.setPhoneNumber("9999999999");
+        existing.setRoleIds(List.of(1L));
+        List<UserRequestDTO> users = List.of(existing);
+
+        userService.validateUsers(users);
+
+        verify(userRepository, never()).getUsersByUsernameOrPhoneNumber(any(), any());
+        verify(userRepository, never()).findUsersByEmailInIgnoreCaseAndIsDeletedFalse(any());
+    }
+
+    @Test
     void testGetUsersByIds() {
         List<Long> ids = List.of(1l);
         List<User> users = List.of(TestDataProvider.getUser());
@@ -1562,11 +1665,12 @@ class UserServiceTest {
     void shouldReturnEmptyListWhenNoMobileUsersExist() {
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
-        when(userRepository.findAllBySuiteAccess("test-client")).thenReturn(Collections.emptyList());
+        String client = UserContextHolder.getUserDto().getClient();
+        when(userRepository.findAllBySuiteAccess(client)).thenReturn(Collections.emptyList());
 
         List<UserResponseDTO> response = userService.getAllMobileUsers();
 
-        verify(userRepository, times(1)).findAllBySuiteAccess("test-client");
+        verify(userRepository, times(1)).findAllBySuiteAccess(client);
         TestDataProvider.cleanUp();
         assertNotNull(response);
         assertTrue(response.isEmpty());
