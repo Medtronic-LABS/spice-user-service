@@ -7,6 +7,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.*;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.*;
 import com.mdtlabs.coreplatform.userservice.apiinterface.SupersetUserURIInterface;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import com.mdtlabs.coreplatform.commonservice.common.SuccessMessage;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -105,6 +107,13 @@ class OrganizationServiceTest {
 
     @Mock
     SupersetUserURIInterface supersetUserURIInterface;
+
+    @BeforeEach
+    void setUp() {
+        UserResponseDTO detailsResponse = new UserResponseDTO();
+        detailsResponse.setId(1L);
+        when(userService.getUserDetails(anyLong())).thenReturn(detailsResponse);
+    }
 
     @Test
     void testCreateHealthFacility() {
@@ -479,6 +488,7 @@ class OrganizationServiceTest {
         when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), request)).thenReturn(userFhirDTO);
         when(userService.getUserById(request.getSupervisorId())).thenReturn(user);
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(request.getSupervisorId())).thenReturn(user);
+        when(userService.getUserDetails(anyLong())).thenReturn(new UserResponseDTO());
         UserResponseDTO response = organizationService.addAdmin(request);
         assertNotNull(response);
 
@@ -614,6 +624,7 @@ class OrganizationServiceTest {
         when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), request)).thenReturn(userFhirDTO);
         when(userService.getUserById(request.getSupervisorId())).thenReturn(user);
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(request.getSupervisorId())).thenReturn(user);
+        when(userService.getUserDetails(anyLong())).thenReturn(new UserResponseDTO());
         UserResponseDTO response = organizationService.addAdmin(request);
         assertNotNull(response);
 

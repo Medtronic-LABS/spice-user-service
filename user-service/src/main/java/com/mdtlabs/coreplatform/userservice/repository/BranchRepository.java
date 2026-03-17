@@ -1,5 +1,8 @@
 package com.mdtlabs.coreplatform.userservice.repository;
 
+import java.util.List;
+import java.util.Set;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -10,4 +13,12 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.Branch;
  */
 @Repository
 public interface BranchRepository extends JpaRepository<Branch, Long> {
+
+    /**
+     * Finds all active, non-deleted branches by IDs, ordered by name.
+     *
+     * @param ids set of branch IDs
+     * @return list of branches
+     */
+    List<Branch> findByIdInAndIsDeletedFalseOrderByNameAsc(Set<Long> ids);
 }

@@ -1222,9 +1222,21 @@ class UserServiceTest {
         testUser.setTenantId(1L);
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
         when(userRepository.findById(userId)).thenReturn(java.util.Optional.of(testUser));
+        // Existing mapping that should be updated/reused
+        UserBranch existing = new UserBranch();
+        existing.setUserId(userId);
+        existing.setBranchId(10L);
+        when(userBranchRepository.findByUserId(userId)).thenReturn(List.of(existing));
+
         userService.setBranchesForUser(userId, List.of(10L, 20L));
-        verify(userBranchRepository).softDeleteByUserId(userId);
-        verify(userBranchRepository, times(2)).save(any(UserBranch.class));
+        verify(userBranchRepository).findByUserId(userId);
+        verify(userBranchRepository).saveAll(argThat(iter ->
+                iter != null
+                        && iter instanceof List<?>
+                        && ((List<?>) iter).size() == 2
+                        && ((List<?>) iter).stream().allMatch(UserBranch.class::isInstance)
+                        && ((List<?>) iter).stream().map(e -> (UserBranch) e).allMatch(ub -> ub.getUserId().equals(userId))
+        ));
     }
 
     @Test
@@ -1290,8 +1302,8 @@ class UserServiceTest {
         testUser.setId(userId);
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
         userService.setBranchesForUser(userId, null);
-        verify(userBranchRepository).softDeleteByUserId(userId);
-        verify(userBranchRepository, never()).save(any(UserBranch.class));
+        // Null branchIds means "do not change branch assignment"
+        verifyNoInteractions(userBranchRepository);
     }
 
     @Test
@@ -1300,9 +1312,28 @@ class UserServiceTest {
         User testUser = TestDataProvider.getUser();
         testUser.setId(userId);
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        // Existing mappings should be soft-deleted when an empty list is sent
+        UserBranch existing1 = new UserBranch();
+        existing1.setUserId(userId);
+        existing1.setBranchId(10L);
+        existing1.setActive(true);
+        existing1.setDeleted(false);
+        when(userBranchRepository.findByUserId(userId)).thenReturn(List.of(existing1));
+
         userService.setBranchesForUser(userId, Collections.emptyList());
-        verify(userBranchRepository).softDeleteByUserId(userId);
-        verify(userBranchRepository, never()).save(any(UserBranch.class));
+
+        verify(userBranchRepository).findByUserId(userId);
+        verify(userBranchRepository).saveAll(argThat(iter ->
+                iter != null
+                        && iter instanceof List<?>
+                        && ((List<?>) iter).size() == 1
+                        && ((List<?>) iter).stream().allMatch(UserBranch.class::isInstance)
+                        && ((List<?>) iter).stream().map(e -> (UserBranch) e).allMatch(ub ->
+                                ub.getUserId().equals(userId)
+                                        && Boolean.FALSE.equals(ub.isActive())
+                                        && Boolean.TRUE.equals(ub.isDeleted())
+                        )
+        ));
     }
 
     @Test
@@ -1405,9 +1436,10 @@ class UserServiceTest {
             mockedHolder.when(UserContextHolder::getUserDto).thenReturn(contextDto);
             userService.setBranchesForUser(userId, List.of(10L));
         }
-        org.mockito.ArgumentCaptor<UserBranch> captor = org.mockito.ArgumentCaptor.forClass(UserBranch.class);
-        verify(userBranchRepository).save(captor.capture());
-        assertEquals(Long.valueOf(2L), captor.getValue().getTenantId());
+        verify(userBranchRepository).saveAll(argThat(iter -> {
+            if (iter == null || !(iter instanceof List) || ((List<?>) iter).size() != 1) return false;
+            return Long.valueOf(2L).equals(((UserBranch) ((List<?>) iter).get(0)).getTenantId());
+        }));
     }
 
     @Test

@@ -522,6 +522,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public UserResponseDTO addAdmin(UserRequestDTO request) {
 //        if (Objects.nonNull(request.getUserUnitId()) && !userService.validateUserUnitId(request)) {
 //            throw new BadRequestException(3002);
@@ -598,7 +599,11 @@ public class OrganizationServiceImpl implements OrganizationService {
             user.setInsightId(supersetCreateOrEdit(user));
             userService.saveUser(user);
         }
-        return this.modelMapper.map(user, UserResponseDTO.class);
+        if (request.getBranchIds() != null) {
+            userService.setBranchesForUser(user.getId(), request.getBranchIds());
+        }
+        UserResponseDTO userDetails = userService.getUserDetails(user.getId());
+        return Objects.nonNull(userDetails) ? userDetails : new UserResponseDTO();
     }
 
     /**
@@ -639,6 +644,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public UserResponseDTO updateAdmin(UserRequestDTO request) {
 //        if (Objects.nonNull(request.getUserUnitId()) && ! userService.validateUserUnitId(request) ) {
 //            throw new BadRequestException(3002);
@@ -708,7 +714,11 @@ public class OrganizationServiceImpl implements OrganizationService {
             user.setFhirId(userFhirDTO.getFhirId());
         }
         user = userService.createUser(user, false);
-        return this.modelMapper.map(user, UserResponseDTO.class);
+        if (request.getBranchIds() != null) {
+            userService.setBranchesForUser(user.getId(), request.getBranchIds());
+        }
+        UserResponseDTO userDetails = userService.getUserDetails(user.getId());
+        return Objects.nonNull(userDetails) ? userDetails : new UserResponseDTO();
     }
 
     /**

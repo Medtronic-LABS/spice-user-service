@@ -77,6 +77,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetUserReque
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.BranchDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserBranchDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserChiefdomDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDistrictDTO;
@@ -924,6 +925,7 @@ public class UserServiceImpl implements UserService {
             });
         }
         populateShasthyaShebikasForUser(userResponse, user);
+        populateBranchesForUser(userResponse, user);
         return userResponse;
     }
 
@@ -975,7 +977,9 @@ public class UserServiceImpl implements UserService {
                 removeChwRole(users, request);
                 List<UserResponseDTO> userResponseDTOs = modelMapper.map(users.stream().toList(), new TypeToken<List<UserResponseDTO>>() {
                 }.getType());
-                populateShasthyaShebikasForUsers(userResponseDTOs, users.stream().toList());
+                List<User> usersList = users.stream().toList();
+                populateShasthyaShebikasForUsers(userResponseDTOs, usersList);
+                populateBranchesForUsers(userResponseDTOs, usersList);
                 response.setData(userResponseDTOs);
                 response.setTotalCount(users.getTotalElements());
             }
@@ -1073,6 +1077,7 @@ public class UserServiceImpl implements UserService {
             List<UserResponseDTO> userResponseDTOs = modelMapper.map(usersList, new TypeToken<List<UserResponseDTO>>() {
             }.getType());
             populateShasthyaShebikasForUsers(userResponseDTOs, usersList);
+            populateBranchesForUsers(userResponseDTOs, usersList);
             response.setData(userResponseDTOs);
             response.setTotalCount(users.getTotalElements());
         }
@@ -1726,10 +1731,12 @@ public class UserServiceImpl implements UserService {
                 }
             }
             populateShasthyaShebikasForUser(userDTO, user);
+            populateBranchesForUser(userDTO, user);
             return userDTO;
         }
         userDTO = modelMapper.map(user, UserResponseDTO.class);
         populateShasthyaShebikasForUser(userDTO, user);
+        populateBranchesForUser(userDTO, user);
         if (user.getRoles().stream().anyMatch(role -> Constants.GROUP_NAME_SPICE.equals(role.getGroupName()))
                 && user.getRoles().stream().noneMatch(role -> Constants.ROLE_RED_RISK_USER.equals(role.getName()))) {
             if (Objects.isNull(requestData.getIgnoreTenantId())
@@ -1908,22 +1915,83 @@ public class UserServiceImpl implements UserService {
         return user.getTenantId() != null ? user.getTenantId() : UserContextHolder.getUserDto().getTenantId();
     }
 
-    @Override
-    @Transactional
-    public void setBranchesForUser(Long userId, List<Long> branchIds) {
-        User user = getUserById(userId);
-        userBranchRepository.softDeleteByUserId(userId);
-        if (branchIds != null && !branchIds.isEmpty()) {
-            Long tenantId = getTenantIdFromUserOrContext(user);
-            for (Long branchId : branchIds) {
-                UserBranch ub = new UserBranch();
-                ub.setUserId(userId);
-                ub.setBranchId(branchId);
-                ub.setTenantId(tenantId);
-                userBranchRepository.save(ub);
-            }
+//    @Override
+//    @Transactional
+//    public void setBranchesForUser(Long userId, List<Long> branchIds) {
+//        User user = getUserById(userId);
+//        userBranchRepository.softDeleteByUserId(userId);
+//        if (branchIds != null && !branchIds.isEmpty()) {
+//            // Ensure unique branch IDs to avoid duplicate key (user_id, branch_id) at DB level
+//            List<Long> distinctBranchIds = new ArrayList<>(new LinkedHashSet<>(branchIds));
+//            Long tenantId = getTenantIdFromUserOrContext(user);
+//            List<UserBranch> toSave = new ArrayList<>();
+//            for (Long branchId : distinctBranchIds) {
+//                UserBranch ub = new UserBranch();
+//                ub.setUserId(userId);
+//                ub.setBranchId(branchId);
+//                ub.setTenantId(tenantId);
+//                ub.setActive(true);
+//                ub.setDeleted(false);
+//                toSave.add(ub);
+//            }
+//            userBranchRepository.saveAll(toSave);
+//        }
+//    }
+@Override
+@Transactional
+public void setBranchesForUser(Long userId, List<Long> branchIds) {
+
+    User user = getUserById(userId);
+
+    if (branchIds == null) {
+        return;
+    }
+
+    // Remove duplicates from request
+    Set<Long> newBranchIds = new LinkedHashSet<>(branchIds);
+
+    // Get ALL existing mappings (including deleted ones)
+    List<UserBranch> existingMappings = userBranchRepository.findByUserId(userId);
+
+    // Map: branchId → UserBranch
+    Map<Long, UserBranch> existingMap = existingMappings.stream()
+            .collect(Collectors.toMap(UserBranch::getBranchId, ub -> ub));
+
+    Long tenantId = getTenantIdFromUserOrContext(user);
+    List<UserBranch> toSave = new ArrayList<>();
+
+    //  1. Add or Reactivate branches
+    for (Long branchId : newBranchIds) {
+
+        UserBranch existing = existingMap.get(branchId);
+
+        if (existing != null) {
+            // REUSE existing row instead of inserting
+            existing.setDeleted(false);
+            existing.setActive(true);
+            toSave.add(existing);
+        } else {
+            //  Insert only if not exists
+            UserBranch ub = new UserBranch();
+            ub.setUserId(userId);
+            ub.setBranchId(branchId);
+            ub.setTenantId(tenantId);
+            ub.setActive(true);
+            ub.setDeleted(false);
+            toSave.add(ub);
         }
     }
+
+    //2. Soft delete removed branches
+    for (UserBranch ub : existingMappings) {
+        if (!newBranchIds.contains(ub.getBranchId())) {
+            ub.setDeleted(true);
+            ub.setActive(false);
+            toSave.add(ub);
+        }
+    }
+    userBranchRepository.saveAll(toSave);
+}
 
     @Override
     public List<UserBranchDTO> getBranchesByUserId(Long userId) {
@@ -2132,6 +2200,7 @@ public class UserServiceImpl implements UserService {
             userResponseDTOs.add(userResponseDTO);
         }
         populateShasthyaShebikasForUsers(userResponseDTOs, users);
+        populateBranchesForUsers(userResponseDTOs, users);
         return userResponseDTOs;
     }
 
@@ -3386,6 +3455,181 @@ public class UserServiceImpl implements UserService {
             } catch (Exception e) {
                 Logger.logError(String.format("Error fetching Shasthya Shebikas for SK user: %s", user.getId()), e);
                 userResponse.setShasthyaShebikas(Collections.emptyList());
+            }
+        }
+    }
+
+    /**
+     * Populates BranchDTO list for the given user response based on UserBranch mappings.
+     *
+     * @param userResponse the user response DTO to enrich
+     * @param user         the user entity
+     */
+    private void populateBranchesForUser(UserResponseDTO userResponse, User user) {
+        List<UserBranch> userBranches = userBranchRepository
+                .findByUserIdAndIsDeletedFalseAndIsActiveTrue(user.getId());
+        if (userBranches == null || userBranches.isEmpty()) {
+            userResponse.setBranches(new ArrayList<>());
+            return;
+        }
+
+        Set<Long> branchIds = userBranches.stream()
+                .map(UserBranch::getBranchId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (branchIds.isEmpty()) {
+            userResponse.setBranches(new ArrayList<>());
+            return;
+        }
+
+        List<Branch> branches = branchRepository.findByIdInAndIsDeletedFalseOrderByNameAsc(branchIds);
+        if (branches == null || branches.isEmpty()) {
+            userResponse.setBranches(new ArrayList<>());
+            return;
+        }
+
+        Set<Long> districtIds = branches.stream()
+                .map(Branch::getDistrictId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Set<Long> chiefdomIds = branches.stream()
+                .map(Branch::getChiefdomId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<Long, String> districtNameMap = districtRepository.findAllById(districtIds).stream()
+                .collect(Collectors.toMap(District::getId, District::getName));
+        Map<Long, String> chiefdomNameMap = chiefdomRepository.findAllById(chiefdomIds).stream()
+                .collect(Collectors.toMap(Chiefdom::getId, Chiefdom::getName));
+
+        List<BranchDTO> branchDTOs = new ArrayList<>();
+        for (Branch branch : branches) {
+            BranchDTO dto = new BranchDTO();
+            dto.setId(branch.getId());
+            dto.setName(branch.getName());
+            dto.setCode(branch.getCode());
+            dto.setCurrentAccountCode(branch.getCurrentAccountCode());
+            dto.setSkPositionCount(branch.getSkPositionCount());
+            dto.setSsPositionCount(branch.getSsPositionCount());
+            dto.setPoPositionCount(branch.getPoPositionCount());
+            dto.setFoPositionCount(branch.getFoPositionCount());
+            dto.setDistrictId(branch.getDistrictId());
+            dto.setChiefdomId(branch.getChiefdomId());
+            dto.setDistrictName(districtNameMap.get(branch.getDistrictId()));
+            dto.setChiefdomName(chiefdomNameMap.get(branch.getChiefdomId()));
+            dto.setIsActive(branch.isActive());
+            branchDTOs.add(dto);
+        }
+        // Keep branch list ordered by name, consistent with single-user path
+        branchDTOs.sort(java.util.Comparator.comparing(
+                BranchDTO::getName,
+                java.util.Comparator.nullsLast(String::compareToIgnoreCase)));
+        userResponse.setBranches(branchDTOs);
+    }
+
+    /**
+     * Batch-populates branches for multiple user response DTOs (for list endpoints).
+     *
+     * @param userResponseDTOs list of user response DTOs to enrich
+     * @param users             list of user entities (same order/correspondence as DTOs)
+     */
+    private void populateBranchesForUsers(List<UserResponseDTO> userResponseDTOs, List<User> users) {
+        if (userResponseDTOs == null || users == null || userResponseDTOs.isEmpty() || users.isEmpty()) {
+            return;
+        }
+        Set<Long> userIds = users.stream().map(User::getId).filter(Objects::nonNull).collect(Collectors.toSet());
+        if (userIds.isEmpty()) {
+            return;
+        }
+        List<UserBranch> allUserBranches = userBranchRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(userIds);
+        if (allUserBranches == null || allUserBranches.isEmpty()) {
+            Map<Long, UserResponseDTO> dtoMap = userResponseDTOs.stream()
+                    .collect(Collectors.toMap(UserResponseDTO::getId, dto -> dto, (a, b) -> a));
+            userIds.forEach(id -> {
+                UserResponseDTO dto = dtoMap.get(id);
+                if (dto != null) {
+                    dto.setBranches(new ArrayList<>());
+                }
+            });
+            return;
+        }
+        Map<Long, List<UserBranch>> userToBranches = allUserBranches.stream()
+                .collect(Collectors.groupingBy(UserBranch::getUserId));
+        Set<Long> branchIds = allUserBranches.stream()
+                .map(UserBranch::getBranchId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (branchIds.isEmpty()) {
+            Map<Long, UserResponseDTO> dtoMap = userResponseDTOs.stream()
+                    .collect(Collectors.toMap(UserResponseDTO::getId, dto -> dto, (a, b) -> a));
+            userIds.forEach(id -> {
+                UserResponseDTO dto = dtoMap.get(id);
+                if (dto != null) {
+                    dto.setBranches(new ArrayList<>());
+                }
+            });
+            return;
+        }
+        List<Branch> branches = branchRepository.findByIdInAndIsDeletedFalseOrderByNameAsc(branchIds);
+        if (branches == null || branches.isEmpty()) {
+            Map<Long, UserResponseDTO> dtoMap = userResponseDTOs.stream()
+                    .collect(Collectors.toMap(UserResponseDTO::getId, dto -> dto, (a, b) -> a));
+            userIds.forEach(id -> {
+                UserResponseDTO dto = dtoMap.get(id);
+                if (dto != null) {
+                    dto.setBranches(new ArrayList<>());
+                }
+            });
+            return;
+        }
+        Set<Long> districtIds = branches.stream().map(Branch::getDistrictId).filter(Objects::nonNull).collect(Collectors.toSet());
+        Set<Long> chiefdomIds = branches.stream().map(Branch::getChiefdomId).filter(Objects::nonNull).collect(Collectors.toSet());
+        Map<Long, String> districtNameMap = districtRepository.findAllById(districtIds).stream()
+                .collect(Collectors.toMap(District::getId, District::getName));
+        Map<Long, String> chiefdomNameMap = chiefdomRepository.findAllById(chiefdomIds).stream()
+                .collect(Collectors.toMap(Chiefdom::getId, Chiefdom::getName));
+        Map<Long, Branch> branchMap = branches.stream().collect(Collectors.toMap(Branch::getId, b -> b));
+
+        Map<Long, List<BranchDTO>> userToBranchDTOs = new HashMap<>();
+        for (Long userId : userIds) {
+            List<UserBranch> ubs = userToBranches.get(userId);
+            if (ubs == null || ubs.isEmpty()) {
+                userToBranchDTOs.put(userId, new ArrayList<>());
+                continue;
+            }
+            List<BranchDTO> dtos = new ArrayList<>();
+            for (UserBranch ub : ubs) {
+                Branch branch = branchMap.get(ub.getBranchId());
+                if (branch == null) {
+                    continue;
+                }
+                BranchDTO dto = new BranchDTO();
+                dto.setId(branch.getId());
+                dto.setName(branch.getName());
+                dto.setCode(branch.getCode());
+                dto.setCurrentAccountCode(branch.getCurrentAccountCode());
+                dto.setSkPositionCount(branch.getSkPositionCount());
+                dto.setSsPositionCount(branch.getSsPositionCount());
+                dto.setPoPositionCount(branch.getPoPositionCount());
+                dto.setFoPositionCount(branch.getFoPositionCount());
+                dto.setDistrictId(branch.getDistrictId());
+                dto.setChiefdomId(branch.getChiefdomId());
+                dto.setDistrictName(districtNameMap.get(branch.getDistrictId()));
+                dto.setChiefdomName(chiefdomNameMap.get(branch.getChiefdomId()));
+                dto.setIsActive(branch.isActive());
+                dtos.add(dto);
+            }
+            // Keep branch list ordered by name, consistent with single-user path
+            dtos.sort(java.util.Comparator.comparing(
+                    BranchDTO::getName,
+                    java.util.Comparator.nullsLast(String::compareToIgnoreCase)));
+            userToBranchDTOs.put(userId, dtos);
+        }
+        for (UserResponseDTO dto : userResponseDTOs) {
+            if (dto.getId() != null) {
+                dto.setBranches(userToBranchDTOs.getOrDefault(dto.getId(), new ArrayList<>()));
+            } else {
+                dto.setBranches(new ArrayList<>());
             }
         }
     }
