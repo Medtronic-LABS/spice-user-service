@@ -1,6 +1,6 @@
 INSERT INTO public.country_customization(
    type, form_input,category, is_default, tenant_id, country_id, created_by, updated_by, created_at, updated_at, is_deleted, is_active, culture_id, clinical_workflow_id)
-  VALUES ('HIV', '<!DOCTYPE html>
+  SELECT 'HIV', '<!DOCTYPE html>
                   <html>
 
                   <head>
@@ -120,5 +120,5 @@ INSERT INTO public.country_customization(
                   </body>
 
                   </html>
-','Consent_form', true,1,1,1,1,'2024-08-26 20:21:04.774+05:30','2024-08-26 20:21:04.774+05:30',false,true,null,null)
-
+','Consent_form', true,1,1,1,1,'2024-08-26 20:21:04.774+05:30','2024-08-26 20:21:04.774+05:30',false,true,null,null
+  WHERE EXISTS (SELECT 1 FROM country WHERE id = 1);

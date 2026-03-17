@@ -1,5 +1,5 @@
-Alter table medication drop column group_id;
-Alter table medication drop column group_name;
+Alter table medication drop column if exists group_id;
+Alter table medication drop column if exists group_name;
 
 ALTER TABLE medication_group RENAME TO "group";
 

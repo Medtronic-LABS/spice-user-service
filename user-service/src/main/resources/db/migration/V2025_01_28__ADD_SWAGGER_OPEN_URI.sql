@@ -23,7 +23,7 @@ ON CONFLICT DO NOTHING;
 INSERT INTO api_role_permission (method, api, roles, type, service_name, is_active, is_deleted, created_by, updated_by, created_at, updated_at)
 VALUES 
     -- Authentication endpoint
-    ('POST', '/authenticate', ARRAY[]::VARCHAR[], 'OPEN_URI', 'auth-service', true, false, 1, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+    ('POST', '/authenticate', ARRAY[]::VARCHAR[], 'OPEN_URI', 'AUTH_SERVICE', true, false, 1, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     -- Session endpoint
     ('GET', '/session', ARRAY[]::VARCHAR[], 'OPEN_URI', 'auth-service', true, false, 1, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
     -- OpenAPI/Swagger endpoints for auth-service

@@ -305,7 +305,7 @@ CREATE TABLE menu(
 
 INSERT INTO role(
 	name, level, display_name, suite_access_name, group_name, created_by, updated_by)
-	VALUES ('SUPER_USER', 1, 'Super user', 'web', 'SPICE', 1, 1);
+	VALUES ('SUPER_USER', 1, 'Super user', 'admin', 'SPICE', 1, 1);
 
 INSERT INTO role(
     name, level, display_name, suite_access_name, group_name, created_by, updated_by)
@@ -315,7 +315,7 @@ INSERT INTO timezone(description, "offset", abbreviation) VALUES ('Indian Time',
 
 INSERT INTO public."user"(
 	first_name, last_name, phone_number, username, password, is_blocked, country_code, forget_password_count, invalid_login_attempts, suite_access, is_password_reset_enabled, password_reset_attempts, country_id, timezone_id)
-	VALUES ('test', 'user', '8522432431', 'superuser@test.com', '', false, null, 0, 0, Array['web'], false , 0, null, 1);
+	VALUES ('test', 'user', '8522432431', 'superuser@test.com', '', false, null, 0, 0, Array['admin', 'insights', 'cfr'], false , 0, null, 1);
 
 INSERT INTO public.user_role(
 	user_id, role_id)
@@ -366,7 +366,7 @@ CREATE TABLE meta_code_details (
     observation_type VARCHAR,
     resource_property VARCHAR,
     resource_property_value VARCHAR,
-    form_data_id integer,
+    form_data_id varchar,
     form_name varchar
 );
 

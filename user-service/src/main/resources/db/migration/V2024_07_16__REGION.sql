@@ -38,16 +38,16 @@ INSERT INTO public."role"
 VALUES('COMMUNITY_HEALTH_PROMOTER', 40, 'Community Health Promoter', 'mob', 'SPICE', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('SUPER_ADMIN', 5, 'Super Admin', 'web', 'SPICE', 1, 1);
+VALUES('SUPER_ADMIN', 5, 'Super Admin', 'admin', 'SPICE', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('REGION_ADMIN', 10, 'Region Admin', 'web', 'SPICE', 1, 1);
+VALUES('REGION_ADMIN', 10, 'Region Admin', 'admin', 'SPICE', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('DISTRICT_ADMIN', 15, 'County Admin', 'web', 'SPICE', 1, 1);
+VALUES('DISTRICT_ADMIN', 15, 'County Admin', 'admin', 'SPICE', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
-VALUES('CHIEFDOM_ADMIN', 20, 'Sub County Admin', 'web', 'SPICE', 1, 1);
+VALUES('CHIEFDOM_ADMIN', 20, 'Sub County Admin', 'admin', 'SPICE', 1, 1);
 INSERT INTO public."role"
 ("name", "level", display_name, suite_access_name, group_name, created_by, updated_by)
 VALUES('COMMUNITY_HEALTH_ASSISTANT', 40, 'Community Health Assistant', 'mob', 'SPICE', 1, 1);

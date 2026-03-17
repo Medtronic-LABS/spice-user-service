@@ -9,7 +9,7 @@ Alter table reason add column app_types VARCHAR[];
 Alter table unit add column app_types VARCHAR[];
 Alter table nutrition_lifestyle add column app_types VARCHAR[];
 Alter table timezone add column app_types varchar[];
-Alter table role add column app_types varchar[];
+Alter table role add column app_types varchar[] DEFAULT '{COMMUNITY}'::varchar[];
 Alter table health_facility_type add column app_types varchar[];
 Alter table dosage_form add column app_types varchar[];
 Alter table culture add column app_types varchar[];
