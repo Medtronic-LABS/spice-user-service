@@ -79,7 +79,8 @@ public class SecurityConfig {
 					return configuration;
 				})).authorizeHttpRequests(
 						requests -> requests.requestMatchers("/authenticate").permitAll()
-								.requestMatchers(HttpMethod.GET, "/health-check").permitAll()
+								.requestMatchers(HttpMethod.GET, "/health-check", "/*/health-check", "/*/*/health-check")
+								.permitAll()
 								.anyRequest().authenticated())
 				.formLogin(
 						form -> form.loginProcessingUrl("/session")
