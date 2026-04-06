@@ -2693,8 +2693,10 @@ class UserServiceTest {
             when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(responseDTO);
             when(userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(null);
             when(villageRepository.getHealthFacilityIdByIds(any())).thenReturn(new ArrayList<>());
+            AdminServiceApiResponse<Map<Long, List<ShasthyaShebikaDTO>>> ssApiResponse = new AdminServiceApiResponse<>();
+            ssApiResponse.setData(ssMap);
             when(adminApiInterface.getShasthyaShebikasByShasthyaKormiId(anyString(), anyLong(), anyList()))
-                    .thenReturn(ssMap);
+                    .thenReturn(ssApiResponse);
 
             // When
             UserResponseDTO result = userService.getUserDetails(userId);
@@ -2769,8 +2771,10 @@ class UserServiceTest {
             
             when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(1L)).thenReturn(user);
             when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userResponseDTO);
+            AdminServiceApiResponse<Map<Long, List<ShasthyaShebikaDTO>>> ssApiResponse = new AdminServiceApiResponse<>();
+            ssApiResponse.setData(ssMap);
             when(adminApiInterface.getShasthyaShebikasByShasthyaKormiId(anyString(), anyLong(), anyList()))
-                    .thenReturn(ssMap);
+                    .thenReturn(ssApiResponse);
 
             // When
             UserResponseDTO result = userService.getUserProfile();
@@ -2808,8 +2812,10 @@ class UserServiceTest {
             
             when(userRepository.findById(userId)).thenReturn(Optional.of(user));
             when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userResponseDTO);
+            AdminServiceApiResponse<Map<Long, List<ShasthyaShebikaDTO>>> ssApiResponse = new AdminServiceApiResponse<>();
+            ssApiResponse.setData(ssMap);
             when(adminApiInterface.getShasthyaShebikasByShasthyaKormiId(anyString(), anyLong(), anyList()))
-                    .thenReturn(ssMap);
+                    .thenReturn(ssApiResponse);
 
             // When
             UserResponseDTO result = userService.getUser(userId);
@@ -2864,8 +2870,10 @@ class UserServiceTest {
             tenantHolder.when(UserSelectedTenantContextHolder::get).thenReturn(1L);
             
             when(userRepository.findAllBySuiteAccess("mob")).thenReturn(users);
+            AdminServiceApiResponse<Map<Long, List<ShasthyaShebikaDTO>>> ssApiResponse = new AdminServiceApiResponse<>();
+            ssApiResponse.setData(ssMap);
             when(adminApiInterface.getShasthyaShebikasByShasthyaKormiId(anyString(), anyLong(), anyList()))
-                    .thenReturn(ssMap);
+                    .thenReturn(ssApiResponse);
 
             // When
             List<UserResponseDTO> result = userService.getAllMobileUsers();

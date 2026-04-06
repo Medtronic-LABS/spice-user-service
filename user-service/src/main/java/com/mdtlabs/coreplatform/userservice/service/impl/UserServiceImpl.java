@@ -67,7 +67,9 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.CommonRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.EmailDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OutBoundEmailDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.AdminServiceApiResponse;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SmsDTO;
@@ -2204,6 +2206,14 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
         return userResponseDTOs;
     }
 
+    private Map<Long, List<ShasthyaShebikaDTO>> unwrapShasthyaShebikasByKormiResponse(
+            AdminServiceApiResponse<Map<Long, List<ShasthyaShebikaDTO>>> response) {
+        if (response == null || response.getData() == null) {
+            return Collections.emptyMap();
+        }
+        return response.getData();
+    }
+
     /**
      * Populates Shasthya Shebikas data for SK role users in bulk.
      *
@@ -2224,9 +2234,9 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
 
         try {
             Long tenantId = UserSelectedTenantContextHolder.get();
-            Map<Long, List<com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO>> ssMap = 
+            Map<Long, List<ShasthyaShebikaDTO>> ssMap = unwrapShasthyaShebikasByKormiResponse(
                     adminApiInterface.getShasthyaShebikasByShasthyaKormiId(
-                            CommonUtil.getAuthToken(), tenantId, skUserIds);
+                            CommonUtil.getAuthToken(), tenantId, skUserIds));
 
             // Map SS data to corresponding user response DTOs
             Map<Long, UserResponseDTO> userResponseMap = userResponseDTOs.stream()
@@ -3446,10 +3456,10 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
                 .anyMatch(role -> role != null && Constants.ROLE_SHASTIYA_KORMI.equals(role.getName()))) {
             try {
                 Long tenantId = UserSelectedTenantContextHolder.get();
-                Map<Long, List<com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO>> ssMap = 
+                Map<Long, List<ShasthyaShebikaDTO>> ssMap = unwrapShasthyaShebikasByKormiResponse(
                         adminApiInterface.getShasthyaShebikasByShasthyaKormiId(
-                                CommonUtil.getAuthToken(), tenantId, List.of(user.getId()));
-                List<com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO> ssList = 
+                                CommonUtil.getAuthToken(), tenantId, List.of(user.getId())));
+                List<ShasthyaShebikaDTO> ssList =
                         ssMap.getOrDefault(user.getId(), Collections.emptyList());
                 userResponse.setShasthyaShebikas(ssList);
             } catch (Exception e) {
