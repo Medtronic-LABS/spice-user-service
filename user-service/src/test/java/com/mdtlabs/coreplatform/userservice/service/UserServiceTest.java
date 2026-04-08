@@ -29,6 +29,7 @@ import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.impl.OrganizationServiceImpl;
 import com.mdtlabs.coreplatform.userservice.service.impl.UserServiceImpl;
+import com.mdtlabs.coreplatform.userservice.util.GeoEnrichmentUtil;
 import com.mdtlabs.coreplatform.userservice.util.TestConstants;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
 import io.jsonwebtoken.JwtBuilder;
@@ -155,6 +156,9 @@ class UserServiceTest {
 
     @Mock
     private ChiefdomRepository chiefdomRepository;
+
+    @Mock
+    private GeoEnrichmentUtil geoEnrichmentUtil;
 
 
     @Test
@@ -1102,6 +1106,84 @@ class UserServiceTest {
         ResponseListDTO<UserResponseDTO> response = userService.getUsersByTenants(request);
         assertNotNull(response);
         TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("getUsersByTenants includes districts/chiefdoms for PO users")
+    void getUsersByTenants_enrichesGeoForProgramOrganizer() {
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setSearchTerm("po");
+        request.setSkip(0);
+        request.setLimit(10);
+        request.setCountryId(1L);
+        request.setIncludesDisabled(false);
+        request.setAppTypes(List.of(Constants.APP_TYPE_COMMUNITY));
+        request.setTenantIds(List.of(2L));
+
+        Role poRole = new Role();
+        poRole.setId(38L);
+        poRole.setName(Constants.ROLE_PROGRAM_ORGANIZER);
+        poRole.setSuiteAccessName(Constants.CLIENT_SPICE_MOBILE);
+
+        Village village1 = new Village();
+        village1.setId(62L);
+        village1.setDistrictId(1L);
+        village1.setChiefdomId(3L);
+        village1.setCountryId(1L);
+        Village village2 = new Village();
+        village2.setId(63L);
+        village2.setDistrictId(1L);
+        village2.setChiefdomId(3L);
+        village2.setCountryId(1L);
+
+        User poUser = new User();
+        poUser.setId(500L);
+        poUser.setFirstName("PO");
+        poUser.setRoles(Set.of(poRole));
+        poUser.setVillages(List.of(village1, village2));
+
+        Page<User> users = new PageImpl<>(List.of(poUser));
+        when(userRepository.getAllUsers(any(), any(), any(), any(), any(), any(), anyBoolean(), any()))
+                .thenReturn(users);
+
+        District district = new District();
+        district.setId(1L);
+        district.setName("LALMONIRHAT");
+        district.setCode("52");
+        district.setCountryId(1L);
+        district.setTenantId(4L);
+        when(districtRepository.findAllById(any())).thenReturn(List.of(district));
+
+        Chiefdom chiefdom = new Chiefdom();
+        chiefdom.setId(3L);
+        chiefdom.setName("HATIBANDHA");
+        chiefdom.setDistrictId(1L);
+        chiefdom.setCountryId(1L);
+        chiefdom.setTenantId(6L);
+        when(chiefdomRepository.findAllById(any())).thenReturn(List.of(chiefdom));
+        doAnswer(invocation -> {
+            UserResponseDTO target = invocation.getArgument(0);
+            DistrictSummaryDTO districtSummary = new DistrictSummaryDTO(1L, "LALMONIRHAT", "52", 4L, 1L);
+            ChiefdomSummaryDTO chiefdomSummary = new ChiefdomSummaryDTO(3L, "HATIBANDHA", null, 6L, 1L, 1L);
+            chiefdomSummary.setDistrictName("LALMONIRHAT");
+            target.setDistricts(List.of(districtSummary));
+            target.setChiefdoms(List.of(chiefdomSummary));
+            return null;
+        }).when(geoEnrichmentUtil).enrichFromVillages(any(UserResponseDTO.class));
+
+        ResponseListDTO<UserResponseDTO> response = userService.getUsersByTenants(request);
+
+        assertNotNull(response);
+        assertNotNull(response.getData());
+        assertEquals(1, response.getData().size());
+        UserResponseDTO row = response.getData().get(0);
+        assertNotNull(row.getDistricts());
+        assertEquals(1, row.getDistricts().size());
+        assertEquals(1L, row.getDistricts().get(0).getId().longValue());
+        assertNotNull(row.getChiefdoms());
+        assertEquals(1, row.getChiefdoms().size());
+        assertEquals(3L, row.getChiefdoms().get(0).getId().longValue());
+        assertEquals("LALMONIRHAT", row.getChiefdoms().get(0).getDistrictName());
     }
 
     private Page<User> getUsers() {

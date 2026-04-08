@@ -80,6 +80,8 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.BranchDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.ChiefdomSummaryDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictSummaryDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserBranchDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserChiefdomDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDistrictDTO;
@@ -135,6 +137,7 @@ import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.userservice.util.UserNormalizationUtil;
+import com.mdtlabs.coreplatform.userservice.util.GeoEnrichmentUtil;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 
@@ -214,6 +217,7 @@ public class UserServiceImpl implements UserService {
     private final BranchRepository branchRepository;
     private final DistrictRepository districtRepository;
     private final ChiefdomRepository chiefdomRepository;
+    private final GeoEnrichmentUtil geoEnrichmentUtil;
 
     private final int urlLength = 10;
 
@@ -228,7 +232,8 @@ public class UserServiceImpl implements UserService {
                            OfflineServiceApiInterface offlineServiceApiInterfac, DeactivatedHealthfacilityUserRepository deactivatedHealthfacilityUserRepository,
                            UserBranchRepository userBranchRepository, UserDistrictRepository userDistrictRepository,
                            UserChiefdomRepository userChiefdomRepository, BranchRepository branchRepository,
-                           DistrictRepository districtRepository, ChiefdomRepository chiefdomRepository) {
+                           DistrictRepository districtRepository, ChiefdomRepository chiefdomRepository,
+                           GeoEnrichmentUtil geoEnrichmentUtil) {
         this.adminApiInterface = adminApiInterface;
         this.userRepository = userRepository;
         this.notificationInterface = notificationInterface;
@@ -253,6 +258,7 @@ public class UserServiceImpl implements UserService {
         this.branchRepository = branchRepository;
         this.districtRepository = districtRepository;
         this.chiefdomRepository = chiefdomRepository;
+        this.geoEnrichmentUtil = geoEnrichmentUtil;
     }
 
     @Value("${superset-enable}")
@@ -982,6 +988,7 @@ public class UserServiceImpl implements UserService {
                 List<User> usersList = users.stream().toList();
                 populateShasthyaShebikasForUsers(userResponseDTOs, usersList);
                 populateBranchesForUsers(userResponseDTOs, usersList);
+                enrichGeoForProgramOrganizers(userResponseDTOs, usersList);
                 response.setData(userResponseDTOs);
                 response.setTotalCount(users.getTotalElements());
             }
@@ -1080,10 +1087,32 @@ public class UserServiceImpl implements UserService {
             }.getType());
             populateShasthyaShebikasForUsers(userResponseDTOs, usersList);
             populateBranchesForUsers(userResponseDTOs, usersList);
+            enrichGeoForProgramOrganizers(userResponseDTOs, usersList);
             response.setData(userResponseDTOs);
             response.setTotalCount(users.getTotalElements());
         }
         return response;
+    }
+
+    private void enrichGeoForProgramOrganizers(List<UserResponseDTO> responses, List<User> users) {
+        if (responses == null || users == null || responses.isEmpty() || users.isEmpty()) {
+            return;
+        }
+        int size = Math.min(responses.size(), users.size());
+        for (int index = 0; index < size; index++) {
+            User user = users.get(index);
+            if (user == null || user.getRoles() == null || user.getRoles().stream()
+                    .filter(Objects::nonNull)
+                    .noneMatch(role -> Objects.equals(Constants.ROLE_PROGRAM_ORGANIZER, role.getName()))) {
+                continue;
+            }
+
+            UserResponseDTO response = responses.get(index);
+            if (response == null || response.getVillages() == null || response.getVillages().isEmpty()) {
+                continue;
+            }
+            geoEnrichmentUtil.enrichFromVillages(response);
+        }
     }
 
     /**

@@ -28,6 +28,7 @@ import com.mdtlabs.coreplatform.commonservice.common.exception.PartiallyComplete
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ChiefdomRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
@@ -64,6 +65,7 @@ import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
+import com.mdtlabs.coreplatform.userservice.util.GeoEnrichmentUtil;
 
 /**
  * <p>
@@ -86,6 +88,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     private final RedisTemplate<String, Map<Long, List<Long>>> redisTemplate;
     private final FhirServiceApiInterface fhirServiceApiInterface;
     private final SupersetUserURIInterface supersetUserURIInterface;
+    private final GeoEnrichmentUtil geoEnrichmentUtil;
     private final ModelMapper modelMapper = new ModelMapper();
 
     public OrganizationServiceImpl(OrganizationRepository organizationRepository, UserService userService,
@@ -93,7 +96,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             UserMapper userMapper, VillageRepository villageRepository,
             UserSupervisorRepository userSupervisorRepository,
             RedisTemplate<String, Map<Long, List<Long>>> redisTemplate, FhirServiceApiInterface fhirServiceApiInterface,
-            SupersetUserURIInterface supersetUserURIInterface) {
+            SupersetUserURIInterface supersetUserURIInterface, GeoEnrichmentUtil geoEnrichmentUtil) {
         this.organizationRepository = organizationRepository;
         this.userService = userService;
         this.adminServiceApiInterface = adminServiceApiInterface;
@@ -104,6 +107,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         this.redisTemplate = redisTemplate;
         this.fhirServiceApiInterface = fhirServiceApiInterface;
         this.supersetUserURIInterface = supersetUserURIInterface;
+        this.geoEnrichmentUtil = geoEnrichmentUtil;
     }
 
     @Value("${app.superset-login-username:}")
@@ -550,6 +554,7 @@ public class OrganizationServiceImpl implements OrganizationService {
                     false,
                     true));
         }
+        validateProgramOrganizerGeoAssignments(request, roles);
         User user = null;
 
         if (!Objects.isNull(request.getId())) {
@@ -576,6 +581,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             user.setReportUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getReportUserOrganizationIds()));
         }
         user = userService.createUser(user, Objects.isNull(request.getId()));
+        ensureProgramOrganizerOrganizations(user, request, roles);
         List<String> roleNames = roles.stream().map(Role::getName).toList();
 
         if (Objects.isNull(request.getSupervisorId()) && roleNames.contains(Constants.ROLE_CHP)
@@ -603,7 +609,11 @@ public class OrganizationServiceImpl implements OrganizationService {
             userService.setBranchesForUser(user.getId(), request.getBranchIds());
         }
         UserResponseDTO userDetails = userService.getUserDetails(user.getId());
-        return Objects.nonNull(userDetails) ? userDetails : new UserResponseDTO();
+        if (userDetails == null) {
+            return new UserResponseDTO();
+        }
+        enrichGeoResponse(userDetails);
+        return userDetails;
     }
 
     /**
@@ -671,6 +681,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             request.setVillages(
                     villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true));
         }
+        validateProgramOrganizerGeoAssignments(request, roles);
         User user = new User();
         User existingUser = userService.getUserById(request.getId());
         if(existingUser.getOrganizations().isEmpty() || Constants.ZERO >= existingUser.getOrganizations().size()) {
@@ -714,11 +725,109 @@ public class OrganizationServiceImpl implements OrganizationService {
             user.setFhirId(userFhirDTO.getFhirId());
         }
         user = userService.createUser(user, false);
+        ensureProgramOrganizerOrganizations(user, request, roles);
         if (request.getBranchIds() != null) {
             userService.setBranchesForUser(user.getId(), request.getBranchIds());
         }
         UserResponseDTO userDetails = userService.getUserDetails(user.getId());
-        return Objects.nonNull(userDetails) ? userDetails : new UserResponseDTO();
+        if (userDetails == null) {
+            return new UserResponseDTO();
+        }
+        enrichGeoResponse(userDetails);
+        return userDetails;
+    }
+
+    /**
+     * Validates Program Organizer (PO) geography assignment constraints.
+     * <p>
+     * PO must be mapped to at least one union (village), and all selected unions must belong
+     * to exactly one upazila (chiefdom).
+     * </p>
+     *
+     * @param request user request payload
+     * @param roles resolved roles for the user
+     */
+    private void validateProgramOrganizerGeoAssignments(UserRequestDTO request, Set<Role> roles) {
+        boolean isProgramOrganizer = roles.stream()
+                .anyMatch(role -> Objects.equals(Constants.ROLE_PROGRAM_ORGANIZER, role.getName()));
+        if (!isProgramOrganizer) {
+            return;
+        }
+
+        if (Objects.isNull(request.getVillageIds()) || request.getVillageIds().isEmpty()) {
+            throw new BadRequestException(1003, "At least one union is required for Program Organizer");
+        }
+
+        List<Village> villages = request.getVillages();
+        if (Objects.isNull(villages) || villages.size() != request.getVillageIds().size()) {
+            throw new BadRequestException(1003, "Invalid union selection for Program Organizer");
+        }
+
+        long uniqueChiefdomCount = villages.stream()
+                .map(Village::getChiefdomId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .count();
+        if (uniqueChiefdomCount != 1L) {
+            throw new BadRequestException(1003,
+                    "Program Organizer must be assigned unions from exactly one upazila");
+        }
+    }
+
+    /**
+     * Ensures Program Organizer has district/chiefdom organization mapping so response contains organizations.
+     * Uses selected villages to resolve the single chiefdom and its parent district.
+     */
+    private void ensureProgramOrganizerOrganizations(User user, UserRequestDTO request, Set<Role> roles) {
+        boolean isProgramOrganizer = roles.stream()
+                .anyMatch(role -> Objects.equals(Constants.ROLE_PROGRAM_ORGANIZER, role.getName()));
+        if (!isProgramOrganizer || user == null || request == null) {
+            return;
+        }
+        if (Objects.isNull(request.getVillages()) || request.getVillages().isEmpty()) {
+            return;
+        }
+
+        Village firstVillage = request.getVillages().get(0);
+        Long chiefdomId = firstVillage.getChiefdomId();
+        Long districtId = firstVillage.getDistrictId();
+        if (chiefdomId == null || districtId == null) {
+            return;
+        }
+
+        Organization chiefdomOrg = organizationRepository
+                .findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(Constants.FORM_NAME_CHIEFDOM, chiefdomId);
+        Organization districtOrg = organizationRepository
+                .findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(Constants.FORM_NAME_DISTRICT, districtId);
+        if (chiefdomOrg == null && districtOrg == null) {
+            return;
+        }
+
+        Set<Organization> organizations = Objects.isNull(user.getOrganizations())
+                ? new HashSet<>() : new HashSet<>(user.getOrganizations());
+        if (districtOrg != null) {
+            organizations.add(districtOrg);
+        }
+        if (chiefdomOrg != null) {
+            organizations.add(chiefdomOrg);
+        }
+        user.setOrganizations(organizations);
+        if (chiefdomOrg != null) {
+            user.setTenantId(chiefdomOrg.getId());
+        } else if (districtOrg != null) {
+            user.setTenantId(districtOrg.getId());
+        }
+        userService.saveUser(user);
+    }
+
+    /**
+     * Enriches a {@link UserResponseDTO} with chiefdom and district summary lists derived from the
+     * user's assigned villages.
+     *
+     * @param response the response DTO to enrich (mutated in place)
+     */
+    private void enrichGeoResponse(UserResponseDTO response) {
+        geoEnrichmentUtil.enrichFromVillages(response);
     }
 
     /**
