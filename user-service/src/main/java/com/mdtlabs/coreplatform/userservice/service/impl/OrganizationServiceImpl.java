@@ -750,12 +750,15 @@ public class OrganizationServiceImpl implements OrganizationService {
     private void validateProgramOrganizerGeoAssignments(UserRequestDTO request, Set<Role> roles) {
         boolean isProgramOrganizer = roles.stream()
                 .anyMatch(role -> Objects.equals(Constants.ROLE_PROGRAM_ORGANIZER, role.getName()));
-        if (!isProgramOrganizer) {
+        boolean isFieldOrganizer = roles.stream()
+                .anyMatch(role -> Objects.equals(Constants.ROLE_FIELD_ORGANIZER, role.getName()));
+        if (!isProgramOrganizer && !isFieldOrganizer) {
             return;
         }
 
         if (Objects.isNull(request.getVillageIds()) || request.getVillageIds().isEmpty()) {
-            throw new BadRequestException(1003, "At least one union is required for Program Organizer");
+            throw new BadRequestException(1003, String.format("At least one union is required for %s",
+                    isFieldOrganizer ? "Field Organizer" : "Program Organizer"));
         }
 
         List<Village> villages = request.getVillages();
@@ -763,14 +766,16 @@ public class OrganizationServiceImpl implements OrganizationService {
             throw new BadRequestException(1003, "Invalid union selection for Program Organizer");
         }
 
-        long uniqueChiefdomCount = villages.stream()
-                .map(Village::getChiefdomId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .count();
-        if (uniqueChiefdomCount != 1L) {
-            throw new BadRequestException(1003,
-                    "Program Organizer must be assigned unions from exactly one upazila");
+        if (isProgramOrganizer) {
+            long uniqueChiefdomCount = villages.stream()
+                    .map(Village::getChiefdomId)
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .count();
+            if (uniqueChiefdomCount != 1L) {
+                throw new BadRequestException(1003,
+                        "Program Organizer must be assigned unions from exactly one upazila");
+            }
         }
     }
 
@@ -781,41 +786,53 @@ public class OrganizationServiceImpl implements OrganizationService {
     private void ensureProgramOrganizerOrganizations(User user, UserRequestDTO request, Set<Role> roles) {
         boolean isProgramOrganizer = roles.stream()
                 .anyMatch(role -> Objects.equals(Constants.ROLE_PROGRAM_ORGANIZER, role.getName()));
-        if (!isProgramOrganizer || user == null || request == null) {
+        boolean isFieldOrganizer = roles.stream()
+                .anyMatch(role -> Objects.equals(Constants.ROLE_FIELD_ORGANIZER, role.getName()));
+        if ((!isProgramOrganizer && !isFieldOrganizer) || user == null || request == null) {
             return;
         }
         if (Objects.isNull(request.getVillages()) || request.getVillages().isEmpty()) {
             return;
         }
 
-        Village firstVillage = request.getVillages().get(0);
-        Long chiefdomId = firstVillage.getChiefdomId();
-        Long districtId = firstVillage.getDistrictId();
-        if (chiefdomId == null || districtId == null) {
-            return;
-        }
-
-        Organization chiefdomOrg = organizationRepository
-                .findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(Constants.FORM_NAME_CHIEFDOM, chiefdomId);
-        Organization districtOrg = organizationRepository
-                .findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(Constants.FORM_NAME_DISTRICT, districtId);
-        if (chiefdomOrg == null && districtOrg == null) {
-            return;
-        }
+        Set<Long> chiefdomIds = request.getVillages().stream()
+                .map(Village::getChiefdomId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Set<Long> districtIds = request.getVillages().stream()
+                .map(Village::getDistrictId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
 
         Set<Organization> organizations = Objects.isNull(user.getOrganizations())
                 ? new HashSet<>() : new HashSet<>(user.getOrganizations());
-        if (districtOrg != null) {
-            organizations.add(districtOrg);
+        List<Organization> chiefdomOrganizations = new ArrayList<>();
+        for (Long chiefdomId : chiefdomIds) {
+            Organization chiefdomOrg = organizationRepository
+                    .findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(Constants.FORM_NAME_CHIEFDOM, chiefdomId);
+            if (chiefdomOrg != null) {
+                organizations.add(chiefdomOrg);
+                chiefdomOrganizations.add(chiefdomOrg);
+            }
         }
-        if (chiefdomOrg != null) {
-            organizations.add(chiefdomOrg);
+        List<Organization> districtOrganizations = new ArrayList<>();
+        for (Long districtId : districtIds) {
+            Organization districtOrg = organizationRepository
+                    .findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(Constants.FORM_NAME_DISTRICT, districtId);
+            if (districtOrg != null) {
+                organizations.add(districtOrg);
+                districtOrganizations.add(districtOrg);
+            }
         }
+        if (chiefdomOrganizations.isEmpty() && districtOrganizations.isEmpty()) {
+            return;
+        }
+
         user.setOrganizations(organizations);
-        if (chiefdomOrg != null) {
-            user.setTenantId(chiefdomOrg.getId());
-        } else if (districtOrg != null) {
-            user.setTenantId(districtOrg.getId());
+        if (!chiefdomOrganizations.isEmpty()) {
+            user.setTenantId(chiefdomOrganizations.get(0).getId());
+        } else if (!districtOrganizations.isEmpty()) {
+            user.setTenantId(districtOrganizations.get(0).getId());
         }
         userService.saveUser(user);
     }

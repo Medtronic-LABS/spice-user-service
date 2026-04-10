@@ -1186,6 +1186,69 @@ class UserServiceTest {
         assertEquals("LALMONIRHAT", row.getChiefdoms().get(0).getDistrictName());
     }
 
+    @Test
+    @DisplayName("getUsersByTenants includes districts/chiefdoms for FO users")
+    void getUsersByTenants_enrichesGeoForFieldOrganizer() {
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setSearchTerm("fo");
+        request.setSkip(0);
+        request.setLimit(10);
+        request.setCountryId(1L);
+        request.setIncludesDisabled(false);
+        request.setAppTypes(List.of(Constants.APP_TYPE_COMMUNITY));
+        request.setTenantIds(List.of(2L));
+
+        Role foRole = new Role();
+        foRole.setId(39L);
+        foRole.setName(Constants.ROLE_FIELD_ORGANIZER);
+        foRole.setSuiteAccessName(Constants.CLIENT_SPICE_MOBILE);
+
+        Village village1 = new Village();
+        village1.setId(72L);
+        village1.setDistrictId(1L);
+        village1.setChiefdomId(3L);
+        village1.setCountryId(1L);
+        Village village2 = new Village();
+        village2.setId(73L);
+        village2.setDistrictId(2L);
+        village2.setChiefdomId(4L);
+        village2.setCountryId(1L);
+
+        User foUser = new User();
+        foUser.setId(700L);
+        foUser.setFirstName("FO");
+        foUser.setRoles(Set.of(foRole));
+        foUser.setVillages(List.of(village1, village2));
+
+        Page<User> users = new PageImpl<>(List.of(foUser));
+        when(userRepository.getAllUsers(any(), any(), any(), any(), any(), any(), anyBoolean(), any()))
+                .thenReturn(users);
+
+        doAnswer(invocation -> {
+            UserResponseDTO target = invocation.getArgument(0);
+            DistrictSummaryDTO district1 = new DistrictSummaryDTO(1L, "LALMONIRHAT", "52", 4L, 1L);
+            DistrictSummaryDTO district2 = new DistrictSummaryDTO(2L, "KURIGRAM", "49", 5L, 1L);
+            ChiefdomSummaryDTO chiefdom1 = new ChiefdomSummaryDTO(3L, "HATIBANDHA", null, 6L, 1L, 1L);
+            chiefdom1.setDistrictName("LALMONIRHAT");
+            ChiefdomSummaryDTO chiefdom2 = new ChiefdomSummaryDTO(4L, "NAGESHWARI", null, 7L, 2L, 1L);
+            chiefdom2.setDistrictName("KURIGRAM");
+            target.setDistricts(List.of(district1, district2));
+            target.setChiefdoms(List.of(chiefdom1, chiefdom2));
+            return null;
+        }).when(geoEnrichmentUtil).enrichFromVillages(any(UserResponseDTO.class));
+
+        ResponseListDTO<UserResponseDTO> response = userService.getUsersByTenants(request);
+
+        assertNotNull(response);
+        assertNotNull(response.getData());
+        assertEquals(1, response.getData().size());
+        UserResponseDTO row = response.getData().get(0);
+        assertNotNull(row.getDistricts());
+        assertEquals(2, row.getDistricts().size());
+        assertNotNull(row.getChiefdoms());
+        assertEquals(2, row.getChiefdoms().size());
+    }
+
     private Page<User> getUsers() {
         List<User> usersList = TestDataProvider.getUsers();
         // Create a Page object

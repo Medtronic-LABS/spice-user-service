@@ -1103,7 +1103,8 @@ public class UserServiceImpl implements UserService {
             User user = users.get(index);
             if (user == null || user.getRoles() == null || user.getRoles().stream()
                     .filter(Objects::nonNull)
-                    .noneMatch(role -> Objects.equals(Constants.ROLE_PROGRAM_ORGANIZER, role.getName()))) {
+                    .noneMatch(role -> Objects.equals(Constants.ROLE_PROGRAM_ORGANIZER, role.getName())
+                            || Objects.equals(Constants.ROLE_FIELD_ORGANIZER, role.getName()))) {
                 continue;
             }
 

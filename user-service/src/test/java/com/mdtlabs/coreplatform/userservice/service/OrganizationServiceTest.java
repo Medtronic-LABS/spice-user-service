@@ -834,6 +834,129 @@ class OrganizationServiceTest {
     }
 
     @Test
+    @DisplayName("addAdmin requires at least one union for FO")
+    void addAdmin_fieldOrganizer_requiresUnion() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setTenantId(2L);
+        request.setVillageIds(Collections.emptyList());
+        request.setRoleIds(List.of(39L));
+
+        Role foRole = new Role();
+        foRole.setId(39L);
+        foRole.setName(Constants.ROLE_FIELD_ORGANIZER);
+        foRole.setSuiteAccessName(Constants.CLIENT_SPICE_MOBILE);
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(Set.of(foRole));
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(2L);
+        when(organizationRepository.findByIdAndIsDeletedFalse(2L)).thenReturn(organization);
+
+        assertThrows(BadRequestException.class, () -> organizationService.addAdmin(request));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("addAdmin allows FO unions across multiple upazilas")
+    void addAdmin_fieldOrganizer_allowsMultiUpazilaUnions() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        ReflectionTestUtils.setField(organizationService, "supersetEnable", Boolean.FALSE);
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(null);
+        request.setTenantId(2L);
+        request.setVillageIds(List.of(72L, 73L));
+        request.setSupervisorId(null);
+        request.setRoleIds(List.of(39L));
+
+        Role foRole = new Role();
+        foRole.setId(39L);
+        foRole.setName(Constants.ROLE_FIELD_ORGANIZER);
+        foRole.setSuiteAccessName(Constants.CLIENT_SPICE_MOBILE);
+        Set<Role> roles = Set.of(foRole);
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(2L);
+        when(organizationRepository.findByIdAndIsDeletedFalse(2L)).thenReturn(organization);
+
+        Village village1 = new Village();
+        village1.setId(72L);
+        village1.setDistrictId(1L);
+        village1.setChiefdomId(3L);
+        village1.setCountryId(1L);
+        Village village2 = new Village();
+        village2.setId(73L);
+        village2.setDistrictId(2L);
+        village2.setChiefdomId(4L);
+        village2.setCountryId(1L);
+        when(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true))
+                .thenReturn(List.of(village1, village2));
+
+        UserRequestDTO fhirResponse = new UserRequestDTO();
+        fhirResponse.setFhirId("fhir-fo-1");
+        when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
+                CommonUtil.getClient(), request)).thenReturn(fhirResponse);
+
+        User savedUser = new User();
+        savedUser.setId(202L);
+        savedUser.setRoles(roles);
+        when(userService.createUser(any(User.class), eq(true))).thenReturn(savedUser);
+
+        Organization chiefdomOrg1 = new Organization();
+        chiefdomOrg1.setId(1003L);
+        Organization chiefdomOrg2 = new Organization();
+        chiefdomOrg2.setId(1004L);
+        Organization districtOrg1 = new Organization();
+        districtOrg1.setId(2001L);
+        Organization districtOrg2 = new Organization();
+        districtOrg2.setId(2002L);
+        when(organizationRepository.findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(Constants.FORM_NAME_CHIEFDOM, 3L))
+                .thenReturn(chiefdomOrg1);
+        when(organizationRepository.findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(Constants.FORM_NAME_CHIEFDOM, 4L))
+                .thenReturn(chiefdomOrg2);
+        when(organizationRepository.findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(Constants.FORM_NAME_DISTRICT, 1L))
+                .thenReturn(districtOrg1);
+        when(organizationRepository.findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(Constants.FORM_NAME_DISTRICT, 2L))
+                .thenReturn(districtOrg2);
+        when(userService.saveUser(any(User.class))).thenReturn(savedUser);
+
+        UserResponseDTO userDetails = new UserResponseDTO();
+        VillageDTO villageDTO1 = new VillageDTO();
+        villageDTO1.setId(72L);
+        villageDTO1.setDistrictId(1L);
+        villageDTO1.setChiefdomId(3L);
+        villageDTO1.setCountryId(1L);
+        VillageDTO villageDTO2 = new VillageDTO();
+        villageDTO2.setId(73L);
+        villageDTO2.setDistrictId(2L);
+        villageDTO2.setChiefdomId(4L);
+        villageDTO2.setCountryId(1L);
+        userDetails.setVillages(List.of(villageDTO1, villageDTO2));
+        when(userService.getUserDetails(202L)).thenReturn(userDetails);
+
+        doNothing().when(geoEnrichmentUtil).enrichFromVillages(any(UserResponseDTO.class));
+
+        UserResponseDTO response = organizationService.addAdmin(request);
+
+        assertNotNull(response);
+        verify(organizationRepository)
+                .findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(Constants.FORM_NAME_CHIEFDOM, 3L);
+        verify(organizationRepository)
+                .findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(Constants.FORM_NAME_CHIEFDOM, 4L);
+        verify(organizationRepository)
+                .findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(Constants.FORM_NAME_DISTRICT, 1L);
+        verify(organizationRepository)
+                .findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(Constants.FORM_NAME_DISTRICT, 2L);
+        verify(userService, atLeastOnce()).saveUser(any(User.class));
+
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
     void testRemoveAdmin() {
         TestDataProvider.init();
         SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
