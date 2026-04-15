@@ -757,13 +757,13 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
 
         if (Objects.isNull(request.getVillageIds()) || request.getVillageIds().isEmpty()) {
-            throw new BadRequestException(1003, String.format("At least one union is required for %s",
+            throw new BadRequestException(21011, String.format("At least one union is required for %s",
                     isFieldOrganizer ? "Field Organizer" : "Program Organizer"));
         }
 
         List<Village> villages = request.getVillages();
         if (Objects.isNull(villages) || villages.size() != request.getVillageIds().size()) {
-            throw new BadRequestException(1003, "Invalid union selection for Program Organizer");
+            throw new BadRequestException(21011, "Invalid union selection for Program Organizer");
         }
 
         if (isProgramOrganizer) {
@@ -773,7 +773,7 @@ public class OrganizationServiceImpl implements OrganizationService {
                     .distinct()
                     .count();
             if (uniqueChiefdomCount != 1L) {
-                throw new BadRequestException(1003,
+                throw new BadRequestException(21011,
                         "Program Organizer must be assigned unions from exactly one upazila");
             }
         }
