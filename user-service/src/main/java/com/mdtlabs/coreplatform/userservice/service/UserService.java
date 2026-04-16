@@ -172,6 +172,16 @@ public interface UserService {
     List<User> getUserByVillageIds(Set<Long> villageIds, Long userId);
 
     /**
+     * Shasthya Kormi users whose profile villages overlap {@code villageIds}, excluding {@code excludeUserId}.
+     * Does not use Shasthya Shebika data.
+     *
+     * @param villageIds     village primary keys (empty returns empty list)
+     * @param excludeUserId  caller user id to omit from results
+     * @return matching users, never null
+     */
+    List<User> getShasthyaKormiUsersByVillageIds(List<Long> villageIds, Long excludeUserId);
+
+    /**
      * <p>
      * Adds an organization to a list of users identified by their supervisor IDs. This method is useful for associating
      * users with a specific organization in bulk, typically for setting up hierarchical relationships.

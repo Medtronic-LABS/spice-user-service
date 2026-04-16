@@ -963,6 +963,22 @@ class UserServiceTest {
         assertNotNull(userService.getUserByVillageIds(villageIds, TestConstants.ONE));
     }
 
+
+
+    @Test
+    void getShasthyaKormiUsersByVillageIds_delegatesToRepository() {
+        List<Long> villageIds = Arrays.asList(1L, 1L, null, 2L);
+        List<User> users = List.of(TestDataProvider.getUser());
+        when(userRepository.findActiveShasthyaKormiUsersByVillageIdsAndTenant(
+                Set.of(1L, 2L), Constants.ROLE_SHASTIYA_KORMI, 99L)).thenReturn(users);
+
+        List<User> response = userService.getShasthyaKormiUsersByVillageIds(villageIds, 99L);
+
+        assertEquals(1, response.size());
+        verify(userRepository).findActiveShasthyaKormiUsersByVillageIdsAndTenant(
+                Set.of(1L, 2L), Constants.ROLE_SHASTIYA_KORMI, 99L);
+    }
+
     @Test
     void createUsers() {
         List<User> users = List.of(TestDataProvider.getUser());

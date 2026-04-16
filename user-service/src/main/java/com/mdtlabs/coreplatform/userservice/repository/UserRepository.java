@@ -573,13 +573,33 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " AND user.isDeleted=false AND user.isActive=true AND user.id != :id";
 
     /**
-     * Fetches all users from the database that have any of the roles specified.
+     * Fetches active, non-deleted users linked to any of the given villages (excluding one user id).
      *
-     * @param villageIds A list of role names to filter users by.
-     * @return List<User> - Returns a list of User entities that have any of the specified roles.
+     * @param villageIds village primary keys
+     * @param id         user id to exclude from results
+     * @return users matching the village filter
      */
     @Query(value = GET_ALL_USERS_BY_VILLAGES)
     List<User> findAllByVillageIds(@Param("villageIds") Set<Long> villageIds, @Param("id") Long id);
+
+    /**
+     * Active Shasthya Kormi users assigned to any of the given villages and linked to the tenant organization.
+     */
+    String GET_SHASTHYA_KORMI_USERS_BY_VILLAGE_IDS =
+    "select distinct u from User u "
+            + "join u.villages v "
+            + "join u.roles r "
+            + "where v.id in (:villageIds) "
+            + "and r.name = :skRoleName "
+            + "and u.isDeleted = false "
+            + "and u.isActive = true "
+            + "and u.id <> :excludeUserId";
+
+    @Query(value = GET_SHASTHYA_KORMI_USERS_BY_VILLAGE_IDS)
+    List<User> findActiveShasthyaKormiUsersByVillageIdsAndTenant(
+            @Param("villageIds") Set<Long> villageIds,
+            @Param("skRoleName") String skRoleName,
+            @Param("excludeUserId") Long excludeUserId);
 
     /**
      * Fetches all users from the database that have the specified suite access.

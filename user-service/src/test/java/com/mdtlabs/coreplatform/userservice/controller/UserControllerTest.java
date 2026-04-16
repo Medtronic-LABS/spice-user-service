@@ -6,7 +6,24 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.*;
+import static org.mockito.ArgumentMatchers.eq;
+
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.CommonRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaKormiUserSummaryDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserBranchDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserChiefdomDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDistrictDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageResponseDTO;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -269,6 +286,23 @@ public class UserControllerTest {
         ResponseEntity<UserResponseDTO> response = userController.getUserVillages(userId);
         assertNotNull(response);
         assertEquals(response.getStatusCode(), HttpStatus.OK);
+    }
+
+    @Test
+    void getShasthyaKormiUsersByVillageIds() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        List<Long> villageIds = List.of(1L, 2L);
+        when(userService.getShasthyaKormiUsersByVillageIds(villageIds, TestConstants.ONE))
+                .thenReturn(Collections.emptyList());
+
+        ResponseEntity<List<ShasthyaKormiUserSummaryDTO>> response = userController.getShasthyaKormiUsersByVillageIds(villageIds);
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertTrue(response.getBody().isEmpty());
+        verify(userService).getShasthyaKormiUsersByVillageIds(eq(villageIds), eq(TestConstants.ONE));
+        TestDataProvider.cleanUp();
     }
 
     @Test

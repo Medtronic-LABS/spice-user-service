@@ -810,6 +810,22 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
+    @Override
+    public List<User> getShasthyaKormiUsersByVillageIds(List<Long> villageIds, Long excludeUserId) {
+        if (Objects.isNull(villageIds) || villageIds.isEmpty() || Objects.isNull(excludeUserId)) {
+            return new ArrayList<>();
+        }
+        Set<Long> distinctVillageIds = villageIds.stream().filter(Objects::nonNull).collect(Collectors.toSet());
+        if (distinctVillageIds.isEmpty()) {
+            return new ArrayList<>();
+        }
+        return userRepository.findActiveShasthyaKormiUsersByVillageIdsAndTenant(
+                distinctVillageIds, Constants.ROLE_SHASTIYA_KORMI, excludeUserId);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public void addOrganizationForUsers(List<Long> linkedSupervisorIds, Organization organization,
             List<String> appTypes) {
         boolean isCommunityApp = CommonUtil.isCommunityApp(appTypes);
