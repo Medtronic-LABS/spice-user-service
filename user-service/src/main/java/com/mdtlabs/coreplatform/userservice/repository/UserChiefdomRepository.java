@@ -16,7 +16,9 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserChiefdom;
 @Repository
 public interface UserChiefdomRepository extends JpaRepository<UserChiefdom, Long> {
 
+    List<UserChiefdom> findByUserId(Long userId);
     List<UserChiefdom> findByUserIdAndIsDeletedFalseAndIsActiveTrue(Long userId);
+    List<UserChiefdom> findByUserIdInAndIsDeletedFalseAndIsActiveTrue(List<Long> userIds);
 
     @Modifying
     @Query("UPDATE UserChiefdom uc SET uc.isDeleted = true WHERE uc.userId = :userId")

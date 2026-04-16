@@ -1525,9 +1525,14 @@ class UserServiceTest {
         Long userId = 1L;
         User testUser = TestDataProvider.getUser();
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userDistrictRepository.findByUserId(userId)).thenReturn(Collections.emptyList());
         userService.setDistrictsForUser(userId, Collections.emptyList());
-        verify(userDistrictRepository).softDeleteByUserId(userId);
-        verify(userDistrictRepository, never()).save(any(UserDistrict.class));
+        verify(userDistrictRepository).findByUserId(userId);
+        verify(userDistrictRepository).saveAll(argThat(iter ->
+                iter != null
+                        && iter instanceof List<?>
+                        && ((List<?>) iter).isEmpty()
+        ));
     }
 
     @Test
@@ -1556,9 +1561,14 @@ class UserServiceTest {
         Long userId = 1L;
         User testUser = TestDataProvider.getUser();
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userChiefdomRepository.findByUserId(userId)).thenReturn(Collections.emptyList());
         userService.setUpazilasForUser(userId, Collections.emptyList());
-        verify(userChiefdomRepository).softDeleteByUserId(userId);
-        verify(userChiefdomRepository, never()).save(any(UserChiefdom.class));
+        verify(userChiefdomRepository).findByUserId(userId);
+        verify(userChiefdomRepository).saveAll(argThat(iter ->
+                iter != null
+                        && iter instanceof List<?>
+                        && ((List<?>) iter).isEmpty()
+        ));
     }
 
     @Test
@@ -1630,9 +1640,15 @@ class UserServiceTest {
         testUser.setTenantId(1L);
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
         when(userRepository.findById(userId)).thenReturn(java.util.Optional.of(testUser));
+        when(userDistrictRepository.findByUserId(userId)).thenReturn(Collections.emptyList());
         userService.setDistrictsForUser(userId, List.of(5L, 6L));
-        verify(userDistrictRepository).softDeleteByUserId(userId);
-        verify(userDistrictRepository, times(2)).save(any(UserDistrict.class));
+        verify(userDistrictRepository).findByUserId(userId);
+        verify(userDistrictRepository).saveAll(argThat(iter ->
+                iter != null
+                        && iter instanceof List<?>
+                        && ((List<?>) iter).size() == 2
+                        && ((List<?>) iter).stream().allMatch(UserDistrict.class::isInstance)
+        ));
     }
 
     @Test
@@ -1661,9 +1677,15 @@ class UserServiceTest {
         testUser.setTenantId(1L);
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
         when(userRepository.findById(userId)).thenReturn(java.util.Optional.of(testUser));
+        when(userChiefdomRepository.findByUserId(userId)).thenReturn(Collections.emptyList());
         userService.setUpazilasForUser(userId, List.of(100L, 200L));
-        verify(userChiefdomRepository).softDeleteByUserId(userId);
-        verify(userChiefdomRepository, times(2)).save(any(UserChiefdom.class));
+        verify(userChiefdomRepository).findByUserId(userId);
+        verify(userChiefdomRepository).saveAll(argThat(iter ->
+                iter != null
+                        && iter instanceof List<?>
+                        && ((List<?>) iter).size() == 2
+                        && ((List<?>) iter).stream().allMatch(UserChiefdom.class::isInstance)
+        ));
     }
 
     @Test
@@ -1682,6 +1704,143 @@ class UserServiceTest {
         assertEquals(1, result.size());
         assertEquals(Long.valueOf(999L), result.get(0).getChiefdomId());
         assertNull(result.get(0).getChiefdomName());
+    }
+
+    // -----------------------------------------------------------------------
+    // applyGeoMappingUpsert edge-case tests
+    // -----------------------------------------------------------------------
+
+    @Test
+    void setBranchesForUser_duplicateExistingRows_doesNotThrow() {
+        // Two DB rows with the same branchId — previously caused IllegalStateException
+        // from Collectors.toMap without a merge function.
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        testUser.setId(userId);
+        testUser.setTenantId(5L);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userRepository.findById(userId)).thenReturn(java.util.Optional.of(testUser));
+
+        UserBranch row1 = new UserBranch();
+        row1.setId(1L);
+        row1.setUserId(userId);
+        row1.setBranchId(10L);
+        row1.setActive(false);
+        row1.setDeleted(true);
+
+        UserBranch row2 = new UserBranch();
+        row2.setId(2L);
+        row2.setUserId(userId);
+        row2.setBranchId(10L);  // same branchId as row1
+        row2.setActive(true);
+        row2.setDeleted(false);
+
+        when(userBranchRepository.findByUserId(userId)).thenReturn(List.of(row1, row2));
+
+        // Must not throw; the active row (row2) should be reused
+        assertDoesNotThrow(() -> userService.setBranchesForUser(userId, List.of(10L)));
+
+        verify(userBranchRepository).saveAll(argThat(iter -> {
+            List<?> saved = (List<?>) iter;
+            // Only one entry for branchId=10 (the active row, reactivated or reused)
+            return saved.size() == 1 && ((UserBranch) saved.get(0)).getBranchId().equals(10L);
+        }));
+    }
+
+    @Test
+    void setBranchesForUser_reactivatesInactiveAmongDuplicates_prefersActiveRow() {
+        // One active and one inactive row for the same branchId.
+        // The upsert must reuse the active row and must NOT create a third row.
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        testUser.setId(userId);
+        testUser.setTenantId(5L);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userRepository.findById(userId)).thenReturn(java.util.Optional.of(testUser));
+
+        UserBranch inactive = new UserBranch();
+        inactive.setId(10L);
+        inactive.setUserId(userId);
+        inactive.setBranchId(20L);
+        inactive.setActive(false);
+        inactive.setDeleted(true);
+
+        UserBranch active = new UserBranch();
+        active.setId(11L);
+        active.setUserId(userId);
+        active.setBranchId(20L);
+        active.setActive(true);
+        active.setDeleted(false);
+
+        when(userBranchRepository.findByUserId(userId)).thenReturn(List.of(inactive, active));
+
+        userService.setBranchesForUser(userId, List.of(20L));
+
+        verify(userBranchRepository).saveAll(argThat(iter -> {
+            List<?> saved = (List<?>) iter;
+            if (saved.size() != 1) return false;
+            UserBranch ub = (UserBranch) saved.get(0);
+            // The active row (id=11) must be kept; it should still be active/not-deleted
+            return Long.valueOf(11L).equals(ub.getId())
+                    && ub.isActive()
+                    && !ub.isDeleted();
+        }));
+    }
+
+    @Test
+    void setBranchesForUser_mixedActiveInactive_removedIdSoftDeleted() {
+        // branchId=10 is being removed (not in new list); branchId=20 is kept.
+        // Both have duplicate legacy rows. Verify soft-delete is applied to all
+        // rows for branchId=10, and only one save is issued.
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        testUser.setId(userId);
+        testUser.setTenantId(5L);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userRepository.findById(userId)).thenReturn(java.util.Optional.of(testUser));
+
+        // Two duplicate rows for branchId=10 (to be removed)
+        UserBranch dupA = new UserBranch();
+        dupA.setId(1L);
+        dupA.setUserId(userId);
+        dupA.setBranchId(10L);
+        dupA.setActive(true);
+        dupA.setDeleted(false);
+
+        UserBranch dupB = new UserBranch();
+        dupB.setId(2L);
+        dupB.setUserId(userId);
+        dupB.setBranchId(10L);
+        dupB.setActive(false);
+        dupB.setDeleted(true);
+
+        // One row for branchId=20 (to be kept)
+        UserBranch keep = new UserBranch();
+        keep.setId(3L);
+        keep.setUserId(userId);
+        keep.setBranchId(20L);
+        keep.setActive(true);
+        keep.setDeleted(false);
+
+        when(userBranchRepository.findByUserId(userId)).thenReturn(List.of(dupA, dupB, keep));
+
+        // New list only contains branchId=20 — branchId=10 rows should be soft-deleted
+        userService.setBranchesForUser(userId, List.of(20L));
+
+        verify(userBranchRepository).saveAll(argThat(iter -> {
+            List<?> saved = (List<?>) iter;
+            // 1 kept (branchId=20) + 1 soft-deleted (winner of branchId=10 dedup) = 2
+            if (saved.size() != 2) return false;
+            long activeKept = saved.stream()
+                    .map(e -> (UserBranch) e)
+                    .filter(ub -> ub.getBranchId().equals(20L) && ub.isActive() && !ub.isDeleted())
+                    .count();
+            long softDeleted = saved.stream()
+                    .map(e -> (UserBranch) e)
+                    .filter(ub -> ub.getBranchId().equals(10L) && !ub.isActive() && ub.isDeleted())
+                    .count();
+            return activeKept == 1 && softDeleted == 1;
+        }));
     }
 
     @Test

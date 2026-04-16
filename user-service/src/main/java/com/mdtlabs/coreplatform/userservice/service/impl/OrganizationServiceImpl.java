@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import org.modelmapper.Conditions;
@@ -28,7 +29,6 @@ import com.mdtlabs.coreplatform.commonservice.common.exception.PartiallyComplete
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ChiefdomRequestDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
@@ -305,16 +305,8 @@ public class OrganizationServiceImpl implements OrganizationService {
                 User user = mapUser(userRequestDTO,
                         organization,
                         rids.stream().map(rolesMap::get).filter(Objects::nonNull).collect(Collectors.toSet()));
-                if (!Objects.isNull(userRequestDTO.getInsightUserOrganizationIds())
-                        && !userRequestDTO.getInsightUserOrganizationIds().isEmpty()) {
-                    user.setInsightUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(
-                            userRequestDTO.getInsightUserOrganizationIds()));
-                }
-                if (!Objects.isNull(userRequestDTO.getReportUserOrganizationIds())
-                        && !userRequestDTO.getReportUserOrganizationIds().isEmpty()) {
-                    user.setReportUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(
-                            userRequestDTO.getReportUserOrganizationIds()));
-                }
+                populateOrganizationsFromRequestIds(userRequestDTO, user::setInsightUserOrganization,
+                        user::setReportUserOrganization);
                 users.add(user);
             } else {
                 existingUser.add(userRequestDTO);
@@ -355,11 +347,7 @@ public class OrganizationServiceImpl implements OrganizationService {
                     && !Objects.isNull(usernameSupervisorMap.get(user.getUsername()))) {
                 userSupervisors.add(new UserSupervisor(user.getId(), usernameSupervisorMap.get(user.getUsername())));
             }
-            if (Boolean.TRUE.equals(supersetEnable) && user.getRoles().stream()
-                    .anyMatch(role -> role.getSuiteAccessName().equals(Constants.CLIENT_INSIGHTS))) {
-                user.setInsightId(supersetCreateOrEdit(user));
-                userService.saveUser(user);
-            }
+            applySupersetInsightsIfEnabled(user, user.getRoles(), true);
         }
         if (!userSupervisors.isEmpty()) {
             userSupervisorRepository.saveAll(userSupervisors);
@@ -415,7 +403,7 @@ public class OrganizationServiceImpl implements OrganizationService {
                     kormiRequest);
             Logger.logInfo(String.format("[createHealthFacility] Shasthya Shebika creation succeeded for Kormi user: username=%s, userId=%s",
                     kormiUsername, createdUser.getId()));
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             Logger.logError(String.format("[createHealthFacility] Shasthya Shebika creation failed for Kormi user: username=%s, userId=%s, error=%s",
                     kormiUsername, createdUser.getId(), e.getMessage()), e);
             throw new PartiallyCompletedException(21011,
@@ -488,7 +476,7 @@ public class OrganizationServiceImpl implements OrganizationService {
 
         if (Objects.nonNull(response) && Objects.nonNull(response.getBody()) 
             && Objects.nonNull(response.getBody().getEntity())) {
-            Object entity = response.getBody().getEntity();
+            Object entity =     response.getBody().getEntity();
             return this.modelMapper.map(entity, Country.class);
         }
         throw new DataNotFoundException(1001);
@@ -528,32 +516,14 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     @Transactional
     public UserResponseDTO addAdmin(UserRequestDTO request) {
-//        if (Objects.nonNull(request.getUserUnitId()) && !userService.validateUserUnitId(request)) {
-//            throw new BadRequestException(3002);
-//        }
         Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
-        if (roles.stream().allMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName())
-                || Objects.equals(Constants.ROLE_REPORT_ADMIN, role.getName()) || Objects.equals(Constants.ROLE_FACILITY_REPORT_ADMIN, role.getName()))) {
-            if (!Objects.isNull(request.getInsightUserOrganizationIds())
-                    && !request.getInsightUserOrganizationIds().isEmpty()) {
-                List<Organization> organizationList = organizationRepository
-                        .findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getInsightUserOrganizationIds());
-                request.setInsightUserOrganization(organizationList);
-            }
-            if (!Objects.isNull(request.getReportUserOrganizationIds())
-                    && !request.getReportUserOrganizationIds().isEmpty()) {
-                List<Organization> organizationList = organizationRepository
-                        .findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getReportUserOrganizationIds());
-                request.setReportUserOrganization(organizationList);
-            }
+        if (hasOnlyGlobalAdminRoles(roles)) {
+            populateOrganizationsFromRequestIds(request, request::setInsightUserOrganization,
+                request::setReportUserOrganization);
             return addSuperAdmin(request, roles);
         }
         Organization organization = organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId());
-        if (!Objects.isNull(request.getVillageIds())) {
-            request.setVillages(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(),
-                    false,
-                    true));
-        }
+        populateVillagesFromRequest(request);
         validateProgramOrganizerGeoAssignments(request, roles);
         User user = null;
 
@@ -561,25 +531,13 @@ public class OrganizationServiceImpl implements OrganizationService {
             user = mapExistingUser(request, organization, roles, false);
         } else {
             user = mapUser(request, organization, roles);
-            UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),
-                    CommonUtil.getAuthCookie(),
-                    CommonUtil.getClient(),
-                    request);
-            if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
-                throw new SpiceValidation(2020, user.getUsername());
-            }
-            user.setFhirId(userFhirDTO.getFhirId());
+            assignFhirIdFromCreateUser(user, request);
         }
         if (Objects.nonNull(request.getCommunityUnitId())) {
             user.setCommunityUnitId(request.getCommunityUnitId());
         }
 
-        if (!Objects.isNull(request.getInsightUserOrganizationIds()) && !request.getInsightUserOrganizationIds().isEmpty()) {
-            user.setInsightUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getInsightUserOrganizationIds()));
-        }
-        if (!Objects.isNull(request.getReportUserOrganizationIds()) && !request.getReportUserOrganizationIds().isEmpty()) {
-            user.setReportUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getReportUserOrganizationIds()));
-        }
+        populateOrganizationsFromRequestIds(request, user::setInsightUserOrganization, user::setReportUserOrganization);
         user = userService.createUser(user, Objects.isNull(request.getId()));
         ensureProgramOrganizerOrganizations(user, request, roles);
         List<String> roleNames = roles.stream().map(Role::getName).toList();
@@ -600,20 +558,9 @@ public class OrganizationServiceImpl implements OrganizationService {
                 updateSupervisorForUser(user.getId(), request.getSupervisorId());
             }
         }
-        if (Boolean.TRUE.equals(supersetEnable)
-                && roles.stream().anyMatch(role -> role.getSuiteAccessName().equals(Constants.CLIENT_INSIGHTS))) {
-            user.setInsightId(supersetCreateOrEdit(user));
-            userService.saveUser(user);
-        }
-        if (request.getBranchIds() != null) {
-            userService.setBranchesForUser(user.getId(), request.getBranchIds());
-        }
-        UserResponseDTO userDetails = userService.getUserDetails(user.getId());
-        if (userDetails == null) {
-            return new UserResponseDTO();
-        }
-        enrichGeoResponse(userDetails);
-        return userDetails;
+        applySupersetInsightsIfEnabled(user, roles, true);
+        syncUserGeoMappings(request, user.getId());
+        return getEnrichedUserDetailsOrEmpty(user.getId());
     }
 
     /**
@@ -634,20 +581,10 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     private UserResponseDTO addSuperAdmin(UserRequestDTO request, Set<Role> roles) {
         User user = mapUser(request, null, roles);
-        UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
-                CommonUtil.getClient(),
-                request);
-        if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
-            throw new SpiceValidation(2020, user.getUsername());
-        }
-        user.setFhirId(userFhirDTO.getFhirId());
+        assignFhirIdFromCreateUser(user, request);
         setUserRoleAndSuiteAccess(user, null, roles);
         userService.createUser(user, Boolean.TRUE);
-        if (Boolean.TRUE.equals(supersetEnable)
-                && roles.stream().anyMatch(role -> role.getSuiteAccessName().equals(Constants.CLIENT_INSIGHTS))) {
-            user.setInsightId(supersetCreateOrEdit(user));
-            userService.saveUser(user);
-        }
+        applySupersetInsightsIfEnabled(user, roles, true);
         return new UserResponseDTO();
     }
 
@@ -660,81 +597,30 @@ public class OrganizationServiceImpl implements OrganizationService {
 //            throw new BadRequestException(3002);
 //        }
         Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
-        if (roles.stream().allMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName())
-                || Objects.equals(Constants.ROLE_REPORT_ADMIN, role.getName()) || Objects.equals(Constants.ROLE_FACILITY_REPORT_ADMIN, role.getName()))) {
-            if (!Objects.isNull(request.getInsightUserOrganizationIds())
-                    && !request.getInsightUserOrganizationIds().isEmpty()) {
-                List<Organization> organizationList = organizationRepository
-                        .findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getInsightUserOrganizationIds());
-                request.setInsightUserOrganization(organizationList);
-            }
-            if (!Objects.isNull(request.getReportUserOrganizationIds())
-                    && !request.getReportUserOrganizationIds().isEmpty()) {
-                List<Organization> organizationList = organizationRepository
-                        .findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getReportUserOrganizationIds());
-                request.setReportUserOrganization(organizationList);
-            }
+        if (hasOnlyGlobalAdminRoles(roles)) {
+            populateOrganizationsFromRequestIds(request, request::setInsightUserOrganization,
+                    request::setReportUserOrganization);
             return updateSuperAdmin(request, roles);
         }
         Organization organization = organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId());
-        if (!Objects.isNull(request.getVillageIds())) {
-            request.setVillages(
-                    villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true));
-        }
+        populateVillagesFromRequest(request);
         validateProgramOrganizerGeoAssignments(request, roles);
-        User user = new User();
         User existingUser = userService.getUserById(request.getId());
-        if(existingUser.getOrganizations().isEmpty() || Constants.ZERO >= existingUser.getOrganizations().size()) {
-            user = mapExistingUser(request, organization, roles, false);
-        } else {
-            user = mapExistingUser(request, organization, roles, true);
-        }
+        User user = mapExistingUser(request, organization, roles, !existingUser.getOrganizations().isEmpty());
 
-        if (!Objects.isNull(request.getInsightUserOrganizationIds())
-                && !request.getInsightUserOrganizationIds().isEmpty()) {
-            user.setInsightUserOrganization(organizationRepository
-                    .findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getInsightUserOrganizationIds()));
-        }
-        if (!Objects.isNull(request.getReportUserOrganizationIds())
-                && !request.getReportUserOrganizationIds().isEmpty()) {
-            user.setReportUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(
-                    request.getReportUserOrganizationIds()));
-        }
-        if (Boolean.TRUE.equals(supersetEnable)
-                && roles.stream().anyMatch(role -> role.getSuiteAccessName().equals(Constants.CLIENT_INSIGHTS))) {
-            user.setInsightId(supersetCreateOrEdit(user));
-        }
+        populateOrganizationsFromRequestIds(request, user::setInsightUserOrganization, user::setReportUserOrganization);
+        applySupersetInsightsIfEnabled(user, roles, false);
         if (!Objects.isNull(request.getSupervisorId())) {
             User supervisor = userService.getUserById(request.getSupervisorId());
             supervisor.getOrganizations().add(organization);
             userService.saveUser(supervisor);
             updateSupervisorForUser(user.getId(), request.getSupervisorId());
         }
-        if (Objects.nonNull(user.getFhirId())) {
-            request.setFhirId(user.getFhirId());
-            fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
-                    CommonUtil.getClient(), request);
-        } else {
-            UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),
-                    CommonUtil.getAuthCookie(),
-                    CommonUtil.getClient(),
-                    request);
-            if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
-                throw new SpiceValidation(2020, user.getUsername());
-            }
-            user.setFhirId(userFhirDTO.getFhirId());
-        }
+        syncFhirUserWithRequest(user, request);
         user = userService.createUser(user, false);
         ensureProgramOrganizerOrganizations(user, request, roles);
-        if (request.getBranchIds() != null) {
-            userService.setBranchesForUser(user.getId(), request.getBranchIds());
-        }
-        UserResponseDTO userDetails = userService.getUserDetails(user.getId());
-        if (userDetails == null) {
-            return new UserResponseDTO();
-        }
-        enrichGeoResponse(userDetails);
-        return userDetails;
+        syncUserGeoMappings(request, user.getId());
+        return getEnrichedUserDetailsOrEmpty(user.getId());
     }
 
     /**
@@ -806,45 +692,81 @@ public class OrganizationServiceImpl implements OrganizationService {
 
         Set<Organization> organizations = Objects.isNull(user.getOrganizations())
                 ? new HashSet<>() : new HashSet<>(user.getOrganizations());
-        List<Organization> chiefdomOrganizations = new ArrayList<>();
-        for (Long chiefdomId : chiefdomIds) {
-            Organization chiefdomOrg = organizationRepository
-                    .findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(Constants.FORM_NAME_CHIEFDOM, chiefdomId);
-            if (chiefdomOrg != null) {
-                organizations.add(chiefdomOrg);
-                chiefdomOrganizations.add(chiefdomOrg);
-            }
-        }
-        List<Organization> districtOrganizations = new ArrayList<>();
-        for (Long districtId : districtIds) {
-            Organization districtOrg = organizationRepository
-                    .findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(Constants.FORM_NAME_DISTRICT, districtId);
-            if (districtOrg != null) {
-                organizations.add(districtOrg);
-                districtOrganizations.add(districtOrg);
-            }
-        }
+        List<Organization> chiefdomOrganizations = collectOrganizationsByForm(chiefdomIds, Constants.FORM_NAME_CHIEFDOM,
+                organizations);
+        List<Organization> districtOrganizations = collectOrganizationsByForm(districtIds, Constants.FORM_NAME_DISTRICT,
+                organizations);
         if (chiefdomOrganizations.isEmpty() && districtOrganizations.isEmpty()) {
             return;
         }
 
         user.setOrganizations(organizations);
-        if (!chiefdomOrganizations.isEmpty()) {
-            user.setTenantId(chiefdomOrganizations.get(0).getId());
-        } else if (!districtOrganizations.isEmpty()) {
-            user.setTenantId(districtOrganizations.get(0).getId());
-        }
+        setTenantFromOrganizations(user, chiefdomOrganizations, districtOrganizations);
         userService.saveUser(user);
     }
 
+    private List<Organization> collectOrganizationsByForm(Set<Long> formDataIds, String formName,
+            Set<Organization> organizations) {
+        List<Organization> matchedOrganizations = new ArrayList<>();
+        for (Long formDataId : formDataIds) {
+            Organization organization = organizationRepository
+                    .findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(formName, formDataId);
+            if (organization != null) {
+                organizations.add(organization);
+                matchedOrganizations.add(organization);
+            }
+        }
+        return matchedOrganizations;
+    }
+
+    private void setTenantFromOrganizations(User user, List<Organization> chiefdomOrganizations,
+            List<Organization> districtOrganizations) {
+        if (!chiefdomOrganizations.isEmpty()) {
+            user.setTenantId(chiefdomOrganizations.get(0).getId());
+            return;
+        }
+        if (!districtOrganizations.isEmpty()) {
+            user.setTenantId(districtOrganizations.get(0).getId());
+        }
+    }
+
     /**
-     * Enriches a {@link UserResponseDTO} with chiefdom and district summary lists derived from the
-     * user's assigned villages.
+     * Enriches a {@link UserResponseDTO} with chiefdom and district summary lists from assigned
+     * villages, explicit user_district / user_chiefdom rows, and branch district/chiefdom IDs
+     * (same combination as list-user flows).
      *
      * @param response the response DTO to enrich (mutated in place)
      */
     private void enrichGeoResponse(UserResponseDTO response) {
         geoEnrichmentUtil.enrichFromVillages(response);
+        geoEnrichmentUtil.enrichFromUserAssignments(List.of(response));
+    }
+
+    private void populateVillagesFromRequest(UserRequestDTO request) {
+        if (Objects.nonNull(request.getVillageIds())) {
+            request.setVillages(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true));
+        }
+    }
+
+    private void syncUserGeoMappings(UserRequestDTO request, Long userId) {
+        if (request.getBranchIds() != null) {
+            userService.setBranchesForUser(userId, request.getBranchIds());
+        }
+        if (request.getDistrictIds() != null) {
+            userService.setDistrictsForUser(userId, request.getDistrictIds());
+        }
+        if (request.getChiefdomIds() != null) {
+            userService.setUpazilasForUser(userId, request.getChiefdomIds());
+        }
+    }
+
+    private UserResponseDTO getEnrichedUserDetailsOrEmpty(Long userId) {
+        UserResponseDTO userDetails = userService.getUserDetails(userId);
+        if (userDetails == null) {
+            return new UserResponseDTO();
+        }
+        enrichGeoResponse(userDetails);
+        return userDetails;
     }
 
     /**
@@ -879,31 +801,12 @@ public class OrganizationServiceImpl implements OrganizationService {
                 && !request.getInsightUserOrganization().isEmpty()) {
             existingUser.setInsightUserOrganization(request.getInsightUserOrganization());
         }
-        if (!Objects.isNull(request.getReportUserOrganizationIds())
-                && !request.getReportUserOrganizationIds().isEmpty()) {
-            existingUser.setReportUserOrganization(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(
-                    request.getReportUserOrganizationIds()));
-        }
-        if (Objects.nonNull(existingUser.getFhirId())) {
-            request.setFhirId(existingUser.getFhirId());
-            fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
-                    CommonUtil.getClient(), request);
-        } else {
-            UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
-                    CommonUtil.getClient(),
-                    request);
-            if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
-                throw new SpiceValidation(2020, existingUser.getUsername());
-            }
-            existingUser.setFhirId(userFhirDTO.getFhirId());
-        }
+        populateOrganizationsFromRequestIds(request, null, existingUser::setReportUserOrganization);
+        syncFhirUserWithRequest(existingUser, request);
         searchRequest.setPhoneNumber(request.getPhoneNumber());
         searchRequest.setId(request.getId());
         userService.phoneNumberValidation(searchRequest);
-        if (Boolean.TRUE.equals(supersetEnable)
-                && roles.stream().anyMatch(role -> role.getSuiteAccessName().equals(Constants.CLIENT_INSIGHTS))) {
-            existingUser.setInsightId(supersetCreateOrEdit(existingUser));
-        }
+        applySupersetInsightsIfEnabled(existingUser, roles, false);
         userService.saveUser(existingUser);
         return new UserResponseDTO();
     }
@@ -1092,8 +995,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     private void setUserRoleAndSuiteAccess(User user, Organization organization, Set<Role> roles) {
         user.setRoles(roles);
         user.setSuiteAccess(roles.stream().map(Role::getSuiteAccessName).collect(Collectors.toSet()));
-        if (user.getRoles().stream().allMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName())
-                || Objects.equals(Constants.ROLE_REPORT_ADMIN, role.getName()) || Objects.equals(Constants.ROLE_FACILITY_REPORT_ADMIN, role.getName()))) {
+        if (hasOnlyGlobalAdminRoles(user.getRoles())) {
             user.setOrganizations(null);
         } else if (!Objects.isNull(organization)) {
             user.getOrganizations().add(organization);
@@ -1132,21 +1034,13 @@ public class OrganizationServiceImpl implements OrganizationService {
             userMapper.setExistingUser(userRequest, user);
             setUserRoleAndSuiteAccess(user, organization,
                     userRequest.getRoleIds().stream().map(id -> rolesMap.get(id)).collect(Collectors.toSet()));
-            if (!Objects.isNull(userRequest.getInsightUserOrganizationIds())
-                    && !userRequest.getInsightUserOrganizationIds().isEmpty()) {
-                user.setInsightUserOrganization(organizationRepository
-                        .findByIdInAndIsDeletedFalseAndIsActiveTrue(userRequest.getInsightUserOrganizationIds()));
-            }
-            if (!Objects.isNull(userRequest.getReportUserOrganizationIds())
-                    && !userRequest.getReportUserOrganizationIds().isEmpty()) {
-                user.setReportUserOrganization(organizationRepository
-                        .findByIdInAndIsDeletedFalseAndIsActiveTrue(userRequest.getReportUserOrganizationIds()));
-            }
+            populateOrganizationsFromRequestIds(userRequest, user::setInsightUserOrganization,
+                    user::setReportUserOrganization);
             users.add(user);
             if (!Objects.isNull(userRequest.getSupervisorId())) {
                 UserSupervisor userSupervisor = userSuperVisorMap.get(userRequest.getId());
                 if (!Objects.isNull(userSupervisor)) {
-                    if (userSupervisor.getSupervisorId() != userRequest.getSupervisorId()) {
+                    if (!Objects.equals(userSupervisor.getSupervisorId(), userRequest.getSupervisorId())) {
                         userSupervisor.setActive(false);
                         userSupervisor.setDeleted(true);
                         userSupervisors.add(userSupervisor);
@@ -1333,6 +1227,67 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
     }
 
+    private boolean hasOnlyGlobalAdminRoles(Set<Role> roles) {
+        return roles.stream().allMatch(role -> Objects.equals(Constants.ROLE_SUPER_ADMIN, role.getName())
+                || Objects.equals(Constants.ROLE_REPORT_ADMIN, role.getName())
+                || Objects.equals(Constants.ROLE_FACILITY_REPORT_ADMIN, role.getName()));
+    }
+
+    /**
+     * Loads insight/report organizations from ID lists on the request and applies them via the given setters.
+     * Pass {@code null} for a setter to skip that side (e.g. super-admin update already sets insight from the DTO).
+     */
+    private void populateOrganizationsFromRequestIds(UserRequestDTO request,
+            Consumer<List<Organization>> insightSetter,
+            Consumer<List<Organization>> reportSetter) {
+        if (insightSetter != null
+                && Objects.nonNull(request.getInsightUserOrganizationIds())
+                && !request.getInsightUserOrganizationIds().isEmpty()) {
+            insightSetter.accept(organizationRepository
+                    .findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getInsightUserOrganizationIds()));
+        }
+        if (reportSetter != null
+                && Objects.nonNull(request.getReportUserOrganizationIds())
+                && !request.getReportUserOrganizationIds().isEmpty()) {
+            reportSetter.accept(organizationRepository
+                    .findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getReportUserOrganizationIds()));
+        }
+    }
+
+    private void assignFhirIdFromCreateUser(User user, UserRequestDTO request) {
+        UserRequestDTO userFhirDTO = fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(),
+                CommonUtil.getAuthCookie(),
+                CommonUtil.getClient(),
+                request);
+        if (Objects.isNull(userFhirDTO) || Objects.isNull(userFhirDTO.getFhirId())) {
+            throw new SpiceValidation(2020, user.getUsername());
+        }
+        user.setFhirId(userFhirDTO.getFhirId());
+    }
+
+    private void syncFhirUserWithRequest(User user, UserRequestDTO request) {
+        if (Objects.nonNull(user.getFhirId())) {
+            request.setFhirId(user.getFhirId());
+            fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
+                    CommonUtil.getClient(), request);
+        } else {
+            assignFhirIdFromCreateUser(user, request);
+        }
+    }
+
+    private boolean hasInsightsRoleAccess(Set<Role> roles) {
+        return roles.stream().anyMatch(role -> Constants.CLIENT_INSIGHTS.equals(role.getSuiteAccessName()));
+    }
+
+    private void applySupersetInsightsIfEnabled(User user, Set<Role> roles, boolean persistUser) {
+        if (Boolean.TRUE.equals(supersetEnable) && hasInsightsRoleAccess(roles)) {
+            user.setInsightId(supersetCreateOrEdit(user));
+            if (persistUser) {
+                userService.saveUser(user);
+            }
+        }
+    }
+
     /**
      * <p>
      * This method is used to get token on login API of insights
@@ -1370,7 +1325,9 @@ public class OrganizationServiceImpl implements OrganizationService {
         requestDto.setId(user.getId());
         requestDto.setFirstName(user.getFirstName());
         requestDto.setLastName(user.getLastName());
-        List<Long> healthFacilities = !Objects.isNull(user.getInsightUserOrganization()) ? user.getInsightUserOrganization().stream().map(Organization::getFormDataId).toList() : new ArrayList<>();
+        List<Long> healthFacilities = Objects.nonNull(user.getInsightUserOrganization())
+                ? user.getInsightUserOrganization().stream().map(Organization::getFormDataId).toList()
+                : List.of();
         requestDto.setHealthFacilities(healthFacilities);
         String roleName = user.getRoles()
                 .stream()
@@ -1421,40 +1378,36 @@ public class OrganizationServiceImpl implements OrganizationService {
             throw new DataConflictException(1002, districtRequestDTO.getName());
         }
         userService.validateUsers(districtRequestDTO.getUsers());
-        Organization organization = new Organization(Constants.FORM_NAME_DISTRICT,
-                districtRequestDTO.getName(), districtRequestDTO.getTenantId());
-        organization = createOrganization(organization);
+        Organization organization = createOrganizationWithForm(Constants.FORM_NAME_DISTRICT, districtRequestDTO.getName(),
+                districtRequestDTO.getTenantId());
         districtRequestDTO.setTenantId(organization.getId());
         District district = adminServiceApiInterface.createDistrict(CommonUtil.getAuthToken(),
                     UserContextHolder.getUserDto().getClient()
                     ,districtRequestDTO).getBody();
         organization.setFormDataId(district.getId());
         organization = createOrganization(organization);
-        List<Long> roleIds = new ArrayList<>();
-        districtRequestDTO.getUsers().forEach(user-> roleIds.addAll(user.getRoleIds()));
-        Map<Long, Role> rolesMap = roleService.getRoleMap(roleIds);
-        List<User> users = mapUsers(districtRequestDTO.getUsers(), organization, rolesMap);
-        userService.createUsers(users);
+        createUsersForOrganization(districtRequestDTO.getUsers(), organization);
     }
 
     /**
      * {@inheritDoc}
      */
     public Boolean activateOrDeactivateOrganization(List<Long> formdataIdList, boolean doActivate, List<String> fhirIds) {
-        if (!Objects.isNull(formdataIdList)) {
-            Set<Organization> organizations = organizationRepository.findByIsDeletedFalseAndIsActiveAndIdIn(!doActivate,
-                    formdataIdList);
-            List<Organization> savedOrganizations = new ArrayList<>();
-            if (!Objects.isNull(organizations)) {
-                organizations.stream().forEach(organization -> organization.setActive(doActivate));
-                savedOrganizations = organizationRepository.saveAll(organizations);
-                fhirServiceApiInterface.activateDeactivateOrganization(CommonUtil.getAuthToken(),
-                        CommonUtil.getClient(),
-                        fhirIds, doActivate);
-            }
-            return !Objects.isNull(savedOrganizations);
+        if (Objects.isNull(formdataIdList)) {
+            return Boolean.FALSE;
         }
-        return Boolean.FALSE;
+        Set<Organization> organizations = organizationRepository.findByIsDeletedFalseAndIsActiveAndIdIn(!doActivate, formdataIdList);
+        if (Objects.isNull(organizations) || organizations.isEmpty()) {
+            return Boolean.FALSE;
+        }
+        applyActiveStateToOrganizations(organizations, doActivate);
+        fhirServiceApiInterface.activateDeactivateOrganization(CommonUtil.getAuthToken(), CommonUtil.getClient(), fhirIds, doActivate);
+        return Boolean.TRUE;
+    }
+
+    private void applyActiveStateToOrganizations(Set<Organization> organizations, boolean doActivate) {
+        organizations.forEach(org -> org.setActive(doActivate));
+        organizationRepository.saveAll(organizations);
     }
 
     /**
@@ -1462,37 +1415,38 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     public Map<String, List<Long>> getChildOrganizations(long tenantId, String formName) {
         Map<String, List<Long>> childIds = new HashMap<>();
-        List<Organization> childOrgs;
         List<Long> childOrgIds = new ArrayList<>();
-        List<Long> childOrgIdsToDelete = new ArrayList<>();
         if (formName.equalsIgnoreCase(Constants.COUNTRY)) {
-            childOrgs = organizationRepository.findByParentOrganizationIdAndIsDeletedFalse(tenantId);
-            childOrgIds = childOrgs.stream().map(BaseEntity::getId).toList();
+            childOrgIds = listChildOrgIdsForTenant(tenantId);
             childIds.put(Constants.DISTRICT_IDS, childOrgIds);
-            childOrgIdsToDelete.addAll(childOrgIds);
         }
         if (formName.equalsIgnoreCase(Constants.COUNTRY) || formName.equalsIgnoreCase(Constants.DISTRICT)) {
-            if (formName.equalsIgnoreCase(Constants.DISTRICT)) {
-                childOrgs = organizationRepository.findByParentOrganizationIdAndIsDeletedFalse(tenantId);
-            } else {
-                childOrgs = organizationRepository.findByParentOrganizationIdIn(childOrgIds);
-            }
-            childOrgIds = childOrgs.stream().map(BaseEntity::getId).toList();
+            childOrgIds = formName.equalsIgnoreCase(Constants.DISTRICT)
+                    ? listChildOrgIdsForTenant(tenantId)
+                    : listChildOrgIdsForParentIds(childOrgIds);
             childIds.put(Constants.CHIEFDOM_IDS, childOrgIds);
-            childOrgIdsToDelete.addAll(childOrgIds);
         }
         if (formName.equalsIgnoreCase(Constants.COUNTRY) || formName.equalsIgnoreCase(Constants.DISTRICT)
                 || formName.equalsIgnoreCase(Constants.CHIEFDOM)) {
-            if (formName.equalsIgnoreCase(Constants.CHIEFDOM)) {
-                childOrgs = organizationRepository.findByParentOrganizationIdAndIsDeletedFalse(tenantId);
-            } else {
-                childOrgs = organizationRepository.findByParentOrganizationIdIn(childOrgIds);
-            }
-            childOrgIds = childOrgs.stream().map(BaseEntity::getId).toList();
+            childOrgIds = formName.equalsIgnoreCase(Constants.CHIEFDOM)
+                    ? listChildOrgIdsForTenant(tenantId)
+                    : listChildOrgIdsForParentIds(childOrgIds);
             childIds.put(Constants.HEALTH_FACILITY_IDS, childOrgIds);
-            childOrgIdsToDelete.addAll(childOrgIds);
         }
         return childIds;
+    }
+
+    private List<Long> listChildOrgIdsForTenant(long tenantId) {
+        List<Organization> childOrgs = organizationRepository.findByParentOrganizationIdAndIsDeletedFalse(tenantId);
+        return childOrgs.stream().map(BaseEntity::getId).toList();
+    }
+
+    private List<Long> listChildOrgIdsForParentIds(List<Long> parentIds) {
+        if (parentIds == null || parentIds.isEmpty()) {
+            return List.of();
+        }
+        List<Organization> childOrgs = organizationRepository.findByParentOrganizationIdIn(parentIds);
+        return childOrgs.stream().map(BaseEntity::getId).toList();
     }
 
     /**
@@ -1526,21 +1480,29 @@ public class OrganizationServiceImpl implements OrganizationService {
    public void createChiefdom(ChiefdomRequestDTO chiefdomRequestDTO) {
        validateOrganization(chiefdomRequestDTO.getName(), Constants.FORM_NAME_CHIEFDOM);
        userService.validateUsers(chiefdomRequestDTO.getUsers());
-       Organization organization = new Organization(Constants.FORM_NAME_CHIEFDOM,
-               chiefdomRequestDTO.getName(), chiefdomRequestDTO.getTenantId());
-       organization = createOrganization(organization);
+       Organization organization = createOrganizationWithForm(Constants.FORM_NAME_CHIEFDOM, chiefdomRequestDTO.getName(),
+               chiefdomRequestDTO.getTenantId());
        chiefdomRequestDTO.setTenantId(organization.getId());
        Chiefdom chiefdom = adminServiceApiInterface.createChiefdom(CommonUtil.getAuthToken(),
                UserContextHolder.getUserDto().getClient()
                ,chiefdomRequestDTO).getBody();
        organization.setFormDataId(chiefdom.getId());
        organization = createOrganization(organization);
-       List<Long> roleIds = new ArrayList<>();
-       chiefdomRequestDTO.getUsers().forEach(user-> roleIds.addAll(user.getRoleIds()));
-       Map<Long, Role> rolesMap = roleService.getRoleMap(roleIds);
-       List<User> users = mapUsers(chiefdomRequestDTO.getUsers(), organization, rolesMap);
-       userService.createUsers(users);
+       createUsersForOrganization(chiefdomRequestDTO.getUsers(), organization);
    }
+
+    private Organization createOrganizationWithForm(String formName, String name, Long parentTenantId) {
+        Organization organization = new Organization(formName, name, parentTenantId);
+        return createOrganization(organization);
+    }
+
+    private void createUsersForOrganization(List<UserRequestDTO> userRequests, Organization organization) {
+        List<Long> roleIds = new ArrayList<>();
+        userRequests.forEach(user -> roleIds.addAll(user.getRoleIds()));
+        Map<Long, Role> rolesMap = roleService.getRoleMap(roleIds);
+        List<User> users = mapUsers(userRequests, organization, rolesMap);
+        userService.createUsers(users);
+    }
 
     /**
      * {@inheritDoc}
@@ -1560,28 +1522,4 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
     }
 
-    /**
-     * <p>
-     * This method sets new, non-duplicate villages from the request to the given user.
-     * </p>
-     *
-     * @param request      the DTO containing the list of village IDs to be associated
-     * @param existingUser the user whose existing villages are checked for duplicates
-     */
-    private void setVillagesToUser(UserRequestDTO request, User existingUser) {
-        if (Objects.nonNull(request.getVillageIds()) && !request.getVillageIds().isEmpty()) {
-            List<Long> existingVillageIds = existingUser.getVillages()
-                    .stream().map(Village::getId).toList();
-
-            List<Long> newVillageIds = request.getVillageIds();
-            List<Long> uniqueVillageIds = newVillageIds.stream().filter(id -> !existingVillageIds.contains(id)).toList();
-            List<Village> villagesToAdd = new ArrayList<>();
-            if (!uniqueVillageIds.isEmpty()) {
-                villagesToAdd = villageRepository.findByIdInAndIsDeletedAndIsActive(uniqueVillageIds,
-                        Constants.BOOLEAN_FALSE, Constants.BOOLEAN_TRUE);
-            }
-            villagesToAdd.addAll(existingUser.getVillages());
-            request.setVillages(villagesToAdd);
-        }
-    }
 }
