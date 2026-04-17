@@ -35,6 +35,7 @@ This document tracks the database seed/master-data changes added to support **UH
   - `V2026_03_03_007__INSERT_USER_UPDATE_UPAZILAS_PERMISSION.sql` (POST /user/update-upazilas for AM)
   - `V2026_04_15_001__SYNC_CHILD_ILLNESS_TYPE_SYMPTOM.sql` (Sync childIllnessType symptoms & Bengali localizations)
   - `V2026_04_15_002__SEED_HOUSEHOLD_CONSENT_FORMS.sql` (Upsert household consent payloads with dynamic placeholders)
+  - `V2026_04_16_001__SYNC_CHILD_ILLNESS_TYPE_OTHER_SYMPTOM.sql` (Add `Other` childIllnessType symptom with Bengali localization)
 
 ### Migration Details
 
@@ -351,4 +352,14 @@ This document tracks the database seed/master-data changes added to support **UH
     - Uses a combination of a Common Table Expression (CTE) `UPDATE` and a trailing `INSERT ... WHERE NOT EXISTS` to functionally upsert data on subsequent environments gracefully combined with the specific data payloads.
   - **Purpose:**
     - Properly provisions the legal consent paragraphs and checkboxes used across household registration forms within Bangladesh operations.
+
+#### V2026_04_16_001__SYNC_CHILD_ILLNESS_TYPE_OTHER_SYMPTOM.sql
+**Data updates:**
+  - **`public.symptom` table:**
+    - UPSERTs one additional `childIllnessType` symptom with `id = 320`.
+    - Seeds `name = 'Other'`, `value = 'other'`, and Bengali localization `{"bn": "অন্যান্য"}`.
+    - Assigns `display_order = 11` and scopes the row to `app_types = '{COMMUNITY}'`.
+    - Uses the same temp-table + `COPY` + `INSERT ... ON CONFLICT DO UPDATE` pattern as the prior child illness type sync migration.
+  - **Purpose:**
+    - Adds an explicit `Other` option to the `childIllnessType` symptom set while keeping the seed idempotent and localized for Bangladesh community workflows.
 
