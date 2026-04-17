@@ -36,6 +36,7 @@ This document tracks the database seed/master-data changes added to support **UH
   - `V2026_04_15_001__SYNC_CHILD_ILLNESS_TYPE_SYMPTOM.sql` (Sync childIllnessType symptoms & Bengali localizations)
   - `V2026_04_15_002__SEED_HOUSEHOLD_CONSENT_FORMS.sql` (Upsert household consent payloads with dynamic placeholders)
   - `V2026_04_16_001__SYNC_CHILD_ILLNESS_TYPE_OTHER_SYMPTOM.sql` (Add `Other` childIllnessType symptom with Bengali localization)
+  - `V2026_04_17_001__UPDATE_HOUSEHOLD_CONSENT_FORMS.sql` (Update household consent text content and remove parentheses around CHW name placeholder)
 
 ### Migration Details
 
@@ -362,4 +363,14 @@ This document tracks the database seed/master-data changes added to support **UH
     - Uses the same temp-table + `COPY` + `INSERT ... ON CONFLICT DO UPDATE` pattern as the prior child illness type sync migration.
   - **Purpose:**
     - Adds an explicit `Other` option to the `childIllnessType` symptom set while keeping the seed idempotent and localized for Bangladesh community workflows.
+
+#### V2026_04_17_001__UPDATE_HOUSEHOLD_CONSENT_FORMS.sql
+**Data updates:**
+  - **`public.country_customization` table:**
+    - Updates `household` (English) and `householdCulture` (Bengali) consent text for category `Consent_form`.
+    - Keeps the worker-name placeholder as `##LOGGEDIN_USER_NAME##` and removes surrounding parentheses from the rendered template.
+    - Removes member-name and member-age placeholder questions from the prior copy and uses the new consent wording.
+    - Uses a CTE-based update + conditional insert pattern to remain idempotent across environments.
+  - **Purpose:**
+    - Applies the revised legal/consent language requested for Bangladesh household registration while preserving dynamic CHW name injection in both language variants.
 
