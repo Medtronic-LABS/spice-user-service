@@ -41,8 +41,12 @@ services:
         condition: service_started
       mypostgres:
         condition: service_healthy
+      # Routed through pgbouncer — see DATABASE_URL below.
+      pgbouncer:
+        condition: service_healthy
     environment:
-      - DATABASE_URL=${DATABASE_URL}
+      # Routed through pgbouncer. See DATABASE_URL_PGB note in spiceservice.
+      - DATABASE_URL=${DATABASE_URL_PGB}
       - DATABASE_USERNAME=${DATABASE_USERNAME}
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
       - REDIS_HOST=${REDIS_HOST}
@@ -74,8 +78,12 @@ services:
         condition: service_healthy
       redisservice:
         condition: service_started
+      # Routed through pgbouncer — see DATABASE_URL below.
+      pgbouncer:
+        condition: service_healthy
     environment:
-      - DATABASE_URL=${DATABASE_URL}
+      # Routed through pgbouncer. See DATABASE_URL_PGB note in spiceservice.
+      - DATABASE_URL=${DATABASE_URL_PGB}
       - DATABASE_USERNAME=${DATABASE_USERNAME}
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
       - EMAIL_APP_URL=${EMAIL_APP_URL}
@@ -128,8 +136,12 @@ services:
         condition: service_started
       mypostgres:
         condition: service_healthy
+      # Routed through pgbouncer — see DATABASE_URL below.
+      pgbouncer:
+        condition: service_healthy
     environment:
-      - DATABASE_URL=${DATABASE_URL}
+      # Routed through pgbouncer. See DATABASE_URL_PGB note in spiceservice.
+      - DATABASE_URL=${DATABASE_URL_PGB}
       - DATABASE_USERNAME=${DATABASE_USERNAME}
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
       - REDIS_HOST=${REDIS_HOST}
@@ -186,8 +198,12 @@ services:
         condition: service_started
       mypostgres:
         condition: service_healthy
+      # Routed through pgbouncer — see DATABASE_URL below.
+      pgbouncer:
+        condition: service_healthy
     environment:
-      - DATABASE_URL=${DATABASE_URL}
+      # Routed through pgbouncer. See DATABASE_URL_PGB note in spiceservice.
+      - DATABASE_URL=${DATABASE_URL_PGB}
       - DATABASE_USERNAME=${DATABASE_USERNAME}
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
       - USER_SERVICE=${USER_SERVICE}
@@ -229,8 +245,20 @@ services:
         condition: service_started
       mypostgres:
         condition: service_healthy
+      # spice-service fans out to fhir-mapper which in turn requires fhir-server. Gating here
+      # avoids a thundering-herd of failed FHIR calls during cold start.
+      fhirserver:
+        condition: service_healthy
+      # Routed through pgbouncer (see DATABASE_URL below). Without this gate the
+      # service's Hikari pool would try to open JDBC sockets to pgbouncer:6432
+      # before pgbouncer had parsed its config, failing the whole startup.
+      pgbouncer:
+        condition: service_healthy
     environment:
-      - DATABASE_URL=${DATABASE_URL}
+      # Routed through pgbouncer. DATABASE_URL_PGB carries the required
+      # prepareThreshold=0 / preparedStatementCacheQueries=0 JDBC params so
+      # transaction-mode pooling doesn't break Hibernate prepared statements.
+      - DATABASE_URL=${DATABASE_URL_PGB}
       - DATABASE_USERNAME=${DATABASE_USERNAME}
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
       - SERVER_REGION=${SERVER_REGION}
@@ -306,8 +334,12 @@ services:
         condition: service_started
       mypostgres:
         condition: service_healthy
+      # Routed through pgbouncer — see DATABASE_URL below.
+      pgbouncer:
+        condition: service_healthy
     environment:
-      - DATABASE_URL=${DATABASE_URL}
+      # Routed through pgbouncer. See DATABASE_URL_PGB note in spiceservice.
+      - DATABASE_URL=${DATABASE_URL_PGB}
       - DATABASE_USERNAME=${DATABASE_USERNAME}
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
       - SHEDLOCK_OUTBOUND_START=${SHEDLOCK_OUTBOUND_START}
@@ -369,6 +401,11 @@ services:
     ports:
       - "8092:8092"
     restart: always
+    # Hard memory ceiling so the JVM's MaxRAMPercentage=75 (set in the Dockerfile) has a
+    # deterministic budget. Without a limit the container can grow until the host OOM killer
+    # fires, which manifests on clients as exactly the "Connection refused" we are debugging.
+    mem_limit: ${FHIR_MAPPER_MEM_LIMIT:-3g}
+    mem_reservation: ${FHIR_MAPPER_MEM_RESERVATION:-1g}
     volumes:
       - ${PROJECT_PATH}/log:/log
     depends_on:
@@ -376,6 +413,15 @@ services:
         condition: service_healthy
       redisservice:
         condition: service_started
+      # Wait for fhir-server to be actually serving FHIR (not just bound to a port). Without this
+      # gate, fhir-mapper boots in seconds while fhir-server takes a minute or more, and the very
+      # first inbound load-test request hits a not-yet-ready upstream and surfaces as
+      # "Connection refused" / "I/O error on GET ... /fhir/Encounter".
+      fhirserver:
+        condition: service_healthy
+      # Routed through pgbouncer — see DATABASE_URL below.
+      pgbouncer:
+        condition: service_healthy
     environment:
       - HAPI_SERVER_URL=${HAPI_SERVER_URL}
       - HAPI_IDENTIFIER_URL=${HAPI_IDENTIFIER_URL}
@@ -385,7 +431,8 @@ services:
       - USER_SERVICE=${USER_SERVICE}
       - NOTIFICATION_SERVICE=${NOTIFICATION_SERVICE}
       - SPICE_SERVICE=${SPICE_SERVICE}
-      - DATABASE_URL=${DATABASE_URL}
+      # Routed through pgbouncer. See DATABASE_URL_PGB note in spiceservice.
+      - DATABASE_URL=${DATABASE_URL_PGB}
       - DATABASE_USERNAME=${DATABASE_USERNAME}
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
       - DB_MAX_POOL_SIZE=${DB_MAX_POOL_SIZE}
@@ -397,6 +444,11 @@ services:
       - PRESCRIPTION_PREDICTION_DAYS=${PRESCRIPTION_PREDICTION_DAYS}
       - AUTH_TOKEN_TIME_LIMIT_IN_MINUTES=${AUTH_TOKEN_TIME_LIMIT_IN_MINUTES}
       - TB_CONFIRMATION_LAB_TEST_ID=${TB_CONFIRMATION_LAB_TEST_ID}
+      # Cap the number of in-flight outbound FHIR calls per fhir-mapper JVM. See
+      # RestApiUtil.executeWithRetry — without this, a burst of N parallel user
+      # requests can fan out to ~25*N concurrent sockets to fhirserver, overrun
+      # its accept queue, and surface as "Connection refused" on the client.
+      - FHIR_CLIENT_MAX_CONCURRENT_REQUESTS=${FHIR_CLIENT_MAX_CONCURRENT_REQUESTS:-80}
     networks:
       - spice-app-db-network
 
@@ -408,12 +460,26 @@ services:
     ports:
       - ${FHIR_SERVER_PORT}:${FHIR_SERVER_PORT}
     restart: always
+    # Hard memory ceiling. The JVM in the Dockerfile is configured with
+    # -XX:MaxRAMPercentage=75, so a 4 GiB ceiling -> ~3 GiB heap. This is a deliberate guardrail
+    # to make OOM behavior deterministic: without a limit, the host can over-commit, the OOM
+    # killer fires unpredictably, and the resulting "Connection refused" looks identical to a
+    # network problem on the client side. Override via FHIR_SERVER_MEM_LIMIT if you need more.
+    mem_limit: ${FHIR_SERVER_MEM_LIMIT:-4g}
+    mem_reservation: ${FHIR_SERVER_MEM_RESERVATION:-2g}
     depends_on:
       mypostgres:
         condition: service_healthy
+      # Routed through pgbouncer — see FHIR_DATASOURCE_URL below. HAPI FHIR
+      # runs Flyway migrations on startup; those are transactional so they
+      # work fine with pgbouncer's transaction pooling.
+      pgbouncer:
+        condition: service_healthy
     environment:
       - FHIR_SERVER_PORT=${FHIR_SERVER_PORT}
-      - FHIR_DATASOURCE_URL=${FHIR_DATASOURCE_URL}
+      # Routed through pgbouncer. FHIR_DATASOURCE_URL_PGB carries the required
+      # prepareThreshold=0 / preparedStatementCacheQueries=0 JDBC params.
+      - FHIR_DATASOURCE_URL=${FHIR_DATASOURCE_URL_PGB}
       - FHIR_DATASOURCE_USERNAME=${FHIR_DATASOURCE_USERNAME}
       - FHIR_DATASOURCE_PASSWORD=${FHIR_DATASOURCE_PASSWORD}
       - APP_VALIDATE_TOKEN_API=${APP_VALIDATE_TOKEN_API}
@@ -421,6 +487,40 @@ services:
       - HAPI_FHIR_CORS_ALLOW_CREDENTIALS=${HAPI_FHIR_CORS_ALLOW_CREDENTIALS}
       - HAPI_FHIR_CORS_ALLOWED_ORIGIN=${HAPI_FHIR_CORS_ALLOWED_ORIGIN}
       - HAPI_FHIR_TESTER_HOME_SERVER_ADDRESS=${HAPI_FHIR_TESTER_HOME_SERVER_ADDRESS}
+      # ----- Tomcat capacity (see fhir-server/application.yaml server.tomcat.*) -----
+      # Defaults (200 / 100 / 2000) are sized for a single user. Under the load test
+      # we observed ~25 heavy queries fanning out per page load; with 10 concurrent
+      # users that's ~250 simultaneous requests. Bumping these prevents the kernel
+      # accept queue from overflowing during HAPI's GC pauses (which is what shows
+      # up on the client as "Connection refused").
+      - TOMCAT_THREADS_MAX=${TOMCAT_THREADS_MAX:-400}
+      - TOMCAT_THREADS_MIN_SPARE=${TOMCAT_THREADS_MIN_SPARE:-40}
+      - TOMCAT_ACCEPT_COUNT=${TOMCAT_ACCEPT_COUNT:-300}
+      - TOMCAT_MAX_CONNECTIONS=${TOMCAT_MAX_CONNECTIONS:-4000}
+      # ----- Hikari sized to match Tomcat (must stay <= postgres max_connections) -----
+      - FHIR_DB_MAX_POOL_SIZE=${FHIR_DB_MAX_POOL_SIZE:-200}
+      - FHIR_DB_MIN_IDLE=${FHIR_DB_MIN_IDLE:-20}
+    # Active HTTP healthcheck.
+    #
+    # IMPORTANT: we deliberately use Spring Boot's /actuator/health, NOT the FHIR /metadata
+    # endpoint. The custom AuthenticationInterceptor in this server (see
+    # ca.uhn.fhir.jpa.starter.util.AuthenticationInterceptor) rejects every request to /fhir/*
+    # that doesn't carry a valid Bearer token — including the FHIR CapabilityStatement at
+    # /fhir/metadata. A curl probe has no token and gets 401, leaving the container permanently
+    # "unhealthy" and silently breaking every `condition: service_healthy` dependency below.
+    # /actuator/health is exposed by Spring Boot Actuator (see application.yaml management.* and
+    # is unauthenticated, returning {"status":"UP"} once the JPA datasource is wired and the
+    # context is fully started — which is exactly what we need to gate downstream services on.
+    #
+    # start_period (90s) is intentionally generous: HAPI FHIR boots Quartz, schema validation,
+    # interceptors and beans — cold start regularly takes 60-80s and we don't want false
+    # unhealthy flips (which would cascade into restart loops on dependents).
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:${FHIR_SERVER_PORT}/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
     networks:
       - spice-app-db-network
 
@@ -441,11 +541,19 @@ services:
         condition: service_healthy
       redisservice:
         condition: service_started
+      # cql-service issues FHIR queries directly; gate on fhir-server readiness for the same
+      # reason as fhir-mapper above.
+      fhirserver:
+        condition: service_healthy
+      # Routed through pgbouncer — see DATABASE_URL below.
+      pgbouncer:
+        condition: service_healthy
     environment:
       - HAPI_SERVER_URL=${HAPI_SERVER_URL}
       - AUTH_SERVICE=${AUTH_SERVICE}
       - AUTH_TOKEN_TIME_LIMIT_IN_MINUTES=${AUTH_TOKEN_TIME_LIMIT_IN_MINUTES}
-      - DATABASE_URL=${DATABASE_URL}
+      # Routed through pgbouncer. See DATABASE_URL_PGB note in spiceservice.
+      - DATABASE_URL=${DATABASE_URL_PGB}
       - DATABASE_USERNAME=${DATABASE_USERNAME}
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
       - DB_MAX_POOL_SIZE=${DB_MAX_POOL_SIZE}
@@ -463,6 +571,16 @@ services:
     restart: always
     ports:
       - "5432:5432"
+    # max_connections sized to comfortably cover all service Hikari pools combined.
+    # Budget at full saturation (one user-facing service per row):
+    #   fhir-server: 100, spice-service: 30, admin-service: 30, user-service: 30,
+    #   auth-service: 30, fhir-mapper: 30, offline-service: 30,
+    #   notification-service: 20, cql-service: 20  ==>  ~320 needed
+    # Plus headroom for psql admin sessions, replication slots, and pg_isready probes.
+    # The previous limit of 200 was provably below worst-case demand under 10 concurrent users
+    # and would have caused some service's pool to start throwing "connection refused"-style
+    # FATAL errors from postgres exactly when load picked up.
+    command: ["postgres", "-c", "max_connections=${POSTGRES_MAX_CONNECTIONS:-500}", "-c", "shared_buffers=512MB"]
     links:
       - redisservice
     depends_on:
@@ -477,17 +595,86 @@ services:
       - POSTGRES_DB=${DATABASE_NAME}
       - FHIR_DATABASE_NAME=${FHIR_DATABASE_NAME:-fhir_db}
       - PROJECT_PATH=${PROJECT_PATH}
-    command: postgres -c max_connections=200
     volumes:
       - ${PROJECT_PATH}/docker-entrypoint-initdb.sh:/docker-entrypoint-initdb.d/01-init-databases.sh:ro
       - ${PROJECT_PATH}/sl_spice.sql:/docker-entrypoint-initdb.d/sl_spice.sql:ro
       - ${PROJECT_PATH}/sl_fhir.sql:/docker-entrypoint-initdb.d/sl_fhir.sql:ro
+      # Creates the pgbouncer_auth role + user_lookup function used by the
+      # pgbouncer service for auth_query. Runs once, in alphanumeric order
+      # AFTER 01-init-databases.sh so the target databases already exist.
+      - ${PROJECT_PATH}/pgbouncer/init-pgbouncer-auth.sql:/docker-entrypoint-initdb.d/02-init-pgbouncer-auth.sql:ro
+    # Healthcheck probes the actual DB the apps use. Compose interpolates DATABASE_USERNAME /
+    # DATABASE_NAME from .env at parse time (these are the same vars used to seed POSTGRES_USER
+    # and POSTGRES_DB above, so they stay in sync).
+    #
+    # The previous probe `pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-postgres}`
+    # silently fell through to the "postgres"/"postgres" defaults (because POSTGRES_USER /
+    # POSTGRES_DB do not exist in the operator's shell — only DATABASE_USERNAME / DATABASE_NAME
+    # do), producing the endless
+    #     FATAL: database "postgres" does not exist
+    # log noise we observed and marking the container permanently "unhealthy".
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} && psql -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-postgres} -c 'SELECT 1' > /dev/null 2>&1"]
-      interval: 5s
+      test: ["CMD", "pg_isready", "-U", "${DATABASE_USERNAME}", "-d", "${DATABASE_NAME}"]
+      interval: 10s
       timeout: 5s
       retries: 10
       start_period: 30s
+    networks:
+      - spice-app-db-network
+
+  # ---------------------------------------------------------------------------
+  # PgBouncer — transaction-mode connection pooler fronting mypostgres.
+  #
+  # Why it's here:
+  #   The backend runs 8 JVMs (+ fhir-server) each with its own HikariCP, and
+  #   our peak budget has been flirting with postgres max_connections. PgBouncer
+  #   lets the apps open cheap short-lived client sessions while multiplexing
+  #   them onto a tiny pool of real backend connections — stops connection
+  #   exhaustion from ever becoming the bottleneck again.
+  #
+  # Opt-in for apps:
+  #   The apps still default to mypostgres:5432. To route a service through
+  #   pgbouncer, set its DATABASE_URL to ${DATABASE_URL_PGB} in .env (see
+  #   env.example). Remember: JDBC URL MUST include
+  #       prepareThreshold=0&preparedStatementCacheQueries=0
+  #   in transaction pooling mode (see pgbouncer.ini header for the why).
+  # ---------------------------------------------------------------------------
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.23.1-p3
+    container_name: spice-pgbouncer
+    restart: always
+    ports:
+      # Publish on host for local tooling (DBeaver, psql) — optional but
+      # matches the mypostgres pattern above.
+      - "6432:6432"
+    depends_on:
+      mypostgres:
+        condition: service_healthy
+    environment:
+      # We mount our own full pgbouncer.ini (see below), so we DO NOT set
+      # DB_HOST/DB_USER/DB_PASSWORD/etc. The edoburu entrypoint only writes
+      # its auto-config when DB_HOST is present; with these left unset it
+      # leaves our mounted config completely untouched. (AUTH_TYPE is still
+      # useful so the userlist-append branch — also guarded by DB_USER —
+      # stays inert.)
+      - AUTH_TYPE=scram-sha-256
+    volumes:
+      # Full pgbouncer.ini — controls pool sizing, auth_query, timeouts. See
+      # file header for design notes.
+      - ${PROJECT_PATH}/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
+      # userlist.txt carries only the pgbouncer_auth service account; real
+      # app users are resolved via auth_query against postgres at runtime.
+      - ${PROJECT_PATH}/pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt:ro
+    # pg_isready against pgbouncer itself: it responds as if it were a real
+    # Postgres server, so a 0 exit here proves pgbouncer has fully loaded its
+    # config AND is accepting TCP handshakes on 6432. Image includes
+    # pg_isready, psql and nc — we use the most semantically accurate one.
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-p", "6432", "-U", "pgbouncer_auth"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
     networks:
       - spice-app-db-network
 

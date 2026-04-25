@@ -90,6 +90,12 @@
 			<version>0.8.11</version>
 		</dependency>
 
+		<!-- Required for Feign clients (OpenFeign loadBalancing) -->
+		<dependency>
+			<groupId>org.springframework.cloud</groupId>
+			<artifactId>spring-cloud-starter-loadbalancer</artifactId>
+		</dependency>
+
 		<!-- https://mvnrepository.com/artifact/org.projectlombok/lombok -->
 		<dependency>
 			<groupId>org.projectlombok</groupId>
