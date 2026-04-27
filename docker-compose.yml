@@ -658,6 +658,10 @@ services:
       # useful so the userlist-append branch — also guarded by DB_USER —
       # stays inert.)
       - AUTH_TYPE=scram-sha-256
+      # Injected into pgbouncer.ini via envsubst at container startup.
+      # auth_dbname uses this so it stays in sync with the actual DB name
+      # across dev / training / staging / prod without touching the .ini.
+      - DATABASE_NAME=${DATABASE_NAME}
     volumes:
       # Full pgbouncer.ini — controls pool sizing, auth_query, timeouts. See
       # file header for design notes.

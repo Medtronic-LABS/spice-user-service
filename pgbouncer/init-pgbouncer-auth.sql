@@ -12,9 +12,10 @@
 --     new SCRAM hash on the next login.
 --   * Works unchanged when new app users are added later.
 --
--- Security note: user_lookup is SECURITY DEFINER and owned by postgres so it
--- can read pg_authid.rolpassword (which is normally locked down). EXECUTE is
--- revoked from PUBLIC and granted only to pgbouncer_auth.
+-- Security note: user_lookup is SECURITY DEFINER and owned by the superuser
+-- executing this script (CURRENT_USER) so it can read pg_authid.rolpassword
+-- (which is normally locked down). EXECUTE is revoked from PUBLIC and granted
+-- only to pgbouncer_auth.
 -- ============================================================================
 
 -- Create the low-privilege role PgBouncer will log in as. The password here
@@ -32,7 +33,7 @@ END
 $do$;
 
 -- Dedicated schema so we don't pollute public with internal infra functions.
-CREATE SCHEMA IF NOT EXISTS pgbouncer_auth AUTHORIZATION postgres;
+CREATE SCHEMA IF NOT EXISTS pgbouncer_auth AUTHORIZATION CURRENT_USER;
 GRANT USAGE ON SCHEMA pgbouncer_auth TO pgbouncer_auth;
 
 -- The lookup function. PgBouncer will call it as:
@@ -58,6 +59,6 @@ BEGIN
 END;
 $func$;
 
-ALTER FUNCTION pgbouncer_auth.user_lookup(TEXT) OWNER TO postgres;
+ALTER FUNCTION pgbouncer_auth.user_lookup(TEXT) OWNER TO CURRENT_USER;
 REVOKE ALL ON FUNCTION pgbouncer_auth.user_lookup(TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION pgbouncer_auth.user_lookup(TEXT) TO pgbouncer_auth;
