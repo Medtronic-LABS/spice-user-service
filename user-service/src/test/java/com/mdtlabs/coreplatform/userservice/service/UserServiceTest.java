@@ -29,6 +29,7 @@ import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.impl.OrganizationServiceImpl;
 import com.mdtlabs.coreplatform.userservice.service.impl.UserServiceImpl;
+import com.mdtlabs.coreplatform.userservice.util.GeoEnrichmentUtil;
 import com.mdtlabs.coreplatform.userservice.util.TestConstants;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
 import io.jsonwebtoken.JwtBuilder;
@@ -155,6 +156,9 @@ class UserServiceTest {
 
     @Mock
     private ChiefdomRepository chiefdomRepository;
+
+    @Mock
+    private GeoEnrichmentUtil geoEnrichmentUtil;
 
 
     @Test
@@ -959,6 +963,22 @@ class UserServiceTest {
         assertNotNull(userService.getUserByVillageIds(villageIds, TestConstants.ONE));
     }
 
+
+
+    @Test
+    void getShasthyaKormiUsersByVillageIds_delegatesToRepository() {
+        List<Long> villageIds = Arrays.asList(1L, 1L, null, 2L);
+        List<User> users = List.of(TestDataProvider.getUser());
+        when(userRepository.findActiveShasthyaKormiUsersByVillageIdsAndTenant(
+                Set.of(1L, 2L), Constants.ROLE_SHASTIYA_KORMI, 99L)).thenReturn(users);
+
+        List<User> response = userService.getShasthyaKormiUsersByVillageIds(villageIds, 99L);
+
+        assertEquals(1, response.size());
+        verify(userRepository).findActiveShasthyaKormiUsersByVillageIdsAndTenant(
+                Set.of(1L, 2L), Constants.ROLE_SHASTIYA_KORMI, 99L);
+    }
+
     @Test
     void createUsers() {
         List<User> users = List.of(TestDataProvider.getUser());
@@ -1102,6 +1122,147 @@ class UserServiceTest {
         ResponseListDTO<UserResponseDTO> response = userService.getUsersByTenants(request);
         assertNotNull(response);
         TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("getUsersByTenants includes districts/chiefdoms for PO users")
+    void getUsersByTenants_enrichesGeoForProgramOrganizer() {
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setSearchTerm("po");
+        request.setSkip(0);
+        request.setLimit(10);
+        request.setCountryId(1L);
+        request.setIncludesDisabled(false);
+        request.setAppTypes(List.of(Constants.APP_TYPE_COMMUNITY));
+        request.setTenantIds(List.of(2L));
+
+        Role poRole = new Role();
+        poRole.setId(38L);
+        poRole.setName(Constants.ROLE_PROGRAM_ORGANIZER);
+        poRole.setSuiteAccessName(Constants.CLIENT_SPICE_MOBILE);
+
+        Village village1 = new Village();
+        village1.setId(62L);
+        village1.setDistrictId(1L);
+        village1.setChiefdomId(3L);
+        village1.setCountryId(1L);
+        Village village2 = new Village();
+        village2.setId(63L);
+        village2.setDistrictId(1L);
+        village2.setChiefdomId(3L);
+        village2.setCountryId(1L);
+
+        User poUser = new User();
+        poUser.setId(500L);
+        poUser.setFirstName("PO");
+        poUser.setRoles(Set.of(poRole));
+        poUser.setVillages(List.of(village1, village2));
+
+        Page<User> users = new PageImpl<>(List.of(poUser));
+        when(userRepository.getAllUsers(any(), any(), any(), any(), any(), any(), anyBoolean(), any()))
+                .thenReturn(users);
+
+        District district = new District();
+        district.setId(1L);
+        district.setName("LALMONIRHAT");
+        district.setCode("52");
+        district.setCountryId(1L);
+        district.setTenantId(4L);
+        when(districtRepository.findAllById(any())).thenReturn(List.of(district));
+
+        Chiefdom chiefdom = new Chiefdom();
+        chiefdom.setId(3L);
+        chiefdom.setName("HATIBANDHA");
+        chiefdom.setDistrictId(1L);
+        chiefdom.setCountryId(1L);
+        chiefdom.setTenantId(6L);
+        when(chiefdomRepository.findAllById(any())).thenReturn(List.of(chiefdom));
+        doAnswer(invocation -> {
+            UserResponseDTO target = invocation.getArgument(0);
+            DistrictSummaryDTO districtSummary = new DistrictSummaryDTO(1L, "LALMONIRHAT", "52", 4L, 1L);
+            ChiefdomSummaryDTO chiefdomSummary = new ChiefdomSummaryDTO(3L, "HATIBANDHA", null, 6L, 1L, 1L);
+            chiefdomSummary.setDistrictName("LALMONIRHAT");
+            target.setDistricts(List.of(districtSummary));
+            target.setChiefdoms(List.of(chiefdomSummary));
+            return null;
+        }).when(geoEnrichmentUtil).enrichFromVillages(any(UserResponseDTO.class));
+
+        ResponseListDTO<UserResponseDTO> response = userService.getUsersByTenants(request);
+
+        assertNotNull(response);
+        assertNotNull(response.getData());
+        assertEquals(1, response.getData().size());
+        UserResponseDTO row = response.getData().get(0);
+        assertNotNull(row.getDistricts());
+        assertEquals(1, row.getDistricts().size());
+        assertEquals(1L, row.getDistricts().get(0).getId().longValue());
+        assertNotNull(row.getChiefdoms());
+        assertEquals(1, row.getChiefdoms().size());
+        assertEquals(3L, row.getChiefdoms().get(0).getId().longValue());
+        assertEquals("LALMONIRHAT", row.getChiefdoms().get(0).getDistrictName());
+    }
+
+    @Test
+    @DisplayName("getUsersByTenants includes districts/chiefdoms for FO users")
+    void getUsersByTenants_enrichesGeoForFieldOrganizer() {
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setSearchTerm("fo");
+        request.setSkip(0);
+        request.setLimit(10);
+        request.setCountryId(1L);
+        request.setIncludesDisabled(false);
+        request.setAppTypes(List.of(Constants.APP_TYPE_COMMUNITY));
+        request.setTenantIds(List.of(2L));
+
+        Role foRole = new Role();
+        foRole.setId(39L);
+        foRole.setName(Constants.ROLE_FIELD_ORGANIZER);
+        foRole.setSuiteAccessName(Constants.CLIENT_SPICE_MOBILE);
+
+        Village village1 = new Village();
+        village1.setId(72L);
+        village1.setDistrictId(1L);
+        village1.setChiefdomId(3L);
+        village1.setCountryId(1L);
+        Village village2 = new Village();
+        village2.setId(73L);
+        village2.setDistrictId(2L);
+        village2.setChiefdomId(4L);
+        village2.setCountryId(1L);
+
+        User foUser = new User();
+        foUser.setId(700L);
+        foUser.setFirstName("FO");
+        foUser.setRoles(Set.of(foRole));
+        foUser.setVillages(List.of(village1, village2));
+
+        Page<User> users = new PageImpl<>(List.of(foUser));
+        when(userRepository.getAllUsers(any(), any(), any(), any(), any(), any(), anyBoolean(), any()))
+                .thenReturn(users);
+
+        doAnswer(invocation -> {
+            UserResponseDTO target = invocation.getArgument(0);
+            DistrictSummaryDTO district1 = new DistrictSummaryDTO(1L, "LALMONIRHAT", "52", 4L, 1L);
+            DistrictSummaryDTO district2 = new DistrictSummaryDTO(2L, "KURIGRAM", "49", 5L, 1L);
+            ChiefdomSummaryDTO chiefdom1 = new ChiefdomSummaryDTO(3L, "HATIBANDHA", null, 6L, 1L, 1L);
+            chiefdom1.setDistrictName("LALMONIRHAT");
+            ChiefdomSummaryDTO chiefdom2 = new ChiefdomSummaryDTO(4L, "NAGESHWARI", null, 7L, 2L, 1L);
+            chiefdom2.setDistrictName("KURIGRAM");
+            target.setDistricts(List.of(district1, district2));
+            target.setChiefdoms(List.of(chiefdom1, chiefdom2));
+            return null;
+        }).when(geoEnrichmentUtil).enrichFromVillages(any(UserResponseDTO.class));
+
+        ResponseListDTO<UserResponseDTO> response = userService.getUsersByTenants(request);
+
+        assertNotNull(response);
+        assertNotNull(response.getData());
+        assertEquals(1, response.getData().size());
+        UserResponseDTO row = response.getData().get(0);
+        assertNotNull(row.getDistricts());
+        assertEquals(2, row.getDistricts().size());
+        assertNotNull(row.getChiefdoms());
+        assertEquals(2, row.getChiefdoms().size());
     }
 
     private Page<User> getUsers() {
@@ -1364,9 +1525,14 @@ class UserServiceTest {
         Long userId = 1L;
         User testUser = TestDataProvider.getUser();
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userDistrictRepository.findByUserId(userId)).thenReturn(Collections.emptyList());
         userService.setDistrictsForUser(userId, Collections.emptyList());
-        verify(userDistrictRepository).softDeleteByUserId(userId);
-        verify(userDistrictRepository, never()).save(any(UserDistrict.class));
+        verify(userDistrictRepository).findByUserId(userId);
+        verify(userDistrictRepository).saveAll(argThat(iter ->
+                iter != null
+                        && iter instanceof List<?>
+                        && ((List<?>) iter).isEmpty()
+        ));
     }
 
     @Test
@@ -1395,9 +1561,14 @@ class UserServiceTest {
         Long userId = 1L;
         User testUser = TestDataProvider.getUser();
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userChiefdomRepository.findByUserId(userId)).thenReturn(Collections.emptyList());
         userService.setUpazilasForUser(userId, Collections.emptyList());
-        verify(userChiefdomRepository).softDeleteByUserId(userId);
-        verify(userChiefdomRepository, never()).save(any(UserChiefdom.class));
+        verify(userChiefdomRepository).findByUserId(userId);
+        verify(userChiefdomRepository).saveAll(argThat(iter ->
+                iter != null
+                        && iter instanceof List<?>
+                        && ((List<?>) iter).isEmpty()
+        ));
     }
 
     @Test
@@ -1469,9 +1640,15 @@ class UserServiceTest {
         testUser.setTenantId(1L);
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
         when(userRepository.findById(userId)).thenReturn(java.util.Optional.of(testUser));
+        when(userDistrictRepository.findByUserId(userId)).thenReturn(Collections.emptyList());
         userService.setDistrictsForUser(userId, List.of(5L, 6L));
-        verify(userDistrictRepository).softDeleteByUserId(userId);
-        verify(userDistrictRepository, times(2)).save(any(UserDistrict.class));
+        verify(userDistrictRepository).findByUserId(userId);
+        verify(userDistrictRepository).saveAll(argThat(iter ->
+                iter != null
+                        && iter instanceof List<?>
+                        && ((List<?>) iter).size() == 2
+                        && ((List<?>) iter).stream().allMatch(UserDistrict.class::isInstance)
+        ));
     }
 
     @Test
@@ -1500,9 +1677,15 @@ class UserServiceTest {
         testUser.setTenantId(1L);
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
         when(userRepository.findById(userId)).thenReturn(java.util.Optional.of(testUser));
+        when(userChiefdomRepository.findByUserId(userId)).thenReturn(Collections.emptyList());
         userService.setUpazilasForUser(userId, List.of(100L, 200L));
-        verify(userChiefdomRepository).softDeleteByUserId(userId);
-        verify(userChiefdomRepository, times(2)).save(any(UserChiefdom.class));
+        verify(userChiefdomRepository).findByUserId(userId);
+        verify(userChiefdomRepository).saveAll(argThat(iter ->
+                iter != null
+                        && iter instanceof List<?>
+                        && ((List<?>) iter).size() == 2
+                        && ((List<?>) iter).stream().allMatch(UserChiefdom.class::isInstance)
+        ));
     }
 
     @Test
@@ -1521,6 +1704,143 @@ class UserServiceTest {
         assertEquals(1, result.size());
         assertEquals(Long.valueOf(999L), result.get(0).getChiefdomId());
         assertNull(result.get(0).getChiefdomName());
+    }
+
+    // -----------------------------------------------------------------------
+    // applyGeoMappingUpsert edge-case tests
+    // -----------------------------------------------------------------------
+
+    @Test
+    void setBranchesForUser_duplicateExistingRows_doesNotThrow() {
+        // Two DB rows with the same branchId — previously caused IllegalStateException
+        // from Collectors.toMap without a merge function.
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        testUser.setId(userId);
+        testUser.setTenantId(5L);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userRepository.findById(userId)).thenReturn(java.util.Optional.of(testUser));
+
+        UserBranch row1 = new UserBranch();
+        row1.setId(1L);
+        row1.setUserId(userId);
+        row1.setBranchId(10L);
+        row1.setActive(false);
+        row1.setDeleted(true);
+
+        UserBranch row2 = new UserBranch();
+        row2.setId(2L);
+        row2.setUserId(userId);
+        row2.setBranchId(10L);  // same branchId as row1
+        row2.setActive(true);
+        row2.setDeleted(false);
+
+        when(userBranchRepository.findByUserId(userId)).thenReturn(List.of(row1, row2));
+
+        // Must not throw; the active row (row2) should be reused
+        assertDoesNotThrow(() -> userService.setBranchesForUser(userId, List.of(10L)));
+
+        verify(userBranchRepository).saveAll(argThat(iter -> {
+            List<?> saved = (List<?>) iter;
+            // Only one entry for branchId=10 (the active row, reactivated or reused)
+            return saved.size() == 1 && ((UserBranch) saved.get(0)).getBranchId().equals(10L);
+        }));
+    }
+
+    @Test
+    void setBranchesForUser_reactivatesInactiveAmongDuplicates_prefersActiveRow() {
+        // One active and one inactive row for the same branchId.
+        // The upsert must reuse the active row and must NOT create a third row.
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        testUser.setId(userId);
+        testUser.setTenantId(5L);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userRepository.findById(userId)).thenReturn(java.util.Optional.of(testUser));
+
+        UserBranch inactive = new UserBranch();
+        inactive.setId(10L);
+        inactive.setUserId(userId);
+        inactive.setBranchId(20L);
+        inactive.setActive(false);
+        inactive.setDeleted(true);
+
+        UserBranch active = new UserBranch();
+        active.setId(11L);
+        active.setUserId(userId);
+        active.setBranchId(20L);
+        active.setActive(true);
+        active.setDeleted(false);
+
+        when(userBranchRepository.findByUserId(userId)).thenReturn(List.of(inactive, active));
+
+        userService.setBranchesForUser(userId, List.of(20L));
+
+        verify(userBranchRepository).saveAll(argThat(iter -> {
+            List<?> saved = (List<?>) iter;
+            if (saved.size() != 1) return false;
+            UserBranch ub = (UserBranch) saved.get(0);
+            // The active row (id=11) must be kept; it should still be active/not-deleted
+            return Long.valueOf(11L).equals(ub.getId())
+                    && ub.isActive()
+                    && !ub.isDeleted();
+        }));
+    }
+
+    @Test
+    void setBranchesForUser_mixedActiveInactive_removedIdSoftDeleted() {
+        // branchId=10 is being removed (not in new list); branchId=20 is kept.
+        // Both have duplicate legacy rows. Verify soft-delete is applied to all
+        // rows for branchId=10, and only one save is issued.
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        testUser.setId(userId);
+        testUser.setTenantId(5L);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userRepository.findById(userId)).thenReturn(java.util.Optional.of(testUser));
+
+        // Two duplicate rows for branchId=10 (to be removed)
+        UserBranch dupA = new UserBranch();
+        dupA.setId(1L);
+        dupA.setUserId(userId);
+        dupA.setBranchId(10L);
+        dupA.setActive(true);
+        dupA.setDeleted(false);
+
+        UserBranch dupB = new UserBranch();
+        dupB.setId(2L);
+        dupB.setUserId(userId);
+        dupB.setBranchId(10L);
+        dupB.setActive(false);
+        dupB.setDeleted(true);
+
+        // One row for branchId=20 (to be kept)
+        UserBranch keep = new UserBranch();
+        keep.setId(3L);
+        keep.setUserId(userId);
+        keep.setBranchId(20L);
+        keep.setActive(true);
+        keep.setDeleted(false);
+
+        when(userBranchRepository.findByUserId(userId)).thenReturn(List.of(dupA, dupB, keep));
+
+        // New list only contains branchId=20 — branchId=10 rows should be soft-deleted
+        userService.setBranchesForUser(userId, List.of(20L));
+
+        verify(userBranchRepository).saveAll(argThat(iter -> {
+            List<?> saved = (List<?>) iter;
+            // 1 kept (branchId=20) + 1 soft-deleted (winner of branchId=10 dedup) = 2
+            if (saved.size() != 2) return false;
+            long activeKept = saved.stream()
+                    .map(e -> (UserBranch) e)
+                    .filter(ub -> ub.getBranchId().equals(20L) && ub.isActive() && !ub.isDeleted())
+                    .count();
+            long softDeleted = saved.stream()
+                    .map(e -> (UserBranch) e)
+                    .filter(ub -> ub.getBranchId().equals(10L) && !ub.isActive() && ub.isDeleted())
+                    .count();
+            return activeKept == 1 && softDeleted == 1;
+        }));
     }
 
     @Test
@@ -2693,8 +3013,10 @@ class UserServiceTest {
             when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(responseDTO);
             when(userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(null);
             when(villageRepository.getHealthFacilityIdByIds(any())).thenReturn(new ArrayList<>());
+            AdminServiceApiResponse<Map<Long, List<ShasthyaShebikaDTO>>> ssApiResponse = new AdminServiceApiResponse<>();
+            ssApiResponse.setData(ssMap);
             when(adminApiInterface.getShasthyaShebikasByShasthyaKormiId(anyString(), anyLong(), anyList()))
-                    .thenReturn(ssMap);
+                    .thenReturn(ssApiResponse);
 
             // When
             UserResponseDTO result = userService.getUserDetails(userId);
@@ -2769,8 +3091,10 @@ class UserServiceTest {
             
             when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(1L)).thenReturn(user);
             when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userResponseDTO);
+            AdminServiceApiResponse<Map<Long, List<ShasthyaShebikaDTO>>> ssApiResponse = new AdminServiceApiResponse<>();
+            ssApiResponse.setData(ssMap);
             when(adminApiInterface.getShasthyaShebikasByShasthyaKormiId(anyString(), anyLong(), anyList()))
-                    .thenReturn(ssMap);
+                    .thenReturn(ssApiResponse);
 
             // When
             UserResponseDTO result = userService.getUserProfile();
@@ -2808,8 +3132,10 @@ class UserServiceTest {
             
             when(userRepository.findById(userId)).thenReturn(Optional.of(user));
             when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userResponseDTO);
+            AdminServiceApiResponse<Map<Long, List<ShasthyaShebikaDTO>>> ssApiResponse = new AdminServiceApiResponse<>();
+            ssApiResponse.setData(ssMap);
             when(adminApiInterface.getShasthyaShebikasByShasthyaKormiId(anyString(), anyLong(), anyList()))
-                    .thenReturn(ssMap);
+                    .thenReturn(ssApiResponse);
 
             // When
             UserResponseDTO result = userService.getUser(userId);
@@ -2864,8 +3190,10 @@ class UserServiceTest {
             tenantHolder.when(UserSelectedTenantContextHolder::get).thenReturn(1L);
             
             when(userRepository.findAllBySuiteAccess("mob")).thenReturn(users);
+            AdminServiceApiResponse<Map<Long, List<ShasthyaShebikaDTO>>> ssApiResponse = new AdminServiceApiResponse<>();
+            ssApiResponse.setData(ssMap);
             when(adminApiInterface.getShasthyaShebikasByShasthyaKormiId(anyString(), anyLong(), anyList()))
-                    .thenReturn(ssMap);
+                    .thenReturn(ssApiResponse);
 
             // When
             List<UserResponseDTO> result = userService.getAllMobileUsers();

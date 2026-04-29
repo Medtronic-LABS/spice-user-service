@@ -130,4 +130,9 @@ public interface OrganizationRepository extends JpaRepository<Organization, Long
      * @return {@link Organization} The organization that matches the given parameters.
      */
     Organization findByNameIgnoreCaseAndFormName(String name, String formName);
+
+    /**
+     * Find one active organization by form name and source form-data id.
+     */
+    Organization findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(String formName, Long formDataId);
 }

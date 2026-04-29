@@ -48,12 +48,15 @@ import com.mdtlabs.coreplatform.userservice.apiinterface.AdminServiceApiInterfac
 import com.mdtlabs.coreplatform.userservice.apiinterface.FhirServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
 import com.mdtlabs.coreplatform.userservice.repository.OrganizationRepository;
+import com.mdtlabs.coreplatform.userservice.repository.ChiefdomRepository;
+import com.mdtlabs.coreplatform.userservice.repository.DistrictRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.impl.OrganizationServiceImpl;
 import com.mdtlabs.coreplatform.userservice.model.HealthFacilityAndUserRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserWithSSRequestDTO;
+import com.mdtlabs.coreplatform.userservice.util.GeoEnrichmentUtil;
 import com.mdtlabs.coreplatform.userservice.util.TestConstants;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
 import org.mockito.MockedStatic;
@@ -107,6 +110,15 @@ class OrganizationServiceTest {
 
     @Mock
     SupersetUserURIInterface supersetUserURIInterface;
+
+    @Mock
+    ChiefdomRepository chiefdomRepository;
+
+    @Mock
+    DistrictRepository districtRepository;
+
+    @Mock
+    GeoEnrichmentUtil geoEnrichmentUtil;
 
     @BeforeEach
     void setUp() {
@@ -718,6 +730,230 @@ class OrganizationServiceTest {
 
         TestDataProvider.cleanUp();
 
+    }
+
+    @Test
+    @DisplayName("addAdmin enriches districts/chiefdoms for PO from assigned villages")
+    void addAdmin_programOrganizer_enrichesGeoResponse() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        ReflectionTestUtils.setField(organizationService, "supersetEnable", Boolean.FALSE);
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(null);
+        request.setTenantId(2L);
+        request.setVillageIds(List.of(62L, 63L));
+        request.setSupervisorId(null);
+        request.setRoleIds(List.of(38L));
+
+        Role poRole = new Role();
+        poRole.setId(38L);
+        poRole.setName(Constants.ROLE_PROGRAM_ORGANIZER);
+        poRole.setSuiteAccessName(Constants.CLIENT_SPICE_MOBILE);
+        Set<Role> roles = Set.of(poRole);
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(2L);
+        when(organizationRepository.findByIdAndIsDeletedFalse(2L)).thenReturn(organization);
+
+        Village village1 = new Village();
+        village1.setId(62L);
+        village1.setDistrictId(1L);
+        village1.setChiefdomId(3L);
+        village1.setCountryId(1L);
+        Village village2 = new Village();
+        village2.setId(63L);
+        village2.setDistrictId(1L);
+        village2.setChiefdomId(3L);
+        village2.setCountryId(1L);
+        when(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true))
+                .thenReturn(List.of(village1, village2));
+
+        UserRequestDTO fhirResponse = new UserRequestDTO();
+        fhirResponse.setFhirId("fhir-user-1");
+        when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
+                CommonUtil.getClient(), request)).thenReturn(fhirResponse);
+
+        User savedUser = new User();
+        savedUser.setId(101L);
+        savedUser.setRoles(roles);
+        when(userService.createUser(any(User.class), eq(true))).thenReturn(savedUser);
+
+        UserResponseDTO userDetails = new UserResponseDTO();
+        VillageDTO villageDTO1 = new VillageDTO();
+        villageDTO1.setId(62L);
+        villageDTO1.setDistrictId(1L);
+        villageDTO1.setChiefdomId(3L);
+        villageDTO1.setCountryId(1L);
+        VillageDTO villageDTO2 = new VillageDTO();
+        villageDTO2.setId(63L);
+        villageDTO2.setDistrictId(1L);
+        villageDTO2.setChiefdomId(3L);
+        villageDTO2.setCountryId(1L);
+        userDetails.setVillages(List.of(villageDTO1, villageDTO2));
+        when(userService.getUserDetails(101L)).thenReturn(userDetails);
+
+        District district = new District();
+        district.setId(1L);
+        district.setName("LALMONIRHAT");
+        district.setCode("52");
+        district.setCountryId(1L);
+        district.setTenantId(4L);
+        when(districtRepository.findAllById(any())).thenReturn(List.of(district));
+
+        Chiefdom chiefdom = new Chiefdom();
+        chiefdom.setId(3L);
+        chiefdom.setName("HATIBANDHA");
+        chiefdom.setCountryId(1L);
+        chiefdom.setDistrictId(1L);
+        chiefdom.setTenantId(6L);
+        when(chiefdomRepository.findAllById(any())).thenReturn(List.of(chiefdom));
+        doAnswer(invocation -> {
+            UserResponseDTO target = invocation.getArgument(0);
+            DistrictSummaryDTO districtSummary = new DistrictSummaryDTO(1L, "LALMONIRHAT", "52", 4L, 1L);
+            ChiefdomSummaryDTO chiefdomSummary = new ChiefdomSummaryDTO(3L, "HATIBANDHA", null, 6L, 1L, 1L);
+            chiefdomSummary.setDistrictName("LALMONIRHAT");
+            target.setDistricts(List.of(districtSummary));
+            target.setChiefdoms(List.of(chiefdomSummary));
+            return null;
+        }).when(geoEnrichmentUtil).enrichFromVillages(any(UserResponseDTO.class));
+
+        UserResponseDTO response = organizationService.addAdmin(request);
+
+        assertNotNull(response);
+        assertNotNull(response.getDistricts());
+        assertEquals(1, response.getDistricts().size());
+        assertEquals(1L, response.getDistricts().get(0).getId());
+        assertNotNull(response.getChiefdoms());
+        assertEquals(1, response.getChiefdoms().size());
+        assertEquals(3L, response.getChiefdoms().get(0).getId());
+        assertEquals("LALMONIRHAT", response.getChiefdoms().get(0).getDistrictName());
+
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("addAdmin requires at least one union for FO")
+    void addAdmin_fieldOrganizer_requiresUnion() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setTenantId(2L);
+        request.setVillageIds(Collections.emptyList());
+        request.setRoleIds(List.of(39L));
+
+        Role foRole = new Role();
+        foRole.setId(39L);
+        foRole.setName(Constants.ROLE_FIELD_ORGANIZER);
+        foRole.setSuiteAccessName(Constants.CLIENT_SPICE_MOBILE);
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(Set.of(foRole));
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(2L);
+        when(organizationRepository.findByIdAndIsDeletedFalse(2L)).thenReturn(organization);
+
+        assertThrows(BadRequestException.class, () -> organizationService.addAdmin(request));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("addAdmin allows FO unions across multiple upazilas")
+    void addAdmin_fieldOrganizer_allowsMultiUpazilaUnions() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        ReflectionTestUtils.setField(organizationService, "supersetEnable", Boolean.FALSE);
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(null);
+        request.setTenantId(2L);
+        request.setVillageIds(List.of(72L, 73L));
+        request.setSupervisorId(null);
+        request.setRoleIds(List.of(39L));
+
+        Role foRole = new Role();
+        foRole.setId(39L);
+        foRole.setName(Constants.ROLE_FIELD_ORGANIZER);
+        foRole.setSuiteAccessName(Constants.CLIENT_SPICE_MOBILE);
+        Set<Role> roles = Set.of(foRole);
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(2L);
+        when(organizationRepository.findByIdAndIsDeletedFalse(2L)).thenReturn(organization);
+
+        Village village1 = new Village();
+        village1.setId(72L);
+        village1.setDistrictId(1L);
+        village1.setChiefdomId(3L);
+        village1.setCountryId(1L);
+        Village village2 = new Village();
+        village2.setId(73L);
+        village2.setDistrictId(2L);
+        village2.setChiefdomId(4L);
+        village2.setCountryId(1L);
+        when(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true))
+                .thenReturn(List.of(village1, village2));
+
+        UserRequestDTO fhirResponse = new UserRequestDTO();
+        fhirResponse.setFhirId("fhir-fo-1");
+        when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
+                CommonUtil.getClient(), request)).thenReturn(fhirResponse);
+
+        User savedUser = new User();
+        savedUser.setId(202L);
+        savedUser.setRoles(roles);
+        when(userService.createUser(any(User.class), eq(true))).thenReturn(savedUser);
+
+        Organization chiefdomOrg1 = new Organization();
+        chiefdomOrg1.setId(1003L);
+        Organization chiefdomOrg2 = new Organization();
+        chiefdomOrg2.setId(1004L);
+        Organization districtOrg1 = new Organization();
+        districtOrg1.setId(2001L);
+        Organization districtOrg2 = new Organization();
+        districtOrg2.setId(2002L);
+        when(organizationRepository.findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(Constants.FORM_NAME_CHIEFDOM, 3L))
+                .thenReturn(chiefdomOrg1);
+        when(organizationRepository.findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(Constants.FORM_NAME_CHIEFDOM, 4L))
+                .thenReturn(chiefdomOrg2);
+        when(organizationRepository.findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(Constants.FORM_NAME_DISTRICT, 1L))
+                .thenReturn(districtOrg1);
+        when(organizationRepository.findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(Constants.FORM_NAME_DISTRICT, 2L))
+                .thenReturn(districtOrg2);
+        when(userService.saveUser(any(User.class))).thenReturn(savedUser);
+
+        UserResponseDTO userDetails = new UserResponseDTO();
+        VillageDTO villageDTO1 = new VillageDTO();
+        villageDTO1.setId(72L);
+        villageDTO1.setDistrictId(1L);
+        villageDTO1.setChiefdomId(3L);
+        villageDTO1.setCountryId(1L);
+        VillageDTO villageDTO2 = new VillageDTO();
+        villageDTO2.setId(73L);
+        villageDTO2.setDistrictId(2L);
+        villageDTO2.setChiefdomId(4L);
+        villageDTO2.setCountryId(1L);
+        userDetails.setVillages(List.of(villageDTO1, villageDTO2));
+        when(userService.getUserDetails(202L)).thenReturn(userDetails);
+
+        doNothing().when(geoEnrichmentUtil).enrichFromVillages(any(UserResponseDTO.class));
+
+        UserResponseDTO response = organizationService.addAdmin(request);
+
+        assertNotNull(response);
+        verify(organizationRepository)
+                .findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(Constants.FORM_NAME_CHIEFDOM, 3L);
+        verify(organizationRepository)
+                .findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(Constants.FORM_NAME_CHIEFDOM, 4L);
+        verify(organizationRepository)
+                .findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(Constants.FORM_NAME_DISTRICT, 1L);
+        verify(organizationRepository)
+                .findByFormNameAndFormDataIdAndIsDeletedFalseAndIsActiveTrue(Constants.FORM_NAME_DISTRICT, 2L);
+        verify(userService, atLeastOnce()).saveUser(any(User.class));
+
+        TestDataProvider.cleanUp();
     }
 
     @Test

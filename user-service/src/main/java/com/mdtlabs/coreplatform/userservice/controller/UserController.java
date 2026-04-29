@@ -38,11 +38,13 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDT
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserBranchDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserChiefdomDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDistrictDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaKormiUserSummaryDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageResponseDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.userservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
@@ -431,6 +433,43 @@ public class UserController {
     public ResponseEntity<UserResponseDTO> getUserVillages(@PathVariable("userId") Long userId) {
         UserResponseDTO userResponseDTO = modelMapper.map(userService.getUserById(userId), UserResponseDTO.class);
         return new ResponseEntity<UserResponseDTO>(userResponseDTO, HttpStatus.OK);
+    }
+
+    /**
+     * Shasthya Kormi users assigned to any of the given villages (user–village mapping). Excludes the calling user.
+     * Does not use Shasthya Shebika linkage. Response is a minimal field set for clients.
+     *
+     * @param villageIds village primary keys
+     * @return list of user summaries, empty when no matches or empty input
+     */
+    @PostMapping("/shasthya-kormi-by-village-ids")
+    public ResponseEntity<List<ShasthyaKormiUserSummaryDTO>> getShasthyaKormiUsersByVillageIds(
+            @RequestBody List<Long> villageIds) {
+        Long excludeUserId = UserContextHolder.getUserDto() != null ? UserContextHolder.getUserDto().getId() : null;
+        List<User> users = userService.getShasthyaKormiUsersByVillageIds(villageIds, excludeUserId);
+        if (Objects.isNull(users) || users.isEmpty()) {
+            return ResponseEntity.ok(List.of());
+        }
+        List<ShasthyaKormiUserSummaryDTO> summaries = users.stream().map(this::toShasthyaKormiUserSummary).toList();
+        return ResponseEntity.ok(summaries);
+    }
+
+    private ShasthyaKormiUserSummaryDTO toShasthyaKormiUserSummary(User user) {
+        ShasthyaKormiUserSummaryDTO dto = new ShasthyaKormiUserSummaryDTO();
+        dto.setId(user.getId());
+        dto.setFirstName(user.getFirstName());
+        dto.setLastName(user.getLastName());
+        dto.setGender(user.getGender());
+        dto.setPhoneNumber(user.getPhoneNumber());
+        dto.setUsername(user.getUsername());
+        dto.setEmail(user.getEmail());
+        if (user.getVillages() != null && !user.getVillages().isEmpty()) {
+            dto.setVillages(modelMapper.map(user.getVillages(), new TypeToken<List<VillageDTO>>() {
+            }.getType()));
+        } else {
+            dto.setVillages(List.of());
+        }
+        return dto;
     }
 
     /**

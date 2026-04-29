@@ -32,7 +32,6 @@ import io.jsonwebtoken.Jwts.SIG;
 import io.jsonwebtoken.security.Keys;
 import io.jsonwebtoken.security.MacAlgorithm;
 
-import org.apache.commons.lang3.StringUtils;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
@@ -67,7 +66,9 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.CommonRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.EmailDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OutBoundEmailDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.AdminServiceApiResponse;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SmsDTO;
@@ -105,6 +106,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserChiefdom;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserDistrict;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserPreferences;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserSupervisor;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.TenantBaseEntity;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserToken;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
 import com.mdtlabs.coreplatform.commonservice.common.repository.UserTokenRepository;
@@ -133,6 +135,7 @@ import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.userservice.util.UserNormalizationUtil;
+import com.mdtlabs.coreplatform.userservice.util.GeoEnrichmentUtil;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 
@@ -212,6 +215,7 @@ public class UserServiceImpl implements UserService {
     private final BranchRepository branchRepository;
     private final DistrictRepository districtRepository;
     private final ChiefdomRepository chiefdomRepository;
+    private final GeoEnrichmentUtil geoEnrichmentUtil;
 
     private final int urlLength = 10;
 
@@ -226,7 +230,8 @@ public class UserServiceImpl implements UserService {
                            OfflineServiceApiInterface offlineServiceApiInterfac, DeactivatedHealthfacilityUserRepository deactivatedHealthfacilityUserRepository,
                            UserBranchRepository userBranchRepository, UserDistrictRepository userDistrictRepository,
                            UserChiefdomRepository userChiefdomRepository, BranchRepository branchRepository,
-                           DistrictRepository districtRepository, ChiefdomRepository chiefdomRepository) {
+                           DistrictRepository districtRepository, ChiefdomRepository chiefdomRepository,
+                           GeoEnrichmentUtil geoEnrichmentUtil) {
         this.adminApiInterface = adminApiInterface;
         this.userRepository = userRepository;
         this.notificationInterface = notificationInterface;
@@ -251,6 +256,7 @@ public class UserServiceImpl implements UserService {
         this.branchRepository = branchRepository;
         this.districtRepository = districtRepository;
         this.chiefdomRepository = chiefdomRepository;
+        this.geoEnrichmentUtil = geoEnrichmentUtil;
     }
 
     @Value("${superset-enable}")
@@ -510,13 +516,7 @@ public class UserServiceImpl implements UserService {
      */
     private EmailDTO constructUserCreationEmail(User user, String jwtToken, Map<String, String> data, EmailDTO emailDto,
                                                 EmailTemplate emailTemplate, String appType) {
-        data.put(Constants.APP_URL_EMAIL,  user.getShortenUrl());
-        data.put(Constants.NAME, StringUtil.concatString(user.getFirstName(), Constants.SPACE, user.getLastName()));
-        // Prefer email column; fallback to username when it was historically used as email
-        String emailForTemplate = (user.getEmail() != null && !user.getEmail().isBlank())
-                ? user.getEmail()
-                : user.getUsername();
-        data.put(Constants.EMAIL, emailForTemplate);
+        populateBaseEmailData(user, data);
         return userMapper.setUserCreationEmailTemplate(user, emailTemplate, emailDto, data, Boolean.FALSE);
     }
 
@@ -539,14 +539,16 @@ public class UserServiceImpl implements UserService {
      */
     private EmailDTO constructForgotEmail(User user, String jwtToken, Map<String, String> data, EmailDTO emailDto,
                                           EmailTemplate emailTemplate, String appType) {
-        data.put(Constants.APP_URL_EMAIL,  user.getShortenUrl());
-        data.put(Constants.NAME, StringUtil.concatString(user.getFirstName(), Constants.SPACE, user.getLastName()));
-        // Prefer email column; fallback to username when it was historically used as email
-        String emailForTemplate = (user.getEmail() != null && !user.getEmail().isBlank())
-                ? user.getEmail()
-                : user.getUsername();
-        data.put(Constants.EMAIL, emailForTemplate);
+        populateBaseEmailData(user, data);
         return userMapper.setForgotPasswordEmailTemplate(emailTemplate, mailUser, user, emailDto, data);
+    }
+
+    private void populateBaseEmailData(User user, Map<String, String> data) {
+        data.put(Constants.APP_URL_EMAIL, user.getShortenUrl());
+        data.put(Constants.NAME, StringUtil.concatString(user.getFirstName(), Constants.SPACE, user.getLastName()));
+        String emailForTemplate = (user.getEmail() != null && !user.getEmail().isBlank())
+                ? user.getEmail() : user.getUsername();
+        data.put(Constants.EMAIL, emailForTemplate);
     }
 
     /**
@@ -591,14 +593,7 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public Boolean updatePassword(String token, Map<String, String> userInfo) {
-        if (Objects.isNull(userInfo.get(FieldConstants.PASSWORD))) {
-            throw new DataNotAcceptableException(2009);
-        }
-        User user = verifyJwtToken(token);
-        if (!Objects.isNull(user.getPassword()) && user.getPassword().equals(userInfo.get(FieldConstants.PASSWORD))) {
-            Logger.logError(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
-            throw new SpiceValidation(2010);
-        }
+        User user = requireNewPassword(token, userInfo, 2009, 2010);
         setPassword(user, userInfo.get(FieldConstants.PASSWORD));
         userRepository.save(user);
         return Boolean.TRUE;
@@ -802,6 +797,22 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
+    @Override
+    public List<User> getShasthyaKormiUsersByVillageIds(List<Long> villageIds, Long excludeUserId) {
+        if (Objects.isNull(villageIds) || villageIds.isEmpty() || Objects.isNull(excludeUserId)) {
+            return new ArrayList<>();
+        }
+        Set<Long> distinctVillageIds = villageIds.stream().filter(Objects::nonNull).collect(Collectors.toSet());
+        if (distinctVillageIds.isEmpty()) {
+            return new ArrayList<>();
+        }
+        return userRepository.findActiveShasthyaKormiUsersByVillageIdsAndTenant(
+                distinctVillageIds, Constants.ROLE_SHASTIYA_KORMI, excludeUserId);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public void addOrganizationForUsers(List<Long> linkedSupervisorIds, Organization organization,
             List<String> appTypes) {
         boolean isCommunityApp = CommonUtil.isCommunityApp(appTypes);
@@ -832,8 +843,7 @@ public class UserServiceImpl implements UserService {
             });
             userRepository.saveAll(peerSupervisors);
             if (!deletedUsers.isEmpty()) {
-                deleteUsersToken(usernameIdMap);
-                fhirServiceApiInterface.deleteUsers(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), deletedUsers);
+                revokeAndFhirDelete(usernameIdMap, deletedUsers);
             }
         }
 
@@ -942,7 +952,7 @@ public class UserServiceImpl implements UserService {
         existingUser = userRepository.save(existingUser);
         if (Objects.nonNull(existingUser.getFhirId())) {
             request.setFhirId(existingUser.getFhirId());
-            fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), request);
+            fhirUpdateUser(request);
         }
         return existingUser;
     }
@@ -978,8 +988,7 @@ public class UserServiceImpl implements UserService {
                 List<UserResponseDTO> userResponseDTOs = modelMapper.map(users.stream().toList(), new TypeToken<List<UserResponseDTO>>() {
                 }.getType());
                 List<User> usersList = users.stream().toList();
-                populateShasthyaShebikasForUsers(userResponseDTOs, usersList);
-                populateBranchesForUsers(userResponseDTOs, usersList);
+                enrichUserListResponses(userResponseDTOs, usersList);
                 response.setData(userResponseDTOs);
                 response.setTotalCount(users.getTotalElements());
             }
@@ -1076,12 +1085,33 @@ public class UserServiceImpl implements UserService {
         if (!Objects.isNull(userList) && !userList.isEmpty()) {
             List<UserResponseDTO> userResponseDTOs = modelMapper.map(usersList, new TypeToken<List<UserResponseDTO>>() {
             }.getType());
-            populateShasthyaShebikasForUsers(userResponseDTOs, usersList);
-            populateBranchesForUsers(userResponseDTOs, usersList);
+            enrichUserListResponses(userResponseDTOs, usersList);
             response.setData(userResponseDTOs);
             response.setTotalCount(users.getTotalElements());
         }
         return response;
+    }
+
+    private void enrichGeoForProgramOrganizers(List<UserResponseDTO> responses, List<User> users) {
+        if (responses == null || users == null || responses.isEmpty() || users.isEmpty()) {
+            return;
+        }
+        int size = Math.min(responses.size(), users.size());
+        for (int index = 0; index < size; index++) {
+            User user = users.get(index);
+            if (user == null || user.getRoles() == null || user.getRoles().stream()
+                    .filter(Objects::nonNull)
+                    .noneMatch(role -> Objects.equals(Constants.ROLE_PROGRAM_ORGANIZER, role.getName())
+                            || Objects.equals(Constants.ROLE_FIELD_ORGANIZER, role.getName()))) {
+                continue;
+            }
+
+            UserResponseDTO response = responses.get(index);
+            if (response == null || response.getVillages() == null || response.getVillages().isEmpty()) {
+                continue;
+            }
+            geoEnrichmentUtil.enrichFromVillages(response);
+        }
     }
 
     /**
@@ -1139,16 +1169,8 @@ public class UserServiceImpl implements UserService {
      * - The Report User Organization is stored as a list, even if it contains only a single organization.
      */
     private void setReportUserOrganizations(Map<String, Object> row, User user) {
-        ObjectMapper objectMapper = new ObjectMapper();
-        try {
-            List<Organization> organizations = objectMapper.readValue(String.valueOf(row.get(Constants.REPORT_ORGANIZATIONS)),
-                    new TypeReference<>() {
-                    });
-            user.setReportUserOrganization(organizations.stream().filter(organization ->
-                    Objects.nonNull(organization.getId())).toList());
-        } catch (Exception e) {
-            Logger.logError("Error while converting report user organization");
-        }
+        user.setReportUserOrganization(parseOrganizationsFromRow(row, Constants.REPORT_ORGANIZATIONS,
+                "report user organization"));
     }
 
     /**
@@ -1169,15 +1191,18 @@ public class UserServiceImpl implements UserService {
      * is absent, an empty list is assigned instead.
      */
     private void setInsightUserOrganizations(Map<String, Object> row, User user) {
-        ObjectMapper objectMapper = new ObjectMapper();
+        user.setInsightUserOrganization(parseOrganizationsFromRow(row, Constants.INSIGHT_USER_ORGANIZATIONS,
+                "Insights user organization"));
+    }
+
+    private List<Organization> parseOrganizationsFromRow(Map<String, Object> row, String key, String errorContext) {
         try {
-            List<Organization> organizations = objectMapper.readValue(String.valueOf(row.get(Constants.INSIGHT_USER_ORGANIZATIONS)),
-                    new TypeReference<>() {
-                    });
-            user.setInsightUserOrganization(organizations.stream().filter(organization ->
-                    Objects.nonNull(organization.getId())).toList());
+            List<Organization> organizations = new ObjectMapper().readValue(
+                    String.valueOf(row.get(key)), new TypeReference<>() {});
+            return organizations.stream().filter(org -> Objects.nonNull(org.getId())).toList();
         } catch (Exception e) {
-            Logger.logError("Error while converting Insights user organization");
+            Logger.logError(String.format("Error while converting %s", errorContext));
+            return new ArrayList<>();
         }
     }
 
@@ -1436,13 +1461,12 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public void createSuperAdmin(List<UserRequestDTO> usersList) {
-        ModelMapper mapper = new ModelMapper();
         validateUsers(usersList);
         List<User> users = new ArrayList<>();
         usersList.stream().forEach(userRequest ->
         {
             Set<Role> roles = roleService.getRolesByIds(userRequest.getRoleIds());
-            User user = mapper.map(userRequest, User.class);
+            User user = modelMapper.map(userRequest, User.class);
             user.getRoles().addAll(roleService.getRolesByIds(userRequest.getRoleIds()));
             user.getSuiteAccess().addAll(roles.stream().map(Role::getSuiteAccessName).collect(Collectors.toSet()));
             users.add(user);
@@ -1468,8 +1492,7 @@ public class UserServiceImpl implements UserService {
         userMapper.setExistingUser(user, existingUser);
         if (Objects.nonNull(existingUser.getFhirId())) {
             user.setFhirId(existingUser.getFhirId());
-            fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
-                    CommonUtil.getClient(), user);
+            fhirUpdateUser(user);
         }
         return userRepository.save(existingUser);
     }
@@ -1505,17 +1528,9 @@ public class UserServiceImpl implements UserService {
             deletePeerSupervisorLink(existingUser, request.getId(), isCommunityApp ? Constants.ROLE_CHW : Constants.ROLE_CHP );
             deleteUserTokenByUserName(existingUser.getUsername(), existingUser.getId());
             existingUser.setDeleted(true);
-            fhirServiceApiInterface.deleteUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(),
-                    existingUser.getFhirId());
-            if (!Objects.isNull(existingUser.getInsightUserOrganization()) && !existingUser.getInsightUserOrganization().isEmpty()) {
-                existingUser.getInsightUserOrganization().clear();
-            }
-            if (!Objects.isNull(existingUser.getReportUserOrganization()) && !existingUser.getReportUserOrganization().isEmpty()) {
-                existingUser.getReportUserOrganization().clear();
-            }
-            if (Boolean.TRUE.equals(supersetEnable) && existingUser.getInsightId() != null) {
-                supersetDelete(existingUser);
-            }
+            fhirDeleteUser(existingUser.getFhirId());
+            clearOrgListsIfPresent(existingUser);
+            syncSupersetDeleteIfEnabled(existingUser);
         } else if (request.getTenantIds().contains(existingUser.getTenantId())) {
             Organization org = existingUser.getOrganizations().stream().findFirst().get();
             if (existingUser.getRoles().stream()
@@ -1527,7 +1542,7 @@ public class UserServiceImpl implements UserService {
             }
         }
         userRepository.save(existingUser);
-        UserResponseDTO userResponse = new ModelMapper().map(existingUser, UserResponseDTO.class);
+        UserResponseDTO userResponse = modelMapper.map(existingUser, UserResponseDTO.class);
         populateShasthyaShebikasForUser(userResponse, existingUser);
         return userResponse;
     }
@@ -1555,12 +1570,10 @@ public class UserServiceImpl implements UserService {
             deletePeerSupervisorLink(existingUser, request.getId(), roleName);
             deleteUserTokenByUserName(existingUser.getUsername(), existingUser.getId());
             existingUser.setActive(false);
-            if (Boolean.TRUE.equals(supersetEnable) && existingUser.getInsightId() != null) {
-                supersetCreateOrEdit(existingUser);
-            }
+            syncSupersetIfEnabled(existingUser);
         }
         userRepository.save(existingUser);
-        UserResponseDTO userResponse = new ModelMapper().map(existingUser, UserResponseDTO.class);
+        UserResponseDTO userResponse = modelMapper.map(existingUser, UserResponseDTO.class);
         populateShasthyaShebikasForUser(userResponse, existingUser);
         return userResponse;
     }
@@ -1573,6 +1586,18 @@ public class UserServiceImpl implements UserService {
      * @param user  User entity
      * @return Integer supersetid
      */
+    private void syncSupersetIfEnabled(User user) {
+        if (Boolean.TRUE.equals(supersetEnable) && user.getInsightId() != null) {
+            supersetCreateOrEdit(user);
+        }
+    }
+
+    private void syncSupersetDeleteIfEnabled(User user) {
+        if (Boolean.TRUE.equals(supersetEnable) && user.getInsightId() != null) {
+            supersetDelete(user);
+        }
+    }
+
     private Integer supersetCreateOrEdit(User user) {
         String token = supersetLogin();
         SupersetUserRequestDto requestDto = new SupersetUserRequestDto();
@@ -1618,10 +1643,7 @@ public class UserServiceImpl implements UserService {
                 DeactivatedHealthFacilityUser deactivatedUser = deactivatedHealthfacilityUserRepository.findByHealthFacilityId(request.getHealthFacilityId());
                 if (Objects.nonNull(deactivatedUser)) {
                     Map<Long, Map<String, List<Long>>> removedUsers = new HashMap<>();
-                    Map<String, List<Long>> reportMap = new HashMap<>();
-                    reportMap.put(Constants.REPORT_ORGANIZATIONS, new ArrayList<>());
-                    reportMap.put(Constants.INSIGHT_USER_ORGANIZATIONS, new ArrayList<>());
-                    reportMap.put(Constants.USERS, new ArrayList<>());
+                    Map<String, List<Long>> reportMap = newEmptyReportMap();
                     Organization healthFacility = organizationService.getOrganizationById(request.getTenantId());
                     mapOrganization(deactivatedUser, removedUsers, user, reportMap, healthFacility);
                     removeMappedUsers(removedUsers);
@@ -1632,11 +1654,9 @@ public class UserServiceImpl implements UserService {
             } else {
                 user.setActive(Boolean.TRUE);
                 userRepository.save(user);
-                if (Boolean.TRUE.equals(supersetEnable) && user.getInsightId() != null) {
-                    supersetCreateOrEdit(user);
-                }
+                syncSupersetIfEnabled(user);
             }
-            UserResponseDTO userResponse = new ModelMapper().map(user, UserResponseDTO.class);
+            UserResponseDTO userResponse = modelMapper.map(user, UserResponseDTO.class);
             populateShasthyaShebikasForUser(userResponse, user);
             return userResponse;
         }
@@ -1656,14 +1676,10 @@ public class UserServiceImpl implements UserService {
      */
     private void deletePeerSupervisorLink(User existingUser, Long id, String roleName) {
         if (existingUser.getRoles().stream().anyMatch(role -> Objects.equals(roleName, role.getName()))) {
-            List<UserSupervisor> userSupervisorsList = userSupervisorRepository.findByUserIdAndIsDeletedAndIsActive(
-                    id, false, true);
-            if (!Objects.isNull(userSupervisorsList) && !userSupervisorsList.isEmpty()) {
-                userSupervisorsList.forEach(userSupervisor -> {
-                    userSupervisor.setDeleted(true);
-                    userSupervisor.setActive(false);
-                });
-                userSupervisorRepository.saveAll(userSupervisorsList);
+            List<UserSupervisor> supervisors = new ArrayList<>();
+            collectAndDeactivateSupervisorLinks(id, supervisors);
+            if (!supervisors.isEmpty()) {
+                userSupervisorRepository.saveAll(supervisors);
             }
         }
     }
@@ -1819,14 +1835,7 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public Map<String, Object> resetUserPassword(String token, Map<String, String> userInfo) {
-        if (Objects.isNull(userInfo.get(FieldConstants.PASSWORD))) {
-            throw new DataNotAcceptableException(1003);
-        }
-        User user = verifyJwtToken(token);
-        if (!Objects.isNull(user.getPassword()) && user.getPassword().equals(userInfo.get(FieldConstants.PASSWORD))) {
-            Logger.logError(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
-            throw new SpiceValidation(1004);
-        }
+        User user = requireNewPassword(token, userInfo, 1003, 1004);
         setPassword(user, userInfo.get(FieldConstants.PASSWORD));
         userRepository.save(user);
         return Map.of(Constants.IS_PASSWORD_SET, Constants.BOOLEAN_TRUE);
@@ -1877,6 +1886,18 @@ public class UserServiceImpl implements UserService {
         userRepository.save(user);
     }
 
+    private User requireNewPassword(String token, Map<String, String> userInfo, int missingCode, int samePwdCode) {
+        if (Objects.isNull(userInfo.get(FieldConstants.PASSWORD))) {
+            throw new DataNotAcceptableException(missingCode);
+        }
+        User user = verifyJwtToken(token);
+        if (!Objects.isNull(user.getPassword()) && user.getPassword().equals(userInfo.get(FieldConstants.PASSWORD))) {
+            Logger.logError(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
+            throw new SpiceValidation(samePwdCode);
+        }
+        return user;
+    }
+
     /**
      * used to set password to user
      *
@@ -1915,83 +1936,18 @@ public class UserServiceImpl implements UserService {
         return user.getTenantId() != null ? user.getTenantId() : UserContextHolder.getUserDto().getTenantId();
     }
 
-//    @Override
-//    @Transactional
-//    public void setBranchesForUser(Long userId, List<Long> branchIds) {
-//        User user = getUserById(userId);
-//        userBranchRepository.softDeleteByUserId(userId);
-//        if (branchIds != null && !branchIds.isEmpty()) {
-//            // Ensure unique branch IDs to avoid duplicate key (user_id, branch_id) at DB level
-//            List<Long> distinctBranchIds = new ArrayList<>(new LinkedHashSet<>(branchIds));
-//            Long tenantId = getTenantIdFromUserOrContext(user);
-//            List<UserBranch> toSave = new ArrayList<>();
-//            for (Long branchId : distinctBranchIds) {
-//                UserBranch ub = new UserBranch();
-//                ub.setUserId(userId);
-//                ub.setBranchId(branchId);
-//                ub.setTenantId(tenantId);
-//                ub.setActive(true);
-//                ub.setDeleted(false);
-//                toSave.add(ub);
-//            }
-//            userBranchRepository.saveAll(toSave);
-//        }
-//    }
-@Override
-@Transactional
-public void setBranchesForUser(Long userId, List<Long> branchIds) {
 
-    User user = getUserById(userId);
-
-    if (branchIds == null) {
-        return;
+    @Override
+    @Transactional
+    public void setBranchesForUser(Long userId, List<Long> branchIds) {
+        User user = getUserById(userId);
+        Long tenantId = getTenantIdFromUserOrContext(user);
+        applyGeoMappingUpsert(userId, branchIds, tenantId,
+                userBranchRepository::findByUserId,
+                UserBranch::getBranchId,
+                (id, tid) -> { UserBranch ub = new UserBranch(); ub.setUserId(userId); ub.setBranchId(id); ub.setTenantId(tid); ub.setActive(true); ub.setDeleted(false); return ub; },
+                userBranchRepository::saveAll);
     }
-
-    // Remove duplicates from request
-    Set<Long> newBranchIds = new LinkedHashSet<>(branchIds);
-
-    // Get ALL existing mappings (including deleted ones)
-    List<UserBranch> existingMappings = userBranchRepository.findByUserId(userId);
-
-    // Map: branchId → UserBranch
-    Map<Long, UserBranch> existingMap = existingMappings.stream()
-            .collect(Collectors.toMap(UserBranch::getBranchId, ub -> ub));
-
-    Long tenantId = getTenantIdFromUserOrContext(user);
-    List<UserBranch> toSave = new ArrayList<>();
-
-    //  1. Add or Reactivate branches
-    for (Long branchId : newBranchIds) {
-
-        UserBranch existing = existingMap.get(branchId);
-
-        if (existing != null) {
-            // REUSE existing row instead of inserting
-            existing.setDeleted(false);
-            existing.setActive(true);
-            toSave.add(existing);
-        } else {
-            //  Insert only if not exists
-            UserBranch ub = new UserBranch();
-            ub.setUserId(userId);
-            ub.setBranchId(branchId);
-            ub.setTenantId(tenantId);
-            ub.setActive(true);
-            ub.setDeleted(false);
-            toSave.add(ub);
-        }
-    }
-
-    //2. Soft delete removed branches
-    for (UserBranch ub : existingMappings) {
-        if (!newBranchIds.contains(ub.getBranchId())) {
-            ub.setDeleted(true);
-            ub.setActive(false);
-            toSave.add(ub);
-        }
-    }
-    userBranchRepository.saveAll(toSave);
-}
 
     @Override
     public List<UserBranchDTO> getBranchesByUserId(Long userId) {
@@ -2023,17 +1979,12 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
     @Transactional
     public void setDistrictsForUser(Long userId, List<Long> districtIds) {
         User user = getUserById(userId);
-        userDistrictRepository.softDeleteByUserId(userId);
-        if (districtIds != null && !districtIds.isEmpty()) {
-            Long tenantId = getTenantIdFromUserOrContext(user);
-            for (Long districtId : districtIds) {
-                UserDistrict ud = new UserDistrict();
-                ud.setUserId(userId);
-                ud.setDistrictId(districtId);
-                ud.setTenantId(tenantId);
-                userDistrictRepository.save(ud);
-            }
-        }
+        Long tenantId = getTenantIdFromUserOrContext(user);
+        applyGeoMappingUpsert(userId, districtIds, tenantId,
+                userDistrictRepository::findByUserId,
+                UserDistrict::getDistrictId,
+                (id, tid) -> { UserDistrict ud = new UserDistrict(); ud.setUserId(userId); ud.setDistrictId(id); ud.setTenantId(tid); ud.setActive(true); ud.setDeleted(false); return ud; },
+                userDistrictRepository::saveAll);
     }
 
     @Override
@@ -2065,17 +2016,57 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
     @Transactional
     public void setUpazilasForUser(Long userId, List<Long> chiefdomIds) {
         User user = getUserById(userId);
-        userChiefdomRepository.softDeleteByUserId(userId);
-        if (chiefdomIds != null && !chiefdomIds.isEmpty()) {
-            Long tenantId = getTenantIdFromUserOrContext(user);
-            for (Long chiefdomId : chiefdomIds) {
-                UserChiefdom uc = new UserChiefdom();
-                uc.setUserId(userId);
-                uc.setChiefdomId(chiefdomId);
-                uc.setTenantId(tenantId);
-                userChiefdomRepository.save(uc);
+        Long tenantId = getTenantIdFromUserOrContext(user);
+        applyGeoMappingUpsert(userId, chiefdomIds, tenantId,
+                userChiefdomRepository::findByUserId,
+                UserChiefdom::getChiefdomId,
+                (id, tid) -> { UserChiefdom uc = new UserChiefdom(); uc.setUserId(userId); uc.setChiefdomId(id); uc.setTenantId(tid); uc.setActive(true); uc.setDeleted(false); return uc; },
+                userChiefdomRepository::saveAll);
+    }
+
+    private <E extends TenantBaseEntity> void applyGeoMappingUpsert(
+            Long userId, List<Long> entityIds, Long tenantId,
+            java.util.function.Function<Long, List<E>> fetchExisting,
+            java.util.function.Function<E, Long> getEntityId,
+            java.util.function.BiFunction<Long, Long, E> createEntity,
+            java.util.function.Consumer<List<E>> saveAll) {
+        if (entityIds == null) {
+            return;
+        }
+        Set<Long> newIds = new LinkedHashSet<>(entityIds);
+        List<E> existingMappings = fetchExisting.apply(userId);
+        // Use a merge function to handle legacy duplicate rows:
+        // prefer the active row; if both have the same active state prefer the highest id
+        // so we consistently touch one row rather than throwing IllegalStateException.
+        Map<Long, E> existingMap = existingMappings.stream()
+                .collect(Collectors.toMap(
+                        getEntityId,
+                        e -> e,
+                        (a, b) -> {
+                            if (!a.isDeleted() && a.isActive() && (b.isDeleted() || !b.isActive())) return a;
+                            if (!b.isDeleted() && b.isActive() && (a.isDeleted() || !a.isActive())) return b;
+                            return (a.getId() != null && b.getId() != null && a.getId() >= b.getId()) ? a : b;
+                        }));
+        List<E> toSave = new ArrayList<>();
+        for (Long id : newIds) {
+            E existing = existingMap.get(id);
+            if (existing != null) {
+                existing.setDeleted(false);
+                existing.setActive(true);
+                toSave.add(existing);
+            } else {
+                toSave.add(createEntity.apply(id, tenantId));
             }
         }
+        for (Map.Entry<Long, E> entry : existingMap.entrySet()) {
+            if (!newIds.contains(entry.getKey())) {
+                E e = entry.getValue();
+                e.setDeleted(true);
+                e.setActive(false);
+                toSave.add(e);
+            }
+        }
+        saveAll.accept(toSave);
     }
 
     @Override
@@ -2204,6 +2195,21 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
         return userResponseDTOs;
     }
 
+    private void enrichUserListResponses(List<UserResponseDTO> userResponseDTOs, List<User> users) {
+        populateShasthyaShebikasForUsers(userResponseDTOs, users);
+        populateBranchesForUsers(userResponseDTOs, users);
+        geoEnrichmentUtil.enrichFromUserAssignments(userResponseDTOs);
+        enrichGeoForProgramOrganizers(userResponseDTOs, users);
+    }
+
+    private Map<Long, List<ShasthyaShebikaDTO>> unwrapShasthyaShebikasByKormiResponse(
+            AdminServiceApiResponse<Map<Long, List<ShasthyaShebikaDTO>>> response) {
+        if (response == null || response.getData() == null) {
+            return Collections.emptyMap();
+        }
+        return response.getData();
+    }
+
     /**
      * Populates Shasthya Shebikas data for SK role users in bulk.
      *
@@ -2224,9 +2230,9 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
 
         try {
             Long tenantId = UserSelectedTenantContextHolder.get();
-            Map<Long, List<com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO>> ssMap = 
+            Map<Long, List<ShasthyaShebikaDTO>> ssMap = unwrapShasthyaShebikasByKormiResponse(
                     adminApiInterface.getShasthyaShebikasByShasthyaKormiId(
-                            CommonUtil.getAuthToken(), tenantId, skUserIds);
+                            CommonUtil.getAuthToken(), tenantId, skUserIds));
 
             // Map SS data to corresponding user response DTOs
             Map<Long, UserResponseDTO> userResponseMap = userResponseDTOs.stream()
@@ -2283,12 +2289,9 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
                 }
             });
             userRepository.saveAll(users);
-            Map<Long, String> usernameIdMap = new HashMap<>();
-            users.forEach(user -> {
-                usernameIdMap.put(user.getId(), user.getUsername());
-            });
-            deleteUsersToken(usernameIdMap);
-            fhirServiceApiInterface.deleteUsers(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), fhirUsers);
+            Map<Long, String> usernameIdMap = users.stream()
+                    .collect(Collectors.toMap(User::getId, User::getUsername));
+            revokeAndFhirDelete(usernameIdMap, fhirUsers);
             userSupervisorRepository.saveAll(userSupervisorList);
         }
     }
@@ -2308,15 +2311,15 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
     private void getPeerLinkedSupervisor(User existingUser, Long id,
                                          List<UserSupervisor> userSupervisors) {
         if (existingUser.getRoles().stream().anyMatch(role -> Objects.equals(Constants.ROLE_CHP, role.getName()))) {
-            List<UserSupervisor> userSupervisorsList = userSupervisorRepository.findByUserIdAndIsDeletedAndIsActive(
-                    id, false, true);
-            if (!Objects.isNull(userSupervisorsList) && !userSupervisorsList.isEmpty()) {
-                userSupervisorsList.forEach(userSupervisor -> {
-                    userSupervisor.setDeleted(true);
-                    userSupervisor.setActive(false);
-                });
-                userSupervisors.addAll(userSupervisorsList);
-            }
+            collectAndDeactivateSupervisorLinks(id, userSupervisors);
+        }
+    }
+
+    private void collectAndDeactivateSupervisorLinks(Long userId, List<UserSupervisor> target) {
+        List<UserSupervisor> links = userSupervisorRepository.findByUserIdAndIsDeletedAndIsActive(userId, false, true);
+        if (!Objects.isNull(links) && !links.isEmpty()) {
+            links.forEach(s -> { s.setDeleted(true); s.setActive(false); });
+            target.addAll(links);
         }
     }
 
@@ -2324,9 +2327,8 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
      * {@inheritDoc}
      */
     public UserResponseDTO getUserProfile() {
-        ModelMapper mapper = new ModelMapper();
         User user = getUserById(UserContextHolder.getUserDto().getId());
-        UserResponseDTO userResponse = mapper.map(user, UserResponseDTO.class);
+        UserResponseDTO userResponse = modelMapper.map(user, UserResponseDTO.class);
         userResponse.setReportPrivileges(new HashSet<>());
         List<Role> userRoles = user.getRoles().stream().sorted(Comparator.comparing(Role::getLevel, Comparator.nullsFirst(Long::compareTo))).toList();
         LinkedHashSet<Role> roles = new LinkedHashSet<>();
@@ -2479,9 +2481,7 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
     public UserPreferencesDTO getUserPreferencesById(Long userId) {
         UserPreferences userPreferences = userPreferencesRepository.getPreferencesByType(userId,
                 Constants.PERFORMANCE_MONITORING);
-        return !Objects.isNull(userPreferences) ? modelMapper.map(
-                userPreferencesRepository.getPreferencesByType(userId, Constants.PERFORMANCE_MONITORING),
-                UserPreferencesDTO.class) : null;
+        return !Objects.isNull(userPreferences) ? modelMapper.map(userPreferences, UserPreferencesDTO.class) : null;
     }
 
     /**
@@ -2509,17 +2509,18 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
      */
     public Boolean activateDeactivateUser(List<Long> tenantIds, boolean isActive) {
         List<User> users = userRepository.findUsersByTenantIds(tenantIds, !isActive);
-        List<String> fhirUsers = new ArrayList<>();
         if (!users.isEmpty()) {
-            users.forEach(user -> {
-                user.setActive(isActive);
-                fhirUsers.add(user.getFhirId());
-            });
-            userRepository.saveAll(users);
-            fhirServiceApiInterface.activateDeactivateUsers(CommonUtil.getAuthToken(),
-                    CommonUtil.getClient(), fhirUsers, isActive);
+            List<String> fhirIds = applyActiveStateToUsers(users, isActive);
+            fhirServiceApiInterface.activateDeactivateUsers(CommonUtil.getAuthToken(), CommonUtil.getClient(), fhirIds, isActive);
         }
         return true;
+    }
+
+    private List<String> applyActiveStateToUsers(List<User> users, boolean isActive) {
+        users.forEach(user -> user.setActive(isActive));
+        List<String> fhirIds = users.stream().map(User::getFhirId).collect(Collectors.toList());
+        userRepository.saveAll(users);
+        return fhirIds;
     }
 
     /**
@@ -2580,16 +2581,7 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
     private void deleteUsersToken(Map<Long, String> usernameIdMap) {
         try {
             List<UserToken> userTokens = userTokenRepository.findByUserIdInAndIsActiveTrue(usernameIdMap.keySet());
-            List<String> tokens = userTokens.stream().map(authToken -> new StringBuilder().append(Constants.SPICE).append(Constants.COLON).append(Constants.LOGIN)
-                    .append(Constants.COLON).append(usernameIdMap.get(authToken.getUserId())).append(Constants.COLON)
-                    .append(authToken.getAuthToken()).toString()).toList();
-
-            redisTemplate.delete(tokens);
-            userTokens.stream().forEach(token -> {
-                token.setActive(Constants.BOOLEAN_FALSE);
-                token.setAuthToken(null);
-            });
-            userTokenRepository.saveAll(userTokens);
+            deactivateTokenList(userTokens, token -> usernameIdMap.get(token.getUserId()));
         } catch (Exception exception) {
             Logger.logError(exception.getMessage(), exception);
         }
@@ -2607,18 +2599,46 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
     public void deleteUserTokenByUserName(String username, Long userId) {
         try {
             List<UserToken> userTokens = userTokenRepository.findByUserIdAndIsActiveTrue(userId);
-            List<String> tokens = userTokens.stream().map(authToken -> new StringBuilder().append(Constants.SPICE).append(Constants.COLON).append(Constants.LOGIN)
-                    .append(Constants.COLON).append(username).append(Constants.COLON)
-                    .append(authToken.getAuthToken()).toString()).toList();
-            redisTemplate.delete(tokens);
-            userTokens.stream().forEach(token -> {
-                token.setActive(Constants.BOOLEAN_FALSE);
-                token.setAuthToken(null);
-            });
-            userTokenRepository.saveAll(userTokens);
+            deactivateTokenList(userTokens, token -> username);
         } catch (Exception exception) {
             Logger.logError(exception.getMessage(), exception);
         }
+    }
+
+    private void revokeAndFhirDelete(Map<Long, String> usernameIdMap, List<String> fhirIds) {
+        deleteUsersToken(usernameIdMap);
+        fhirServiceApiInterface.deleteUsers(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), fhirIds);
+    }
+
+    private void fhirUpdateUser(UserRequestDTO request) {
+        fhirServiceApiInterface.updateUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), request);
+    }
+
+    private void fhirDeleteUser(String fhirId) {
+        fhirServiceApiInterface.deleteUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), fhirId);
+    }
+
+    private void clearOrgListsIfPresent(User user) {
+        if (!Objects.isNull(user.getInsightUserOrganization()) && !user.getInsightUserOrganization().isEmpty()) {
+            user.getInsightUserOrganization().clear();
+        }
+        if (!Objects.isNull(user.getReportUserOrganization()) && !user.getReportUserOrganization().isEmpty()) {
+            user.getReportUserOrganization().clear();
+        }
+    }
+
+    private void deactivateTokenList(List<UserToken> userTokens, java.util.function.Function<UserToken, String> usernameResolver) {
+        List<String> tokens = userTokens.stream()
+                .map(authToken -> Constants.SPICE + Constants.COLON + Constants.LOGIN
+                        + Constants.COLON + usernameResolver.apply(authToken)
+                        + Constants.COLON + authToken.getAuthToken())
+                .toList();
+        redisTemplate.delete(tokens);
+        userTokens.forEach(token -> {
+            token.setActive(Constants.BOOLEAN_FALSE);
+            token.setAuthToken(null);
+        });
+        userTokenRepository.saveAll(userTokens);
     }
 
     @Override
@@ -2741,9 +2761,7 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
         User existingUser = getUserById(requestDTO.getDeactivateUserId());
         deleteUserTokenByUserName(existingUser.getUsername(), existingUser.getId());
         existingUser.setActive(false);
-        if (Boolean.TRUE.equals(supersetEnable) && existingUser.getInsightId() != null) {
-                supersetCreateOrEdit(existingUser);
-        }
+        syncSupersetIfEnabled(existingUser);
         userRepository.save(existingUser);
     }
 
@@ -2814,9 +2832,7 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
             removeSupervisorAndUserMapping(user, requestDTO);
         }
         user.setActive(Boolean.FALSE);
-        if (Boolean.TRUE.equals(supersetEnable) && user.getInsightId() != null) {
-            supersetCreateOrEdit(user);
-        }
+        syncSupersetIfEnabled(user);
     }
 
     /**
@@ -3067,10 +3083,7 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
      */
     private void activateUsers(Set<Long> userIds, DeactivatedHealthFacilityUser deactivatedHealthFacilityUser,
                                Map<Long, Map<String, List<Long>>> removedUsers, Long tenantId) {
-        Map<String, List<Long>> reportMap = new HashMap<>();
-        reportMap.put(Constants.REPORT_ORGANIZATIONS, new ArrayList<>());
-        reportMap.put(Constants.INSIGHT_USER_ORGANIZATIONS, new ArrayList<>());
-        reportMap.put(Constants.USERS, new ArrayList<>());
+        Map<String, List<Long>> reportMap = newEmptyReportMap();
 
         Organization healthFacility = organizationService.getOrganizationById(tenantId);
         List<User> users = userRepository.findAllById(userIds);
@@ -3123,6 +3136,14 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
      * @param healthFacility                `healthFacility` is an object representing an organization or a health
      *                                      facility.
      */
+    private static Map<String, List<Long>> newEmptyReportMap() {
+        Map<String, List<Long>> reportMap = new HashMap<>();
+        reportMap.put(Constants.REPORT_ORGANIZATIONS, new ArrayList<>());
+        reportMap.put(Constants.INSIGHT_USER_ORGANIZATIONS, new ArrayList<>());
+        reportMap.put(Constants.USERS, new ArrayList<>());
+        return reportMap;
+    }
+
     private static void mapOrganization(
             DeactivatedHealthFacilityUser deactivatedHealthFacilityUser,
             Map<Long, Map<String, List<Long>>> removedUsers,
@@ -3130,81 +3151,32 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
             Map<String, List<Long>> reportMap,
             Organization healthFacility
     ) {
-        handleReportUser(deactivatedHealthFacilityUser, removedUsers, user, reportMap, healthFacility);
-        handleInsightUser(deactivatedHealthFacilityUser, removedUsers, user, reportMap, healthFacility);
+        handleOrgBucket(deactivatedHealthFacilityUser.getReportUsers(), removedUsers, user, reportMap,
+                healthFacility, user.getReportUserOrganization(), Constants.REPORT_ORGANIZATIONS);
+        handleOrgBucket(deactivatedHealthFacilityUser.getInsightUsers(), removedUsers, user, reportMap,
+                healthFacility, user.getInsightUserOrganization(), Constants.INSIGHT_USER_ORGANIZATIONS);
         handleGeneralUser(deactivatedHealthFacilityUser, removedUsers, user, reportMap, healthFacility);
         user.setActive(Constants.BOOLEAN_TRUE);
     }
 
-    /**
-     * The `handleReport` function updates user organization mappings based on a deactivated health
-     * facility user's data.
-     *
-     * @param deactivatedHealthFacilityUser This method `mapOrganization` takes this object
-     *                                      along with other parameters like `removedUsers`, `user`, `reportMap`, and `healthFacility` to
-     *                                      perform certain operations
-     * @param removedUsers                  It is used to store information about removed users in the context of a deactivated health facility user.
-     * @param user                          The user entity in the
-     *                                      that is being processed within the method to map it to a specific health facility
-     *                                      organization based on certain conditions and criteria.
-     * @param reportMap                     It is being used to store information related to reports in the `mapOrganization` method
-     * @param healthFacility                `healthFacility` is an object representing an organization or a health
-     *                                      facility.
-     */
-    private static void handleReportUser(
-            DeactivatedHealthFacilityUser deactivatedHealthFacilityUser,
+    private static void handleOrgBucket(
+            Set<Long> bucket,
             Map<Long, Map<String, List<Long>>> removedUsers,
             User user,
             Map<String, List<Long>> reportMap,
-            Organization healthFacility
+            Organization healthFacility,
+            List<Organization> orgList,
+            String reportMapKey
     ) {
-        if (Objects.nonNull(deactivatedHealthFacilityUser.getReportUsers()) && !deactivatedHealthFacilityUser.getReportUsers().isEmpty()
-                && deactivatedHealthFacilityUser.getReportUsers().contains(user.getId())) {
-            deactivatedHealthFacilityUser.getReportUsers().remove(user.getId());
-            if (Objects.nonNull(user.getReportUserOrganization()) && Constants.ONE == user.getReportUserOrganization().size()
-                    && !user.getReportUserOrganization().getFirst().isActive()) {
-                reportMap.get(Constants.REPORT_ORGANIZATIONS).add(user.getId());
-                removedUsers.put(user.getReportUserOrganization().getFirst().getFormDataId(), reportMap);
-                user.getReportUserOrganization().clear();
+        if (Objects.nonNull(bucket) && !bucket.isEmpty() && bucket.contains(user.getId())) {
+            bucket.remove(user.getId());
+            if (Objects.nonNull(orgList) && Constants.ONE == orgList.size() && !orgList.getFirst().isActive()) {
+                reportMap.get(reportMapKey).add(user.getId());
+                removedUsers.put(orgList.getFirst().getFormDataId(), reportMap);
+                orgList.clear();
                 user.setTenantId(healthFacility.getId());
             }
-            user.getReportUserOrganization().add(healthFacility);
-        }
-    }
-
-    /**
-     * The `handleInsightUser` function updates user organization mappings based on a deactivated health
-     * facility user's data.
-     *
-     * @param deactivatedHealthFacilityUser This method `mapOrganization` takes this object
-     *                                      along with other parameters like `removedUsers`, `user`, `reportMap`, and `healthFacility` to
-     *                                      perform certain operations
-     * @param removedUsers                  It is used to store information about removed users in the context of a deactivated health facility user.
-     * @param user                          The user entity in the
-     *                                      that is being processed within the method to map it to a specific health facility
-     *                                      organization based on certain conditions and criteria.
-     * @param reportMap                     It is being used to store information related to reports in the `mapOrganization` method
-     * @param healthFacility                `healthFacility` is an object representing an organization or a health
-     *                                      facility.
-     */
-    private static void handleInsightUser(
-            DeactivatedHealthFacilityUser deactivatedHealthFacilityUser,
-            Map<Long, Map<String, List<Long>>> removedUsers,
-            User user,
-            Map<String, List<Long>> reportMap,
-            Organization healthFacility
-    ) {
-        if (Objects.nonNull(deactivatedHealthFacilityUser.getInsightUsers()) && !deactivatedHealthFacilityUser.getInsightUsers().isEmpty()
-                && deactivatedHealthFacilityUser.getInsightUsers().contains(user.getId())) {
-            deactivatedHealthFacilityUser.getInsightUsers().remove(user.getId());
-            if (Objects.nonNull(user.getInsightUserOrganization()) && Constants.ONE == user.getInsightUserOrganization().size()
-                    && !user.getInsightUserOrganization().getFirst().isActive()) {
-                reportMap.get(Constants.INSIGHT_USER_ORGANIZATIONS).add(user.getId());
-                removedUsers.put(user.getInsightUserOrganization().getFirst().getFormDataId(), reportMap);
-                user.getInsightUserOrganization().clear();
-                user.setTenantId(healthFacility.getId());
-            }
-            user.getInsightUserOrganization().add(healthFacility);
+            orgList.add(healthFacility);
         }
     }
 
@@ -3446,10 +3418,10 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
                 .anyMatch(role -> role != null && Constants.ROLE_SHASTIYA_KORMI.equals(role.getName()))) {
             try {
                 Long tenantId = UserSelectedTenantContextHolder.get();
-                Map<Long, List<com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO>> ssMap = 
+                Map<Long, List<ShasthyaShebikaDTO>> ssMap = unwrapShasthyaShebikasByKormiResponse(
                         adminApiInterface.getShasthyaShebikasByShasthyaKormiId(
-                                CommonUtil.getAuthToken(), tenantId, List.of(user.getId()));
-                List<com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO> ssList = 
+                                CommonUtil.getAuthToken(), tenantId, List.of(user.getId())));
+                List<ShasthyaShebikaDTO> ssList =
                         ssMap.getOrDefault(user.getId(), Collections.emptyList());
                 userResponse.setShasthyaShebikas(ssList);
             } catch (Exception e) {
@@ -3465,6 +3437,24 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
      * @param userResponse the user response DTO to enrich
      * @param user         the user entity
      */
+    private BranchDTO toBranchDTO(Branch branch, Map<Long, String> districtNameMap, Map<Long, String> chiefdomNameMap) {
+        BranchDTO dto = new BranchDTO();
+        dto.setId(branch.getId());
+        dto.setName(branch.getName());
+        dto.setCode(branch.getCode());
+        dto.setCurrentAccountCode(branch.getCurrentAccountCode());
+        dto.setSkPositionCount(branch.getSkPositionCount());
+        dto.setSsPositionCount(branch.getSsPositionCount());
+        dto.setPoPositionCount(branch.getPoPositionCount());
+        dto.setFoPositionCount(branch.getFoPositionCount());
+        dto.setDistrictId(branch.getDistrictId());
+        dto.setChiefdomId(branch.getChiefdomId());
+        dto.setDistrictName(districtNameMap.get(branch.getDistrictId()));
+        dto.setChiefdomName(chiefdomNameMap.get(branch.getChiefdomId()));
+        dto.setIsActive(branch.isActive());
+        return dto;
+    }
+
     private void populateBranchesForUser(UserResponseDTO userResponse, User user) {
         List<UserBranch> userBranches = userBranchRepository
                 .findByUserIdAndIsDeletedFalseAndIsActiveTrue(user.getId());
@@ -3504,27 +3494,22 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
 
         List<BranchDTO> branchDTOs = new ArrayList<>();
         for (Branch branch : branches) {
-            BranchDTO dto = new BranchDTO();
-            dto.setId(branch.getId());
-            dto.setName(branch.getName());
-            dto.setCode(branch.getCode());
-            dto.setCurrentAccountCode(branch.getCurrentAccountCode());
-            dto.setSkPositionCount(branch.getSkPositionCount());
-            dto.setSsPositionCount(branch.getSsPositionCount());
-            dto.setPoPositionCount(branch.getPoPositionCount());
-            dto.setFoPositionCount(branch.getFoPositionCount());
-            dto.setDistrictId(branch.getDistrictId());
-            dto.setChiefdomId(branch.getChiefdomId());
-            dto.setDistrictName(districtNameMap.get(branch.getDistrictId()));
-            dto.setChiefdomName(chiefdomNameMap.get(branch.getChiefdomId()));
-            dto.setIsActive(branch.isActive());
-            branchDTOs.add(dto);
+            branchDTOs.add(toBranchDTO(branch, districtNameMap, chiefdomNameMap));
         }
-        // Keep branch list ordered by name, consistent with single-user path
-        branchDTOs.sort(java.util.Comparator.comparing(
-                BranchDTO::getName,
+        branchDTOs.sort(java.util.Comparator.comparing(BranchDTO::getName,
                 java.util.Comparator.nullsLast(String::compareToIgnoreCase)));
         userResponse.setBranches(branchDTOs);
+    }
+
+    private void setEmptyBranchesForAllUserIds(Set<Long> userIds, List<UserResponseDTO> userResponseDTOs) {
+        Map<Long, UserResponseDTO> dtoMap = userResponseDTOs.stream()
+                .collect(Collectors.toMap(UserResponseDTO::getId, dto -> dto, (a, b) -> a));
+        userIds.forEach(id -> {
+            UserResponseDTO dto = dtoMap.get(id);
+            if (dto != null) {
+                dto.setBranches(new ArrayList<>());
+            }
+        });
     }
 
     /**
@@ -3543,14 +3528,7 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
         }
         List<UserBranch> allUserBranches = userBranchRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(userIds);
         if (allUserBranches == null || allUserBranches.isEmpty()) {
-            Map<Long, UserResponseDTO> dtoMap = userResponseDTOs.stream()
-                    .collect(Collectors.toMap(UserResponseDTO::getId, dto -> dto, (a, b) -> a));
-            userIds.forEach(id -> {
-                UserResponseDTO dto = dtoMap.get(id);
-                if (dto != null) {
-                    dto.setBranches(new ArrayList<>());
-                }
-            });
+            setEmptyBranchesForAllUserIds(userIds, userResponseDTOs);
             return;
         }
         Map<Long, List<UserBranch>> userToBranches = allUserBranches.stream()
@@ -3560,26 +3538,12 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
         if (branchIds.isEmpty()) {
-            Map<Long, UserResponseDTO> dtoMap = userResponseDTOs.stream()
-                    .collect(Collectors.toMap(UserResponseDTO::getId, dto -> dto, (a, b) -> a));
-            userIds.forEach(id -> {
-                UserResponseDTO dto = dtoMap.get(id);
-                if (dto != null) {
-                    dto.setBranches(new ArrayList<>());
-                }
-            });
+            setEmptyBranchesForAllUserIds(userIds, userResponseDTOs);
             return;
         }
         List<Branch> branches = branchRepository.findByIdInAndIsDeletedFalseOrderByNameAsc(branchIds);
         if (branches == null || branches.isEmpty()) {
-            Map<Long, UserResponseDTO> dtoMap = userResponseDTOs.stream()
-                    .collect(Collectors.toMap(UserResponseDTO::getId, dto -> dto, (a, b) -> a));
-            userIds.forEach(id -> {
-                UserResponseDTO dto = dtoMap.get(id);
-                if (dto != null) {
-                    dto.setBranches(new ArrayList<>());
-                }
-            });
+            setEmptyBranchesForAllUserIds(userIds, userResponseDTOs);
             return;
         }
         Set<Long> districtIds = branches.stream().map(Branch::getDistrictId).filter(Objects::nonNull).collect(Collectors.toSet());
@@ -3600,28 +3564,11 @@ public void setBranchesForUser(Long userId, List<Long> branchIds) {
             List<BranchDTO> dtos = new ArrayList<>();
             for (UserBranch ub : ubs) {
                 Branch branch = branchMap.get(ub.getBranchId());
-                if (branch == null) {
-                    continue;
+                if (branch != null) {
+                    dtos.add(toBranchDTO(branch, districtNameMap, chiefdomNameMap));
                 }
-                BranchDTO dto = new BranchDTO();
-                dto.setId(branch.getId());
-                dto.setName(branch.getName());
-                dto.setCode(branch.getCode());
-                dto.setCurrentAccountCode(branch.getCurrentAccountCode());
-                dto.setSkPositionCount(branch.getSkPositionCount());
-                dto.setSsPositionCount(branch.getSsPositionCount());
-                dto.setPoPositionCount(branch.getPoPositionCount());
-                dto.setFoPositionCount(branch.getFoPositionCount());
-                dto.setDistrictId(branch.getDistrictId());
-                dto.setChiefdomId(branch.getChiefdomId());
-                dto.setDistrictName(districtNameMap.get(branch.getDistrictId()));
-                dto.setChiefdomName(chiefdomNameMap.get(branch.getChiefdomId()));
-                dto.setIsActive(branch.isActive());
-                dtos.add(dto);
             }
-            // Keep branch list ordered by name, consistent with single-user path
-            dtos.sort(java.util.Comparator.comparing(
-                    BranchDTO::getName,
+            dtos.sort(java.util.Comparator.comparing(BranchDTO::getName,
                     java.util.Comparator.nullsLast(String::compareToIgnoreCase)));
             userToBranchDTOs.put(userId, dtos);
         }

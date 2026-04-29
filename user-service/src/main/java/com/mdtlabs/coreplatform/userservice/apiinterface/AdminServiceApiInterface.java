@@ -16,6 +16,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictRequestDT
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ChiefdomRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.AdminServiceApiResponse;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO;
 import com.mdtlabs.coreplatform.userservice.model.KormiWithShebikasRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
@@ -229,11 +230,10 @@ public interface AdminServiceApiInterface {
      * @param authorization The authorization token provided in the "Authorization" header.
      * @param tenantId      The tenant ID provided in the "TenantId" header.
      * @param shasthyaKormiIds The list of SK user IDs for which SS are to be retrieved.
-     * @return A {@link Map} where keys are SK user IDs and values are lists of {@link ShasthyaShebikaDTO}
-     *         representing all SS assigned to each SK user.
+     * @return Admin-service {@code ApiResponse} whose {@code data} is a map from SK user ID to SS lists.
      */
     @PostMapping("/shasthya-shebika/by-shasthya-kormi-id")
-    Map<Long, List<ShasthyaShebikaDTO>> getShasthyaShebikasByShasthyaKormiId(
+    AdminServiceApiResponse<Map<Long, List<ShasthyaShebikaDTO>>> getShasthyaShebikasByShasthyaKormiId(
             @RequestHeader(Constants.AUTHORIZATION) String authorization,
             @RequestHeader(Constants.HEADER_TENANT_ID) Long tenantId,
             @RequestBody List<Long> shasthyaKormiIds);
