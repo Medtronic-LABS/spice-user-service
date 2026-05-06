@@ -37,6 +37,7 @@ This document tracks the database seed/master-data changes added to support **UH
   - `V2026_04_15_002__SEED_HOUSEHOLD_CONSENT_FORMS.sql` (Upsert household consent payloads with dynamic placeholders)
   - `V2026_04_16_001__SYNC_CHILD_ILLNESS_TYPE_OTHER_SYMPTOM.sql` (Add `Other` childIllnessType symptom with Bengali localization)
   - `V2026_04_17_001__UPDATE_HOUSEHOLD_CONSENT_FORMS.sql` (Update household consent text content and remove parentheses around CHW name placeholder)
+  - `V2026_05_04_001__UPDATE_SHASTIYA_KORMI_MENU_VALUES_ADD_MY_PATIENTS.sql` (Add `My patients` menu option for SK role)
 
 ### Migration Details
 
@@ -374,3 +375,7 @@ This document tracks the database seed/master-data changes added to support **UH
   - **Purpose:**
     - Applies the revised legal/consent language requested for Bangladesh household registration while preserving dynamic CHW name injection in both language variants.
 
+#### V2026_05_04_001__UPDATE_SHASTIYA_KORMI_MENU_VALUES_ADD_MY_PATIENTS.sql 
+**Data updates:**
+  - **`public.menu` table:**
+    - Adds MY PATIENTS menu option for SK role.
