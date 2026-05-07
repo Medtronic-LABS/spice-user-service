@@ -57,6 +57,7 @@ import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.userservice.model.UserBranchUpdateRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserChiefdomUpdateRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserDistrictUpdateRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 import com.mdtlabs.coreplatform.userservice.util.TestConstants;
@@ -565,6 +566,21 @@ public class UserControllerTest {
         when(userService.getUserListByRole(requestDTO)).thenReturn(response);
         //then
         SuccessResponse<User> result = userController.getUserListByRole(requestDTO);
+        assertEquals(HttpStatus.OK, result.getStatusCode());
+    }
+
+    @Test
+    void getUserListByRoleNames() {
+        //given
+        CommonRequestDTO requestDTO = new CommonRequestDTO();
+        requestDTO.setRoleNames(List.of("PO", "CHW"));
+        List<UserRoleSummaryDTO> response = List.of(new UserRoleSummaryDTO(1L, "Test User", "PO"));
+
+        //when
+        when(userService.getUserListByRoleNames(requestDTO)).thenReturn(response);
+
+        //then
+        SuccessResponse<UserRoleSummaryDTO> result = userController.getUserListByRoleNames(requestDTO);
         assertEquals(HttpStatus.OK, result.getStatusCode());
     }
 

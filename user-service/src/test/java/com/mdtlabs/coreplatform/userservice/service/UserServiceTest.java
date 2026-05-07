@@ -29,6 +29,7 @@ import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.impl.OrganizationServiceImpl;
 import com.mdtlabs.coreplatform.userservice.service.impl.UserServiceImpl;
+import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 import com.mdtlabs.coreplatform.userservice.util.GeoEnrichmentUtil;
 import com.mdtlabs.coreplatform.userservice.util.TestConstants;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
@@ -2643,6 +2644,99 @@ class UserServiceTest {
         List<User> result = userService.getUserListByRole(requestDto);
         Assertions.assertNotNull(result);
         TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void getUserListByRoleNames_returnsEmptyWhenRoleNamesMissing() {
+        CommonRequestDTO requestDTO = new CommonRequestDTO();
+        requestDTO.setRoleNames(Collections.emptyList());
+
+        List<UserRoleSummaryDTO> result = userService.getUserListByRoleNames(requestDTO);
+
+        Assertions.assertNotNull(result);
+        Assertions.assertTrue(result.isEmpty());
+        verifyNoInteractions(roleService, userRepository);
+    }
+
+    @Test
+    void getUserListByRoleNames_returnsEmptyWhenRolesNotResolved() {
+        CommonRequestDTO requestDTO = new CommonRequestDTO();
+        requestDTO.setRoleNames(List.of("PO"));
+        when(roleService.getRolesByName(requestDTO.getRoleNames())).thenReturn(Collections.emptySet());
+
+        List<UserRoleSummaryDTO> result = userService.getUserListByRoleNames(requestDTO);
+
+        Assertions.assertNotNull(result);
+        Assertions.assertTrue(result.isEmpty());
+        verify(userRepository, never()).findUsersByRoleIds(anyList());
+        verify(userRepository, never()).findUsersByRoleIdsAndChiefdomId(anyList(), anyLong());
+    }
+
+    @Test
+    void getUserListByRoleNames_withoutChiefdom_usesRoleIdsQueryAndBuildsName() {
+        Role role = new Role();
+        role.setId(10L);
+        role.setName("PO");
+
+        User user = new User();
+        user.setId(1L);
+        user.setFirstName("John");
+        user.setLastName("Doe");
+        user.setRoles(Set.of(role));
+
+        CommonRequestDTO requestDTO = new CommonRequestDTO();
+        requestDTO.setRoleNames(List.of("PO"));
+        when(roleService.getRolesByName(requestDTO.getRoleNames())).thenReturn(Set.of(role));
+        when(userRepository.findUsersByRoleIds(List.of(10L))).thenReturn(List.of(user));
+
+        List<UserRoleSummaryDTO> result = userService.getUserListByRoleNames(requestDTO);
+
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals("John Doe", result.get(0).getName());
+        Assertions.assertEquals("PO", result.get(0).getRole());
+        verify(userRepository).findUsersByRoleIds(List.of(10L));
+        verify(userRepository, never()).findUsersByRoleIdsAndChiefdomId(anyList(), anyLong());
+    }
+
+    @Test
+    void getUserListByRoleNames_withChiefdom_usesChiefdomQueryAndHandlesBlankName() {
+        Role role = new Role();
+        role.setId(11L);
+        role.setName("SK");
+
+        User user = new User();
+        user.setId(2L);
+        user.setFirstName("   ");
+        user.setLastName(null);
+        user.setRoles(Set.of(role));
+
+        CommonRequestDTO requestDTO = new CommonRequestDTO();
+        requestDTO.setRoleNames(List.of("SK"));
+        requestDTO.setChiefdomId(100L);
+        when(roleService.getRolesByName(requestDTO.getRoleNames())).thenReturn(Set.of(role));
+        when(userRepository.findUsersByRoleIdsAndChiefdomId(List.of(11L), 100L)).thenReturn(List.of(user));
+
+        List<UserRoleSummaryDTO> result = userService.getUserListByRoleNames(requestDTO);
+
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertNull(result.get(0).getName());
+        verify(userRepository).findUsersByRoleIdsAndChiefdomId(List.of(11L), 100L);
+        verify(userRepository, never()).findUsersByRoleIds(anyList());
+    }
+
+    @Test
+    void getUserListByRoleNames_throwsWhenIdProvidedWithoutChiefdomId() {
+        CommonRequestDTO requestDTO = new CommonRequestDTO();
+        requestDTO.setRoleNames(List.of("PO"));
+        requestDTO.setId(55L);
+
+        Role role = new Role();
+        role.setId(1L);
+        when(roleService.getRolesByName(requestDTO.getRoleNames())).thenReturn(Set.of(role));
+
+        Assertions.assertThrows(BadRequestException.class, () -> userService.getUserListByRoleNames(requestDTO));
+        verify(userRepository, never()).findUsersByRoleIds(anyList());
+        verify(userRepository, never()).findUsersByRoleIdsAndChiefdomId(anyList(), anyLong());
     }
 
     @Test

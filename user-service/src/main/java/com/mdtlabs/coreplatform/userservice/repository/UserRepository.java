@@ -136,8 +136,18 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + "as role where role.name=:roleName and user.isActive=true";
 
     public static final String GET_USERS_BY_ROLE_IDS = "Select user from User user join user.roles as role "
-            + "join user.organizations as org where org.id=:tenantId AND (:searchTerm is null or lower(user.username) "
-            + "LIKE CONCAT('%',lower(:searchTerm),'%')) AND role.id in :roleIds AND user.isDeleted=false";
+            + "join user.organizations as org where org.id=:tenantId AND (CAST(:searchTerm AS text) is null or lower(user.username) "
+            + "LIKE CONCAT('%',lower(CAST(:searchTerm AS text)),'%')) AND role.id in :roleIds AND user.isDeleted=false";
+
+    public static final String GET_USERS_BY_ROLE_IDS_ONLY = "select distinct user from User user join fetch user.roles as role "
+            + "where role.id in :roleIds and user.isDeleted=false and user.isActive=true";
+
+    public static final String GET_USERS_BY_ROLE_IDS_AND_CHIEFDOM_ID = "select distinct user from User user "
+            + "join fetch user.roles as role "
+            + "left join UserChiefdom userChiefdom on userChiefdom.userId = user.id and userChiefdom.isDeleted = false and userChiefdom.isActive = true "
+            + "left join user.villages as village "
+            + "where role.id in :roleIds and user.isDeleted = false and user.isActive = true "
+            + "and (userChiefdom.chiefdomId = :chiefdomId or village.chiefdomId = :chiefdomId)";
 
 
     public static final String GET_USERS_BASE = "SELECT " +
@@ -804,6 +814,28 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query(value = GET_USERS_BY_ROLE_IDS)
     public List<User> findUsersByRoleIdS(@Param("roleIds") List<Long> roleIds, @Param("tenantId") Long tenantId,
                                          @Param("searchTerm") String searchTerm);
+
+    /**
+     * Retrieves active users for the given role ids.
+     *
+     * @param roleIds list of role ids.
+     * @return matching active users.
+     */
+    @Query(value = GET_USERS_BY_ROLE_IDS_ONLY)
+    List<User> findUsersByRoleIds(@Param("roleIds") List<Long> roleIds);
+
+    /**
+     * Retrieves active users for the given role ids and chiefdom id.
+     * For PO/FO users, filtering is applied from user_chiefdom mapping and
+     * for SK users, filtering is applied from village to chiefdom mapping.
+     *
+     * @param roleIds    list of role ids.
+     * @param chiefdomId chiefdom (upazila) id.
+     * @return matching active users.
+     */
+    @Query(value = GET_USERS_BY_ROLE_IDS_AND_CHIEFDOM_ID)
+    List<User> findUsersByRoleIdsAndChiefdomId(@Param("roleIds") List<Long> roleIds,
+                                                @Param("chiefdomId") Long chiefdomId);
 
     /**
      * <p>

@@ -51,6 +51,7 @@ import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.userservice.model.UserBranchUpdateRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserChiefdomUpdateRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserDistrictUpdateRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 
 /**
@@ -801,6 +802,21 @@ public class UserController {
     public SuccessResponse<User> getUserListByRole(@RequestBody CommonRequestDTO requestDTO) {
         List<User> response = userService.getUserListByRole(requestDTO);
         return new SuccessResponse<>(SuccessCode.GET_USERS, response, (long) response.size() , HttpStatus.OK);
+    }
+
+    /**
+     * <p>
+     * Retrieves users by role names and returns only id, name and role.
+     * This endpoint relies on gateway-level authentication and authorization.
+     * </p>
+     *
+     * @param requestDTO request containing role names ({@code role_names}).
+     * @return a SuccessResponse containing user id, name and role.
+     */
+    @PostMapping("/user-list-by-role-names")
+    public SuccessResponse<UserRoleSummaryDTO> getUserListByRoleNames(@RequestBody CommonRequestDTO requestDTO) {
+        List<UserRoleSummaryDTO> response = userService.getUserListByRoleNames(requestDTO);
+        return new SuccessResponse<>(SuccessCode.GET_USERS, response, (long) response.size(), HttpStatus.OK);
     }
 
     /**

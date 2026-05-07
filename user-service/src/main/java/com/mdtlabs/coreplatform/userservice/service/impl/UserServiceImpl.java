@@ -19,6 +19,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import javax.crypto.SecretKey;
 import javax.xml.bind.DatatypeConverter;
@@ -122,6 +123,7 @@ import com.mdtlabs.coreplatform.userservice.apiinterface.SupersetUserURIInterfac
 import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
 import com.mdtlabs.coreplatform.userservice.model.DeactivatedHealthFacilityUser;
 import com.mdtlabs.coreplatform.userservice.model.RequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 import com.mdtlabs.coreplatform.userservice.repository.BranchRepository;
 import com.mdtlabs.coreplatform.userservice.repository.ChiefdomRepository;
 import com.mdtlabs.coreplatform.userservice.repository.DeactivatedHealthfacilityUserRepository;
@@ -2717,6 +2719,43 @@ public class UserServiceImpl implements UserService {
             roleIds.add(role.getId());
         }
         return userRepository.findUsersByRoleIdS(roleIds, requestDto.getTenantId(), requestDto.getSearchTerm());
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public List<UserRoleSummaryDTO> getUserListByRoleNames(CommonRequestDTO requestDTO) {
+        List<String> roleNames = requestDTO.getRoleNames();
+        if (Objects.isNull(roleNames) || roleNames.isEmpty()) {
+            return Collections.emptyList();
+        }
+        Set<Role> roles = roleService.getRolesByName(roleNames);
+        if (roles.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<Long> roleIds = roles.stream().map(Role::getId).toList();
+        if (Objects.isNull(requestDTO.getChiefdomId()) && Objects.nonNull(requestDTO.getId())) {
+            throw new BadRequestException(2001);
+        }
+        Long chiefdomId = requestDTO.getChiefdomId();
+        List<User> users = Objects.isNull(chiefdomId)
+                ? userRepository.findUsersByRoleIds(roleIds)
+                : userRepository.findUsersByRoleIdsAndChiefdomId(roleIds, chiefdomId);
+        return users.stream().map(user -> {
+            String fullName = Stream.of(user.getFirstName(), user.getLastName())
+                    .filter(Objects::nonNull)
+                    .map(String::trim)
+                    .filter(name -> !name.isEmpty())
+                    .collect(Collectors.joining(" "));
+            fullName = fullName.isEmpty() ? null : fullName;
+            String roleName = user.getRoles().stream()
+                    .filter(role -> roleIds.contains(role.getId()))
+                    .map(Role::getName)
+                    .findFirst()
+                    .orElse(null);
+            return new UserRoleSummaryDTO(user.getId(), fullName, roleName);
+        }).toList();
     }
 
     /**

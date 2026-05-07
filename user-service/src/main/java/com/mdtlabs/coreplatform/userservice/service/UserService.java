@@ -22,7 +22,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageRespon
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
-import com.mdtlabs.coreplatform.userservice.model.RequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 
 /**
  * <p>
@@ -665,6 +665,14 @@ public interface UserService {
      * @return a SuccessResponse containing the list of users, a success code, the size of the list, and the HTTP status.
      */
     List<User> getUserListByRole(CommonRequestDTO requestDTO);
+
+    /**
+     * Retrieves users for the given role names with optional chiefdom filtering.
+     *
+     * @param requestDTO request data containing role names and optional chiefdom id.
+     * @return list containing user id, name and role.
+     */
+    List<UserRoleSummaryDTO> getUserListByRoleNames(CommonRequestDTO requestDTO);
 
     /**
      * <p>
