@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Date;
 
+import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -495,6 +496,22 @@ public class UserController {
     @GetMapping("/{userId}/branches")
     public SuccessResponse<List<UserBranchDTO>> getUserBranches(@PathVariable("userId") Long userId) {
         return new SuccessResponse<>(SuccessCode.GET_USER, userService.getBranchesByUserId(userId), HttpStatus.OK);
+    }
+
+    /**
+     * Gets branches assigned to multiple users.
+     *
+     * @param request SearchRequestDTO containing userIds.
+     * @return Map of userId to list of UserBranchDTO.
+     */
+    @PostMapping("/branches")
+    public SuccessResponse<Map<Long, List<UserBranchDTO>>> getUserBranchesByUserIds(
+            @Valid @RequestBody SearchRequestDTO request) {
+        if (request == null || request.getUserIds() == null) {
+            throw new BadRequestException(2019);
+        }
+        return new SuccessResponse<>(SuccessCode.GET_USER, userService.getBranchesByUserIds(request.getUserIds()),
+                HttpStatus.OK);
     }
 
     /**

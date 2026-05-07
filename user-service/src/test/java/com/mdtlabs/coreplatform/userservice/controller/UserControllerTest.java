@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.mockito.ArgumentMatchers.eq;
 
@@ -13,6 +14,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaKormiUserSummaryDTO;
+import com.mdtlabs.coreplatform.commonservice.common.SuccessMessage;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
@@ -659,6 +661,38 @@ public class UserControllerTest {
         assertNotNull(response);
         assertEquals(HttpStatus.OK, response.getStatusCode());
         verify(userService, times(1)).getBranchesByUserId(userId);
+    }
+
+    @Test
+    void getUserBranchesByUserIds() {
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setUserIds(Set.of(1L, 2L));
+        Map<Long, List<UserBranchDTO>> branchesByUser = new HashMap<>();
+        UserBranchDTO user1Branch = new UserBranchDTO();
+        user1Branch.setUserId(1L);
+        user1Branch.setBranchId(101L);
+        user1Branch.setBranchName("Branch 101");
+        user1Branch.setBranchCode("B101");
+        branchesByUser.put(1L, List.of(user1Branch));
+        branchesByUser.put(2L, new ArrayList<>());
+        when(userService.getBranchesByUserIds(request.getUserIds())).thenReturn(branchesByUser);
+
+        SuccessResponse<Map<Long, List<UserBranchDTO>>> response = userController.getUserBranchesByUserIds(request);
+        SuccessMessage<?> body = (SuccessMessage<?>) response.getBody();
+        Map<?, ?> responseEntity = (Map<?, ?>) body.getEntity();
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(body);
+        assertNotNull(responseEntity);
+        assertTrue(responseEntity.containsKey(1L));
+        assertTrue(responseEntity.get(1L) instanceof List<?>);
+        List<?> userBranches = (List<?>) responseEntity.get(1L);
+        assertEquals(1, userBranches.size());
+        assertTrue(userBranches.get(0) instanceof UserBranchDTO);
+        UserBranchDTO firstBranch = (UserBranchDTO) userBranches.get(0);
+        assertEquals("Branch 101", firstBranch.getBranchName());
+        verify(userService, times(1)).getBranchesByUserIds(request.getUserIds());
     }
 
     @Test

@@ -1522,6 +1522,92 @@ class UserServiceTest {
     }
 
     @Test
+    void getBranchesByUserIds_returnsEmptyMapWhenUserIdsEmpty() {
+        Map<Long, List<UserBranchDTO>> result = userService.getBranchesByUserIds(Collections.emptySet());
+
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+        verifyNoInteractions(userBranchRepository);
+        verifyNoInteractions(branchRepository);
+    }
+
+    @Test
+    void getBranchesByUserIds_returnsEmptyMapWhenUserIdsNull() {
+        Map<Long, List<UserBranchDTO>> result = userService.getBranchesByUserIds(null);
+
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+        verifyNoInteractions(userBranchRepository);
+        verifyNoInteractions(branchRepository);
+    }
+
+    @Test
+    void getBranchesByUserIds_returnsMappedBranchesForUsers() {
+        Set<Long> userIds = Set.of(1L, 2L);
+        UserBranch user1Branch = new UserBranch();
+        user1Branch.setId(11L);
+        user1Branch.setUserId(1L);
+        user1Branch.setBranchId(101L);
+        UserBranch user2Branch = new UserBranch();
+        user2Branch.setId(12L);
+        user2Branch.setUserId(2L);
+        user2Branch.setBranchId(102L);
+
+        Branch branch1 = new Branch();
+        branch1.setId(101L);
+        branch1.setName("Branch 101");
+        branch1.setCurrentAccountCode("B101");
+        Branch branch2 = new Branch();
+        branch2.setId(102L);
+        branch2.setName("Branch 102");
+        branch2.setCurrentAccountCode("B102");
+
+        when(userBranchRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(userIds))
+                .thenReturn(List.of(user1Branch, user2Branch));
+        when(branchRepository.findAllById(anyList())).thenReturn(List.of(branch1, branch2));
+
+        Map<Long, List<UserBranchDTO>> result = userService.getBranchesByUserIds(userIds);
+
+        assertNotNull(result);
+        assertEquals(2, result.size());
+        assertTrue(result.containsKey(1L));
+        assertTrue(result.containsKey(2L));
+        assertEquals(1, result.get(1L).size());
+        assertEquals(1, result.get(2L).size());
+        assertEquals("Branch 101", result.get(1L).get(0).getBranchName());
+        assertEquals("B102", result.get(2L).get(0).getBranchCode());
+        verify(userBranchRepository, times(1)).findByUserIdInAndIsDeletedFalseAndIsActiveTrue(userIds);
+        verify(branchRepository, times(1)).findAllById(anyList());
+    }
+
+    @Test
+    void getBranchesByUserIds_returnsPrePopulatedMapWhenAllBranchIdsNull() {
+        Set<Long> userIds = Set.of(1L, 2L);
+        UserBranch user1Branch = new UserBranch();
+        user1Branch.setId(11L);
+        user1Branch.setUserId(1L);
+        user1Branch.setBranchId(null);
+        UserBranch user2Branch = new UserBranch();
+        user2Branch.setId(12L);
+        user2Branch.setUserId(2L);
+        user2Branch.setBranchId(null);
+
+        when(userBranchRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(userIds))
+                .thenReturn(List.of(user1Branch, user2Branch));
+
+        Map<Long, List<UserBranchDTO>> result = userService.getBranchesByUserIds(userIds);
+
+        assertNotNull(result);
+        assertEquals(2, result.size());
+        assertTrue(result.containsKey(1L));
+        assertTrue(result.containsKey(2L));
+        assertTrue(result.get(1L).isEmpty());
+        assertTrue(result.get(2L).isEmpty());
+        verify(userBranchRepository, times(1)).findByUserIdInAndIsDeletedFalseAndIsActiveTrue(userIds);
+        verify(branchRepository, times(0)).findAllById(anyList());
+    }
+
+    @Test
     void setDistrictsForUser_withEmptyList_clearsOnly() {
         Long userId = 1L;
         User testUser = TestDataProvider.getUser();

@@ -443,6 +443,14 @@ public interface UserService {
     List<UserBranchDTO> getBranchesByUserId(Long userId);
 
     /**
+     * Gets branches assigned to multiple users.
+     *
+     * @param userIds Set of user IDs.
+     * @return Map of user ID to list of UserBranchDTO.
+     */
+    Map<Long, List<UserBranchDTO>> getBranchesByUserIds(Set<Long> userIds);
+
+    /**
      * Sets districts for a user (replace existing). Used for Divisional Manager.
      *
      * @param userId     The user ID.

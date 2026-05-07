@@ -13,6 +13,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -1973,6 +1974,54 @@ public class UserServiceImpl implements UserService {
                 dto.setBranchCode(b.getCurrentAccountCode());
             }
             result.add(dto);
+        }
+        return result;
+    }
+
+    @Override
+    public Map<Long, List<UserBranchDTO>> getBranchesByUserIds(Set<Long> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return new HashMap<>();
+        }
+        Map<Long, List<UserBranchDTO>> result = new LinkedHashMap<>();
+        userIds.forEach(userId -> result.put(userId, new ArrayList<>()));
+
+        List<UserBranch> userBranches = userBranchRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(userIds);
+        if (userBranches == null || userBranches.isEmpty()) {
+            return result;
+        }
+
+        List<Long> branchIds = userBranches.stream()
+                .map(UserBranch::getBranchId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        if (branchIds.isEmpty()) {
+            return result;
+        }
+
+        Map<Long, Branch> branchMap = branchRepository.findAllById(branchIds).stream()
+                .collect(Collectors.toMap(Branch::getId, b -> b));
+
+        for (UserBranch userBranch : userBranches) {
+            Long currentUserId = userBranch.getUserId();
+            if (currentUserId == null) {
+                continue;
+            }
+            List<UserBranchDTO> branches = result.get(currentUserId);
+            if (branches == null) {
+                continue;
+            }
+            UserBranchDTO dto = new UserBranchDTO();
+            dto.setId(userBranch.getId());
+            dto.setUserId(currentUserId);
+            dto.setBranchId(userBranch.getBranchId());
+            Branch branch = branchMap.get(userBranch.getBranchId());
+            if (branch != null) {
+                dto.setBranchName(branch.getName());
+                dto.setBranchCode(branch.getCurrentAccountCode());
+            }
+            branches.add(dto);
         }
         return result;
     }
