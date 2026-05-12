@@ -983,7 +983,7 @@ public class UserServiceImpl implements UserService {
             getDeactivatedHealthFacilityUser(request, tenantIds, deactivatedIds, userIds);
             Page<User> users = userRepository.getAllUsers(
                     Objects.isNull(tenantIds) ? null : new HashSet<>(tenantIds),
-                    Objects.isNull(phoneNumber) ? searchTerm : null,
+                    searchTerm,
                     request.getCountryId(), roles, pageable, phoneNumber, request.isIncludesDisabled(), userIds);
             if (Objects.nonNull(users) && !users.isEmpty()) {
                 setActiveForDeactivatedUsers(users, deactivatedIds);

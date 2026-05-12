@@ -1266,6 +1266,36 @@ class UserServiceTest {
         assertEquals(2, row.getChiefdoms().size());
     }
 
+    @Test
+    @DisplayName("getUsersByTenants numeric searchTerm should search username and phoneNumber")
+    void getUsersByTenants_numericSearchTerm_searchesUsernameAndPhone() {
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setSearchTerm("1111010101");
+        request.setSkip(0);
+        request.setLimit(10);
+        request.setCountryId(1L);
+        request.setIncludesDisabled(false);
+        request.setAppTypes(List.of(Constants.APP_TYPE_COMMUNITY));
+        request.setTenantIds(List.of(2L));
+
+        Page<User> users = new PageImpl<>(List.of());
+        when(userRepository.getAllUsers(any(), any(), any(), any(), any(), any(), anyBoolean(), any()))
+                .thenReturn(users);
+
+        ResponseListDTO<UserResponseDTO> response = userService.getUsersByTenants(request);
+
+        assertNotNull(response);
+        verify(userRepository).getAllUsers(
+                any(),
+                eq("1111010101"),
+                any(),
+                any(),
+                any(),
+                eq(1111010101L),
+                anyBoolean(),
+                any());
+    }
+
     private Page<User> getUsers() {
         List<User> usersList = TestDataProvider.getUsers();
         // Create a Page object

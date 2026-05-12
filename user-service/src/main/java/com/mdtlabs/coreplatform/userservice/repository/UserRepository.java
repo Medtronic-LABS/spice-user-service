@@ -32,12 +32,18 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     String GET_USER_BY_USERNAME_ISACTIVE = "FROM User as user where user.username=:username and user.isDeleted=false and user.isActive=:isActive";
 
-    String SEARCH_TERM = " AND (COALESCE(:searchTerm) is null OR (lower(user.firstName) LIKE"
-            + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.lastName) LIKE"
-            + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.username) LIKE"
-            + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%')))";
+    String SEARCH_TERM = " AND ( " +
+        " COALESCE(:searchTerm) IS NULL OR ( " +
+        " lower(user.firstName) LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%') " +
+        " OR lower(user.lastName) LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%') " +
+        " OR lower(CAST(user.username AS text)) LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%') " +
+        " OR lower(CONCAT(user.firstName, ' ', user.lastName)) " +
+        "    LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%') " +
+        " OR lower(user.email) LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%') " +
+        " OR (COALESCE(:phoneNumber) is not null AND user.phoneNumber LIKE CONCAT('%', :phoneNumber,'%')) " +
+        " ) )";
 
-    String PHONE_NUMBER_SEARCH = " AND (COALESCE(:phoneNumber) is null or user.phoneNumber LIKE CONCAT('%', :phoneNumber,'%'))";
+    String PHONE_NUMBER_SEARCH = " AND (COALESCE(:phoneNumber) is null OR COALESCE(:searchTerm) IS NOT NULL OR user.phoneNumber LIKE CONCAT('%', :phoneNumber,'%'))";
 
     String GET_USERS = "select distinct user from User as user join user.roles as role left join user.organizations as uo "
             + " WHERE (coalesce (:roles) is null or role.name in (:roles)) "
