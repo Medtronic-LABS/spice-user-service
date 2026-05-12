@@ -17,6 +17,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.LinkedHashSet;
 import java.util.Comparator;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.BaseEntity;
@@ -412,6 +413,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                 applicationRoles.get(role.getSuiteAccessName()).add(role.getName());
             });
             redisTemplate.opsForList().leftPush(Constants.ROLE_REDIS_KEY, applicationRoles);
+            redisTemplate.expire(Constants.ROLE_REDIS_KEY, Constants.ONE, TimeUnit.HOURS);
             roleListRedis = redisTemplate.opsForList()
                     .range(Constants.ROLE_REDIS_KEY, Constants.ZERO, Constants.ONE);
         } catch (Exception exception) {
