@@ -1183,6 +1183,169 @@ class OrganizationServiceTest {
     }
 
     @Test
+    void updateAdmin_whenUsernameIsNull_skipsUsernameLookup() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(58L);
+        request.setTenantId(1L);
+        request.setRoleIds(List.of(1L));
+        request.setUsername(null);
+        request.setSupervisorId(null);
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_CHP);
+        Set<Role> roles = Set.of(role);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+
+        User existingUser = TestDataProvider.getUser();
+        existingUser.setId(58L);
+        existingUser.setUsername("current.user");
+        existingUser.setFhirId("fhir-58");
+        existingUser.setOrganizations(new HashSet<>(Set.of(organization)));
+        existingUser.setRoles(new HashSet<>(roles));
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        when(userService.getUserById(request.getId())).thenReturn(existingUser);
+        when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
+        when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
+        when(userService.getUserDetails(existingUser.getId())).thenReturn(new UserResponseDTO());
+
+        organizationService.updateAdmin(request);
+
+        verify(userRepository, never()).findByUsernameIgnoreCaseAndIsDeletedFalse(anyString());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void updateAdmin_whenUsernameOnlyDiffersByCase_doesNotCheckDuplicate() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(58L);
+        request.setTenantId(1L);
+        request.setRoleIds(List.of(1L));
+        request.setUsername("TaRuN123");
+        request.setSupervisorId(null);
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_CHP);
+        Set<Role> roles = Set.of(role);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+
+        User existingUser = TestDataProvider.getUser();
+        existingUser.setId(58L);
+        existingUser.setUsername("tarun123");
+        existingUser.setFhirId("fhir-58");
+        existingUser.setOrganizations(new HashSet<>(Set.of(organization)));
+        existingUser.setRoles(new HashSet<>(roles));
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        when(userService.getUserById(request.getId())).thenReturn(existingUser);
+        when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
+        when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
+        when(userService.getUserDetails(existingUser.getId())).thenReturn(new UserResponseDTO());
+
+        organizationService.updateAdmin(request);
+
+        verify(userRepository, never()).findByUsernameIgnoreCaseAndIsDeletedFalse(anyString());
+        assertEquals("tarun123", existingUser.getUsername());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void updateAdmin_whenUsernameChangesToUniqueValue_normalizesAndUpdates() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(58L);
+        request.setTenantId(1L);
+        request.setRoleIds(List.of(1L));
+        request.setUsername("Tarun123New");
+        request.setSupervisorId(null);
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_CHP);
+        Set<Role> roles = Set.of(role);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+
+        User existingUser = TestDataProvider.getUser();
+        existingUser.setId(58L);
+        existingUser.setUsername("tarun123");
+        existingUser.setFhirId("fhir-58");
+        existingUser.setOrganizations(new HashSet<>(Set.of(organization)));
+        existingUser.setRoles(new HashSet<>(roles));
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        when(userService.getUserById(request.getId())).thenReturn(existingUser);
+        when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse("tarun123new")).thenReturn(null);
+        when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
+        when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
+        when(userService.getUserDetails(existingUser.getId())).thenReturn(new UserResponseDTO());
+
+        organizationService.updateAdmin(request);
+
+        verify(userRepository).findByUsernameIgnoreCaseAndIsDeletedFalse("tarun123new");
+        verify(fhirServiceApiInterface).updateUser(any(), any(), any(),
+                argThat(dto -> "tarun123new".equals(dto.getUsername())));
+        assertEquals("tarun123new", existingUser.getUsername());
+        assertEquals("tarun123new", request.getUsername());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void updateAdmin_whenUsernameChangesToExistingUser_throwsSpiceValidation2002() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(58L);
+        request.setTenantId(1L);
+        request.setRoleIds(List.of(1L));
+        request.setUsername("duplicateUser");
+        request.setSupervisorId(null);
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_CHP);
+        Set<Role> roles = Set.of(role);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+
+        User existingUser = TestDataProvider.getUser();
+        existingUser.setId(58L);
+        existingUser.setUsername("tarun123");
+        existingUser.setFhirId("fhir-58");
+        existingUser.setOrganizations(new HashSet<>(Set.of(organization)));
+        existingUser.setRoles(new HashSet<>(roles));
+
+        User duplicate = TestDataProvider.getUser();
+        duplicate.setId(99L);
+        duplicate.setUsername("duplicateuser");
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        when(userService.getUserById(request.getId())).thenReturn(existingUser);
+        when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse("duplicateuser")).thenReturn(duplicate);
+
+        assertThrows(SpiceValidation.class, () -> organizationService.updateAdmin(request));
+        verify(userService, never()).createUser(any(User.class), eq(false));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
     void updateOrganization() {
         OrganizationDTO organizationDTO = TestDataProvider.getOrganizationDTO();
         Organization organization = TestDataProvider.getOrganization();

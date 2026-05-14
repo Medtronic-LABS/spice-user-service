@@ -682,14 +682,29 @@ services:
       # useful so the userlist-append branch — also guarded by DB_USER —
       # stays inert.)
       - AUTH_TYPE=scram-sha-256
-      # Injected into pgbouncer.ini via envsubst at container startup.
-      # auth_dbname uses this so it stays in sync with the actual DB name
-      # across dev / training / staging / prod without touching the .ini.
+      # Substituted into pgbouncer.ini at container startup by the custom
+      # entrypoint below (envsubst). Keeps auth_dbname in sync with the
+      # actual DB name across dev / training / staging / prod without
+      # touching the .ini template.
       - DATABASE_NAME=${DATABASE_NAME}
+    # The edoburu entrypoint only runs variable substitution when DB_HOST
+    # is set (which we intentionally leave unset), and ends with
+    # `exec "$@"` — so calling it with no args exits immediately.
+    # Instead we run sed ourselves then exec pgbouncer directly: 
+    #   1. sed replaces ${DATABASE_NAME} in the template with the env var
+    #   2. exec pgbouncer starts the process as PID 1 (proper signal handling)
+    # Note: $$ in docker-compose YAML escapes to a literal $ that
+    # reaches the container shell. So $$DATABASE_NAME → $DATABASE_NAME
+    # (shell var) and \$${DATABASE_NAME} → the literal search string
+    # ${DATABASE_NAME} for the sed pattern.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - 'sed "s|\$${DATABASE_NAME}|$$DATABASE_NAME|g" /tmp/pgbouncer.ini.tmpl > /etc/pgbouncer/pgbouncer.ini && exec pgbouncer /etc/pgbouncer/pgbouncer.ini'
     volumes:
-      # Full pgbouncer.ini — controls pool sizing, auth_query, timeouts. See
-      # file header for design notes.
-      - ${PROJECT_PATH}/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
+      # Mounted as a template; the custom entrypoint above runs envsubst
+      # to produce the final /etc/pgbouncer/pgbouncer.ini at startup.
+      - ${PROJECT_PATH}/pgbouncer/pgbouncer.ini:/tmp/pgbouncer.ini.tmpl:ro
       # userlist.txt carries only the pgbouncer_auth service account; real
       # app users are resolved via auth_query against postgres at runtime.
       - ${PROJECT_PATH}/pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt:ro

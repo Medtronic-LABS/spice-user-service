@@ -59,6 +59,7 @@ import com.mdtlabs.coreplatform.userservice.model.HealthFacilityAndUserRequestDT
 import com.mdtlabs.coreplatform.userservice.model.KormiWithShebikasRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserWithSSRequestDTO;
 import com.mdtlabs.coreplatform.userservice.repository.OrganizationRepository;
+import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.util.UserNormalizationUtil;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
@@ -85,6 +86,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     private final UserMapper userMapper;
     private final VillageRepository villageRepository;
     private final UserSupervisorRepository userSupervisorRepository;
+    private final UserRepository userRepository;
     private final RedisTemplate<String, Map<Long, List<Long>>> redisTemplate;
     private final FhirServiceApiInterface fhirServiceApiInterface;
     private final SupersetUserURIInterface supersetUserURIInterface;
@@ -94,7 +96,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     public OrganizationServiceImpl(OrganizationRepository organizationRepository, UserService userService,
             AdminServiceApiInterface adminServiceApiInterface, RoleService roleService,
             UserMapper userMapper, VillageRepository villageRepository,
-            UserSupervisorRepository userSupervisorRepository,
+            UserSupervisorRepository userSupervisorRepository, UserRepository userRepository,
             RedisTemplate<String, Map<Long, List<Long>>> redisTemplate, FhirServiceApiInterface fhirServiceApiInterface,
             SupersetUserURIInterface supersetUserURIInterface, GeoEnrichmentUtil geoEnrichmentUtil) {
         this.organizationRepository = organizationRepository;
@@ -104,6 +106,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         this.userMapper = userMapper;
         this.villageRepository = villageRepository;
         this.userSupervisorRepository = userSupervisorRepository;
+        this.userRepository = userRepository;
         this.redisTemplate = redisTemplate;
         this.fhirServiceApiInterface = fhirServiceApiInterface;
         this.supersetUserURIInterface = supersetUserURIInterface;
@@ -606,6 +609,22 @@ public class OrganizationServiceImpl implements OrganizationService {
         populateVillagesFromRequest(request);
         validateProgramOrganizerGeoAssignments(request, roles);
         User existingUser = userService.getUserById(request.getId());
+
+        // Handle username change with normalization and uniqueness guarantee
+        if (Objects.nonNull(request.getUsername())) {
+            String normalizedNewUsername = UserNormalizationUtil.normalizeToLowerCase(request.getUsername());
+            String currentUsername = existingUser.getUsername();
+            String normalizedCurrentUsername = UserNormalizationUtil.normalizeToLowerCase(currentUsername);
+            if (!Objects.equals(normalizedNewUsername, normalizedCurrentUsername)) {
+                User userWithSameUsername = userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(normalizedNewUsername);
+                if (userWithSameUsername != null && !Objects.equals(userWithSameUsername.getId(), existingUser.getId())) {
+                    // 2002 is already used for duplicate username/email/phone validation in user creation
+                    throw new SpiceValidation(2002);
+                }
+                existingUser.setUsername(normalizedNewUsername);
+                request.setUsername(normalizedNewUsername);
+            }
+        }
         User user = mapExistingUser(request, organization, roles, !existingUser.getOrganizations().isEmpty());
 
         populateOrganizationsFromRequestIds(request, user::setInsightUserOrganization, user::setReportUserOrganization);
