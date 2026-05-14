@@ -370,6 +370,94 @@ class UserServiceTest {
     }
 
     @Test
+    @DisplayName("forgetPassword: trailing space in email must still find registered user (trim required)")
+    void forgetPassword_emailWithTrailingSpace_findsUserAfterTrim() {
+        ReflectionTestUtils.setField(userService, "forgotPasswordtimeLimitInMinutes", 60);
+        ReflectionTestUtils.setField(userService, "forgotPasswordCountLimit", 5);
+        ReflectionTestUtils.setField(userService, "mailUser", "noreply@test.com");
+        ReflectionTestUtils.setField(userService, "appUrl", "http://localhost/");
+        ReflectionTestUtils.setField(userService, "environment", "dev");
+        ReflectionTestUtils.setField(userService, "shortenUrlToken", "test-token");
+
+        String cleanEmail = "user@example.com";
+        String emailWithTrailingSpace = cleanEmail + " ";
+
+        User user = TestDataProvider.getUser();
+        user.setEmail(cleanEmail);
+        user.setForgetPasswordCount(0);
+        user.setIsBlocked(false);
+
+        // Only the TRIMMED email is in the DB — space-padded version must NOT be found
+        when(userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(cleanEmail)).thenReturn(user);
+        when(userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(emailWithTrailingSpace)).thenReturn(null);
+        when(userRepository.save(any(User.class))).thenReturn(user);
+
+        EmailTemplate emailTemplate = new EmailTemplate();
+        emailTemplate.setSubject("Reset password");
+        emailTemplate.setBody("Reset link: [app_url_email]");
+        when(notificationApiInterface.getEmailTemplate(Constants.FORGOT_PASSWORD_USER, Constants.SPICE))
+                .thenReturn(ResponseEntity.ok(emailTemplate));
+        when(notificationApiInterface.createOutBoundEmail(any())).thenReturn(ResponseEntity.ok(Boolean.TRUE));
+        when(userMapper.setForgotPasswordEmailTemplate(any(), any(), any(), any(), any())).thenAnswer(inv -> inv.getArgument(3));
+        when(modelMapper.map(any(EmailDTO.class), eq(OutBoundEmailDTO.class))).thenReturn(new OutBoundEmailDTO());
+        Map<String, Object> shortUrlResponseMap = new HashMap<>();
+        shortUrlResponseMap.put(Constants.SHORT_URL, "http://short.url/abc");
+        when(shortUrlInterface.shortenURL(any(), any())).thenReturn(ResponseEntity.ok(shortUrlResponseMap));
+
+        // BEFORE fix: throws DataNotFoundException because "user@example.com " ≠ "user@example.com" in DB
+        // AFTER fix (.trim() added): returns true because the service trims before lookup
+        Boolean result = userService.forgetPassword(emailWithTrailingSpace, Constants.SPICE, null, null);
+        assertTrue(result);
+
+        // After fix the lookup must use the TRIMMED email
+        verify(userRepository).findByEmailIgnoreCaseAndIsDeletedFalse(cleanEmail);
+        verify(userRepository, never()).getUserByUsername(anyString());
+    }
+
+    @Test
+    @DisplayName("forgetPassword: leading space in email must still find registered user (trim required)")
+    void forgetPassword_emailWithLeadingSpace_findsUserAfterTrim() {
+        ReflectionTestUtils.setField(userService, "forgotPasswordtimeLimitInMinutes", 60);
+        ReflectionTestUtils.setField(userService, "forgotPasswordCountLimit", 5);
+        ReflectionTestUtils.setField(userService, "mailUser", "noreply@test.com");
+        ReflectionTestUtils.setField(userService, "appUrl", "http://localhost/");
+        ReflectionTestUtils.setField(userService, "environment", "dev");
+        ReflectionTestUtils.setField(userService, "shortenUrlToken", "test-token");
+
+        String cleanEmail = "user@example.com";
+        String emailWithLeadingSpace = " " + cleanEmail;
+
+        User user = TestDataProvider.getUser();
+        user.setEmail(cleanEmail);
+        user.setForgetPasswordCount(0);
+        user.setIsBlocked(false);
+
+        when(userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(cleanEmail)).thenReturn(user);
+        when(userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(emailWithLeadingSpace)).thenReturn(null);
+        when(userRepository.save(any(User.class))).thenReturn(user);
+
+        EmailTemplate emailTemplate = new EmailTemplate();
+        emailTemplate.setSubject("Reset password");
+        emailTemplate.setBody("Reset link: [app_url_email]");
+        when(notificationApiInterface.getEmailTemplate(Constants.FORGOT_PASSWORD_USER, Constants.SPICE))
+                .thenReturn(ResponseEntity.ok(emailTemplate));
+        when(notificationApiInterface.createOutBoundEmail(any())).thenReturn(ResponseEntity.ok(Boolean.TRUE));
+        when(userMapper.setForgotPasswordEmailTemplate(any(), any(), any(), any(), any())).thenAnswer(inv -> inv.getArgument(3));
+        when(modelMapper.map(any(EmailDTO.class), eq(OutBoundEmailDTO.class))).thenReturn(new OutBoundEmailDTO());
+        Map<String, Object> shortUrlResponseMap = new HashMap<>();
+        shortUrlResponseMap.put(Constants.SHORT_URL, "http://short.url/abc");
+        when(shortUrlInterface.shortenURL(any(), any())).thenReturn(ResponseEntity.ok(shortUrlResponseMap));
+
+        // BEFORE fix: throws DataNotFoundException because " user@example.com" ≠ "user@example.com" in DB
+        // AFTER fix (.trim() added): returns true because the service trims before lookup
+        Boolean result = userService.forgetPassword(emailWithLeadingSpace, Constants.SPICE, null, null);
+        assertTrue(result);
+
+        verify(userRepository).findByEmailIgnoreCaseAndIsDeletedFalse(cleanEmail);
+        verify(userRepository, never()).getUserByUsername(anyString());
+    }
+
+    @Test
     @DisplayName("forgetPassword: when input is username not email, does not call findByEmail")
     void forgetPassword_whenInputIsUsername_notEmail_usesGetUserByUsernameOnly() {
         ReflectionTestUtils.setField(userService, "forgotPasswordtimeLimitInMinutes", 60);

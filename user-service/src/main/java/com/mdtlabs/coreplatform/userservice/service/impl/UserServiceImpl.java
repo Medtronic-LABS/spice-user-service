@@ -444,6 +444,9 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public Boolean forgetPassword(String username, String appType, String type, String client) {
+        if (username != null) {
+            username = username.trim();
+        }
         User user;
         if (username.matches(Constants.NUMBER_REGEX)) {
             user = userRepository.findByPhoneNumberAndIsDeletedFalse(username);
