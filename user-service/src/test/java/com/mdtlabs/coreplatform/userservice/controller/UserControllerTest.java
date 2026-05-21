@@ -46,6 +46,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -58,7 +59,9 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.userservice.model.UserBranchUpdateRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserChiefdomUpdateRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.DistrictDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserDistrictUpdateRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.UserReportDistrictRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
@@ -728,6 +731,31 @@ public class UserControllerTest {
         assertNotNull(response);
         assertEquals(HttpStatus.OK, response.getStatusCode());
         verify(userService, times(1)).getDistrictsByUserId(userId);
+    }
+
+    @Test
+    void getReportDistricts_success() {
+        UserReportDistrictRequestDTO request = new UserReportDistrictRequestDTO();
+        request.setUserId(1L);
+        request.setCountryId(1L);
+        request.setDivisionId(2L);
+        List<DistrictDTO> districts = new ArrayList<>();
+        when(userService.getReportDistrictsForUser(request)).thenReturn(districts);
+
+        SuccessResponse<List<DistrictDTO>> response = userController.getReportDistricts(request);
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(userService, times(1)).getReportDistrictsForUser(request);
+    }
+
+    @Test
+    void getReportDistricts_throwsWhenUserIdMissing() {
+        UserReportDistrictRequestDTO request = new UserReportDistrictRequestDTO();
+        request.setCountryId(1L);
+
+        assertThrows(BadRequestException.class, () -> userController.getReportDistricts(request));
+        verify(userService, never()).getReportDistrictsForUser(any());
     }
 
     @Test

@@ -123,7 +123,9 @@ import com.mdtlabs.coreplatform.userservice.apiinterface.ShortUrlInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.SupersetUserURIInterface;
 import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
 import com.mdtlabs.coreplatform.userservice.model.DeactivatedHealthFacilityUser;
+import com.mdtlabs.coreplatform.userservice.model.DistrictDTO;
 import com.mdtlabs.coreplatform.userservice.model.RequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.UserReportDistrictRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 import com.mdtlabs.coreplatform.userservice.repository.BranchRepository;
 import com.mdtlabs.coreplatform.userservice.repository.ChiefdomRepository;
@@ -2064,6 +2066,60 @@ public class UserServiceImpl implements UserService {
             result.add(dto);
         }
         return result;
+    }
+
+    private static final List<String> DISTRICT_SCOPED_REPORT_ROLES = List.of(
+            Constants.ROLE_AREA_MANAGER,
+            Constants.ROLE_DIVISIONAL_MANAGER);
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DistrictDTO> getReportDistrictsForUser(UserReportDistrictRequestDTO request) {
+        if (request == null || request.getUserId() == null || request.getCountryId() == null) {
+            throw new BadRequestException(2019);
+        }
+        Long userId = request.getUserId();
+        getUserById(userId);
+
+        Long countryId = request.getCountryId();
+        Long divisionId = request.getDivisionId();
+
+        boolean districtScopedByAssignment = userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, DISTRICT_SCOPED_REPORT_ROLES);
+
+        List<District> districts;
+        if (districtScopedByAssignment) {
+            List<Long> assignedDistrictIds = userDistrictRepository
+                    .findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId).stream()
+                    .map(UserDistrict::getDistrictId)
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .toList();
+            if (assignedDistrictIds.isEmpty()) {
+                return List.of();
+            }
+            districts = districtRepository.findActiveDistrictsByCountryAndDivisionAndIdIn(
+                    countryId, divisionId, assignedDistrictIds);
+        } else {
+            districts = districtRepository.findActiveDistrictsByCountryAndDivision(countryId, divisionId);
+        }
+
+        if (districts == null || districts.isEmpty()) {
+            return List.of();
+        }
+        return districts.stream().map(this::toDistrictDto).toList();
+    }
+
+    private DistrictDTO toDistrictDto(District district) {
+        DistrictDTO dto = new DistrictDTO();
+        dto.setId(district.getId());
+        dto.setName(district.getName());
+        dto.setCode(district.getCode());
+        dto.setTenantId(district.getTenantId());
+        dto.setStatus(district.getStatus());
+        dto.setCountryId(district.getCountryId());
+        dto.setDivisionId(district.getDivisionId());
+        return dto;
     }
 
     @Override

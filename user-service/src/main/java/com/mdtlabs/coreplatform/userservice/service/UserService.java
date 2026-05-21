@@ -22,6 +22,8 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageRespon
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
+import com.mdtlabs.coreplatform.userservice.model.DistrictDTO;
+import com.mdtlabs.coreplatform.userservice.model.UserReportDistrictRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 
 /**
@@ -465,6 +467,15 @@ public interface UserService {
      * @return List of UserDistrictDTO with district name.
      */
     List<UserDistrictDTO> getDistrictsByUserId(Long userId);
+
+    /**
+     * Returns districts for report filters based on user role and optional division.
+     * Area Manager and Divisional Manager receive only assigned districts; other roles receive all active districts.
+     *
+     * @param request userId, countryId (required), and optional divisionId filter.
+     * @return List of DistrictDTO ordered by name.
+     */
+    List<DistrictDTO> getReportDistrictsForUser(UserReportDistrictRequestDTO request);
 
     /**
      * Sets upazilas (chiefdoms) for a user (replace existing). Used for Area Manager.

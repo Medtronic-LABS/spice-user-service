@@ -1,8 +1,14 @@
 package com.mdtlabs.coreplatform.userservice.repository;
 
+import java.util.Collection;
+import java.util.List;
+
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.District;
 
 /**
@@ -10,4 +16,22 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.District;
  */
 @Repository
 public interface DistrictRepository extends JpaRepository<District, Long> {
+
+    String ACTIVE_DISTRICT_BY_COUNTRY_AND_OPTIONAL_DIVISION_WHERE =
+            " WHERE d.countryId = :countryId "
+                    + " AND (:divisionId IS NULL OR d.divisionId = :divisionId) "
+                    + " AND d.isDeleted = false AND d.isActive = true ";
+
+    @Query("SELECT d FROM District d" + ACTIVE_DISTRICT_BY_COUNTRY_AND_OPTIONAL_DIVISION_WHERE
+            + " ORDER BY d.name ASC")
+    List<District> findActiveDistrictsByCountryAndDivision(@Param(Constants.COUNTRY_ID) Long countryId,
+                                                           @Param("divisionId") Long divisionId);
+
+    @Query("SELECT d FROM District d" + ACTIVE_DISTRICT_BY_COUNTRY_AND_OPTIONAL_DIVISION_WHERE
+            + " AND d.id IN :districtIds ORDER BY d.name ASC")
+    List<District> findActiveDistrictsByCountryAndDivisionAndIdIn(
+            @Param(Constants.COUNTRY_ID) Long countryId,
+            @Param("divisionId") Long divisionId,
+            @Param("districtIds") Collection<Long> districtIds);
 }
+

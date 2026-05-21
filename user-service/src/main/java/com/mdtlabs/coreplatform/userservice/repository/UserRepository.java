@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.userservice.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -380,6 +381,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @return User
      */
     User findByIdAndIsDeletedFalseAndIsActiveTrue(Long id);
+
+    /**
+     * Returns true when the user has at least one of the given role names.
+     */
+    boolean existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(Long id, Collection<String> roleNames);
 
     /**
      * Gets User by forgetpassword token

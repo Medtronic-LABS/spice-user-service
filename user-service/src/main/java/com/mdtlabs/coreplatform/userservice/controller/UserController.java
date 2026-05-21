@@ -51,7 +51,9 @@ import com.mdtlabs.coreplatform.userservice.message.SuccessCode;
 import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.userservice.model.UserBranchUpdateRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserChiefdomUpdateRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.DistrictDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserDistrictUpdateRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.UserReportDistrictRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 
@@ -536,6 +538,27 @@ public class UserController {
     @GetMapping("/{userId}/districts")
     public SuccessResponse<List<UserDistrictDTO>> getUserDistricts(@PathVariable("userId") Long userId) {
         return new SuccessResponse<>(SuccessCode.GET_USER, userService.getDistrictsByUserId(userId), HttpStatus.OK);
+    }
+
+    /**
+     * Returns districts for report filters based on the user's role and optional division.
+     * Area Manager and Divisional Manager receive only assigned districts; other roles receive all active districts.
+     *
+     * @param request userId, countryId (required), and optional divisionId.
+     * @return List of DistrictDTO.
+     */
+    @PostMapping("/report/districts")
+    public SuccessResponse<List<DistrictDTO>> getReportDistricts(
+            @Valid @RequestBody UserReportDistrictRequestDTO request) {
+        if (request == null) {
+            throw new BadRequestException(2019);
+        }
+        validateUserId(request.getUserId());
+        if (request.getCountryId() == null) {
+            throw new BadRequestException(2019);
+        }
+        return new SuccessResponse<>(SuccessCode.GET_USER,
+                userService.getReportDistrictsForUser(request), HttpStatus.OK);
     }
 
     /**
