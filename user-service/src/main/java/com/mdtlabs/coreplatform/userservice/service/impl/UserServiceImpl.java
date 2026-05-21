@@ -125,6 +125,8 @@ import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
 import com.mdtlabs.coreplatform.userservice.model.DeactivatedHealthFacilityUser;
 import com.mdtlabs.coreplatform.userservice.model.DistrictDTO;
 import com.mdtlabs.coreplatform.userservice.model.RequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.UpazilaDTO;
+import com.mdtlabs.coreplatform.userservice.model.UserReportUpazilaRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserReportDistrictRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 import com.mdtlabs.coreplatform.userservice.repository.BranchRepository;
@@ -2066,6 +2068,62 @@ public class UserServiceImpl implements UserService {
             result.add(dto);
         }
         return result;
+    }
+
+    /** Roles that see only upazilas explicitly assigned to them in the report upazila filter API. */
+    private static final List<String> REPORT_SCOPED_GEO_ROLES = List.of(
+            Constants.ROLE_AREA_MANAGER,
+            Constants.ROLE_DIVISIONAL_MANAGER);
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UpazilaDTO> getReportUpazilasForUser(UserReportUpazilaRequestDTO request) {
+        if (request == null || request.getUserId() == null || request.getCountryId() == null) {
+            throw new BadRequestException(2019);
+        }
+        Long userId = request.getUserId();
+        getUserById(userId);
+
+        Long countryId = request.getCountryId();
+        Long divisionId = request.getDivisionId();
+        Long districtId = request.getDistrictId();
+
+        boolean upazilaScopedByAssignment = userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, REPORT_SCOPED_GEO_ROLES);
+
+        List<Chiefdom> chiefdoms;
+        if (upazilaScopedByAssignment) {
+            List<Long> assignedChiefdomIds = userChiefdomRepository
+                    .findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId).stream()
+                    .map(UserChiefdom::getChiefdomId)
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .toList();
+            if (assignedChiefdomIds.isEmpty()) {
+                return List.of();
+            }
+            chiefdoms = chiefdomRepository.findActiveChiefdomsByCountryAndOptionalDivisionAndDistrictAndIdIn(
+                    countryId, divisionId, districtId, assignedChiefdomIds);
+        } else {
+            chiefdoms = chiefdomRepository.findActiveChiefdomsByCountryAndOptionalDivisionAndDistrict(
+                    countryId, divisionId, districtId);
+        }
+
+        if (chiefdoms == null || chiefdoms.isEmpty()) {
+            return List.of();
+        }
+        return chiefdoms.stream().map(this::toUpazilaDto).toList();
+    }
+
+    private UpazilaDTO toUpazilaDto(Chiefdom chiefdom) {
+        UpazilaDTO dto = new UpazilaDTO();
+        dto.setId(chiefdom.getId());
+        dto.setName(chiefdom.getName());
+        dto.setCode(chiefdom.getCode());
+        dto.setTenantId(chiefdom.getTenantId());
+        dto.setCountryId(chiefdom.getCountryId());
+        dto.setDistrictId(chiefdom.getDistrictId());
+        return dto;
     }
 
     private static final List<String> DISTRICT_SCOPED_REPORT_ROLES = List.of(

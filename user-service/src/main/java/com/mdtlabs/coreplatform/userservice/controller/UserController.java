@@ -52,8 +52,10 @@ import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.userservice.model.UserBranchUpdateRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserChiefdomUpdateRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.DistrictDTO;
+import com.mdtlabs.coreplatform.userservice.model.UpazilaDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserDistrictUpdateRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserReportDistrictRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.UserReportUpazilaRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 
@@ -559,6 +561,27 @@ public class UserController {
         }
         return new SuccessResponse<>(SuccessCode.GET_USER,
                 userService.getReportDistrictsForUser(request), HttpStatus.OK);
+    }
+
+    /**
+     * Returns upazilas (chiefdoms) for report filters based on the user's role and optional division and district.
+     * Area Manager and Divisional Manager receive only assigned upazilas; other roles receive all active upazilas in the country.
+     *
+     * @param request userId, countryId (required), optional divisionId and districtId.
+     * @return List of UpazilaDTO.
+     */
+    @PostMapping("/report/chiefdoms")
+    public SuccessResponse<List<UpazilaDTO>> getReportUpazilas(
+            @Valid @RequestBody UserReportUpazilaRequestDTO request) {
+        if (request == null) {
+            throw new BadRequestException(2019);
+        }
+        validateUserId(request.getUserId());
+        if (request.getCountryId() == null) {
+            throw new BadRequestException(2019);
+        }
+        return new SuccessResponse<>(SuccessCode.GET_USER,
+                userService.getReportUpazilasForUser(request), HttpStatus.OK);
     }
 
     /**

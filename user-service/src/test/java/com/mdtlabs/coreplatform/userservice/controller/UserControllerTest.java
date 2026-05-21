@@ -59,9 +59,11 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.userservice.message.SuccessResponse;
 import com.mdtlabs.coreplatform.userservice.model.UserBranchUpdateRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserChiefdomUpdateRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.UpazilaDTO;
 import com.mdtlabs.coreplatform.userservice.model.DistrictDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserDistrictUpdateRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserReportDistrictRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.UserReportUpazilaRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
@@ -756,6 +758,41 @@ public class UserControllerTest {
 
         assertThrows(BadRequestException.class, () -> userController.getReportDistricts(request));
         verify(userService, never()).getReportDistrictsForUser(any());
+    }
+
+    @Test
+    void getReportUpazilas_success() {
+        UserReportUpazilaRequestDTO request = new UserReportUpazilaRequestDTO();
+        request.setUserId(1L);
+        request.setCountryId(1L);
+        request.setDivisionId(2L);
+        request.setDistrictId(3L);
+        List<UpazilaDTO> list = new ArrayList<>();
+        when(userService.getReportUpazilasForUser(request)).thenReturn(list);
+
+        SuccessResponse<List<UpazilaDTO>> response = userController.getReportUpazilas(request);
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(userService, times(1)).getReportUpazilasForUser(request);
+    }
+
+    @Test
+    void getReportUpazilas_throwsWhenUserIdMissing() {
+        UserReportUpazilaRequestDTO request = new UserReportUpazilaRequestDTO();
+        request.setCountryId(1L);
+
+        assertThrows(BadRequestException.class, () -> userController.getReportUpazilas(request));
+        verify(userService, never()).getReportUpazilasForUser(any());
+    }
+
+    @Test
+    void getReportUpazilas_throwsWhenCountryIdMissing() {
+        UserReportUpazilaRequestDTO request = new UserReportUpazilaRequestDTO();
+        request.setUserId(1L);
+
+        assertThrows(BadRequestException.class, () -> userController.getReportUpazilas(request));
+        verify(userService, never()).getReportUpazilasForUser(any());
     }
 
     @Test

@@ -29,6 +29,8 @@ import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.impl.OrganizationServiceImpl;
 import com.mdtlabs.coreplatform.userservice.service.impl.UserServiceImpl;
+import com.mdtlabs.coreplatform.userservice.model.UpazilaDTO;
+import com.mdtlabs.coreplatform.userservice.model.UserReportUpazilaRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.DistrictDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserReportDistrictRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
@@ -1632,6 +1634,87 @@ class UserServiceTest {
 
         assertTrue(result.isEmpty());
         verify(districtRepository, never()).findActiveDistrictsByCountryAndDivisionAndIdIn(any(), any(), any());
+    }
+
+    @Test
+    void getReportUpazilasForUser_returnsAllChiefdomsForNonScopedRole() {
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        UserReportUpazilaRequestDTO request = new UserReportUpazilaRequestDTO();
+        request.setUserId(userId);
+        request.setCountryId(10L);
+        request.setDivisionId(20L);
+        request.setDistrictId(30L);
+        Chiefdom chiefdom = new Chiefdom("U1", "C1", 10L, 30L, 1L);
+        chiefdom.setId(200L);
+        chiefdom.setActive(true);
+        chiefdom.setDeleted(false);
+
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, List.of(Constants.ROLE_AREA_MANAGER, Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(false);
+        when(chiefdomRepository.findActiveChiefdomsByCountryAndOptionalDivisionAndDistrict(10L, 20L, 30L))
+                .thenReturn(List.of(chiefdom));
+
+        List<UpazilaDTO> result = userService.getReportUpazilasForUser(request);
+
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals(200L, result.get(0).getId());
+        Assertions.assertEquals("U1", result.get(0).getName());
+        Assertions.assertEquals(30L, result.get(0).getDistrictId());
+        verify(chiefdomRepository, never()).findActiveChiefdomsByCountryAndOptionalDivisionAndDistrictAndIdIn(
+                any(), any(), any(), any());
+    }
+
+    @Test
+    void getReportUpazilasForUser_returnsAssignedChiefdomsForScopedRole() {
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        UserReportUpazilaRequestDTO request = new UserReportUpazilaRequestDTO();
+        request.setUserId(userId);
+        request.setCountryId(10L);
+        UserChiefdom assignment = new UserChiefdom();
+        assignment.setUserId(userId);
+        assignment.setChiefdomId(200L);
+        Chiefdom chiefdom = new Chiefdom("U1", "C1", 10L, 30L, 1L);
+        chiefdom.setId(200L);
+        chiefdom.setActive(true);
+        chiefdom.setDeleted(false);
+
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, List.of(Constants.ROLE_AREA_MANAGER, Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(true);
+        when(userChiefdomRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
+                .thenReturn(List.of(assignment));
+        when(chiefdomRepository.findActiveChiefdomsByCountryAndOptionalDivisionAndDistrictAndIdIn(
+                10L, null, null, List.of(200L))).thenReturn(List.of(chiefdom));
+
+        List<UpazilaDTO> result = userService.getReportUpazilasForUser(request);
+
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals(200L, result.get(0).getId());
+        verify(chiefdomRepository, never()).findActiveChiefdomsByCountryAndOptionalDivisionAndDistrict(any(), any(), any());
+    }
+
+    @Test
+    void getReportUpazilasForUser_returnsEmptyWhenScopedUserHasNoChiefdomAssignments() {
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        UserReportUpazilaRequestDTO request = new UserReportUpazilaRequestDTO();
+        request.setUserId(userId);
+        request.setCountryId(10L);
+
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, List.of(Constants.ROLE_AREA_MANAGER, Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(true);
+        when(userChiefdomRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
+                .thenReturn(Collections.emptyList());
+
+        List<UpazilaDTO> result = userService.getReportUpazilasForUser(request);
+
+        assertTrue(result.isEmpty());
+        verify(chiefdomRepository, never()).findActiveChiefdomsByCountryAndOptionalDivisionAndDistrictAndIdIn(
+                any(), any(), any(), any());
     }
 
     @Test
