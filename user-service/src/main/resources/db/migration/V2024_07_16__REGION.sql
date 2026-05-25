@@ -138,7 +138,5 @@ INSERT INTO public.api_role_permission ("method", api, roles, service_name, "typ
 INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/user/get-by-tenants', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
 INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/organization/activate-deactivate', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'FHIR_SERVICE', 'API_PERMISSION');
 INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/organization/activate-deactivate', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/organization/activate-deactivate', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'FHIR_SERVICE', 'API_PERMISSION');
-INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('POST', '/user/update-active-status', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
 INSERT INTO public.api_role_permission ("method", api, roles, service_name, "type") VALUES('PUT','/organization/update', '{SUPER_ADMIN,REGION_ADMIN,DISTRICT_ADMIN,CHIEFDOM_ADMIN,HEALTH_FACILITY_ADMIN}', 'USER_SERVICE', 'API_PERMISSION');
 

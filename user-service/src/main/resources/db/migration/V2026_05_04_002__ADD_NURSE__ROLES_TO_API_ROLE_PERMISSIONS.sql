@@ -1,4 +1,15 @@
 -- ================================================================
+-- 0. Remove duplicate rows before unique constraint
+--    (duplicates from V2024_07_16__REGION.sql)
+-- ================================================================
+DELETE FROM public.api_role_permission a
+    USING public.api_role_permission b
+WHERE a.id > b.id
+  AND a.api = b.api
+  AND a.service_name = b.service_name
+  AND a."method" = b."method";
+
+-- ================================================================
 -- 1. Add NURSE role to all listed APIs (where not already present)
 -- ================================================================
 ALTER TABLE public.api_role_permission
