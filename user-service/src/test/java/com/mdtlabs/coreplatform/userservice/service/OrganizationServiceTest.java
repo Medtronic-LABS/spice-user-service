@@ -1346,6 +1346,50 @@ class OrganizationServiceTest {
     }
 
     @Test
+    void updateAdmin_whenUsernameChanges_normalizedUsernameIsPersisted() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(58L);
+        request.setTenantId(1L);
+        request.setRoleIds(List.of(1L));
+        request.setUsername("NewUser123");
+        request.setSupervisorId(null);
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_CHP);
+        Set<Role> roles = Set.of(role);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+
+        User existingUser = TestDataProvider.getUser();
+        existingUser.setId(58L);
+        existingUser.setUsername("olduser");
+        existingUser.setFhirId("fhir-58");
+        existingUser.setOrganizations(new HashSet<>(Set.of(organization)));
+        existingUser.setRoles(new HashSet<>(roles));
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        when(userService.getUserById(request.getId())).thenReturn(existingUser);
+        when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse("newuser123")).thenReturn(null);
+        when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
+        when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
+        when(userService.getUserDetails(existingUser.getId())).thenReturn(new UserResponseDTO());
+
+        organizationService.updateAdmin(request);
+
+        assertEquals("newuser123", existingUser.getUsername());
+        assertEquals("newuser123", request.getUsername());
+        verify(userRepository).findByUsernameIgnoreCaseAndIsDeletedFalse("newuser123");
+        verify(fhirServiceApiInterface).updateUser(any(), any(), any(),
+                argThat(dto -> "newuser123".equals(dto.getUsername())));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
     void updateOrganization() {
         OrganizationDTO organizationDTO = TestDataProvider.getOrganizationDTO();
         Organization organization = TestDataProvider.getOrganization();

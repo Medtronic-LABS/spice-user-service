@@ -609,7 +609,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         populateVillagesFromRequest(request);
         validateProgramOrganizerGeoAssignments(request, roles);
         User existingUser = userService.getUserById(request.getId());
-
+        User user = mapExistingUser(request, organization, roles, !existingUser.getOrganizations().isEmpty());
         // Handle username change with normalization and uniqueness guarantee
         if (Objects.nonNull(request.getUsername())) {
             String normalizedNewUsername = UserNormalizationUtil.normalizeToLowerCase(request.getUsername());
@@ -625,8 +625,6 @@ public class OrganizationServiceImpl implements OrganizationService {
                 request.setUsername(normalizedNewUsername);
             }
         }
-        User user = mapExistingUser(request, organization, roles, !existingUser.getOrganizations().isEmpty());
-
         populateOrganizationsFromRequestIds(request, user::setInsightUserOrganization, user::setReportUserOrganization);
         applySupersetInsightsIfEnabled(user, roles, false);
         if (!Objects.isNull(request.getSupervisorId())) {
