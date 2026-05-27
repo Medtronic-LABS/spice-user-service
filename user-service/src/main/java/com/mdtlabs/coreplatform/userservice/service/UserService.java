@@ -14,6 +14,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDT
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.BranchDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserBranchDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserChiefdomDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDistrictDTO;
@@ -24,6 +25,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.userservice.model.UpazilaDTO;
 import com.mdtlabs.coreplatform.userservice.model.DistrictDTO;
+import com.mdtlabs.coreplatform.userservice.model.BranchUsersReportRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 
 /**
@@ -485,6 +487,23 @@ public interface UserService {
      * @return List of UpazilaDTO ordered by name.
      */
     List<UpazilaDTO> getReportUpazilasForUser(Long districtId);
+
+    /**
+     * Returns branches for report filters based on user role and chiefdom.
+     * Area Manager and Divisional Manager receive only assigned branches; other roles receive all active branches in the chiefdom.
+     *
+     * @param chiefdomId Chiefdom (upazila) filter (required).
+     * @return List of BranchDTO ordered by name.
+     */
+    List<BranchDTO> getReportBranchesForUser(Long chiefdomId);
+
+    /**
+     * Returns active users with any of the given roles assigned to any of the given branches.
+     *
+     * @param request branch ids and role names to filter by.
+     * @return list containing user id, name and role.
+     */
+    List<UserRoleSummaryDTO> getUsersByBranchesAndRoles(BranchUsersReportRequestDTO request);
 
     /**
      * Sets upazilas (chiefdoms) for a user (replace existing). Used for Area Manager.

@@ -6,6 +6,7 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.Comparator;
@@ -54,6 +55,7 @@ import com.mdtlabs.coreplatform.commonservice.common.ErrorConstants;
 import com.mdtlabs.coreplatform.commonservice.common.FieldConstants;
 import com.mdtlabs.coreplatform.commonservice.common.OrganizationUtil;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserSelectedTenantContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataConflictException;
@@ -61,7 +63,6 @@ import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotAcceptable
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.ForbiddenException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.UnauthorizedException;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
 import com.mdtlabs.coreplatform.commonservice.common.exception.InvalidPathException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.commonservice.common.exception.Validation;
@@ -128,8 +129,11 @@ import com.mdtlabs.coreplatform.userservice.model.DeactivatedHealthFacilityUser;
 import com.mdtlabs.coreplatform.userservice.model.DistrictDTO;
 import com.mdtlabs.coreplatform.userservice.model.RequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UpazilaDTO;
+import com.mdtlabs.coreplatform.userservice.model.BranchUsersReportRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 import com.mdtlabs.coreplatform.userservice.repository.BranchRepository;
+import com.mdtlabs.coreplatform.userservice.repository.specification.BranchReportFilterCriteria;
+import com.mdtlabs.coreplatform.userservice.repository.specification.BranchSpecification;
 import com.mdtlabs.coreplatform.userservice.repository.ChiefdomRepository;
 import com.mdtlabs.coreplatform.userservice.repository.DeactivatedHealthfacilityUserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.DistrictRepository;
@@ -2070,8 +2074,8 @@ public class UserServiceImpl implements UserService {
         return result;
     }
 
-    /** Roles that see only upazilas explicitly assigned to them in the report upazila filter API. */
-    private static final List<String> REPORT_SCOPED_GEO_ROLES = List.of(
+    /** Roles that see only explicitly assigned geo (upazila/district/branch) in report filter APIs. */
+    private static final List<String> ASSIGNED_GEO_SCOPED_ROLES = List.of(
             Constants.ROLE_AREA_MANAGER,
             Constants.ROLE_DIVISIONAL_MANAGER);
 
@@ -2089,7 +2093,7 @@ public class UserServiceImpl implements UserService {
         getUserById(userId);
 
         boolean upazilaScopedByAssignment = userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, REPORT_SCOPED_GEO_ROLES);
+                userId, ASSIGNED_GEO_SCOPED_ROLES);
 
         List<Chiefdom> chiefdoms;
         if (upazilaScopedByAssignment) {
@@ -2125,9 +2129,7 @@ public class UserServiceImpl implements UserService {
         return dto;
     }
 
-    private static final List<String> DISTRICT_SCOPED_REPORT_ROLES = List.of(
-            Constants.ROLE_AREA_MANAGER,
-            Constants.ROLE_DIVISIONAL_MANAGER);
+    // Reuse ASSIGNED_GEO_SCOPED_ROLES for district scoping.
 
     @Override
     @Transactional(readOnly = true)
@@ -2143,7 +2145,7 @@ public class UserServiceImpl implements UserService {
         getUserById(userId);
 
         boolean districtScopedByAssignment = userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, DISTRICT_SCOPED_REPORT_ROLES);
+                userId, ASSIGNED_GEO_SCOPED_ROLES);
 
         List<District> districts;
         if (districtScopedByAssignment) {
@@ -2177,6 +2179,181 @@ public class UserServiceImpl implements UserService {
         dto.setStatus(district.getStatus());
         dto.setCountryId(district.getCountryId());
         dto.setDivisionId(district.getDivisionId());
+        return dto;
+    }
+
+    // Reuse ASSIGNED_GEO_SCOPED_ROLES for branch scoping.
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<BranchDTO> getReportBranchesForUser(Long chiefdomId) {
+        if (chiefdomId == null) {
+            throw new BadRequestException(2019);
+        }
+        UserContextDTO userContext = UserContextHolder.getUserDto();
+        if (userContext == null || userContext.getId() == null) {
+            throw new UnauthorizedException(401);
+        }
+        Long userId = userContext.getId();
+        getUserById(userId);
+
+        boolean branchScopedByAssignment = userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, ASSIGNED_GEO_SCOPED_ROLES);
+
+        Collection<Long> scopedBranchIds = null;
+        if (branchScopedByAssignment) {
+            List<Long> assignedBranchIds = userBranchRepository
+                    .findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId).stream()
+                    .map(UserBranch::getBranchId)
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .toList();
+            if (assignedBranchIds.isEmpty()) {
+                return List.of();
+            }
+            scopedBranchIds = assignedBranchIds;
+        }
+
+        BranchReportFilterCriteria criteria = BranchReportFilterCriteria.builder()
+                .upazilaId(chiefdomId)
+                .branchIds(scopedBranchIds)
+                .build();
+
+        List<Branch> branches = branchRepository.findAll(BranchSpecification.forReport(criteria));
+        if (branches == null || branches.isEmpty()) {
+            return List.of();
+        }
+        return mapBranchesToDtos(branches);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UserRoleSummaryDTO> getUsersByBranchesAndRoles(BranchUsersReportRequestDTO request) {
+        if (request == null) {
+            throw new BadRequestException(2019);
+        }
+        List<String> roleNames = request.getUserRoles();
+        List<Long> requestedBranchIds = request.getBranchIds();
+        if (roleNames == null || roleNames.isEmpty() || requestedBranchIds == null || requestedBranchIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        // Session user is required to enforce AM/DM branch scoping.
+        UserContextDTO userContext = UserContextHolder.getUserDto();
+        if (userContext == null || userContext.getId() == null) {
+            throw new UnauthorizedException(401);
+        }
+        Long userId = userContext.getId();
+        getUserById(userId);
+
+        List<Long> sanitizedRequestedBranchIds = requestedBranchIds.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (sanitizedRequestedBranchIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        boolean branchScopedByAssignment = userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, ASSIGNED_GEO_SCOPED_ROLES);
+
+        List<Long> effectiveBranchIds = sanitizedRequestedBranchIds;
+        if (branchScopedByAssignment) {
+            List<Long> assignedBranchIds = userBranchRepository
+                    .findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId).stream()
+                    .map(UserBranch::getBranchId)
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .toList();
+            if (assignedBranchIds.isEmpty()) {
+                return Collections.emptyList();
+            }
+
+            Set<Long> allowedBranchIdSet = new HashSet<>(assignedBranchIds);
+            effectiveBranchIds = sanitizedRequestedBranchIds.stream()
+                    .filter(allowedBranchIdSet::contains)
+                    .distinct()
+                    .toList();
+            if (effectiveBranchIds.isEmpty()) {
+                return Collections.emptyList();
+            }
+        }
+
+        Set<Role> roles = roleService.getRolesByName(roleNames);
+        if (roles.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<Long> roleIds = roles.stream().map(Role::getId).toList();
+        List<User> users = userRepository.findUsersByRoleIdsAndBranchIds(roleIds, effectiveBranchIds);
+        return mapUsersToRoleSummaries(users, roleIds);
+    }
+
+    private List<UserRoleSummaryDTO> mapUsersToRoleSummaries(List<User> users, List<Long> roleIds) {
+        return users.stream().map(user -> {
+            String fullName = Stream.of(user.getFirstName(), user.getLastName())
+                    .filter(Objects::nonNull)
+                    .map(String::trim)
+                    .filter(name -> !name.isEmpty())
+                    .collect(Collectors.joining(" "));
+            fullName = fullName.isEmpty() ? null : fullName;
+            String roleName = user.getRoles().stream()
+                    .filter(role -> roleIds.contains(role.getId()))
+                    .map(Role::getName)
+                    .findFirst()
+                    .orElse(null);
+            return new UserRoleSummaryDTO(user.getId(), fullName, roleName);
+        }).toList();
+    }
+
+    private List<BranchDTO> mapBranchesToDtos(List<Branch> branches) {
+        List<Long> districtIds = branches.stream()
+                .map(Branch::getDistrictId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        List<Long> chiefdomIds = branches.stream()
+                .map(Branch::getChiefdomId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+
+        Map<Long, District> districtMap = districtIds.isEmpty()
+                ? Map.of()
+                : districtRepository.findAllById(districtIds).stream()
+                        .collect(Collectors.toMap(District::getId, d -> d));
+        Map<Long, Chiefdom> chiefdomMap = chiefdomIds.isEmpty()
+                ? Map.of()
+                : chiefdomRepository.findAllById(chiefdomIds).stream()
+                        .collect(Collectors.toMap(Chiefdom::getId, c -> c));
+
+        return branches.stream().map(branch -> toBranchDto(branch, districtMap, chiefdomMap)).toList();
+    }
+
+    private BranchDTO toBranchDto(Branch branch, Map<Long, District> districtMap, Map<Long, Chiefdom> chiefdomMap) {
+        BranchDTO dto = new BranchDTO();
+        dto.setId(branch.getId());
+        dto.setName(branch.getName());
+        dto.setCode(branch.getCode());
+        dto.setCurrentAccountCode(branch.getCurrentAccountCode());
+        dto.setDistrictId(branch.getDistrictId());
+        dto.setChiefdomId(branch.getChiefdomId());
+        dto.setSkPositionCount(branch.getSkPositionCount());
+        dto.setSsPositionCount(branch.getSsPositionCount());
+        dto.setPoPositionCount(branch.getPoPositionCount());
+        dto.setFoPositionCount(branch.getFoPositionCount());
+        dto.setIsActive(branch.isActive());
+        if (branch.getDistrictId() != null) {
+            District district = districtMap.get(branch.getDistrictId());
+            if (district != null) {
+                dto.setDistrictName(district.getName());
+            }
+        }
+        if (branch.getChiefdomId() != null) {
+            Chiefdom chiefdom = chiefdomMap.get(branch.getChiefdomId());
+            if (chiefdom != null) {
+                dto.setChiefdomName(chiefdom.getName());
+            }
+        }
         return dto;
     }
 
@@ -2908,20 +3085,7 @@ public class UserServiceImpl implements UserService {
         List<User> users = Objects.isNull(chiefdomId)
                 ? userRepository.findUsersByRoleIds(roleIds)
                 : userRepository.findUsersByRoleIdsAndChiefdomId(roleIds, chiefdomId);
-        return users.stream().map(user -> {
-            String fullName = Stream.of(user.getFirstName(), user.getLastName())
-                    .filter(Objects::nonNull)
-                    .map(String::trim)
-                    .filter(name -> !name.isEmpty())
-                    .collect(Collectors.joining(" "));
-            fullName = fullName.isEmpty() ? null : fullName;
-            String roleName = user.getRoles().stream()
-                    .filter(role -> roleIds.contains(role.getId()))
-                    .map(Role::getName)
-                    .findFirst()
-                    .orElse(null);
-            return new UserRoleSummaryDTO(user.getId(), fullName, roleName);
-        }).toList();
+        return mapUsersToRoleSummaries(users, roleIds);
     }
 
     /**

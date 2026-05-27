@@ -36,6 +36,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.BranchDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserBranchDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserChiefdomDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDistrictDTO;
@@ -54,6 +55,7 @@ import com.mdtlabs.coreplatform.userservice.model.UserChiefdomUpdateRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.DistrictDTO;
 import com.mdtlabs.coreplatform.userservice.model.UpazilaDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserDistrictUpdateRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.BranchUsersReportRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 
@@ -572,6 +574,42 @@ public class UserController {
         }
         return new SuccessResponse<>(SuccessCode.GET_USER,
                 userService.getReportUpazilasForUser(districtId), HttpStatus.OK);
+    }
+
+    /**
+     * Returns branches for report filters based on the user's role and chiefdom.
+     * Area Manager and Divisional Manager receive only assigned branches; other roles receive all active branches in the chiefdom.
+     *
+     * @param chiefdomId Chiefdom (upazila) filter (required).
+     * @return List of BranchDTO.
+     */
+    @GetMapping("/tagged-branches")
+    public SuccessResponse<List<BranchDTO>> getReportBranches(
+            @RequestParam("chiefdomId") Long chiefdomId) {
+        if (chiefdomId == null) {
+            throw new BadRequestException(2019);
+        }
+        return new SuccessResponse<>(SuccessCode.GET_USER,
+                userService.getReportBranchesForUser(chiefdomId), HttpStatus.OK);
+    }
+
+    /**
+     * Returns users for report filters by branch assignment and role.
+     * Only active users with any of the requested roles and assigned to any of the given branches are returned.
+     *
+     * @param request branchIds and userRoles (e.g. PO, FO, SHASTIYA_KORMI).
+     * @return List of UserRoleSummaryDTO (id, name, role).
+     */
+    @PostMapping("/tagged-users")
+    public SuccessResponse<UserRoleSummaryDTO> getUsersByBranchesAndRoles(
+            @Valid @RequestBody BranchUsersReportRequestDTO request) {
+        if (request == null
+                || request.getBranchIds() == null || request.getBranchIds().isEmpty()
+                || request.getUserRoles() == null || request.getUserRoles().isEmpty()) {
+            throw new BadRequestException(2019);
+        }
+        List<UserRoleSummaryDTO> response = userService.getUsersByBranchesAndRoles(request);
+        return new SuccessResponse<>(SuccessCode.GET_USERS, response, (long) response.size(), HttpStatus.OK);
     }
 
     /**

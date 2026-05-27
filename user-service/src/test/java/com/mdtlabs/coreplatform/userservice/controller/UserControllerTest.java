@@ -62,6 +62,7 @@ import com.mdtlabs.coreplatform.userservice.model.UserChiefdomUpdateRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UpazilaDTO;
 import com.mdtlabs.coreplatform.userservice.model.DistrictDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserDistrictUpdateRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.BranchUsersReportRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
@@ -769,6 +770,61 @@ public class UserControllerTest {
     void getReportUpazilas_throwsWhenDistrictIdMissing() {
         assertThrows(BadRequestException.class, () -> userController.getReportUpazilas(null));
         verify(userService, never()).getReportUpazilasForUser(any());
+    }
+
+    @Test
+    void getReportBranches_success() {
+        Long chiefdomId = 4L;
+        List<com.mdtlabs.coreplatform.commonservice.common.model.dto.BranchDTO> branches = new ArrayList<>();
+        when(userService.getReportBranchesForUser(chiefdomId)).thenReturn(branches);
+
+        SuccessResponse<List<com.mdtlabs.coreplatform.commonservice.common.model.dto.BranchDTO>> response =
+                userController.getReportBranches(chiefdomId);
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(userService, times(1)).getReportBranchesForUser(chiefdomId);
+    }
+
+    @Test
+    void getReportBranches_throwsWhenChiefdomIdMissing() {
+        assertThrows(BadRequestException.class, () -> userController.getReportBranches(null));
+        verify(userService, never()).getReportBranchesForUser(any());
+    }
+
+    @Test
+    void getUsersByBranchesAndRoles_success() {
+        BranchUsersReportRequestDTO request = new BranchUsersReportRequestDTO();
+        request.setBranchIds(List.of(1L, 2L, 3L));
+        request.setUserRoles(List.of("PO", "FO", "SHASTIYA_KORMI"));
+        List<UserRoleSummaryDTO> users = List.of(new UserRoleSummaryDTO(10L, "Test User", "PO"));
+        when(userService.getUsersByBranchesAndRoles(request)).thenReturn(users);
+
+        SuccessResponse<UserRoleSummaryDTO> response = userController.getUsersByBranchesAndRoles(request);
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(userService, times(1)).getUsersByBranchesAndRoles(request);
+    }
+
+    @Test
+    void getUsersByBranchesAndRoles_throwsWhenBranchIdsMissing() {
+        BranchUsersReportRequestDTO request = new BranchUsersReportRequestDTO();
+        request.setBranchIds(Collections.emptyList());
+        request.setUserRoles(List.of("PO"));
+
+        assertThrows(BadRequestException.class, () -> userController.getUsersByBranchesAndRoles(request));
+        verify(userService, never()).getUsersByBranchesAndRoles(any());
+    }
+
+    @Test
+    void getUsersByBranchesAndRoles_throwsWhenUserRolesMissing() {
+        BranchUsersReportRequestDTO request = new BranchUsersReportRequestDTO();
+        request.setBranchIds(List.of(1L));
+        request.setUserRoles(Collections.emptyList());
+
+        assertThrows(BadRequestException.class, () -> userController.getUsersByBranchesAndRoles(request));
+        verify(userService, never()).getUsersByBranchesAndRoles(any());
     }
 
     @Test

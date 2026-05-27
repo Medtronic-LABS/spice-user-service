@@ -31,6 +31,7 @@ import com.mdtlabs.coreplatform.userservice.service.impl.OrganizationServiceImpl
 import com.mdtlabs.coreplatform.userservice.service.impl.UserServiceImpl;
 import com.mdtlabs.coreplatform.userservice.model.UpazilaDTO;
 import com.mdtlabs.coreplatform.userservice.model.DistrictDTO;
+import com.mdtlabs.coreplatform.userservice.model.BranchUsersReportRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 import com.mdtlabs.coreplatform.userservice.util.GeoEnrichmentUtil;
 import com.mdtlabs.coreplatform.userservice.util.TestConstants;
@@ -41,6 +42,7 @@ import io.jsonwebtoken.Jwts.SIG;
 import io.jsonwebtoken.security.Keys;
 import io.jsonwebtoken.security.MacAlgorithm;
 import org.junit.Assert;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
@@ -132,10 +134,6 @@ class UserServiceTest {
     @Mock
     private ShortUrlInterface shortUrlInterface;
 
-    private static MockedStatic<UserContextHolder> userContextHolder;
-
-    private static MockedStatic<CommonUtil> commonUtil;
-
     @Mock
     SupersetUserURIInterface supersetUserURIInterface;
 
@@ -163,6 +161,10 @@ class UserServiceTest {
     @Mock
     private GeoEnrichmentUtil geoEnrichmentUtil;
 
+    @AfterEach
+    void tearDownStaticMocks() {
+        TestDataProvider.cleanUp();
+    }
 
     @Test
     void testAddUser() {
@@ -1724,6 +1726,282 @@ class UserServiceTest {
             assertTrue(result.isEmpty());
             verify(chiefdomRepository, never()).findActiveChiefdomsByDistrictIdAndIdIn(any(), any());
         }
+    }
+
+    @Test
+    void getReportBranchesForUser_returnsAllBranchesForNonScopedRole() {
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        Long chiefdomId = 40L;
+        Branch branch = new Branch();
+        branch.setId(500L);
+        branch.setName("Branch A");
+        branch.setCode("BRA");
+        branch.setCurrentAccountCode("ACC500");
+        branch.setDistrictId(30L);
+        branch.setChiefdomId(40L);
+        branch.setActive(true);
+        branch.setDeleted(false);
+        District district = new District("Dhaka", "DHK", 10L, 1L);
+        district.setId(30L);
+        Chiefdom chiefdom = new Chiefdom("U1", "C1", 10L, 30L, 1L);
+        chiefdom.setId(40L);
+
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, List.of(Constants.ROLE_AREA_MANAGER, Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(false);
+        when(branchRepository.findAll(any(org.springframework.data.jpa.domain.Specification.class)))
+                .thenReturn(List.of(branch));
+        when(districtRepository.findAllById(List.of(30L))).thenReturn(List.of(district));
+        when(chiefdomRepository.findAllById(List.of(40L))).thenReturn(List.of(chiefdom));
+
+        List<BranchDTO> result = userService.getReportBranchesForUser(chiefdomId);
+
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals(500L, result.get(0).getId());
+        Assertions.assertEquals("Branch A", result.get(0).getName());
+        Assertions.assertEquals("Dhaka", result.get(0).getDistrictName());
+        Assertions.assertEquals("U1", result.get(0).getChiefdomName());
+        verify(userBranchRepository, never()).findByUserIdAndIsDeletedFalseAndIsActiveTrue(any());
+    }
+
+    @Test
+    void getReportBranchesForUser_returnsAssignedBranchesForScopedRole() {
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        Long chiefdomId = 40L;
+        UserBranch assignment = new UserBranch();
+        assignment.setUserId(userId);
+        assignment.setBranchId(500L);
+        Branch branch = new Branch();
+        branch.setId(500L);
+        branch.setName("Branch A");
+        branch.setCode("BRA");
+        branch.setCurrentAccountCode("ACC500");
+        branch.setDistrictId(30L);
+        branch.setActive(true);
+        branch.setDeleted(false);
+
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, List.of(Constants.ROLE_AREA_MANAGER, Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(true);
+        when(userBranchRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
+                .thenReturn(List.of(assignment));
+        when(branchRepository.findAll(any(org.springframework.data.jpa.domain.Specification.class)))
+                .thenReturn(List.of(branch));
+        when(districtRepository.findAllById(List.of(30L))).thenReturn(List.of());
+
+        List<BranchDTO> result = userService.getReportBranchesForUser(chiefdomId);
+
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals(500L, result.get(0).getId());
+        verify(userBranchRepository, times(1)).findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId);
+    }
+
+    @Test
+    void getReportBranchesForUser_returnsEmptyWhenScopedUserHasNoBranchAssignments() {
+        Long userId = 1L;
+        User testUser = TestDataProvider.getUser();
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        Long chiefdomId = 40L;
+
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, List.of(Constants.ROLE_AREA_MANAGER, Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(true);
+        when(userBranchRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
+                .thenReturn(Collections.emptyList());
+
+        List<BranchDTO> result = userService.getReportBranchesForUser(chiefdomId);
+
+        assertTrue(result.isEmpty());
+        verify(branchRepository, never()).findAll(any(org.springframework.data.jpa.domain.Specification.class));
+    }
+
+    @Test
+    void getReportBranchesForUser_throwsWhenUserNotFound() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        UserContextDTO userContextDTO = new UserContextDTO();
+        userContextDTO.setId(99L);
+        TestDataProvider.setUserContextDTO(userContextDTO);
+        Long chiefdomId = 40L;
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(99L)).thenReturn(null);
+
+        assertThrows(DataNotFoundException.class, () -> userService.getReportBranchesForUser(chiefdomId));
+    }
+
+    @Test
+    void getReportBranchesForUser_throwsWhenSessionUserMissing() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        TestDataProvider.setUserContextDTO(null);
+        Long chiefdomId = 40L;
+
+        assertThrows(UnauthorizedException.class, () -> userService.getReportBranchesForUser(chiefdomId));
+    }
+
+    @Test
+    void getUsersByBranchesAndRoles_returnsUsersForNonScopedRole() {
+        Long userId = TestConstants.ONE;
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        User testUser = TestDataProvider.getUser();
+
+        Role poRole = new Role();
+        poRole.setId(101L);
+        poRole.setName("PO");
+
+        User user = new User();
+        user.setId(200L);
+        user.setFirstName("John");
+        user.setLastName("Doe");
+        user.setRoles(Set.of(poRole));
+
+        BranchUsersReportRequestDTO request = new BranchUsersReportRequestDTO();
+        request.setBranchIds(List.of(10L, 20L));
+        request.setUserRoles(List.of("PO"));
+
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, List.of(Constants.ROLE_AREA_MANAGER, Constants.ROLE_DIVISIONAL_MANAGER)))
+                .thenReturn(false);
+        when(roleService.getRolesByName(request.getUserRoles())).thenReturn(Set.of(poRole));
+        when(userRepository.findUsersByRoleIdsAndBranchIds(List.of(101L), List.of(10L, 20L)))
+                .thenReturn(List.of(user));
+
+        List<UserRoleSummaryDTO> result = userService.getUsersByBranchesAndRoles(request);
+
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals("John Doe", result.get(0).getName());
+        Assertions.assertEquals("PO", result.get(0).getRole());
+        verify(userBranchRepository, never()).findByUserIdAndIsDeletedFalseAndIsActiveTrue(anyLong());
+    }
+
+    @Test
+    void getUsersByBranchesAndRoles_appliesBranchIntersectionForScopedRole() {
+        Long userId = TestConstants.ONE;
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        User testUser = TestDataProvider.getUser();
+
+        Role poRole = new Role();
+        poRole.setId(101L);
+        poRole.setName("PO");
+
+        User user = new User();
+        user.setId(200L);
+        user.setFirstName("John");
+        user.setLastName("Doe");
+        user.setRoles(Set.of(poRole));
+
+        BranchUsersReportRequestDTO request = new BranchUsersReportRequestDTO();
+        // Intersection with assigned branches should be [10, 30]
+        request.setBranchIds(List.of(10L, 20L, 30L));
+        request.setUserRoles(List.of("PO"));
+
+        UserBranch assignment1 = new UserBranch();
+        assignment1.setUserId(userId);
+        assignment1.setBranchId(10L);
+        assignment1.setActive(true);
+        assignment1.setDeleted(false);
+
+        UserBranch assignment2 = new UserBranch();
+        assignment2.setUserId(userId);
+        assignment2.setBranchId(30L);
+        assignment2.setActive(true);
+        assignment2.setDeleted(false);
+
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, List.of(Constants.ROLE_AREA_MANAGER, Constants.ROLE_DIVISIONAL_MANAGER)))
+                .thenReturn(true);
+        when(userBranchRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
+                .thenReturn(List.of(assignment1, assignment2));
+        when(roleService.getRolesByName(request.getUserRoles())).thenReturn(Set.of(poRole));
+        when(userRepository.findUsersByRoleIdsAndBranchIds(List.of(101L), List.of(10L, 30L)))
+                .thenReturn(List.of(user));
+
+        List<UserRoleSummaryDTO> result = userService.getUsersByBranchesAndRoles(request);
+
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals("John Doe", result.get(0).getName());
+        Assertions.assertEquals("PO", result.get(0).getRole());
+        verify(userBranchRepository, times(1)).findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId);
+    }
+
+    @Test
+    void getUsersByBranchesAndRoles_returnsEmptyWhenScopedUserHasNoBranchAssignments() {
+        Long userId = TestConstants.ONE;
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        User testUser = TestDataProvider.getUser();
+
+        Role poRole = new Role();
+        poRole.setId(101L);
+        poRole.setName("PO");
+
+        BranchUsersReportRequestDTO request = new BranchUsersReportRequestDTO();
+        request.setBranchIds(List.of(10L, 20L));
+        request.setUserRoles(List.of("PO"));
+
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, List.of(Constants.ROLE_AREA_MANAGER, Constants.ROLE_DIVISIONAL_MANAGER)))
+                .thenReturn(true);
+        when(userBranchRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
+                .thenReturn(Collections.emptyList());
+
+        List<UserRoleSummaryDTO> result = userService.getUsersByBranchesAndRoles(request);
+
+        assertTrue(result.isEmpty());
+        verify(roleService, never()).getRolesByName(any());
+        verify(userRepository, never()).findUsersByRoleIdsAndBranchIds(anyList(), anyList());
+    }
+
+    @Test
+    void getUsersByBranchesAndRoles_returnsEmptyWhenRoleNamesNotResolved() {
+        Long userId = TestConstants.ONE;
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        User testUser = TestDataProvider.getUser();
+
+        BranchUsersReportRequestDTO request = new BranchUsersReportRequestDTO();
+        request.setBranchIds(List.of(10L, 20L));
+        request.setUserRoles(List.of("UNKNOWN_ROLE"));
+
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, List.of(Constants.ROLE_AREA_MANAGER, Constants.ROLE_DIVISIONAL_MANAGER)))
+                .thenReturn(false);
+        when(roleService.getRolesByName(request.getUserRoles())).thenReturn(Collections.emptySet());
+
+        List<UserRoleSummaryDTO> result = userService.getUsersByBranchesAndRoles(request);
+
+        assertTrue(result.isEmpty());
+        verify(userRepository, never()).findUsersByRoleIdsAndBranchIds(anyList(), anyList());
+    }
+
+    @Test
+    void getUsersByBranchesAndRoles_throwsWhenSessionUserMissing() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        TestDataProvider.setUserContextDTO(null);
+
+        BranchUsersReportRequestDTO request = new BranchUsersReportRequestDTO();
+        request.setBranchIds(List.of(10L));
+        request.setUserRoles(List.of("PO"));
+
+        assertThrows(UnauthorizedException.class, () -> userService.getUsersByBranchesAndRoles(request));
+        verify(userRepository, never()).findByIdAndIsDeletedFalseAndIsActiveTrue(anyLong());
     }
 
     @Test
@@ -3470,8 +3748,7 @@ class UserServiceTest {
         Map<Long, List<com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO>> ssMap =
                 Map.of(userId, ssList);
 
-        try (MockedStatic<UserContextHolder> mockedUserContextHolder = mockStatic(UserContextHolder.class);
-             MockedStatic<CommonUtil> mockedCommonUtil = mockStatic(CommonUtil.class);
+        try (MockedStatic<CommonUtil> mockedCommonUtil = mockStatic(CommonUtil.class);
              MockedStatic<UserSelectedTenantContextHolder> tenantHolder = mockStatic(UserSelectedTenantContextHolder.class)) {
 
             mockedCommonUtil.when(CommonUtil::getAuthToken).thenReturn("test-token");

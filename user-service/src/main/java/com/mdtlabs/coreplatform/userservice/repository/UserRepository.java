@@ -156,6 +156,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + "where role.id in :roleIds and user.isDeleted = false and user.isActive = true "
             + "and (userChiefdom.chiefdomId = :chiefdomId or village.chiefdomId = :chiefdomId)";
 
+    public static final String GET_USERS_BY_ROLE_IDS_AND_BRANCH_IDS = "select distinct user from User user "
+            + "join fetch user.roles as role "
+            + "join UserBranch userBranch on userBranch.userId = user.id "
+            + "and userBranch.isDeleted = false and userBranch.isActive = true "
+            + "where role.id in :roleIds and userBranch.branchId in :branchIds "
+            + "and user.isDeleted = false and user.isActive = true";
+
 
     public static final String GET_USERS_BASE = "SELECT " +
             " \"result\".role_string as roles, " +
@@ -848,6 +855,17 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query(value = GET_USERS_BY_ROLE_IDS_AND_CHIEFDOM_ID)
     List<User> findUsersByRoleIdsAndChiefdomId(@Param("roleIds") List<Long> roleIds,
                                                 @Param("chiefdomId") Long chiefdomId);
+
+    /**
+     * Retrieves active users for the given role ids assigned to any of the given branches.
+     *
+     * @param roleIds   list of role ids.
+     * @param branchIds list of branch ids.
+     * @return matching active users.
+     */
+    @Query(value = GET_USERS_BY_ROLE_IDS_AND_BRANCH_IDS)
+    List<User> findUsersByRoleIdsAndBranchIds(@Param("roleIds") List<Long> roleIds,
+                                              @Param("branchIds") List<Long> branchIds);
 
     /**
      * <p>
