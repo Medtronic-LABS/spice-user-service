@@ -60,6 +60,8 @@ import com.mdtlabs.coreplatform.commonservice.common.exception.DataConflictExcep
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.ForbiddenException;
+import com.mdtlabs.coreplatform.commonservice.common.exception.UnauthorizedException;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
 import com.mdtlabs.coreplatform.commonservice.common.exception.InvalidPathException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.commonservice.common.exception.Validation;
@@ -126,8 +128,6 @@ import com.mdtlabs.coreplatform.userservice.model.DeactivatedHealthFacilityUser;
 import com.mdtlabs.coreplatform.userservice.model.DistrictDTO;
 import com.mdtlabs.coreplatform.userservice.model.RequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UpazilaDTO;
-import com.mdtlabs.coreplatform.userservice.model.UserReportUpazilaRequestDTO;
-import com.mdtlabs.coreplatform.userservice.model.UserReportDistrictRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 import com.mdtlabs.coreplatform.userservice.repository.BranchRepository;
 import com.mdtlabs.coreplatform.userservice.repository.ChiefdomRepository;
@@ -2077,16 +2077,16 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<UpazilaDTO> getReportUpazilasForUser(UserReportUpazilaRequestDTO request) {
-        if (request == null || request.getUserId() == null || request.getCountryId() == null) {
+    public List<UpazilaDTO> getReportUpazilasForUser(Long districtId) {
+        if (districtId == null) {
             throw new BadRequestException(2019);
         }
-        Long userId = request.getUserId();
+        UserContextDTO userContext = UserContextHolder.getUserDto();
+        if (userContext == null || userContext.getId() == null) {
+            throw new UnauthorizedException(401);
+        }
+        Long userId = userContext.getId();
         getUserById(userId);
-
-        Long countryId = request.getCountryId();
-        Long divisionId = request.getDivisionId();
-        Long districtId = request.getDistrictId();
 
         boolean upazilaScopedByAssignment = userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
                 userId, REPORT_SCOPED_GEO_ROLES);
@@ -2102,11 +2102,10 @@ public class UserServiceImpl implements UserService {
             if (assignedChiefdomIds.isEmpty()) {
                 return List.of();
             }
-            chiefdoms = chiefdomRepository.findActiveChiefdomsByCountryAndOptionalDivisionAndDistrictAndIdIn(
-                    countryId, divisionId, districtId, assignedChiefdomIds);
+            chiefdoms = chiefdomRepository.findActiveChiefdomsByDistrictIdAndIdIn(
+                    districtId, assignedChiefdomIds);
         } else {
-            chiefdoms = chiefdomRepository.findActiveChiefdomsByCountryAndOptionalDivisionAndDistrict(
-                    countryId, divisionId, districtId);
+            chiefdoms = chiefdomRepository.findActiveChiefdomsByDistrictId(districtId);
         }
 
         if (chiefdoms == null || chiefdoms.isEmpty()) {
@@ -2132,15 +2131,16 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<DistrictDTO> getReportDistrictsForUser(UserReportDistrictRequestDTO request) {
-        if (request == null || request.getUserId() == null || request.getCountryId() == null) {
+    public List<DistrictDTO> getReportDistrictsForUser(Long divisionId) {
+        if (divisionId == null) {
             throw new BadRequestException(2019);
         }
-        Long userId = request.getUserId();
+        UserContextDTO userContext = UserContextHolder.getUserDto();
+        if (userContext == null || userContext.getId() == null) {
+            throw new UnauthorizedException(401);
+        }
+        Long userId = userContext.getId();
         getUserById(userId);
-
-        Long countryId = request.getCountryId();
-        Long divisionId = request.getDivisionId();
 
         boolean districtScopedByAssignment = userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
                 userId, DISTRICT_SCOPED_REPORT_ROLES);
@@ -2156,10 +2156,10 @@ public class UserServiceImpl implements UserService {
             if (assignedDistrictIds.isEmpty()) {
                 return List.of();
             }
-            districts = districtRepository.findActiveDistrictsByCountryAndDivisionAndIdIn(
-                    countryId, divisionId, assignedDistrictIds);
+            districts = districtRepository.findActiveDistrictsByDivisionIdAndIdIn(
+                    divisionId, assignedDistrictIds);
         } else {
-            districts = districtRepository.findActiveDistrictsByCountryAndDivision(countryId, divisionId);
+            districts = districtRepository.findActiveDistrictsByDivisionId(divisionId);
         }
 
         if (districts == null || districts.isEmpty()) {

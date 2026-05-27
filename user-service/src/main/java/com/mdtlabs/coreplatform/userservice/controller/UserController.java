@@ -54,8 +54,6 @@ import com.mdtlabs.coreplatform.userservice.model.UserChiefdomUpdateRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.DistrictDTO;
 import com.mdtlabs.coreplatform.userservice.model.UpazilaDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserDistrictUpdateRequestDTO;
-import com.mdtlabs.coreplatform.userservice.model.UserReportDistrictRequestDTO;
-import com.mdtlabs.coreplatform.userservice.model.UserReportUpazilaRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 
@@ -543,45 +541,37 @@ public class UserController {
     }
 
     /**
-     * Returns districts for report filters based on the user's role and optional division.
+     * Returns districts for report filters based on the user's role and division.
      * Area Manager and Divisional Manager receive only assigned districts; other roles receive all active districts.
      *
-     * @param request userId, countryId (required), and optional divisionId.
+     * @param divisionId Division filter (required).
      * @return List of DistrictDTO.
      */
-    @PostMapping("/report/districts")
+    @GetMapping("/tagged-districts")
     public SuccessResponse<List<DistrictDTO>> getReportDistricts(
-            @Valid @RequestBody UserReportDistrictRequestDTO request) {
-        if (request == null) {
-            throw new BadRequestException(2019);
-        }
-        validateUserId(request.getUserId());
-        if (request.getCountryId() == null) {
+            @RequestParam("divisionId") Long divisionId) {
+        if (divisionId == null) {
             throw new BadRequestException(2019);
         }
         return new SuccessResponse<>(SuccessCode.GET_USER,
-                userService.getReportDistrictsForUser(request), HttpStatus.OK);
+                userService.getReportDistrictsForUser(divisionId), HttpStatus.OK);
     }
 
     /**
-     * Returns upazilas (chiefdoms) for report filters based on the user's role and optional division and district.
-     * Area Manager and Divisional Manager receive only assigned upazilas; other roles receive all active upazilas in the country.
+     * Returns upazilas (chiefdoms) for report filters based on the user's role and district.
+     * Area Manager and Divisional Manager receive only assigned upazilas; other roles receive all active upazilas in the district.
      *
-     * @param request userId, countryId (required), optional divisionId and districtId.
+     * @param districtId District filter (required).
      * @return List of UpazilaDTO.
      */
-    @PostMapping("/report/chiefdoms")
+    @GetMapping("/tagged-chiefdoms")
     public SuccessResponse<List<UpazilaDTO>> getReportUpazilas(
-            @Valid @RequestBody UserReportUpazilaRequestDTO request) {
-        if (request == null) {
-            throw new BadRequestException(2019);
-        }
-        validateUserId(request.getUserId());
-        if (request.getCountryId() == null) {
+            @RequestParam("districtId") Long districtId) {
+        if (districtId == null) {
             throw new BadRequestException(2019);
         }
         return new SuccessResponse<>(SuccessCode.GET_USER,
-                userService.getReportUpazilasForUser(request), HttpStatus.OK);
+                userService.getReportUpazilasForUser(districtId), HttpStatus.OK);
     }
 
     /**

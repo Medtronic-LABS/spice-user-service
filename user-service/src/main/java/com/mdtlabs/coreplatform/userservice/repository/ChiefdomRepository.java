@@ -40,4 +40,18 @@ public interface ChiefdomRepository extends JpaRepository<Chiefdom, Long> {
             @Param("divisionId") Long divisionId,
             @Param(Constants.DISTRICT_ID) Long districtId,
             @Param("chiefdomIds") Collection<Long> chiefdomIds);
+
+    String ACTIVE_CHIEFDOM_BY_DISTRICT_WHERE =
+            " WHERE c.districtId = :" + Constants.DISTRICT_ID + " "
+                    + " AND c.isDeleted = false AND c.isActive = true ";
+
+    @Query("SELECT c FROM Chiefdom c" + ACTIVE_CHIEFDOM_BY_DISTRICT_WHERE + " ORDER BY c.name ASC")
+    List<Chiefdom> findActiveChiefdomsByDistrictId(@Param(Constants.DISTRICT_ID) Long districtId);
+
+    @Query("SELECT c FROM Chiefdom c" + ACTIVE_CHIEFDOM_BY_DISTRICT_WHERE
+            + " AND c.id IN :chiefdomIds ORDER BY c.name ASC")
+    List<Chiefdom> findActiveChiefdomsByDistrictIdAndIdIn(
+            @Param(Constants.DISTRICT_ID) Long districtId,
+            @Param("chiefdomIds") Collection<Long> chiefdomIds);
+
 }

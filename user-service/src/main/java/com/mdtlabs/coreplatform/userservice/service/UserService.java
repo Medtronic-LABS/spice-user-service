@@ -23,9 +23,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.userservice.model.UpazilaDTO;
-import com.mdtlabs.coreplatform.userservice.model.UserReportUpazilaRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.DistrictDTO;
-import com.mdtlabs.coreplatform.userservice.model.UserReportDistrictRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 
 /**
@@ -471,22 +469,22 @@ public interface UserService {
     List<UserDistrictDTO> getDistrictsByUserId(Long userId);
 
     /**
-     * Returns districts for report filters based on user role and optional division.
+     * Returns districts for report filters based on user role and division.
      * Area Manager and Divisional Manager receive only assigned districts; other roles receive all active districts.
      *
-     * @param request userId, countryId (required), and optional divisionId filter.
+     * @param divisionId Division filter (required).
      * @return List of DistrictDTO ordered by name.
      */
-    List<DistrictDTO> getReportDistrictsForUser(UserReportDistrictRequestDTO request);
+    List<DistrictDTO> getReportDistrictsForUser(Long divisionId);
 
     /**
-     * Returns upazilas (chiefdoms) for report filters based on user role and optional division/district.
-     * Area Manager and Divisional Manager receive only assigned chiefdoms; other roles receive all active chiefdoms in the country.
+     * Returns upazilas (chiefdoms) for report filters based on user role and district.
+     * Area Manager and Divisional Manager receive only assigned chiefdoms; other roles receive all active chiefdoms in the district.
      *
-     * @param request userId, countryId (required), and optional divisionId and districtId filters.
+     * @param districtId District filter (required).
      * @return List of UpazilaDTO ordered by name.
      */
-    List<UpazilaDTO> getReportUpazilasForUser(UserReportUpazilaRequestDTO request);
+    List<UpazilaDTO> getReportUpazilasForUser(Long districtId);
 
     /**
      * Sets upazilas (chiefdoms) for a user (replace existing). Used for Area Manager.

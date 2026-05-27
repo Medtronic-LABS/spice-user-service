@@ -33,5 +33,17 @@ public interface DistrictRepository extends JpaRepository<District, Long> {
             @Param(Constants.COUNTRY_ID) Long countryId,
             @Param("divisionId") Long divisionId,
             @Param("districtIds") Collection<Long> districtIds);
-}
 
+    String ACTIVE_DISTRICT_BY_DIVISION_WHERE =
+            " WHERE d.divisionId = :divisionId "
+                    + " AND d.isDeleted = false AND d.isActive = true ";
+
+    @Query("SELECT d FROM District d" + ACTIVE_DISTRICT_BY_DIVISION_WHERE + " ORDER BY d.name ASC")
+    List<District> findActiveDistrictsByDivisionId(@Param("divisionId") Long divisionId);
+
+    @Query("SELECT d FROM District d" + ACTIVE_DISTRICT_BY_DIVISION_WHERE
+            + " AND d.id IN :districtIds ORDER BY d.name ASC")
+    List<District> findActiveDistrictsByDivisionIdAndIdIn(
+            @Param("divisionId") Long divisionId,
+            @Param("districtIds") Collection<Long> districtIds);
+}
