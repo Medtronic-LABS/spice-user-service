@@ -2092,11 +2092,13 @@ public class UserServiceImpl implements UserService {
         Long userId = userContext.getId();
         getUserById(userId);
 
-        boolean upazilaScopedByAssignment = userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, ASSIGNED_GEO_SCOPED_ROLES);
+        boolean areaManager = userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, List.of(Constants.ROLE_AREA_MANAGER));
+        boolean divisionalManager = userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, List.of(Constants.ROLE_DIVISIONAL_MANAGER));
 
         List<Chiefdom> chiefdoms;
-        if (upazilaScopedByAssignment) {
+        if (areaManager) {
             List<Long> assignedChiefdomIds = userChiefdomRepository
                     .findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId).stream()
                     .map(UserChiefdom::getChiefdomId)
@@ -2108,6 +2110,16 @@ public class UserServiceImpl implements UserService {
             }
             chiefdoms = chiefdomRepository.findActiveChiefdomsByDistrictIdAndIdIn(
                     districtId, assignedChiefdomIds);
+        } else if (divisionalManager) {
+            boolean districtAssigned = userDistrictRepository
+                    .findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId).stream()
+                    .map(UserDistrict::getDistrictId)
+                    .filter(Objects::nonNull)
+                    .anyMatch(id -> id.equals(districtId));
+            if (!districtAssigned) {
+                return List.of();
+            }
+            chiefdoms = chiefdomRepository.findActiveChiefdomsByDistrictId(districtId);
         } else {
             chiefdoms = chiefdomRepository.findActiveChiefdomsByDistrictId(districtId);
         }
@@ -2301,7 +2313,7 @@ public class UserServiceImpl implements UserService {
                     .map(Role::getName)
                     .findFirst()
                     .orElse(null);
-            return new UserRoleSummaryDTO(user.getId(), fullName, roleName);
+            return new UserRoleSummaryDTO(user.getId(), fullName, user.getUsername(), roleName);
         }).toList();
     }
 

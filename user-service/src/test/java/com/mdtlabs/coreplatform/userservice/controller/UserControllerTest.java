@@ -580,7 +580,7 @@ public class UserControllerTest {
         //given
         CommonRequestDTO requestDTO = new CommonRequestDTO();
         requestDTO.setRoleNames(List.of("PO", "CHW"));
-        List<UserRoleSummaryDTO> response = List.of(new UserRoleSummaryDTO(1L, "Test User", "PO"));
+        List<UserRoleSummaryDTO> response = List.of(new UserRoleSummaryDTO(1L, "Test User", "test.user", "PO"));
 
         //when
         when(userService.getUserListByRoleNames(requestDTO)).thenReturn(response);
@@ -797,7 +797,7 @@ public class UserControllerTest {
         BranchUsersReportRequestDTO request = new BranchUsersReportRequestDTO();
         request.setBranchIds(List.of(1L, 2L, 3L));
         request.setUserRoles(List.of("PO", "FO", "SHASTIYA_KORMI"));
-        List<UserRoleSummaryDTO> users = List.of(new UserRoleSummaryDTO(10L, "Test User", "PO"));
+        List<UserRoleSummaryDTO> users = List.of(new UserRoleSummaryDTO(10L, "Test User", "test.user", "PO"));
         when(userService.getUsersByBranchesAndRoles(request)).thenReturn(users);
 
         SuccessResponse<UserRoleSummaryDTO> response = userController.getUsersByBranchesAndRoles(request);

@@ -16,5 +16,7 @@ public class UserRoleSummaryDTO {
 
     private String name;
 
+    private String username;
+
     private String role;
 }

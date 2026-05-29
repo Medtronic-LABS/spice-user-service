@@ -1657,7 +1657,9 @@ class UserServiceTest {
 
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, List.of(Constants.ROLE_AREA_MANAGER, Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(false);
+                userId, List.of(Constants.ROLE_AREA_MANAGER))).thenReturn(false);
+        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, List.of(Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(false);
         when(chiefdomRepository.findActiveChiefdomsByDistrictId(districtId)).thenReturn(List.of(chiefdom));
 
         try (MockedStatic<UserContextHolder> mockedHolder = mockStatic(UserContextHolder.class)) {
@@ -1689,7 +1691,9 @@ class UserServiceTest {
 
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, List.of(Constants.ROLE_AREA_MANAGER, Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(true);
+                userId, List.of(Constants.ROLE_AREA_MANAGER))).thenReturn(true);
+        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, List.of(Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(false);
         when(userChiefdomRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
                 .thenReturn(List.of(assignment));
         when(chiefdomRepository.findActiveChiefdomsByDistrictIdAndIdIn(districtId, List.of(200L)))
@@ -1715,7 +1719,9 @@ class UserServiceTest {
 
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, List.of(Constants.ROLE_AREA_MANAGER, Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(true);
+                userId, List.of(Constants.ROLE_AREA_MANAGER))).thenReturn(true);
+        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, List.of(Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(false);
         when(userChiefdomRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
                 .thenReturn(Collections.emptyList());
 
@@ -1725,6 +1731,73 @@ class UserServiceTest {
 
             assertTrue(result.isEmpty());
             verify(chiefdomRepository, never()).findActiveChiefdomsByDistrictIdAndIdIn(any(), any());
+        }
+    }
+
+    @Test
+    void getReportUpazilasForUser_returnsAllChiefdomsInDistrictForDivisionalManager() {
+        Long userId = 1L;
+        Long districtId = 30L;
+        User testUser = TestDataProvider.getUser();
+        UserContextDTO contextDto = new UserContextDTO();
+        contextDto.setId(userId);
+        UserDistrict districtAssignment = new UserDistrict();
+        districtAssignment.setUserId(userId);
+        districtAssignment.setDistrictId(districtId);
+        Chiefdom chiefdom1 = new Chiefdom("U1", "C1", 10L, districtId, 1L);
+        chiefdom1.setId(200L);
+        chiefdom1.setActive(true);
+        chiefdom1.setDeleted(false);
+        Chiefdom chiefdom2 = new Chiefdom("U2", "C2", 10L, districtId, 1L);
+        chiefdom2.setId(201L);
+        chiefdom2.setActive(true);
+        chiefdom2.setDeleted(false);
+
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, List.of(Constants.ROLE_AREA_MANAGER))).thenReturn(false);
+        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, List.of(Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(true);
+        when(userDistrictRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
+                .thenReturn(List.of(districtAssignment));
+        when(chiefdomRepository.findActiveChiefdomsByDistrictId(districtId))
+                .thenReturn(List.of(chiefdom1, chiefdom2));
+
+        try (MockedStatic<UserContextHolder> mockedHolder = mockStatic(UserContextHolder.class)) {
+            mockedHolder.when(UserContextHolder::getUserDto).thenReturn(contextDto);
+            List<UpazilaDTO> result = userService.getReportUpazilasForUser(districtId);
+
+            Assertions.assertEquals(2, result.size());
+            verify(userChiefdomRepository, never()).findByUserIdAndIsDeletedFalseAndIsActiveTrue(any());
+            verify(chiefdomRepository, never()).findActiveChiefdomsByDistrictIdAndIdIn(any(), any());
+        }
+    }
+
+    @Test
+    void getReportUpazilasForUser_returnsEmptyForDivisionalManagerWhenDistrictNotAssigned() {
+        Long userId = 1L;
+        Long districtId = 30L;
+        User testUser = TestDataProvider.getUser();
+        UserContextDTO contextDto = new UserContextDTO();
+        contextDto.setId(userId);
+        UserDistrict districtAssignment = new UserDistrict();
+        districtAssignment.setUserId(userId);
+        districtAssignment.setDistrictId(99L);
+
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
+        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, List.of(Constants.ROLE_AREA_MANAGER))).thenReturn(false);
+        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, List.of(Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(true);
+        when(userDistrictRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
+                .thenReturn(List.of(districtAssignment));
+
+        try (MockedStatic<UserContextHolder> mockedHolder = mockStatic(UserContextHolder.class)) {
+            mockedHolder.when(UserContextHolder::getUserDto).thenReturn(contextDto);
+            List<UpazilaDTO> result = userService.getReportUpazilasForUser(districtId);
+
+            assertTrue(result.isEmpty());
+            verify(chiefdomRepository, never()).findActiveChiefdomsByDistrictId(any());
         }
     }
 
@@ -1861,6 +1934,7 @@ class UserServiceTest {
         user.setId(200L);
         user.setFirstName("John");
         user.setLastName("Doe");
+        user.setUsername("john.doe");
         user.setRoles(Set.of(poRole));
 
         BranchUsersReportRequestDTO request = new BranchUsersReportRequestDTO();
@@ -1879,6 +1953,7 @@ class UserServiceTest {
 
         Assertions.assertEquals(1, result.size());
         Assertions.assertEquals("John Doe", result.get(0).getName());
+        Assertions.assertEquals("john.doe", result.get(0).getUsername());
         Assertions.assertEquals("PO", result.get(0).getRole());
         verify(userBranchRepository, never()).findByUserIdAndIsDeletedFalseAndIsActiveTrue(anyLong());
     }
@@ -1899,6 +1974,7 @@ class UserServiceTest {
         user.setId(200L);
         user.setFirstName("John");
         user.setLastName("Doe");
+        user.setUsername("john.doe");
         user.setRoles(Set.of(poRole));
 
         BranchUsersReportRequestDTO request = new BranchUsersReportRequestDTO();
@@ -1932,6 +2008,7 @@ class UserServiceTest {
 
         Assertions.assertEquals(1, result.size());
         Assertions.assertEquals("John Doe", result.get(0).getName());
+        Assertions.assertEquals("john.doe", result.get(0).getUsername());
         Assertions.assertEquals("PO", result.get(0).getRole());
         verify(userBranchRepository, times(1)).findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId);
     }

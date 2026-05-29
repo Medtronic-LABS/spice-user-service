@@ -561,7 +561,8 @@ public class UserController {
 
     /**
      * Returns upazilas (chiefdoms) for report filters based on the user's role and district.
-     * Area Manager and Divisional Manager receive only assigned upazilas; other roles receive all active upazilas in the district.
+     * Area Manager receives only assigned upazilas; Divisional Manager receives all active upazilas in an assigned district;
+     * other roles receive all active upazilas in the district.
      *
      * @param districtId District filter (required).
      * @return List of UpazilaDTO.
@@ -598,7 +599,7 @@ public class UserController {
      * Only active users with any of the requested roles and assigned to any of the given branches are returned.
      *
      * @param request branchIds and userRoles (e.g. PO, FO, SHASTIYA_KORMI).
-     * @return List of UserRoleSummaryDTO (id, name, role).
+     * @return List of UserRoleSummaryDTO (id, name, username, role).
      */
     @PostMapping("/tagged-users")
     public SuccessResponse<UserRoleSummaryDTO> getUsersByBranchesAndRoles(
