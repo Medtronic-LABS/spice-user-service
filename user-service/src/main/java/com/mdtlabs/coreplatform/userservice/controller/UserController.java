@@ -58,6 +58,7 @@ import com.mdtlabs.coreplatform.userservice.model.UserDistrictUpdateRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.BranchUsersReportRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
+import com.mdtlabs.coreplatform.userservice.util.GeoEnrichmentUtil;
 
 /**
  * <p>
@@ -73,6 +74,9 @@ public class UserController {
 
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private GeoEnrichmentUtil geoEnrichmentUtil;
 
     private ModelMapper modelMapper = new ModelMapper();
 
@@ -428,17 +432,23 @@ public class UserController {
 
     /**
      * <p>
-     * Fetches a user's villages.
-     * This method takes a user ID as a parameter, uses the userService to fetch the user's villages, and returns a ResponseEntity with UserResponseDTO and the HTTP status.
+     * Fetches a user's villages and enriches district/chiefdom summaries on the response.
+     * The User entity has no {@code @ManyToMany} to chiefdom/district (those live in
+     * {@code user_chiefdom} / {@code user_district}), so ModelMapper leaves those fields null.
+     * {@link GeoEnrichmentUtil} fills them from explicit assignments (and village/branch
+     * fallbacks when present) for downstream consumers such as spice-service static-data
+     * chiefdom-scoped fallback for HE-style users.
      * </p>
      *
      * @param userId The ID of the user whose villages are to be fetched.
-     * @return A ResponseEntity containing the UserResponseDTO of the fetched user's villages and the HTTP status.
+     * @return A ResponseEntity containing the enriched UserResponseDTO and the HTTP status.
      */
     @PostMapping("/user-villages/{userId}")
     public ResponseEntity<UserResponseDTO> getUserVillages(@PathVariable("userId") Long userId) {
         UserResponseDTO userResponseDTO = modelMapper.map(userService.getUserById(userId), UserResponseDTO.class);
-        return new ResponseEntity<UserResponseDTO>(userResponseDTO, HttpStatus.OK);
+        geoEnrichmentUtil.enrichFromVillages(userResponseDTO);
+        geoEnrichmentUtil.enrichFromUserAssignments(List.of(userResponseDTO));
+        return new ResponseEntity<>(userResponseDTO, HttpStatus.OK);
     }
 
     /**

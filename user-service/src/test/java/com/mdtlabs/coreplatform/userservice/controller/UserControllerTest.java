@@ -23,6 +23,8 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserChiefdomDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDistrictDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.ChiefdomSummaryDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictSummaryDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageResponseDTO;
@@ -44,7 +46,9 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -66,8 +70,10 @@ import com.mdtlabs.coreplatform.userservice.model.BranchUsersReportRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
+import com.mdtlabs.coreplatform.userservice.util.GeoEnrichmentUtil;
 import com.mdtlabs.coreplatform.userservice.util.TestConstants;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -84,6 +90,9 @@ public class UserControllerTest {
 
     @Mock
     private RoleService roleService;
+
+    @Mock
+    private GeoEnrichmentUtil geoEnrichmentUtil;
 
     private List<User> users = TestDataProvider.getUsers();
 
@@ -284,15 +293,85 @@ public class UserControllerTest {
         assertEquals(response.getStatusCode(), HttpStatus.OK);
     }
 
+    private void stubGetUserVillagesMapping(Long userId, User user, UserResponseDTO mapped) {
+        ReflectionTestUtils.setField(userController, "modelMapper", modelMapper);
+        when(userService.getUserById(userId)).thenReturn(user);
+        when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(mapped);
+    }
+
     @Test
     void getUserVillages() {
-        Long userId = 1l;
+        Long userId = 1L;
         User user = new User();
-        when(userService.getUserById(userId)).thenReturn(user);
+        user.setId(userId);
+        UserResponseDTO mapped = new UserResponseDTO();
+        mapped.setId(userId);
+        stubGetUserVillagesMapping(userId, user, mapped);
+        doNothing().when(geoEnrichmentUtil).enrichFromVillages(any());
+        doNothing().when(geoEnrichmentUtil).enrichFromUserAssignments(anyList());
 
         ResponseEntity<UserResponseDTO> response = userController.getUserVillages(userId);
+
         assertNotNull(response);
-        assertEquals(response.getStatusCode(), HttpStatus.OK);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(userService, times(1)).getUserById(userId);
+        verify(userService, never()).getUpazilasByUserId(any());
+        verify(userService, never()).getDistrictsByUserId(any());
+        verify(geoEnrichmentUtil).enrichFromVillages(any(UserResponseDTO.class));
+        verify(geoEnrichmentUtil).enrichFromUserAssignments(anyList());
+    }
+
+    @Test
+    void getUserVillages_enrichesChiefdomsAndDistricts() {
+        Long userId = 1L;
+        User user = new User();
+        user.setId(userId);
+        UserResponseDTO mapped = new UserResponseDTO();
+        mapped.setId(userId);
+        stubGetUserVillagesMapping(userId, user, mapped);
+        doNothing().when(geoEnrichmentUtil).enrichFromVillages(any());
+        doAnswer(invocation -> {
+            List<UserResponseDTO> responses = invocation.getArgument(0);
+            UserResponseDTO dto = responses.get(0);
+            ChiefdomSummaryDTO chiefdom = new ChiefdomSummaryDTO();
+            chiefdom.setId(7L);
+            chiefdom.setName("Test Chiefdom");
+            dto.setChiefdoms(List.of(chiefdom));
+            DistrictSummaryDTO district = new DistrictSummaryDTO();
+            district.setId(3L);
+            district.setName("Test District");
+            dto.setDistricts(List.of(district));
+            return null;
+        }).when(geoEnrichmentUtil).enrichFromUserAssignments(anyList());
+
+        ResponseEntity<UserResponseDTO> response = userController.getUserVillages(userId);
+
+        assertNotNull(response.getBody());
+        assertNotNull(response.getBody().getChiefdoms());
+        Assertions.assertEquals(1, response.getBody().getChiefdoms().size());
+        Assertions.assertEquals(7L, response.getBody().getChiefdoms().get(0).getId());
+        assertNotNull(response.getBody().getDistricts());
+        Assertions.assertEquals(1, response.getBody().getDistricts().size());
+        Assertions.assertEquals(3L, response.getBody().getDistricts().get(0).getId());
+        verify(geoEnrichmentUtil).enrichFromUserAssignments(anyList());
+    }
+
+    @Test
+    void getUserVillages_noAssignments_leavesGeoUnset() {
+        Long userId = 1L;
+        User user = new User();
+        user.setId(userId);
+        UserResponseDTO mapped = new UserResponseDTO();
+        mapped.setId(userId);
+        stubGetUserVillagesMapping(userId, user, mapped);
+        doNothing().when(geoEnrichmentUtil).enrichFromVillages(any());
+        doNothing().when(geoEnrichmentUtil).enrichFromUserAssignments(anyList());
+
+        ResponseEntity<UserResponseDTO> response = userController.getUserVillages(userId);
+
+        assertNotNull(response.getBody());
+        Assertions.assertNull(response.getBody().getChiefdoms());
+        Assertions.assertNull(response.getBody().getDistricts());
     }
 
     @Test
