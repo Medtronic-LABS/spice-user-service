@@ -57,6 +57,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + " WHERE (coalesce (:roles) is null or role.name in (:roles)) "
             + " AND ((COALESCE(:tenantIds) IS NULL AND (user.country.id IS NULL OR user.country.id = :countryId)) OR (COALESCE(:tenantIds) IS NOT NULL AND user.country.id = :countryId))"
             + " AND (:countryId IS null OR role.name NOT IN ('SUPER_USER', 'JOB_USER'))"
+            + " AND (:isSuperUser = true OR user.id NOT IN (SELECT u.id FROM User u JOIN u.roles r WHERE r.name = 'SUPER_USER'))"
             + " AND ((:includesDisabled = true and user.id in (:userIds)) or  (:includesDisabled = false and COALESCE(:tenantIds) is null OR uo.id in (:tenantIds))) "
             + " AND user.isDeleted=false " + SEARCH_TERM + PHONE_NUMBER_SEARCH;
 
@@ -393,6 +394,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * Returns true when the user has at least one of the given role names.
      */
     boolean existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(Long id, Collection<String> roleNames);
+    
+     /**
+     * Returns true when the user is equal to the given role name.
+     */
+    boolean existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(Long id, String roleName);
 
     /**
      * Gets User by forgetpassword token
@@ -455,7 +461,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Page<User> getAllUsers(@Param(Constants.TENANT_IDS) Set<Long> tenantIds, @Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
                            @Param(Constants.COUNTRY_ID) Long countryId, @Param(Constants.ROLE_REDIS_KEY) List<String> roles,
                            Pageable pageable, @Param(Constants.PARAM_PHONE_NUMBER) Long phoneNumber,
-                           @Param(Constants.INCLUDES_DISABLED) boolean includesDisabled, @Param("userIds") Set<Long> userIds);
+                           @Param(Constants.INCLUDES_DISABLED) boolean includesDisabled, @Param("userIds") Set<Long> userIds,
+                           boolean isSuperUser);
 
     /**
      * <p>

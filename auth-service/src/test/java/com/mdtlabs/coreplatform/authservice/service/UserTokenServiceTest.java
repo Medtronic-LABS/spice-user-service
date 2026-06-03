@@ -6,6 +6,7 @@ import java.util.*;
 import java.util.concurrent.TimeUnit;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -16,6 +17,7 @@ import org.mockito.quality.Strictness;
 import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.ListOperations;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import com.mdtlabs.coreplatform.authservice.common.TestConstants;
 import com.mdtlabs.coreplatform.authservice.common.TestDataProvider;
@@ -35,6 +37,11 @@ public class UserTokenServiceTest {
 
     @Mock
     private RedisTemplate<String, String> redisTemplate;
+
+    @BeforeEach
+    void setUp() {
+        ReflectionTestUtils.setField(userTokenService, "authTokenLimit", Constants.AUTH_TOKEN_EXPIRY_MINUTES);
+    }
     
     @Test
     void saveUserToken() {

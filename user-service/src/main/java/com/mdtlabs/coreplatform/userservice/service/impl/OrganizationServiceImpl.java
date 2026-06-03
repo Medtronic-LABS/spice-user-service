@@ -408,7 +408,7 @@ public class OrganizationServiceImpl implements OrganizationService {
                     kormiUsername, createdUser.getId()));
         } catch (RuntimeException e) {
             Logger.logError(String.format("[createHealthFacility] Shasthya Shebika creation failed for Kormi user: username=%s, userId=%s, error=%s",
-                    kormiUsername, createdUser.getId(), e.getMessage()), e);
+                    kormiUsername, createdUser.getId(), e.getMessage()));
             throw new PartiallyCompletedException(21011,
                     "Partially completed: Health facility and user (" + kormiUsername + ") were created, but Shasthya Shebika creation failed: " + e.getMessage());
         }

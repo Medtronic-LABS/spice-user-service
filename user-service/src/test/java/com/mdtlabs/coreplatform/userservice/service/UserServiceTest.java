@@ -1165,6 +1165,11 @@ class UserServiceTest {
 
     @Test
     void getUsersByTenants() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
+
         SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
         request.setTenantIds(List.of(TestConstants.ONE));
         request.setIsSiteUsers(Constants.BOOLEAN_TRUE);
@@ -1190,8 +1195,6 @@ class UserServiceTest {
                 TestConstants.ONE, TestConstants.ONE, TestConstants.USER_NAME, TestConstants.ONE, TestConstants.ONE, TestConstants.ONE, TestConstants.USER_NAME, TestConstants.ONE, TestConstants.ONE);
         organizationDetailsDTO.setFormName(Constants.FORM_NAME_CHIEFDOM);
         request.setUserBased(true);
-        TestDataProvider.init();
-        TestDataProvider.getStaticMock();
         response = userService.getUsersByTenants(request);
         assertNotNull(response);
 
@@ -1204,7 +1207,6 @@ class UserServiceTest {
         assertNotNull(response);
         response = userService.getUsersByTenants(request);
         assertNotNull(response);
-        TestDataProvider.cleanUp();
     }
 
     @Test
@@ -1220,6 +1222,10 @@ class UserServiceTest {
     @Test
     @DisplayName("getUsersByTenants includes districts/chiefdoms for PO users")
     void getUsersByTenants_enrichesGeoForProgramOrganizer() {
+        TestDataProvider.mockCallerUserContext();
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
+
         SearchRequestDTO request = new SearchRequestDTO();
         request.setSearchTerm("po");
         request.setSkip(0);
@@ -1252,7 +1258,7 @@ class UserServiceTest {
         poUser.setVillages(List.of(village1, village2));
 
         Page<User> users = new PageImpl<>(List.of(poUser));
-        when(userRepository.getAllUsers(any(), any(), any(), any(), any(), any(), anyBoolean(), any()))
+        when(userRepository.getAllUsers(any(), any(), any(), any(), any(), any(), anyBoolean(), any(), anyBoolean()))
                 .thenReturn(users);
 
         District district = new District();
@@ -1298,6 +1304,10 @@ class UserServiceTest {
     @Test
     @DisplayName("getUsersByTenants includes districts/chiefdoms for FO users")
     void getUsersByTenants_enrichesGeoForFieldOrganizer() {
+        TestDataProvider.mockCallerUserContext();
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
+
         SearchRequestDTO request = new SearchRequestDTO();
         request.setSearchTerm("fo");
         request.setSkip(0);
@@ -1330,7 +1340,7 @@ class UserServiceTest {
         foUser.setVillages(List.of(village1, village2));
 
         Page<User> users = new PageImpl<>(List.of(foUser));
-        when(userRepository.getAllUsers(any(), any(), any(), any(), any(), any(), anyBoolean(), any()))
+        when(userRepository.getAllUsers(any(), any(), any(), any(), any(), any(), anyBoolean(), any(), anyBoolean()))
                 .thenReturn(users);
 
         doAnswer(invocation -> {
@@ -1361,6 +1371,10 @@ class UserServiceTest {
     @Test
     @DisplayName("getUsersByTenants numeric searchTerm should search username and phoneNumber")
     void getUsersByTenants_numericSearchTerm_searchesUsernameAndPhone() {
+        TestDataProvider.mockCallerUserContext();
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
+
         SearchRequestDTO request = new SearchRequestDTO();
         request.setSearchTerm("1111010101");
         request.setSkip(0);
@@ -1371,7 +1385,7 @@ class UserServiceTest {
         request.setTenantIds(List.of(2L));
 
         Page<User> users = new PageImpl<>(List.of());
-        when(userRepository.getAllUsers(any(), any(), any(), any(), any(), any(), anyBoolean(), any()))
+        when(userRepository.getAllUsers(any(), any(), any(), any(), any(), any(), anyBoolean(), any(), anyBoolean()))
                 .thenReturn(users);
 
         ResponseListDTO<UserResponseDTO> response = userService.getUsersByTenants(request);
@@ -1385,7 +1399,8 @@ class UserServiceTest {
                 any(),
                 eq(1111010101L),
                 anyBoolean(),
-                any());
+                any(),
+                anyBoolean());
     }
 
     private Page<User> getUsers() {
@@ -2693,6 +2708,12 @@ class UserServiceTest {
         when(supersetUserURIInterface.supersetDelete(any(),any())).thenReturn(responses);
 
         assertThrows(DataNotAcceptableException.class, () -> userService.deleteOrganizationUser(requestDTO));
+        requestDTO.setId(1L);
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                requestDTO.getId(), Constants.ROLE_SUPER_USER)).thenReturn(true);
+        assertThrows(DataNotAcceptableException.class, () -> userService.deleteOrganizationUser(requestDTO));
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                requestDTO.getId(), Constants.ROLE_SUPER_USER)).thenReturn(false);
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
         requestDTO.setId(1l);
@@ -3499,6 +3520,8 @@ class UserServiceTest {
         user.setActive(true);
         user.setDeleted(false);
 
+        Mockito.when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                userId, Constants.ROLE_SUPER_USER)).thenReturn(false);
         Mockito.when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(user);
 
         // Act
@@ -3520,6 +3543,23 @@ class UserServiceTest {
     }
 
     @Test
+    void testChangeSiteUserPassword_SuperUser_ThrowsException() {
+        Long userId = 1L;
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setUserId(userId);
+        request.setNewPassword("newPassword123");
+
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                userId, Constants.ROLE_SUPER_USER)).thenReturn(true);
+
+        DataNotAcceptableException exception =
+                assertThrows(DataNotAcceptableException.class, () -> userService.changeSiteUserPassword(request));
+        assertTrue(exception.getMessage().contains("Password cannot set for this user."));
+        verify(userRepository, never()).findByIdAndIsDeletedFalseAndIsActiveTrue(anyLong());
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
     void changeSiteUsersPassword_Success() {
         // Given
         final SearchRequestDTO request = new SearchRequestDTO();
@@ -3528,6 +3568,8 @@ class UserServiceTest {
         final User user = TestDataProvider.getUser();
 
         // When
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                request.getUserId(), Constants.ROLE_SUPER_USER)).thenReturn(false);
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(request.getUserId())).thenReturn(user);
         when(userRepository.save(any(User.class))).thenReturn(user);
 
@@ -3561,8 +3603,20 @@ class UserServiceTest {
         final SearchRequestDTO request4 = new SearchRequestDTO();
         request4.setUserId(1L);
         request4.setNewPassword("TestPassword");
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                request4.getUserId(), Constants.ROLE_SUPER_USER)).thenReturn(false);
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(request4.getUserId())).thenReturn(null);
         assertThrows(DataNotFoundException.class, () -> userService.changeSiteUserPassword(request4));
+
+        // Test case 6: When user is super user
+        final SearchRequestDTO request5 = new SearchRequestDTO();
+        request5.setUserId(2L);
+        request5.setNewPassword("TestPassword");
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                request5.getUserId(), Constants.ROLE_SUPER_USER)).thenReturn(true);
+        DataNotAcceptableException exception =
+                assertThrows(DataNotAcceptableException.class, () -> userService.changeSiteUserPassword(request5));
+        assertTrue(exception.getMessage().contains("Password cannot set for this user."));
     }
 
     @Test

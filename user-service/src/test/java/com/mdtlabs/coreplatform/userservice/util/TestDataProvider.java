@@ -95,6 +95,22 @@ public class TestDataProvider {
         userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userContextDTO);
     }
 
+    /**
+     * Mocks only {@link UserContextHolder} so service tests keep real {@link CommonUtil} behaviour.
+     */
+    public static void mockCallerUserContext() {
+        if (userContextHolder != null) {
+            userContextHolder.close();
+            userContextHolder = null;
+        }
+        userContextHolder = safeMockStatic(UserContextHolder.class);
+        UserContextDTO userContextDTO = new UserContextDTO();
+        userContextDTO.setId(TestConstants.ONE);
+        userContextDTO.setIsSuperUser(Boolean.FALSE);
+        userContextDTO.setTenantId(TestConstants.ONE);
+        userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userContextDTO);
+    }
+
     public static void setUserContextDTO(UserContextDTO userContextDTO) {
         userContextHolder.when(UserContextHolder::getUserDto).thenReturn(userContextDTO);
     }

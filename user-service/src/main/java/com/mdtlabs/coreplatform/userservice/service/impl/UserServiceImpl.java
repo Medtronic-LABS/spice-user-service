@@ -622,6 +622,16 @@ public class UserServiceImpl implements UserService {
                 || request.getNewPassword().isBlank()) {
             throw new DataNotAcceptableException(2011);
         }
+
+        boolean isSuperUser =
+            userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                    request.getUserId(),
+                    Constants.ROLE_SUPER_USER);
+
+        if (isSuperUser) {
+            throw new DataNotAcceptableException(2012);
+        }
+
         User user =
                 userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(request.getUserId());
         if (Objects.isNull(user)) {
@@ -975,6 +985,14 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public ResponseListDTO<UserResponseDTO> getUsersByTenants(SearchRequestDTO request) {
+        UserContextDTO userContext = UserContextHolder.getUserDto();
+        if (userContext == null || userContext.getId() == null) {
+            throw new UnauthorizedException(401);
+        }
+        Long userId = userContext.getId();
+        boolean isSuperUser = userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                userId,
+                Constants.ROLE_SUPER_USER);
         ResponseListDTO<UserResponseDTO> response = new ResponseListDTO<>();
         String searchTerm = request.getSearchTerm();
         if (!CommonUtil.isValidSearchData(searchTerm, Constants.USER_SEARCH_TERM)) {
@@ -995,7 +1013,7 @@ public class UserServiceImpl implements UserService {
             Page<User> users = userRepository.getAllUsers(
                     Objects.isNull(tenantIds) ? null : new HashSet<>(tenantIds),
                     searchTerm,
-                    request.getCountryId(), roles, pageable, phoneNumber, request.isIncludesDisabled(), userIds);
+                    request.getCountryId(), roles, pageable, phoneNumber, request.isIncludesDisabled(), userIds, isSuperUser);
             if (Objects.nonNull(users) && !users.isEmpty()) {
                 setActiveForDeactivatedUsers(users, deactivatedIds);
                 removeChwRole(users, request);
@@ -1517,6 +1535,13 @@ public class UserServiceImpl implements UserService {
     public UserResponseDTO deleteOrganizationUser(SearchRequestDTO request) {
         if (Objects.isNull(request.getId())) {
             throw new DataNotAcceptableException(2013);
+        }
+        boolean isSuperUser =
+                userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                        request.getId(),
+                        Constants.ROLE_SUPER_USER);
+        if (isSuperUser) {
+            throw new DataNotAcceptableException(20005);
         }
         boolean isCommunityApp =  CommonUtil.isCommunityApp(request.getAppTypes());
         String roleName = isCommunityApp ? Constants.PEER_SUPERVISOR : Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT;
@@ -2958,7 +2983,8 @@ public class UserServiceImpl implements UserService {
             List<UserToken> userTokens = userTokenRepository.findByUserIdAndIsActiveTrue(userId);
             deactivateTokenList(userTokens, token -> username);
         } catch (Exception exception) {
-            Logger.logError(exception.getMessage(), exception);
+            Logger.logError(String.format("[deleteUserTokenByUserName] Failed to delete token for userId=%s, error=%s",
+                    userId, exception.getMessage()));
         }
     }
 

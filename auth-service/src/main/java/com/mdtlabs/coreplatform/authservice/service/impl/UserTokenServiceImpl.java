@@ -57,7 +57,8 @@ public class UserTokenServiceImpl implements UserTokenService {
             usertoken.setAppVersion(appVersion);
             userTokenRepository.save(usertoken);
         } catch (Exception exception) {
-            Logger.logError(exception.getMessage(), exception);
+            Logger.logError(String.format("[saveUserToken] Failed to save user token for userId=%s, username=%s, error=%s",
+                    userId, username, exception.getMessage()));
         }
     }
 
@@ -73,7 +74,8 @@ public class UserTokenServiceImpl implements UserTokenService {
             userToken.setAuthToken(null);
             userTokenRepository.save(userToken);
         } catch (Exception exception) {
-            Logger.logError(exception.getMessage(), exception);
+            Logger.logError(String.format("[deleteUserTokenByToken] Failed to delete token for redisKey=%s, error=%s",
+                    redisKey, exception.getMessage()));
         }
     }
 
@@ -93,7 +95,8 @@ public class UserTokenServiceImpl implements UserTokenService {
             });
             userTokenRepository.saveAll(userTokens);
         } catch (Exception exception) {
-            Logger.logError(exception.getMessage(), exception);
+            Logger.logError(String.format("[deleteUserTokenByUserName] Failed to delete tokens for userId=%s, username=%s, error=%s",
+                    userId, username, exception.getMessage()));
         }
     }
 
@@ -114,7 +117,8 @@ public class UserTokenServiceImpl implements UserTokenService {
             });
             userTokenRepository.saveAll(userTokens);
         } catch (Exception exception) {
-            Logger.logError(exception.getMessage(), exception);
+            Logger.logError(String.format("[deleteUsersToken] Failed to delete tokens for userIds=%s, error=%s",
+                    usernameIdMap.keySet(), exception.getMessage()));
         }
     }
 
