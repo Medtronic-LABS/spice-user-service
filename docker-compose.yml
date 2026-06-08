@@ -30,6 +30,8 @@ services:
     build:
       context: ${PROJECT_PATH}/auth-service
       dockerfile: ${PROJECT_PATH}/auth-service/Dockerfile
+      args:
+        GIT_SHA: ${USER_SERVICE_GIT_SHA:-unknown}
     ports:
       - "8089:8089"
     restart: always
@@ -64,6 +66,8 @@ services:
     build:
       context: ${PROJECT_PATH}/user-service
       dockerfile: ${PROJECT_PATH}/user-service/Dockerfile
+      args:
+        GIT_SHA: ${USER_SERVICE_GIT_SHA:-unknown}
     ports:
       - "8085:8085"
     restart: always
@@ -117,6 +121,8 @@ services:
     build:
       context: ${NOTIFICATION_PROJECT_PATH}/notification-service
       dockerfile: ${NOTIFICATION_PROJECT_PATH}/notification-service/Dockerfile
+      args:
+        GIT_SHA: ${NOTIFICATION_GIT_SHA:-unknown}
     ports:
       - "8084:8084"
     restart: always
@@ -176,6 +182,8 @@ services:
     build:
       context: ${SPICE_PROJECT_PATH}/admin-service
       dockerfile: ${SPICE_PROJECT_PATH}/admin-service/Dockerfile
+      args:
+        GIT_SHA: ${SPICE_GIT_SHA:-unknown}
     ports:
       - "8086:8086"
     restart: always
@@ -219,6 +227,8 @@ services:
     build:
       context: ${SPICE_PROJECT_PATH}/spice-service
       dockerfile: ${SPICE_PROJECT_PATH}/spice-service/Dockerfile
+      args:
+        GIT_SHA: ${SPICE_GIT_SHA:-unknown}
     ports:
       - "8087:8087"
     restart: always
@@ -297,6 +307,8 @@ services:
     build:
       context: ${OFFLINE_PROJECT_PATH}/offline-service
       dockerfile: ${OFFLINE_PROJECT_PATH}/offline-service/Dockerfile
+      args:
+        GIT_SHA: ${OFFLINE_GIT_SHA:-unknown}
     ports:
       - "8093:8093"
     restart: always
@@ -383,6 +395,8 @@ services:
     build:
       context: ${FHIR_PROJECT_PATH}
       dockerfile: ${FHIR_PROJECT_PATH}/Dockerfile
+      args:
+        GIT_SHA: ${FHIR_MAPPER_GIT_SHA:-unknown}
     ports:
       - "8092:8092"
     restart: always
@@ -432,6 +446,8 @@ services:
     build:
       context: ${FHIR_SERVER_PROJECT_PATH}
       dockerfile: ${FHIR_SERVER_PROJECT_PATH}/Dockerfile
+      args:
+        GIT_SHA: ${FHIR_SERVER_GIT_SHA:-unknown}
     ports:
       - ${FHIR_SERVER_PORT}:${FHIR_SERVER_PORT}
     restart: always
@@ -468,6 +484,8 @@ services:
     build:
       context: ${SPICE_PROJECT_PATH}/cql-service
       dockerfile: ${SPICE_PROJECT_PATH}/cql-service/Dockerfile
+      args:
+        GIT_SHA: ${SPICE_GIT_SHA:-unknown}
     ports:
       - "8094:8094"
     restart: always
@@ -507,6 +525,8 @@ services:
     build:
       context: ${CFR_PROJECT_PATH}/cfr-service
       dockerfile: ${CFR_PROJECT_PATH}/cfr-service/Dockerfile
+      args:
+        GIT_SHA: ${CFR_GIT_SHA:-unknown}
     ports:
       - "8050:8050"
     restart: always

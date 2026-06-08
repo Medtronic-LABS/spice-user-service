@@ -95,3 +95,18 @@ spicelog:
   filePattern: ' %d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n'
   maxHistory: 30
   totalSizeCap: 3GB
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "info,health"
+  info:
+    env:
+      enabled: true
+  endpoint:
+    info:
+      enabled: true
+info:
+  git:
+    commit: ${GIT_COMMIT:unknown}
