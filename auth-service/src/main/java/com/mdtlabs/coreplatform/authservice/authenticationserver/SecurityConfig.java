@@ -30,6 +30,11 @@ import com.mdtlabs.coreplatform.commonservice.common.Constants;
 @EnableWebSecurity
 public class SecurityConfig {
 
+	private static final String[] PUBLIC_GET_PATHS = {
+			"/health-check", "/*/health-check", "/*/*/health-check",
+			"/actuator/info", "/actuator/health"
+	};
+
 	@Value("${app.allowed-origins}")
 	private String allowedOrigins;
 
@@ -79,8 +84,7 @@ public class SecurityConfig {
 					return configuration;
 				})).authorizeHttpRequests(
 						requests -> requests.requestMatchers("/authenticate").permitAll()
-								.requestMatchers(HttpMethod.GET, "/health-check", "/*/health-check", "/*/*/health-check")
-								.permitAll()
+								.requestMatchers(HttpMethod.GET, PUBLIC_GET_PATHS).permitAll()
 								.anyRequest().authenticated())
 				.formLogin(
 						form -> form.loginProcessingUrl("/session")
