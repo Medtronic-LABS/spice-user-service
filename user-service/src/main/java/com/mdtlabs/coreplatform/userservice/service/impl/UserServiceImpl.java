@@ -2106,8 +2106,12 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<UpazilaDTO> getReportUpazilasForUser(Long districtId) {
-        if (districtId == null) {
+    public List<UpazilaDTO> getReportUpazilasForUser(List<Long> districtIds) {
+        List<Long> distinctDistrictIds = districtIds == null ? List.of() : districtIds.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        if (distinctDistrictIds.isEmpty()) {
             throw new BadRequestException(2019);
         }
         UserContextDTO userContext = UserContextHolder.getUserDto();
@@ -2133,20 +2137,24 @@ public class UserServiceImpl implements UserService {
             if (assignedChiefdomIds.isEmpty()) {
                 return List.of();
             }
-            chiefdoms = chiefdomRepository.findActiveChiefdomsByDistrictIdAndIdIn(
-                    districtId, assignedChiefdomIds);
+            chiefdoms = chiefdomRepository.findActiveChiefdomsByDistrictIdInAndIdIn(
+                    distinctDistrictIds, assignedChiefdomIds);
         } else if (divisionalManager) {
-            boolean districtAssigned = userDistrictRepository
+            List<Long> assignedDistrictIds = userDistrictRepository
                     .findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId).stream()
                     .map(UserDistrict::getDistrictId)
                     .filter(Objects::nonNull)
-                    .anyMatch(id -> id.equals(districtId));
-            if (!districtAssigned) {
+                    .distinct()
+                    .toList();
+            List<Long> allowedDistrictIds = distinctDistrictIds.stream()
+                    .filter(assignedDistrictIds::contains)
+                    .toList();
+            if (allowedDistrictIds.isEmpty()) {
                 return List.of();
             }
-            chiefdoms = chiefdomRepository.findActiveChiefdomsByDistrictId(districtId);
+            chiefdoms = chiefdomRepository.findActiveChiefdomsByDistrictIdIn(allowedDistrictIds);
         } else {
-            chiefdoms = chiefdomRepository.findActiveChiefdomsByDistrictId(districtId);
+            chiefdoms = chiefdomRepository.findActiveChiefdomsByDistrictIdIn(distinctDistrictIds);
         }
 
         if (chiefdoms == null || chiefdoms.isEmpty()) {
@@ -2170,22 +2178,39 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<DistrictDTO> getReportDistrictsForUser(Long divisionId) {
-        if (divisionId == null) {
-            throw new BadRequestException(2019);
-        }
+    public List<DistrictDTO> getReportDistrictsForUser(List<Long> divisionIds) {
+        List<Long> distinctDivisionIds = divisionIds == null ? List.of() : divisionIds.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
         UserContextDTO userContext = UserContextHolder.getUserDto();
         if (userContext == null || userContext.getId() == null) {
             throw new UnauthorizedException(401);
         }
         Long userId = userContext.getId();
-        getUserById(userId);
+        User user = getUserById(userId);
 
         boolean districtScopedByAssignment = userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
                 userId, ASSIGNED_GEO_SCOPED_ROLES);
 
         List<District> districts;
-        if (districtScopedByAssignment) {
+        if (distinctDivisionIds.isEmpty()) {
+            if (districtScopedByAssignment) {
+                List<Long> assignedDistrictIds = userDistrictRepository
+                        .findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId).stream()
+                        .map(UserDistrict::getDistrictId)
+                        .filter(Objects::nonNull)
+                        .distinct()
+                        .toList();
+                if (assignedDistrictIds.isEmpty()) {
+                    return List.of();
+                }
+                districts = districtRepository.findActiveDistrictsByIdIn(assignedDistrictIds);
+            } else {
+                Long countryId = user.getCountry() != null ? user.getCountry().getId() : null;
+                districts = districtRepository.findActiveDistrictsByCountryAndDivision(countryId, null);
+            }
+        } else if (districtScopedByAssignment) {
             List<Long> assignedDistrictIds = userDistrictRepository
                     .findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId).stream()
                     .map(UserDistrict::getDistrictId)
@@ -2195,10 +2220,10 @@ public class UserServiceImpl implements UserService {
             if (assignedDistrictIds.isEmpty()) {
                 return List.of();
             }
-            districts = districtRepository.findActiveDistrictsByDivisionIdAndIdIn(
-                    divisionId, assignedDistrictIds);
+            districts = districtRepository.findActiveDistrictsByDivisionIdInAndIdIn(
+                    distinctDivisionIds, assignedDistrictIds);
         } else {
-            districts = districtRepository.findActiveDistrictsByDivisionId(divisionId);
+            districts = districtRepository.findActiveDistrictsByDivisionIdIn(distinctDivisionIds);
         }
 
         if (districts == null || districts.isEmpty()) {

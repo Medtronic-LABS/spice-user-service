@@ -815,39 +815,46 @@ public class UserControllerTest {
 
     @Test
     void getReportDistricts_success() {
-        Long divisionId = 2L;
+        List<Long> divisionIds = List.of(2L);
         List<DistrictDTO> districts = new ArrayList<>();
-        when(userService.getReportDistrictsForUser(divisionId)).thenReturn(districts);
+        when(userService.getReportDistrictsForUser(divisionIds)).thenReturn(districts);
 
-        SuccessResponse<List<DistrictDTO>> response = userController.getReportDistricts(divisionId);
+        SuccessResponse<List<DistrictDTO>> response = userController.getReportDistricts(divisionIds);
 
         assertNotNull(response);
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        verify(userService, times(1)).getReportDistrictsForUser(divisionId);
+        verify(userService, times(1)).getReportDistrictsForUser(divisionIds);
     }
 
     @Test
-    void getReportDistricts_throwsWhenDivisionIdMissing() {
-        assertThrows(BadRequestException.class, () -> userController.getReportDistricts(null));
-        verify(userService, never()).getReportDistrictsForUser(any());
+    void getReportDistricts_successWhenDivisionIdOmitted() {
+        List<DistrictDTO> districts = new ArrayList<>();
+        when(userService.getReportDistrictsForUser(null)).thenReturn(districts);
+
+        SuccessResponse<List<DistrictDTO>> response = userController.getReportDistricts(null);
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(userService, times(1)).getReportDistrictsForUser(null);
     }
 
     @Test
     void getReportUpazilas_success() {
-        Long districtId = 3L;
+        List<Long> districtIds = List.of(3L);
         List<UpazilaDTO> list = new ArrayList<>();
-        when(userService.getReportUpazilasForUser(districtId)).thenReturn(list);
+        when(userService.getReportUpazilasForUser(districtIds)).thenReturn(list);
 
-        SuccessResponse<List<UpazilaDTO>> response = userController.getReportUpazilas(districtId);
+        SuccessResponse<List<UpazilaDTO>> response = userController.getReportUpazilas(districtIds);
 
         assertNotNull(response);
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        verify(userService, times(1)).getReportUpazilasForUser(districtId);
+        verify(userService, times(1)).getReportUpazilasForUser(districtIds);
     }
 
     @Test
     void getReportUpazilas_throwsWhenDistrictIdMissing() {
         assertThrows(BadRequestException.class, () -> userController.getReportUpazilas(null));
+        assertThrows(BadRequestException.class, () -> userController.getReportUpazilas(List.of()));
         verify(userService, never()).getReportUpazilasForUser(any());
     }
 

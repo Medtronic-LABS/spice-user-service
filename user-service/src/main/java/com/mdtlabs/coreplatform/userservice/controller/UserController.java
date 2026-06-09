@@ -553,38 +553,37 @@ public class UserController {
     }
 
     /**
-     * Returns districts for report filters based on the user's role and division.
+     * Returns districts for report filters based on the user's role and division(s).
      * Area Manager and Divisional Manager receive only assigned districts; other roles receive all active districts.
+     * When division is omitted, returns all districts tagged to the logged-in user (scoped roles) or all active
+     * districts in the user's country (other roles).
      *
-     * @param divisionId Division filter (required).
+     * @param divisionIds Division filter(s); optional (repeat {@code divisionId} for multiple).
      * @return List of DistrictDTO.
      */
     @GetMapping("/tagged-districts")
     public SuccessResponse<List<DistrictDTO>> getReportDistricts(
-            @RequestParam("divisionId") Long divisionId) {
-        if (divisionId == null) {
-            throw new BadRequestException(2019);
-        }
+            @RequestParam(value = "divisionId", required = false) List<Long> divisionIds) {
         return new SuccessResponse<>(SuccessCode.GET_USER,
-                userService.getReportDistrictsForUser(divisionId), HttpStatus.OK);
+                userService.getReportDistrictsForUser(divisionIds), HttpStatus.OK);
     }
 
     /**
-     * Returns upazilas (chiefdoms) for report filters based on the user's role and district.
-     * Area Manager receives only assigned upazilas; Divisional Manager receives all active upazilas in an assigned district;
-     * other roles receive all active upazilas in the district.
+     * Returns upazilas (chiefdoms) for report filters based on the user's role and district(s).
+     * Area Manager receives only assigned upazilas; Divisional Manager receives all active upazilas in assigned district(s);
+     * other roles receive all active upazilas in the district(s).
      *
-     * @param districtId District filter (required).
+     * @param districtIds District filter(s) (required; repeat {@code districtId} for multiple).
      * @return List of UpazilaDTO.
      */
     @GetMapping("/tagged-chiefdoms")
     public SuccessResponse<List<UpazilaDTO>> getReportUpazilas(
-            @RequestParam("districtId") Long districtId) {
-        if (districtId == null) {
+            @RequestParam("districtId") List<Long> districtIds) {
+        if (districtIds == null || districtIds.stream().filter(Objects::nonNull).findAny().isEmpty()) {
             throw new BadRequestException(2019);
         }
         return new SuccessResponse<>(SuccessCode.GET_USER,
-                userService.getReportUpazilasForUser(districtId), HttpStatus.OK);
+                userService.getReportUpazilasForUser(districtIds), HttpStatus.OK);
     }
 
     /**

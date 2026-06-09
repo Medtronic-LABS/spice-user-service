@@ -471,22 +471,24 @@ public interface UserService {
     List<UserDistrictDTO> getDistrictsByUserId(Long userId);
 
     /**
-     * Returns districts for report filters based on user role and division.
+     * Returns districts for report filters based on user role and division(s).
      * Area Manager and Divisional Manager receive only assigned districts; other roles receive all active districts.
+     * When no division is provided, returns all districts tagged to the logged-in user (scoped roles) or all active
+     * districts in the user's country (other roles).
      *
-     * @param divisionId Division filter (required).
+     * @param divisionIds Division filter(s); optional (repeat {@code divisionId} for multiple).
      * @return List of DistrictDTO ordered by name.
      */
-    List<DistrictDTO> getReportDistrictsForUser(Long divisionId);
+    List<DistrictDTO> getReportDistrictsForUser(List<Long> divisionIds);
 
     /**
-     * Returns upazilas (chiefdoms) for report filters based on user role and district.
-     * Area Manager and Divisional Manager receive only assigned chiefdoms; other roles receive all active chiefdoms in the district.
+     * Returns upazilas (chiefdoms) for report filters based on user role and district(s).
+     * Area Manager and Divisional Manager receive only assigned chiefdoms; other roles receive all active chiefdoms in the district(s).
      *
-     * @param districtId District filter (required).
+     * @param districtIds District filter(s) (required, at least one).
      * @return List of UpazilaDTO ordered by name.
      */
-    List<UpazilaDTO> getReportUpazilasForUser(Long districtId);
+    List<UpazilaDTO> getReportUpazilasForUser(List<Long> districtIds);
 
     /**
      * Returns branches for report filters based on user role and chiefdom.

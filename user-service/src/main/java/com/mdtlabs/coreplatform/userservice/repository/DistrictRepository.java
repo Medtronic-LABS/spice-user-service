@@ -46,4 +46,21 @@ public interface DistrictRepository extends JpaRepository<District, Long> {
     List<District> findActiveDistrictsByDivisionIdAndIdIn(
             @Param("divisionId") Long divisionId,
             @Param("districtIds") Collection<Long> districtIds);
+
+    String ACTIVE_DISTRICT_BY_DIVISION_IN_WHERE =
+            " WHERE d.divisionId IN :divisionIds "
+                    + " AND d.isDeleted = false AND d.isActive = true ";
+
+    @Query("SELECT d FROM District d" + ACTIVE_DISTRICT_BY_DIVISION_IN_WHERE + " ORDER BY d.name ASC")
+    List<District> findActiveDistrictsByDivisionIdIn(@Param("divisionIds") Collection<Long> divisionIds);
+
+    @Query("SELECT d FROM District d" + ACTIVE_DISTRICT_BY_DIVISION_IN_WHERE
+            + " AND d.id IN :districtIds ORDER BY d.name ASC")
+    List<District> findActiveDistrictsByDivisionIdInAndIdIn(
+            @Param("divisionIds") Collection<Long> divisionIds,
+            @Param("districtIds") Collection<Long> districtIds);
+
+    @Query("SELECT d FROM District d WHERE d.id IN :districtIds "
+            + " AND d.isDeleted = false AND d.isActive = true ORDER BY d.name ASC")
+    List<District> findActiveDistrictsByIdIn(@Param("districtIds") Collection<Long> districtIds);
 }
