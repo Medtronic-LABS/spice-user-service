@@ -80,6 +80,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.SmsDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetDeleteRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetLoginRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetUserRequestDto;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserFhirSummaryDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
@@ -832,6 +833,64 @@ public class UserServiceImpl implements UserService {
         }
         return userRepository.findActiveShasthyaKormiUsersByVillageIdsAndTenant(
                 distinctVillageIds, Constants.ROLE_SHASTIYA_KORMI, excludeUserId);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public List<UserFhirSummaryDTO> getUsersByFhirIds(List<String> fhirIds) {
+        if (Objects.isNull(fhirIds) || fhirIds.isEmpty()) {
+            return List.of();
+        }
+        List<String> distinctFhirIds = fhirIds.stream()
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(id -> !id.isEmpty())
+                .distinct()
+                .toList();
+        if (distinctFhirIds.isEmpty()) {
+            return List.of();
+        }
+        return userRepository.findByFhirIdInAndIsDeletedFalseWithRoles(distinctFhirIds).stream()
+                .map(this::toUserFhirSummary)
+                .toList();
+    }
+
+    private UserFhirSummaryDTO toUserFhirSummary(User user) {
+        UserFhirSummaryDTO summary = new UserFhirSummaryDTO();
+        summary.setFhirId(user.getFhirId());
+        summary.setFirstName(user.getFirstName());
+        summary.setLastName(user.getLastName());
+        summary.setRoleName(resolveAssessmentHistoryRoleName(user));
+        return summary;
+    }
+
+    private String resolveAssessmentHistoryRoleName(User user) {
+        if (Objects.isNull(user.getRoles()) || user.getRoles().isEmpty()) {
+            return null;
+        }
+        Map<String, Role> roleByName = user.getRoles().stream()
+                .filter(role -> Objects.nonNull(role.getName()))
+                .collect(Collectors.toMap(Role::getName, role -> role, (left, right) -> left));
+        for (String mobileRole : Constants.MOBILE_APP_ROLES) {
+            if (roleByName.containsKey(mobileRole)) {
+                return resolveRoleDisplayName(roleByName.get(mobileRole));
+            }
+        }
+        return resolveRoleDisplayName(user.getRoles().iterator().next());
+    }
+
+    private String resolveRoleDisplayName(Role role) {
+        if (Objects.isNull(role)) {
+            return null;
+        }
+        String displayName = role.getDisplayName();
+        if (Objects.nonNull(displayName) && !displayName.isBlank()) {
+            return displayName;
+        }
+        return role.getName();
     }
 
     /**

@@ -41,6 +41,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserBranchDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserChiefdomDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDistrictDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaKormiUserSummaryDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserFhirSummaryDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
@@ -458,6 +459,17 @@ public class UserController {
      * @param villageIds village primary keys
      * @return list of user summaries, empty when no matches or empty input
      */
+    /**
+     * Resolves active users by FHIR Practitioner id (assessment-history service provider enrichment).
+     *
+     * @param fhirIds practitioner FHIR ids
+     * @return user name and role summaries, empty when no matches
+     */
+    @PostMapping("/by-fhir-ids")
+    public ResponseEntity<List<UserFhirSummaryDTO>> getUsersByFhirIds(@RequestBody List<String> fhirIds) {
+        return ResponseEntity.ok(userService.getUsersByFhirIds(fhirIds));
+    }
+
     @PostMapping("/shasthya-kormi-by-village-ids")
     public ResponseEntity<List<ShasthyaKormiUserSummaryDTO>> getShasthyaKormiUsersByVillageIds(
             @RequestBody List<Long> villageIds) {
