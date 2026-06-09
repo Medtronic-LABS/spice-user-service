@@ -14,6 +14,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaKormiUserSummaryDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserFhirSummaryDTO;
 import com.mdtlabs.coreplatform.commonservice.common.SuccessMessage;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
@@ -372,6 +373,26 @@ public class UserControllerTest {
         assertNotNull(response.getBody());
         Assertions.assertNull(response.getBody().getChiefdoms());
         Assertions.assertNull(response.getBody().getDistricts());
+    }
+
+    @Test
+    void getUsersByFhirIds() {
+        UserFhirSummaryDTO summary = new UserFhirSummaryDTO();
+        summary.setFhirId("496426");
+        summary.setFirstName("John");
+        summary.setLastName("Doe");
+        summary.setRoleName("Shasthya Kormi");
+        when(userService.getUsersByFhirIds(List.of("496426"))).thenReturn(List.of(summary));
+
+        ResponseEntity<List<UserFhirSummaryDTO>> response = userController.getUsersByFhirIds(List.of("496426"));
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(1, response.getBody().size());
+        assertEquals("John", response.getBody().get(0).getFirstName());
+        assertEquals("Doe", response.getBody().get(0).getLastName());
+        assertEquals("Shasthya Kormi", response.getBody().get(0).getRoleName());
+        verify(userService).getUsersByFhirIds(List.of("496426"));
     }
 
     @Test

@@ -927,4 +927,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @return the user based on the user unit id and not in user id.
      */
 //    User findByUserUnitIdAndIdNotAndIsDeletedFalse(String userUnitId, Long id);
+
+    /**
+     * Active users matching any of the given FHIR Practitioner ids, with roles eagerly loaded.
+     */
+    @Query("SELECT DISTINCT u FROM User u LEFT JOIN FETCH u.roles "
+            + "WHERE u.fhirId IN :fhirIds AND u.isDeleted = false")
+    List<User> findByFhirIdInAndIsDeletedFalseWithRoles(@Param("fhirIds") Collection<String> fhirIds);
 }

@@ -18,6 +18,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.BranchDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserBranchDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserChiefdomDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDistrictDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserFhirSummaryDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
@@ -184,6 +185,14 @@ public interface UserService {
      * @return matching users, never null
      */
     List<User> getShasthyaKormiUsersByVillageIds(List<Long> villageIds, Long excludeUserId);
+
+    /**
+     * Resolves active users by FHIR Practitioner id for assessment-history enrichment.
+     *
+     * @param fhirIds practitioner FHIR ids (empty returns empty list)
+     * @return summaries keyed by fhirId, never null
+     */
+    List<UserFhirSummaryDTO> getUsersByFhirIds(List<String> fhirIds);
 
     /**
      * <p>

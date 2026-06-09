@@ -1059,6 +1059,33 @@ class UserServiceTest {
 
 
     @Test
+    void getUsersByFhirIds_emptyInput_returnsEmptyList() {
+        assertTrue(userService.getUsersByFhirIds(null).isEmpty());
+        assertTrue(userService.getUsersByFhirIds(List.of()).isEmpty());
+        verify(userRepository, never()).findByFhirIdInAndIsDeletedFalseWithRoles(any());
+    }
+
+    @Test
+    void getUsersByFhirIds_mapsNameAndMobileRole() {
+        User user = TestDataProvider.getUser();
+        user.setFhirId("496426");
+        Role role = new Role();
+        role.setName(Constants.ROLE_SHASTIYA_KORMI);
+        role.setDisplayName("Shasthya Kormi");
+        user.setRoles(Set.of(role));
+        when(userRepository.findByFhirIdInAndIsDeletedFalseWithRoles(List.of("496426")))
+                .thenReturn(List.of(user));
+
+        var summaries = userService.getUsersByFhirIds(List.of("496426"));
+
+        assertEquals(1, summaries.size());
+        assertEquals("496426", summaries.get(0).getFhirId());
+        assertEquals(TestConstants.FIRST_NAME, summaries.get(0).getFirstName());
+        assertEquals(TestConstants.LAST_NAME, summaries.get(0).getLastName());
+        assertEquals("Shasthya Kormi", summaries.get(0).getRoleName());
+    }
+
+    @Test
     void getShasthyaKormiUsersByVillageIds_delegatesToRepository() {
         List<Long> villageIds = Arrays.asList(1L, 1L, null, 2L);
         List<User> users = List.of(TestDataProvider.getUser());
