@@ -34,7 +34,7 @@ public interface RoleRepository extends JpaRepository<Role, Long> {
             + " where role.name =:name and role.isActive=true and role.isDeleted = false";
 
     public static final String GET_ROLES = "SELECT role from Role as role left join role.countryRoles as countryRoles where role.level >=:level " +
-            "and countryRoles.countryId = :countryId OR role.isActive=true ";
+            "and countryRoles.countryId = :countryId AND role.isActive=true ";
 
     /**
      * <p>
