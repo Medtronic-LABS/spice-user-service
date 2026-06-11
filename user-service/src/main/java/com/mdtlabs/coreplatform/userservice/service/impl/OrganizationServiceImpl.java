@@ -66,6 +66,7 @@ import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
+import com.mdtlabs.coreplatform.userservice.service.geoscope.GeoScopeService;
 import com.mdtlabs.coreplatform.userservice.util.GeoEnrichmentUtil;
 
 /**
@@ -91,6 +92,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     private final FhirServiceApiInterface fhirServiceApiInterface;
     private final SupersetUserURIInterface supersetUserURIInterface;
     private final GeoEnrichmentUtil geoEnrichmentUtil;
+    private final GeoScopeService geoScopeService;
     private final ModelMapper modelMapper = new ModelMapper();
 
     public OrganizationServiceImpl(OrganizationRepository organizationRepository, UserService userService,
@@ -98,7 +100,8 @@ public class OrganizationServiceImpl implements OrganizationService {
             UserMapper userMapper, VillageRepository villageRepository,
             UserSupervisorRepository userSupervisorRepository, UserRepository userRepository,
             RedisTemplate<String, Map<Long, List<Long>>> redisTemplate, FhirServiceApiInterface fhirServiceApiInterface,
-            SupersetUserURIInterface supersetUserURIInterface, GeoEnrichmentUtil geoEnrichmentUtil) {
+            SupersetUserURIInterface supersetUserURIInterface, GeoEnrichmentUtil geoEnrichmentUtil,
+            GeoScopeService geoScopeService) {
         this.organizationRepository = organizationRepository;
         this.userService = userService;
         this.adminServiceApiInterface = adminServiceApiInterface;
@@ -111,6 +114,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         this.fhirServiceApiInterface = fhirServiceApiInterface;
         this.supersetUserURIInterface = supersetUserURIInterface;
         this.geoEnrichmentUtil = geoEnrichmentUtil;
+        this.geoScopeService = geoScopeService;
     }
 
     @Value("${app.superset-login-username:}")
@@ -245,6 +249,9 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (request.getName() != null && !request.getName().isBlank()) {
             validateOrganization(request.getName(), Constants.FORM_NAME_HEALTH_FACILITY);
         }
+        Long districtId = request.getDistrict() != null ? request.getDistrict().getId() : null;
+        Long chiefdomId = request.getChiefdom() != null ? request.getChiefdom().getId() : null;
+        geoScopeService.assertDistrictAndChiefdomAccessible(districtId, chiefdomId);
         Logger.logInfo("[createHealthFacility] Validating health facility via admin API");
         adminServiceApiInterface.verifyHealthFacility(CommonUtil.getAuthToken(),
                 CommonUtil.getAuthCookie(),

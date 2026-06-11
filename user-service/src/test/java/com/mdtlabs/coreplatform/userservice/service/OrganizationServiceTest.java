@@ -54,6 +54,7 @@ import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.impl.OrganizationServiceImpl;
+import com.mdtlabs.coreplatform.userservice.service.geoscope.GeoScopeService;
 import com.mdtlabs.coreplatform.userservice.model.HealthFacilityAndUserRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserWithSSRequestDTO;
 import com.mdtlabs.coreplatform.userservice.util.GeoEnrichmentUtil;
@@ -119,6 +120,9 @@ class OrganizationServiceTest {
 
     @Mock
     GeoEnrichmentUtil geoEnrichmentUtil;
+
+    @Mock
+    GeoScopeService geoScopeService;
 
     @BeforeEach
     void setUp() {

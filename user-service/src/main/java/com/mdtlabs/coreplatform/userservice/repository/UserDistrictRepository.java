@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserDistrict;
 
 /**
@@ -18,6 +19,10 @@ public interface UserDistrictRepository extends JpaRepository<UserDistrict, Long
 
     List<UserDistrict> findByUserId(Long userId);
     List<UserDistrict> findByUserIdAndIsDeletedFalseAndIsActiveTrue(Long userId);
+
+    @Query("SELECT ud.districtId FROM UserDistrict ud WHERE ud.userId = :userId "
+            + "AND ud.isDeleted = false AND ud.isActive = true")
+    List<Long> findDistrictIdsByUserId(@Param(Constants.USER_ID_PARAM) Long userId);
     List<UserDistrict> findByUserIdInAndIsDeletedFalseAndIsActiveTrue(List<Long> userIds);
 
     @Modifying
