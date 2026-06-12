@@ -1,11 +1,13 @@
 package com.mdtlabs.coreplatform.userservice.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
@@ -25,6 +27,15 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
 public interface VillageRepository extends JpaRepository<Village, Long> {
 
     String GET_HEALTH_FACILITY_IDS_BY_VILLAGE = "select v.id as id, hfv.health_facility_id as healthFacilityId from village v join health_facility_village hfv on v.id=hfv.village_id where v.id in (:ids)";
+
+    String GET_ACTIVE_VILLAGES_BY_USER_IDS =
+            "SELECT uv.user_id AS userId, v.id AS id, v.name AS name, v.code AS code, "
+            + "v.chiefdom_id AS chiefdomId, v.district_id AS districtId, v.country_id AS countryId, "
+            + "v.member_sequence AS memberSequence, v.household_sequence AS householdSequence "
+            + "FROM user_village uv "
+            + "JOIN village v ON v.id = uv.village_id "
+            + "WHERE uv.user_id IN (:userIds) AND v.is_deleted = false AND v.is_active = true "
+            + "ORDER BY v.name";
 
     /**
      * <p>
@@ -48,4 +59,10 @@ public interface VillageRepository extends JpaRepository<Village, Long> {
      */
     @Query(value = GET_HEALTH_FACILITY_IDS_BY_VILLAGE, nativeQuery = true)
     List<Map<String, Long>> getHealthFacilityIdByIds(Set<Long> ids);
+
+    /**
+     * Returns active villages linked to the given users via user_village.
+     */
+    @Query(value = GET_ACTIVE_VILLAGES_BY_USER_IDS, nativeQuery = true)
+    List<Map<String, Object>> findActiveVillagesByUserIds(@Param("userIds") Collection<Long> userIds);
 }

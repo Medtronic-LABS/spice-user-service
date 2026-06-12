@@ -173,6 +173,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " \"result\".id as id, " +
             " \"result\".tenantId as tenantId, " +
             " \"result\".username as username, " +
+            " \"result\".email as email, " +
             " \"result\".countryId as countryId, " +
             " \"result\".fhirId as fhirId, " +
             " \"result\".countryCode as countryCode, " +
@@ -228,6 +229,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " u.is_deleted as isDeleted, " +
             " u.is_active as isActive, " +
             " u.username as username, " +
+            " u.email as email, " +
             " u.first_name as firstName, " +
             " u.tenant_id as tenantId, " +
             " u.last_name as LastName, " +
@@ -348,7 +350,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " ) as \"result\" " ;
 
     public static final String SEARCH_TERM_BASE = " AND result.isDeleted = false " +
-            " AND result.isActive = true " +
+            " AND (:includesDisabled = true OR result.isActive = true) " +
             " AND (COALESCE(:searchTerm) is null OR " +
             " (lower(result.firstName) LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%') " +
             " OR lower(result.lastName) LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%') " +
@@ -362,7 +364,107 @@ public interface UserRepository extends JpaRepository<User, Long> {
             SEARCH_TERM_BASE;
 
 
-    public static final String GET_USERS_NATIVE = GET_USERS_BASE +
+    public static final String USER_GEO_CHIEFDOM_SUBQUERY =
+            " SELECT scoped_geo.user_id FROM ("
+            + " SELECT uc.user_id AS user_id, uc.chiefdom_id AS chiefdom_id"
+            + " FROM user_chiefdom uc"
+            + " WHERE uc.is_deleted = false AND uc.is_active = true"
+            + " UNION ALL"
+            + " SELECT uv.user_id, v.chiefdom_id"
+            + " FROM user_village uv"
+            + " JOIN village v ON v.id = uv.village_id"
+            + " WHERE v.is_deleted = false AND v.is_active = true"
+            + " UNION ALL"
+            + " SELECT ub.user_id, b.chiefdom_id"
+            + " FROM user_branch ub"
+            + " JOIN branch b ON b.id = ub.branch_id"
+            + " WHERE ub.is_deleted = false AND ub.is_active = true"
+            + " UNION ALL"
+            + " SELECT uo.user_id, c.id"
+            + " FROM user_organization uo"
+            + " JOIN organization o ON o.id = uo.organization_id"
+            + " JOIN chiefdom c ON c.tenant_id = o.id"
+            + " WHERE o.form_name = 'chiefdom' AND o.is_deleted = false AND o.is_active = true"
+            + " UNION ALL"
+            + " SELECT uo.user_id, hf.chiefdom_id"
+            + " FROM user_organization uo"
+            + " JOIN organization o ON o.id = uo.organization_id"
+            + " JOIN health_facility hf ON hf.tenant_id = o.id"
+            + " WHERE o.form_name = 'healthfacility' AND o.is_deleted = false AND o.is_active = true"
+            + " AND hf.is_deleted = false AND hf.is_active = true"
+            + " UNION ALL"
+            + " SELECT u.id, c.id"
+            + " FROM \"user\" u"
+            + " JOIN organization o ON o.id = u.tenant_id"
+            + " JOIN chiefdom c ON c.tenant_id = o.id"
+            + " WHERE o.form_name = 'chiefdom' AND o.is_deleted = false AND o.is_active = true"
+            + " UNION ALL"
+            + " SELECT u.id, hf.chiefdom_id"
+            + " FROM \"user\" u"
+            + " JOIN organization o ON o.id = u.tenant_id"
+            + " JOIN health_facility hf ON hf.tenant_id = o.id"
+            + " WHERE o.form_name = 'healthfacility' AND o.is_deleted = false AND o.is_active = true"
+            + " AND hf.is_deleted = false AND hf.is_active = true"
+            + " ) scoped_geo"
+            + " WHERE scoped_geo.chiefdom_id IN (:chiefdomIds)";
+
+    public static final String USER_GEO_DISTRICT_SUBQUERY =
+            " SELECT scoped_geo.user_id FROM ("
+            + " SELECT ud.user_id AS user_id, ud.district_id AS district_id"
+            + " FROM user_district ud"
+            + " WHERE ud.is_deleted = false AND ud.is_active = true"
+            + " UNION ALL"
+            + " SELECT uv.user_id, v.district_id"
+            + " FROM user_village uv"
+            + " JOIN village v ON v.id = uv.village_id"
+            + " WHERE v.is_deleted = false AND v.is_active = true"
+            + " UNION ALL"
+            + " SELECT ub.user_id, b.district_id"
+            + " FROM user_branch ub"
+            + " JOIN branch b ON b.id = ub.branch_id"
+            + " WHERE ub.is_deleted = false AND ub.is_active = true"
+            + " UNION ALL"
+            + " SELECT uo.user_id, d.id"
+            + " FROM user_organization uo"
+            + " JOIN organization o ON o.id = uo.organization_id"
+            + " JOIN district d ON d.tenant_id = o.id"
+            + " WHERE o.form_name = 'district' AND o.is_deleted = false AND o.is_active = true"
+            + " UNION ALL"
+            + " SELECT uo.user_id, c.district_id"
+            + " FROM user_organization uo"
+            + " JOIN organization o ON o.id = uo.organization_id"
+            + " JOIN chiefdom c ON c.tenant_id = o.id"
+            + " WHERE o.form_name = 'chiefdom' AND o.is_deleted = false AND o.is_active = true"
+            + " UNION ALL"
+            + " SELECT uo.user_id, hf.district_id"
+            + " FROM user_organization uo"
+            + " JOIN organization o ON o.id = uo.organization_id"
+            + " JOIN health_facility hf ON hf.tenant_id = o.id"
+            + " WHERE o.form_name = 'healthfacility' AND o.is_deleted = false AND o.is_active = true"
+            + " AND hf.is_deleted = false AND hf.is_active = true"
+            + " UNION ALL"
+            + " SELECT u.id, d.id"
+            + " FROM \"user\" u"
+            + " JOIN organization o ON o.id = u.tenant_id"
+            + " JOIN district d ON d.tenant_id = o.id"
+            + " WHERE o.form_name = 'district' AND o.is_deleted = false AND o.is_active = true"
+            + " UNION ALL"
+            + " SELECT u.id, c.district_id"
+            + " FROM \"user\" u"
+            + " JOIN organization o ON o.id = u.tenant_id"
+            + " JOIN chiefdom c ON c.tenant_id = o.id"
+            + " WHERE o.form_name = 'chiefdom' AND o.is_deleted = false AND o.is_active = true"
+            + " UNION ALL"
+            + " SELECT u.id, hf.district_id"
+            + " FROM \"user\" u"
+            + " JOIN organization o ON o.id = u.tenant_id"
+            + " JOIN health_facility hf ON hf.tenant_id = o.id"
+            + " WHERE o.form_name = 'healthfacility' AND o.is_deleted = false AND o.is_active = true"
+            + " AND hf.is_deleted = false AND hf.is_active = true"
+            + " ) scoped_geo"
+            + " WHERE scoped_geo.district_id IN (:districtIds)";
+
+    public static final String GET_USERS_NATIVE_WHERE =
             " WHERE " +
             " (CAST(:roles AS VARCHAR[]) is null OR result.roleNames && CAST(:roles as varchar[])) " +
             " AND (CAST(:notInRoles AS VARCHAR[]) is null OR NOT (result.roleNames && CAST(:notInRoles as varchar[]))) " +
@@ -372,6 +474,27 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " or ((:isFacilityUsersOnly = false and result.tenantId is null) and (CAST(:cfrRoles as varchar[]) is null or result.roleNames && CAST(:cfrRoles as varchar[])))" +
             " or result.reportOrganizationId && CAST(:tenantIds AS bigint[])) " +
             SEARCH_TERM_BASE;
+
+    public static final String USER_GEO_CHIEFDOM_SCOPE_FILTER =
+            " AND result.id IN (" + USER_GEO_CHIEFDOM_SUBQUERY + ")";
+
+    public static final String USER_GEO_DISTRICT_SCOPE_FILTER =
+            " AND result.id IN (" + USER_GEO_DISTRICT_SUBQUERY + ")";
+
+    public static final String GET_USERS_NATIVE = GET_USERS_BASE + GET_USERS_NATIVE_WHERE;
+
+    public static final String GET_USERS_NATIVE_WITH_CHIEFDOM_SCOPE =
+            GET_USERS_BASE + GET_USERS_NATIVE_WHERE + USER_GEO_CHIEFDOM_SCOPE_FILTER;
+
+    public static final String GET_USERS_NATIVE_WITH_DISTRICT_SCOPE =
+            GET_USERS_BASE + GET_USERS_NATIVE_WHERE + USER_GEO_DISTRICT_SCOPE_FILTER;
+
+    // Explicit count queries — Spring's auto-derived count breaks on nested UNION geo subqueries.
+    public static final String GET_USERS_NATIVE_WITH_CHIEFDOM_SCOPE_COUNT =
+            "SELECT count(*) FROM (" + GET_USERS_NATIVE_WITH_CHIEFDOM_SCOPE + ") geo_scoped_users_count";
+
+    public static final String GET_USERS_NATIVE_WITH_DISTRICT_SCOPE_COUNT =
+            "SELECT count(*) FROM (" + GET_USERS_NATIVE_WITH_DISTRICT_SCOPE + ") geo_scoped_users_count";
 
     /**
      * Gets User by username
@@ -487,7 +610,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query(value = GET_USERS_WITH_SUPER_ADMINS_NATIVE, nativeQuery = true)
     Page<Map<String, Object>> getUsersWithSuperAdminsNative(@Param("tenantIds") Long[] tenantIds, @Param("searchTerm") String searchTerm,
-                                             @Param("roles") String[] roles, @Param("notInRoles") String[] notInRoles, @Param("userName") String userName, Pageable pageable);
+                                             @Param("roles") String[] roles, @Param("notInRoles") String[] notInRoles,
+                                             @Param("userName") String userName,
+                                             @Param(Constants.INCLUDES_DISABLED) boolean includesDisabled, Pageable pageable);
 
     /**
      * <p>
@@ -515,7 +640,24 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query(value = GET_USERS_NATIVE, nativeQuery = true)
     Page<Map<String, Object>> getUsersnative(@Param("tenantIds") Long[] tenantIds, @Param("searchTerm") String searchTerm, @Param("countryId") Long countryId,
                                              @Param("roles") String[] roles, @Param("notInRoles") String[] notInRoles, @Param("cfrRoles") String[] cfrRoles,
-                                             @Param("isFacilityUsersOnly") boolean isFacilityUsersOnly, Pageable pageable);
+                                             @Param("isFacilityUsersOnly") boolean isFacilityUsersOnly,
+                                             @Param(Constants.INCLUDES_DISABLED) boolean includesDisabled, Pageable pageable);
+
+    @Query(value = GET_USERS_NATIVE_WITH_CHIEFDOM_SCOPE, countQuery = GET_USERS_NATIVE_WITH_CHIEFDOM_SCOPE_COUNT, nativeQuery = true)
+    Page<Map<String, Object>> getUsersnativeWithChiefdomScope(@Param("tenantIds") Long[] tenantIds, @Param("searchTerm") String searchTerm,
+                                                              @Param("countryId") Long countryId, @Param("roles") String[] roles,
+                                                              @Param("notInRoles") String[] notInRoles, @Param("cfrRoles") String[] cfrRoles,
+                                                              @Param("isFacilityUsersOnly") boolean isFacilityUsersOnly,
+                                                              @Param(Constants.INCLUDES_DISABLED) boolean includesDisabled,
+                                                              @Param("chiefdomIds") List<Long> chiefdomIds, Pageable pageable);
+
+    @Query(value = GET_USERS_NATIVE_WITH_DISTRICT_SCOPE, countQuery = GET_USERS_NATIVE_WITH_DISTRICT_SCOPE_COUNT, nativeQuery = true)
+    Page<Map<String, Object>> getUsersnativeWithDistrictScope(@Param("tenantIds") Long[] tenantIds, @Param("searchTerm") String searchTerm,
+                                                              @Param("countryId") Long countryId, @Param("roles") String[] roles,
+                                                              @Param("notInRoles") String[] notInRoles, @Param("cfrRoles") String[] cfrRoles,
+                                                              @Param("isFacilityUsersOnly") boolean isFacilityUsersOnly,
+                                                              @Param(Constants.INCLUDES_DISABLED) boolean includesDisabled,
+                                                              @Param("districtIds") List<Long> districtIds, Pageable pageable);
 
     /**
      * Gets a user by username and phonenumber.

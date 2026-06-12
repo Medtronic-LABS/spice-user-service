@@ -231,6 +231,11 @@ public interface UserService {
     User getUserById(Long id);
 
     /**
+     * Loads a non-deleted user by id, including inactive users (for edit/activate flows).
+     */
+    User getUserByIdNotDeleted(Long id);
+
+    /**
      * <p>
      * Updates an organization user.
      * This method is responsible for updating the details of an existing {@link User} entity associated with an organization.

@@ -34,6 +34,8 @@ import com.mdtlabs.coreplatform.userservice.model.DistrictDTO;
 import com.mdtlabs.coreplatform.userservice.model.BranchUsersReportRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 import com.mdtlabs.coreplatform.userservice.util.GeoEnrichmentUtil;
+import com.mdtlabs.coreplatform.userservice.service.geoscope.GeoScope;
+import com.mdtlabs.coreplatform.userservice.service.geoscope.GeoScopeService;
 import com.mdtlabs.coreplatform.userservice.util.TestConstants;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
 import io.jsonwebtoken.JwtBuilder;
@@ -48,6 +50,7 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
@@ -160,6 +163,9 @@ class UserServiceTest {
 
     @Mock
     private GeoEnrichmentUtil geoEnrichmentUtil;
+
+    @Mock
+    private GeoScopeService geoScopeService;
 
     @AfterEach
     void tearDownStaticMocks() {
@@ -1156,7 +1162,10 @@ class UserServiceTest {
         User user = TestDataProvider.getUser();
         UserSupervisor userSupervisor = new UserSupervisor();
 
-        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(id)).thenReturn(user);
+        doNothing().when(geoScopeService).assertUserAccessible(id);
+        when(userRepository.findByIdAndIsDeletedFalse(id)).thenReturn(user);
+        when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(responseDTO);
+        when(userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(id)).thenReturn(null);
 
         UserResponseDTO response = userService.getUserDetails(id);
         assertNotNull(response);
@@ -1215,7 +1224,11 @@ class UserServiceTest {
         when(roleService.getRoleGroups(request)).thenReturn(roleGroup);
         when(userRepository.getUsers(any(), any(), any(), any(), any(), any())).thenReturn(userPage);
         when(organizationUtil.getParentChildTenantMap()).thenReturn(tenantMap);
-        when(userRepository.getUsersnative(any(), any(), any(), any(), any(), any(),anyBoolean(),any())).thenReturn(users);
+        when(geoScopeService.isGeoScopedWithNoAccess()).thenReturn(false);
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.unrestricted());
+        doNothing().when(geoScopeService).applyUserListScope(any());
+        when(userRepository.getUsersnative(any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(), any()))
+                .thenReturn(users);
         ResponseListDTO<UserResponseDTO> response = userService.getUsersByTenants(request);
         assertNotNull(response);
         OrganizationDetailsDTO organizationDetailsDTO = new OrganizationDetailsDTO(TestConstants.ONE, Constants.FORM_NAME_CHIEFDOM, TestConstants.ONE, TestConstants.COUNTRY_NAME, TestConstants.ONE,
@@ -1247,11 +1260,242 @@ class UserServiceTest {
     }
 
     @Test
+    @DisplayName("getUsersByTenants applies chiefdom scope for AM on COMMUNITY app instead of getAllUsers")
+    void getUsersByTenants_communityApp_geoScopedAreaManager_usesChiefdomScope() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        TestDataProvider.mockIsCommunityApp(true);
+        TestDataProvider.mockValidSearchData(true);
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
+
+        GeoScope amScope = GeoScope.areaManager(List.of(99L), List.of(10L));
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(amScope);
+        doNothing().when(geoScopeService).applyUserListScope(any());
+        when(geoScopeService.isUserInScope(anyLong())).thenReturn(true);
+
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setAppTypes(List.of(Constants.APP_TYPE_COMMUNITY));
+        request.setCountryId(1L);
+        request.setSearchTerm("am");
+        request.setSkip(0);
+        request.setLimit(10);
+        request.setIsSiteUsers(Constants.BOOLEAN_TRUE);
+        request.setIsFacilityUsersOnly(Constants.BOOLEAN_FALSE);
+        request.setTenantIds(List.of(TestConstants.ONE));
+
+        Map<String, List<RoleResponseDTO>> roleGroup = Map.of(Constants.GROUP_NAME_SPICE,
+                List.of(TestDataProvider.getRoleResponse(Constants.ROLE_REGION_ADMIN)));
+        when(roleService.getRoleGroups(request)).thenReturn(roleGroup);
+        when(organizationUtil.getParentChildTenantMap()).thenReturn(Map.of(TestConstants.ONE, List.of(2L)));
+        when(roleService.getAllRoles()).thenReturn(List.of());
+        when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
+
+        ArgumentCaptor<Long[]> tenantCaptor = ArgumentCaptor.forClass(Long[].class);
+        Page<Map<String, Object>> users = new PageImpl<>(List.of());
+        when(userRepository.getUsersnativeWithChiefdomScope(tenantCaptor.capture(), any(), any(), any(), any(), any(),
+                anyBoolean(), anyBoolean(), eq(List.of(99L)), any())).thenReturn(users);
+
+        userService.getUsersByTenants(request);
+
+        verify(userRepository, never()).getAllUsers(any(), any(), any(), any(), any(), any(), anyBoolean(), any(), anyBoolean());
+        verify(userRepository).getUsersnativeWithChiefdomScope(any(), any(), any(), any(), any(), any(),
+                anyBoolean(), anyBoolean(), eq(List.of(99L)), any());
+        assertNull(tenantCaptor.getValue());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("getUsersByTenants geo-scoped native list includes email and union villages")
+    void getUsersByTenants_geoScoped_includesEmailAndVillages() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        TestDataProvider.mockValidSearchData(true);
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
+
+        GeoScope amScope = GeoScope.areaManager(List.of(99L), List.of(10L));
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(amScope);
+        doNothing().when(geoScopeService).applyUserListScope(any());
+
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setTenantIds(null);
+        request.setTenantId(null);
+        request.setCountryId(1L);
+        request.setSearchTerm("sk");
+        request.setSkip(0);
+        request.setLimit(10);
+        request.setIsSiteUsers(Constants.BOOLEAN_TRUE);
+        request.setIsFacilityUsersOnly(Constants.BOOLEAN_FALSE);
+
+        Role skRole = new Role();
+        skRole.setId(35L);
+        skRole.setName(Constants.ROLE_SHASTIYA_KORMI);
+        when(roleService.getAllRoles()).thenReturn(List.of(skRole));
+        when(roleService.getRoleGroups(request)).thenReturn(Map.of(Constants.GROUP_NAME_SPICE, List.of()));
+        when(roleService.findAllByGroupNamesIn(any())).thenReturn(Set.of(skRole));
+        when(organizationUtil.getParentChildTenantMap()).thenReturn(Collections.emptyMap());
+
+        Map<String, Object> userRow = new HashMap<>();
+        userRow.put(Constants.ID, 87L);
+        userRow.put(Constants.PARAM_FIRST_NAME, "Iwa");
+        userRow.put(Constants.PARAM_LAST_NAME, "SK");
+        userRow.put(Constants.USERNAME, "ncdsk_up");
+        userRow.put(Constants.EMAIL, "ncdsk_up@spice.com");
+        userRow.put(Constants.PARAM_PHONE_NUMBER, "01110000384");
+        userRow.put(Constants.COUNTRY_CODE, "880");
+        userRow.put(Constants.FHIR_ID, "201675");
+        userRow.put(Constants.ROLE_REDIS_KEY, Constants.ROLE_SHASTIYA_KORMI);
+        userRow.put(Constants.IS_ACTIVE, true);
+        userRow.put("isDeleted", false);
+        userRow.put(Constants.INSIGHT_USER_ORGANIZATIONS, "[]");
+        userRow.put(Constants.REPORT_ORGANIZATIONS, "[]");
+
+        when(userRepository.getUsersnativeWithChiefdomScope(any(), any(), any(), any(), any(), any(),
+                anyBoolean(), anyBoolean(), eq(List.of(99L)), any()))
+                .thenReturn(new PageImpl<>(List.of(userRow)));
+
+        Map<String, Object> villageRow = new HashMap<>();
+        villageRow.put("userId", 87L);
+        villageRow.put("id", 25L);
+        villageRow.put("name", "TUSHBHANDAR");
+        villageRow.put("code", "743");
+        villageRow.put("chiefdomId", 4L);
+        villageRow.put("districtId", 1L);
+        villageRow.put("countryId", 1L);
+        villageRow.put("memberSequence", 2972L);
+        villageRow.put("householdSequence", 819L);
+        when(villageRepository.findActiveVillagesByUserIds(any())).thenReturn(List.of(villageRow));
+        when(villageRepository.getHealthFacilityIdByIds(any())).thenReturn(Collections.emptyList());
+        when(userBranchRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(any())).thenReturn(Collections.emptyList());
+        when(userDistrictRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(any())).thenReturn(Collections.emptyList());
+        when(userChiefdomRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(any())).thenReturn(Collections.emptyList());
+
+        when(modelMapper.map(anyList(), any())).thenAnswer(invocation -> {
+            List<User> sourceUsers = invocation.getArgument(0);
+            return sourceUsers.stream().map(sourceUser -> {
+                UserResponseDTO dto = new UserResponseDTO();
+                dto.setId(sourceUser.getId());
+                dto.setFirstName(sourceUser.getFirstName());
+                dto.setLastName(sourceUser.getLastName());
+                dto.setUsername(sourceUser.getUsername());
+                dto.setEmail(sourceUser.getEmail());
+                return dto;
+            }).toList();
+        });
+
+        ResponseListDTO<UserResponseDTO> response = userService.getUsersByTenants(request);
+
+        assertNotNull(response.getData());
+        assertEquals(1, response.getData().size());
+        UserResponseDTO row = response.getData().get(0);
+        assertEquals("ncdsk_up@spice.com", row.getEmail());
+        assertNotNull(row.getVillages());
+        assertEquals(1, row.getVillages().size());
+        assertEquals(25L, row.getVillages().get(0).getId().longValue());
+        assertEquals("TUSHBHANDAR", row.getVillages().get(0).getName());
+        verify(villageRepository).findActiveVillagesByUserIds(Set.of(87L));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("getUsersByTenants geo-scoped AM site list includes AM peers but not DM or hierarchy admins")
+    void getUsersByTenants_geoScopedAreaManager_includesAmExcludesHierarchyAdmins() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        TestDataProvider.mockValidSearchData(true);
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
+
+        GeoScope amScope = GeoScope.areaManager(List.of(99L), List.of(10L));
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(amScope);
+        doNothing().when(geoScopeService).applyUserListScope(any());
+        when(geoScopeService.isUserInScope(anyLong())).thenReturn(true);
+
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setCountryId(1L);
+        request.setSearchTerm("user");
+        request.setSkip(0);
+        request.setLimit(10);
+        request.setIsSiteUsers(Constants.BOOLEAN_TRUE);
+        request.setIsFacilityUsersOnly(Constants.BOOLEAN_FALSE);
+        request.setTenantIds(List.of(TestConstants.ONE));
+        request.setRoleNames(Collections.emptyList());
+
+        when(roleService.getRoleGroups(request)).thenReturn(Map.of(Constants.GROUP_NAME_SPICE, List.of()));
+        when(organizationUtil.getParentChildTenantMap()).thenReturn(Map.of(TestConstants.ONE, List.of(2L)));
+        when(roleService.getAllRoles()).thenReturn(List.of());
+        when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
+
+        ArgumentCaptor<String[]> rolesCaptor = ArgumentCaptor.forClass(String[].class);
+        ArgumentCaptor<String[]> notInRolesCaptor = ArgumentCaptor.forClass(String[].class);
+        when(userRepository.getUsersnativeWithChiefdomScope(any(), any(), any(), rolesCaptor.capture(), notInRolesCaptor.capture(),
+                any(), anyBoolean(), anyBoolean(), eq(List.of(99L)), any())).thenReturn(new PageImpl<>(List.of()));
+
+        userService.getUsersByTenants(request);
+
+        assertTrue(Arrays.asList(rolesCaptor.getValue()).contains(Constants.ROLE_AREA_MANAGER));
+        assertTrue(Arrays.asList(rolesCaptor.getValue()).contains(Constants.ROLE_SHASTIYA_KORMI));
+        assertTrue(Arrays.asList(rolesCaptor.getValue()).contains(Constants.ROLE_HE));
+        assertFalse(Arrays.asList(rolesCaptor.getValue()).contains(Constants.ROLE_DIVISIONAL_MANAGER));
+        assertTrue(Arrays.asList(notInRolesCaptor.getValue()).contains(Constants.ROLE_REGION_ADMIN));
+        assertTrue(Arrays.asList(notInRolesCaptor.getValue()).contains(Constants.ROLE_DIVISIONAL_MANAGER));
+        assertFalse(Arrays.asList(notInRolesCaptor.getValue()).contains(Constants.ROLE_AREA_MANAGER));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("getUsersByTenants geo-scoped DM site list includes AM and DM but excludes hierarchy admins")
+    void getUsersByTenants_geoScopedDivisionalManager_includesAmAndDmExcludesHierarchyAdmins() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        TestDataProvider.mockValidSearchData(true);
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
+
+        GeoScope dmScope = GeoScope.divisionalManager(List.of(10L));
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(dmScope);
+        doNothing().when(geoScopeService).applyUserListScope(any());
+        when(geoScopeService.isUserInScope(anyLong())).thenReturn(true);
+
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setCountryId(1L);
+        request.setSearchTerm("user");
+        request.setSkip(0);
+        request.setLimit(10);
+        request.setIsSiteUsers(Constants.BOOLEAN_TRUE);
+        request.setIsFacilityUsersOnly(Constants.BOOLEAN_FALSE);
+        request.setTenantIds(List.of(TestConstants.ONE));
+        request.setRoleNames(Collections.emptyList());
+
+        when(roleService.getRoleGroups(request)).thenReturn(Map.of(Constants.GROUP_NAME_SPICE, List.of()));
+        when(organizationUtil.getParentChildTenantMap()).thenReturn(Map.of(TestConstants.ONE, List.of(2L)));
+        when(roleService.getAllRoles()).thenReturn(List.of());
+        when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
+
+        ArgumentCaptor<String[]> rolesCaptor = ArgumentCaptor.forClass(String[].class);
+        ArgumentCaptor<String[]> notInRolesCaptor = ArgumentCaptor.forClass(String[].class);
+        when(userRepository.getUsersnativeWithDistrictScope(any(), any(), any(), rolesCaptor.capture(), notInRolesCaptor.capture(),
+                any(), anyBoolean(), anyBoolean(), eq(List.of(10L)), any())).thenReturn(new PageImpl<>(List.of()));
+
+        userService.getUsersByTenants(request);
+
+        assertTrue(Arrays.asList(rolesCaptor.getValue()).contains(Constants.ROLE_AREA_MANAGER));
+        assertTrue(Arrays.asList(rolesCaptor.getValue()).contains(Constants.ROLE_DIVISIONAL_MANAGER));
+        assertTrue(Arrays.asList(rolesCaptor.getValue()).contains(Constants.ROLE_HE));
+        assertTrue(Arrays.asList(notInRolesCaptor.getValue()).contains(Constants.ROLE_REGION_ADMIN));
+        assertFalse(Arrays.asList(notInRolesCaptor.getValue()).contains(Constants.ROLE_AREA_MANAGER));
+        assertFalse(Arrays.asList(notInRolesCaptor.getValue()).contains(Constants.ROLE_DIVISIONAL_MANAGER));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
     @DisplayName("getUsersByTenants includes districts/chiefdoms for PO users")
     void getUsersByTenants_enrichesGeoForProgramOrganizer() {
         TestDataProvider.mockCallerUserContext();
         when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
                 eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.unrestricted());
 
         SearchRequestDTO request = new SearchRequestDTO();
         request.setSearchTerm("po");
@@ -1287,6 +1531,17 @@ class UserServiceTest {
         Page<User> users = new PageImpl<>(List.of(poUser));
         when(userRepository.getAllUsers(any(), any(), any(), any(), any(), any(), anyBoolean(), any(), anyBoolean()))
                 .thenReturn(users);
+        when(modelMapper.map(anyList(), any(java.lang.reflect.Type.class))).thenAnswer(invocation -> {
+            List<User> inputUsers = invocation.getArgument(0);
+            return inputUsers.stream().map(u -> {
+                UserResponseDTO dto = new UserResponseDTO();
+                dto.setId(u.getId());
+                return dto;
+            }).toList();
+        });
+        when(villageRepository.findActiveVillagesByUserIds(any())).thenReturn(List.of(
+                Map.of("userid", 500L, "id", 62L, "districtid", 1L, "chiefdomid", 3L),
+                Map.of("userid", 500L, "id", 63L, "districtid", 1L, "chiefdomid", 3L)));
 
         District district = new District();
         district.setId(1L);
@@ -1334,6 +1589,7 @@ class UserServiceTest {
         TestDataProvider.mockCallerUserContext();
         when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
                 eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.unrestricted());
 
         SearchRequestDTO request = new SearchRequestDTO();
         request.setSearchTerm("fo");
@@ -1369,6 +1625,17 @@ class UserServiceTest {
         Page<User> users = new PageImpl<>(List.of(foUser));
         when(userRepository.getAllUsers(any(), any(), any(), any(), any(), any(), anyBoolean(), any(), anyBoolean()))
                 .thenReturn(users);
+        when(modelMapper.map(anyList(), any(java.lang.reflect.Type.class))).thenAnswer(invocation -> {
+            List<User> inputUsers = invocation.getArgument(0);
+            return inputUsers.stream().map(u -> {
+                UserResponseDTO dto = new UserResponseDTO();
+                dto.setId(u.getId());
+                return dto;
+            }).toList();
+        });
+        when(villageRepository.findActiveVillagesByUserIds(any())).thenReturn(List.of(
+                Map.of("userid", 700L, "id", 72L, "districtid", 1L, "chiefdomid", 3L),
+                Map.of("userid", 700L, "id", 73L, "districtid", 2L, "chiefdomid", 4L)));
 
         doAnswer(invocation -> {
             UserResponseDTO target = invocation.getArgument(0);
@@ -1401,6 +1668,7 @@ class UserServiceTest {
         TestDataProvider.mockCallerUserContext();
         when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
                 eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.unrestricted());
 
         SearchRequestDTO request = new SearchRequestDTO();
         request.setSearchTerm("1111010101");
@@ -1634,12 +1902,16 @@ class UserServiceTest {
     void getReportDistrictsForUser_returnsAssignedDistrictsForAreaManager() {
         Long userId = 1L;
         Long divisionId = 20L;
+        Long chiefdomId = 50L;
         User testUser = TestDataProvider.getUser();
         UserContextDTO contextDto = new UserContextDTO();
         contextDto.setId(userId);
-        UserDistrict assignment = new UserDistrict();
-        assignment.setUserId(userId);
-        assignment.setDistrictId(100L);
+        UserChiefdom chiefdomAssignment = new UserChiefdom();
+        chiefdomAssignment.setUserId(userId);
+        chiefdomAssignment.setChiefdomId(chiefdomId);
+        Chiefdom chiefdom = new Chiefdom();
+        chiefdom.setId(chiefdomId);
+        chiefdom.setDistrictId(100L);
         District district = new District("Dhaka", "DHK", 10L, divisionId, 1L);
         district.setId(100L);
         district.setActive(true);
@@ -1647,9 +1919,10 @@ class UserServiceTest {
 
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, List.of(Constants.ROLE_AREA_MANAGER, Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(true);
-        when(userDistrictRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
-                .thenReturn(List.of(assignment));
+                userId, List.of(Constants.ROLE_AREA_MANAGER))).thenReturn(true);
+        when(userChiefdomRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
+                .thenReturn(List.of(chiefdomAssignment));
+        when(chiefdomRepository.findAllById(List.of(chiefdomId))).thenReturn(List.of(chiefdom));
         when(districtRepository.findActiveDistrictsByDivisionIdInAndIdIn(List.of(divisionId), List.of(100L)))
                 .thenReturn(List.of(district));
 
@@ -1701,7 +1974,7 @@ class UserServiceTest {
 
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, List.of(Constants.ROLE_AREA_MANAGER, Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(true);
+                userId, List.of(Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(true);
         when(userDistrictRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
                 .thenReturn(List.of(assignment));
         when(districtRepository.findActiveDistrictsByIdIn(List.of(100L))).thenReturn(List.of(district));
@@ -3978,7 +4251,8 @@ class UserServiceTest {
             mockedCommonUtil.when(CommonUtil::getAuthToken).thenReturn("test-token");
             tenantHolder.when(UserSelectedTenantContextHolder::get).thenReturn(1L);
 
-            when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(user);
+            doNothing().when(geoScopeService).assertUserAccessible(userId);
+            when(userRepository.findByIdAndIsDeletedFalse(userId)).thenReturn(user);
             when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(responseDTO);
             when(userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(null);
             when(villageRepository.getHealthFacilityIdByIds(any())).thenReturn(new ArrayList<>());
@@ -4014,7 +4288,8 @@ class UserServiceTest {
         userResponseDTO.setId(userId);
         userResponseDTO.setRoles(Set.of(otherRole));
 
-        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(user);
+        doNothing().when(geoScopeService).assertUserAccessible(userId);
+        when(userRepository.findByIdAndIsDeletedFalse(userId)).thenReturn(user);
         when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userResponseDTO);
         when(userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(null);
         when(villageRepository.getHealthFacilityIdByIds(any())).thenReturn(new ArrayList<>());
@@ -4098,8 +4373,8 @@ class UserServiceTest {
             
             mockedCommonUtil.when(CommonUtil::getAuthToken).thenReturn("test-token");
             tenantHolder.when(UserSelectedTenantContextHolder::get).thenReturn(1L);
-            
-            when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+
+            when(userRepository.findByIdAndIsDeletedFalse(userId)).thenReturn(user);
             when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userResponseDTO);
             AdminServiceApiResponse<Map<Long, List<ShasthyaShebikaDTO>>> ssApiResponse = new AdminServiceApiResponse<>();
             ssApiResponse.setData(ssMap);

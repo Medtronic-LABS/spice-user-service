@@ -526,6 +526,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     @Transactional
     public UserResponseDTO addAdmin(UserRequestDTO request) {
+        geoScopeService.assertUserRequestInScope(request);
         Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
         if (hasOnlyGlobalAdminRoles(roles)) {
             populateOrganizationsFromRequestIds(request, request::setInsightUserOrganization,
@@ -606,6 +607,7 @@ public class OrganizationServiceImpl implements OrganizationService {
 //        if (Objects.nonNull(request.getUserUnitId()) && ! userService.validateUserUnitId(request) ) {
 //            throw new BadRequestException(3002);
 //        }
+        geoScopeService.assertUserRequestInScope(request);
         Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
         if (hasOnlyGlobalAdminRoles(roles)) {
             populateOrganizationsFromRequestIds(request, request::setInsightUserOrganization,
@@ -615,7 +617,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         Organization organization = organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId());
         populateVillagesFromRequest(request);
         validateProgramOrganizerGeoAssignments(request, roles);
-        User existingUser = userService.getUserById(request.getId());
+        User existingUser = userService.getUserByIdNotDeleted(request.getId());
         User user = mapExistingUser(request, organization, roles, !existingUser.getOrganizations().isEmpty());
         // Handle username change with normalization and uniqueness guarantee
         if (Objects.nonNull(request.getUsername())) {
@@ -816,7 +818,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         SearchRequestDTO searchRequest = new SearchRequestDTO();
         User newUser = this.modelMapper.map(request, User.class);
         setUserRoleAndSuiteAccess(newUser, null, roles);
-        User existingUser = userService.getUserById(request.getId());
+        User existingUser = userService.getUserByIdNotDeleted(request.getId());
         validateRoles(existingUser.getRoles().stream().map(Role::getName).collect(Collectors.toSet()),
                 roles.stream().map(Role::getName).collect(Collectors.toSet()), existingUser);
         this.modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
@@ -882,7 +884,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      * @throws SpiceValidation       if the user does not have the super admin role.
      */
     private UserResponseDTO removeSuperAdmin(SearchRequestDTO request) {
-        User user = userService.getUserById(request.getId());
+        User user = userService.getUserByIdNotDeleted(request.getId());
         if (Objects.isNull(user)) {
             throw new DataNotFoundException(2003);
         }
@@ -1101,7 +1103,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     private User mapExistingUser(UserRequestDTO userRequest, Organization organization, Set<Role> roles,
             boolean isUpdate) {
-        User user = userService.getUserById(userRequest.getId());
+        User user = userService.getUserByIdNotDeleted(userRequest.getId());
         if (!isUpdate && user.getOrganizations().stream()
                 .anyMatch(org -> Objects.equals(organization.getId(), org.getId()))) {
             throw new SpiceValidation(2021);

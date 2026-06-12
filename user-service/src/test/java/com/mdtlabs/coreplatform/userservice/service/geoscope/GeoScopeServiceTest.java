@@ -4,9 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,18 +20,31 @@ import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.exception.ForbiddenException;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Branch;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Chiefdom;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
+import com.mdtlabs.coreplatform.userservice.repository.BranchRepository;
 import com.mdtlabs.coreplatform.userservice.repository.ChiefdomRepository;
+import com.mdtlabs.coreplatform.userservice.repository.OrganizationRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserChiefdomRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserDistrictRepository;
+import com.mdtlabs.coreplatform.userservice.repository.UserGeoScopeRepository;
+import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
+import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class GeoScopeServiceTest {
 
     @InjectMocks
@@ -43,11 +59,28 @@ class GeoScopeServiceTest {
     @Mock
     private ChiefdomRepository chiefdomRepository;
 
+    @Mock
+    private UserGeoScopeRepository userGeoScopeRepository;
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private VillageRepository villageRepository;
+
+    @Mock
+    private BranchRepository branchRepository;
+
+    @Mock
+    private OrganizationRepository organizationRepository;
+
     private MockedStatic<UserContextHolder> userContextHolderMock;
 
     @BeforeEach
     void setUp() {
         userContextHolderMock = Mockito.mockStatic(UserContextHolder.class);
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(anyLong(), any()))
+                .thenReturn(false);
     }
 
     @AfterEach
@@ -118,42 +151,135 @@ class GeoScopeServiceTest {
     }
 
     @Test
-    void assertDistrictAndChiefdomAccessible_rejectsOutOfScopeDistrictForAreaManager() {
+    void applyUserListScope_setsAllowedChiefdomsForAreaManager() {
         UserContextDTO user = userWithRole(Constants.ROLE_AREA_MANAGER);
         Chiefdom assignedChiefdom = buildChiefdom(4L, 1L);
         userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
         when(userChiefdomRepository.findChiefdomIdsByUserId(1L)).thenReturn(List.of(4L));
         when(chiefdomRepository.findAllById(List.of(4L))).thenReturn(List.of(assignedChiefdom));
 
-        assertThrows(ForbiddenException.class,
-                () -> geoScopeService.assertDistrictAndChiefdomAccessible(99L, 4L));
+        SearchRequestDTO request = new SearchRequestDTO();
+        geoScopeService.applyUserListScope(request);
+
+        assertEquals(List.of(4L), request.getChiefdomIds());
     }
 
     @Test
-    void assertDistrictAndChiefdomAccessible_allowsInScopeDivisionalManager() {
+    void applyUserListScope_setsAllowedDistrictsForDivisionalManager() {
         UserContextDTO user = userWithRole(Constants.ROLE_DIVISIONAL_MANAGER);
         userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
-        when(userDistrictRepository.findDistrictIdsByUserId(1L)).thenReturn(List.of(1L));
+        when(userDistrictRepository.findDistrictIdsByUserId(1L)).thenReturn(List.of(1L, 2L));
 
-        geoScopeService.assertDistrictAndChiefdomAccessible(1L, 4L);
+        SearchRequestDTO request = new SearchRequestDTO();
+        geoScopeService.applyUserListScope(request);
+
+        assertEquals(List.of(1L, 2L), request.getDistrictIds());
     }
 
     @Test
-    void assertDistrictAndChiefdomAccessible_rejectsOutOfScopeDistrictForDivisionalManager() {
-        UserContextDTO user = userWithRole(Constants.ROLE_DIVISIONAL_MANAGER);
-        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
-        when(userDistrictRepository.findDistrictIdsByUserId(1L)).thenReturn(List.of(1L));
-
-        assertThrows(ForbiddenException.class,
-                () -> geoScopeService.assertDistrictAndChiefdomAccessible(99L, 4L));
-    }
-
-    @Test
-    void assertDistrictAndChiefdomAccessible_doesNothingForUnrestrictedUser() {
+    void isUserInScope_returnsTrueForUnrestrictedUser() {
         UserContextDTO user = userWithRole(Constants.ROLE_SUPER_ADMIN);
         userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
 
-        geoScopeService.assertDistrictAndChiefdomAccessible(99L, 99L);
+        assertTrue(geoScopeService.isUserInScope(10L));
+    }
+
+    @Test
+    void isUserInScope_returnsFalseForOutOfScopeAreaManagerTarget() {
+        UserContextDTO user = userWithRole(Constants.ROLE_AREA_MANAGER);
+        Chiefdom assignedChiefdom = buildChiefdom(4L, 1L);
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+        when(userChiefdomRepository.findChiefdomIdsByUserId(1L)).thenReturn(List.of(4L));
+        when(chiefdomRepository.findAllById(List.of(4L))).thenReturn(List.of(assignedChiefdom));
+        when(userGeoScopeRepository.findUserGeoIds(10L)).thenReturn(List.<Object[]>of(new Object[]{1L, 99L}));
+
+        assertFalse(geoScopeService.isUserInScope(10L));
+    }
+
+    @Test
+    void assertUserAccessible_allowsUserInAreaManagerScope() {
+        UserContextDTO user = userWithRole(Constants.ROLE_AREA_MANAGER);
+        Chiefdom assignedChiefdom = buildChiefdom(4L, 1L);
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+        when(userChiefdomRepository.findChiefdomIdsByUserId(1L)).thenReturn(List.of(4L));
+        when(chiefdomRepository.findAllById(List.of(4L))).thenReturn(List.of(assignedChiefdom));
+        when(userGeoScopeRepository.findUserGeoIds(10L)).thenReturn(List.<Object[]>of(new Object[]{1L, 4L}));
+
+        geoScopeService.assertUserAccessible(10L);
+    }
+
+    @Test
+    void assertUserAccessible_rejectsUserOutsideAreaManagerScope() {
+        UserContextDTO user = userWithRole(Constants.ROLE_AREA_MANAGER);
+        Chiefdom assignedChiefdom = buildChiefdom(4L, 1L);
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+        when(userChiefdomRepository.findChiefdomIdsByUserId(1L)).thenReturn(List.of(4L));
+        when(chiefdomRepository.findAllById(List.of(4L))).thenReturn(List.of(assignedChiefdom));
+        when(userGeoScopeRepository.findUserGeoIds(10L)).thenReturn(List.<Object[]>of(new Object[]{1L, 99L}));
+
+        assertThrows(ForbiddenException.class, () -> geoScopeService.assertUserAccessible(10L));
+    }
+
+    @Test
+    void assertUserRequestInScope_validatesVillageAssignments() {
+        UserContextDTO user = userWithRole(Constants.ROLE_AREA_MANAGER);
+        Chiefdom assignedChiefdom = buildChiefdom(4L, 1L);
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+        when(userChiefdomRepository.findChiefdomIdsByUserId(1L)).thenReturn(List.of(4L));
+        when(chiefdomRepository.findAllById(List.of(4L))).thenReturn(List.of(assignedChiefdom));
+
+        Village village = new Village();
+        village.setDistrictId(1L);
+        village.setChiefdomId(4L);
+        UserRequestDTO request = new UserRequestDTO();
+        request.setVillages(List.of(village));
+
+        geoScopeService.assertUserRequestInScope(request);
+    }
+
+    @Test
+    void assertUserRequestInScope_rejectsOutOfScopeTenant() {
+        UserContextDTO user = userWithRole(Constants.ROLE_DIVISIONAL_MANAGER);
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+        when(userDistrictRepository.findDistrictIdsByUserId(1L)).thenReturn(List.of(1L));
+
+        Organization organization = new Organization();
+        organization.setFormName(Constants.FORM_NAME_DISTRICT);
+        organization.setFormDataId(99L);
+        when(organizationRepository.findByIdAndIsDeletedFalse(5L)).thenReturn(organization);
+
+        UserRequestDTO request = new UserRequestDTO();
+        request.setTenantId(5L);
+
+        assertThrows(ForbiddenException.class, () -> geoScopeService.assertUserRequestInScope(request));
+    }
+
+    @Test
+    void assertUserRequestInScope_validatesBranchAssignments() {
+        UserContextDTO user = userWithRole(Constants.ROLE_AREA_MANAGER);
+        Chiefdom assignedChiefdom = buildChiefdom(4L, 1L);
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+        when(userChiefdomRepository.findChiefdomIdsByUserId(1L)).thenReturn(List.of(4L));
+        when(chiefdomRepository.findAllById(List.of(4L))).thenReturn(List.of(assignedChiefdom));
+
+        Branch branch = new Branch();
+        branch.setDistrictId(1L);
+        branch.setChiefdomId(4L);
+        when(branchRepository.findByIdInAndIsDeletedFalseOrderByNameAsc(Set.of(7L))).thenReturn(List.of(branch));
+
+        UserRequestDTO request = new UserRequestDTO();
+        request.setBranchIds(List.of(7L));
+
+        geoScopeService.assertUserRequestInScope(request);
+    }
+
+    @Test
+    void isGeoScopedWithNoAccess_returnsTrueWhenAreaManagerHasNoChiefdoms() {
+        UserContextDTO user = userWithRole(Constants.ROLE_AREA_MANAGER);
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+        when(userChiefdomRepository.findChiefdomIdsByUserId(1L)).thenReturn(List.of());
+
+        assertTrue(geoScopeService.isGeoScopedWithNoAccess());
     }
 
     private UserContextDTO userWithRole(String roleName) {

@@ -150,6 +150,8 @@ import com.mdtlabs.coreplatform.userservice.util.UserNormalizationUtil;
 import com.mdtlabs.coreplatform.userservice.util.GeoEnrichmentUtil;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
+import com.mdtlabs.coreplatform.userservice.service.geoscope.GeoScope;
+import com.mdtlabs.coreplatform.userservice.service.geoscope.GeoScopeService;
 
 /**
  * <p>
@@ -228,6 +230,7 @@ public class UserServiceImpl implements UserService {
     private final DistrictRepository districtRepository;
     private final ChiefdomRepository chiefdomRepository;
     private final GeoEnrichmentUtil geoEnrichmentUtil;
+    private final GeoScopeService geoScopeService;
 
     private final int urlLength = 10;
 
@@ -243,7 +246,7 @@ public class UserServiceImpl implements UserService {
                            UserBranchRepository userBranchRepository, UserDistrictRepository userDistrictRepository,
                            UserChiefdomRepository userChiefdomRepository, BranchRepository branchRepository,
                            DistrictRepository districtRepository, ChiefdomRepository chiefdomRepository,
-                           GeoEnrichmentUtil geoEnrichmentUtil) {
+                           GeoEnrichmentUtil geoEnrichmentUtil, GeoScopeService geoScopeService) {
         this.adminApiInterface = adminApiInterface;
         this.userRepository = userRepository;
         this.notificationInterface = notificationInterface;
@@ -269,6 +272,7 @@ public class UserServiceImpl implements UserService {
         this.districtRepository = districtRepository;
         this.chiefdomRepository = chiefdomRepository;
         this.geoEnrichmentUtil = geoEnrichmentUtil;
+        this.geoScopeService = geoScopeService;
     }
 
     @Value("${superset-enable}")
@@ -996,8 +1000,20 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
+    public User getUserByIdNotDeleted(Long id) {
+        User user = userRepository.findByIdAndIsDeletedFalse(id);
+        if (Objects.isNull(user)) {
+            throw new DataNotFoundException(2003);
+        }
+        return user;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public UserResponseDTO getUserDetails(Long id) {
-        User user = getUserById(id);
+        geoScopeService.assertUserAccessible(id);
+        User user = getUserByIdNotDeleted(id);
         UserResponseDTO userResponse = modelMapper.map(user, UserResponseDTO.class);
         UserSupervisor userSupervisor = userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(id);
         if (!Objects.isNull(userSupervisor)) {
@@ -1058,7 +1074,12 @@ public class UserServiceImpl implements UserService {
             response.setTotalCount(0L);
             return response;
         }
-        if (CommonUtil.isCommunityApp(request.getAppTypes())) {
+        GeoScope geoScope = geoScopeService.resolveForCurrentUser();
+        if (geoScope.hasNoAccess()) {
+            return response;
+        }
+        // AM/DM on COMMUNITY app must not use the unscoped community list path (see getAllUsers).
+        if (CommonUtil.isCommunityApp(request.getAppTypes()) && !geoScope.isGeoScoped()) {
             Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
                     Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
             List<Long> tenantIds = (Objects.nonNull(request.getTenantIds()) && !request.getTenantIds().isEmpty())
@@ -1093,7 +1114,8 @@ public class UserServiceImpl implements UserService {
         List<String> roleNames = null;
         List<String> notInRoleNames = null;
         Map<String, List<RoleResponseDTO>> roleMap = roleService.getRoleGroups(request);
-        List<RoleResponseDTO> roles = roleMap.get(Constants.GROUP_NAME_SPICE);
+        List<RoleResponseDTO> roles = new ArrayList<>(
+                roleMap.getOrDefault(Constants.GROUP_NAME_SPICE, List.of()));
         if (Objects.nonNull(roleMap.get(Constants.GROUP_NAME_SPICE_INSIGHTS))) {
             roles.addAll(roleMap.get(Constants.GROUP_NAME_SPICE_INSIGHTS));
         }
@@ -1101,38 +1123,63 @@ public class UserServiceImpl implements UserService {
             roles.addAll(roleMap.get(Constants.GROUP_NAME_REPORTS));
         }
 
-        List<String> suiteAccessList;
-        List<String> notInSuiteAccessList;
-        if (Objects.nonNull(request.getIsSiteUsers())) {
-            if (request.getIsSiteUsers().equals(Constants.BOOLEAN_TRUE)) {
-                suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_USER, Constants.CLIENT_SPICE_MOBILE, Constants.CLIENT_INSIGHTS, Constants.CLIENT_CFR));
-                notInSuiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_ADMIN, Constants.CLIENT_ADMIN));
-            } else {
-                suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_ADMIN, Constants.CLIENT_ADMIN,
-                        Constants.CLIENT_CFR, Constants.CLIENT_INSIGHTS));
-                notInSuiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_USER, Constants.CLIENT_SPICE_MOBILE));
+        if (geoScope.isGeoScoped() && Objects.nonNull(request.getIsSiteUsers())
+                && request.getIsSiteUsers().equals(Constants.BOOLEAN_TRUE)) {
+            // AM/DM: community mobile roles + peer AM/DM; exclude hierarchy/platform admin roles.
+            // Use constants — getRoleGroups level filtering can omit HE/AM from the role map.
+            Set<String> allowedRoleNames = new LinkedHashSet<>(Constants.MOBILE_APP_ROLES);
+            allowedRoleNames.add(Constants.ROLE_AREA_MANAGER);
+            if (geoScope.getScopeType() == GeoScope.ScopeType.DIVISIONAL_MANAGER) {
+                allowedRoleNames.add(Constants.ROLE_DIVISIONAL_MANAGER);
+            }
+            roleNames = new ArrayList<>(allowedRoleNames);
+            notInRoleNames = new ArrayList<>(Constants.SPICE_ADMIN_ROLE_FILTER);
+            notInRoleNames.add(Constants.ROLE_SUPER_ADMIN);
+            notInRoleNames.add(Constants.ROLE_SUPER_USER);
+            notInRoleNames.add(Constants.ROLE_SYSTEM_ADMIN);
+            notInRoleNames.addAll(Constants.SPICE_CFR_ROLES.keySet());
+            notInRoleNames.add(Constants.ROLE_CFR_QUICKSIGHT_ADMIN);
+            notInRoleNames.add(Constants.ROLE_CFR_USER_HEALTH_FACILITY_ADMIN);
+            notInRoleNames.add(Constants.ROLE_CFR_HEALTH_FACILITY_USER);
+            if (geoScope.getScopeType() == GeoScope.ScopeType.AREA_MANAGER) {
+                notInRoleNames.add(Constants.ROLE_DIVISIONAL_MANAGER);
             }
         } else {
-            suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_ADMIN, Constants.CLIENT_SPICE_MOBILE,
-                    Constants.CLIENT_CFR_ADMIN, Constants.CLIENT_INSIGHTS,
-                    Constants.CLIENT_CFR_USER, Constants.CLIENT_CFR_QUICKSIGHT_ADMIN, Constants.CLIENT_CFR));
-            notInSuiteAccessList = new ArrayList<>();
-        }
+            List<String> suiteAccessList;
+            List<String> notInSuiteAccessList;
+            if (Objects.nonNull(request.getIsSiteUsers())) {
+                if (request.getIsSiteUsers().equals(Constants.BOOLEAN_TRUE)) {
+                    suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_USER, Constants.CLIENT_SPICE_MOBILE, Constants.CLIENT_INSIGHTS, Constants.CLIENT_CFR));
+                    notInSuiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_ADMIN, Constants.CLIENT_ADMIN));
+                } else {
+                    suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_ADMIN, Constants.CLIENT_ADMIN,
+                            Constants.CLIENT_CFR, Constants.CLIENT_INSIGHTS));
+                    notInSuiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_CFR_USER, Constants.CLIENT_SPICE_MOBILE));
+                }
+            } else {
+                suiteAccessList = new ArrayList<>(Arrays.asList(Constants.CLIENT_ADMIN, Constants.CLIENT_SPICE_MOBILE,
+                        Constants.CLIENT_CFR_ADMIN, Constants.CLIENT_INSIGHTS,
+                        Constants.CLIENT_CFR_USER, Constants.CLIENT_CFR_QUICKSIGHT_ADMIN, Constants.CLIENT_CFR));
+                notInSuiteAccessList = new ArrayList<>();
+            }
 
-        if (Objects.nonNull(request.getIsSiteUsers())) {
-            roleNames = roles.stream()
-                    .filter(roleResponseDTO -> suiteAccessList.contains(roleResponseDTO.getSuiteAccessName()))
-                    .map(RoleResponseDTO::getName)
-                    .collect(Collectors.toList());
-            notInRoleNames = roles.stream()
-                    .filter(roleResponseDTO -> notInSuiteAccessList.contains(roleResponseDTO.getSuiteAccessName()))
-                    .map(RoleResponseDTO::getName)
-                    .collect(Collectors.toList());
+            if (Objects.nonNull(request.getIsSiteUsers())) {
+                roleNames = roles.stream()
+                        .filter(roleResponseDTO -> suiteAccessList.contains(roleResponseDTO.getSuiteAccessName()))
+                        .map(RoleResponseDTO::getName)
+                        .collect(Collectors.toList());
+                notInRoleNames = roles.stream()
+                        .filter(roleResponseDTO -> notInSuiteAccessList.contains(roleResponseDTO.getSuiteAccessName()))
+                        .map(RoleResponseDTO::getName)
+                        .collect(Collectors.toList());
+            }
         }
 
         List<String> requestRoleNames = request.getRoleNames();
         Set<Long> tenantIds = new HashSet<>();
-        roleNames = (Objects.nonNull(requestRoleNames) && requestRoleNames.isEmpty()) ? roleNames : requestRoleNames;
+        if (requestRoleNames != null && !requestRoleNames.isEmpty()) {
+            roleNames = requestRoleNames;
+        }
 
         if (Objects.nonNull(request.getTenantIds()) && !request.getTenantIds().isEmpty()) {
             for (Long tenantId : request.getTenantIds()) {
@@ -1158,22 +1205,50 @@ public class UserServiceImpl implements UserService {
         });
         String[] insightsReportRoles = roleService.findAllByGroupNamesIn(List.of(Constants.GROUP_NAME_SPICE_INSIGHTS,
                 Constants.GROUP_NAME_REPORTS)).stream().map(Role::getName).toArray(String[]::new);
+        List<Long> scopedChiefdomIds = null;
+        List<Long> scopedDistrictIds = null;
+        if (geoScope.isGeoScoped()) {
+            geoScopeService.applyUserListScope(request);
+            if (geoScope.getScopeType() == GeoScope.ScopeType.AREA_MANAGER) {
+                scopedChiefdomIds = geoScope.getChiefdomIds();
+            } else if (geoScope.getScopeType() == GeoScope.ScopeType.DIVISIONAL_MANAGER) {
+                scopedDistrictIds = geoScope.getDistrictIds();
+            }
+        }
+        Long countryId = request.getCountryId();
+        Long[] tenantIdArray = tenantIds != null ? tenantIds.toArray(new Long[0]) : null;
+        // Geo-scoped list already filters by chiefdom/district; tenant/org overlap drops AM/HE users
+        // who are linked only via user_chiefdom, user_village, or tenant_id (no user_organization row).
+        if (scopedChiefdomIds != null || scopedDistrictIds != null) {
+            tenantIdArray = null;
+        }
+        String[] roleNameArray = Objects.nonNull(roleNames) ? roleNames.toArray(new String[0]) : null;
+        String[] notInRoleNameArray = Objects.nonNull(notInRoleNames) ? notInRoleNames.toArray(new String[0]) : null;
+        boolean includesDisabled = request.isIncludesDisabled();
         Page<Map<String, Object>> users;
         if (superAdminUsers) {
-            users = userRepository.getUsersWithSuperAdminsNative(tenantIds.toArray(new Long[0]), searchTerm, (Objects.nonNull(roleNames) ? roleNames.toArray(new String[0]) : null),
-                    (Objects.nonNull(notInRoleNames) ? notInRoleNames.toArray(new String[0]) : null), Constants.SUPER_USER_USERNAME, pageable);
+            users = userRepository.getUsersWithSuperAdminsNative(tenantIdArray, searchTerm, roleNameArray,
+                    notInRoleNameArray, Constants.SUPER_USER_USERNAME, includesDisabled, pageable);
+        } else if (scopedChiefdomIds != null) {
+            users = userRepository.getUsersnativeWithChiefdomScope(tenantIdArray, searchTerm, countryId, roleNameArray,
+                    notInRoleNameArray, insightsReportRoles, request.getIsFacilityUsersOnly(), includesDisabled,
+                    scopedChiefdomIds, pageable);
+        } else if (scopedDistrictIds != null) {
+            users = userRepository.getUsersnativeWithDistrictScope(tenantIdArray, searchTerm, countryId, roleNameArray,
+                    notInRoleNameArray, insightsReportRoles, request.getIsFacilityUsersOnly(), includesDisabled,
+                    scopedDistrictIds, pageable);
         } else {
-            users = userRepository.getUsersnative(tenantIds.toArray(new Long[0]), searchTerm, null, (Objects.nonNull(roleNames) ? roleNames.toArray(new String[0]) : null),
-                    (Objects.nonNull(notInRoleNames) ? notInRoleNames.toArray(new String[0]) : null),
-                    insightsReportRoles,
-                    request.getIsFacilityUsersOnly(),
-                    pageable);
+            users = userRepository.getUsersnative(tenantIdArray, searchTerm, countryId, roleNameArray,
+                    notInRoleNameArray, insightsReportRoles, request.getIsFacilityUsersOnly(), includesDisabled, pageable);
         }
         List<User> userList = new ArrayList<>();
         List<Map<String, Object>> mappedResult = users.getContent().stream().toList();
         setUsers(mappedResult, userList, rolesMap);
         List<User> usersList = userList.stream().toList();
-        if (!Objects.isNull(userList) && !userList.isEmpty()) {
+        if (usersList.isEmpty()) {
+            response.setData(Collections.emptyList());
+            response.setTotalCount(0L);
+        } else {
             List<UserResponseDTO> userResponseDTOs = modelMapper.map(usersList, new TypeToken<List<UserResponseDTO>>() {
             }.getType());
             enrichUserListResponses(userResponseDTOs, usersList);
@@ -1315,11 +1390,17 @@ public class UserServiceImpl implements UserService {
      */
     private void setRoles(Map<String, Role> rolesMap, Map<String, Object> row, User user) {
         String rolesString = (String) row.get(Constants.ROLE_REDIS_KEY);
-        List<String> userRoles = Arrays.asList(rolesString.split(Constants.COMMA));
+        if (rolesString == null || rolesString.isBlank()) {
+            user.setRoles(new HashSet<>());
+            return;
+        }
         Set<Role> roleSet = new HashSet<>();
-        userRoles.forEach(role -> {
-            roleSet.add(rolesMap.get(role));
-        });
+        for (String roleName : rolesString.split(Constants.COMMA)) {
+            String trimmedRoleName = roleName.trim();
+            if (!trimmedRoleName.isEmpty() && rolesMap.containsKey(trimmedRoleName)) {
+                roleSet.add(rolesMap.get(trimmedRoleName));
+            }
+        }
         user.setRoles(roleSet);
     }
 
@@ -1409,6 +1490,9 @@ public class UserServiceImpl implements UserService {
         user.setId(Long.parseLong(String.valueOf(row.get(Constants.ID))));
         user.setFirstName(String.valueOf(row.get(Constants.PARAM_FIRST_NAME)));
         user.setUsername(String.valueOf(row.get(Constants.USERNAME)));
+        if (Objects.nonNull(row.get(Constants.EMAIL))) {
+            user.setEmail(String.valueOf(row.get(Constants.EMAIL)));
+        }
         user.setPhoneNumber(String.valueOf(row.get(Constants.PARAM_PHONE_NUMBER)));
         user.setLastName(String.valueOf(row.get(Constants.PARAM_LAST_NAME)));
         if (Objects.nonNull(row.get(Constants.GENDER))) {
@@ -1420,6 +1504,18 @@ public class UserServiceImpl implements UserService {
         Set<String> suiteAccessSet = suiteAccessString == null ? null : Arrays.stream(suiteAccessString.split(Constants.COMMA)).map(String::trim).collect(Collectors.toSet());
         user.setSuiteAccess(suiteAccessSet);
         user.setTenantId(Objects.nonNull(row.get(Constants.TENANT_PARAMETER_NAME)) ? Long.parseLong(String.valueOf(row.get(Constants.TENANT_PARAMETER_NAME))) : null);
+        Object activeFlag = row.get(Constants.IS_ACTIVE);
+        if (activeFlag instanceof Boolean active) {
+            user.setActive(active);
+        } else if (activeFlag != null) {
+            user.setActive(Boolean.parseBoolean(String.valueOf(activeFlag)));
+        }
+        Object deletedFlag = row.get("isDeleted");
+        if (deletedFlag instanceof Boolean deleted) {
+            user.setDeleted(deleted);
+        } else if (deletedFlag != null) {
+            user.setDeleted(Boolean.parseBoolean(String.valueOf(deletedFlag)));
+        }
     }
 
     /**
@@ -1595,6 +1691,7 @@ public class UserServiceImpl implements UserService {
         if (Objects.isNull(request.getId())) {
             throw new DataNotAcceptableException(2013);
         }
+        geoScopeService.assertUserAccessible(request.getId());
         boolean isSuperUser =
                 userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
                         request.getId(),
@@ -1652,6 +1749,7 @@ public class UserServiceImpl implements UserService {
         if (Objects.isNull(request.getId())) {
             throw new DataNotAcceptableException(2013);
         }
+        geoScopeService.assertUserAccessible(request.getId());
         boolean isCommunityApp = CommonUtil.isCommunityApp(request.getAppTypes());
         String roleName = isCommunityApp ? Constants.ROLE_CHW : Constants.ROLE_CHP;
         User existingUser = getUserById(request.getId());
@@ -1724,6 +1822,7 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public UserResponseDTO activateAdmin(UserRequestDTO request) {
+        geoScopeService.assertUserAccessible(request.getId());
         User user = userRepository.findByIdAndIsDeletedFalse(request.getId());
 
         if (!Objects.isNull(user)) {
@@ -2034,7 +2133,6 @@ public class UserServiceImpl implements UserService {
         return user.getTenantId() != null ? user.getTenantId() : UserContextHolder.getUserDto().getTenantId();
     }
 
-
     @Override
     @Transactional
     public void setBranchesForUser(Long userId, List<Long> branchIds) {
@@ -2249,27 +2347,35 @@ public class UserServiceImpl implements UserService {
         Long userId = userContext.getId();
         User user = getUserById(userId);
 
-        boolean districtScopedByAssignment = userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, ASSIGNED_GEO_SCOPED_ROLES);
+        boolean areaManager = userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, List.of(Constants.ROLE_AREA_MANAGER));
+        boolean divisionalManager = !areaManager && userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, List.of(Constants.ROLE_DIVISIONAL_MANAGER));
 
         List<District> districts;
-        if (distinctDivisionIds.isEmpty()) {
-            if (districtScopedByAssignment) {
-                List<Long> assignedDistrictIds = userDistrictRepository
-                        .findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId).stream()
-                        .map(UserDistrict::getDistrictId)
-                        .filter(Objects::nonNull)
-                        .distinct()
-                        .toList();
-                if (assignedDistrictIds.isEmpty()) {
-                    return List.of();
-                }
-                districts = districtRepository.findActiveDistrictsByIdIn(assignedDistrictIds);
-            } else {
-                Long countryId = user.getCountry() != null ? user.getCountry().getId() : null;
-                districts = districtRepository.findActiveDistrictsByCountryAndDivision(countryId, null);
+        if (areaManager) {
+            // AM scope is chiefdom-based — derive allowed districts from assigned chiefdoms
+            List<Long> assignedChiefdomIds = userChiefdomRepository
+                    .findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId).stream()
+                    .map(UserChiefdom::getChiefdomId)
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .toList();
+            if (assignedChiefdomIds.isEmpty()) {
+                return List.of();
             }
-        } else if (districtScopedByAssignment) {
+            List<Long> derivedDistrictIds = chiefdomRepository.findAllById(assignedChiefdomIds).stream()
+                    .map(Chiefdom::getDistrictId)
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .toList();
+            if (derivedDistrictIds.isEmpty()) {
+                return List.of();
+            }
+            districts = distinctDivisionIds.isEmpty()
+                    ? districtRepository.findActiveDistrictsByIdIn(derivedDistrictIds)
+                    : districtRepository.findActiveDistrictsByDivisionIdInAndIdIn(distinctDivisionIds, derivedDistrictIds);
+        } else if (divisionalManager) {
             List<Long> assignedDistrictIds = userDistrictRepository
                     .findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId).stream()
                     .map(UserDistrict::getDistrictId)
@@ -2279,10 +2385,16 @@ public class UserServiceImpl implements UserService {
             if (assignedDistrictIds.isEmpty()) {
                 return List.of();
             }
-            districts = districtRepository.findActiveDistrictsByDivisionIdInAndIdIn(
-                    distinctDivisionIds, assignedDistrictIds);
+            districts = distinctDivisionIds.isEmpty()
+                    ? districtRepository.findActiveDistrictsByIdIn(assignedDistrictIds)
+                    : districtRepository.findActiveDistrictsByDivisionIdInAndIdIn(distinctDivisionIds, assignedDistrictIds);
         } else {
-            districts = districtRepository.findActiveDistrictsByDivisionIdIn(distinctDivisionIds);
+            if (distinctDivisionIds.isEmpty()) {
+                Long countryId = user.getCountry() != null ? user.getCountry().getId() : null;
+                districts = districtRepository.findActiveDistrictsByCountryAndDivision(countryId, null);
+            } else {
+                districts = districtRepository.findActiveDistrictsByDivisionIdIn(distinctDivisionIds);
+            }
         }
 
         if (districts == null || districts.isEmpty()) {
@@ -2664,6 +2776,7 @@ public class UserServiceImpl implements UserService {
     private void enrichUserListResponses(List<UserResponseDTO> userResponseDTOs, List<User> users) {
         populateShasthyaShebikasForUsers(userResponseDTOs, users);
         populateBranchesForUsers(userResponseDTOs, users);
+        populateVillagesForUsers(userResponseDTOs, users);
         geoEnrichmentUtil.enrichFromUserAssignments(userResponseDTOs);
         enrichGeoForProgramOrganizers(userResponseDTOs, users);
     }
@@ -2674,6 +2787,110 @@ public class UserServiceImpl implements UserService {
             return Collections.emptyMap();
         }
         return response.getData();
+    }
+
+    /**
+     * Batch-populates union (village) assignments for list endpoints that build users from native SQL.
+     */
+    private void populateVillagesForUsers(List<UserResponseDTO> userResponseDTOs, List<User> users) {
+        if (userResponseDTOs == null || users == null || userResponseDTOs.isEmpty() || users.isEmpty()) {
+            return;
+        }
+        Set<Long> userIds = users.stream().map(User::getId).filter(Objects::nonNull).collect(Collectors.toSet());
+        if (userIds.isEmpty()) {
+            return;
+        }
+        List<Map<String, Object>> villageRows = villageRepository.findActiveVillagesByUserIds(userIds);
+        Map<Long, List<VillageDTO>> villagesByUserId = new HashMap<>();
+        userIds.forEach(userId -> villagesByUserId.put(userId, new ArrayList<>()));
+        if (villageRows != null) {
+            for (Map<String, Object> row : villageRows) {
+                Long userId = toLong(row.get("userid"));
+                if (userId == null) {
+                    userId = toLong(row.get("userId"));
+                }
+                if (userId == null) {
+                    continue;
+                }
+                VillageDTO villageDTO = toVillageDTO(row);
+                villagesByUserId.computeIfAbsent(userId, ignored -> new ArrayList<>()).add(villageDTO);
+            }
+        }
+        Set<Long> villageIds = villagesByUserId.values().stream()
+                .flatMap(List::stream)
+                .map(VillageDTO::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (!villageIds.isEmpty()) {
+            Map<Long, Long> healthFacilityByVillageId = villageRepository.getHealthFacilityIdByIds(villageIds).stream()
+                    .filter(map -> map.get(Constants.ID) != null)
+                    .collect(Collectors.toMap(
+                            map -> ((Number) map.get(Constants.ID)).longValue(),
+                            map -> map.get(Constants.HEALTH_FACILITY_ID) != null
+                                    ? ((Number) map.get(Constants.HEALTH_FACILITY_ID)).longValue() : null,
+                            (left, right) -> left));
+            villagesByUserId.values().forEach(villages -> villages.forEach(village -> {
+                if (village.getId() != null) {
+                    village.setHealthFacilityId(healthFacilityByVillageId.get(village.getId()));
+                }
+            }));
+        }
+        Map<Long, UserResponseDTO> userResponseMap = userResponseDTOs.stream()
+                .filter(dto -> dto.getId() != null)
+                .collect(Collectors.toMap(UserResponseDTO::getId, dto -> dto, (left, right) -> left));
+        villagesByUserId.forEach((userId, villages) -> {
+            UserResponseDTO userResponse = userResponseMap.get(userId);
+            if (userResponse != null) {
+                userResponse.setVillages(villages);
+            }
+        });
+    }
+
+    private VillageDTO toVillageDTO(Map<String, Object> row) {
+        VillageDTO villageDTO = new VillageDTO();
+        villageDTO.setId(toLong(row.get("id")));
+        Object name = row.get("name");
+        if (name != null) {
+            villageDTO.setName(String.valueOf(name));
+        }
+        Object code = row.get("code");
+        if (code != null) {
+            villageDTO.setCode(String.valueOf(code));
+        }
+        villageDTO.setChiefdomId(toLong(row.get("chiefdomid") != null ? row.get("chiefdomid") : row.get("chiefdomId")));
+        villageDTO.setDistrictId(toLong(row.get("districtid") != null ? row.get("districtid") : row.get("districtId")));
+        villageDTO.setCountryId(toLong(row.get("countryid") != null ? row.get("countryid") : row.get("countryId")));
+        Number memberSequence = toNumber(row.get("membersequence") != null ? row.get("membersequence") : row.get("memberSequence"));
+        if (memberSequence != null) {
+            villageDTO.setMemberSequence(memberSequence.longValue());
+        }
+        Number householdSequence = toNumber(row.get("householdsequence") != null
+                ? row.get("householdsequence") : row.get("householdSequence"));
+        if (householdSequence != null) {
+            villageDTO.setHouseholdSequence(householdSequence.longValue());
+        }
+        return villageDTO;
+    }
+
+    private Long toLong(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        try {
+            return Long.parseLong(String.valueOf(value));
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    private Number toNumber(Object value) {
+        if (value instanceof Number number) {
+            return number;
+        }
+        return null;
     }
 
     /**
@@ -3892,7 +4109,8 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public UserResponseDTO getUser(Long id) {
-        User user = userRepository.findById(id).orElseThrow(() -> new DataNotFoundException(2003));
+        geoScopeService.assertUserAccessible(id);
+        User user = getUserByIdNotDeleted(id);
         UserResponseDTO userResponse = modelMapper.map(user, UserResponseDTO.class);
         populateShasthyaShebikasForUser(userResponse, user);
         return userResponse;

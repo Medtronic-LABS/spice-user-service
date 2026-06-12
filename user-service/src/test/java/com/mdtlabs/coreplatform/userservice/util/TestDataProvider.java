@@ -119,6 +119,10 @@ public class TestDataProvider {
         commonUtil.when(() -> CommonUtil.isCommunityApp(any())).thenReturn(isCommunityApp);
     }
 
+    public static void mockValidSearchData(boolean valid) {
+        commonUtil.when(() -> CommonUtil.isValidSearchData(any(), any())).thenReturn(valid);
+    }
+
     public static void getMessageValidatorMock() {
         messageFormat.when(() -> MessageFormat.format("Invalid token.", TestConstants.ARGUMENT, TestConstants.MESSAGE)).thenReturn("message");
         messageFormat.when(() -> MessageFormat.format("Invalid token.", TestConstants.ARGUMENT)).thenReturn("message");
