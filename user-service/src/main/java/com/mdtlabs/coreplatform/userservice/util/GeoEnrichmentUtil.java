@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.userservice.util;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -75,7 +76,7 @@ public class GeoEnrichmentUtil {
                         return dto;
                     })
                     .toList();
-            response.setDistricts(districts);
+            mergeDistricts(response, districts);
         } else if (!districtIds.isEmpty()) {
             Map<Long, VillageDTO> firstByDistrict = new LinkedHashMap<>();
             for (VillageDTO village : villages) {
@@ -87,7 +88,7 @@ public class GeoEnrichmentUtil {
                     .map(village -> new DistrictSummaryDTO(village.getDistrictId(), null, null,
                             null, village.getCountryId()))
                     .toList();
-            response.setDistricts(districts);
+            mergeDistricts(response, districts);
         }
 
         if (!chiefdomIds.isEmpty()) {
@@ -117,8 +118,46 @@ public class GeoEnrichmentUtil {
                                 null, village.getDistrictId(), village.getCountryId()))
                         .toList();
             }
-            response.setChiefdoms(chiefdoms);
+            mergeChiefdoms(response, chiefdoms);
         }
+    }
+
+    private void mergeDistricts(UserResponseDTO response, List<DistrictSummaryDTO> derived) {
+        if (derived == null || derived.isEmpty()) {
+            return;
+        }
+        List<DistrictSummaryDTO> existing = response.getDistricts();
+        if (existing == null || existing.isEmpty()) {
+            response.setDistricts(derived);
+            return;
+        }
+        Map<Long, DistrictSummaryDTO> merged = new LinkedHashMap<>();
+        existing.stream()
+                .filter(district -> district != null && district.getId() != null)
+                .forEach(district -> merged.put(district.getId(), district));
+        derived.stream()
+                .filter(district -> district != null && district.getId() != null)
+                .forEach(district -> merged.putIfAbsent(district.getId(), district));
+        response.setDistricts(new ArrayList<>(merged.values()));
+    }
+
+    private void mergeChiefdoms(UserResponseDTO response, List<ChiefdomSummaryDTO> derived) {
+        if (derived == null || derived.isEmpty()) {
+            return;
+        }
+        List<ChiefdomSummaryDTO> existing = response.getChiefdoms();
+        if (existing == null || existing.isEmpty()) {
+            response.setChiefdoms(derived);
+            return;
+        }
+        Map<Long, ChiefdomSummaryDTO> merged = new LinkedHashMap<>();
+        existing.stream()
+                .filter(chiefdom -> chiefdom != null && chiefdom.getId() != null)
+                .forEach(chiefdom -> merged.put(chiefdom.getId(), chiefdom));
+        derived.stream()
+                .filter(chiefdom -> chiefdom != null && chiefdom.getId() != null)
+                .forEach(chiefdom -> merged.putIfAbsent(chiefdom.getId(), chiefdom));
+        response.setChiefdoms(new ArrayList<>(merged.values()));
     }
 
     /**

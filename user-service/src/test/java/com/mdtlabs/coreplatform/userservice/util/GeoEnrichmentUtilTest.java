@@ -23,8 +23,11 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Chiefdom;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.District;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserChiefdom;
 import com.mdtlabs.coreplatform.userservice.repository.ChiefdomRepository;
 import com.mdtlabs.coreplatform.userservice.repository.DistrictRepository;
+import com.mdtlabs.coreplatform.userservice.repository.UserChiefdomRepository;
+import com.mdtlabs.coreplatform.userservice.repository.UserDistrictRepository;
 
 @ExtendWith(MockitoExtension.class)
 class GeoEnrichmentUtilTest {
@@ -34,6 +37,12 @@ class GeoEnrichmentUtilTest {
 
     @Mock
     private DistrictRepository districtRepository;
+
+    @Mock
+    private UserDistrictRepository userDistrictRepository;
+
+    @Mock
+    private UserChiefdomRepository userChiefdomRepository;
 
     @InjectMocks
     private GeoEnrichmentUtil geoEnrichmentUtil;
@@ -140,5 +149,104 @@ class GeoEnrichmentUtilTest {
         assertNull(chiefdoms.get(0).getName());
         assertEquals(3L, chiefdoms.get(0).getDistrictId());
         assertEquals(300L, chiefdoms.get(0).getCountryId());
+    }
+
+    @Test
+    void enrichFromVillagesShouldMergeWithExistingChiefdomsFromUserAssignments() {
+        UserResponseDTO response = new UserResponseDTO();
+        response.setId(700L);
+        ChiefdomSummaryDTO assignedChiefdom = new ChiefdomSummaryDTO(4L, "NAGESHWARI", "NS", 7L, 2L, 1L);
+        assignedChiefdom.setDistrictName("KURIGRAM");
+        response.setChiefdoms(List.of(assignedChiefdom));
+
+        VillageDTO village = mock(VillageDTO.class);
+        when(village.getDistrictId()).thenReturn(1L);
+        when(village.getChiefdomId()).thenReturn(3L);
+        response.setVillages(List.of(village));
+
+        District district = mock(District.class);
+        when(district.getId()).thenReturn(1L);
+        when(district.getName()).thenReturn("LALMONIRHAT");
+        when(district.getCode()).thenReturn("52");
+        when(district.getTenantId()).thenReturn(4L);
+        when(district.getCountryId()).thenReturn(1L);
+        when(districtRepository.findAllById(org.mockito.ArgumentMatchers.anyIterable()))
+                .thenReturn(List.of(district));
+
+        Chiefdom chiefdom = mock(Chiefdom.class);
+        when(chiefdom.getId()).thenReturn(3L);
+        when(chiefdom.getName()).thenReturn("HATIBANDHA");
+        when(chiefdom.getCode()).thenReturn("HB");
+        when(chiefdom.getTenantId()).thenReturn(6L);
+        when(chiefdom.getDistrictId()).thenReturn(1L);
+        when(chiefdom.getCountryId()).thenReturn(1L);
+        when(chiefdomRepository.findAllById(org.mockito.ArgumentMatchers.anyIterable()))
+                .thenReturn(List.of(chiefdom));
+
+        geoEnrichmentUtil.enrichFromVillages(response);
+
+        List<ChiefdomSummaryDTO> chiefdoms = response.getChiefdoms();
+        assertNotNull(chiefdoms);
+        assertEquals(2, chiefdoms.size());
+        assertEquals(4L, chiefdoms.get(0).getId());
+        assertEquals("NAGESHWARI", chiefdoms.get(0).getName());
+        assertEquals(3L, chiefdoms.get(1).getId());
+        assertEquals("HATIBANDHA", chiefdoms.get(1).getName());
+    }
+
+    @Test
+    void enrichFromUserAssignmentsShouldIncludeChiefdomWithoutMatchingVillages() {
+        UserResponseDTO response = new UserResponseDTO();
+        response.setId(700L);
+        VillageDTO village = mock(VillageDTO.class);
+        when(village.getDistrictId()).thenReturn(1L);
+        when(village.getChiefdomId()).thenReturn(3L);
+        response.setVillages(List.of(village));
+
+        UserChiefdom userChiefdomA = new UserChiefdom();
+        userChiefdomA.setUserId(700L);
+        userChiefdomA.setChiefdomId(3L);
+        UserChiefdom userChiefdomB = new UserChiefdom();
+        userChiefdomB.setUserId(700L);
+        userChiefdomB.setChiefdomId(4L);
+        when(userChiefdomRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(List.of(700L)))
+                .thenReturn(List.of(userChiefdomA, userChiefdomB));
+        when(userDistrictRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(List.of(700L)))
+                .thenReturn(Collections.emptyList());
+
+        District district1 = mock(District.class);
+        when(district1.getId()).thenReturn(1L);
+        when(district1.getName()).thenReturn("LALMONIRHAT");
+        when(district1.getCode()).thenReturn("52");
+        when(district1.getTenantId()).thenReturn(4L);
+        when(district1.getCountryId()).thenReturn(1L);
+        when(districtRepository.findAllById(org.mockito.ArgumentMatchers.anyIterable()))
+                .thenReturn(List.of(district1));
+
+        Chiefdom chiefdomA = mock(Chiefdom.class);
+        when(chiefdomA.getId()).thenReturn(3L);
+        when(chiefdomA.getName()).thenReturn("HATIBANDHA");
+        when(chiefdomA.getCode()).thenReturn("HB");
+        when(chiefdomA.getTenantId()).thenReturn(6L);
+        when(chiefdomA.getDistrictId()).thenReturn(1L);
+        when(chiefdomA.getCountryId()).thenReturn(1L);
+        Chiefdom chiefdomB = mock(Chiefdom.class);
+        when(chiefdomB.getId()).thenReturn(4L);
+        when(chiefdomB.getName()).thenReturn("NAGESHWARI");
+        when(chiefdomB.getCode()).thenReturn("NS");
+        when(chiefdomB.getTenantId()).thenReturn(7L);
+        when(chiefdomB.getDistrictId()).thenReturn(2L);
+        when(chiefdomB.getCountryId()).thenReturn(1L);
+        when(chiefdomRepository.findAllById(org.mockito.ArgumentMatchers.anyIterable()))
+                .thenReturn(List.of(chiefdomA, chiefdomB));
+
+        geoEnrichmentUtil.enrichFromUserAssignments(List.of(response));
+
+        List<ChiefdomSummaryDTO> chiefdoms = response.getChiefdoms();
+        assertNotNull(chiefdoms);
+        assertEquals(2, chiefdoms.size());
+        assertEquals(3L, chiefdoms.get(0).getId());
+        assertEquals(4L, chiefdoms.get(1).getId());
+        assertEquals("NAGESHWARI", chiefdoms.get(1).getName());
     }
 }
