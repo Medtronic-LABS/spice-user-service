@@ -559,6 +559,19 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     List<User> findByIdInAndIsDeletedAndIsActive(List<Long> ids, boolean isDeleted, boolean isActive);
 
+    String FIND_USERS_FOR_LIST_RESPONSE = "SELECT DISTINCT u FROM User u "
+            + "LEFT JOIN FETCH u.country "
+            + "LEFT JOIN FETCH u.timezone "
+            + "LEFT JOIN FETCH u.culture "
+            + "LEFT JOIN FETCH u.designation "
+            + "WHERE u.id IN :ids AND u.isDeleted = false";
+
+    /**
+     * Loads users with scalar associations needed for list response mapping (country displayValues, timezone, etc.).
+     */
+    @Query(FIND_USERS_FOR_LIST_RESPONSE)
+    List<User> findWithListResponseAssociationsByIdIn(@Param("ids") List<Long> ids);
+
     /**
      * Gets users by given tenant ids.
      *

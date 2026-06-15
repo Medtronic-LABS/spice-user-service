@@ -1229,6 +1229,8 @@ class UserServiceTest {
         doNothing().when(geoScopeService).applyUserListScope(any());
         when(userRepository.getUsersnative(any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(), any()))
                 .thenReturn(users);
+        User listUser = TestDataProvider.getUser();
+        when(userRepository.findWithListResponseAssociationsByIdIn(any())).thenReturn(List.of(listUser));
         ResponseListDTO<UserResponseDTO> response = userService.getUsersByTenants(request);
         assertNotNull(response);
         OrganizationDetailsDTO organizationDetailsDTO = new OrganizationDetailsDTO(TestConstants.ONE, Constants.FORM_NAME_CHIEFDOM, TestConstants.ONE, TestConstants.COUNTRY_NAME, TestConstants.ONE,
@@ -1331,7 +1333,6 @@ class UserServiceTest {
         Role skRole = new Role();
         skRole.setId(35L);
         skRole.setName(Constants.ROLE_SHASTIYA_KORMI);
-        when(roleService.getAllRoles()).thenReturn(List.of(skRole));
         when(roleService.getRoleGroups(request)).thenReturn(Map.of(Constants.GROUP_NAME_SPICE, List.of()));
         when(roleService.findAllByGroupNamesIn(any())).thenReturn(Set.of(skRole));
         when(organizationUtil.getParentChildTenantMap()).thenReturn(Collections.emptyMap());
@@ -1351,9 +1352,18 @@ class UserServiceTest {
         userRow.put(Constants.INSIGHT_USER_ORGANIZATIONS, "[]");
         userRow.put(Constants.REPORT_ORGANIZATIONS, "[]");
 
+        User loadedUser = new User();
+        loadedUser.setId(87L);
+        loadedUser.setFirstName("Iwa");
+        loadedUser.setLastName("SK");
+        loadedUser.setUsername("ncdsk_up");
+        loadedUser.setEmail("ncdsk_up@spice.com");
+        loadedUser.setRoles(Set.of(skRole));
+
         when(userRepository.getUsersnativeWithChiefdomScope(any(), any(), any(), any(), any(), any(),
                 anyBoolean(), anyBoolean(), eq(List.of(99L)), any()))
                 .thenReturn(new PageImpl<>(List.of(userRow)));
+        when(userRepository.findWithListResponseAssociationsByIdIn(List.of(87L))).thenReturn(List.of(loadedUser));
 
         Map<String, Object> villageRow = new HashMap<>();
         villageRow.put("userId", 87L);
@@ -1395,6 +1405,94 @@ class UserServiceTest {
         assertEquals(25L, row.getVillages().get(0).getId().longValue());
         assertEquals("TUSHBHANDAR", row.getVillages().get(0).getName());
         verify(villageRepository).findActiveVillagesByUserIds(Set.of(87L));
+        verify(userRepository).findWithListResponseAssociationsByIdIn(List.of(87L));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("getUsersByTenants geo-scoped list hydrates full user entities for response mapping")
+    void getUsersByTenants_geoScoped_usesFullUserEntitiesForResponseMapping() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        TestDataProvider.mockValidSearchData(true);
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
+
+        GeoScope amScope = GeoScope.areaManager(List.of(99L), List.of(10L));
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(amScope);
+        doNothing().when(geoScopeService).applyUserListScope(any());
+
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setTenantIds(null);
+        request.setTenantId(null);
+        request.setCountryId(1L);
+        request.setSearchTerm("admin");
+        request.setSkip(0);
+        request.setLimit(10);
+        request.setIsSiteUsers(Constants.BOOLEAN_FALSE);
+        request.setIsFacilityUsersOnly(Constants.BOOLEAN_FALSE);
+
+        when(roleService.getRoleGroups(request)).thenReturn(Map.of(Constants.GROUP_NAME_SPICE, List.of()));
+        when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
+        when(organizationUtil.getParentChildTenantMap()).thenReturn(Collections.emptyMap());
+
+        Map<String, Object> userRow = Map.of(Constants.ID, 42L);
+        when(userRepository.getUsersnativeWithChiefdomScope(any(), any(), any(), any(), any(), any(),
+                anyBoolean(), anyBoolean(), eq(List.of(99L)), any()))
+                .thenReturn(new PageImpl<>(List.of(userRow)));
+
+        Country country = new Country("Bangladesh");
+        country.setId(1L);
+        country.setDisplayValues(Map.of("district", Map.of("s", "District")));
+
+        Timezone timezone = new Timezone();
+        timezone.setId(3L);
+        timezone.setOffset("+06:00");
+        timezone.setDescription("Asia/Dhaka");
+
+        Organization organization = new Organization();
+        organization.setId(10L);
+        organization.setName("Test District");
+        organization.setFormName(Constants.FORM_NAME_DISTRICT);
+
+        User loadedUser = new User();
+        loadedUser.setId(42L);
+        loadedUser.setCountry(country);
+        loadedUser.setTimezone(timezone);
+        loadedUser.setOrganizations(Set.of(organization));
+
+        when(userRepository.findWithListResponseAssociationsByIdIn(List.of(42L))).thenReturn(List.of(loadedUser));
+        when(userBranchRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(any())).thenReturn(Collections.emptyList());
+        when(userDistrictRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(any())).thenReturn(Collections.emptyList());
+        when(userChiefdomRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(any())).thenReturn(Collections.emptyList());
+        when(villageRepository.findActiveVillagesByUserIds(any())).thenReturn(Collections.emptyList());
+
+        when(modelMapper.map(anyList(), any())).thenAnswer(invocation -> {
+            List<User> sourceUsers = invocation.getArgument(0);
+            return sourceUsers.stream().map(sourceUser -> {
+                UserResponseDTO dto = new UserResponseDTO();
+                dto.setId(sourceUser.getId());
+                dto.setCountry(sourceUser.getCountry());
+                dto.setTimezone(sourceUser.getTimezone());
+                dto.setOrganizations(sourceUser.getOrganizations());
+                return dto;
+            }).toList();
+        });
+
+        ResponseListDTO<UserResponseDTO> response = userService.getUsersByTenants(request);
+
+        assertNotNull(response.getData());
+        assertEquals(1, response.getData().size());
+        UserResponseDTO row = response.getData().get(0);
+        assertNotNull(row.getCountry());
+        assertNotNull(row.getCountry().getDisplayValues());
+        assertEquals("District", ((Map<?, ?>) row.getCountry().getDisplayValues().get("district")).get("s"));
+        assertNotNull(row.getTimezone());
+        assertEquals(3L, row.getTimezone().getId());
+        assertEquals("+06:00", row.getTimezone().getOffset());
+        assertNotNull(row.getOrganizations());
+        assertEquals(1, row.getOrganizations().size());
+        verify(userRepository).findWithListResponseAssociationsByIdIn(List.of(42L));
         TestDataProvider.cleanUp();
     }
 

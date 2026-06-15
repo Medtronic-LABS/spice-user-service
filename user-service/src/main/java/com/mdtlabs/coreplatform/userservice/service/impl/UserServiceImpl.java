@@ -1059,6 +1059,7 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
+    @Transactional(readOnly = true)
     public ResponseListDTO<UserResponseDTO> getUsersByTenants(SearchRequestDTO request) {
         UserContextDTO userContext = UserContextHolder.getUserDto();
         if (userContext == null || userContext.getId() == null) {
@@ -1097,11 +1098,7 @@ public class UserServiceImpl implements UserService {
             if (Objects.nonNull(users) && !users.isEmpty()) {
                 setActiveForDeactivatedUsers(users, deactivatedIds);
                 removeChwRole(users, request);
-                List<UserResponseDTO> userResponseDTOs = modelMapper.map(users.stream().toList(), new TypeToken<List<UserResponseDTO>>() {
-                }.getType());
-                List<User> usersList = users.stream().toList();
-                enrichUserListResponses(userResponseDTOs, usersList);
-                response.setData(userResponseDTOs);
+                response.setData(buildUserListResponses(users.stream().toList()));
                 response.setTotalCount(users.getTotalElements());
             }
             return response;
@@ -1198,11 +1195,6 @@ public class UserServiceImpl implements UserService {
                 && (Objects.nonNull(roleNames) && (roleNames.contains(Constants.ROLE_SUPER_ADMIN)
                 || roleNames.contains(Constants.ROLE_REPORT_SUPER_ADMIN)))
                 ? Constants.BOOLEAN_TRUE : Constants.BOOLEAN_FALSE;
-        List<Role> rolesList = roleService.getAllRoles();
-        Map<String, Role> rolesMap = new HashMap<>();
-        rolesList.forEach(role -> {
-            rolesMap.put(role.getName(), role);
-        });
         String[] insightsReportRoles = roleService.findAllByGroupNamesIn(List.of(Constants.GROUP_NAME_SPICE_INSIGHTS,
                 Constants.GROUP_NAME_REPORTS)).stream().map(Role::getName).toArray(String[]::new);
         List<Long> scopedChiefdomIds = null;
@@ -1241,18 +1233,13 @@ public class UserServiceImpl implements UserService {
             users = userRepository.getUsersnative(tenantIdArray, searchTerm, countryId, roleNameArray,
                     notInRoleNameArray, insightsReportRoles, request.getIsFacilityUsersOnly(), includesDisabled, pageable);
         }
-        List<User> userList = new ArrayList<>();
         List<Map<String, Object>> mappedResult = users.getContent().stream().toList();
-        setUsers(mappedResult, userList, rolesMap);
-        List<User> usersList = userList.stream().toList();
+        List<User> usersList = loadUsersForListResponse(extractOrderedUserIds(mappedResult));
         if (usersList.isEmpty()) {
             response.setData(Collections.emptyList());
             response.setTotalCount(0L);
         } else {
-            List<UserResponseDTO> userResponseDTOs = modelMapper.map(usersList, new TypeToken<List<UserResponseDTO>>() {
-            }.getType());
-            enrichUserListResponses(userResponseDTOs, usersList);
-            response.setData(userResponseDTOs);
+            response.setData(buildUserListResponses(usersList));
             response.setTotalCount(users.getTotalElements());
         }
         return response;
@@ -1534,10 +1521,15 @@ public class UserServiceImpl implements UserService {
      *         The "offset" and "description" fields will be set to their string representations.
      */
     private Timezone getTimezone(Map<String, Object> row) {
+        if (Objects.isNull(row.get(Constants.TIMEZONE_ID))) {
+            return null;
+        }
         Timezone timezone = new Timezone();
-        timezone.setId(Objects.nonNull(row.get(Constants.TIMEZONE_ID)) ? Long.parseLong(String.valueOf(row.get(Constants.TIMEZONE_ID))) : null);
-        timezone.setOffset(String.valueOf(row.get(Constants.OFFSET)));
-        timezone.setDescription(String.valueOf(row.get(Constants.DESCRIPTION)));
+        timezone.setId(Long.parseLong(String.valueOf(row.get(Constants.TIMEZONE_ID))));
+        Object offset = row.get(Constants.OFFSET);
+        timezone.setOffset(offset != null ? String.valueOf(offset) : null);
+        Object description = row.get(Constants.DESCRIPTION);
+        timezone.setDescription(description != null ? String.valueOf(description) : null);
         return timezone;
     }
 
@@ -2771,6 +2763,43 @@ public class UserServiceImpl implements UserService {
         populateShasthyaShebikasForUsers(userResponseDTOs, users);
         populateBranchesForUsers(userResponseDTOs, users);
         return userResponseDTOs;
+    }
+
+    private List<UserResponseDTO> buildUserListResponses(List<User> users) {
+        if (users == null || users.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<UserResponseDTO> userResponseDTOs = modelMapper.map(users, new TypeToken<List<UserResponseDTO>>() {
+        }.getType());
+        enrichUserListResponses(userResponseDTOs, users);
+        return userResponseDTOs;
+    }
+
+    private List<Long> extractOrderedUserIds(List<Map<String, Object>> mappedResult) {
+        if (mappedResult == null || mappedResult.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return mappedResult.stream()
+                .map(row -> toLong(row.get(Constants.ID)))
+                .filter(Objects::nonNull)
+                .toList();
+    }
+
+    private List<User> loadUsersForListResponse(List<Long> orderedUserIds) {
+        if (orderedUserIds == null || orderedUserIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<User> loadedUsers = userRepository.findWithListResponseAssociationsByIdIn(
+                orderedUserIds.stream().distinct().toList());
+        if (loadedUsers == null || loadedUsers.isEmpty()) {
+            return Collections.emptyList();
+        }
+        Map<Long, User> usersById = loadedUsers.stream()
+                .collect(Collectors.toMap(User::getId, user -> user, (left, right) -> left));
+        return orderedUserIds.stream()
+                .map(usersById::get)
+                .filter(Objects::nonNull)
+                .toList();
     }
 
     private void enrichUserListResponses(List<UserResponseDTO> userResponseDTOs, List<User> users) {
