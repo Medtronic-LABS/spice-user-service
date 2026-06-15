@@ -1109,7 +1109,18 @@ public class OrganizationServiceImpl implements OrganizationService {
             throw new SpiceValidation(2021);
         }
         userMapper.setExistingUser(userRequest, user);
-        if (Objects.isNull(user.getTenantId())) {
+        if (Objects.nonNull(userRequest.getTenantId())) {
+            boolean tenantChanged = !Objects.equals(user.getTenantId(), userRequest.getTenantId());
+            user.setTenantId(userRequest.getTenantId());
+            if (tenantChanged) {
+                Set<Organization> organizations = user.getOrganizations();
+                if (Objects.isNull(organizations)) {
+                    user.setOrganizations(new HashSet<>());
+                } else {
+                    organizations.clear();
+                }
+            }
+        } else if (Objects.isNull(user.getTenantId())) {
             user.setTenantId(userRequest.getTenantId());
         }
         validateRoles(user.getRoles().stream().map(Role::getName).collect(Collectors.toSet()),

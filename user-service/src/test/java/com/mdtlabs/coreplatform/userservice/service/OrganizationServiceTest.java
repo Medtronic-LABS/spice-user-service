@@ -1396,6 +1396,57 @@ class OrganizationServiceTest {
     }
 
     @Test
+    @DisplayName("When tenantId changes on updateAdmin, user tenant and organizations are replaced")
+    void updateAdmin_whenTenantIdChanges_replacesTenantAndOrganization() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(58L);
+        request.setTenantId(20L);
+        request.setRoleIds(List.of(1L));
+        request.setSupervisorId(null);
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_CHP);
+        Set<Role> roles = Set.of(role);
+
+        Organization oldOrganization = TestDataProvider.getOrganization();
+        oldOrganization.setId(10L);
+
+        Organization newOrganization = TestDataProvider.getOrganization();
+        newOrganization.setId(20L);
+
+        User existingUser = TestDataProvider.getUser();
+        existingUser.setId(58L);
+        existingUser.setTenantId(10L);
+        existingUser.setFhirId("fhir-58");
+        existingUser.setOrganizations(new HashSet<>(Set.of(oldOrganization)));
+        existingUser.setRoles(new HashSet<>(roles));
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(newOrganization);
+        when(userService.getUserByIdNotDeleted(request.getId())).thenReturn(existingUser);
+        when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
+        when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
+        when(userService.getUserDetails(existingUser.getId())).thenReturn(new UserResponseDTO());
+
+        organizationService.updateAdmin(request);
+
+        verify(userService).createUser(argThat(user ->
+                Objects.equals(20L, user.getTenantId())
+                        && user.getOrganizations() != null
+                        && user.getOrganizations().size() == 1
+                        && user.getOrganizations().stream().anyMatch(org -> Objects.equals(20L, org.getId()))
+                        && user.getOrganizations().stream().noneMatch(org -> Objects.equals(10L, org.getId()))),
+                eq(false));
+        assertEquals(20L, existingUser.getTenantId());
+        assertEquals(1, existingUser.getOrganizations().size());
+        assertTrue(existingUser.getOrganizations().stream().anyMatch(org -> Objects.equals(20L, org.getId())));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
     void updateOrganization() {
         OrganizationDTO organizationDTO = TestDataProvider.getOrganizationDTO();
         Organization organization = TestDataProvider.getOrganization();
