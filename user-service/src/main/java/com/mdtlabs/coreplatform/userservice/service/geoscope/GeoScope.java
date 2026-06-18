@@ -6,7 +6,7 @@ import java.util.List;
 import lombok.Getter;
 
 /**
- * Resolved geographic scope for the current user (Area Manager or Divisional Manager).
+ * Resolved geographic scope for the current user (Area Manager, Divisional Manager, or Head Office).
  */
 @Getter
 public class GeoScope {
@@ -14,7 +14,8 @@ public class GeoScope {
     public enum ScopeType {
         NONE,
         AREA_MANAGER,
-        DIVISIONAL_MANAGER
+        DIVISIONAL_MANAGER,
+        HEAD_OFFICE
     }
 
     private final ScopeType scopeType;
@@ -39,6 +40,10 @@ public class GeoScope {
         return new GeoScope(ScopeType.DIVISIONAL_MANAGER, Collections.emptyList(), districtIds);
     }
 
+    public static GeoScope headOffice(List<Long> districtIds) {
+        return new GeoScope(ScopeType.HEAD_OFFICE, Collections.emptyList(), districtIds);
+    }
+
     public boolean isGeoScoped() {
         return scopeType != ScopeType.NONE;
     }
@@ -49,8 +54,12 @@ public class GeoScope {
         }
         return switch (scopeType) {
             case AREA_MANAGER -> chiefdomIds.isEmpty();
-            case DIVISIONAL_MANAGER -> districtIds.isEmpty();
+            case DIVISIONAL_MANAGER, HEAD_OFFICE -> districtIds.isEmpty();
             default -> false;
         };
+    }
+
+    public boolean isDistrictScoped() {
+        return scopeType == ScopeType.DIVISIONAL_MANAGER || scopeType == ScopeType.HEAD_OFFICE;
     }
 }

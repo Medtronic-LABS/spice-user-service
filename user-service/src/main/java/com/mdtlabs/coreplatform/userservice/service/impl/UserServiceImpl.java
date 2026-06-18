@@ -75,6 +75,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.AdminServiceApiRe
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SmsDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetDeleteRequestDTO;
@@ -143,6 +144,7 @@ import com.mdtlabs.coreplatform.userservice.repository.UserChiefdomRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserDistrictRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserPreferencesRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
+import com.mdtlabs.coreplatform.userservice.repository.UsersWithSuperAdminsNativeQueryParams;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
@@ -1122,13 +1124,10 @@ public class UserServiceImpl implements UserService {
 
         if (geoScope.isGeoScoped() && Objects.nonNull(request.getIsSiteUsers())
                 && request.getIsSiteUsers().equals(Constants.BOOLEAN_TRUE)) {
-            // AM/DM: community mobile roles + peer AM/DM; exclude hierarchy/platform admin roles.
-            // Use constants — getRoleGroups level filtering can omit HE/AM from the role map.
+            // AM/DM: community mobile roles; exclude hierarchy/platform admin roles.
+            // Same-role peers are excluded via role-level visibility filtering in SQL.
             Set<String> allowedRoleNames = new LinkedHashSet<>(Constants.MOBILE_APP_ROLES);
             allowedRoleNames.add(Constants.ROLE_AREA_MANAGER);
-            if (geoScope.getScopeType() == GeoScope.ScopeType.DIVISIONAL_MANAGER) {
-                allowedRoleNames.add(Constants.ROLE_DIVISIONAL_MANAGER);
-            }
             roleNames = new ArrayList<>(allowedRoleNames);
             notInRoleNames = new ArrayList<>(Constants.SPICE_ADMIN_ROLE_FILTER);
             notInRoleNames.add(Constants.ROLE_SUPER_ADMIN);
@@ -1203,7 +1202,7 @@ public class UserServiceImpl implements UserService {
             geoScopeService.applyUserListScope(request);
             if (geoScope.getScopeType() == GeoScope.ScopeType.AREA_MANAGER) {
                 scopedChiefdomIds = geoScope.getChiefdomIds();
-            } else if (geoScope.getScopeType() == GeoScope.ScopeType.DIVISIONAL_MANAGER) {
+            } else if (geoScope.isDistrictScoped()) {
                 scopedDistrictIds = geoScope.getDistrictIds();
             }
         }
@@ -1217,21 +1216,28 @@ public class UserServiceImpl implements UserService {
         String[] roleNameArray = Objects.nonNull(roleNames) ? roleNames.toArray(new String[0]) : null;
         String[] notInRoleNameArray = Objects.nonNull(notInRoleNames) ? notInRoleNames.toArray(new String[0]) : null;
         boolean includesDisabled = request.isIncludesDisabled();
+        RoleLevelVisibility roleLevelVisibility = resolveRoleLevelVisibility(userContext);
         Page<Map<String, Object>> users;
         if (superAdminUsers) {
-            users = userRepository.getUsersWithSuperAdminsNative(tenantIdArray, searchTerm, roleNameArray,
-                    notInRoleNameArray, Constants.SUPER_USER_USERNAME, includesDisabled, pageable);
+            users = userRepository.getUsersWithSuperAdminsNative(new UsersWithSuperAdminsNativeQueryParams(
+                    tenantIdArray, searchTerm, roleNameArray, notInRoleNameArray, Constants.SUPER_USER_USERNAME,
+                    includesDisabled, roleLevelVisibility.loggedInUserId(), roleLevelVisibility.applyFilter(),
+                    roleLevelVisibility.viewerRoleLevel()), pageable);
         } else if (scopedChiefdomIds != null) {
             users = userRepository.getUsersnativeWithChiefdomScope(tenantIdArray, searchTerm, countryId, roleNameArray,
                     notInRoleNameArray, insightsReportRoles, request.getIsFacilityUsersOnly(), includesDisabled,
-                    scopedChiefdomIds, pageable);
+                    scopedChiefdomIds, roleLevelVisibility.loggedInUserId(), roleLevelVisibility.applyFilter(),
+                    roleLevelVisibility.viewerRoleLevel(), pageable);
         } else if (scopedDistrictIds != null) {
             users = userRepository.getUsersnativeWithDistrictScope(tenantIdArray, searchTerm, countryId, roleNameArray,
                     notInRoleNameArray, insightsReportRoles, request.getIsFacilityUsersOnly(), includesDisabled,
-                    scopedDistrictIds, pageable);
+                    scopedDistrictIds, roleLevelVisibility.loggedInUserId(), roleLevelVisibility.applyFilter(),
+                    roleLevelVisibility.viewerRoleLevel(), pageable);
         } else {
             users = userRepository.getUsersnative(tenantIdArray, searchTerm, countryId, roleNameArray,
-                    notInRoleNameArray, insightsReportRoles, request.getIsFacilityUsersOnly(), includesDisabled, pageable);
+                    notInRoleNameArray, insightsReportRoles, request.getIsFacilityUsersOnly(), includesDisabled,
+                    roleLevelVisibility.loggedInUserId(), roleLevelVisibility.applyFilter(),
+                    roleLevelVisibility.viewerRoleLevel(), pageable);
         }
         List<Map<String, Object>> mappedResult = users.getContent().stream().toList();
         List<User> usersList = loadUsersForListResponse(extractOrderedUserIds(mappedResult));
@@ -1243,6 +1249,29 @@ public class UserServiceImpl implements UserService {
             response.setTotalCount(users.getTotalElements());
         }
         return response;
+    }
+
+    private record RoleLevelVisibility(Long loggedInUserId, boolean applyFilter, Long viewerRoleLevel) {
+    }
+
+    /**
+     * Resolves whether hierarchy roles (HO/DM/AM) should use SQL role-level visibility:
+     * logged-in user always visible; others visible only when their highest-privilege role level
+     * (minimum level number) is strictly greater than the viewer's level.
+     */
+    private RoleLevelVisibility resolveRoleLevelVisibility(UserContextDTO userContext) {
+        Long loggedInUserId = userContext.getId();
+        try {
+            RoleDTO defaultRole = roleService.getLoggedUserDefaultAdminRole();
+            if (defaultRole != null
+                    && defaultRole.getLevel() != null
+                    && HIERARCHY_VISIBILITY_ROLES.contains(defaultRole.getName())) {
+                return new RoleLevelVisibility(loggedInUserId, true, defaultRole.getLevel());
+            }
+        } catch (DataNotFoundException ignored) {
+            // Non-admin suite users keep existing list behaviour.
+        }
+        return new RoleLevelVisibility(loggedInUserId, false, null);
     }
 
     private void enrichGeoForProgramOrganizers(List<UserResponseDTO> responses, List<User> users) {
@@ -2248,6 +2277,17 @@ public class UserServiceImpl implements UserService {
         return result;
     }
 
+    /** Roles tagged to districts only (Divisional Manager, Head Office). */
+    private static final List<String> DISTRICT_SCOPED_ROLES = List.of(
+            Constants.ROLE_DIVISIONAL_MANAGER,
+            Constants.ROLE_HO);
+
+    /** Hierarchy roles that enforce level-based user list visibility (self + lower privilege only). */
+    private static final List<String> HIERARCHY_VISIBILITY_ROLES = List.of(
+            Constants.ROLE_HO,
+            Constants.ROLE_DIVISIONAL_MANAGER,
+            Constants.ROLE_AREA_MANAGER);
+
     /** Roles that see only explicitly assigned geo (upazila/district/branch) in report filter APIs. */
     private static final List<String> ASSIGNED_GEO_SCOPED_ROLES = List.of(
             Constants.ROLE_AREA_MANAGER,
@@ -2272,8 +2312,9 @@ public class UserServiceImpl implements UserService {
 
         boolean areaManager = userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
                 userId, List.of(Constants.ROLE_AREA_MANAGER));
-        boolean divisionalManager = userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, List.of(Constants.ROLE_DIVISIONAL_MANAGER));
+        boolean districtScopedRole = !areaManager
+                && userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                        userId, DISTRICT_SCOPED_ROLES);
 
         List<Chiefdom> chiefdoms;
         if (areaManager) {
@@ -2288,7 +2329,7 @@ public class UserServiceImpl implements UserService {
             }
             chiefdoms = chiefdomRepository.findActiveChiefdomsByDistrictIdInAndIdIn(
                     distinctDistrictIds, assignedChiefdomIds);
-        } else if (divisionalManager) {
+        } else if (districtScopedRole) {
             List<Long> assignedDistrictIds = userDistrictRepository
                     .findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId).stream()
                     .map(UserDistrict::getDistrictId)
@@ -2341,8 +2382,9 @@ public class UserServiceImpl implements UserService {
 
         boolean areaManager = userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
                 userId, List.of(Constants.ROLE_AREA_MANAGER));
-        boolean divisionalManager = !areaManager && userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, List.of(Constants.ROLE_DIVISIONAL_MANAGER));
+        boolean districtScopedRole = !areaManager
+                && userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                        userId, DISTRICT_SCOPED_ROLES);
 
         List<District> districts;
         if (areaManager) {
@@ -2367,7 +2409,7 @@ public class UserServiceImpl implements UserService {
             districts = distinctDivisionIds.isEmpty()
                     ? districtRepository.findActiveDistrictsByIdIn(derivedDistrictIds)
                     : districtRepository.findActiveDistrictsByDivisionIdInAndIdIn(distinctDivisionIds, derivedDistrictIds);
-        } else if (divisionalManager) {
+        } else if (districtScopedRole) {
             List<Long> assignedDistrictIds = userDistrictRepository
                     .findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId).stream()
                     .map(UserDistrict::getDistrictId)

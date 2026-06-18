@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
@@ -122,6 +123,11 @@ public interface RoleService {
      * @return A map where each key represents a group identifier and each value is a list of {@link RoleResponseDTO} objects belonging to that group.
      */
 	Map<String, List<RoleResponseDTO>> getRoleGroups(SearchRequestDTO request);
+
+    /**
+     * Returns the logged-in user's default admin-suite role (suite_access_name = admin).
+     */
+    RoleDTO getLoggedUserDefaultAdminRole();
 
     /**
      * Retrieves a set of roles associated with the specified group names.

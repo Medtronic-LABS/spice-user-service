@@ -145,6 +145,13 @@ public class RoleServiceImpl implements RoleService  {
     }
 
     /**
+     * {@inheritDoc}
+     */
+    public RoleDTO getLoggedUserDefaultAdminRole() {
+        return getLoggedUserDefaultRole();
+    }
+
+    /**
      * <p>
      * Retrieves the default role of the logged-in user.
      * </p>

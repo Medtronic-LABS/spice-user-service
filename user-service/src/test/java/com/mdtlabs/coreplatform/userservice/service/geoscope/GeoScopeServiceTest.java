@@ -128,6 +128,19 @@ class GeoScopeServiceTest {
     }
 
     @Test
+    void resolveForCurrentUser_returnsHeadOfficeScopeFromUserDistrict() {
+        UserContextDTO user = userWithRole(Constants.ROLE_HO);
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+        when(userDistrictRepository.findDistrictIdsByUserId(1L)).thenReturn(List.of(1L, 2L));
+
+        GeoScope scope = geoScopeService.resolveForCurrentUser();
+
+        assertTrue(scope.isGeoScoped());
+        assertEquals(GeoScope.ScopeType.HEAD_OFFICE, scope.getScopeType());
+        assertEquals(List.of(1L, 2L), scope.getDistrictIds());
+    }
+
+    @Test
     void assertDistrictAndChiefdomAccessible_allowsInScopeAreaManager() {
         UserContextDTO user = userWithRole(Constants.ROLE_AREA_MANAGER);
         Chiefdom assignedChiefdom = buildChiefdom(4L, 1L);
@@ -174,6 +187,27 @@ class GeoScopeServiceTest {
         geoScopeService.applyUserListScope(request);
 
         assertEquals(List.of(1L, 2L), request.getDistrictIds());
+    }
+
+    @Test
+    void applyUserListScope_setsAllowedDistrictsForHeadOffice() {
+        UserContextDTO user = userWithRole(Constants.ROLE_HO);
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+        when(userDistrictRepository.findDistrictIdsByUserId(1L)).thenReturn(List.of(1L, 2L));
+
+        SearchRequestDTO request = new SearchRequestDTO();
+        geoScopeService.applyUserListScope(request);
+
+        assertEquals(List.of(1L, 2L), request.getDistrictIds());
+    }
+
+    @Test
+    void assertDistrictAndChiefdomAccessible_allowsInScopeHeadOffice() {
+        UserContextDTO user = userWithRole(Constants.ROLE_HO);
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+        when(userDistrictRepository.findDistrictIdsByUserId(1L)).thenReturn(List.of(1L));
+
+        geoScopeService.assertDistrictAndChiefdomAccessible(1L, null);
     }
 
     @Test

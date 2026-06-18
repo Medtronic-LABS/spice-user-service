@@ -16,6 +16,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import org.junit.jupiter.api.DisplayName;
@@ -172,6 +173,26 @@ class RoleServiceTest {
         Role roleByName = roleService.getRoleByName(role.getName());
         assertNotNull(roleByName);
         assertEquals(role.getName(), roleByName.getName(), "Should be same name");
+    }
+
+    @Test
+    @DisplayName("getLoggedUserDefaultAdminRole returns the caller's admin-suite role")
+    void getLoggedUserDefaultAdminRole_returnsCallerAdminSuiteRole() {
+        RoleDTO adminRole = new RoleDTO();
+        adminRole.setName(Constants.ROLE_HO);
+        adminRole.setLevel(10L);
+        adminRole.setSuiteAccessName(Constants.CLIENT_ADMIN);
+        RoleDTO mobileRole = new RoleDTO();
+        mobileRole.setName(Constants.ROLE_SHASTIYA_KORMI);
+        mobileRole.setSuiteAccessName(Constants.CLIENT_SPICE_MOBILE);
+        UserContextDTO userDto = mock(UserContextDTO.class);
+        when(userDto.getRoles()).thenReturn(List.of(mobileRole, adminRole));
+        UserContextHolder.setUserDto(userDto);
+
+        RoleDTO result = roleService.getLoggedUserDefaultAdminRole();
+
+        assertNotNull(result);
+        assertEquals(Constants.ROLE_HO, result.getName());
     }
 
 }

@@ -25,6 +25,7 @@ import com.mdtlabs.coreplatform.userservice.repository.UserChiefdomRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserDistrictRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserPreferencesRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
+import com.mdtlabs.coreplatform.userservice.repository.UsersWithSuperAdminsNativeQueryParams;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.impl.OrganizationServiceImpl;
@@ -85,6 +86,9 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class UserServiceTest {
+
+    private static final List<String> DISTRICT_SCOPED_ROLES = List.of(
+            Constants.ROLE_DIVISIONAL_MANAGER, Constants.ROLE_HO);
 
     @InjectMocks
     UserServiceImpl userService;
@@ -1227,7 +1231,7 @@ class UserServiceTest {
         when(geoScopeService.isGeoScopedWithNoAccess()).thenReturn(false);
         when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.unrestricted());
         doNothing().when(geoScopeService).applyUserListScope(any());
-        when(userRepository.getUsersnative(any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(), any()))
+        when(userRepository.getUsersnative(any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(), any(), anyBoolean(), any(), any()))
                 .thenReturn(users);
         User listUser = TestDataProvider.getUser();
         when(userRepository.findWithListResponseAssociationsByIdIn(any())).thenReturn(List.of(listUser));
@@ -1296,13 +1300,13 @@ class UserServiceTest {
         ArgumentCaptor<Long[]> tenantCaptor = ArgumentCaptor.forClass(Long[].class);
         Page<Map<String, Object>> users = new PageImpl<>(List.of());
         when(userRepository.getUsersnativeWithChiefdomScope(tenantCaptor.capture(), any(), any(), any(), any(), any(),
-                anyBoolean(), anyBoolean(), eq(List.of(99L)), any())).thenReturn(users);
+                anyBoolean(), anyBoolean(), eq(List.of(99L)), any(), anyBoolean(), any(), any())).thenReturn(users);
 
         userService.getUsersByTenants(request);
 
         verify(userRepository, never()).getAllUsers(any(), any(), any(), any(), any(), any(), anyBoolean(), any(), anyBoolean());
         verify(userRepository).getUsersnativeWithChiefdomScope(any(), any(), any(), any(), any(), any(),
-                anyBoolean(), anyBoolean(), eq(List.of(99L)), any());
+                anyBoolean(), anyBoolean(), eq(List.of(99L)), any(), anyBoolean(), any(), any());
         assertNull(tenantCaptor.getValue());
         TestDataProvider.cleanUp();
     }
@@ -1361,7 +1365,7 @@ class UserServiceTest {
         loadedUser.setRoles(Set.of(skRole));
 
         when(userRepository.getUsersnativeWithChiefdomScope(any(), any(), any(), any(), any(), any(),
-                anyBoolean(), anyBoolean(), eq(List.of(99L)), any()))
+                anyBoolean(), anyBoolean(), eq(List.of(99L)), any(), anyBoolean(), any(), any()))
                 .thenReturn(new PageImpl<>(List.of(userRow)));
         when(userRepository.findWithListResponseAssociationsByIdIn(List.of(87L))).thenReturn(List.of(loadedUser));
 
@@ -1438,7 +1442,7 @@ class UserServiceTest {
 
         Map<String, Object> userRow = Map.of(Constants.ID, 42L);
         when(userRepository.getUsersnativeWithChiefdomScope(any(), any(), any(), any(), any(), any(),
-                anyBoolean(), anyBoolean(), eq(List.of(99L)), any()))
+                anyBoolean(), anyBoolean(), eq(List.of(99L)), any(), anyBoolean(), any(), any()))
                 .thenReturn(new PageImpl<>(List.of(userRow)));
 
         Country country = new Country("Bangladesh");
@@ -1497,7 +1501,7 @@ class UserServiceTest {
     }
 
     @Test
-    @DisplayName("getUsersByTenants geo-scoped AM site list includes AM peers but not DM or hierarchy admins")
+    @DisplayName("getUsersByTenants geo-scoped AM site list includes lower-level roles but not DM or hierarchy admins")
     void getUsersByTenants_geoScopedAreaManager_includesAmExcludesHierarchyAdmins() {
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
@@ -1528,7 +1532,7 @@ class UserServiceTest {
         ArgumentCaptor<String[]> rolesCaptor = ArgumentCaptor.forClass(String[].class);
         ArgumentCaptor<String[]> notInRolesCaptor = ArgumentCaptor.forClass(String[].class);
         when(userRepository.getUsersnativeWithChiefdomScope(any(), any(), any(), rolesCaptor.capture(), notInRolesCaptor.capture(),
-                any(), anyBoolean(), anyBoolean(), eq(List.of(99L)), any())).thenReturn(new PageImpl<>(List.of()));
+                any(), anyBoolean(), anyBoolean(), eq(List.of(99L)), any(), anyBoolean(), any(), any())).thenReturn(new PageImpl<>(List.of()));
 
         userService.getUsersByTenants(request);
 
@@ -1543,7 +1547,7 @@ class UserServiceTest {
     }
 
     @Test
-    @DisplayName("getUsersByTenants geo-scoped DM site list includes AM and DM but excludes hierarchy admins")
+    @DisplayName("getUsersByTenants geo-scoped DM site list includes AM and lower roles but excludes hierarchy admins and peer DMs")
     void getUsersByTenants_geoScopedDivisionalManager_includesAmAndDmExcludesHierarchyAdmins() {
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
@@ -1574,16 +1578,189 @@ class UserServiceTest {
         ArgumentCaptor<String[]> rolesCaptor = ArgumentCaptor.forClass(String[].class);
         ArgumentCaptor<String[]> notInRolesCaptor = ArgumentCaptor.forClass(String[].class);
         when(userRepository.getUsersnativeWithDistrictScope(any(), any(), any(), rolesCaptor.capture(), notInRolesCaptor.capture(),
-                any(), anyBoolean(), anyBoolean(), eq(List.of(10L)), any())).thenReturn(new PageImpl<>(List.of()));
+                any(), anyBoolean(), anyBoolean(), eq(List.of(10L)), any(), anyBoolean(), any(), any())).thenReturn(new PageImpl<>(List.of()));
 
         userService.getUsersByTenants(request);
 
         assertTrue(Arrays.asList(rolesCaptor.getValue()).contains(Constants.ROLE_AREA_MANAGER));
-        assertTrue(Arrays.asList(rolesCaptor.getValue()).contains(Constants.ROLE_DIVISIONAL_MANAGER));
+        assertFalse(Arrays.asList(rolesCaptor.getValue()).contains(Constants.ROLE_DIVISIONAL_MANAGER));
         assertTrue(Arrays.asList(rolesCaptor.getValue()).contains(Constants.ROLE_HE));
         assertTrue(Arrays.asList(notInRolesCaptor.getValue()).contains(Constants.ROLE_REGION_ADMIN));
         assertFalse(Arrays.asList(notInRolesCaptor.getValue()).contains(Constants.ROLE_AREA_MANAGER));
         assertFalse(Arrays.asList(notInRolesCaptor.getValue()).contains(Constants.ROLE_DIVISIONAL_MANAGER));
+        TestDataProvider.cleanUp();
+    }
+
+    private static final long HO_ROLE_LEVEL = 10L;
+    private static final long DM_ROLE_LEVEL = 12L;
+    private static final long AM_ROLE_LEVEL = 15L;
+
+    @Test
+    @DisplayName("getUsersByTenants HO admin list passes role-level SQL visibility parameters")
+    void getUsersByTenants_headOffice_passesRoleLevelVisibilitySqlParams() {
+        assertHierarchyRoleLevelVisibilitySqlParams(
+                Constants.ROLE_HO,
+                HO_ROLE_LEVEL,
+                GeoScope.headOffice(List.of(10L)),
+                false);
+    }
+
+    @Test
+    @DisplayName("getUsersByTenants DM admin list passes role-level SQL visibility parameters")
+    void getUsersByTenants_divisionalManager_passesRoleLevelVisibilitySqlParams() {
+        assertHierarchyRoleLevelVisibilitySqlParams(
+                Constants.ROLE_DIVISIONAL_MANAGER,
+                DM_ROLE_LEVEL,
+                GeoScope.divisionalManager(List.of(10L)),
+                false);
+    }
+
+    @Test
+    @DisplayName("getUsersByTenants AM admin list passes role-level SQL visibility parameters")
+    void getUsersByTenants_areaManager_passesRoleLevelVisibilitySqlParams() {
+        assertHierarchyRoleLevelVisibilitySqlParams(
+                Constants.ROLE_AREA_MANAGER,
+                AM_ROLE_LEVEL,
+                GeoScope.areaManager(List.of(99L), List.of(10L)),
+                true);
+    }
+
+    @Test
+    @DisplayName("getUsersByTenants non-hierarchy admin caller disables role-level SQL visibility filter")
+    void getUsersByTenants_superAdmin_disablesRoleLevelVisibilityFilter() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        TestDataProvider.mockValidSearchData(true);
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.unrestricted());
+        doNothing().when(geoScopeService).applyUserListScope(any());
+
+        RoleDTO superAdminRole = new RoleDTO();
+        superAdminRole.setName(Constants.ROLE_SUPER_ADMIN);
+        superAdminRole.setLevel(1L);
+        superAdminRole.setSuiteAccessName(Constants.CLIENT_ADMIN);
+        when(roleService.getLoggedUserDefaultAdminRole()).thenReturn(superAdminRole);
+
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setCountryId(1L);
+        request.setSearchTerm("admin");
+        request.setSkip(0);
+        request.setLimit(10);
+        request.setIsSiteUsers(Constants.BOOLEAN_FALSE);
+        request.setIsFacilityUsersOnly(Constants.BOOLEAN_FALSE);
+        request.setTenantIds(List.of(TestConstants.ONE));
+        request.setRoleNames(Collections.emptyList());
+
+        when(roleService.getRoleGroups(request)).thenReturn(Map.of(Constants.GROUP_NAME_SPICE, List.of()));
+        when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
+        when(organizationUtil.getParentChildTenantMap()).thenReturn(Map.of(TestConstants.ONE, List.of(2L)));
+
+        ArgumentCaptor<Long> loggedInUserIdCaptor = ArgumentCaptor.forClass(Long.class);
+        ArgumentCaptor<Boolean> applyFilterCaptor = ArgumentCaptor.forClass(Boolean.class);
+        ArgumentCaptor<Long> viewerLevelCaptor = ArgumentCaptor.forClass(Long.class);
+        when(userRepository.getUsersnative(any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(),
+                loggedInUserIdCaptor.capture(), applyFilterCaptor.capture(), viewerLevelCaptor.capture(), any()))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        userService.getUsersByTenants(request);
+
+        assertEquals(TestConstants.ONE, loggedInUserIdCaptor.getValue());
+        assertFalse(applyFilterCaptor.getValue());
+        assertNull(viewerLevelCaptor.getValue());
+        verify(userRepository).getUsersnative(any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(),
+                eq(TestConstants.ONE), eq(false), isNull(), any());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("getUsersByTenants super-admin list passes role-level SQL visibility parameters")
+    void getUsersByTenants_superAdminList_passesRoleLevelVisibilitySqlParams() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        TestDataProvider.mockValidSearchData(true);
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.unrestricted());
+        doNothing().when(geoScopeService).applyUserListScope(any());
+
+        Organization organization = TestDataProvider.getOrganization();
+        when(organizationService.getOrganization(TestConstants.ONE)).thenReturn(organization);
+
+        RoleDTO hoRole = new RoleDTO();
+        hoRole.setName(Constants.ROLE_HO);
+        hoRole.setLevel(HO_ROLE_LEVEL);
+        hoRole.setSuiteAccessName(Constants.CLIENT_ADMIN);
+        when(roleService.getLoggedUserDefaultAdminRole()).thenReturn(hoRole);
+
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setCountryId(organization.getFormDataId());
+        request.setSearchTerm("admin");
+        request.setSkip(0);
+        request.setLimit(10);
+        request.setIsSiteUsers(Constants.BOOLEAN_FALSE);
+        request.setIsFacilityUsersOnly(Constants.BOOLEAN_FALSE);
+        request.setTenantId(TestConstants.ONE);
+        request.setRoleNames(Collections.emptyList());
+
+        when(roleService.getRoleGroups(request)).thenReturn(Map.of(
+                Constants.GROUP_NAME_SPICE, List.of(TestDataProvider.getRoleResponse(Constants.ROLE_SUPER_ADMIN))));
+        when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
+        when(organizationUtil.getParentChildTenantMap()).thenReturn(Map.of(TestConstants.ONE, List.of(2L)));
+
+        ArgumentCaptor<UsersWithSuperAdminsNativeQueryParams> queryCaptor =
+                ArgumentCaptor.forClass(UsersWithSuperAdminsNativeQueryParams.class);
+        when(userRepository.getUsersWithSuperAdminsNative(queryCaptor.capture(), any()))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        userService.getUsersByTenants(request);
+
+        UsersWithSuperAdminsNativeQueryParams captured = queryCaptor.getValue();
+        assertEquals(TestConstants.ONE, captured.loggedInUserId());
+        assertTrue(captured.applyRoleLevelFilter());
+        assertEquals(Long.valueOf(HO_ROLE_LEVEL), captured.viewerRoleLevel());
+        verify(userRepository).getUsersWithSuperAdminsNative(any(), any());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("getUsersByTenants disables role-level filter when default admin role is unavailable")
+    void getUsersByTenants_noDefaultAdminRole_disablesRoleLevelVisibilityFilter() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        TestDataProvider.mockValidSearchData(true);
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.unrestricted());
+        doNothing().when(geoScopeService).applyUserListScope(any());
+        doThrow(new DataNotFoundException(2025)).when(roleService).getLoggedUserDefaultAdminRole();
+
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setCountryId(1L);
+        request.setSearchTerm("admin");
+        request.setSkip(0);
+        request.setLimit(10);
+        request.setIsSiteUsers(Constants.BOOLEAN_FALSE);
+        request.setIsFacilityUsersOnly(Constants.BOOLEAN_FALSE);
+        request.setTenantIds(List.of(TestConstants.ONE));
+        request.setRoleNames(Collections.emptyList());
+
+        when(roleService.getRoleGroups(request)).thenReturn(Map.of(Constants.GROUP_NAME_SPICE, List.of()));
+        when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
+        when(organizationUtil.getParentChildTenantMap()).thenReturn(Map.of(TestConstants.ONE, List.of(2L)));
+
+        ArgumentCaptor<Long> loggedInUserIdCaptor = ArgumentCaptor.forClass(Long.class);
+        ArgumentCaptor<Boolean> applyFilterCaptor = ArgumentCaptor.forClass(Boolean.class);
+        ArgumentCaptor<Long> viewerLevelCaptor = ArgumentCaptor.forClass(Long.class);
+        when(userRepository.getUsersnative(any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(),
+                loggedInUserIdCaptor.capture(), applyFilterCaptor.capture(), viewerLevelCaptor.capture(), any()))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        userService.getUsersByTenants(request);
+
+        assertEquals(TestConstants.ONE, loggedInUserIdCaptor.getValue());
+        assertFalse(applyFilterCaptor.getValue());
+        assertNull(viewerLevelCaptor.getValue());
         TestDataProvider.cleanUp();
     }
 
@@ -2043,7 +2220,9 @@ class UserServiceTest {
 
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, List.of(Constants.ROLE_AREA_MANAGER, Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(true);
+                userId, List.of(Constants.ROLE_AREA_MANAGER))).thenReturn(false);
+        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, DISTRICT_SCOPED_ROLES)).thenReturn(true);
         when(userDistrictRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
                 .thenReturn(Collections.emptyList());
 
@@ -2072,7 +2251,7 @@ class UserServiceTest {
 
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, List.of(Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(true);
+                userId, DISTRICT_SCOPED_ROLES)).thenReturn(true);
         when(userDistrictRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
                 .thenReturn(List.of(assignment));
         when(districtRepository.findActiveDistrictsByIdIn(List.of(100L))).thenReturn(List.of(district));
@@ -2104,7 +2283,7 @@ class UserServiceTest {
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
                 userId, List.of(Constants.ROLE_AREA_MANAGER))).thenReturn(false);
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, List.of(Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(false);
+                userId, DISTRICT_SCOPED_ROLES)).thenReturn(false);
         when(chiefdomRepository.findActiveChiefdomsByDistrictIdIn(List.of(districtId))).thenReturn(List.of(chiefdom));
 
         try (MockedStatic<UserContextHolder> mockedHolder = mockStatic(UserContextHolder.class)) {
@@ -2138,7 +2317,7 @@ class UserServiceTest {
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
                 userId, List.of(Constants.ROLE_AREA_MANAGER))).thenReturn(true);
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, List.of(Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(false);
+                userId, DISTRICT_SCOPED_ROLES)).thenReturn(false);
         when(userChiefdomRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
                 .thenReturn(List.of(assignment));
         when(chiefdomRepository.findActiveChiefdomsByDistrictIdInAndIdIn(List.of(districtId), List.of(200L)))
@@ -2166,7 +2345,7 @@ class UserServiceTest {
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
                 userId, List.of(Constants.ROLE_AREA_MANAGER))).thenReturn(true);
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, List.of(Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(false);
+                userId, DISTRICT_SCOPED_ROLES)).thenReturn(false);
         when(userChiefdomRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
                 .thenReturn(Collections.emptyList());
 
@@ -2202,7 +2381,7 @@ class UserServiceTest {
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
                 userId, List.of(Constants.ROLE_AREA_MANAGER))).thenReturn(false);
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, List.of(Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(true);
+                userId, DISTRICT_SCOPED_ROLES)).thenReturn(true);
         when(userDistrictRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
                 .thenReturn(List.of(districtAssignment));
         when(chiefdomRepository.findActiveChiefdomsByDistrictIdIn(List.of(districtId)))
@@ -2233,7 +2412,7 @@ class UserServiceTest {
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
                 userId, List.of(Constants.ROLE_AREA_MANAGER))).thenReturn(false);
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, List.of(Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(true);
+                userId, DISTRICT_SCOPED_ROLES)).thenReturn(true);
         when(userDistrictRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
                 .thenReturn(List.of(districtAssignment));
 
@@ -2267,7 +2446,7 @@ class UserServiceTest {
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
                 userId, List.of(Constants.ROLE_AREA_MANAGER))).thenReturn(false);
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, List.of(Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(false);
+                userId, DISTRICT_SCOPED_ROLES)).thenReturn(false);
         when(chiefdomRepository.findActiveChiefdomsByDistrictIdIn(List.of(districtId1, districtId2)))
                 .thenReturn(List.of(chiefdom1, chiefdom2));
 
@@ -4545,6 +4724,88 @@ class UserServiceTest {
             verify(adminApiInterface, atLeastOnce()).getShasthyaShebikasByShasthyaKormiId(
                     eq("test-token"), eq(1L), argThat(list -> list.contains(1L) && list.contains(2L)));
         }
+    }
+
+    /**
+     * Asserts that geo-scoped HO/DM/AM admin list calls pass the role-level visibility SQL parameters:
+     * loggedInUserId, applyRoleLevelFilter=true, and viewerRoleLevel matching the caller's admin role level.
+     */
+    private void assertHierarchyRoleLevelVisibilitySqlParams(
+            String roleName,
+            long roleLevel,
+            GeoScope geoScope,
+            boolean chiefdomScoped) {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        TestDataProvider.mockValidSearchData(true);
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
+
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(geoScope);
+        doNothing().when(geoScopeService).applyUserListScope(any());
+
+        RoleDTO defaultRole = new RoleDTO();
+        defaultRole.setName(roleName);
+        defaultRole.setLevel(roleLevel);
+        defaultRole.setSuiteAccessName(Constants.CLIENT_ADMIN);
+        when(roleService.getLoggedUserDefaultAdminRole()).thenReturn(defaultRole);
+
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setCountryId(1L);
+        request.setSearchTerm("admin");
+        request.setSkip(0);
+        request.setLimit(10);
+        request.setIsSiteUsers(Constants.BOOLEAN_FALSE);
+        request.setIsFacilityUsersOnly(Constants.BOOLEAN_FALSE);
+        request.setTenantIds(null);
+        request.setTenantId(null);
+        request.setRoleNames(Collections.emptyList());
+
+        when(roleService.getRoleGroups(request)).thenReturn(Map.of(Constants.GROUP_NAME_SPICE, List.of()));
+        when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
+        when(organizationUtil.getParentChildTenantMap()).thenReturn(Collections.emptyMap());
+
+        ArgumentCaptor<Long> loggedInUserIdCaptor = ArgumentCaptor.forClass(Long.class);
+        ArgumentCaptor<Boolean> applyFilterCaptor = ArgumentCaptor.forClass(Boolean.class);
+        ArgumentCaptor<Long> viewerLevelCaptor = ArgumentCaptor.forClass(Long.class);
+
+        if (chiefdomScoped) {
+            when(userRepository.getUsersnativeWithChiefdomScope(
+                    any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(),
+                    eq(geoScope.getChiefdomIds()),
+                    loggedInUserIdCaptor.capture(),
+                    applyFilterCaptor.capture(),
+                    viewerLevelCaptor.capture(),
+                    any())).thenReturn(new PageImpl<>(List.of()));
+        } else {
+            when(userRepository.getUsersnativeWithDistrictScope(
+                    any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(),
+                    eq(geoScope.getDistrictIds()),
+                    loggedInUserIdCaptor.capture(),
+                    applyFilterCaptor.capture(),
+                    viewerLevelCaptor.capture(),
+                    any())).thenReturn(new PageImpl<>(List.of()));
+        }
+
+        userService.getUsersByTenants(request);
+
+        assertEquals(TestConstants.ONE, loggedInUserIdCaptor.getValue());
+        assertTrue(applyFilterCaptor.getValue());
+        assertEquals(Long.valueOf(roleLevel), viewerLevelCaptor.getValue());
+
+        if (chiefdomScoped) {
+            verify(userRepository).getUsersnativeWithChiefdomScope(
+                    any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(),
+                    eq(geoScope.getChiefdomIds()),
+                    eq(TestConstants.ONE), eq(true), eq(roleLevel), any());
+        } else {
+            verify(userRepository).getUsersnativeWithDistrictScope(
+                    any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(),
+                    eq(geoScope.getDistrictIds()),
+                    eq(TestConstants.ONE), eq(true), eq(roleLevel), any());
+        }
+
+        TestDataProvider.cleanUp();
     }
 
 }

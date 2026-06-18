@@ -356,12 +356,35 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " OR lower(result.lastName) LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%') " +
             " OR lower(result.username) LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%'))) ";
 
+    public static final String USER_MIN_ROLE_LEVEL_SUBQUERY =
+            " (SELECT MIN(r.level) FROM user_role ur"
+            + " INNER JOIN role r ON r.id = ur.role_id"
+            + " WHERE ur.user_id = result.id AND r.is_deleted = false AND r.is_active = true)";
+
+    public static final String USER_ROLE_LEVEL_VISIBILITY_FILTER =
+            " AND (:applyRoleLevelFilter = false OR result.id = :loggedInUserId"
+            + " OR " + USER_MIN_ROLE_LEVEL_SUBQUERY + " > :viewerRoleLevel)";
+
+    public static final String SUPER_ADMINS_SEARCH_TERM =
+            " AND result.isDeleted = false " +
+            " AND (:#{#query.includesDisabled} = true OR result.isActive = true) " +
+            " AND (COALESCE(:#{#query.searchTerm}) is null OR " +
+            " (lower(result.firstName) LIKE CONCAT('%', lower(CAST(:#{#query.searchTerm} AS text)), '%') " +
+            " OR lower(result.lastName) LIKE CONCAT('%', lower(CAST(:#{#query.searchTerm} AS text)), '%') " +
+            " OR lower(result.username) LIKE CONCAT('%', lower(CAST(:#{#query.searchTerm} AS text)), '%'))) ";
+
+    public static final String SUPER_ADMINS_ROLE_LEVEL_VISIBILITY_FILTER =
+            " AND (:#{#query.applyRoleLevelFilter} = false OR result.id = :#{#query.loggedInUserId}"
+            + " OR " + USER_MIN_ROLE_LEVEL_SUBQUERY + " > :#{#query.viewerRoleLevel})";
+
     public static final String GET_USERS_WITH_SUPER_ADMINS_NATIVE = GET_USERS_BASE +
             " WHERE " +
-            " (CAST(:roles AS VARCHAR[]) is null OR result.roleNames && CAST(:roles as varchar[])) " +
-            " AND  (CAST(:notInRoles AS VARCHAR[]) is null OR NOT (result.roleNames && CAST(:notInRoles as varchar[]))) " +
-            " AND ((result.tenantId is null and result.username not in (:userName)) or ((COALESCE(:tenantIds) is null) OR (result.organizationId && CAST(:tenantIds AS bigint[])))) " +
-            SEARCH_TERM_BASE;
+            " ((:#{#query.applyRoleLevelFilter} = true AND result.id = :#{#query.loggedInUserId})" +
+            " OR (CAST(:#{#query.roles} AS VARCHAR[]) is null OR result.roleNames && CAST(:#{#query.roles} as varchar[]))) " +
+            " AND  (CAST(:#{#query.notInRoles} AS VARCHAR[]) is null OR NOT (result.roleNames && CAST(:#{#query.notInRoles} as varchar[]))) " +
+            " AND ((result.tenantId is null and result.username not in (:#{#query.userName})) or ((COALESCE(:#{#query.tenantIds}) is null) OR (result.organizationId && CAST(:#{#query.tenantIds} AS bigint[])))) " +
+            SUPER_ADMINS_ROLE_LEVEL_VISIBILITY_FILTER +
+            SUPER_ADMINS_SEARCH_TERM;
 
 
     public static final String USER_GEO_CHIEFDOM_SUBQUERY =
@@ -466,13 +489,15 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     public static final String GET_USERS_NATIVE_WHERE =
             " WHERE " +
-            " (CAST(:roles AS VARCHAR[]) is null OR result.roleNames && CAST(:roles as varchar[])) " +
+            " ((:applyRoleLevelFilter = true AND result.id = :loggedInUserId)" +
+            " OR (CAST(:roles AS VARCHAR[]) is null OR result.roleNames && CAST(:roles as varchar[]))) " +
             " AND (CAST(:notInRoles AS VARCHAR[]) is null OR NOT (result.roleNames && CAST(:notInRoles as varchar[]))) " +
             " AND (:countryId is null OR result.countryId = :countryId) " +
             " AND (:countryId IS null OR result.role_string NOT IN ('SUPER_USER', 'JOB_USER')) " +
             " AND (COALESCE(:tenantIds) IS NULL OR result.organizationId && CAST(:tenantIds AS bigint[]) " +
             " or ((:isFacilityUsersOnly = false and result.tenantId is null) and (CAST(:cfrRoles as varchar[]) is null or result.roleNames && CAST(:cfrRoles as varchar[])))" +
             " or result.reportOrganizationId && CAST(:tenantIds AS bigint[])) " +
+            USER_ROLE_LEVEL_VISIBILITY_FILTER +
             SEARCH_TERM_BASE;
 
     public static final String USER_GEO_CHIEFDOM_SCOPE_FILTER =
@@ -622,10 +647,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
      *
      */
     @Query(value = GET_USERS_WITH_SUPER_ADMINS_NATIVE, nativeQuery = true)
-    Page<Map<String, Object>> getUsersWithSuperAdminsNative(@Param("tenantIds") Long[] tenantIds, @Param("searchTerm") String searchTerm,
-                                             @Param("roles") String[] roles, @Param("notInRoles") String[] notInRoles,
-                                             @Param("userName") String userName,
-                                             @Param(Constants.INCLUDES_DISABLED) boolean includesDisabled, Pageable pageable);
+    Page<Map<String, Object>> getUsersWithSuperAdminsNative(@Param("query") UsersWithSuperAdminsNativeQueryParams query,
+                                                            Pageable pageable);
 
     /**
      * <p>
@@ -654,7 +677,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Page<Map<String, Object>> getUsersnative(@Param("tenantIds") Long[] tenantIds, @Param("searchTerm") String searchTerm, @Param("countryId") Long countryId,
                                              @Param("roles") String[] roles, @Param("notInRoles") String[] notInRoles, @Param("cfrRoles") String[] cfrRoles,
                                              @Param("isFacilityUsersOnly") boolean isFacilityUsersOnly,
-                                             @Param(Constants.INCLUDES_DISABLED) boolean includesDisabled, Pageable pageable);
+                                             @Param(Constants.INCLUDES_DISABLED) boolean includesDisabled,
+                                             @Param("loggedInUserId") Long loggedInUserId,
+                                             @Param("applyRoleLevelFilter") boolean applyRoleLevelFilter,
+                                             @Param("viewerRoleLevel") Long viewerRoleLevel,
+                                             Pageable pageable);
 
     @Query(value = GET_USERS_NATIVE_WITH_CHIEFDOM_SCOPE, countQuery = GET_USERS_NATIVE_WITH_CHIEFDOM_SCOPE_COUNT, nativeQuery = true)
     Page<Map<String, Object>> getUsersnativeWithChiefdomScope(@Param("tenantIds") Long[] tenantIds, @Param("searchTerm") String searchTerm,
@@ -662,7 +689,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
                                                               @Param("notInRoles") String[] notInRoles, @Param("cfrRoles") String[] cfrRoles,
                                                               @Param("isFacilityUsersOnly") boolean isFacilityUsersOnly,
                                                               @Param(Constants.INCLUDES_DISABLED) boolean includesDisabled,
-                                                              @Param("chiefdomIds") List<Long> chiefdomIds, Pageable pageable);
+                                                              @Param("chiefdomIds") List<Long> chiefdomIds,
+                                                              @Param("loggedInUserId") Long loggedInUserId,
+                                                              @Param("applyRoleLevelFilter") boolean applyRoleLevelFilter,
+                                                              @Param("viewerRoleLevel") Long viewerRoleLevel,
+                                                              Pageable pageable);
 
     @Query(value = GET_USERS_NATIVE_WITH_DISTRICT_SCOPE, countQuery = GET_USERS_NATIVE_WITH_DISTRICT_SCOPE_COUNT, nativeQuery = true)
     Page<Map<String, Object>> getUsersnativeWithDistrictScope(@Param("tenantIds") Long[] tenantIds, @Param("searchTerm") String searchTerm,
@@ -670,7 +701,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
                                                               @Param("notInRoles") String[] notInRoles, @Param("cfrRoles") String[] cfrRoles,
                                                               @Param("isFacilityUsersOnly") boolean isFacilityUsersOnly,
                                                               @Param(Constants.INCLUDES_DISABLED) boolean includesDisabled,
-                                                              @Param("districtIds") List<Long> districtIds, Pageable pageable);
+                                                              @Param("districtIds") List<Long> districtIds,
+                                                              @Param("loggedInUserId") Long loggedInUserId,
+                                                              @Param("applyRoleLevelFilter") boolean applyRoleLevelFilter,
+                                                              @Param("viewerRoleLevel") Long viewerRoleLevel,
+                                                              Pageable pageable);
 
     /**
      * Gets a user by username and phonenumber.

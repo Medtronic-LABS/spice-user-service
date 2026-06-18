@@ -30,7 +30,7 @@ import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 
 /**
- * Resolves allowed district/chiefdom IDs for AM/DM from {@code user_chiefdom} and {@code user_district}.
+ * Resolves allowed district/chiefdom IDs for AM/DM/HO from {@code user_chiefdom} and {@code user_district}.
  */
 @Service
 public class GeoScopeServiceImpl implements GeoScopeService {
@@ -82,6 +82,12 @@ public class GeoScopeServiceImpl implements GeoScopeService {
                         user.getId(), Constants.ROLE_DIVISIONAL_MANAGER)) {
             List<Long> districtIds = distinctIds(userDistrictRepository.findDistrictIdsByUserId(user.getId()));
             return GeoScope.divisionalManager(districtIds);
+        }
+        if (hasRole(user, Constants.ROLE_HO)
+                || userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                        user.getId(), Constants.ROLE_HO)) {
+            List<Long> districtIds = distinctIds(userDistrictRepository.findDistrictIdsByUserId(user.getId()));
+            return GeoScope.headOffice(districtIds);
         }
         return GeoScope.unrestricted();
     }
@@ -248,7 +254,7 @@ public class GeoScopeServiceImpl implements GeoScopeService {
     private void assertIdsAccessible(List<Long> districtIds, List<Long> chiefdomIds, GeoScope scope) {
         if (districtIds != null) {
             for (Long districtId : districtIds) {
-                if (districtId != null && scope.getScopeType() == GeoScope.ScopeType.DIVISIONAL_MANAGER
+                if (districtId != null && scope.isDistrictScoped()
                         && !scope.getDistrictIds().contains(districtId)) {
                     throw new ForbiddenException(FORBIDDEN_ERROR_CODE);
                 }
@@ -264,7 +270,7 @@ public class GeoScopeServiceImpl implements GeoScopeService {
                         && !scope.getChiefdomIds().contains(chiefdomId)) {
                     throw new ForbiddenException(FORBIDDEN_ERROR_CODE);
                 }
-                if (chiefdomId != null && scope.getScopeType() == GeoScope.ScopeType.DIVISIONAL_MANAGER) {
+                if (chiefdomId != null && scope.isDistrictScoped()) {
                     Long districtId = resolveDistrictIdForChiefdom(chiefdomId);
                     if (districtId == null || !scope.getDistrictIds().contains(districtId)) {
                         throw new ForbiddenException(FORBIDDEN_ERROR_CODE);
