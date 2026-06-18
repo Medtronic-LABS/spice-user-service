@@ -104,9 +104,13 @@ management:
   info:
     env:
       enabled: true
+    build:
+      enabled: false
   endpoint:
     info:
       enabled: true
 info:
   git:
     commit: ${GIT_COMMIT:unknown}
+  app:
+    version: ${build.version:unknown}
