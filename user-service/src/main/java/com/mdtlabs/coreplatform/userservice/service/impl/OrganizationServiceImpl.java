@@ -58,6 +58,7 @@ import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
 import com.mdtlabs.coreplatform.userservice.model.HealthFacilityAndUserRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.KormiWithShebikasRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserWithSSRequestDTO;
+import com.mdtlabs.coreplatform.userservice.repository.HealthFacilityRepository;
 import com.mdtlabs.coreplatform.userservice.repository.OrganizationRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.util.UserNormalizationUtil;
@@ -94,6 +95,17 @@ public class OrganizationServiceImpl implements OrganizationService {
     private final GeoEnrichmentUtil geoEnrichmentUtil;
     private final GeoScopeService geoScopeService;
     private final ModelMapper modelMapper = new ModelMapper();
+    private final HealthFacilityRepository healthFacilityRepository;
+
+    private static final Map<String, Set<String>> ROLE_FACILITY_TYPE_MAPPING = Map.of(
+        Constants.ROLE_NURSE,
+        Set.of(
+                Constants.UPAZILA_HEALTH_COMPLEX,
+                Constants.GENERAL_HOSPITAL
+        ),
+        Constants.ROLE_CHCP,
+        Set.of(Constants.COMMUNITY_CLINIC)
+    );
 
     public OrganizationServiceImpl(OrganizationRepository organizationRepository, UserService userService,
             AdminServiceApiInterface adminServiceApiInterface, RoleService roleService,
@@ -101,7 +113,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             UserSupervisorRepository userSupervisorRepository, UserRepository userRepository,
             RedisTemplate<String, Map<Long, List<Long>>> redisTemplate, FhirServiceApiInterface fhirServiceApiInterface,
             SupersetUserURIInterface supersetUserURIInterface, GeoEnrichmentUtil geoEnrichmentUtil,
-            GeoScopeService geoScopeService) {
+            GeoScopeService geoScopeService, HealthFacilityRepository healthFacilityRepository) {
         this.organizationRepository = organizationRepository;
         this.userService = userService;
         this.adminServiceApiInterface = adminServiceApiInterface;
@@ -115,6 +127,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         this.supersetUserURIInterface = supersetUserURIInterface;
         this.geoEnrichmentUtil = geoEnrichmentUtil;
         this.geoScopeService = geoScopeService;
+        this.healthFacilityRepository = healthFacilityRepository;
     }
 
     @Value("${app.superset-login-username:}")
@@ -528,6 +541,9 @@ public class OrganizationServiceImpl implements OrganizationService {
     public UserResponseDTO addAdmin(UserRequestDTO request) {
         geoScopeService.assertUserRequestInScope(request);
         Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
+        if (!isRoleAllowedForFacilityType(roles, request.getTenantId())) {
+            throw new BadRequestException(21011, "Selected role is not permitted for the associated health facility type");
+        }
         if (hasOnlyGlobalAdminRoles(roles)) {
             populateOrganizationsFromRequestIds(request, request::setInsightUserOrganization,
                 request::setReportUserOrganization);
@@ -609,6 +625,9 @@ public class OrganizationServiceImpl implements OrganizationService {
 //        }
         geoScopeService.assertUserRequestInScope(request);
         Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
+        if(!isRoleAllowedForFacilityType(roles, request.getTenantId())) {
+            throw new BadRequestException(21011, "Selected role is not permitted for the associated health facility type");
+        }
         if (hasOnlyGlobalAdminRoles(roles)) {
             populateOrganizationsFromRequestIds(request, request::setInsightUserOrganization,
                     request::setReportUserOrganization);
@@ -647,6 +666,58 @@ public class OrganizationServiceImpl implements OrganizationService {
         ensureProgramOrganizerOrganizations(user, request, roles);
         syncUserGeoMappings(request, user.getId());
         return getEnrichedUserDetailsOrEmpty(user.getId());
+    }
+
+    /**
+     * Validates whether the provided roles are permitted for the tenant's health facility type.
+     *
+     * <p>Role-specific health facility type restrictions are defined through the
+     * role-to-facility type mapping configuration. Roles present in this mapping
+     * are validated against the associated health facility type, while roles not
+     * present in the mapping are considered valid for all facility types.
+     *
+     * <p>If at least one role requires facility type validation, the tenant's
+     * active, non-deleted health facility is retrieved and its type is checked
+     * against the allowed facility types configured for the role. Validation fails
+     * if the health facility cannot be found or if the facility type is not
+     * permitted for any restricted role.
+     *
+     * @param roles the set of roles to validate
+     * @param tenantId the tenant identifier used to retrieve the associated health facility
+     * @return {@code true} if all applicable role-to-facility type validations pass;
+     *         {@code false} otherwise
+     */
+    private boolean isRoleAllowedForFacilityType(Set<Role> roles, Long tenantId) {
+
+        boolean hasRestrictedRole = roles.stream()
+                .map(Role::getName)
+                .anyMatch(ROLE_FACILITY_TYPE_MAPPING::containsKey);
+
+        if (!hasRestrictedRole) {
+            return true;
+        }
+
+        HealthFacility healthFacility =
+                healthFacilityRepository.findByTenantIdAndIsDeletedFalseAndIsActiveTrue(tenantId);
+
+        if (healthFacility == null) {
+            return false;
+        }
+
+        String facilityType = healthFacility.getType();
+
+        for (Role role : roles) {
+            Set<String> allowedFacilityTypes =
+                    ROLE_FACILITY_TYPE_MAPPING.get(role.getName());
+
+            if (allowedFacilityTypes != null
+                    && allowedFacilityTypes.stream()
+                            .noneMatch(type -> type.equalsIgnoreCase(facilityType))) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

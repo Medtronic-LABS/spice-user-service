@@ -50,6 +50,7 @@ import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
 import com.mdtlabs.coreplatform.userservice.repository.OrganizationRepository;
 import com.mdtlabs.coreplatform.userservice.repository.ChiefdomRepository;
 import com.mdtlabs.coreplatform.userservice.repository.DistrictRepository;
+import com.mdtlabs.coreplatform.userservice.repository.HealthFacilityRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
@@ -123,6 +124,9 @@ class OrganizationServiceTest {
 
     @Mock
     GeoScopeService geoScopeService;
+
+    @Mock
+    HealthFacilityRepository healthFacilityRepository;
 
     @BeforeEach
     void setUp() {
@@ -1443,6 +1447,482 @@ class OrganizationServiceTest {
         assertEquals(20L, existingUser.getTenantId());
         assertEquals(1, existingUser.getOrganizations().size());
         assertTrue(existingUser.getOrganizations().stream().anyMatch(org -> Objects.equals(20L, org.getId())));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin rejects NURSE role when facility is not Upazila Health Complex or General Hospital")
+    void updateAdmin_whenNurseRoleWithWrongFacilityType_throwsBadRequestException() {
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setTenantId(1L);
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_NURSE);
+        Set<Role> roles = Set.of(role);
+
+        HealthFacility healthFacility = TestDataProvider.getHealthFacility();
+        healthFacility.setType(Constants.COMMUNITY_CLINIC);
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(healthFacilityRepository.findByTenantIdAndIsDeletedFalseAndIsActiveTrue(request.getTenantId()))
+                .thenReturn(healthFacility);
+
+        BadRequestException exception = assertThrows(BadRequestException.class,
+                () -> organizationService.updateAdmin(request));
+
+        assertEquals(21011, exception.getCode());
+        verify(organizationRepository, never()).findByIdAndIsDeletedFalse(anyLong());
+    }
+
+    @Test
+    @DisplayName("updateAdmin rejects CHCP role when facility is not Community Clinic")
+    void updateAdmin_whenChcpRoleWithWrongFacilityType_throwsBadRequestException() {
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setTenantId(1L);
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_CHCP);
+        Set<Role> roles = Set.of(role);
+
+        HealthFacility healthFacility = TestDataProvider.getHealthFacility();
+        healthFacility.setType(Constants.UPAZILA_HEALTH_COMPLEX);
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(healthFacilityRepository.findByTenantIdAndIsDeletedFalseAndIsActiveTrue(request.getTenantId()))
+                .thenReturn(healthFacility);
+
+        BadRequestException exception = assertThrows(BadRequestException.class,
+                () -> organizationService.updateAdmin(request));
+
+        assertEquals(21011, exception.getCode());
+        verify(organizationRepository, never()).findByIdAndIsDeletedFalse(anyLong());
+    }
+
+    @Test
+    @DisplayName("updateAdmin rejects NURSE or CHCP role when no active health facility exists for tenant")
+    void updateAdmin_whenRestrictedRoleAndNoHealthFacility_throwsBadRequestException() {
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setTenantId(1L);
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_NURSE);
+        Set<Role> roles = Set.of(role);
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(healthFacilityRepository.findByTenantIdAndIsDeletedFalseAndIsActiveTrue(request.getTenantId()))
+                .thenReturn(null);
+
+        BadRequestException exception = assertThrows(BadRequestException.class,
+                () -> organizationService.updateAdmin(request));
+
+        assertEquals(21011, exception.getCode());
+    }
+
+    @Test
+    @DisplayName("updateAdmin allows NURSE role when facility type is Upazila Health Complex")
+    void updateAdmin_whenNurseRoleWithUpazilaHealthComplex_succeeds() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(58L);
+        request.setTenantId(1L);
+        request.setRoleIds(List.of(1L));
+        request.setSupervisorId(null);
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_NURSE);
+        Set<Role> roles = Set.of(role);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+
+        User existingUser = TestDataProvider.getUser();
+        existingUser.setId(58L);
+        existingUser.setFhirId("fhir-58");
+        existingUser.setOrganizations(new HashSet<>(Set.of(organization)));
+        existingUser.setRoles(new HashSet<>(roles));
+
+        HealthFacility healthFacility = TestDataProvider.getHealthFacility();
+        healthFacility.setType(Constants.UPAZILA_HEALTH_COMPLEX);
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(healthFacilityRepository.findByTenantIdAndIsDeletedFalseAndIsActiveTrue(request.getTenantId()))
+                .thenReturn(healthFacility);
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        when(userService.getUserByIdNotDeleted(request.getId())).thenReturn(existingUser);
+        when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
+        when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
+        when(userService.getUserDetails(existingUser.getId())).thenReturn(new UserResponseDTO());
+
+        UserResponseDTO response = organizationService.updateAdmin(request);
+
+        assertNotNull(response);
+        verify(healthFacilityRepository).findByTenantIdAndIsDeletedFalseAndIsActiveTrue(request.getTenantId());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin allows NURSE role when facility type is General Hospital")
+    void updateAdmin_whenNurseRoleWithGeneralHospital_succeeds() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(58L);
+        request.setTenantId(1L);
+        request.setRoleIds(List.of(1L));
+        request.setSupervisorId(null);
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_NURSE);
+        Set<Role> roles = Set.of(role);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+
+        User existingUser = TestDataProvider.getUser();
+        existingUser.setId(58L);
+        existingUser.setFhirId("fhir-58");
+        existingUser.setOrganizations(new HashSet<>(Set.of(organization)));
+        existingUser.setRoles(new HashSet<>(roles));
+
+        HealthFacility healthFacility = TestDataProvider.getHealthFacility();
+        healthFacility.setType(Constants.GENERAL_HOSPITAL);
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(healthFacilityRepository.findByTenantIdAndIsDeletedFalseAndIsActiveTrue(request.getTenantId()))
+                .thenReturn(healthFacility);
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        when(userService.getUserByIdNotDeleted(request.getId())).thenReturn(existingUser);
+        when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
+        when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
+        when(userService.getUserDetails(existingUser.getId())).thenReturn(new UserResponseDTO());
+
+        UserResponseDTO response = organizationService.updateAdmin(request);
+
+        assertNotNull(response);
+        verify(healthFacilityRepository).findByTenantIdAndIsDeletedFalseAndIsActiveTrue(request.getTenantId());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin allows CHCP role when facility type is Community Clinic")
+    void updateAdmin_whenChcpRoleWithCommunityClinic_succeeds() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(58L);
+        request.setTenantId(1L);
+        request.setRoleIds(List.of(1L));
+        request.setSupervisorId(null);
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_CHCP);
+        Set<Role> roles = Set.of(role);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+
+        User existingUser = TestDataProvider.getUser();
+        existingUser.setId(58L);
+        existingUser.setFhirId("fhir-58");
+        existingUser.setOrganizations(new HashSet<>(Set.of(organization)));
+        existingUser.setRoles(new HashSet<>(roles));
+
+        HealthFacility healthFacility = TestDataProvider.getHealthFacility();
+        healthFacility.setType(Constants.COMMUNITY_CLINIC);
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(healthFacilityRepository.findByTenantIdAndIsDeletedFalseAndIsActiveTrue(request.getTenantId()))
+                .thenReturn(healthFacility);
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        when(userService.getUserByIdNotDeleted(request.getId())).thenReturn(existingUser);
+        when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
+        when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
+        when(userService.getUserDetails(existingUser.getId())).thenReturn(new UserResponseDTO());
+
+        UserResponseDTO response = organizationService.updateAdmin(request);
+
+        assertNotNull(response);
+        verify(healthFacilityRepository).findByTenantIdAndIsDeletedFalseAndIsActiveTrue(request.getTenantId());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin skips facility type validation for unrestricted roles")
+    void updateAdmin_whenUnrestrictedRole_skipsHealthFacilityLookup() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(58L);
+        request.setTenantId(1L);
+        request.setRoleIds(List.of(1L));
+        request.setSupervisorId(null);
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_CHP);
+        Set<Role> roles = Set.of(role);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+
+        User existingUser = TestDataProvider.getUser();
+        existingUser.setId(58L);
+        existingUser.setFhirId("fhir-58");
+        existingUser.setOrganizations(new HashSet<>(Set.of(organization)));
+        existingUser.setRoles(new HashSet<>(roles));
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        when(userService.getUserByIdNotDeleted(request.getId())).thenReturn(existingUser);
+        when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
+        when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
+        when(userService.getUserDetails(existingUser.getId())).thenReturn(new UserResponseDTO());
+
+        organizationService.updateAdmin(request);
+
+        verify(healthFacilityRepository, never()).findByTenantIdAndIsDeletedFalseAndIsActiveTrue(anyLong());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("addAdmin rejects NURSE role when facility is not Upazila Health Complex or General Hospital")
+    void addAdmin_whenNurseRoleWithWrongFacilityType_throwsBadRequestException() {
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setTenantId(1L);
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_NURSE);
+        Set<Role> roles = Set.of(role);
+
+        HealthFacility healthFacility = TestDataProvider.getHealthFacility();
+        healthFacility.setType(Constants.COMMUNITY_CLINIC);
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(healthFacilityRepository.findByTenantIdAndIsDeletedFalseAndIsActiveTrue(request.getTenantId()))
+                .thenReturn(healthFacility);
+
+        BadRequestException exception = assertThrows(BadRequestException.class,
+                () -> organizationService.addAdmin(request));
+
+        assertEquals(21011, exception.getCode());
+        verify(organizationRepository, never()).findByIdAndIsDeletedFalse(anyLong());
+    }
+
+    @Test
+    @DisplayName("addAdmin rejects CHCP role when facility is not Community Clinic")
+    void addAdmin_whenChcpRoleWithWrongFacilityType_throwsBadRequestException() {
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setTenantId(1L);
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_CHCP);
+        Set<Role> roles = Set.of(role);
+
+        HealthFacility healthFacility = TestDataProvider.getHealthFacility();
+        healthFacility.setType(Constants.UPAZILA_HEALTH_COMPLEX);
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(healthFacilityRepository.findByTenantIdAndIsDeletedFalseAndIsActiveTrue(request.getTenantId()))
+                .thenReturn(healthFacility);
+
+        BadRequestException exception = assertThrows(BadRequestException.class,
+                () -> organizationService.addAdmin(request));
+
+        assertEquals(21011, exception.getCode());
+        verify(organizationRepository, never()).findByIdAndIsDeletedFalse(anyLong());
+    }
+
+    @Test
+    @DisplayName("addAdmin rejects NURSE or CHCP role when no active health facility exists for tenant")
+    void addAdmin_whenRestrictedRoleAndNoHealthFacility_throwsBadRequestException() {
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setTenantId(1L);
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_NURSE);
+        Set<Role> roles = Set.of(role);
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(healthFacilityRepository.findByTenantIdAndIsDeletedFalseAndIsActiveTrue(request.getTenantId()))
+                .thenReturn(null);
+
+        BadRequestException exception = assertThrows(BadRequestException.class,
+                () -> organizationService.addAdmin(request));
+
+        assertEquals(21011, exception.getCode());
+    }
+
+    @Test
+    @DisplayName("addAdmin allows NURSE role when facility type is Upazila Health Complex")
+    void addAdmin_whenNurseRoleWithUpazilaHealthComplex_succeeds() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(null);
+        request.setTenantId(1L);
+        request.setRoleIds(List.of(1L));
+        request.setSupervisorId(null);
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_NURSE);
+        Set<Role> roles = Set.of(role);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+
+        User user = TestDataProvider.getUser();
+        user.setId(58L);
+        user.setFhirId("fhir-58");
+        user.setOrganizations(new HashSet<>(Set.of(organization)));
+        user.setRoles(new HashSet<>(roles));
+
+        HealthFacility healthFacility = TestDataProvider.getHealthFacility();
+        healthFacility.setType(Constants.UPAZILA_HEALTH_COMPLEX);
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(healthFacilityRepository.findByTenantIdAndIsDeletedFalseAndIsActiveTrue(request.getTenantId()))
+                .thenReturn(healthFacility);
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        request.setFhirId("fhir-58");
+        when(fhirServiceApiInterface.createUser(any(), any(), any(), any())).thenReturn(request);
+        when(userService.createUser(any(User.class), eq(true))).thenReturn(user);
+        when(userService.getUserDetails(user.getId())).thenReturn(new UserResponseDTO());
+
+        UserResponseDTO response = organizationService.addAdmin(request);
+
+        assertNotNull(response);
+        verify(healthFacilityRepository).findByTenantIdAndIsDeletedFalseAndIsActiveTrue(request.getTenantId());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("addAdmin allows NURSE role when facility type is General Hospital")
+    void addAdmin_whenNurseRoleWithGeneralHospital_succeeds() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(null);
+        request.setTenantId(1L);
+        request.setRoleIds(List.of(1L));
+        request.setSupervisorId(null);
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_NURSE);
+        Set<Role> roles = Set.of(role);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+
+        User user = TestDataProvider.getUser();
+        user.setId(58L);
+        user.setFhirId("fhir-58");
+        user.setOrganizations(new HashSet<>(Set.of(organization)));
+        user.setRoles(new HashSet<>(roles));
+
+        HealthFacility healthFacility = TestDataProvider.getHealthFacility();
+        healthFacility.setType(Constants.GENERAL_HOSPITAL);
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(healthFacilityRepository.findByTenantIdAndIsDeletedFalseAndIsActiveTrue(request.getTenantId()))
+                .thenReturn(healthFacility);
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        request.setFhirId("fhir-58");
+        when(fhirServiceApiInterface.createUser(any(), any(), any(), any())).thenReturn(request);
+        when(userService.createUser(any(User.class), eq(true))).thenReturn(user);
+        when(userService.getUserDetails(user.getId())).thenReturn(new UserResponseDTO());
+
+        UserResponseDTO response = organizationService.addAdmin(request);
+
+        assertNotNull(response);
+        verify(healthFacilityRepository).findByTenantIdAndIsDeletedFalseAndIsActiveTrue(request.getTenantId());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("addAdmin allows CHCP role when facility type is Community Clinic")
+    void addAdmin_whenChcpRoleWithCommunityClinic_succeeds() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(null);
+        request.setTenantId(1L);
+        request.setRoleIds(List.of(1L));
+        request.setSupervisorId(null);
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_CHCP);
+        Set<Role> roles = Set.of(role);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+
+        User user = TestDataProvider.getUser();
+        user.setId(58L);
+        user.setFhirId("fhir-58");
+        user.setOrganizations(new HashSet<>(Set.of(organization)));
+        user.setRoles(new HashSet<>(roles));
+
+        HealthFacility healthFacility = TestDataProvider.getHealthFacility();
+        healthFacility.setType(Constants.COMMUNITY_CLINIC);
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(healthFacilityRepository.findByTenantIdAndIsDeletedFalseAndIsActiveTrue(request.getTenantId()))
+                .thenReturn(healthFacility);
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        request.setFhirId("fhir-58");
+        when(fhirServiceApiInterface.createUser(any(), any(), any(), any())).thenReturn(request);
+        when(userService.createUser(any(User.class), eq(true))).thenReturn(user);
+        when(userService.getUserDetails(user.getId())).thenReturn(new UserResponseDTO());
+
+        UserResponseDTO response = organizationService.addAdmin(request);
+
+        assertNotNull(response);
+        verify(healthFacilityRepository).findByTenantIdAndIsDeletedFalseAndIsActiveTrue(request.getTenantId());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("addAdmin skips facility type validation for unrestricted roles")
+    void addAdmin_whenUnrestrictedRole_skipsHealthFacilityLookup() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(null);
+        request.setTenantId(1L);
+        request.setRoleIds(List.of(1L));
+        request.setSupervisorId(null);
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_CHP);
+        Set<Role> roles = Set.of(role);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+
+        User user = TestDataProvider.getUser();
+        user.setId(58L);
+        user.setFhirId("fhir-58");
+        user.setOrganizations(new HashSet<>(Set.of(organization)));
+        user.setRoles(new HashSet<>(roles));
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        request.setFhirId("fhir-58");
+        when(fhirServiceApiInterface.createUser(any(), any(), any(), any())).thenReturn(request);
+        when(userService.createUser(any(User.class), eq(true))).thenReturn(user);
+        when(userService.getUserDetails(user.getId())).thenReturn(new UserResponseDTO());
+
+        organizationService.addAdmin(request);
+
+        verify(healthFacilityRepository, never()).findByTenantIdAndIsDeletedFalseAndIsActiveTrue(anyLong());
         TestDataProvider.cleanUp();
     }
 
