@@ -1128,6 +1128,9 @@ public class UserServiceImpl implements UserService {
             // Same-role peers are excluded via role-level visibility filtering in SQL.
             Set<String> allowedRoleNames = new LinkedHashSet<>(Constants.MOBILE_APP_ROLES);
             allowedRoleNames.add(Constants.ROLE_AREA_MANAGER);
+            if (geoScope.getScopeType() == GeoScope.ScopeType.HEAD_OFFICE) {
+                allowedRoleNames.add(Constants.ROLE_DIVISIONAL_MANAGER);
+            }
             roleNames = new ArrayList<>(allowedRoleNames);
             notInRoleNames = new ArrayList<>(Constants.SPICE_ADMIN_ROLE_FILTER);
             notInRoleNames.add(Constants.ROLE_SUPER_ADMIN);
@@ -1213,8 +1216,10 @@ public class UserServiceImpl implements UserService {
         if (scopedChiefdomIds != null || scopedDistrictIds != null) {
             tenantIdArray = null;
         }
-        String[] roleNameArray = Objects.nonNull(roleNames) ? roleNames.toArray(new String[0]) : null;
-        String[] notInRoleNameArray = Objects.nonNull(notInRoleNames) ? notInRoleNames.toArray(new String[0]) : null;
+        String[] roleNameArray = (Objects.nonNull(roleNames) && !roleNames.isEmpty())
+                ? roleNames.toArray(new String[0]) : null;
+        String[] notInRoleNameArray = (Objects.nonNull(notInRoleNames) && !notInRoleNames.isEmpty())
+                ? notInRoleNames.toArray(new String[0]) : null;
         boolean includesDisabled = request.isIncludesDisabled();
         RoleLevelVisibility roleLevelVisibility = resolveRoleLevelVisibility(userContext);
         Page<Map<String, Object>> users;

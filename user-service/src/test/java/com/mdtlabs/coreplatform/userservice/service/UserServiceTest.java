@@ -1547,6 +1547,47 @@ class UserServiceTest {
     }
 
     @Test
+    @DisplayName("getUsersByTenants geo-scoped HO site list includes DM so username search finds divisional managers without role filter")
+    void getUsersByTenants_geoScopedHeadOffice_includesDivisionalManagerForSiteList() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        TestDataProvider.mockValidSearchData(true);
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
+
+        GeoScope hoScope = GeoScope.headOffice(List.of(10L));
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(hoScope);
+        doNothing().when(geoScopeService).applyUserListScope(any());
+        when(geoScopeService.isUserInScope(anyLong())).thenReturn(true);
+
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setCountryId(1L);
+        request.setSearchTerm("dmuser");
+        request.setSkip(0);
+        request.setLimit(10);
+        request.setIsSiteUsers(Constants.BOOLEAN_TRUE);
+        request.setIsFacilityUsersOnly(Constants.BOOLEAN_FALSE);
+        request.setTenantIds(List.of(TestConstants.ONE));
+        request.setRoleNames(Collections.emptyList());
+
+        when(roleService.getRoleGroups(request)).thenReturn(Map.of(Constants.GROUP_NAME_SPICE, List.of()));
+        when(organizationUtil.getParentChildTenantMap()).thenReturn(Map.of(TestConstants.ONE, List.of(2L)));
+        when(roleService.getAllRoles()).thenReturn(List.of());
+        when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
+
+        ArgumentCaptor<String[]> rolesCaptor = ArgumentCaptor.forClass(String[].class);
+        when(userRepository.getUsersnativeWithDistrictScope(any(), any(), any(), rolesCaptor.capture(), any(),
+                any(), anyBoolean(), anyBoolean(), eq(List.of(10L)), any(), anyBoolean(), any(), any()))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        userService.getUsersByTenants(request);
+
+        assertTrue(Arrays.asList(rolesCaptor.getValue()).contains(Constants.ROLE_DIVISIONAL_MANAGER));
+        assertTrue(Arrays.asList(rolesCaptor.getValue()).contains(Constants.ROLE_AREA_MANAGER));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
     @DisplayName("getUsersByTenants geo-scoped DM site list includes AM and lower roles but excludes hierarchy admins and peer DMs")
     void getUsersByTenants_geoScopedDivisionalManager_includesAmAndDmExcludesHierarchyAdmins() {
         TestDataProvider.init();
