@@ -167,7 +167,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     public static final String GET_USERS_BASE = "SELECT " +
             " \"result\".role_string as roles, " +
-            " \"result\".LastName as LastName, " +
+            " \"result\".lastName as lastName, " +
             " \"result\".gender as gender, " +
             " \"result\".phoneNumber as phoneNumber, " +
             " \"result\".id as id, " +
@@ -232,7 +232,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " u.email as email, " +
             " u.first_name as firstName, " +
             " u.tenant_id as tenantId, " +
-            " u.last_name as LastName, " +
+            " u.last_name as lastName, " +
             " u.gender as gender, " +
             " u.phone_number as phoneNumber, " +
             " u.country_code as countryCode, " +
@@ -354,7 +354,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " AND (COALESCE(:searchTerm) is null OR " +
             " (lower(result.firstName) LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%') " +
             " OR lower(result.lastName) LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%') " +
-            " OR lower(result.username) LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%'))) ";
+            " OR lower(result.username) LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%') " +
+            " OR lower(CONCAT(result.firstName, ' ', result.lastName)) LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%') " +
+            " OR lower(result.email) LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%') " +
+            " OR CAST(result.phoneNumber AS text) LIKE CONCAT('%', CAST(:searchTerm AS text), '%'))) ";
 
     public static final String USER_MIN_ROLE_LEVEL_SUBQUERY =
             " (SELECT MIN(r.level) FROM user_role ur"
@@ -371,7 +374,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " AND (COALESCE(:#{#query.searchTerm}) is null OR " +
             " (lower(result.firstName) LIKE CONCAT('%', lower(CAST(:#{#query.searchTerm} AS text)), '%') " +
             " OR lower(result.lastName) LIKE CONCAT('%', lower(CAST(:#{#query.searchTerm} AS text)), '%') " +
-            " OR lower(result.username) LIKE CONCAT('%', lower(CAST(:#{#query.searchTerm} AS text)), '%'))) ";
+            " OR lower(result.username) LIKE CONCAT('%', lower(CAST(:#{#query.searchTerm} AS text)), '%') " +
+            " OR lower(CONCAT(result.firstName, ' ', result.lastName)) LIKE CONCAT('%', lower(CAST(:#{#query.searchTerm} AS text)), '%') " +
+            " OR lower(result.email) LIKE CONCAT('%', lower(CAST(:#{#query.searchTerm} AS text)), '%') " +
+            " OR CAST(result.phoneNumber AS text) LIKE CONCAT('%', CAST(:#{#query.searchTerm} AS text), '%'))) ";
 
     public static final String SUPER_ADMINS_ROLE_LEVEL_VISIBILITY_FILTER =
             " AND (:#{#query.applyRoleLevelFilter} = false OR result.id = :#{#query.loggedInUserId}"
