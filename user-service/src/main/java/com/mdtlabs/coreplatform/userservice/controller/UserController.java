@@ -470,6 +470,26 @@ public class UserController {
         return ResponseEntity.ok(userService.getUsersByFhirIds(fhirIds));
     }
 
+    /**
+     * Resolves active, non-deleted users for a batch of user ids in a single call.
+     * <p>
+     * Used by downstream services (e.g. follow-up/call-register enrichment during offline sync) to avoid issuing
+     * one {@code /user/{id}} request per user. Returns an empty list when the input is null or empty.
+     * </p>
+     *
+     * @param ids the user ids to resolve
+     * @return list of {@link UserResponseDTO} for the matching users, empty when none match
+     */
+    @PostMapping("/by-ids")
+    public ResponseEntity<List<UserResponseDTO>> getUsersByIds(@RequestBody List<Long> ids) {
+        if (Objects.isNull(ids) || ids.isEmpty()) {
+            return ResponseEntity.ok(List.of());
+        }
+        List<UserResponseDTO> users = modelMapper.map(userService.getUsersByIds(ids),
+                new TypeToken<List<UserResponseDTO>>() {}.getType());
+        return ResponseEntity.ok(users);
+    }
+
     @PostMapping("/shasthya-kormi-by-village-ids")
     public ResponseEntity<List<ShasthyaKormiUserSummaryDTO>> getShasthyaKormiUsersByVillageIds(
             @RequestBody List<Long> villageIds) {

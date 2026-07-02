@@ -396,6 +396,36 @@ public class UserControllerTest {
     }
 
     @Test
+    void getUsersByIds() {
+        List<Long> ids = List.of(75L, 76L);
+        List<User> userEntities = List.of(new User(), new User());
+        UserResponseDTO dto1 = new UserResponseDTO();
+        dto1.setId(75L);
+        UserResponseDTO dto2 = new UserResponseDTO();
+        dto2.setId(76L);
+        when(userService.getUsersByIds(ids)).thenReturn(userEntities);
+        when(modelMapper.map(eq(userEntities), any(java.lang.reflect.Type.class)))
+                .thenReturn(List.of(dto1, dto2));
+
+        ResponseEntity<List<UserResponseDTO>> response = userController.getUsersByIds(ids);
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(2, response.getBody().size());
+        verify(userService).getUsersByIds(ids);
+    }
+
+    @Test
+    void getUsersByIds_returnsEmpty_whenInputEmpty() {
+        ResponseEntity<List<UserResponseDTO>> response = userController.getUsersByIds(List.of());
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertTrue(response.getBody().isEmpty());
+        verify(userService, never()).getUsersByIds(any());
+    }
+
+    @Test
     void getShasthyaKormiUsersByVillageIds() {
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
