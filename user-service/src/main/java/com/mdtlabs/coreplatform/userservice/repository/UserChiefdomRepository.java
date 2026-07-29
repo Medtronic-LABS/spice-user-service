@@ -14,7 +14,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserChiefdom;
 /**
  * Repository for user–chiefdom (upazila) assignment – Area Manager (Phase 3: Branch/AM/DM).
  */
-@Repository
+@Repository(value = "userServiceUserChiefdomRepository")
 public interface UserChiefdomRepository extends JpaRepository<UserChiefdom, Long> {
 
     List<UserChiefdom> findByUserId(Long userId);
