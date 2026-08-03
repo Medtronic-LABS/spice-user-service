@@ -111,6 +111,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.District;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserBranch;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserChiefdom;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserDistrict;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserDivision;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserPreferences;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserSupervisor;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.TenantBaseEntity;
@@ -142,6 +143,7 @@ import com.mdtlabs.coreplatform.userservice.repository.DistrictRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserBranchRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserChiefdomRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserDistrictRepository;
+import com.mdtlabs.coreplatform.userservice.repository.UserDivisionRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserPreferencesRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UsersWithSuperAdminsNativeQueryParams;
@@ -228,6 +230,7 @@ public class UserServiceImpl implements UserService {
     private final UserBranchRepository userBranchRepository;
     private final UserDistrictRepository userDistrictRepository;
     private final UserChiefdomRepository userChiefdomRepository;
+    private final UserDivisionRepository userDivisionRepository;
     private final BranchRepository branchRepository;
     private final DistrictRepository districtRepository;
     private final ChiefdomRepository chiefdomRepository;
@@ -246,7 +249,8 @@ public class UserServiceImpl implements UserService {
                            SupersetUserURIInterface supersetUserURIInterface, VillageRepository villageRepository,
                            OfflineServiceApiInterface offlineServiceApiInterfac, DeactivatedHealthfacilityUserRepository deactivatedHealthfacilityUserRepository,
                            UserBranchRepository userBranchRepository, UserDistrictRepository userDistrictRepository,
-                           UserChiefdomRepository userChiefdomRepository, BranchRepository branchRepository,
+                           UserChiefdomRepository userChiefdomRepository, UserDivisionRepository userDivisionRepository,
+                           BranchRepository branchRepository,
                            DistrictRepository districtRepository, ChiefdomRepository chiefdomRepository,
                            GeoEnrichmentUtil geoEnrichmentUtil, GeoScopeService geoScopeService) {
         this.adminApiInterface = adminApiInterface;
@@ -270,6 +274,7 @@ public class UserServiceImpl implements UserService {
         this.userBranchRepository = userBranchRepository;
         this.userDistrictRepository = userDistrictRepository;
         this.userChiefdomRepository = userChiefdomRepository;
+        this.userDivisionRepository = userDivisionRepository;
         this.branchRepository = branchRepository;
         this.districtRepository = districtRepository;
         this.chiefdomRepository = chiefdomRepository;
@@ -1037,6 +1042,8 @@ public class UserServiceImpl implements UserService {
         }
         populateShasthyaShebikasForUser(userResponse, user);
         populateBranchesForUser(userResponse, user);
+        geoEnrichmentUtil.enrichFromVillages(userResponse);
+        geoEnrichmentUtil.enrichFromUserAssignments(List.of(userResponse));
         return userResponse;
     }
 
@@ -2255,6 +2262,18 @@ public class UserServiceImpl implements UserService {
                 UserDistrict::getDistrictId,
                 (id, tid) -> { UserDistrict ud = new UserDistrict(); ud.setUserId(userId); ud.setDistrictId(id); ud.setTenantId(tid); ud.setActive(true); ud.setDeleted(false); return ud; },
                 userDistrictRepository::saveAll);
+    }
+
+    @Override
+    @Transactional
+    public void setDivisionsForUser(Long userId, List<Long> divisionIds) {
+        User user = getUserById(userId);
+        Long tenantId = getTenantIdFromUserOrContext(user);
+        applyGeoMappingUpsert(userId, divisionIds, tenantId,
+                userDivisionRepository::findByUserId,
+                UserDivision::getDivisionId,
+                (id, tid) -> { UserDivision ud = new UserDivision(); ud.setUserId(userId); ud.setDivisionId(id); ud.setTenantId(tid); ud.setActive(true); ud.setDeleted(false); return ud; },
+                userDivisionRepository::saveAll);
     }
 
     @Override

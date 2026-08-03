@@ -477,6 +477,14 @@ public interface UserService {
     void setDistrictsForUser(Long userId, List<Long> districtIds);
 
     /**
+     * Sets divisions for a user (replace existing).
+     *
+     * @param userId      The user ID.
+     * @param divisionIds List of division IDs to assign (can be empty to clear).
+     */
+    void setDivisionsForUser(Long userId, List<Long> divisionIds);
+
+    /**
      * Gets districts assigned to a user.
      *
      * @param userId The user ID.

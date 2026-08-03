@@ -23,11 +23,15 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Chiefdom;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.District;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Division;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserChiefdom;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserDivision;
 import com.mdtlabs.coreplatform.userservice.repository.ChiefdomRepository;
 import com.mdtlabs.coreplatform.userservice.repository.DistrictRepository;
+import com.mdtlabs.coreplatform.userservice.repository.DivisionRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserChiefdomRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserDistrictRepository;
+import com.mdtlabs.coreplatform.userservice.repository.UserDivisionRepository;
 
 @ExtendWith(MockitoExtension.class)
 class GeoEnrichmentUtilTest {
@@ -39,10 +43,16 @@ class GeoEnrichmentUtilTest {
     private DistrictRepository districtRepository;
 
     @Mock
+    private DivisionRepository divisionRepository;
+
+    @Mock
     private UserDistrictRepository userDistrictRepository;
 
     @Mock
     private UserChiefdomRepository userChiefdomRepository;
+
+    @Mock
+    private UserDivisionRepository userDivisionRepository;
 
     @InjectMocks
     private GeoEnrichmentUtil geoEnrichmentUtil;
@@ -213,6 +223,8 @@ class GeoEnrichmentUtilTest {
                 .thenReturn(List.of(userChiefdomA, userChiefdomB));
         when(userDistrictRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(List.of(700L)))
                 .thenReturn(Collections.emptyList());
+        when(userDivisionRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(List.of(700L)))
+                .thenReturn(Collections.emptyList());
 
         District district1 = mock(District.class);
         when(district1.getId()).thenReturn(1L);
@@ -248,5 +260,38 @@ class GeoEnrichmentUtilTest {
         assertEquals(3L, chiefdoms.get(0).getId());
         assertEquals(4L, chiefdoms.get(1).getId());
         assertEquals("NAGESHWARI", chiefdoms.get(1).getName());
+    }
+
+    @Test
+    void enrichFromUserAssignmentsShouldPopulateDivisionsFromUserDivision() {
+        UserResponseDTO response = new UserResponseDTO();
+        response.setId(800L);
+
+        UserDivision userDivision = new UserDivision();
+        userDivision.setUserId(800L);
+        userDivision.setDivisionId(5L);
+        when(userDivisionRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(List.of(800L)))
+                .thenReturn(List.of(userDivision));
+        when(userDistrictRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(List.of(800L)))
+                .thenReturn(Collections.emptyList());
+        when(userChiefdomRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(List.of(800L)))
+                .thenReturn(Collections.emptyList());
+
+        Division division = mock(Division.class);
+        when(division.getId()).thenReturn(5L);
+        when(division.getName()).thenReturn("Dhaka");
+        when(division.getCode()).thenReturn("DHK");
+        when(division.getTenantId()).thenReturn(9L);
+        when(division.getCountryId()).thenReturn(1L);
+        when(divisionRepository.findAllById(org.mockito.ArgumentMatchers.anyIterable()))
+                .thenReturn(List.of(division));
+
+        geoEnrichmentUtil.enrichFromUserAssignments(List.of(response));
+
+        assertNotNull(response.getDivisions());
+        assertEquals(1, response.getDivisions().size());
+        assertEquals(5L, response.getDivisions().get(0).getId());
+        assertEquals("Dhaka", response.getDivisions().get(0).getName());
+        assertEquals("DHK", response.getDivisions().get(0).getCode());
     }
 }

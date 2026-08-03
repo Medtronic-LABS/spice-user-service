@@ -828,8 +828,8 @@ public class OrganizationServiceImpl implements OrganizationService {
     }
 
     /**
-     * Enriches a {@link UserResponseDTO} with chiefdom and district summary lists from assigned
-     * villages, explicit user_district / user_chiefdom rows, and branch district/chiefdom IDs
+     * Enriches a {@link UserResponseDTO} with chiefdom, district and division summary lists from assigned
+     * villages, explicit user_district / user_chiefdom / user_division rows, and branch district/chiefdom IDs
      * (same combination as list-user flows).
      *
      * @param response the response DTO to enrich (mutated in place)
@@ -854,6 +854,9 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
         if (request.getChiefdomIds() != null) {
             userService.setUpazilasForUser(userId, request.getChiefdomIds());
+        }
+        if (request.getDivisionIds() != null) {
+            userService.setDivisionsForUser(userId, request.getDivisionIds());
         }
     }
 

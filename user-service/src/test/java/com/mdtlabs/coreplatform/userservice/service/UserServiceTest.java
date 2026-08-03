@@ -23,6 +23,7 @@ import com.mdtlabs.coreplatform.userservice.repository.DistrictRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserBranchRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserChiefdomRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserDistrictRepository;
+import com.mdtlabs.coreplatform.userservice.repository.UserDivisionRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserPreferencesRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UsersWithSuperAdminsNativeQueryParams;
@@ -155,6 +156,9 @@ class UserServiceTest {
 
     @Mock
     private UserChiefdomRepository userChiefdomRepository;
+
+    @Mock
+    private UserDivisionRepository userDivisionRepository;
 
     @Mock
     private BranchRepository branchRepository;
