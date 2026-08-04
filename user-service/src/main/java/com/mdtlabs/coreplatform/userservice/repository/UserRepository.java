@@ -165,130 +165,35 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + "and user.isDeleted = false and user.isActive = true";
 
 
+    /**
+     * Slim projection for the paginated/count "list users" queries — only the columns the
+     * WHERE clauses in {@link #GET_USERS_NATIVE_WHERE} / {@link #GET_USERS_WITH_SUPER_ADMINS_NATIVE}
+     * actually filter on, plus {@code id} (the only column the Java side reads — see
+     * {@code UserServiceImpl#extractOrderedUserIds}, which re-hydrates full {@code User} entities
+     * separately via {@code findWithListResponseAssociationsByIdIn}). This used to project ~50
+     * display-only columns (country/culture/timezone/designation/district/chiefdom/health-facility
+     * joins, plus two {@code JSON_AGG(distinct jsonb_build_object(...))} blocks) that were computed
+     * on every row and then discarded.
+     */
     public static final String GET_USERS_BASE = "SELECT " +
-            " \"result\".role_string as roles, " +
-            " \"result\".lastName as lastName, " +
-            " \"result\".gender as gender, " +
-            " \"result\".phoneNumber as phoneNumber, " +
-            " \"result\".id as id, " +
-            " \"result\".tenantId as tenantId, " +
-            " \"result\".username as username, " +
-            " \"result\".email as email, " +
-            " \"result\".countryId as countryId, " +
-            " \"result\".fhirId as fhirId, " +
-            " \"result\".countryCode as countryCode, " +
-            " \"result\".suiteAccess as suiteAccess, " +
-            " \"result\".firstName as firstName, " +
-            " \"result\".designationId as designationId, " +
-            " \"result\".countryName as countryName, " +
-            " \"result\".phoneNumberCode as phoneNumberCode, " +
-            " \"result\".unitMeasurement as unitMeasurement, " +
-            " \"result\".regionCode as regionCode, " +
-            " \"result\".countryTenantId as countryTenantId, " +
-            " \"result\".appTypes as appTypes, " +
-            " \"result\".cultureName as cultureName, " +
-            " \"result\".cultureCode as cultureCode, " +
-            " \"result\".designationName as designationName, " +
-            " \"result\".cultureId as cultureId, " +
-            " \"result\".timezoneId as timezoneId, " +
-            " \"result\".offset as offset, " +
-            " \"result\".description as description, " +
-            " \"result\".isDeleted as isDeleted, " +
-            " \"result\".isActive as isActive, " +
-            " \"result\".formName as formName, " +
-            " \"result\".districtId as districtId, " +
-            " \"result\".districtName as districtName, " +
-            " \"result\".districtTenantId as districtTenantId, " +
-            " \"result\".districtParentOrgId as districtParentOrgId, " +
-            " \"result\".healthFacilityId as healthFacilityId, " +
-            " \"result\".healthFacilityName as healthFacilityName, " +
-            " \"result\".healthFacilityTenantId as healthFacilityTenantId, " +
-            " \"result\".healthFacilityParentOrgId as healthFacilityParentOrgId, " +
-            " \"result\".chiefdomId as chiefdomId, " +
-            " \"result\".chiefdomName as chiefdomName, " +
-            " \"result\".chiefdomTenantId as chiefdomTenantId, " +
-            " \"result\".chiefdomParentOrgId as chiefdomParentOrgId, " +
-            " \"result\".chiefdomDistrictId as chiefdomDistrictId, " +
-            " \"result\".chiefdomDistrictName as chiefdomDistrictName, " +
-            " \"result\".chiefdomDistrictTenantId as chiefdomDistrictTenantId, " +
-            " \"result\".chiefdomDistrictParentOrgId as chiefdomDistrictParentOrgId, " +
-            " \"result\".healthFacilityDistrictId as healthFacilityDistrictId, " +
-            " \"result\".healthFacilityDistrictName as healthFacilityDistrictName, " +
-            " \"result\".healthFacilityDistrictTenantId as healthFacilityDistrictTenantId, " +
-            " \"result\".healthFacilityDistrictParentOrgId as healthFacilityDistrictParentOrgId, " +
-            " \"result\".healthFacilityChiefdomId as healthFacilityChiefdomId, " +
-            " \"result\".healthFacilityChiefdomName as healthFacilityChiefdomName, " +
-            " \"result\".healthFacilityChiefdomTenantId as healthFacilityChiefdomTenantId, " +
-            " \"result\".healthFacilityChiefdomParentOrgId as healthFacilityChiefdomParentOrgId, " +
-            " \"result\".insightUserOrganizations as insightUserOrganizations, " +
-            " \"result\".reportOrganizations as reportOrganizations " +
+            " \"result\".id as id " +
             " FROM (" +
             " SELECT " +
             " distinct on (u.id) u.id as id, " +
+            " u.updated_at as updatedAt, " +
+            " u.tenant_id as tenantId, " +
+            " u.username as username, " +
             " u.country_id as countryId, " +
             " u.is_deleted as isDeleted, " +
             " u.is_active as isActive, " +
-            " u.username as username, " +
-            " u.email as email, " +
             " u.first_name as firstName, " +
-            " u.tenant_id as tenantId, " +
             " u.last_name as lastName, " +
-            " u.gender as gender, " +
+            " u.email as email, " +
             " u.phone_number as phoneNumber, " +
-            " u.country_code as countryCode, " +
-            " u.fhir_id as fhirId, " +
-            " u.created_by as created_by, " +
-            " u.culture_id as cultureId, " +
-            " u.timezone_id as timezoneId, " +
-            " u.updated_at as updatedAt, " +
-            " u.designation_id as designationId, " +
-            " array_to_string(u.suite_access, ',') as suiteAccess, " +
             " array_to_string(ARRAY_AGG(role.name), ',') as role_string, " +
             " ARRAY_AGG(role.name) as roleNames, " +
             " ARRAY_AGG(uo.organization_id) AS organizationId, " +
-            " ARRAY_AGG(ruo.organization_id) AS reportOrganizationId, " +
-            " country.name as countryName, " +
-            " country.phone_number_code as phoneNumberCode, " +
-            " country.unit_measurement as unitMeasurement, " +
-            " country.region_code as regionCode, " +
-            " country.tenant_id as countryTenantId, " +
-            " array_to_string(country.app_types, ',') as appTypes, " +
-            " cul.code as cultureCode, " +
-            " cul.name as cultureName, " +
-            " t.offset as offset, " +
-            " t.description as description, " +
-            " des.name as designationName, " +
-            " o.form_name as formName, " +
-            " d.id as districtId, " +
-            " d.name as districtName, " +
-            " d.tenant_id as districtTenantId, " +
-            " d.country_id as districtParentOrgId, " +
-            " hf.id as healthFacilityId, " +
-            " hf.name as healthFacilityName, " +
-            " hf.tenant_id as healthFacilityTenantId, " +
-            " hf.country_id as healthFacilityParentOrgId, " +
-            " c.id as chiefdomId, " +
-            " c.name as chiefdomName, " +
-            " c.tenant_id as chiefdomTenantId, " +
-            " c.country_id as chiefdomParentOrgId, " +
-            " c_d.id as chiefdomDistrictId, " +
-            " c_d.name as chiefdomDistrictName, " +
-            " c_d.tenant_id as chiefdomDistrictTenantId, " +
-            " c_d.country_id as chiefdomDistrictParentOrgId, " +
-            " hf_d.id as healthFacilityDistrictId, " +
-            " hf_d.name as healthFacilityDistrictName, " +
-            " hf_d.tenant_id as healthFacilityDistrictTenantId, " +
-            " hf_d.country_id as healthFacilityDistrictParentOrgId, " +
-            " hf_c.id as healthFacilityChiefdomId, " +
-            " hf_c.name as healthFacilityChiefdomName, " +
-            " hf_c.tenant_id as healthFacilityChiefdomTenantId, " +
-            " hf_c.district_id as healthFacilityChiefdomParentOrgId, " +
-            " cast(JSON_AGG(distinct jsonb_build_object('id', iuo_organization.id, 'name', iuo_organization.name, " +
-            " 'formDataId', iuo_organization.form_data_id, 'formName', iuo_organization.form_name, 'parentOrganizationId', " +
-            " iuo_organization.parent_organization_id, 'sequence', iuo_organization.sequence)) as text) AS insightUserOrganizations, " +
-            " cast(JSON_AGG(distinct jsonb_build_object('id', ruo_organization.id, 'name', ruo_organization.name, " +
-            " 'formDataId', ruo_organization.form_data_id, 'formName', ruo_organization.form_name, 'parentOrganizationId', " +
-            " ruo_organization.parent_organization_id, 'sequence', ruo_organization.sequence)) as text) AS reportOrganizations " +
+            " ARRAY_AGG(ruo.organization_id) AS reportOrganizationId " +
             " FROM  " +
             " \"user\" AS u " +
             " LEFT JOIN " +
@@ -296,57 +201,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " LEFT JOIN " +
             " role ON role.id = ur.role_id " +
             " LEFT JOIN " +
-            " timezone t ON t.id = u.timezone_id " +
-            " LEFT JOIN " +
             " user_organization uo ON uo.user_id = u.id " +
             " LEFT JOIN " +
-            " country as country on country.id = u.country_id " +
-            " LEFT JOIN " +
-            " culture cul on cul.id = u.culture_id " +
-            " LEFT JOIN " +
-            " designation des on des.id = u.designation_id " +
-            " LEFT JOIN " +
-            " organization o ON o.id = u.tenant_id " +
-            " LEFT JOIN " +
-            " district d ON d.tenant_id = o.id " +
-            " LEFT JOIN " +
-            " chiefdom c ON c.tenant_id = o.id " +
-            " LEFT JOIN " +
-            " health_facility hf ON hf.tenant_id = o.id " +
-            " LEFT JOIN " +
-            " district c_d ON c.district_id = c_d.id " +
-            " LEFT JOIN " +
-            " chiefdom hf_c ON hf.chiefdom_id = hf_c.id " +
-            " LEFT JOIN " +
-            " district hf_d ON hf.district_id = hf_d.id " +
-            " LEFT JOIN " +
             " report_user_organization ruo ON ruo.user_id = u.id " +
-            " LEFT JOIN " +
-            " insight_user_organization iuo ON iuo.user_id = u.id " +
-            " LEFT JOIN " +
-            " organization ruo_organization ON ruo.organization_id = ruo_organization.id " +
-            " LEFT JOIN " +
-            " organization iuo_organization on iuo.organization_id = iuo_organization.id " +
             " GROUP BY " +
-            " u.id, " +
-            " country.name, " +
-            " country.phone_number_code, " +
-            " country.unit_measurement, " +
-            " country.region_code, " +
-            " country.tenant_id, " +
-            " country.app_types, " +
-            " cul.name, " +
-            " cul.code, " +
-            " t.offset, " +
-            " t.description, " +
-            " des.name, " +
-            " o.form_name, " +
-            " hf_d.id, " +
-            " hf_c.id, " +
-            " c_d.id, " +
-            " c.id, " +
-            " d.id, " +
-            " hf.id " +
+            " u.id " +
             " ) as \"result\" " ;
 
     public static final String SEARCH_TERM_BASE = " AND result.isDeleted = false " +
@@ -391,6 +250,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " AND ((result.tenantId is null and result.username not in (:#{#query.userName})) or ((COALESCE(:#{#query.tenantIds}) is null) OR (result.organizationId && CAST(:#{#query.tenantIds} AS bigint[])))) " +
             SUPER_ADMINS_ROLE_LEVEL_VISIBILITY_FILTER +
             SUPER_ADMINS_SEARCH_TERM;
+
+    // Explicit count query — without it Spring's auto-derived count re-runs the full
+    // aggregation query for every page request (same reasoning as the chiefdom/district
+    // scoped count queries below).
+    public static final String GET_USERS_WITH_SUPER_ADMINS_NATIVE_COUNT =
+            "SELECT count(*) FROM (" + GET_USERS_WITH_SUPER_ADMINS_NATIVE + ") super_admins_users_count";
 
 
     public static final String USER_GEO_CHIEFDOM_SUBQUERY =
@@ -513,6 +378,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " AND result.id IN (" + USER_GEO_DISTRICT_SUBQUERY + ")";
 
     public static final String GET_USERS_NATIVE = GET_USERS_BASE + GET_USERS_NATIVE_WHERE;
+
+    // Explicit count query — without it Spring's auto-derived count re-runs the full
+    // aggregation query for every page request.
+    public static final String GET_USERS_NATIVE_COUNT =
+            "SELECT count(*) FROM (" + GET_USERS_NATIVE + ") native_users_count";
 
     public static final String GET_USERS_NATIVE_WITH_CHIEFDOM_SCOPE =
             GET_USERS_BASE + GET_USERS_NATIVE_WHERE + USER_GEO_CHIEFDOM_SCOPE_FILTER;
@@ -652,7 +522,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * based on the provided Pageable parameter.
      *
      */
-    @Query(value = GET_USERS_WITH_SUPER_ADMINS_NATIVE, nativeQuery = true)
+    @Query(value = GET_USERS_WITH_SUPER_ADMINS_NATIVE, countQuery = GET_USERS_WITH_SUPER_ADMINS_NATIVE_COUNT, nativeQuery = true)
     Page<Map<String, Object>> getUsersWithSuperAdminsNative(@Param("query") UsersWithSuperAdminsNativeQueryParams query,
                                                             Pageable pageable);
 
@@ -679,7 +549,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * and sorting behavior.
      *
      */
-    @Query(value = GET_USERS_NATIVE, nativeQuery = true)
+    @Query(value = GET_USERS_NATIVE, countQuery = GET_USERS_NATIVE_COUNT, nativeQuery = true)
     Page<Map<String, Object>> getUsersnative(@Param("tenantIds") Long[] tenantIds, @Param("searchTerm") String searchTerm, @Param("countryId") Long countryId,
                                              @Param("roles") String[] roles, @Param("notInRoles") String[] notInRoles, @Param("cfrRoles") String[] cfrRoles,
                                              @Param("isFacilityUsersOnly") boolean isFacilityUsersOnly,

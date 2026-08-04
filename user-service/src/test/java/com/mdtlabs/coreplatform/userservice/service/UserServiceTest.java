@@ -1270,6 +1270,51 @@ class UserServiceTest {
     }
 
     @Test
+    @DisplayName("getUsersByTenants never fetches Shasthya Shebikas, branches, or villages for the list, even when SK users are present")
+    void getUsersByTenants_doesNotFetchShasthyaShebikasForListResponse() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
+
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setTenantIds(List.of(TestConstants.ONE));
+        request.setIsSiteUsers(Constants.BOOLEAN_TRUE);
+        request.setIsFacilityUsersOnly(Constants.BOOLEAN_TRUE);
+        Map<String, List<RoleResponseDTO>> roleGroup = Map.of(Constants.GROUP_NAME_SPICE, List.of(TestDataProvider.getRoleResponse(Constants.ROLE_REGION_ADMIN),
+                TestDataProvider.getRoleResponse(Constants.ROLE_DISTRICT_ADMIN),
+                TestDataProvider.getRoleResponse(Constants.ROLE_CHIEFDOM_ADMIN)));
+        Map<Long, List<Long>> tenantMap = Map.of(1l, List.of(2l, 3l));
+
+        ObjectMapper objectMapper = new ObjectMapper();
+        Map<String, Object> userMap = objectMapper.convertValue(TestDataProvider.getUser(), Map.class);
+        userMap.put(Constants.SUITE_ACCESS, "value");
+        userMap.put(Constants.ROLE_REDIS_KEY, "role");
+        Page<Map<String, Object>> users = new PageImpl<>(List.of(userMap));
+        when(roleService.getRoleGroups(request)).thenReturn(roleGroup);
+        when(organizationUtil.getParentChildTenantMap()).thenReturn(tenantMap);
+        when(geoScopeService.isGeoScopedWithNoAccess()).thenReturn(false);
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.unrestricted());
+        doNothing().when(geoScopeService).applyUserListScope(any());
+        when(userRepository.getUsersnative(any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(), any(), anyBoolean(), any(), any()))
+                .thenReturn(users);
+
+        User skUser = TestDataProvider.getUser();
+        Role skRole = new Role();
+        skRole.setName(Constants.ROLE_SHASTIYA_KORMI);
+        skUser.setRoles(Set.of(skRole));
+        when(userRepository.findWithListResponseAssociationsByIdIn(any())).thenReturn(List.of(skUser));
+
+        ResponseListDTO<UserResponseDTO> response = userService.getUsersByTenants(request);
+
+        assertNotNull(response);
+        verify(adminApiInterface, never()).getShasthyaShebikasByShasthyaKormiId(anyString(), anyLong(), anyList());
+        verify(userBranchRepository, never()).findByUserIdInAndIsDeletedFalseAndIsActiveTrue(any());
+        verify(villageRepository, never()).findActiveVillagesByUserIds(any());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
     @DisplayName("getUsersByTenants applies chiefdom scope for AM on COMMUNITY app instead of getAllUsers")
     void getUsersByTenants_communityApp_geoScopedAreaManager_usesChiefdomScope() {
         TestDataProvider.init();
@@ -1316,7 +1361,7 @@ class UserServiceTest {
     }
 
     @Test
-    @DisplayName("getUsersByTenants geo-scoped native list includes email and union villages")
+    @DisplayName("getUsersByTenants geo-scoped native list includes email but no longer populates villages")
     void getUsersByTenants_geoScoped_includesEmailAndVillages() {
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
@@ -1373,22 +1418,6 @@ class UserServiceTest {
                 .thenReturn(new PageImpl<>(List.of(userRow)));
         when(userRepository.findWithListResponseAssociationsByIdIn(List.of(87L))).thenReturn(List.of(loadedUser));
 
-        Map<String, Object> villageRow = new HashMap<>();
-        villageRow.put("userId", 87L);
-        villageRow.put("id", 25L);
-        villageRow.put("name", "TUSHBHANDAR");
-        villageRow.put("code", "743");
-        villageRow.put("chiefdomId", 4L);
-        villageRow.put("districtId", 1L);
-        villageRow.put("countryId", 1L);
-        villageRow.put("memberSequence", 2972L);
-        villageRow.put("householdSequence", 819L);
-        when(villageRepository.findActiveVillagesByUserIds(any())).thenReturn(List.of(villageRow));
-        when(villageRepository.getHealthFacilityIdByIds(any())).thenReturn(Collections.emptyList());
-        when(userBranchRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(any())).thenReturn(Collections.emptyList());
-        when(userDistrictRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(any())).thenReturn(Collections.emptyList());
-        when(userChiefdomRepository.findByUserIdInAndIsDeletedFalseAndIsActiveTrue(any())).thenReturn(Collections.emptyList());
-
         when(modelMapper.map(anyList(), any())).thenAnswer(invocation -> {
             List<User> sourceUsers = invocation.getArgument(0);
             return sourceUsers.stream().map(sourceUser -> {
@@ -1408,11 +1437,8 @@ class UserServiceTest {
         assertEquals(1, response.getData().size());
         UserResponseDTO row = response.getData().get(0);
         assertEquals("ncdsk_up@spice.com", row.getEmail());
-        assertNotNull(row.getVillages());
-        assertEquals(1, row.getVillages().size());
-        assertEquals(25L, row.getVillages().get(0).getId().longValue());
-        assertEquals("TUSHBHANDAR", row.getVillages().get(0).getName());
-        verify(villageRepository).findActiveVillagesByUserIds(Set.of(87L));
+        assertTrue(row.getVillages() == null || row.getVillages().isEmpty());
+        verify(villageRepository, never()).findActiveVillagesByUserIds(any());
         verify(userRepository).findWithListResponseAssociationsByIdIn(List.of(87L));
         TestDataProvider.cleanUp();
     }

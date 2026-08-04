@@ -2869,9 +2869,6 @@ public class UserServiceImpl implements UserService {
     }
 
     private void enrichUserListResponses(List<UserResponseDTO> userResponseDTOs, List<User> users) {
-        populateShasthyaShebikasForUsers(userResponseDTOs, users);
-        populateBranchesForUsers(userResponseDTOs, users);
-        populateVillagesForUsers(userResponseDTOs, users);
         geoEnrichmentUtil.enrichFromUserAssignments(userResponseDTOs);
         enrichGeoForProgramOrganizers(userResponseDTOs, users);
     }
@@ -2882,89 +2879,6 @@ public class UserServiceImpl implements UserService {
             return Collections.emptyMap();
         }
         return response.getData();
-    }
-
-    /**
-     * Batch-populates union (village) assignments for list endpoints that build users from native SQL.
-     */
-    private void populateVillagesForUsers(List<UserResponseDTO> userResponseDTOs, List<User> users) {
-        if (userResponseDTOs == null || users == null || userResponseDTOs.isEmpty() || users.isEmpty()) {
-            return;
-        }
-        Set<Long> userIds = users.stream().map(User::getId).filter(Objects::nonNull).collect(Collectors.toSet());
-        if (userIds.isEmpty()) {
-            return;
-        }
-        List<Map<String, Object>> villageRows = villageRepository.findActiveVillagesByUserIds(userIds);
-        Map<Long, List<VillageDTO>> villagesByUserId = new HashMap<>();
-        userIds.forEach(userId -> villagesByUserId.put(userId, new ArrayList<>()));
-        if (villageRows != null) {
-            for (Map<String, Object> row : villageRows) {
-                Long userId = toLong(row.get("userid"));
-                if (userId == null) {
-                    userId = toLong(row.get("userId"));
-                }
-                if (userId == null) {
-                    continue;
-                }
-                VillageDTO villageDTO = toVillageDTO(row);
-                villagesByUserId.computeIfAbsent(userId, ignored -> new ArrayList<>()).add(villageDTO);
-            }
-        }
-        Set<Long> villageIds = villagesByUserId.values().stream()
-                .flatMap(List::stream)
-                .map(VillageDTO::getId)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-        if (!villageIds.isEmpty()) {
-            Map<Long, Long> healthFacilityByVillageId = villageRepository.getHealthFacilityIdByIds(villageIds).stream()
-                    .filter(map -> map.get(Constants.ID) != null)
-                    .collect(Collectors.toMap(
-                            map -> ((Number) map.get(Constants.ID)).longValue(),
-                            map -> map.get(Constants.HEALTH_FACILITY_ID) != null
-                                    ? ((Number) map.get(Constants.HEALTH_FACILITY_ID)).longValue() : null,
-                            (left, right) -> left));
-            villagesByUserId.values().forEach(villages -> villages.forEach(village -> {
-                if (village.getId() != null) {
-                    village.setHealthFacilityId(healthFacilityByVillageId.get(village.getId()));
-                }
-            }));
-        }
-        Map<Long, UserResponseDTO> userResponseMap = userResponseDTOs.stream()
-                .filter(dto -> dto.getId() != null)
-                .collect(Collectors.toMap(UserResponseDTO::getId, dto -> dto, (left, right) -> left));
-        villagesByUserId.forEach((userId, villages) -> {
-            UserResponseDTO userResponse = userResponseMap.get(userId);
-            if (userResponse != null) {
-                userResponse.setVillages(villages);
-            }
-        });
-    }
-
-    private VillageDTO toVillageDTO(Map<String, Object> row) {
-        VillageDTO villageDTO = new VillageDTO();
-        villageDTO.setId(toLong(row.get("id")));
-        Object name = row.get("name");
-        if (name != null) {
-            villageDTO.setName(String.valueOf(name));
-        }
-        Object code = row.get("code");
-        if (code != null) {
-            villageDTO.setCode(String.valueOf(code));
-        }
-        villageDTO.setChiefdomId(toLong(row.get("chiefdomid") != null ? row.get("chiefdomid") : row.get("chiefdomId")));
-        villageDTO.setDistrictId(toLong(row.get("districtid") != null ? row.get("districtid") : row.get("districtId")));
-        villageDTO.setCountryId(toLong(row.get("countryid") != null ? row.get("countryid") : row.get("countryId")));
-        Number memberSequence = toNumber(row.get("membersequence") != null ? row.get("membersequence") : row.get("memberSequence"));
-        if (memberSequence != null) {
-            villageDTO.setMemberSequence(memberSequence.longValue());
-        }
-        Number householdSequence = toNumber(row.get("householdsequence") != null
-                ? row.get("householdsequence") : row.get("householdSequence"));
-        if (householdSequence != null) {
-            villageDTO.setHouseholdSequence(householdSequence.longValue());
-        }
-        return villageDTO;
     }
 
     private Long toLong(Object value) {
@@ -2979,13 +2893,6 @@ public class UserServiceImpl implements UserService {
         } catch (NumberFormatException ex) {
             return null;
         }
-    }
-
-    private Number toNumber(Object value) {
-        if (value instanceof Number number) {
-            return number;
-        }
-        return null;
     }
 
     /**
