@@ -1097,6 +1097,7 @@ class UserServiceTest {
         assertEquals(TestConstants.FIRST_NAME, summaries.get(0).getFirstName());
         assertEquals(TestConstants.LAST_NAME, summaries.get(0).getLastName());
         assertEquals("Shasthya Kormi", summaries.get(0).getRoleName());
+        assertEquals(Constants.ROLE_SHASTIYA_KORMI, summaries.get(0).getRoleCode());
     }
 
     @Test

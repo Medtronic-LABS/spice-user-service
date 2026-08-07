@@ -875,7 +875,23 @@ public class UserServiceImpl implements UserService {
         summary.setFirstName(user.getFirstName());
         summary.setLastName(user.getLastName());
         summary.setRoleName(resolveAssessmentHistoryRoleName(user));
+        summary.setRoleCode(resolveAssessmentHistoryRoleCode(user));
         return summary;
+    }
+
+    private String resolveAssessmentHistoryRoleCode(User user) {
+        if (Objects.isNull(user.getRoles()) || user.getRoles().isEmpty()) {
+            return null;
+        }
+        Map<String, Role> roleByName = user.getRoles().stream()
+                .filter(role -> Objects.nonNull(role.getName()))
+                .collect(Collectors.toMap(Role::getName, role -> role, (left, right) -> left));
+        for (String mobileRole : Constants.MOBILE_APP_ROLES) {
+            if (roleByName.containsKey(mobileRole)) {
+                return roleByName.get(mobileRole).getName();
+            }
+        }
+        return user.getRoles().iterator().next().getName();
     }
 
     private String resolveAssessmentHistoryRoleName(User user) {
