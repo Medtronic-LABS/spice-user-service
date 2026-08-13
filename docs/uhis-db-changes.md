@@ -6,6 +6,7 @@ This document tracks the database seed/master-data changes added to support **UH
 ### Flyway migrations added (user-service)
 - **Path**: `user-service/user-service/src/main/resources/db/migration/`
 - **Migrations**:
+  - `V2026_08_07_001__ADD_DISTRICT_CODE_CONSTRAINTS.sql` (UHIS-1882/1892: district.code NOT NULL + numeric CHECK + unique CAST for FHIR partition_id). **Pre-deploy:** run read-only inventory [`docs/sql/V2026_08_07_001_district_code_predeploy_inventory.sql`](sql/V2026_08_07_001_district_code_predeploy_inventory.sql); rollout/owners [`docs/DISTRICT_CODE_CONSTRAINTS_ROLLOUT.md`](DISTRICT_CODE_CONSTRAINTS_ROLLOUT.md). Flyway abort on dirty data is intentional.
   - `V2026_02_04_000__UHIS6_BD_COMMUNITY_MASTER_DATA.sql` (from base branch)
   - `V2026_02_04_001__ADD_COUNTRY_ID_TO_HEALTH_FACILITY_TYPE.sql` (feature/uhis-34)
   - `V2026_02_04_002__MENU_COUNTRY_ID_SET_NULL.sql` (feature/uhis-34)
