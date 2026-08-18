@@ -14,6 +14,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.LinkedHashSet;
 import java.util.Comparator;
@@ -42,6 +43,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectWriter;
 
 import com.mdtlabs.coreplatform.authservice.ErrorConstants;
+import com.mdtlabs.coreplatform.authservice.repository.DistrictRepository;
 import com.mdtlabs.coreplatform.authservice.repository.RoleRepository;
 import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
 import com.mdtlabs.coreplatform.authservice.repository.UserRepository;
@@ -98,6 +100,9 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private DistrictRepository districtRepository;
 
     @Autowired
     private RedisTemplate<String, Map<String, List<String>>> redisTemplate;
@@ -332,7 +337,32 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                 Collectors.toSet()) : new HashSet<>());
         userContextDTO.setIsSuperUser(user.getRoles().stream().anyMatch(role -> role.getName().equalsIgnoreCase(Constants.ROLE_SUPER_USER)));
         userContextDTO.setIsJobUser(user.getRoles().stream().anyMatch(role -> role.getName().equalsIgnoreCase(Constants.ROLE_JOB_USER)));
+        userContextDTO.setDistrictCode(resolveDistrictCode(user));
         return userContextDTO;
+    }
+
+    /**
+     * <p>
+     * Resolves the single district code a user's assigned villages belong to, for ambient
+     * FHIR read-partition scoping (UHIS-1885). Telecounselor roles are intentionally excluded -
+     * their access is cross-district by design (see UHIS-1969) - and a user whose villages span
+     * more than one district is left unresolved so read scoping falls back to its existing
+     * cross-partition default rather than guessing a single district.
+     * </p>
+     *
+     * @param user {@link User} the authenticated user
+     * @return the resolved district code, or {@code null} if the user is a Telecounselor, has no
+     * villages, or their villages span more than one district
+     */
+    private String resolveDistrictCode(User user) {
+        boolean isTelecounselor = user.getRoles().stream()
+                .anyMatch(role -> Constants.TELECOUNSELOR_ROLES.contains(role.getName()));
+        if (isTelecounselor || Objects.isNull(user.getVillages()) || user.getVillages().isEmpty()) {
+            return null;
+        }
+        Set<Long> villageIds = user.getVillages().stream().map(BaseEntity::getId).collect(Collectors.toSet());
+        Set<String> districtCodes = districtRepository.findDistinctCodesByVillageIds(villageIds);
+        return districtCodes.size() == 1 ? districtCodes.iterator().next() : null;
     }
 
     /**
