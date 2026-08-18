@@ -38,10 +38,12 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.mdtlabs.coreplatform.authservice.common.TestConstants;
 import com.mdtlabs.coreplatform.authservice.common.TestDataProvider;
 import com.mdtlabs.coreplatform.authservice.repository.DistrictRepository;
+import com.mdtlabs.coreplatform.authservice.repository.HealthFacilityRepository;
 import com.mdtlabs.coreplatform.authservice.repository.RoleRepository;
 import com.mdtlabs.coreplatform.authservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
@@ -71,11 +73,23 @@ public class AuthenticationSuccessTest {
     @Mock
     private DistrictRepository districtRepository;
 
+    @Mock
+    private HealthFacilityRepository healthFacilityRepository;
+
     private Village village(long id, long districtId) {
         Village village = new Village();
         village.setId(id);
         village.setDistrictId(districtId);
         return village;
+    }
+
+    private Organization organization(long id) {
+        // Organization's Lombok equals/hashCode ignores the inherited BaseEntity id, so
+        // formDataId (a declared field) is set too to keep distinct instances distinct in a Set.
+        Organization organization = new Organization();
+        organization.setId(id);
+        organization.setFormDataId(id);
+        return organization;
     }
 
     @Test
@@ -107,10 +121,11 @@ public class AuthenticationSuccessTest {
     }
 
     @Test
-    void resolveDistrictCode_noVillages_returnsNullWithoutQuerying() {
+    void resolveDistrictCode_noVillagesNoOrganizations_returnsNullWithoutQuerying() {
         //given
         User user = TestDataProvider.getUser();
         user.setVillages(new ArrayList<>());
+        user.setOrganizations(Set.of());
 
         //when
         String districtCode = ReflectionTestUtils.invokeMethod(authenticationSuccess, "resolveDistrictCode", user);
@@ -118,6 +133,38 @@ public class AuthenticationSuccessTest {
         //then
         Assertions.assertNull(districtCode);
         verify(districtRepository, never()).findDistinctCodesByVillageIds(any());
+        verify(healthFacilityRepository, never()).findDistinctDistrictCodesByOrganizationIds(any());
+    }
+
+    @Test
+    void resolveDistrictCode_noVillagesSingleFacilityDistrict_returnsCode() {
+        //given
+        User user = TestDataProvider.getUser();
+        user.setVillages(new ArrayList<>());
+        user.setOrganizations(Set.of(organization(182L)));
+        when(healthFacilityRepository.findDistinctDistrictCodesByOrganizationIds(Set.of(182L))).thenReturn(Set.of("52"));
+
+        //when
+        String districtCode = ReflectionTestUtils.invokeMethod(authenticationSuccess, "resolveDistrictCode", user);
+
+        //then
+        Assertions.assertEquals("52", districtCode);
+        verify(districtRepository, never()).findDistinctCodesByVillageIds(any());
+    }
+
+    @Test
+    void resolveDistrictCode_noVillagesMultipleFacilityDistricts_returnsNull() {
+        //given
+        User user = TestDataProvider.getUser();
+        user.setVillages(new ArrayList<>());
+        user.setOrganizations(Set.of(organization(182L), organization(183L)));
+        when(healthFacilityRepository.findDistinctDistrictCodesByOrganizationIds(Set.of(182L, 183L))).thenReturn(Set.of("52", "27"));
+
+        //when
+        String districtCode = ReflectionTestUtils.invokeMethod(authenticationSuccess, "resolveDistrictCode", user);
+
+        //then
+        Assertions.assertNull(districtCode);
     }
 
     @Test
@@ -135,6 +182,7 @@ public class AuthenticationSuccessTest {
         //then
         Assertions.assertNull(districtCode);
         verify(districtRepository, never()).findDistinctCodesByVillageIds(any());
+        verify(healthFacilityRepository, never()).findDistinctDistrictCodesByOrganizationIds(any());
     }
 
     @Test

@@ -44,6 +44,7 @@ import com.fasterxml.jackson.databind.ObjectWriter;
 
 import com.mdtlabs.coreplatform.authservice.ErrorConstants;
 import com.mdtlabs.coreplatform.authservice.repository.DistrictRepository;
+import com.mdtlabs.coreplatform.authservice.repository.HealthFacilityRepository;
 import com.mdtlabs.coreplatform.authservice.repository.RoleRepository;
 import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
 import com.mdtlabs.coreplatform.authservice.repository.UserRepository;
@@ -103,6 +104,9 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
 
     @Autowired
     private DistrictRepository districtRepository;
+
+    @Autowired
+    private HealthFacilityRepository healthFacilityRepository;
 
     @Autowired
     private RedisTemplate<String, Map<String, List<String>>> redisTemplate;
@@ -352,17 +356,27 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
      *
      * @param user {@link User} the authenticated user
      * @return the resolved district code, or {@code null} if the user is a Telecounselor, has no
-     * villages, or their villages span more than one district
+     * villages or organization-linked health facility, or those span more than one district
      */
     private String resolveDistrictCode(User user) {
         boolean isTelecounselor = user.getRoles().stream()
                 .anyMatch(role -> Constants.TELECOUNSELOR_ROLES.contains(role.getName()));
-        if (isTelecounselor || Objects.isNull(user.getVillages()) || user.getVillages().isEmpty()) {
+        if (isTelecounselor) {
             return null;
         }
-        Set<Long> villageIds = user.getVillages().stream().map(BaseEntity::getId).collect(Collectors.toSet());
-        Set<String> districtCodes = districtRepository.findDistinctCodesByVillageIds(villageIds);
-        return districtCodes.size() == 1 ? districtCodes.iterator().next() : null;
+        if (Objects.nonNull(user.getVillages()) && !user.getVillages().isEmpty()) {
+            Set<Long> villageIds = user.getVillages().stream().map(BaseEntity::getId).collect(Collectors.toSet());
+            Set<String> districtCodes = districtRepository.findDistinctCodesByVillageIds(villageIds);
+            return districtCodes.size() == 1 ? districtCodes.iterator().next() : null;
+        }
+        // Facility-scoped roles (e.g. Nurse, CHCP) have no user_village row - fall back to the
+        // district of their organization's linked health facility instead.
+        if (Objects.nonNull(user.getOrganizations()) && !user.getOrganizations().isEmpty()) {
+            Set<Long> organizationIds = user.getOrganizations().stream().map(BaseEntity::getId).collect(Collectors.toSet());
+            Set<String> districtCodes = healthFacilityRepository.findDistinctDistrictCodesByOrganizationIds(organizationIds);
+            return districtCodes.size() == 1 ? districtCodes.iterator().next() : null;
+        }
+        return null;
     }
 
     /**
