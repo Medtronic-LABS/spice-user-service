@@ -35,12 +35,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     String SEARCH_TERM = " AND ( " +
         " COALESCE(:searchTerm) IS NULL OR ( " +
-        " lower(user.firstName) LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%') " +
-        " OR lower(user.lastName) LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%') " +
-        " OR lower(CAST(user.username AS text)) LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%') " +
+        " lower(user.firstName) LIKE lower(CONCAT('%', :searchTerm, '%')) " +
+        " OR lower(user.lastName) LIKE lower(CONCAT('%', :searchTerm, '%')) " +
+        " OR lower(user.username) LIKE lower(CONCAT('%', :searchTerm, '%')) " +
         " OR lower(CONCAT(user.firstName, ' ', user.lastName)) " +
-        "    LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%') " +
-        " OR lower(user.email) LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%') " +
+        "    LIKE lower(CONCAT('%', :searchTerm, '%')) " +
+        " OR lower(user.email) LIKE lower(CONCAT('%', :searchTerm, '%')) " +
         " OR (COALESCE(:phoneNumber) is not null AND user.phoneNumber LIKE CONCAT('%', :phoneNumber,'%')) " +
         " ) )";
 
@@ -98,9 +98,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     String SUPER_ADMIN_USERS = "select user from User as user join user.roles as role"
             + " WHERE role.name=:roleName AND user.isActive=true AND user.isDeleted=false "
             + " AND (COALESCE(:searchTerm) is null OR (lower(user.firstName) LIKE"
-            + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.lastName) LIKE"
-            + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%') OR lower(user.username) LIKE"
-            + " CONCAT('%',lower(CAST(:searchTerm AS text)),'%'))) ";
+            + " lower(CONCAT('%', :searchTerm, '%')) OR lower(user.lastName) LIKE"
+            + " lower(CONCAT('%', :searchTerm, '%')) OR lower(user.username) LIKE"
+            + " lower(CONCAT('%', :searchTerm, '%')))) ";
 
     String GET_PEER_SUPERVISOR_MAPPED_USERS =
             "select u.* from \"user\" as u join user_supervisor as us ON u.id =us" + ".user_id " +
@@ -144,8 +144,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + "as role where role.name=:roleName and user.isActive=true";
 
     public static final String GET_USERS_BY_ROLE_IDS = "Select user from User user join user.roles as role "
-            + "join user.organizations as org where org.id=:tenantId AND (CAST(:searchTerm AS text) is null or lower(user.username) "
-            + "LIKE CONCAT('%',lower(CAST(:searchTerm AS text)),'%')) AND role.id in :roleIds AND user.isDeleted=false";
+            + "join user.organizations as org where org.id=:tenantId AND (COALESCE(:searchTerm) is null or lower(user.username) "
+            + "LIKE lower(CONCAT('%', :searchTerm, '%'))) AND role.id in :roleIds AND user.isDeleted=false";
 
     public static final String GET_USERS_BY_ROLE_IDS_ONLY = "select distinct user from User user join fetch user.roles as role "
             + "where role.id in :roleIds and user.isDeleted=false and user.isActive=true";
@@ -211,11 +211,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
     public static final String SEARCH_TERM_BASE = " AND result.isDeleted = false " +
             " AND (:includesDisabled = true OR result.isActive = true) " +
             " AND (COALESCE(:searchTerm) is null OR " +
-            " (lower(result.firstName) LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%') " +
-            " OR lower(result.lastName) LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%') " +
-            " OR lower(result.username) LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%') " +
-            " OR lower(CONCAT(result.firstName, ' ', result.lastName)) LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%') " +
-            " OR lower(result.email) LIKE CONCAT('%', lower(CAST(:searchTerm AS text)), '%') " +
+            " (lower(result.firstName) LIKE lower(CONCAT('%', :searchTerm, '%')) " +
+            " OR lower(result.lastName) LIKE lower(CONCAT('%', :searchTerm, '%')) " +
+            " OR lower(result.username) LIKE lower(CONCAT('%', :searchTerm, '%')) " +
+            " OR lower(CONCAT(result.firstName, ' ', result.lastName)) LIKE lower(CONCAT('%', :searchTerm, '%')) " +
+            " OR lower(result.email) LIKE lower(CONCAT('%', :searchTerm, '%')) " +
             " OR CAST(result.phoneNumber AS text) LIKE CONCAT('%', CAST(:searchTerm AS text), '%'))) ";
 
     public static final String USER_MIN_ROLE_LEVEL_SUBQUERY =
@@ -231,11 +231,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " AND result.isDeleted = false " +
             " AND (:#{#query.includesDisabled} = true OR result.isActive = true) " +
             " AND (COALESCE(:#{#query.searchTerm}) is null OR " +
-            " (lower(result.firstName) LIKE CONCAT('%', lower(CAST(:#{#query.searchTerm} AS text)), '%') " +
-            " OR lower(result.lastName) LIKE CONCAT('%', lower(CAST(:#{#query.searchTerm} AS text)), '%') " +
-            " OR lower(result.username) LIKE CONCAT('%', lower(CAST(:#{#query.searchTerm} AS text)), '%') " +
-            " OR lower(CONCAT(result.firstName, ' ', result.lastName)) LIKE CONCAT('%', lower(CAST(:#{#query.searchTerm} AS text)), '%') " +
-            " OR lower(result.email) LIKE CONCAT('%', lower(CAST(:#{#query.searchTerm} AS text)), '%') " +
+            " (lower(result.firstName) LIKE lower(CONCAT('%', :#{#query.searchTerm}, '%')) " +
+            " OR lower(result.lastName) LIKE lower(CONCAT('%', :#{#query.searchTerm}, '%')) " +
+            " OR lower(result.username) LIKE lower(CONCAT('%', :#{#query.searchTerm}, '%')) " +
+            " OR lower(CONCAT(result.firstName, ' ', result.lastName)) LIKE lower(CONCAT('%', :#{#query.searchTerm}, '%')) " +
+            " OR lower(result.email) LIKE lower(CONCAT('%', :#{#query.searchTerm}, '%')) " +
             " OR CAST(result.phoneNumber AS text) LIKE CONCAT('%', CAST(:#{#query.searchTerm} AS text), '%'))) ";
 
     public static final String SUPER_ADMINS_ROLE_LEVEL_VISIBILITY_FILTER =
