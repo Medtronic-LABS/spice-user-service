@@ -10,7 +10,6 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
@@ -20,7 +19,6 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserChiefdomDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDistrictDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserFhirSummaryDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
@@ -650,29 +648,6 @@ public interface UserService {
      * @return - Returns orignal url from redisserver
      */
     String getPasswordResetUrl(String url);
-
-    /**
-     * Get users and village of the Peer Supervisor
-     *
-     * @return List of user villages
-     */
-    List<UserVillageResponseDTO> getUserVillagesOfPeerSupervisor();
-
-    /**
-     * Retrieves user preferences for a specific user by ID.
-     *
-     * @param userId A Long value representing the ID of the user to get preferences for.
-     * @return A UserPreferencesDTO object containing the user's preferences.
-     */
-    UserPreferencesDTO getUserPreferencesById(Long userId);
-
-    /**
-     * Saves user preferences for a specific user.
-     *
-     * @param request A UserPreferencesDTO object containing the user preferences.
-     * @return A UserPreferencesDTO object containing the saved user preferences.
-     */
-    UserPreferencesDTO saveUserPreferences(UserPreferencesDTO request);
 
     /**
      * Get users and village of the Peer Supervisor

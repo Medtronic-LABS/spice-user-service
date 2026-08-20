@@ -84,7 +84,6 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetUserReque
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserFhirSummaryDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.BranchDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserBranchDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserChiefdomDTO;
@@ -93,7 +92,6 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Culture;
@@ -112,7 +110,6 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserBranch;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserChiefdom;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserDistrict;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserDivision;
-import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserPreferences;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserSupervisor;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.TenantBaseEntity;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserToken;
@@ -144,7 +141,6 @@ import com.mdtlabs.coreplatform.userservice.repository.UserBranchRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserChiefdomRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserDistrictRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserDivisionRepository;
-import com.mdtlabs.coreplatform.userservice.repository.UserPreferencesRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UsersWithSuperAdminsNativeQueryParams;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
@@ -219,7 +215,6 @@ public class UserServiceImpl implements UserService {
     private final OrganizationUtil organizationUtil;
     private final RedisTemplate<String, String> redisTemplate;
     private final OrganizationService organizationService;
-    private final UserPreferencesRepository userPreferencesRepository;
     private final UserTokenRepository userTokenRepository;
     private final ShortUrlInterface shortUrlInterface;
     private final SupersetUserURIInterface supersetUserURIInterface;
@@ -244,7 +239,7 @@ public class UserServiceImpl implements UserService {
                            AuthServiceApiInterface authServiceApiInterface, FhirServiceApiInterface fhirServiceApiInterface,
                            UserSupervisorRepository userSupervisorRepository, UserMapper userMapper, RoleService roleService,
                            OrganizationUtil organizationUtil, RedisTemplate<String, String> redisTemplate,
-                           @Lazy OrganizationService organizationService, UserPreferencesRepository userPreferencesRepository,
+                           @Lazy OrganizationService organizationService,
                            UserTokenRepository userTokenRepository, ShortUrlInterface shortUrlInterface,
                            SupersetUserURIInterface supersetUserURIInterface, VillageRepository villageRepository,
                            OfflineServiceApiInterface offlineServiceApiInterfac, DeactivatedHealthfacilityUserRepository deactivatedHealthfacilityUserRepository,
@@ -264,7 +259,6 @@ public class UserServiceImpl implements UserService {
         this.organizationUtil = organizationUtil;
         this.redisTemplate = redisTemplate;
         this.organizationService = organizationService;
-        this.userPreferencesRepository = userPreferencesRepository;
         this.userTokenRepository = userTokenRepository;
         this.shortUrlInterface = shortUrlInterface;
         this.supersetUserURIInterface = supersetUserURIInterface;
@@ -3063,27 +3057,6 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
-    public List<UserVillageResponseDTO> getUserVillagesOfPeerSupervisor() {
-        List<User> users = userRepository.getUsersMappedToPeerSupervisor(UserContextHolder.getUserDto().getId());
-        if (Objects.isNull(users)) {
-            return null;
-        }
-        List<UserResponseDTO> userResponseDTOS = users.stream()
-                .map(user -> modelMapper.map(user, UserResponseDTO.class)).toList();
-        return userResponseDTOS.stream().map(user -> {
-            UserVillageResponseDTO userVillageResponseDTO = new UserVillageResponseDTO(user.getId(), user.getUsername(),user.getEmail(),
-                    user.getFirstName(), user.getLastName(), user.getFhirId());
-            user.getVillages().forEach(village -> {
-                userVillageResponseDTO.getVillages()
-                        .add(new VillageDTO(village.getId(), village.getName(), user.getId()));
-            });
-            return userVillageResponseDTO;
-        }).toList();
-    }
-
-    /**
-     * {@inheritDoc}
-     */
     public List<UserVillageDTO> getUserVillagesOfPeerSupervisorWithPagination(SearchRequestDTO request) {
         Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(), Constants.ID,
                 Constants.BOOLEAN_FALSE);
@@ -3098,23 +3071,6 @@ public class UserServiceImpl implements UserService {
     public UserResponseDTO getPeerSupervisorsByUserId(Long userId) {
         User peerSupervisor = userRepository.getPeerSupervisorsByUserId(userId);
         return Objects.nonNull(peerSupervisor) ? modelMapper.map(peerSupervisor, UserResponseDTO.class) : null;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public UserPreferencesDTO saveUserPreferences(UserPreferencesDTO request) {
-        UserPreferences userPreferences = null;
-        userPreferences = userPreferencesRepository.getPreferencesByType(request.getUserId(),
-                Constants.PERFORMANCE_MONITORING);
-        if (Objects.isNull(userPreferences)) {
-            userPreferences = new UserPreferences();
-            userPreferences.setUserId(request.getUserId());
-            userPreferences.setType(Constants.PERFORMANCE_MONITORING);
-        }
-        userPreferences.setActive(Boolean.TRUE);
-        userPreferences.setPreference(request.getPreference());
-        return modelMapper.map(userPreferencesRepository.save(userPreferences), UserPreferencesDTO.class);
     }
 
     /**
@@ -3174,15 +3130,6 @@ public class UserServiceImpl implements UserService {
             throw new DataNotFoundException(2025);
         }
         return originalUrl;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public UserPreferencesDTO getUserPreferencesById(Long userId) {
-        UserPreferences userPreferences = userPreferencesRepository.getPreferencesByType(userId,
-                Constants.PERFORMANCE_MONITORING);
-        return !Objects.isNull(userPreferences) ? modelMapper.map(userPreferences, UserPreferencesDTO.class) : null;
     }
 
     /**

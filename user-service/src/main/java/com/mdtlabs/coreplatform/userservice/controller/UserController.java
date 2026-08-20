@@ -35,7 +35,6 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.BranchDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserBranchDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserChiefdomDTO;
@@ -46,7 +45,6 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.userservice.message.SuccessCode;
@@ -807,19 +805,6 @@ public class UserController {
 
     /**
      * <p>
-     * get Peer supervisor linked all chw users
-     * </p>
-     *
-     * @return list of chw role users
-     */
-    @GetMapping("/peer-supervisor/linked-chw")
-    public SuccessResponse<UserVillageResponseDTO> getPeerSupervisorLinkedUsers() {
-        return new SuccessResponse<>(SuccessCode.GET_USER, userService.getUserVillagesOfPeerSupervisor(), null,
-                HttpStatus.OK);
-    }
-
-    /**
-     * <p>
      * get Peer supervisor linked chw users with village
      * and pagination
      * </p>
@@ -843,29 +828,6 @@ public class UserController {
     @PostMapping("/peer-supervisor/{userId}")
     public UserResponseDTO getPeerSupervisorsByUserId(@PathVariable("userId") Long userId) {
         return userService.getPeerSupervisorsByUserId(userId);
-    }
-
-    /**
-     * Get user preferences details by user id.
-     *
-     * @param userId - Contains the user id.
-     * @return User preferences detail is returned for the given user.
-     */
-    @PostMapping("/preferences")
-    public SuccessResponse<UserPreferencesDTO> getUserPreferencesById(@RequestBody SearchRequestDTO request) {
-        return new SuccessResponse<>(SuccessCode.ADDED_USER_PREFERENCES,
-                userService.getUserPreferencesById(request.getUserId()), HttpStatus.OK);
-    }
-
-    /**
-     * Save user preferences detail.
-     *
-     * @param request - Contains the preference detail.
-     * @return User preferences detail is returned that is being saved.
-     */
-    @PostMapping("/preferences/save")
-    public SuccessResponse<UserPreferencesDTO> saveUserPreferences(@RequestBody UserPreferencesDTO request) {
-        return new SuccessResponse<>(SuccessCode.GOT_USER_PREFERENCES, userService.saveUserPreferences(request), HttpStatus.OK);
     }
 
     /**

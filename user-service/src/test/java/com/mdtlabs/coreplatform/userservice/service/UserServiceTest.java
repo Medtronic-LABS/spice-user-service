@@ -24,7 +24,6 @@ import com.mdtlabs.coreplatform.userservice.repository.UserBranchRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserChiefdomRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserDistrictRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserDivisionRepository;
-import com.mdtlabs.coreplatform.userservice.repository.UserPreferencesRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UsersWithSuperAdminsNativeQueryParams;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
@@ -132,9 +131,6 @@ class UserServiceTest {
 
     @Mock
     private RedisTemplate<String, String> redisTemplate;
-
-    @Mock
-    private UserPreferencesRepository userPreferencesRepository;
 
     @Mock
     private UserTokenRepository userTokenRepository;
@@ -3968,21 +3964,6 @@ class UserServiceTest {
         TestDataProvider.cleanUp();
     }
 
-
-    @Test
-    void getUserVillagesOfPeerSupervisorTest() {
-        TestDataProvider.init();
-        TestDataProvider.getStaticMock();
-        when(userRepository.getUsersMappedToPeerSupervisor(UserContextHolder.getUserDto().getId())).thenReturn(null);
-        Assertions.assertNull(userService.getUserVillagesOfPeerSupervisor());
-
-        User user = TestDataProvider.getUser();
-        when(userRepository.getUsersMappedToPeerSupervisor(UserContextHolder.getUserDto().getId())).thenReturn(List.of(user));
-        Assertions.assertNotNull(userService.getUserVillagesOfPeerSupervisor());
-
-        TestDataProvider.cleanUp();
-    }
-
     @Test
     void getUserVillagesOfPeerSupervisorWithPaginationTest() {
         SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
@@ -3997,29 +3978,6 @@ class UserServiceTest {
         List<UserVillageDTO> response = userService.getUserVillagesOfPeerSupervisorWithPagination(request);
 
         Assertions.assertNull(response);
-    }
-
-    @Test
-    void saveUserPreferencesTest() {
-        UserPreferencesDTO request = TestDataProvider.getUserPreferencesDTO();
-        UserPreferences userPreferences = TestDataProvider.getUserPreferences();
-        when(userPreferencesRepository.getPreferencesByType(request.getUserId(),
-                Constants.PERFORMANCE_MONITORING)).thenReturn(userPreferences);
-        when(userPreferencesRepository.save(userPreferences)).thenReturn(userPreferences);
-
-        when(modelMapper.map(userPreferences, UserPreferencesDTO.class)).thenReturn(request);
-        UserPreferencesDTO reponse = userService.saveUserPreferences(request);
-        Assertions.assertNotNull(reponse);
-    }
-
-    @Test
-    void getUserPreferencesByIdTest() {
-        UserPreferences userPreferences = TestDataProvider.getUserPreferences();
-        UserPreferencesDTO userPreferencesDTO = TestDataProvider.getUserPreferencesDTO();
-        when(userPreferencesRepository.getPreferencesByType(1l,
-                Constants.PERFORMANCE_MONITORING)).thenReturn(userPreferences);
-        when(modelMapper.map(userPreferences, UserPreferencesDTO.class)).thenReturn(userPreferencesDTO);
-        Assertions.assertNotNull(userService.getUserPreferencesById(1l));
     }
 
     @Test

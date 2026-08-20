@@ -16,7 +16,6 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaKormiUserSummaryDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserFhirSummaryDTO;
 import com.mdtlabs.coreplatform.commonservice.common.SuccessMessage;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserPreferencesDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserSuperAdminDto;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserBranchDTO;
@@ -28,7 +27,6 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.ChiefdomSummaryDT
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictSummaryDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageResponseDTO;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -642,15 +640,6 @@ public class UserControllerTest {
     }
 
     @Test
-    void getPeerSupervisorLinkedUsersTest() {
-        when(userService.getUserVillagesOfPeerSupervisor()).thenReturn(TestDataProvider.getUserVillageResponseDTO());
-
-        SuccessResponse<UserVillageResponseDTO> response = userController.getPeerSupervisorLinkedUsers();
-
-        Assertions.assertEquals(HttpStatus.OK,response.getStatusCode());
-    }
-
-    @Test
     void getPeerSupervisorLinkedUsersWithPaginationTest() {
         UserVillageDTO responseDto = TestDataProvider.getUserVillageDTO();
         when(userService.getUserVillagesOfPeerSupervisorWithPagination(TestDataProvider.getSearchRequestDTO())).thenReturn(List.of(responseDto));
@@ -658,27 +647,6 @@ public class UserControllerTest {
         List<UserVillageDTO> response = userController.getPeerSupervisorLinkedUsersWithPagination(TestDataProvider.getSearchRequestDTO());
 
         Assertions.assertNotNull(response);
-    }
-
-    @Test
-    void getUserPreferencesByIdTest() {
-        SearchRequestDTO request =TestDataProvider.getSearchRequestDTO();
-        when(userService.getUserPreferencesById(request.getUserId())).thenReturn(TestDataProvider.getUserPreferencesDTO());
-
-        SuccessResponse<UserPreferencesDTO> response = userController.getUserPreferencesById(request);
-
-        Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
-    }
-
-    @Test
-    void saveUserPreferencesTest() {
-        UserPreferencesDTO request =TestDataProvider.getUserPreferencesDTO();
-        when(userService.saveUserPreferences(request)).thenReturn(TestDataProvider.getUserPreferencesDTO());
-
-        SuccessResponse<UserPreferencesDTO> response = userController.saveUserPreferences(request);
-
-        Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
-
     }
 
     @Test

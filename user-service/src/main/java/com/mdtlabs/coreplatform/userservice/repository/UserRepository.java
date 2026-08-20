@@ -102,10 +102,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + " lower(CONCAT('%', :searchTerm, '%')) OR lower(user.username) LIKE"
             + " lower(CONCAT('%', :searchTerm, '%')))) ";
 
-    String GET_PEER_SUPERVISOR_MAPPED_USERS =
-            "select u.* from \"user\" as u join user_supervisor as us ON u.id =us" + ".user_id " +
-                    "where us.supervisor_id = :userId AND u.is_active = true AND u.is_deleted = false AND us.is_active = true";
-
     String GET_PEER_SUPERVISOR_BY_USERID = "select u.* from \"user\" as u join user_supervisor as us ON u.id =us.supervisor_id " +
             "where us.user_id = :userId AND u.is_active = true AND u.is_deleted = false AND us.is_active = true AND us.is_deleted = false";
 
@@ -751,15 +747,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query(value = GETS_BY_ROLE_OR_ID)
     List<User> getUserByRoleOrId(@Param("roleName") String roleName, @Param("tenantIds") List<Long> tenantIds, @Param("userIds") List<Long> userIds);
-
-    /**
-     * Get mapped user to PeerSupervisor
-     *
-     * @param l supervisor id
-     * @return List of users
-     */
-    @Query(value = GET_PEER_SUPERVISOR_MAPPED_USERS, nativeQuery = true)
-    List<User> getUsersMappedToPeerSupervisor(@Param("userId") long l);
 
     /**
      * Get mapped user to PeerSupervisor
