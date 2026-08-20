@@ -6,6 +6,7 @@ This document tracks the database seed/master-data changes added to support **UH
 ### Flyway migrations added (user-service)
 - **Path**: `user-service/user-service/src/main/resources/db/migration/`
 - **Migrations**:
+  - `V2026_08_18_001__ADD_LOCATION_CODE_PARENT_UNIQUE.sql` (UHIS-1872: partial unique indexes on location `(code, parent)`, including division `(code, country_id)`). **Must ship with spice-service `feature/uhis-1875`.** Same window: inventory → this Flyway → spice-service jar. **Pre-deploy:** [`docs/sql/V2026_08_18_001_location_code_parent_predeploy_inventory.sql`](sql/V2026_08_18_001_location_code_parent_predeploy_inventory.sql); rollout [`docs/LOCATION_CODE_PARENT_UNIQUE_ROLLOUT.md`](LOCATION_CODE_PARENT_UNIQUE_ROLLOUT.md). Indexes without upsert → admin raw DB / INVALID_FILE; upsert without indexes → duplicates still insert.
   - `V2026_08_07_001__ADD_DISTRICT_CODE_CONSTRAINTS.sql` (UHIS-1882/1892: district.code NOT NULL + numeric CHECK + unique CAST for FHIR partition_id). **Pre-deploy:** run read-only inventory [`docs/sql/V2026_08_07_001_district_code_predeploy_inventory.sql`](sql/V2026_08_07_001_district_code_predeploy_inventory.sql); rollout/owners [`docs/DISTRICT_CODE_CONSTRAINTS_ROLLOUT.md`](DISTRICT_CODE_CONSTRAINTS_ROLLOUT.md). Flyway abort on dirty data is intentional.
   - `V2026_02_04_000__UHIS6_BD_COMMUNITY_MASTER_DATA.sql` (from base branch)
   - `V2026_02_04_001__ADD_COUNTRY_ID_TO_HEALTH_FACILITY_TYPE.sql` (feature/uhis-34)
