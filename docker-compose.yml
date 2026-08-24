@@ -234,6 +234,7 @@ services:
     restart: always
     volumes:
       - ${PROJECT_PATH}/log:/log
+      - ${GCP_SA_KEY_PATH}
     depends_on:
       redis:
         condition: service_started
@@ -289,6 +290,8 @@ services:
       - SMART_ANC_ENABLED=${SMART_ANC_ENABLED}
       - JOB_USER_NAME=${JOB_USER_NAME}
       - AWS_ENVIRONMENT=${AWS_ENVIRONMENT}
+      - STORAGE_PROVIDER=${STORAGE_PROVIDER:-s3}
+      - GOOGLE_APPLICATION_CREDENTIALS=${GOOGLE_APPLICATION_CREDENTIALS}
       - APP_VERSION=${APP_VERSION}
       - VERSION_CODE=${VERSION_CODE}
       - RETRY_CALL_ATTEMPTS=${RETRY_CALL_ATTEMPTS}
