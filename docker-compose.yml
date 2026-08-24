@@ -234,7 +234,7 @@ services:
     restart: always
     volumes:
       - ${PROJECT_PATH}/log:/log
-      - ${GCP_SA_KEY_PATH}
+      - ${GCP_SA_KEY_PATH}:${GCP_SA_KEY_PATH}:ro
     depends_on:
       redis:
         condition: service_started
