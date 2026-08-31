@@ -39,6 +39,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.BranchDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserBranchDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserChiefdomDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDistrictDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.ProgramOrganizerUserSummaryDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaKormiUserSummaryDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserFhirSummaryDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
@@ -493,29 +494,48 @@ public class UserController {
             @RequestBody List<Long> villageIds) {
         Long excludeUserId = UserContextHolder.getUserDto() != null ? UserContextHolder.getUserDto().getId() : null;
         List<User> users = userService.getShasthyaKormiUsersByVillageIds(villageIds, excludeUserId);
-        if (Objects.isNull(users) || users.isEmpty()) {
-            return ResponseEntity.ok(List.of());
-        }
-        List<ShasthyaKormiUserSummaryDTO> summaries = users.stream().map(this::toShasthyaKormiUserSummary).toList();
-        return ResponseEntity.ok(summaries);
+        return ResponseEntity.ok(mapUsersToVillageSummaries(users, ShasthyaKormiUserSummaryDTO.class));
     }
 
-    private ShasthyaKormiUserSummaryDTO toShasthyaKormiUserSummary(User user) {
-        ShasthyaKormiUserSummaryDTO dto = new ShasthyaKormiUserSummaryDTO();
-        dto.setId(user.getId());
-        dto.setFirstName(user.getFirstName());
-        dto.setLastName(user.getLastName());
-        dto.setGender(user.getGender());
-        dto.setPhoneNumber(user.getPhoneNumber());
-        dto.setUsername(user.getUsername());
-        dto.setEmail(user.getEmail());
-        if (user.getVillages() != null && !user.getVillages().isEmpty()) {
-            dto.setVillages(modelMapper.map(user.getVillages(), new TypeToken<List<VillageDTO>>() {
-            }.getType()));
-        } else {
-            dto.setVillages(List.of());
+    /**
+     * Lists active Program Organizer (PO) users assigned to any of the given unions (villages).
+     * Used by the SK creation/edit form to populate the "Program Organizer" dropdown, filtered
+     * to POs eligible for the SK's selected union(s).
+     *
+     * @param villageIds Union (village) IDs selected for the SK.
+     * @return Matching PO user summaries; empty list when no villageIds or no matches.
+     */
+    @PostMapping("/program-organizers-by-village-ids")
+    public ResponseEntity<List<ProgramOrganizerUserSummaryDTO>> getProgramOrganizersByVillageIds(
+            @RequestBody List<Long> villageIds) {
+        List<User> users = userService.getProgramOrganizersByVillageIds(villageIds);
+        return ResponseEntity.ok(mapUsersToVillageSummaries(users, ProgramOrganizerUserSummaryDTO.class));
+    }
+
+    private <T> List<T> mapUsersToVillageSummaries(List<User> users, Class<T> summaryType) {
+        if (Objects.isNull(users) || users.isEmpty()) {
+            return List.of();
         }
-        return dto;
+        return users.stream().map(user -> mapUserToVillageSummary(user, summaryType)).toList();
+    }
+
+    private <T> T mapUserToVillageSummary(User user, Class<T> summaryType) {
+        T summary = modelMapper.map(user, summaryType);
+        List<VillageDTO> villages = mapUserVillages(user);
+        if (summary instanceof ShasthyaKormiUserSummaryDTO shasthyaKormiSummary) {
+            shasthyaKormiSummary.setVillages(villages);
+        } else if (summary instanceof ProgramOrganizerUserSummaryDTO programOrganizerSummary) {
+            programOrganizerSummary.setVillages(villages);
+        }
+        return summary;
+    }
+
+    private List<VillageDTO> mapUserVillages(User user) {
+        if (user.getVillages() != null && !user.getVillages().isEmpty()) {
+            return modelMapper.map(user.getVillages(), new TypeToken<List<VillageDTO>>() {
+            }.getType());
+        }
+        return List.of();
     }
 
     /**

@@ -185,6 +185,14 @@ public interface UserService {
     List<User> getShasthyaKormiUsersByVillageIds(List<Long> villageIds, Long excludeUserId);
 
     /**
+     * Active Program Organizer users whose profile villages (unions) overlap {@code villageIds}.
+     *
+     * @param villageIds union (village) primary keys (empty returns empty list)
+     * @return matching users, never null
+     */
+    List<User> getProgramOrganizersByVillageIds(List<Long> villageIds);
+
+    /**
      * Resolves active users by FHIR Practitioner id for assessment-history enrichment.
      *
      * @param fhirIds practitioner FHIR ids (empty returns empty list)

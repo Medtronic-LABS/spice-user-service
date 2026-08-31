@@ -700,6 +700,23 @@ public interface UserRepository extends JpaRepository<User, Long> {
             @Param("excludeUserId") Long excludeUserId);
 
     /**
+     * Active Program Organizer users assigned to any of the given villages (unions).
+     */
+    String GET_PROGRAM_ORGANIZER_USERS_BY_VILLAGE_IDS =
+    "select distinct u from User u "
+            + "join u.villages v "
+            + "join u.roles r "
+            + "where v.id in (:villageIds) "
+            + "and r.name = :poRoleName "
+            + "and u.isDeleted = false "
+            + "and u.isActive = true";
+
+    @Query(value = GET_PROGRAM_ORGANIZER_USERS_BY_VILLAGE_IDS)
+    List<User> findActiveProgramOrganizerUsersByVillageIds(
+            @Param("villageIds") Set<Long> villageIds,
+            @Param("poRoleName") String poRoleName);
+
+    /**
      * Fetches all users from the database that have the specified suite access.
      *
      * @param suiteAccessName The name of the suite access to filter users by.

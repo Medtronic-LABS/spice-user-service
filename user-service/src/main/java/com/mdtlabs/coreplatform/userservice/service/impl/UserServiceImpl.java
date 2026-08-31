@@ -144,6 +144,8 @@ import com.mdtlabs.coreplatform.userservice.repository.UserDivisionRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UsersWithSuperAdminsNativeQueryParams;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
+import com.mdtlabs.coreplatform.userservice.repository.SkProgramOrganizerRepository;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.SkProgramOrganizer;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.userservice.util.UserNormalizationUtil;
@@ -231,6 +233,7 @@ public class UserServiceImpl implements UserService {
     private final ChiefdomRepository chiefdomRepository;
     private final GeoEnrichmentUtil geoEnrichmentUtil;
     private final GeoScopeService geoScopeService;
+    private final SkProgramOrganizerRepository skProgramOrganizerRepository;
 
     private final int urlLength = 10;
 
@@ -247,7 +250,8 @@ public class UserServiceImpl implements UserService {
                            UserChiefdomRepository userChiefdomRepository, UserDivisionRepository userDivisionRepository,
                            BranchRepository branchRepository,
                            DistrictRepository districtRepository, ChiefdomRepository chiefdomRepository,
-                           GeoEnrichmentUtil geoEnrichmentUtil, GeoScopeService geoScopeService) {
+                           GeoEnrichmentUtil geoEnrichmentUtil, GeoScopeService geoScopeService,
+                           SkProgramOrganizerRepository skProgramOrganizerRepository) {
         this.adminApiInterface = adminApiInterface;
         this.userRepository = userRepository;
         this.notificationInterface = notificationInterface;
@@ -274,6 +278,7 @@ public class UserServiceImpl implements UserService {
         this.chiefdomRepository = chiefdomRepository;
         this.geoEnrichmentUtil = geoEnrichmentUtil;
         this.geoScopeService = geoScopeService;
+        this.skProgramOrganizerRepository = skProgramOrganizerRepository;
     }
 
     @Value("${superset-enable}")
@@ -844,6 +849,22 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     @Override
+    public List<User> getProgramOrganizersByVillageIds(List<Long> villageIds) {
+        if (Objects.isNull(villageIds) || villageIds.isEmpty()) {
+            return new ArrayList<>();
+        }
+        Set<Long> distinctVillageIds = villageIds.stream().filter(Objects::nonNull).collect(Collectors.toSet());
+        if (distinctVillageIds.isEmpty()) {
+            return new ArrayList<>();
+        }
+        return userRepository.findActiveProgramOrganizerUsersByVillageIds(
+                distinctVillageIds, Constants.ROLE_PROGRAM_ORGANIZER);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     @Transactional(readOnly = true)
     public List<UserFhirSummaryDTO> getUsersByFhirIds(List<String> fhirIds) {
         if (Objects.isNull(fhirIds) || fhirIds.isEmpty()) {
@@ -1037,6 +1058,13 @@ public class UserServiceImpl implements UserService {
             User supervisor = userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userSupervisor.getSupervisorId());
             if (!Objects.isNull(supervisor)) {
                 userResponse.setSupervisor(modelMapper.map(supervisor, UserResponseDTO.class));
+            }
+        }
+        List<SkProgramOrganizer> skProgramOrganizers = skProgramOrganizerRepository.findBySkId(id);
+        if (!skProgramOrganizers.isEmpty()) {
+            User programOrganizer = userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(skProgramOrganizers.get(0).getPoId());
+            if (!Objects.isNull(programOrganizer)) {
+                userResponse.setProgramOrganizer(modelMapper.map(programOrganizer, UserResponseDTO.class));
             }
         }
         if (!Objects.isNull(userResponse.getVillages()) && !userResponse.getVillages().isEmpty()) {
@@ -1730,6 +1758,7 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public UserResponseDTO deleteOrganizationUser(SearchRequestDTO request) {
         if (Objects.isNull(request.getId())) {
             throw new DataNotAcceptableException(2013);
@@ -1748,6 +1777,7 @@ public class UserServiceImpl implements UserService {
 
         List<UserSupervisor> userSupervisors = new ArrayList<>();
         User existingUser = getUserById(request.getId());
+        validateProgramOrganizerNotLinkedToSk(existingUser);
         if (existingUser.getRoles().stream()
                 .anyMatch(role -> Objects.equals(roleName, role.getName()))) {
             userSupervisors = userSupervisorRepository.findBySupervisorIdAndIsDeletedAndIsActive(request.getId(), false,
@@ -1759,6 +1789,7 @@ public class UserServiceImpl implements UserService {
         }
         existingUser.getOrganizations().removeIf(organization -> request.getTenantIds().contains(organization.getId()));
         existingUser.getVillages().removeIf(village -> request.getHealthFacilityLinkedVillages().contains(village.getId()));
+        skProgramOrganizerRepository.deleteBySkId(existingUser.getId());
         if (existingUser.getOrganizations().isEmpty()) {
             if (!userSupervisors.isEmpty()) {
                 throw new SpiceValidation(2022);
@@ -1788,6 +1819,7 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public UserResponseDTO deactivateOrganizationUser(SearchRequestDTO request) {
         if (Objects.isNull(request.getId())) {
             throw new DataNotAcceptableException(2013);
@@ -1796,16 +1828,19 @@ public class UserServiceImpl implements UserService {
         boolean isCommunityApp = CommonUtil.isCommunityApp(request.getAppTypes());
         String roleName = isCommunityApp ? Constants.ROLE_CHW : Constants.ROLE_CHP;
         User existingUser = getUserById(request.getId());
+        validateProgramOrganizerNotLinkedToSk(existingUser);
 
         if (Objects.nonNull(existingUser.getRoles()) &&
                 existingUser.getRoles().stream().anyMatch(role -> role.getName().equals(Constants.ROLE_CHW))) {
             HealthFacility healthFacility = adminApiInterface.getHealthFacilityById(CommonUtil.getAuthToken(), CommonUtil.getClient(), request.getHealthFacilityId());
             Set<Long> villageIds = healthFacility.getLinkedVillages().stream().map(Village::getId).collect(Collectors.toSet());
             existingUser.getVillages().removeIf(villageId -> villageIds.contains(villageId.getId()));
+            skProgramOrganizerRepository.deleteBySkId(existingUser.getId());
             deletePeerSupervisorLinkByFacility(existingUser, request.getHealthFacilityId());
             deactivateUserFromHealthFacility(request, existingUser);
         } else {
             existingUser.getVillages().clear();
+            skProgramOrganizerRepository.deleteBySkId(existingUser.getId());
             deletePeerSupervisorLink(existingUser, request.getId(), roleName);
             deleteUserTokenByUserName(existingUser.getUsername(), existingUser.getId());
             existingUser.setActive(false);
@@ -1815,6 +1850,31 @@ public class UserServiceImpl implements UserService {
         UserResponseDTO userResponse = modelMapper.map(existingUser, UserResponseDTO.class);
         populateShasthyaShebikasForUser(userResponse, existingUser);
         return userResponse;
+    }
+
+    /**
+     * <p>
+     * Blocks deactivating or removing a Program Organizer (PO) while one or more Shasthya Kormi
+     * (SK) users are still tagged to them (via {@code sk_po}). Both operations clear the PO's
+     * villages entirely, which would otherwise leave those SK -&gt; PO mappings pointing at a PO
+     * no longer responsible for any of their unions, with no way to detect the inconsistency
+     * afterwards.
+     * </p>
+     *
+     * @param existingUser The user being deactivated or removed.
+     */
+    private void validateProgramOrganizerNotLinkedToSk(User existingUser) {
+        boolean isProgramOrganizer = !Objects.isNull(existingUser.getRoles()) && existingUser.getRoles().stream()
+                .anyMatch(role -> Objects.equals(Constants.ROLE_PROGRAM_ORGANIZER, role.getName()));
+        if (!isProgramOrganizer) {
+            return;
+        }
+        if (!skProgramOrganizerRepository.findByPoId(existingUser.getId()).isEmpty()) {
+            throw new BadRequestException(21011,
+                    "This Program Organizer cannot be deactivated or deleted because one or more Shastiya Kormis "
+                            + "are currently mapped to them. Please reassign the affected Shastiya Kormis before "
+                            + "deactivating or removing this Program Organizer.");
+        }
     }
 
     /**

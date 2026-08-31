@@ -48,6 +48,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserSupervisor;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.SkProgramOrganizer;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UpdateDisplayValuesRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.SuccessMessage;
@@ -63,6 +64,7 @@ import com.mdtlabs.coreplatform.userservice.repository.OrganizationRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.util.UserNormalizationUtil;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
+import com.mdtlabs.coreplatform.userservice.repository.SkProgramOrganizerRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
@@ -88,6 +90,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     private final UserMapper userMapper;
     private final VillageRepository villageRepository;
     private final UserSupervisorRepository userSupervisorRepository;
+    private final SkProgramOrganizerRepository skProgramOrganizerRepository;
     private final UserRepository userRepository;
     private final RedisTemplate<String, Map<Long, List<Long>>> redisTemplate;
     private final FhirServiceApiInterface fhirServiceApiInterface;
@@ -113,7 +116,8 @@ public class OrganizationServiceImpl implements OrganizationService {
             UserSupervisorRepository userSupervisorRepository, UserRepository userRepository,
             RedisTemplate<String, Map<Long, List<Long>>> redisTemplate, FhirServiceApiInterface fhirServiceApiInterface,
             SupersetUserURIInterface supersetUserURIInterface, GeoEnrichmentUtil geoEnrichmentUtil,
-            GeoScopeService geoScopeService, HealthFacilityRepository healthFacilityRepository) {
+            GeoScopeService geoScopeService, HealthFacilityRepository healthFacilityRepository,
+            SkProgramOrganizerRepository skProgramOrganizerRepository) {
         this.organizationRepository = organizationRepository;
         this.userService = userService;
         this.adminServiceApiInterface = adminServiceApiInterface;
@@ -128,6 +132,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         this.geoEnrichmentUtil = geoEnrichmentUtil;
         this.geoScopeService = geoScopeService;
         this.healthFacilityRepository = healthFacilityRepository;
+        this.skProgramOrganizerRepository = skProgramOrganizerRepository;
     }
 
     @Value("${app.superset-login-username:}")
@@ -585,6 +590,7 @@ public class OrganizationServiceImpl implements OrganizationService {
                 updateSupervisorForUser(user.getId(), request.getSupervisorId());
             }
         }
+        syncProgramOrganizerForSk(request, user.getId());
         applySupersetInsightsIfEnabled(user, roles, true);
         syncUserGeoMappings(request, user.getId());
         return getEnrichedUserDetailsOrEmpty(user.getId());
@@ -637,6 +643,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         populateVillagesFromRequest(request);
         validateProgramOrganizerGeoAssignments(request, roles);
         User existingUser = userService.getUserByIdNotDeleted(request.getId());
+        validateProgramOrganizerVillageRemoval(existingUser, request, roles);
         User user = mapExistingUser(request, organization, roles, !existingUser.getOrganizations().isEmpty());
         // Handle username change with normalization and uniqueness guarantee
         if (Objects.nonNull(request.getUsername())) {
@@ -661,6 +668,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             userService.saveUser(supervisor);
             updateSupervisorForUser(user.getId(), request.getSupervisorId());
         }
+        syncProgramOrganizerForSk(request, user.getId());
         syncFhirUserWithRequest(user, request);
         user = userService.createUser(user, false);
         ensureProgramOrganizerOrganizations(user, request, roles);
@@ -759,6 +767,58 @@ public class OrganizationServiceImpl implements OrganizationService {
                 throw new BadRequestException(21011,
                         "Program Organizer must be assigned unions from exactly one upazila");
             }
+        }
+    }
+
+    /**
+     * <p>
+     * Blocks removing a union (village) from a Program Organizer (PO) when one or more Shasthya
+     * Kormi (SK) users are currently tagged to this PO (via {@code sk_po}) through that union.
+     * Removing it would leave that SK -&gt; PO mapping referencing a PO no longer responsible for
+     * the SK's union, with no way for the UI to surface the inconsistency afterwards.
+     * </p>
+     *
+     * @param existingProgramOrganizer The PO user as currently persisted (villages not yet
+     *                                  overwritten by this update).
+     * @param request                  The incoming update request; {@code request.getVillageIds()}
+     *                                  is the PO's new village selection.
+     * @param roles                    Resolved roles for the user being updated.
+     */
+    private void validateProgramOrganizerVillageRemoval(User existingProgramOrganizer, UserRequestDTO request, Set<Role> roles) {
+        boolean isProgramOrganizer = roles.stream()
+                .anyMatch(role -> Objects.equals(Constants.ROLE_PROGRAM_ORGANIZER, role.getName()));
+        if (!isProgramOrganizer || Objects.isNull(request.getVillageIds())) {
+            return;
+        }
+
+        Set<Long> existingVillageIds = Objects.isNull(existingProgramOrganizer.getVillages())
+                ? new HashSet<>()
+                : existingProgramOrganizer.getVillages().stream().map(Village::getId).collect(Collectors.toSet());
+        Set<Long> newVillageIds = new HashSet<>(request.getVillageIds());
+        Set<Long> removedVillageIds = existingVillageIds.stream()
+                .filter(villageId -> !newVillageIds.contains(villageId))
+                .collect(Collectors.toSet());
+        if (removedVillageIds.isEmpty()) {
+            return;
+        }
+
+        List<Long> skIds = skProgramOrganizerRepository.findByPoId(existingProgramOrganizer.getId()).stream()
+                .map(SkProgramOrganizer::getSkId)
+                .toList();
+        if (skIds.isEmpty()) {
+            return;
+        }
+
+        boolean blocked = userRepository.findAllById(skIds).stream()
+                .filter(sk -> !Objects.isNull(sk.getVillages()))
+                .flatMap(sk -> sk.getVillages().stream())
+                .map(Village::getId)
+                .anyMatch(removedVillageIds::contains);
+        if (blocked) {
+            throw new BadRequestException(21011,
+                    "This union cannot be removed because one or more Shastiya Kormis are currently mapped to "
+                            + "this Program Organizer through it. Please reassign the affected Shastiya Kormis "
+                            + "before removing the union.");
         }
     }
 
@@ -1252,6 +1312,76 @@ public class OrganizationServiceImpl implements OrganizationService {
         } else {
             userSupervisorRepository.save(new UserSupervisor(userId, supervisorId));
         }
+    }
+
+    /**
+     * <p>
+     * Creates, updates, or clears the direct SK -&gt; PO mapping for this Shasthya Kormi (SK)
+     * user based on {@code request.getProgramOrganizerId()}. Program Organizer is optional and
+     * may be changed or removed on edit, so a {@code null} value clears any existing mapping.
+     * </p>
+     *
+     * @param request  The incoming user request. {@code request.getVillages()} is used, when
+     *                 present, to check the selected Program Organizer is assigned to the same
+     *                 union(s) as the SK (see {@link #populateVillagesFromRequest}).
+     * @param skUserId The Shasthya Kormi user ID being created/updated.
+     */
+    private void syncProgramOrganizerForSk(UserRequestDTO request, Long skUserId) {
+        Long programOrganizerId = request.getProgramOrganizerId();
+        if (Objects.isNull(programOrganizerId)) {
+            clearProgramOrganizerForUser(skUserId);
+            return;
+        }
+        validateProgramOrganizerAssignment(programOrganizerId, request.getVillages());
+        updateProgramOrganizerForUser(skUserId, programOrganizerId);
+    }
+
+    /**
+     * Validates that {@code programOrganizerId} refers to an active user with the Program
+     * Organizer role, and (when {@code skVillages} is known) that they are assigned to at
+     * least one of the same unions as the SK being created/updated.
+     */
+    private void validateProgramOrganizerAssignment(Long programOrganizerId, List<Village> skVillages) {
+        User programOrganizer = userService.getUserById(programOrganizerId);
+        boolean hasProgramOrganizerRole = !Objects.isNull(programOrganizer.getRoles()) && programOrganizer.getRoles().stream()
+                .anyMatch(role -> Objects.equals(Constants.ROLE_PROGRAM_ORGANIZER, role.getName()));
+        if (!hasProgramOrganizerRole) {
+            throw new BadRequestException(21011, "Selected user does not have the Program Organizer role");
+        }
+        if (!Objects.isNull(skVillages) && !skVillages.isEmpty()) {
+            Set<Long> skVillageIds = skVillages.stream().map(Village::getId).collect(Collectors.toSet());
+            boolean assignedToSameUnion = !Objects.isNull(programOrganizer.getVillages())
+                    && programOrganizer.getVillages().stream().anyMatch(village -> skVillageIds.contains(village.getId()));
+            if (!assignedToSameUnion) {
+                throw new BadRequestException(21011, "Selected Program Organizer is not assigned to the SK's union");
+            }
+        }
+    }
+
+    /**
+     * <p>
+     * Creates or updates the SK -&gt; PO mapping. The {@code sk_po} table has no surrogate id or
+     * soft-delete flags yet, so "one PO per SK" is enforced here by clearing any existing
+     * mapping row(s) before inserting the new one, rather than via a DB constraint.
+     * </p>
+     */
+    private void updateProgramOrganizerForUser(Long skUserId, Long programOrganizerId) {
+        List<SkProgramOrganizer> existing = skProgramOrganizerRepository.findBySkId(skUserId);
+        boolean alreadyMapped = existing.size() == 1 && Objects.equals(existing.get(0).getPoId(), programOrganizerId);
+        if (alreadyMapped) {
+            return;
+        }
+        if (!existing.isEmpty()) {
+            skProgramOrganizerRepository.deleteBySkId(skUserId);
+        }
+        skProgramOrganizerRepository.save(new SkProgramOrganizer(skUserId, programOrganizerId));
+    }
+
+    /**
+     * Removes the SK's PO mapping, if any (Program Organizer removed on edit).
+     */
+    private void clearProgramOrganizerForUser(Long skUserId) {
+        skProgramOrganizerRepository.deleteBySkId(skUserId);
     }
 
     /**

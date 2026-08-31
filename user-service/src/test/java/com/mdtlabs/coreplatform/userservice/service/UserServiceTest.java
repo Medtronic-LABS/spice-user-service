@@ -27,6 +27,7 @@ import com.mdtlabs.coreplatform.userservice.repository.UserDivisionRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UsersWithSuperAdminsNativeQueryParams;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
+import com.mdtlabs.coreplatform.userservice.repository.SkProgramOrganizerRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.impl.OrganizationServiceImpl;
 import com.mdtlabs.coreplatform.userservice.service.impl.UserServiceImpl;
@@ -113,6 +114,9 @@ class UserServiceTest {
 
     @Mock
     private UserSupervisorRepository userSupervisorRepository;
+
+    @Mock
+    private SkProgramOrganizerRepository skProgramOrganizerRepository;
 
     @Mock
     private DeactivatedHealthfacilityUserRepository deactivatedHealthfacilityUserRepository;
@@ -3499,6 +3503,144 @@ class UserServiceTest {
         userResponse = userService.deleteOrganizationUser(requestDTO);
         assertNotNull(userResponse);
         TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("deleteOrganizationUser rejects deleting a PO still linked to an SK")
+    void deleteOrganizationUser_rejectsWhenProgramOrganizerLinkedToSk() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        SearchRequestDTO requestDTO = TestDataProvider.getSearchRequestDTO();
+        requestDTO.setId(1L);
+        requestDTO.setTenantIds(List.of(1L));
+
+        User poUser = TestDataProvider.getUser();
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_PROGRAM_ORGANIZER);
+        poUser.setRoles(Set.of(role));
+
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                requestDTO.getId(), Constants.ROLE_SUPER_USER)).thenReturn(false);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(requestDTO.getId())).thenReturn(poUser);
+        when(skProgramOrganizerRepository.findByPoId(poUser.getId())).thenReturn(
+                List.of(new SkProgramOrganizer(200L, poUser.getId())));
+
+        assertThrows(BadRequestException.class, () -> userService.deleteOrganizationUser(requestDTO));
+
+        verify(skProgramOrganizerRepository, never()).deleteBySkId(any());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("deleteOrganizationUser clears the SK-PO mapping when deleting a PO with no linked SK")
+    void deleteOrganizationUser_clearsMappingWhenProgramOrganizerNotLinked() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        SearchRequestDTO requestDTO = TestDataProvider.getSearchRequestDTO();
+        requestDTO.setId(1L);
+        requestDTO.setTenantIds(List.of(1l, 2l));
+
+        User user = TestDataProvider.getUser();
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_PROGRAM_ORGANIZER);
+        user.setRoles(Set.of(role));
+        user.setInsightUserOrganization(new ArrayList<>(List.of(TestDataProvider.getOrganization())));
+        user.setReportUserOrganization(new ArrayList<>(List.of(TestDataProvider.getOrganization())));
+        user.setInsightId(TestConstants.TEN);
+        ReflectionTestUtils.setField(userService,"supersetEnable",Boolean.TRUE);
+        Map<String, Object> hashMap = new HashMap<>();
+        hashMap.put("access_token", new Object());
+        ResponseEntity<Map<String, Object>> responses = new ResponseEntity<>(hashMap, HttpStatus.CREATED);
+        when(supersetUserURIInterface.supersetLogin(any())).thenReturn(responses);
+        when(supersetUserURIInterface.supersetDelete(any(),any())).thenReturn(responses);
+
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                requestDTO.getId(), Constants.ROLE_SUPER_USER)).thenReturn(false);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(requestDTO.getId())).thenReturn(user);
+        List<UserSupervisor> userSupervisor = new ArrayList<>(TestDataProvider.getUserSupervisor());
+        when(userSupervisorRepository.findByUserIdAndIsDeletedAndIsActive(any(), anyBoolean(), anyBoolean())).thenReturn(userSupervisor);
+        when(skProgramOrganizerRepository.findByPoId(user.getId())).thenReturn(List.of());
+
+        UserResponseDTO response = userService.deleteOrganizationUser(requestDTO);
+
+        assertNotNull(response);
+        verify(skProgramOrganizerRepository).deleteBySkId(user.getId());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("deactivateOrganizationUser rejects deactivating a PO still linked to an SK")
+    void deactivateOrganizationUser_rejectsWhenProgramOrganizerLinkedToSk() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        SearchRequestDTO requestDTO = TestDataProvider.getSearchRequestDTO();
+        requestDTO.setId(1L);
+
+        User poUser = TestDataProvider.getUser();
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_PROGRAM_ORGANIZER);
+        poUser.setRoles(Set.of(role));
+
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(requestDTO.getId())).thenReturn(poUser);
+        when(skProgramOrganizerRepository.findByPoId(poUser.getId())).thenReturn(
+                List.of(new SkProgramOrganizer(200L, poUser.getId())));
+
+        assertThrows(BadRequestException.class, () -> userService.deactivateOrganizationUser(requestDTO));
+
+        verify(skProgramOrganizerRepository, never()).deleteBySkId(any());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("deactivateOrganizationUser clears the SK-PO mapping when deactivating a PO with no linked SK")
+    void deactivateOrganizationUser_clearsMappingWhenProgramOrganizerNotLinked() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        SearchRequestDTO requestDTO = TestDataProvider.getSearchRequestDTO();
+        requestDTO.setId(1L);
+
+        User poUser = TestDataProvider.getUser();
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_PROGRAM_ORGANIZER);
+        poUser.setRoles(Set.of(role));
+
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(requestDTO.getId())).thenReturn(poUser);
+        when(skProgramOrganizerRepository.findByPoId(poUser.getId())).thenReturn(List.of());
+
+        userService.deactivateOrganizationUser(requestDTO);
+
+        verify(skProgramOrganizerRepository).deleteBySkId(poUser.getId());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("getProgramOrganizersByVillageIds returns empty list without querying when villageIds is null or empty")
+    void getProgramOrganizersByVillageIds_nullOrEmptyVillageIds_returnsEmptyListWithoutQuery() {
+        assertTrue(userService.getProgramOrganizersByVillageIds(null).isEmpty());
+        assertTrue(userService.getProgramOrganizersByVillageIds(List.of()).isEmpty());
+        verify(userRepository, never()).findActiveProgramOrganizerUsersByVillageIds(any(), any());
+    }
+
+    @Test
+    @DisplayName("getProgramOrganizersByVillageIds queries distinct non-null village ids with the PO role")
+    void getProgramOrganizersByVillageIds_success_returnsRepositoryResult() {
+        List<Long> villageIds = new ArrayList<>(Arrays.asList(62L, 62L, null, 63L));
+        User po = TestDataProvider.getUser();
+        po.setId(99L);
+        when(userRepository.findActiveProgramOrganizerUsersByVillageIds(anySet(), eq(Constants.ROLE_PROGRAM_ORGANIZER)))
+                .thenReturn(List.of(po));
+
+        List<User> result = userService.getProgramOrganizersByVillageIds(villageIds);
+
+        assertEquals(1, result.size());
+        assertEquals(Long.valueOf(99L), result.get(0).getId());
+        ArgumentCaptor<Set<Long>> captor = ArgumentCaptor.forClass(Set.class);
+        verify(userRepository).findActiveProgramOrganizerUsersByVillageIds(captor.capture(), eq(Constants.ROLE_PROGRAM_ORGANIZER));
+        assertEquals(Set.of(62L, 63L), captor.getValue());
     }
 
     @Test

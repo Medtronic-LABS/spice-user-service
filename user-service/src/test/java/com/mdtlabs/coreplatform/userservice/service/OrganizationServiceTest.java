@@ -53,6 +53,7 @@ import com.mdtlabs.coreplatform.userservice.repository.DistrictRepository;
 import com.mdtlabs.coreplatform.userservice.repository.HealthFacilityRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
+import com.mdtlabs.coreplatform.userservice.repository.SkProgramOrganizerRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.impl.OrganizationServiceImpl;
 import com.mdtlabs.coreplatform.userservice.service.geoscope.GeoScopeService;
@@ -103,6 +104,9 @@ class OrganizationServiceTest {
 
     @Mock
     UserSupervisorRepository userSupervisorRepository;
+
+    @Mock
+    SkProgramOrganizerRepository skProgramOrganizerRepository;
 
     @Mock
     UserRepository userRepository;
@@ -840,6 +844,354 @@ class OrganizationServiceTest {
         assertEquals(3L, response.getChiefdoms().get(0).getId());
         assertEquals("LALMONIRHAT", response.getChiefdoms().get(0).getDistrictName());
 
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("addAdmin rejects Program Organizer assignment when assignee lacks the PO role")
+    void addAdmin_syncProgramOrganizerForSk_rejectsWhenAssigneeLacksProgramOrganizerRole() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(null);
+        request.setTenantId(1L);
+        request.setRoleIds(List.of(1L));
+        request.setSupervisorId(null);
+        request.setProgramOrganizerId(99L);
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_CHP);
+        Set<Role> roles = Set.of(role);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+
+        User user = TestDataProvider.getUser();
+        user.setId(58L);
+        user.setFhirId("fhir-58");
+        user.setOrganizations(new HashSet<>(Set.of(organization)));
+        user.setRoles(new HashSet<>(roles));
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        request.setFhirId("fhir-58");
+        when(fhirServiceApiInterface.createUser(any(), any(), any(), any())).thenReturn(request);
+        when(userService.createUser(any(User.class), eq(true))).thenReturn(user);
+
+        User nonPoAssignee = TestDataProvider.getUser();
+        nonPoAssignee.setId(99L);
+        Role chwRole = TestDataProvider.getRole();
+        chwRole.setName(Constants.ROLE_CHW);
+        nonPoAssignee.setRoles(Set.of(chwRole));
+        when(userService.getUserById(99L)).thenReturn(nonPoAssignee);
+
+        assertThrows(BadRequestException.class, () -> organizationService.addAdmin(request));
+
+        verify(skProgramOrganizerRepository, never()).save(any(SkProgramOrganizer.class));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("addAdmin rejects Program Organizer assignment when assignee is not in the SK's union")
+    void addAdmin_syncProgramOrganizerForSk_rejectsWhenAssigneeNotInSameUnion() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(null);
+        request.setTenantId(1L);
+        request.setRoleIds(List.of(1L));
+        request.setSupervisorId(null);
+        request.setProgramOrganizerId(99L);
+        request.setVillageIds(List.of(62L));
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_CHP);
+        Set<Role> roles = Set.of(role);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+
+        Village skVillage = new Village();
+        skVillage.setId(62L);
+        when(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true))
+                .thenReturn(List.of(skVillage));
+
+        User user = TestDataProvider.getUser();
+        user.setId(58L);
+        user.setFhirId("fhir-58");
+        user.setOrganizations(new HashSet<>(Set.of(organization)));
+        user.setRoles(new HashSet<>(roles));
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        request.setFhirId("fhir-58");
+        when(fhirServiceApiInterface.createUser(any(), any(), any(), any())).thenReturn(request);
+        when(userService.createUser(any(User.class), eq(true))).thenReturn(user);
+
+        User programOrganizer = TestDataProvider.getUser();
+        programOrganizer.setId(99L);
+        Role poRole = TestDataProvider.getRole();
+        poRole.setName(Constants.ROLE_PROGRAM_ORGANIZER);
+        programOrganizer.setRoles(Set.of(poRole));
+        Village otherVillage = new Village();
+        otherVillage.setId(70L);
+        programOrganizer.setVillages(List.of(otherVillage));
+        when(userService.getUserById(99L)).thenReturn(programOrganizer);
+
+        assertThrows(BadRequestException.class, () -> organizationService.addAdmin(request));
+
+        verify(skProgramOrganizerRepository, never()).save(any(SkProgramOrganizer.class));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("addAdmin saves the SK-PO mapping when assignee has the PO role and shares the SK's union")
+    void addAdmin_syncProgramOrganizerForSk_savesMappingWhenValid() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(null);
+        request.setTenantId(1L);
+        request.setRoleIds(List.of(1L));
+        request.setSupervisorId(null);
+        request.setProgramOrganizerId(99L);
+        request.setVillageIds(List.of(62L));
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_CHP);
+        Set<Role> roles = Set.of(role);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+
+        Village skVillage = new Village();
+        skVillage.setId(62L);
+        when(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true))
+                .thenReturn(List.of(skVillage));
+
+        User user = TestDataProvider.getUser();
+        user.setId(58L);
+        user.setFhirId("fhir-58");
+        user.setOrganizations(new HashSet<>(Set.of(organization)));
+        user.setRoles(new HashSet<>(roles));
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        request.setFhirId("fhir-58");
+        when(fhirServiceApiInterface.createUser(any(), any(), any(), any())).thenReturn(request);
+        when(userService.createUser(any(User.class), eq(true))).thenReturn(user);
+
+        User programOrganizer = TestDataProvider.getUser();
+        programOrganizer.setId(99L);
+        Role poRole = TestDataProvider.getRole();
+        poRole.setName(Constants.ROLE_PROGRAM_ORGANIZER);
+        programOrganizer.setRoles(Set.of(poRole));
+        programOrganizer.setVillages(List.of(skVillage));
+        when(userService.getUserById(99L)).thenReturn(programOrganizer);
+
+        organizationService.addAdmin(request);
+
+        verify(skProgramOrganizerRepository).save(argThat(mapping ->
+                Objects.equals(58L, mapping.getSkId()) && Objects.equals(99L, mapping.getPoId())));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin rejects union removal from a PO while a linked SK still relies on it")
+    void updateAdmin_validateProgramOrganizerVillageRemoval_rejectsWhenSkStillRelies() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(58L);
+        request.setTenantId(1L);
+        request.setRoleIds(List.of(38L));
+        request.setSupervisorId(null);
+        request.setVillageIds(List.of(62L));
+
+        Role poRole = TestDataProvider.getRole();
+        poRole.setId(38L);
+        poRole.setName(Constants.ROLE_PROGRAM_ORGANIZER);
+        Set<Role> roles = Set.of(poRole);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+
+        Village village62 = new Village();
+        village62.setId(62L);
+        village62.setChiefdomId(3L);
+        Village village63 = new Village();
+        village63.setId(63L);
+        when(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true))
+                .thenReturn(List.of(village62));
+
+        User existingUser = TestDataProvider.getUser();
+        existingUser.setId(58L);
+        existingUser.setFhirId("fhir-58");
+        existingUser.setOrganizations(new HashSet<>(Set.of(organization)));
+        existingUser.setRoles(new HashSet<>(roles));
+        existingUser.setVillages(new ArrayList<>(List.of(village62, village63)));
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        when(userService.getUserByIdNotDeleted(request.getId())).thenReturn(existingUser);
+
+        SkProgramOrganizer mapping = new SkProgramOrganizer(200L, 58L);
+        when(skProgramOrganizerRepository.findByPoId(58L)).thenReturn(List.of(mapping));
+
+        User skUser = TestDataProvider.getUser();
+        skUser.setId(200L);
+        skUser.setVillages(List.of(village63));
+        when(userRepository.findAllById(List.of(200L))).thenReturn(List.of(skUser));
+
+        assertThrows(BadRequestException.class, () -> organizationService.updateAdmin(request));
+
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin allows union removal from a PO when no linked SK relies on it")
+    void updateAdmin_validateProgramOrganizerVillageRemoval_allowsWhenNoSkRelies() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(58L);
+        request.setTenantId(1L);
+        request.setRoleIds(List.of(38L));
+        request.setSupervisorId(null);
+        request.setVillageIds(List.of(62L));
+
+        Role poRole = TestDataProvider.getRole();
+        poRole.setId(38L);
+        poRole.setName(Constants.ROLE_PROGRAM_ORGANIZER);
+        Set<Role> roles = Set.of(poRole);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+
+        Village village62 = new Village();
+        village62.setId(62L);
+        village62.setChiefdomId(3L);
+        Village village63 = new Village();
+        village63.setId(63L);
+        when(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true))
+                .thenReturn(List.of(village62));
+
+        User existingUser = TestDataProvider.getUser();
+        existingUser.setId(58L);
+        existingUser.setFhirId("fhir-58");
+        existingUser.setOrganizations(new HashSet<>(Set.of(organization)));
+        existingUser.setRoles(new HashSet<>(roles));
+        existingUser.setVillages(new ArrayList<>(List.of(village62, village63)));
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        when(userService.getUserByIdNotDeleted(request.getId())).thenReturn(existingUser);
+        when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
+        when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
+
+        Village otherVillage = new Village();
+        otherVillage.setId(70L);
+        SkProgramOrganizer mapping = new SkProgramOrganizer(200L, 58L);
+        when(skProgramOrganizerRepository.findByPoId(58L)).thenReturn(List.of(mapping));
+        User skUser = TestDataProvider.getUser();
+        skUser.setId(200L);
+        skUser.setVillages(List.of(otherVillage));
+        when(userRepository.findAllById(List.of(200L))).thenReturn(List.of(skUser));
+
+        UserResponseDTO response = organizationService.updateAdmin(request);
+
+        assertNotNull(response);
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin skips SK-PO re-save when the SK is already correctly mapped to the requested PO")
+    void updateAdmin_updateProgramOrganizerForUser_alreadyMapped_isNoOp() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(58L);
+        request.setTenantId(1L);
+        request.setRoleIds(List.of(1L));
+        request.setSupervisorId(null);
+        request.setProgramOrganizerId(99L);
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_CHP);
+        Set<Role> roles = Set.of(role);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+
+        User existingUser = TestDataProvider.getUser();
+        existingUser.setId(58L);
+        existingUser.setFhirId("fhir-58");
+        existingUser.setOrganizations(new HashSet<>(Set.of(organization)));
+        existingUser.setRoles(new HashSet<>(roles));
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        when(userService.getUserByIdNotDeleted(request.getId())).thenReturn(existingUser);
+        when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
+        when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
+
+        User programOrganizer = TestDataProvider.getUser();
+        programOrganizer.setId(99L);
+        Role poRole = TestDataProvider.getRole();
+        poRole.setName(Constants.ROLE_PROGRAM_ORGANIZER);
+        programOrganizer.setRoles(Set.of(poRole));
+        when(userService.getUserById(99L)).thenReturn(programOrganizer);
+
+        when(skProgramOrganizerRepository.findBySkId(58L)).thenReturn(List.of(new SkProgramOrganizer(58L, 99L)));
+
+        organizationService.updateAdmin(request);
+
+        verify(skProgramOrganizerRepository, never()).deleteBySkId(anyLong());
+        verify(skProgramOrganizerRepository, never()).save(any(SkProgramOrganizer.class));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin clears the SK-PO mapping when Program Organizer is removed on edit")
+    void updateAdmin_clearProgramOrganizerForUser_clearsMappingWhenRemoved() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(58L);
+        request.setTenantId(1L);
+        request.setRoleIds(List.of(1L));
+        request.setSupervisorId(null);
+        request.setProgramOrganizerId(null);
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_CHP);
+        Set<Role> roles = Set.of(role);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+
+        User existingUser = TestDataProvider.getUser();
+        existingUser.setId(58L);
+        existingUser.setFhirId("fhir-58");
+        existingUser.setOrganizations(new HashSet<>(Set.of(organization)));
+        existingUser.setRoles(new HashSet<>(roles));
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        when(userService.getUserByIdNotDeleted(request.getId())).thenReturn(existingUser);
+        when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
+        when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
+
+        organizationService.updateAdmin(request);
+
+        verify(skProgramOrganizerRepository).deleteBySkId(58L);
         TestDataProvider.cleanUp();
     }
 

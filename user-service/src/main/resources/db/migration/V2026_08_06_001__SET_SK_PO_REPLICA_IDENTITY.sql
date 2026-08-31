@@ -1,0 +1,11 @@
+-- The sk_po table (V2026_07_06_001__CREATE_SK_PO_TABLE.sql) has no primary key, so it has
+-- no implicit REPLICA IDENTITY. When a table with no REPLICA IDENTITY is part of a
+-- publication that publishes UPDATE/DELETE (used for reporting/CDC), Postgres rejects
+-- DELETE/UPDATE statements against it with:
+--   "cannot delete from table "sk_po" because it does not have a replica identity and
+--    publishes deletes"
+-- sk_po does have a UNIQUE (sk_id, po_id) constraint (sk_po_unique) on two NOT NULL
+-- columns, so we use that index explicitly rather than REPLICA IDENTITY FULL, which would
+-- otherwise force Postgres to use the whole row (and typically a full table scan to match
+-- old-row values) for every UPDATE/DELETE under logical replication.
+ALTER TABLE public.sk_po REPLICA IDENTITY USING INDEX sk_po_unique;
