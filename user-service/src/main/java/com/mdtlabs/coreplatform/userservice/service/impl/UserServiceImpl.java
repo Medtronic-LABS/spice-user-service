@@ -3415,22 +3415,6 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
-    public List<User> getUserListByRole(CommonRequestDTO requestDto) {
-        List<String> roleNames = Objects.isNull(requestDto.getRoleNames())
-                ? new ArrayList<>(Arrays.asList(Constants.ROLE_PROVIDER, Constants.ROLE_PHYSICIAN_PRESCRIBER))
-                : requestDto.getRoleNames() ;
-        Set<Role> siteUserRoles = roleService
-                .getRolesByName(roleNames);
-        List<Long> roleIds = new ArrayList<>();
-        for(Role role: siteUserRoles) {
-            roleIds.add(role.getId());
-        }
-        return userRepository.findUsersByRoleIdS(roleIds, requestDto.getTenantId(), requestDto.getSearchTerm());
-    }
-
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public List<UserRoleSummaryDTO> getUserListByRoleNames(CommonRequestDTO requestDTO) {
         List<String> roleNames = requestDTO.getRoleNames();

@@ -4242,20 +4242,6 @@ class UserServiceTest {
     }
 
     @Test
-    void getUserListByRole() {
-        TestDataProvider.init();
-        CommonRequestDTO requestDto = new CommonRequestDTO();
-        List<Long> roleIds = List.of(TestDataProvider.getRole().getId());
-        List<User> users = TestDataProvider.getUsers();
-        //when
-        when(userRepository.findUsersByRoleIdS(roleIds, requestDto.getTenantId(), requestDto.getSearchTerm())).thenReturn(users);
-        //then
-        List<User> result = userService.getUserListByRole(requestDto);
-        Assertions.assertNotNull(result);
-        TestDataProvider.cleanUp();
-    }
-
-    @Test
     void getUserListByRoleNames_returnsEmptyWhenRoleNamesMissing() {
         CommonRequestDTO requestDTO = new CommonRequestDTO();
         requestDTO.setRoleNames(Collections.emptyList());

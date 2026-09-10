@@ -711,16 +711,6 @@ public interface UserService {
     void updateUserTermsAndConditionDetailsById();
 
     /**
-     * <p>
-     * Handles the HTTP POST request to retrieve a list of users based on their role.
-     * </p>
-     *
-     * @param requestDTO the request data transfer object containing the role criteria.
-     * @return a SuccessResponse containing the list of users, a success code, the size of the list, and the HTTP status.
-     */
-    List<User> getUserListByRole(CommonRequestDTO requestDTO);
-
-    /**
      * Retrieves users for the given role names with optional chiefdom filtering.
      *
      * @param requestDTO request data containing role names and optional chiefdom id.

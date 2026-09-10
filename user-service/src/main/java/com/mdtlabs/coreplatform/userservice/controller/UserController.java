@@ -243,24 +243,6 @@ public class UserController {
 
     /**
      * <p>
-     * Fetches all users by their tenant ID.
-     * This method takes a SearchRequestDTO as a parameter, uses the userService to fetch all users by their tenant ID, and returns a success response.
-     * </p>
-     *
-     * @param request The SearchRequestDTO containing the tenant ID.
-     * @return A SuccessResponse containing a list of UserResponseDTO of the fetched users, the total count of users, and the HTTP status.
-     */
-    @PostMapping("/users-by-tenant-id")
-    public SuccessResponse<UserResponseDTO> getAllUsersByTenantId(@RequestBody SearchRequestDTO request) {
-        List<UserResponseDTO> users = userService.getAllUsersByTenantId(request);
-        return new SuccessResponse<>(SuccessCode.GET_ALL_USERS,
-                users,
-                Long.valueOf(users.size()),
-                HttpStatus.OK);
-    }
-
-    /**
-     * <p>
      * This method is used to get the users by an tenants ids.
      * </p>
      *
@@ -903,20 +885,6 @@ public class UserController {
     public SuccessResponse<UserDTO> updateTermsAndConditionValue() {
         userService.updateUserTermsAndConditionDetailsById();
         return new SuccessResponse<>(SuccessCode.TERMS_AND_CONDITIONS_SAVE, HttpStatus.OK);
-    }
-
-    /**
-     * <p>
-     * Handles the HTTP POST request to retrieve a list of users based on their role.
-     * </p>
-     *
-     * @param requestDTO the request data transfer object containing the role criteria.
-     * @return a SuccessResponse containing the list of users, a success code, the size of the list, and the HTTP status.
-     */
-    @PostMapping("/role-user-list")
-    public SuccessResponse<User> getUserListByRole(@RequestBody CommonRequestDTO requestDTO) {
-        List<User> response = userService.getUserListByRole(requestDTO);
-        return new SuccessResponse<>(SuccessCode.GET_USERS, response, (long) response.size() , HttpStatus.OK);
     }
 
     /**

@@ -501,36 +501,6 @@ public class UserControllerTest {
     }
 
     @Test
-    void shouldReturnAllMobileUsersByTenantIdWhenExist() {
-        SearchRequestDTO mockRequest = new SearchRequestDTO();
-        List<UserResponseDTO> mockUsers = new ArrayList<>();
-        UserResponseDTO mockUser = new UserResponseDTO();
-        mockUsers.add(mockUser);
-
-        when(userService.getAllUsersByTenantId(mockRequest)).thenReturn(mockUsers);
-
-        SuccessResponse<UserResponseDTO> response = userController.getAllUsersByTenantId(mockRequest);
-
-        verify(userService, times(1)).getAllUsersByTenantId(mockRequest);
-        Assertions.assertNotNull(response);
-        Assertions.assertEquals(response.getStatusCode(), HttpStatus.OK);
-    }
-
-    @Test
-    void shouldReturnEmptyListWhenNoMobileUsersByTenantIdExist() {
-        SearchRequestDTO mockRequest = new SearchRequestDTO();
-
-        mockRequest.setTenantId(1L);
-        when(userService.getAllUsersByTenantId(mockRequest)).thenReturn(Collections.emptyList());
-
-        SuccessResponse<UserResponseDTO> response = userController.getAllUsersByTenantId(mockRequest);
-
-        verify(userService, times(1)).getAllUsersByTenantId(mockRequest);
-        Assertions.assertNotNull(response);
-        Assertions.assertEquals(response.getStatusCode(), HttpStatus.OK);
-    }
-    
-    @Test
     void userProfileUpdate() {
         UserRequestDTO userRequestDTO = new UserRequestDTO();
         User user = TestDataProvider.getUser();
@@ -658,19 +628,6 @@ public class UserControllerTest {
         SuccessResponse<UserDTO> response = userController.updateTermsAndConditionValue();
         Assertions.assertNotNull(response);
         Assertions.assertEquals(HttpStatus.OK, response.getStatusCode());
-    }
-
-    @Test
-    void getUserListByRole() {
-        //given
-        CommonRequestDTO requestDTO = new CommonRequestDTO();
-        List<User> response = List.of(TestDataProvider.getUser());
-
-        //when
-        when(userService.getUserListByRole(requestDTO)).thenReturn(response);
-        //then
-        SuccessResponse<User> result = userController.getUserListByRole(requestDTO);
-        assertEquals(HttpStatus.OK, result.getStatusCode());
     }
 
     @Test
