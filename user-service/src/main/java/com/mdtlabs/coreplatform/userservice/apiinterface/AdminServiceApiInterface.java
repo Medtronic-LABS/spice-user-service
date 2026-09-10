@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
+import com.mdtlabs.coreplatform.userservice.FeignConfig;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
@@ -36,7 +37,7 @@ import java.util.Map;
  *
  * @author Karthick Murugesan created on Feb 01, 2024
  */
-@FeignClient(name = "admin-service", url = "${app.admin-service}")
+@FeignClient(name = "admin-service", url = "${app.admin-service}", configuration = FeignConfig.class)
 public interface AdminServiceApiInterface {
 
     /**

@@ -26,12 +26,14 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.util.FileCopyUtils;
 
+import com.mdtlabs.coreplatform.authservice.AuthServiceConstants;
 import com.mdtlabs.coreplatform.authservice.ErrorConstants;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.CustomDateSerializer;
 import com.mdtlabs.coreplatform.commonservice.common.exception.Validation;
 import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ContextsDTO;
+import com.mdtlabs.coreplatform.commonservice.common.security.InternalAssertionService;
 
 @Component
 public class AuthenticationValidation {
@@ -46,11 +48,14 @@ public class AuthenticationValidation {
 
     private final RedisTemplate<String, String> redisTemplate;
     private final CustomDateSerializer customDateSerializer;
+    private final InternalAssertionService internalAssertionService;
 
     @Autowired
-    public AuthenticationValidation(RedisTemplate<String, String> redisTemplate, CustomDateSerializer customDateSerializer) {
+    public AuthenticationValidation(RedisTemplate<String, String> redisTemplate, CustomDateSerializer customDateSerializer,
+            InternalAssertionService internalAssertionService) {
         this.redisTemplate = redisTemplate;
         this.customDateSerializer = customDateSerializer;
+        this.internalAssertionService = internalAssertionService;
     }
 
     /**
@@ -106,7 +111,50 @@ public class AuthenticationValidation {
             userDetail.setCookie(cookie);
         }
         redisTemplate.expire(key, authTokenLimit, TimeUnit.MINUTES);
-        return new ContextsDTO(userDetail, tenants);
+        ContextsDTO contextsDTO = new ContextsDTO(userDetail, tenants);
+        contextsDTO.setInternalAssertion(mintSanitizedInternalAssertion(userDetail));
+        return contextsDTO;
+    }
+
+    /**
+     * <p>
+     * Mints the {@code X-Internal-Assertion} standing in for {@code userDetail}, without embedding
+     * its live bearer token/cookie in the assertion's signed (not encrypted) claims - those two
+     * fields are swapped for a non-sensitive placeholder for the duration of the mint call only,
+     * then restored on {@code userDetail} so the real values still reach
+     * {@link ContextsDTO#getUserDetail()} for this (non-assertion) request's own use. A placeholder
+     * is all {@code AuthenticationFilter.setAuthenticationInSecurityContext} needs, since it only
+     * checks {@code authorization} for non-null before authenticating the fast path.
+     * </p>
+     */
+    private String mintSanitizedInternalAssertion(UserContextDTO userDetail) {
+        String realAuthorization = userDetail.getAuthorization();
+        String realCookie = userDetail.getCookie();
+        try {
+            userDetail.setAuthorization(AuthServiceConstants.INTERNAL_ASSERTION_AUTH_PLACEHOLDER);
+            userDetail.setCookie(null);
+            return mintInternalAssertion(userDetail);
+        } finally {
+            userDetail.setAuthorization(realAuthorization);
+            userDetail.setCookie(realCookie);
+        }
+    }
+
+    /**
+     * <p>
+     * Mints the {@code X-Internal-Assertion} standing in for {@code userDetail}. A minting failure
+     * must never break authentication: callers still get a fully-populated
+     * {@link ContextsDTO#getUserDetail()}, just with a null {@link ContextsDTO#getInternalAssertion()}
+     * that forces every downstream hop back onto the full auth-service validation path.
+     * </p>
+     */
+    private String mintInternalAssertion(UserContextDTO userDetail) {
+        try {
+            return internalAssertionService.mint(userDetail);
+        } catch (Exception exception) {
+            Logger.logError("Failed to mint internal assertion", exception);
+            return null;
+        }
     }
 
     /**

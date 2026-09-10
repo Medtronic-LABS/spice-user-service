@@ -77,6 +77,8 @@ app:
    fhir-service: ${FHIR_SERVICE}
    notification-service: ${NOTIFICATION_SERVICE}
    offline-service: ${OFFLINE_SERVICE}
+   # ES256 public key (base64-encoded X.509 DER) used to verify an inbound X-Internal-Assertion.
+   internal-assertion-public-key: ${INTERNAL_ASSERTION_PUBLIC_KEY:}
    sms-reset-url: ${SMS_RESET_PASSWORD_URL}
    domain-name: ${DOMAIN_NAME}
    environment: ${ENVIRONMENT}

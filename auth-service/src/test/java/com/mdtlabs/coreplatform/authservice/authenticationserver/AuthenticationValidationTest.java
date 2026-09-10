@@ -8,6 +8,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.mdtlabs.coreplatform.authservice.common.TestDataProvider;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
+import com.mdtlabs.coreplatform.commonservice.common.security.InternalAssertionService;
 import com.nimbusds.jose.EncryptionMethod;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWEAlgorithm;
@@ -24,6 +25,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import com.mdtlabs.coreplatform.authservice.AuthServiceConstants;
 import com.mdtlabs.coreplatform.authservice.common.TestConstants;
 import com.mdtlabs.coreplatform.commonservice.common.exception.Validation;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -51,6 +53,9 @@ public class AuthenticationValidationTest {
 
     @Mock
     RSAPrivateKey privateRsaKey;
+
+    @Mock
+    private InternalAssertionService internalAssertionService;
 
     private static MockedStatic<EncryptedJWT> encryptedJwt;
 
@@ -153,5 +158,68 @@ public class AuthenticationValidationTest {
         //when
         assertThrows(Validation.class, () -> authenticationValidation.validateAspect(jwtToken, client, null));
 
+    }
+
+    @Test
+    void mintInternalAssertion_returnsMintedAssertion() {
+        UserContextDTO userDetail = new UserContextDTO();
+        userDetail.setUsername("jane.doe");
+        when(internalAssertionService.mint(userDetail)).thenReturn("signed-assertion");
+
+        String assertion = ReflectionTestUtils.invokeMethod(authenticationValidation, "mintInternalAssertion", userDetail);
+
+        assertEquals("signed-assertion", assertion);
+    }
+
+    @Test
+    void mintInternalAssertion_returnsNullWithoutThrowing_whenMintingFails() {
+        UserContextDTO userDetail = new UserContextDTO();
+        userDetail.setUsername("jane.doe");
+        when(internalAssertionService.mint(userDetail)).thenThrow(new IllegalStateException("key not configured"));
+
+        String assertion = ReflectionTestUtils.invokeMethod(authenticationValidation, "mintInternalAssertion", userDetail);
+
+        assertEquals(null, assertion);
+    }
+
+    @Test
+    void mintSanitizedInternalAssertion_mintsWithPlaceholderAndRestoresRealValues() {
+        UserContextDTO userDetail = new UserContextDTO();
+        userDetail.setUsername("jane.doe");
+        userDetail.setAuthorization(TestConstants.TOKEN);
+        userDetail.setCookie("real-session-cookie");
+        // UserContextDTO is mutable and the method restores it in a finally block, so an
+        // ArgumentCaptor's getValue() (read after the call returns) would just see the restored,
+        // real values - the placeholder swap must be observed synchronously, inside the mock's own
+        // answer, at the moment mint() is actually invoked.
+        when(internalAssertionService.mint(any(UserContextDTO.class))).thenAnswer(invocation -> {
+            UserContextDTO passedToMint = invocation.getArgument(0);
+            Assertions.assertEquals(AuthServiceConstants.INTERNAL_ASSERTION_AUTH_PLACEHOLDER, passedToMint.getAuthorization());
+            Assertions.assertNull(passedToMint.getCookie());
+            return "signed-assertion";
+        });
+
+        String assertion = ReflectionTestUtils.invokeMethod(authenticationValidation, "mintSanitizedInternalAssertion", userDetail);
+
+        assertEquals("signed-assertion", assertion);
+        // The caller's own userDetail must keep its real values once minting returns, since this
+        // same instance is still returned to the caller via ContextsDTO#getUserDetail().
+        Assertions.assertEquals(TestConstants.TOKEN, userDetail.getAuthorization());
+        Assertions.assertEquals("real-session-cookie", userDetail.getCookie());
+    }
+
+    @Test
+    void mintSanitizedInternalAssertion_restoresRealValues_whenMintingFails() {
+        UserContextDTO userDetail = new UserContextDTO();
+        userDetail.setUsername("jane.doe");
+        userDetail.setAuthorization(TestConstants.TOKEN);
+        userDetail.setCookie("real-session-cookie");
+        when(internalAssertionService.mint(any(UserContextDTO.class))).thenThrow(new IllegalStateException("key not configured"));
+
+        String assertion = ReflectionTestUtils.invokeMethod(authenticationValidation, "mintSanitizedInternalAssertion", userDetail);
+
+        assertEquals(null, assertion);
+        Assertions.assertEquals(TestConstants.TOKEN, userDetail.getAuthorization());
+        Assertions.assertEquals("real-session-cookie", userDetail.getCookie());
     }
 }

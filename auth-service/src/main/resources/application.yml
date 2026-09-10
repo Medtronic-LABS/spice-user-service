@@ -49,6 +49,9 @@ app:
    environment: ${ENVIRONMENT}
    auth-token-time-limit-in-minutes: ${AUTH_TOKEN_TIME_LIMIT_IN_MINUTES:240}
    allowed-origins: ${ALLOWED_ORIGINS:*}
+   # ES256 private key (base64-encoded PKCS8 DER) used to mint the X-Internal-Assertion header.
+   # auth-service is the only service configured with this - see InternalAssertionService.
+   internal-assertion-private-key: ${INTERNAL_ASSERTION_PRIVATE_KEY:}
 
 spicelog: 
    fileName: './log/SpiceApplicationLog.log'

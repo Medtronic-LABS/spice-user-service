@@ -35,6 +35,7 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.mdtlabs.coreplatform.authservice.AuthServiceConstants;
 import com.mdtlabs.coreplatform.authservice.common.TestConstants;
 import com.mdtlabs.coreplatform.authservice.common.TestDataProvider;
 import com.mdtlabs.coreplatform.authservice.repository.DistrictRepository;
@@ -46,7 +47,9 @@ import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
+import com.mdtlabs.coreplatform.commonservice.common.security.InternalAssertionService;
 
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -75,6 +78,9 @@ public class AuthenticationSuccessTest {
 
     @Mock
     private HealthFacilityRepository healthFacilityRepository;
+
+    @Mock
+    private InternalAssertionService internalAssertionService;
 
     private Village village(long id, long districtId) {
         Village village = new Village();
@@ -326,6 +332,99 @@ public class AuthenticationSuccessTest {
         //then
         authenticationSuccess.onAuthenticationSuccess(httpServletRequest, httpServletResponse, authentication);
         assertNotNull(httpServletRequest);
+        securityContextHolder.close();
+    }
+
+    @Test
+    void onAuthenticationSuccess_mintsAndSetsInternalAssertionHeader() {
+        //given
+        ReflectionTestUtils.setField(authenticationSuccess, "publicRsaKey", getRSAPublicKey());
+        ReflectionTestUtils.setField(authenticationSuccess , "authTokenLimit", 241l);
+        MockedStatic<SecurityContextHolder> securityContextHolder = mockStatic(SecurityContextHolder.class);
+        securityContextHolder.when(SecurityContextHolder::getContext)
+                .thenReturn(getSecurityContext(Constants.ROLE_SUPER_USER));
+        MockHttpServletRequest httpServletRequest = new MockHttpServletRequest();
+        httpServletRequest.addHeader(Constants.HEADER_CLIENT, Constants.CLIENT_ADMIN);
+        MockHttpServletResponse httpServletResponse = new MockHttpServletResponse();
+        Authentication authentication = getAuth(Constants.ROLE_SUPER_USER);
+        User user = TestDataProvider.getUser();
+
+        //when
+        ListOperations operations = mock(ListOperations.class);
+        List<Map<String, List<String>>> roleListRedis = new ArrayList<>();
+        Map<String, List<String>> applicationRoles = new HashMap<>();
+        applicationRoles.put("spice web",new ArrayList<>());
+        applicationRoles.get("spice web").add("SUPER_USER");
+        applicationRoles.put("mob",List.of("SUPER_USER"));
+        roleListRedis.add(applicationRoles);
+        List<Role> roles = List.of(TestDataProvider.getRole());
+
+        when(redisTemplate.opsForList()).thenReturn(operations);
+        when(operations.range(Constants.ROLE_REDIS_KEY, Constants.ZERO, 0)).thenReturn(new ArrayList<>());
+        when(roleRepository.getActiveRoles()).thenReturn(roles);
+        when(operations.leftPush(Constants.ROLE_REDIS_KEY, roles)).thenReturn(TestConstants.ONE);
+        when(operations.range(Constants.ROLE_REDIS_KEY, Constants.ZERO, Constants.ONE)).thenReturn(roleListRedis);
+        when(userRepository.getUserByUsername(user.getUsername(), true)).thenReturn(user);
+        when(internalAssertionService.mint(any())).thenReturn("minted-internal-assertion");
+
+        //then
+        authenticationSuccess.onAuthenticationSuccess(httpServletRequest, httpServletResponse, authentication);
+        Assertions.assertEquals("minted-internal-assertion",
+                httpServletResponse.getHeader(Constants.HEADER_INTERNAL_ASSERTION));
+
+        // Regression check: AuthenticationFilter.setAuthenticationInSecurityContext only populates
+        // Spring Security's own SecurityContext when the assertion's UserContextDTO has a non-null
+        // authorization - without this, the internal-assertion fast path passes our own filter but a
+        // downstream request is then rejected by Spring Security's AuthorizationFilter with a 401,
+        // since it never sees an authenticated SecurityContext. That authorization must be a
+        // placeholder, not the live bearer token: the assertion's claims are signed but not
+        // encrypted, so embedding the real token would leak it to every downstream hop and any
+        // header-capturing log/APM span for the assertion's TTL.
+        org.mockito.ArgumentCaptor<UserContextDTO> mintedUserCaptor = org.mockito.ArgumentCaptor.forClass(UserContextDTO.class);
+        verify(internalAssertionService).mint(mintedUserCaptor.capture());
+        Assertions.assertNotNull(mintedUserCaptor.getValue().getAuthorization());
+        Assertions.assertEquals(AuthServiceConstants.INTERNAL_ASSERTION_AUTH_PLACEHOLDER, mintedUserCaptor.getValue().getAuthorization());
+        Assertions.assertNotEquals(httpServletResponse.getHeader(Constants.AUTHORIZATION), mintedUserCaptor.getValue().getAuthorization());
+        securityContextHolder.close();
+    }
+
+    @Test
+    void onAuthenticationSuccess_mintingFails_stillCompletesLoginWithoutInternalAssertionHeader() {
+        //given: a minting failure must never break login - the caller just doesn't get an
+        //X-Internal-Assertion header and falls back to full legacy auth on its next hop.
+        ReflectionTestUtils.setField(authenticationSuccess, "publicRsaKey", getRSAPublicKey());
+        ReflectionTestUtils.setField(authenticationSuccess , "authTokenLimit", 241l);
+        MockedStatic<SecurityContextHolder> securityContextHolder = mockStatic(SecurityContextHolder.class);
+        securityContextHolder.when(SecurityContextHolder::getContext)
+                .thenReturn(getSecurityContext(Constants.ROLE_SUPER_USER));
+        MockHttpServletRequest httpServletRequest = new MockHttpServletRequest();
+        httpServletRequest.addHeader(Constants.HEADER_CLIENT, Constants.CLIENT_ADMIN);
+        MockHttpServletResponse httpServletResponse = new MockHttpServletResponse();
+        Authentication authentication = getAuth(Constants.ROLE_SUPER_USER);
+        User user = TestDataProvider.getUser();
+
+        //when
+        ListOperations operations = mock(ListOperations.class);
+        List<Map<String, List<String>>> roleListRedis = new ArrayList<>();
+        Map<String, List<String>> applicationRoles = new HashMap<>();
+        applicationRoles.put("spice web",new ArrayList<>());
+        applicationRoles.get("spice web").add("SUPER_USER");
+        applicationRoles.put("mob",List.of("SUPER_USER"));
+        roleListRedis.add(applicationRoles);
+        List<Role> roles = List.of(TestDataProvider.getRole());
+
+        when(redisTemplate.opsForList()).thenReturn(operations);
+        when(operations.range(Constants.ROLE_REDIS_KEY, Constants.ZERO, 0)).thenReturn(new ArrayList<>());
+        when(roleRepository.getActiveRoles()).thenReturn(roles);
+        when(operations.leftPush(Constants.ROLE_REDIS_KEY, roles)).thenReturn(TestConstants.ONE);
+        when(operations.range(Constants.ROLE_REDIS_KEY, Constants.ZERO, Constants.ONE)).thenReturn(roleListRedis);
+        when(userRepository.getUserByUsername(user.getUsername(), true)).thenReturn(user);
+        when(internalAssertionService.mint(any())).thenThrow(new IllegalStateException("private key not configured"));
+
+        //then
+        authenticationSuccess.onAuthenticationSuccess(httpServletRequest, httpServletResponse, authentication);
+        Assertions.assertNull(httpServletResponse.getHeader(Constants.HEADER_INTERNAL_ASSERTION));
+        Assertions.assertNotNull(httpServletResponse.getHeader(Constants.AUTHORIZATION));
         securityContextHolder.close();
     }
 

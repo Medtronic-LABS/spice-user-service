@@ -15,6 +15,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.SmsDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.EmailTemplate;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.SMSTemplate;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
+import com.mdtlabs.coreplatform.userservice.FeignConfig;
 
 /**
  * <p>
@@ -23,7 +24,7 @@ import com.mdtlabs.coreplatform.commonservice.common.Constants;
  *
  * @author Jeyaharini T A created on Feb 14, 2023
  */
-@FeignClient(name = "notification-service", url = "${app.notification-service}")
+@FeignClient(name = "notification-service", url = "${app.notification-service}", configuration = FeignConfig.class)
 // @Component
 public interface NotificationInterface {
 

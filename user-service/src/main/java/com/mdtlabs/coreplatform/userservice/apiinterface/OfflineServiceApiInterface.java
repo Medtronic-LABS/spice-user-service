@@ -2,6 +2,7 @@ package com.mdtlabs.coreplatform.userservice.apiinterface;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
+import com.mdtlabs.coreplatform.userservice.FeignConfig;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -17,7 +18,7 @@ import java.util.Map;
  *
  * @author Denisha J created on Jan 24, 2025
  */
-@FeignClient(name = "offline-service", url = "${app.offline-service}")
+@FeignClient(name = "offline-service", url = "${app.offline-service}", configuration = FeignConfig.class)
 public interface OfflineServiceApiInterface {
 
     /**

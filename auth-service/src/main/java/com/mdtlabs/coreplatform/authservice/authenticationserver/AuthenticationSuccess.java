@@ -42,6 +42,7 @@ import org.springframework.util.FileCopyUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectWriter;
 
+import com.mdtlabs.coreplatform.authservice.AuthServiceConstants;
 import com.mdtlabs.coreplatform.authservice.ErrorConstants;
 import com.mdtlabs.coreplatform.authservice.repository.DistrictRepository;
 import com.mdtlabs.coreplatform.authservice.repository.HealthFacilityRepository;
@@ -54,6 +55,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
+import com.mdtlabs.coreplatform.commonservice.common.security.InternalAssertionService;
 import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
 
 
@@ -110,6 +112,9 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
 
     @Autowired
     private RedisTemplate<String, Map<String, List<String>>> redisTemplate;
+
+    @Autowired
+    private InternalAssertionService internalAssertionService;
 
     /**
      * <p>
@@ -235,6 +240,21 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
             existingUser.setLastLoggedIn(DateUtil.formatDate(new Date()));
             userRepository.save(existingUser);
             response.setHeader(Constants.HEADER_TENANT_ID, String.valueOf(user.getTenantId()));
+            // Must be non-null before minting: AuthenticationFilter.setAuthenticationInSecurityContext
+            // only populates Spring Security's SecurityContext when the verified assertion's
+            // UserContextDTO has a non-null authorization - the same field AuthenticationValidation
+            // .validateAspect already sets before its own mint call. Without it, the fast path
+            // "succeeds" in our own filter but the request is then rejected downstream by Spring
+            // Security's own AuthorizationFilter, which never saw an authenticated SecurityContext.
+            // A placeholder (not the real authToken) is used deliberately: this assertion's claims
+            // are signed but not encrypted, so embedding the live bearer token here would leak it to
+            // every downstream hop and any header-capturing log/APM span for the assertion's TTL -
+            // and nothing after this point in this method needs user.getAuthorization() to be real.
+            user.setAuthorization(AuthServiceConstants.INTERNAL_ASSERTION_AUTH_PLACEHOLDER);
+            String internalAssertion = mintInternalAssertion(user);
+            if (StringUtils.isNotBlank(internalAssertion)) {
+                response.setHeader(Constants.HEADER_INTERNAL_ASSERTION, internalAssertion);
+            }
             if (Constants.CLIENT_WEB.equals(client)) {
                 ResponseCookie cookie;
                 if (Constants.DEV_ENVIRONMENT.equals(environment)) {
@@ -260,6 +280,26 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
             }
         } catch (JOSEException exception) {
             Logger.logError(ErrorConstants.ERROR_JWE_TOKEN, exception);
+        }
+    }
+
+    /**
+     * <p>
+     * Mints the {@code X-Internal-Assertion} standing in for {@code user}, from the very same
+     * in-memory {@link UserContextDTO} this login just used to build {@code authToken} - so a
+     * JOB_USER caller (see offline-service's {@code getJobUserHeaders}) can pick up a ready-to-use
+     * assertion straight off the login response instead of immediately re-validating the freshly
+     * issued token against auth-service just to obtain one. A minting failure must never break
+     * login: a null return just means this login's first assertion gets minted on the next hop's
+     * legacy validation path instead, exactly as before this response header existed.
+     * </p>
+     */
+    private String mintInternalAssertion(UserContextDTO user) {
+        try {
+            return internalAssertionService.mint(user);
+        } catch (Exception exception) {
+            Logger.logError("Failed to mint internal assertion", exception);
+            return null;
         }
     }
 

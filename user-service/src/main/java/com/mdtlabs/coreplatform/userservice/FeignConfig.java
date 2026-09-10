@@ -1,9 +1,14 @@
 package com.mdtlabs.coreplatform.userservice;
 
 import feign.Request;
+import feign.RequestInterceptor;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import com.mdtlabs.coreplatform.commonservice.common.Constants;
+import com.mdtlabs.coreplatform.commonservice.common.contexts.InternalAssertionContextHolder;
 
 /**
  * <p>
@@ -33,5 +38,21 @@ public class FeignConfig {
     @Bean
     public Request.Options requestOptions() {
         return new Request.Options(connectionTimeOut, readTimeOut); // Connect and read timeout in milliseconds
+    }
+
+    /**
+     * Attaches {@link Constants#HEADER_INTERNAL_ASSERTION} - when {@link InternalAssertionContextHolder}
+     * has been set for the current thread - onto this outbound Feign call, so fhir-mapper can
+     * authenticate the request via {@code AuthenticationFilter}'s internal-assertion fast path instead
+     * of round-tripping to auth-service for a full token validation on every parallel call.
+     */
+    @Bean
+    public RequestInterceptor internalAssertionHeaderInterceptor() {
+        return requestTemplate -> {
+            String internalAssertion = InternalAssertionContextHolder.get();
+            if (StringUtils.isNotBlank(internalAssertion)) {
+                requestTemplate.header(Constants.HEADER_INTERNAL_ASSERTION, internalAssertion);
+            }
+        };
     }
 }
