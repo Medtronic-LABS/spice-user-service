@@ -47,6 +47,7 @@ public class AuthenticationController {
      * @return A ContextsDTO object containing the context information of the authenticated user.
      * @throws JsonProcessingException If a JSON processing error occurs.
      * @throws ParseException          If a parsing error occurs.
+     * 
      */
     @PostMapping("/authenticate")
     public ContextsDTO authenticateToken(@RequestHeader("Authorization") String token,
