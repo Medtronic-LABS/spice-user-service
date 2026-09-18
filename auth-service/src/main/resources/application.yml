@@ -3,6 +3,10 @@ server:
     #contextPath: /auth-service
     contextPath: /
   port: 8089
+  # Default embedded-Tomcat limit (8KB) is too small for the X-Internal-Assertion header, which
+  # embeds a caller's full UserContextDTO (roles + organizationIds) and can exceed 8KB for
+  # super-users/admins scoped to many facilities - see the "Request header is too large" incident.
+  max-http-request-header-size: ${SERVER_MAX_HTTP_HEADER_SIZE:65536}
 
 #DB Config
 spring:
