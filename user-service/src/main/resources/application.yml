@@ -38,14 +38,14 @@ spring:
       baseline-on-migrate: true
       out-of-order: true
       validate-on-migrate: false
-      ignore-missing-migrations: true
       ignore-migration-patterns:
         - "*:missing"
         - "*:future"
-   redis:
-      host: ${REDIS_HOST}
-      port: ${REDIS_PORT}
-      # password: ${REDIS_PASSWORD}
+   data:
+      redis:
+         host: ${REDIS_HOST}
+         port: ${REDIS_PORT}
+         # password: ${REDIS_PASSWORD}
 
 springdoc:
   packagesToScan: com.mdtlabs.coreplatform.userservice
@@ -112,7 +112,7 @@ management:
       enabled: true
   endpoint:
     info:
-      enabled: true
+      access: read-only
 info:
   git:
     commit: ${GIT_COMMIT:unknown}
