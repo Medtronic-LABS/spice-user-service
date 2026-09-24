@@ -37,6 +37,87 @@ case "${1:-}" in
     ;;
 esac
 
+COMMON_SERVICE_REPO="${COMMON_SERVICE_REPO:-MDTLabs/common-service}"
+
+urlencode() {
+  local raw="$1" encoded="" c i
+  for (( i = 0; i < ${#raw}; i++ )); do
+    c="${raw:i:1}"
+    case "$c" in
+      [a-zA-Z0-9.~_-]) encoded+="$c" ;;
+      *) encoded+=$(printf '%%%02X' "'$c") ;;
+    esac
+  done
+  printf '%s' "$encoded"
+}
+
+# On a PR build, if common-service has a branch with the same name as this
+# PR's branch, build & install it from source instead of pulling the
+# last-published S3 artifact. This lets a common-service change and its
+# dependent-service change be reviewed together (same branch name) with
+# green CI, without waiting for common-service to merge and publish first.
+# Any failure here (no matching branch, clone/build error) just falls
+# through to the existing S3 flow below.
+try_branch_match() {
+  if [[ -z "${BITBUCKET_PR_ID:-}" ]]; then
+    return 1
+  fi
+  local branch="${BITBUCKET_BRANCH:-}"
+  [[ -n "${branch}" ]] || return 1
+  # CI_BOT_EMAIL pairs with CI_BOT_TOKEN for the REST API (Atlassian API
+  # tokens require the account's registered email). CI_BOT_USER pairs with
+  # the same CI_BOT_TOKEN for git-over-HTTPS (which authenticates by
+  # Bitbucket username, not email). Same token, two identifiers.
+  if [[ -z "${CI_BOT_EMAIL:-}" || -z "${CI_BOT_USER:-}" || -z "${CI_BOT_TOKEN:-}" ]]; then
+    echo "Branch-match skipped: CI_BOT_EMAIL/CI_BOT_USER/CI_BOT_TOKEN not set."
+    return 1
+  fi
+
+  local bot_email bot_user bot_token http_code
+  bot_email="$(printf '%s' "${CI_BOT_EMAIL}" | tr -d '[:space:]')"
+  bot_user="$(printf '%s' "${CI_BOT_USER}" | tr -d '[:space:]')"
+  bot_token="$(printf '%s' "${CI_BOT_TOKEN}" | tr -d '[:space:]')"
+
+  echo "Checking common-service for a matching branch '${branch}'..."
+  http_code="$(curl -sS -o /dev/null -w '%{http_code}' -u "${bot_email}:${bot_token}" \
+    "https://api.bitbucket.org/2.0/repositories/${COMMON_SERVICE_REPO}/refs/branches/${branch}" || echo "000")"
+
+  if [[ "${http_code}" != "200" ]]; then
+    echo "No matching common-service branch (HTTP ${http_code}) - using last-published artifact."
+    return 1
+  fi
+
+  echo "Matching common-service branch found - building common-service from source instead of S3."
+  rm -rf /tmp/common-service-src
+  # Credentials go in a URL (user:pass@host) here, unlike the curl -u call
+  # above, so they must be percent-encoded - an unescaped "@" in an email
+  # username is otherwise indistinguishable from the user@host delimiter.
+  local bot_user_enc bot_token_enc
+  bot_user_enc="$(urlencode "${bot_user}")"
+  bot_token_enc="$(urlencode "${bot_token}")"
+  if ! git clone --quiet --branch "${branch}" --depth 1 \
+      "https://${bot_user_enc}:${bot_token_enc}@bitbucket.org/${COMMON_SERVICE_REPO}.git" \
+      /tmp/common-service-src; then
+    echo "WARNING: failed to clone common-service@${branch}; falling back to last-published artifact."
+    rm -rf /tmp/common-service-src
+    return 1
+  fi
+
+  if ! (cd /tmp/common-service-src && mvn -q -DskipTests clean install); then
+    echo "WARNING: common-service@${branch} failed to build; falling back to last-published artifact."
+    rm -rf /tmp/common-service-src
+    return 1
+  fi
+
+  rm -rf /tmp/common-service-src
+  echo "common-service (branch ${branch}) installed to local Maven repository"
+  return 0
+}
+
+if try_branch_match; then
+  exit 0
+fi
+
 COMMON_SERVICE_ENV="$(resolve_common_service_env)"
 S3_PREFIX="s3://common-service-maven-artifacts/uhis/${COMMON_SERVICE_ENV}/latest"
 export AWS_REGION="${AWS_REGION:-ap-south-1}"
