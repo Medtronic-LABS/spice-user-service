@@ -725,7 +725,7 @@ class OrganizationServiceTest {
         SupersetLoginRequestDTO supersetLoginRequestDTO = new SupersetLoginRequestDTO();
         Map<String, Object> hashMap = new HashMap<>();
         hashMap.put("access_token", new Object());
-        hashMap.put("supersetId", new Integer(10));
+        hashMap.put("supersetId", Integer.valueOf(10));
         ResponseEntity<Map<String, Object>> responses = new ResponseEntity<>(hashMap, HttpStatus.CREATED);
         supersetLoginRequestDTO.setUsername(TestConstants.USER_NAME);
         supersetLoginRequestDTO.setPassword(TestConstants.PASSWORD);
@@ -2904,7 +2904,7 @@ class OrganizationServiceTest {
     }
 
     @Test
-    void mapUserConvertsUsernameToLowerCase() throws Exception {
+    void mapUserConvertsUsernameToLowerCase() {
         //given
         UserRequestDTO requestDTO = TestDataProvider.getUserRequestDTO();
         requestDTO.setUsername("TestUser@Example.COM");
@@ -2920,11 +2920,8 @@ class OrganizationServiceTest {
             return u;
         });
 
-        //when - invoke private mapUser via reflection
-        java.lang.reflect.Method mapUserMethod = OrganizationServiceImpl.class
-                .getDeclaredMethod("mapUser", UserRequestDTO.class, Organization.class, Set.class);
-        mapUserMethod.setAccessible(true);
-        User result = (User) mapUserMethod.invoke(organizationService, requestDTO, organization, roles);
+        //when
+        User result = invokeMapUser(requestDTO, organization, roles);
 
         //then
         assertEquals("testuser@example.com", result.getUsername());
@@ -2932,7 +2929,7 @@ class OrganizationServiceTest {
     }
 
     @Test
-    void mapUserHandlesAlreadyLowercaseValues() throws Exception {
+    void mapUserHandlesAlreadyLowercaseValues() {
         //given
         UserRequestDTO requestDTO = TestDataProvider.getUserRequestDTO();
         requestDTO.setUsername("alreadylowercase@test.com");
@@ -2949,10 +2946,7 @@ class OrganizationServiceTest {
         });
 
         //when
-        java.lang.reflect.Method mapUserMethod = OrganizationServiceImpl.class
-                .getDeclaredMethod("mapUser", UserRequestDTO.class, Organization.class, Set.class);
-        mapUserMethod.setAccessible(true);
-        User result = (User) mapUserMethod.invoke(organizationService, requestDTO, organization, roles);
+        User result = invokeMapUser(requestDTO, organization, roles);
 
         //then
         assertEquals("alreadylowercase@test.com", result.getUsername());
@@ -2960,7 +2954,7 @@ class OrganizationServiceTest {
     }
 
     @Test
-    void mapUserHandlesNullUsernameAndEmail() throws Exception {
+    void mapUserHandlesNullUsernameAndEmail() {
         //given
         UserRequestDTO requestDTO = TestDataProvider.getUserRequestDTO();
         requestDTO.setUsername(null);
@@ -2970,13 +2964,38 @@ class OrganizationServiceTest {
         Set<Role> roles = Set.of(role);
 
         //when
-        java.lang.reflect.Method mapUserMethod = OrganizationServiceImpl.class
-                .getDeclaredMethod("mapUser", UserRequestDTO.class, Organization.class, Set.class);
-        mapUserMethod.setAccessible(true);
-        User result = (User) mapUserMethod.invoke(organizationService, requestDTO, organization, roles);
+        User result = invokeMapUser(requestDTO, organization, roles);
 
         //then
         assertNull(result.getUsername());
         assertNull(result.getEmail());
+    }
+
+    @Test
+    void mapUserCreatesInactiveUserWhenExplicitlyRequested() {
+        UserRequestDTO requestDTO = TestDataProvider.getUserRequestDTO();
+        requestDTO.setIsActive(Boolean.FALSE);
+        Organization organization = TestDataProvider.getOrganization();
+        Set<Role> roles = Set.of(TestDataProvider.getRole());
+
+        User result = invokeMapUser(requestDTO, organization, roles);
+
+        assertFalse(result.isActive());
+    }
+
+    @Test
+    void mapUserDefaultsToActiveWhenStatusIsOmitted() {
+        UserRequestDTO requestDTO = TestDataProvider.getUserRequestDTO();
+        requestDTO.setIsActive(null);
+        Organization organization = TestDataProvider.getOrganization();
+        Set<Role> roles = Set.of(TestDataProvider.getRole());
+
+        User result = invokeMapUser(requestDTO, organization, roles);
+
+        assertTrue(result.isActive());
+    }
+
+    private User invokeMapUser(UserRequestDTO request, Organization organization, Set<Role> roles) {
+        return ReflectionTestUtils.invokeMethod(organizationService, "mapUser", request, organization, roles);
     }
 }

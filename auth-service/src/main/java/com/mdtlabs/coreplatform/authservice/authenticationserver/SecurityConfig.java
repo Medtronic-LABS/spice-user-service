@@ -83,7 +83,7 @@ public class SecurityConfig {
 					configuration.setAllowCredentials(Boolean.TRUE);
 					return configuration;
 				})).authorizeHttpRequests(
-						requests -> requests.requestMatchers("/authenticate").permitAll()
+						requests -> requests.requestMatchers("/authenticate", "/migration-assertion/*").permitAll()
 								.requestMatchers(HttpMethod.GET, PUBLIC_GET_PATHS).permitAll()
 								.anyRequest().authenticated())
 				.formLogin(

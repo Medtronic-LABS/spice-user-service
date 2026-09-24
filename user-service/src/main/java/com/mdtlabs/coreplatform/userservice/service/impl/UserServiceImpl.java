@@ -293,15 +293,24 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public User createUser(User user, boolean needToValidate) {
         if (needToValidate) {
             validateUser(user);
             userRepository.save(user);
+            applyVillageEffectiveFrom(user);
             forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient(), null);
         } else {
             userRepository.save(user);
+            applyVillageEffectiveFrom(user);
         }
         return user;
+    }
+
+    private void applyVillageEffectiveFrom(User user) {
+        if (user.getId() != null && user.getVillageEffectiveFrom() != null) {
+            userRepository.updateActiveVillageEffectiveFrom(user.getId(), user.getVillageEffectiveFrom());
+        }
     }
 
     /**
@@ -1718,6 +1727,7 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public void createSuperAdmin(List<UserRequestDTO> usersList) {
         validateUsers(usersList);
         List<User> users = new ArrayList<>();
@@ -1725,6 +1735,7 @@ public class UserServiceImpl implements UserService {
         {
             Set<Role> roles = roleService.getRolesByIds(userRequest.getRoleIds());
             User user = modelMapper.map(userRequest, User.class);
+            user.setVillageEffectiveFrom(userRequest.getEffectiveFrom());
             user.getRoles().addAll(roleService.getRolesByIds(userRequest.getRoleIds()));
             user.getSuiteAccess().addAll(roles.stream().map(Role::getSuiteAccessName).collect(Collectors.toSet()));
             users.add(user);
@@ -1732,6 +1743,7 @@ public class UserServiceImpl implements UserService {
         UserSelectedTenantContextHolder.set(null);
         List<User> userResponse = userRepository.saveAll(users);
         for (User user : userResponse) {
+            applyVillageEffectiveFrom(user);
             forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient(), null);
         }
     }
@@ -1924,6 +1936,7 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public UserResponseDTO activateAdmin(UserRequestDTO request) {
         geoScopeService.assertUserAccessible(request.getId());
         User user = userRepository.findByIdAndIsDeletedFalse(request.getId());
@@ -1935,6 +1948,7 @@ public class UserServiceImpl implements UserService {
                 if (!Objects.isNull(request.getVillageIds())) {
                     user.setVillages(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(),
                             Constants.BOOLEAN_FALSE, Constants.BOOLEAN_TRUE));
+                    user.setVillageEffectiveFrom(request.getEffectiveFrom());
                 }
 
                 if (!Objects.isNull(request.getSupervisorId())) {
@@ -1951,6 +1965,7 @@ public class UserServiceImpl implements UserService {
                 }
                 user.setActive(Boolean.TRUE);
                 userRepository.save(user);
+                applyVillageEffectiveFrom(user);
             } else {
                 user.setActive(Boolean.TRUE);
                 userRepository.save(user);

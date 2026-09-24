@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.mdtlabs.coreplatform.authservice.authenticationserver.AuthenticationValidation;
+import com.mdtlabs.coreplatform.authservice.service.MigrationImpersonationService;
 import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ContextsDTO;
 
@@ -32,6 +33,9 @@ public class AuthenticationController {
 
     @Autowired
     private UserTokenService userTokenService;
+
+    @Autowired
+    private MigrationImpersonationService migrationImpersonationService;
 
     /**
      * <p>
@@ -98,5 +102,31 @@ public class AuthenticationController {
         userTokenService.deleteUsersToken(usernameIdMap);
     }
 
+    /**
+     * <p>
+     * Mints a session assertion for a historical, possibly inactive user, for migration/ETL use
+     * only (UHIS-2542). The caller's own bearer token is validated exactly like {@code /authenticate};
+     * the caller is then additionally required to be a {@code JOB_USER} holding
+     * {@code ROLE_MIGRATION_IMPERSONATOR} before an assertion is minted for the target user id -
+     * {@code /session}'s own {@code is_active} gate is untouched by this path.
+     * </p>
+     *
+     * @param token        the calling JOB_USER's own authorization token.
+     * @param client       the name of the client application.
+     * @param cookie       the calling JOB_USER's own auth cookie, if any.
+     * @param targetUserId the id of the (possibly inactive) user to mint an assertion for.
+     * @return a {@link ContextsDTO} carrying the target user's context and the minted assertion.
+     * @throws JsonProcessingException If a JSON processing error occurs.
+     * @throws ParseException          If a parsing error occurs.
+     */
+    @PostMapping("/migration-assertion/{targetUserId}")
+    public ContextsDTO mintMigrationAssertion(@RequestHeader("Authorization") String token,
+            @RequestHeader(value = "client", required = false) String client,
+            @RequestHeader(value = "auth-cookie", required = false) String cookie,
+            @PathVariable("targetUserId") Long targetUserId)
+            throws JsonProcessingException, ParseException {
+        ContextsDTO callerContext = authenticationValidation.validateAspect(token, client, cookie);
+        return migrationImpersonationService.mintAssertionForUser(callerContext.getUserDetail(), targetUserId);
+    }
 
 }

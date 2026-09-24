@@ -35,6 +35,7 @@ public interface VillageRepository extends JpaRepository<Village, Long> {
             + "FROM user_village uv "
             + "JOIN village v ON v.id = uv.village_id "
             + "WHERE uv.user_id IN (:userIds) AND v.is_deleted = false AND v.is_active = true "
+            + "AND uv.is_deleted = false AND uv.is_active = true "
             + "ORDER BY v.name";
 
     /**

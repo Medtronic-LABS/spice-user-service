@@ -1121,6 +1121,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     private User mapUser(UserRequestDTO userRequestDTO, Organization organization, Set<Role> roles) {
         User user = this.modelMapper.map(userRequestDTO, User.class);
+        user.setVillageEffectiveFrom(userRequestDTO.getEffectiveFrom());
         String normalizedUsername = UserNormalizationUtil.normalizeToLowerCase(user.getUsername());
         if (normalizedUsername != null) {
             user.setUsername(normalizedUsername);
@@ -1129,7 +1130,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (normalizedEmail != null) {
             user.setEmail(normalizedEmail);
         }
-        user.setActive(true);
+        user.setActive(!Boolean.FALSE.equals(userRequestDTO.getIsActive()));
         user.setDeleted(false);
         setUserRoleAndSuiteAccess(user, organization, roles);
         user.setTenantId(!Objects.isNull(organization) ? organization.getId() : null);

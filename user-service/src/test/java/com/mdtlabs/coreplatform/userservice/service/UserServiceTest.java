@@ -219,6 +219,19 @@ class UserServiceTest {
     }
 
     @Test
+    void createUserAppliesRequestedVillageEffectiveFrom() {
+        User user = TestDataProvider.getUser();
+        user.setId(7L);
+        Date effectiveFrom = new Date(0L);
+        user.setVillageEffectiveFrom(effectiveFrom);
+        when(userRepository.save(user)).thenReturn(user);
+
+        userService.createUser(user, false);
+
+        verify(userRepository).updateActiveVillageEffectiveFrom(7L, effectiveFrom);
+    }
+
+    @Test
     @Disabled("no need to give")
     void testForgotPassword() {
         ReflectionTestUtils.setField(userService, "forgotPasswordtimeLimitInMinutes", 60);

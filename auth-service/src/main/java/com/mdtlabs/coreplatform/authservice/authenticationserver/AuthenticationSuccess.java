@@ -14,7 +14,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
 import java.util.LinkedHashSet;
 import java.util.Comparator;
@@ -44,8 +43,6 @@ import com.fasterxml.jackson.databind.ObjectWriter;
 
 import com.mdtlabs.coreplatform.authservice.AuthServiceConstants;
 import com.mdtlabs.coreplatform.authservice.ErrorConstants;
-import com.mdtlabs.coreplatform.authservice.repository.DistrictRepository;
-import com.mdtlabs.coreplatform.authservice.repository.HealthFacilityRepository;
 import com.mdtlabs.coreplatform.authservice.repository.RoleRepository;
 import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
 import com.mdtlabs.coreplatform.authservice.repository.UserRepository;
@@ -105,16 +102,13 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
     private UserRepository userRepository;
 
     @Autowired
-    private DistrictRepository districtRepository;
-
-    @Autowired
-    private HealthFacilityRepository healthFacilityRepository;
-
-    @Autowired
     private RedisTemplate<String, Map<String, List<String>>> redisTemplate;
 
     @Autowired
     private InternalAssertionService internalAssertionService;
+
+    @Autowired
+    private DistrictCodeResolver districtCodeResolver;
 
     /**
      * <p>
@@ -381,42 +375,8 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                 Collectors.toSet()) : new HashSet<>());
         userContextDTO.setIsSuperUser(user.getRoles().stream().anyMatch(role -> role.getName().equalsIgnoreCase(Constants.ROLE_SUPER_USER)));
         userContextDTO.setIsJobUser(user.getRoles().stream().anyMatch(role -> role.getName().equalsIgnoreCase(Constants.ROLE_JOB_USER)));
-        userContextDTO.setDistrictCode(resolveDistrictCode(user));
+        userContextDTO.setDistrictCode(districtCodeResolver.resolve(user));
         return userContextDTO;
-    }
-
-    /**
-     * <p>
-     * Resolves the single district code a user's assigned villages belong to, for ambient
-     * FHIR read-partition scoping (UHIS-1885). Telecounselor roles are intentionally excluded -
-     * their access is cross-district by design (see UHIS-1969) - and a user whose villages span
-     * more than one district is left unresolved so read scoping falls back to its existing
-     * cross-partition default rather than guessing a single district.
-     * </p>
-     *
-     * @param user {@link User} the authenticated user
-     * @return the resolved district code, or {@code null} if the user is a Telecounselor, has no
-     * villages or organization-linked health facility, or those span more than one district
-     */
-    private String resolveDistrictCode(User user) {
-        boolean isTelecounselor = user.getRoles().stream()
-                .anyMatch(role -> Constants.TELECOUNSELOR_ROLES.contains(role.getName()));
-        if (isTelecounselor) {
-            return null;
-        }
-        if (Objects.nonNull(user.getVillages()) && !user.getVillages().isEmpty()) {
-            Set<Long> villageIds = user.getVillages().stream().map(BaseEntity::getId).collect(Collectors.toSet());
-            Set<String> districtCodes = districtRepository.findDistinctCodesByVillageIds(villageIds);
-            return districtCodes.size() == 1 ? districtCodes.iterator().next() : null;
-        }
-        // Facility-scoped roles (e.g. Nurse, CHCP) have no user_village row - fall back to the
-        // district of their organization's linked health facility instead.
-        if (Objects.nonNull(user.getOrganizations()) && !user.getOrganizations().isEmpty()) {
-            Set<Long> organizationIds = user.getOrganizations().stream().map(BaseEntity::getId).collect(Collectors.toSet());
-            Set<String> districtCodes = healthFacilityRepository.findDistinctDistrictCodesByOrganizationIds(organizationIds);
-            return districtCodes.size() == 1 ? districtCodes.iterator().next() : null;
-        }
-        return null;
     }
 
     /**

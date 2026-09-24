@@ -22,9 +22,11 @@ import org.mockito.quality.Strictness;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.mdtlabs.coreplatform.authservice.authenticationserver.AuthenticationValidation;
 import com.mdtlabs.coreplatform.authservice.common.TestConstants;
+import com.mdtlabs.coreplatform.authservice.service.MigrationImpersonationService;
 import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ContextsDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -38,7 +40,10 @@ public class AuthenticationControllerTest {
     
     @Mock
     UserTokenService userTokenService;
-    
+
+    @Mock
+    MigrationImpersonationService migrationImpersonationService;
+
     String token = TestConstants.TOKEN;
     String cookie = Constants.AUTH_COOKIE_NAME;
     String client = "client";
@@ -67,8 +72,24 @@ public class AuthenticationControllerTest {
         Map<Long, String> usernameIdMap = Map.of(1L, TestConstants.USER_NAME);
         doReturn(null).when(authenticationValidation).validateAspect(token, client, null);
         doNothing().when(userTokenService).deleteUsersToken(usernameIdMap);
-        
+
         authenticationController.deleteUsersToken(token, cookie, client, usernameIdMap);
+    }
+
+    @Test
+    void mintMigrationAssertion() throws JsonProcessingException, ParseException {
+        UserContextDTO callerDetail = new UserContextDTO();
+        ContextsDTO callerContext = new ContextsDTO(callerDetail, null);
+        ContextsDTO mintedContext = new ContextsDTO(new UserContextDTO(), null);
+        mintedContext.setInternalAssertion("minted-assertion");
+
+        when(authenticationValidation.validateAspect(token, client, null)).thenReturn(callerContext);
+        when(migrationImpersonationService.mintAssertionForUser(callerDetail, 42L)).thenReturn(mintedContext);
+
+        ContextsDTO response = authenticationController.mintMigrationAssertion(token, client, null, 42L);
+
+        assertNotNull(response);
+        verify(migrationImpersonationService, times(1)).mintAssertionForUser(callerDetail, 42L);
     }
 
 }

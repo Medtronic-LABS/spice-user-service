@@ -1,12 +1,31 @@
 package com.mdtlabs.coreplatform.userservice.repository;
 
+import java.lang.reflect.Method;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.jpa.repository.Modifying;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class UserRepositoryTest {
+
+    @Test
+    @DisplayName("updateActiveVillageEffectiveFrom flushes before running, since every caller "
+            + "invokes it immediately after userRepository.save(user) in the same transaction - "
+            + "save() only enqueues the new user_village row, and this is a native query, so "
+            + "Hibernate's auto-flush-before-JPQL heuristic doesn't cover it. Without an explicit "
+            + "flush, the UPDATE would run before that row exists and match zero rows, silently "
+            + "leaving a caller-supplied backdated effective_from unapplied.")
+    void updateActiveVillageEffectiveFrom_flushesAutomatically() throws NoSuchMethodException {
+        Method method = UserRepository.class.getMethod("updateActiveVillageEffectiveFrom", Long.class, java.util.Date.class);
+        Modifying modifying = method.getAnnotation(Modifying.class);
+
+        assertTrue(modifying.flushAutomatically(),
+                "updateActiveVillageEffectiveFrom must flush before executing, or a backdated "
+                        + "effective_from silently falls back to the column's own DEFAULT CURRENT_TIMESTAMP");
+    }
 
     @Test
     @DisplayName("SEARCH_TERM_BASE includes email, full name, and phone for geo-scoped native user list queries")

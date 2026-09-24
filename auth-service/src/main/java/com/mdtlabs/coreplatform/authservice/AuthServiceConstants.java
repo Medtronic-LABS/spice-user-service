@@ -17,4 +17,18 @@ public class AuthServiceConstants {
      */
     public static final String INTERNAL_ASSERTION_AUTH_PLACEHOLDER = "internal-assertion";
 
+    /**
+     * {@link com.mdtlabs.coreplatform.commonservice.common.model.entity.Audit#action} recorded for
+     * every migration-impersonation assertion mint (UHIS-2542), so every use of that endpoint is
+     * traceable even though it is not a normal entity CRUD event.
+     */
+    public static final String AUDIT_ACTION_MIGRATION_IMPERSONATION = "MIGRATION_IMPERSONATION_ASSERTION_MINTED";
+
+    /**
+     * {@link com.mdtlabs.coreplatform.commonservice.common.model.entity.Audit#columnName} for a
+     * migration-impersonation audit row - the value column ({@code newValue}) holds the calling
+     * JOB_USER's username.
+     */
+    public static final String AUDIT_COLUMN_IMPERSONATED_BY = "impersonated_by";
+
 }

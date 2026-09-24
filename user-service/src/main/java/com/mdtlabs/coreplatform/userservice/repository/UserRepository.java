@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.userservice.repository;
 
+import java.util.Date;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -8,6 +9,7 @@ import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -28,6 +30,26 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
  */
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
+
+    /**
+     * <p>
+     * {@code flushAutomatically = true} is load-bearing: every caller runs this immediately after
+     * {@code userRepository.save(user)}, which only enqueues the new {@code user_village} row in
+     * Hibernate's action queue. This is a native query, so Hibernate's usual auto-flush-before-JPQL
+     * heuristic doesn't apply to it - without an explicit flush, this UPDATE runs against
+     * whatever's already committed, matches zero rows, and a caller-supplied backdated
+     * {@code effective_from} silently falls back to the column's own {@code DEFAULT
+     * CURRENT_TIMESTAMP} instead of being applied. {@code clearAutomatically} is deliberately NOT
+     * set: several callers (e.g. {@code activateAdmin}) keep using the same managed {@code User}
+     * afterward, including touching its lazy associations, and clearing the persistence context
+     * would detach it.
+     * </p>
+     */
+    @Modifying(flushAutomatically = true)
+    @Query(value = "UPDATE user_village SET effective_from = :effectiveFrom "
+            + "WHERE user_id = :userId AND is_active = true AND is_deleted = false", nativeQuery = true)
+    void updateActiveVillageEffectiveFrom(@Param("userId") Long userId,
+            @Param("effectiveFrom") Date effectiveFrom);
 
     String GET_USER_BY_USERNAME = "FROM User as user where user.username=:username and user.isDeleted=false and user.isActive=true";
 
@@ -109,7 +131,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             "select distinct (u.id) as id, u.first_name as firstName, u.last_name as lastName, u.fhir_id as fhirId, " +
                     "uv.village_id as villageId, v.name as villageName " +
                     "from \"user\" as u join user_supervisor as us on u.id = us.user_id AND us.is_active = true join user_village uv on " +
-                    "u.id = uv.user_id join village v on v.id = uv.village_id where " +
+                    "u.id = uv.user_id AND uv.is_active = true AND uv.is_deleted = false join village v on v.id = uv.village_id where " +
                     "(:userId is null or us.supervisor_id = :userId) and u.is_active = true and " +
                     "(COALESCE(:userIds) is null or u.id in (:userIds)) and " +
                     "(COALESCE(:villageIds) is null or v.id in (:villageIds)) and u.is_deleted = false";
@@ -264,6 +286,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + " FROM user_village uv"
             + " JOIN village v ON v.id = uv.village_id"
             + " WHERE v.is_deleted = false AND v.is_active = true"
+            + " AND uv.is_deleted = false AND uv.is_active = true"
             + " UNION ALL"
             + " SELECT ub.user_id, b.chiefdom_id"
             + " FROM user_branch ub"
@@ -308,6 +331,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + " FROM user_village uv"
             + " JOIN village v ON v.id = uv.village_id"
             + " WHERE v.is_deleted = false AND v.is_active = true"
+            + " AND uv.is_deleted = false AND uv.is_active = true"
             + " UNION ALL"
             + " SELECT ub.user_id, b.district_id"
             + " FROM user_branch ub"
