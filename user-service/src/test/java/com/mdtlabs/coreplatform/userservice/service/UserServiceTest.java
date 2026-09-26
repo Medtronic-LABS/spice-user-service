@@ -232,6 +232,34 @@ class UserServiceTest {
     }
 
     @Test
+    void activateAdminRestoresVillagesForShasthyaKormi() {
+        User user = new User();
+        user.setId(7L);
+        Role role = new Role();
+        role.setName(Constants.ROLE_SHASTIYA_KORMI);
+        user.setRoles(Set.of(role));
+        Date effectiveFrom = new Date(0L);
+        List<Village> villages = List.of(new Village());
+        UserRequestDTO request = new UserRequestDTO();
+        request.setId(7L);
+        request.setVillageIds(List.of(62L));
+        request.setEffectiveFrom(effectiveFrom);
+        UserResponseDTO response = new UserResponseDTO();
+
+        when(userRepository.findByIdAndIsDeletedFalse(7L)).thenReturn(user);
+        when(villageRepository.findByIdInAndIsDeletedAndIsActive(List.of(62L), false, true))
+                .thenReturn(villages);
+        when(userRepository.save(user)).thenReturn(user);
+        when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(response);
+
+        userService.activateAdmin(request);
+
+        assertTrue(user.isActive());
+        assertEquals(villages, user.getVillages());
+        verify(userRepository).updateActiveVillageEffectiveFrom(7L, effectiveFrom);
+    }
+
+    @Test
     @Disabled("no need to give")
     void testForgotPassword() {
         ReflectionTestUtils.setField(userService, "forgotPasswordtimeLimitInMinutes", 60);

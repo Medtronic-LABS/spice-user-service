@@ -708,16 +708,18 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * Active Shasthya Kormi users assigned to any of the given villages and linked to the tenant organization.
      */
     String GET_SHASTHYA_KORMI_USERS_BY_VILLAGE_IDS =
-    "select distinct u from User u "
-            + "join u.villages v "
-            + "join u.roles r "
-            + "where v.id in (:villageIds) "
+    "select distinct u.* from \"user\" u "
+            + "join user_village uv on uv.user_id = u.id "
+            + "join user_role ur on ur.user_id = u.id "
+            + "join role r on r.id = ur.role_id "
+            + "where uv.village_id in (:villageIds) "
+            + "and uv.is_active = true and uv.is_deleted = false "
             + "and r.name = :skRoleName "
-            + "and u.isDeleted = false "
-            + "and u.isActive = true "
+            + "and u.is_deleted = false "
+            + "and u.is_active = true "
             + "and u.id <> :excludeUserId";
 
-    @Query(value = GET_SHASTHYA_KORMI_USERS_BY_VILLAGE_IDS)
+    @Query(value = GET_SHASTHYA_KORMI_USERS_BY_VILLAGE_IDS, nativeQuery = true)
     List<User> findActiveShasthyaKormiUsersByVillageIdsAndTenant(
             @Param("villageIds") Set<Long> villageIds,
             @Param("skRoleName") String skRoleName,
@@ -727,15 +729,17 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * Active Program Organizer users assigned to any of the given villages (unions).
      */
     String GET_PROGRAM_ORGANIZER_USERS_BY_VILLAGE_IDS =
-    "select distinct u from User u "
-            + "join u.villages v "
-            + "join u.roles r "
-            + "where v.id in (:villageIds) "
+    "select distinct u.* from \"user\" u "
+            + "join user_village uv on uv.user_id = u.id "
+            + "join user_role ur on ur.user_id = u.id "
+            + "join role r on r.id = ur.role_id "
+            + "where uv.village_id in (:villageIds) "
+            + "and uv.is_active = true and uv.is_deleted = false "
             + "and r.name = :poRoleName "
-            + "and u.isDeleted = false "
-            + "and u.isActive = true";
+            + "and u.is_deleted = false "
+            + "and u.is_active = true";
 
-    @Query(value = GET_PROGRAM_ORGANIZER_USERS_BY_VILLAGE_IDS)
+    @Query(value = GET_PROGRAM_ORGANIZER_USERS_BY_VILLAGE_IDS, nativeQuery = true)
     List<User> findActiveProgramOrganizerUsersByVillageIds(
             @Param("villageIds") Set<Long> villageIds,
             @Param("poRoleName") String poRoleName);

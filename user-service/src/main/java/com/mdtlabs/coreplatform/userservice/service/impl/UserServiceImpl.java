@@ -1944,7 +1944,8 @@ public class UserServiceImpl implements UserService {
         if (!Objects.isNull(user)) {
 
             if (Objects.nonNull(user.getRoles()) && user.getRoles().stream()
-                    .anyMatch(role -> Constants.ROLE_CHW.equals(role.getName()))) {
+                    .anyMatch(role -> Constants.ROLE_CHW.equals(role.getName())
+                            || Constants.ROLE_SHASTIYA_KORMI.equals(role.getName()))) {
                 if (!Objects.isNull(request.getVillageIds())) {
                     user.setVillages(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(),
                             Constants.BOOLEAN_FALSE, Constants.BOOLEAN_TRUE));

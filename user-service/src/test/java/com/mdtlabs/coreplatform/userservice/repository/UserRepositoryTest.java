@@ -27,6 +27,15 @@ class UserRepositoryTest {
                         + "effective_from silently falls back to the column's own DEFAULT CURRENT_TIMESTAMP");
     }
 
+        @Test
+        @DisplayName("village-list queries ignore inactive and deleted user-village mappings")
+        void villageListQueriesFilterInactiveMappings() {
+        assertTrue(UserRepository.GET_SHASTHYA_KORMI_USERS_BY_VILLAGE_IDS
+            .contains("uv.is_active = true and uv.is_deleted = false"));
+        assertTrue(UserRepository.GET_PROGRAM_ORGANIZER_USERS_BY_VILLAGE_IDS
+            .contains("uv.is_active = true and uv.is_deleted = false"));
+        }
+
     @Test
     @DisplayName("SEARCH_TERM_BASE includes email, full name, and phone for geo-scoped native user list queries")
     void searchTermBase_includesEmailFullNameAndPhone() {
