@@ -895,6 +895,7 @@ public class UserServiceImpl implements UserService {
 
     private UserFhirSummaryDTO toUserFhirSummary(User user) {
         UserFhirSummaryDTO summary = new UserFhirSummaryDTO();
+        summary.setId(user.getId());
         summary.setFhirId(user.getFhirId());
         summary.setFirstName(user.getFirstName());
         summary.setLastName(user.getLastName());
