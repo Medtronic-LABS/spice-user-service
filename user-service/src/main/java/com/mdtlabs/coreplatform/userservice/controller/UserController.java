@@ -434,13 +434,6 @@ public class UserController {
     }
 
     /**
-     * Shasthya Kormi users assigned to any of the given villages (user–village mapping). Excludes the calling user.
-     * Does not use Shasthya Shebika linkage. Response is a minimal field set for clients.
-     *
-     * @param villageIds village primary keys
-     * @return list of user summaries, empty when no matches or empty input
-     */
-    /**
      * Resolves active users by FHIR Practitioner id (assessment-history service provider enrichment).
      *
      * @param fhirIds practitioner FHIR ids
