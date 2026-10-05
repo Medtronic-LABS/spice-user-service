@@ -1,11 +1,14 @@
 package com.mdtlabs.coreplatform.authservice.service.impl;
 
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,14 +17,17 @@ import com.mdtlabs.coreplatform.authservice.authenticationserver.DistrictCodeRes
 import com.mdtlabs.coreplatform.authservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.authservice.service.MigrationImpersonationService;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
+import com.mdtlabs.coreplatform.commonservice.common.audit.AuditChangeset;
+import com.mdtlabs.coreplatform.commonservice.common.audit.AuditLogWriter;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.ForbiddenException;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ContextsDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Audit;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.AuditLog;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.BaseEntity;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
-import com.mdtlabs.coreplatform.commonservice.common.repository.AuditLogRepository;
+import com.mdtlabs.coreplatform.commonservice.common.repository.AuditRepository;
 import com.mdtlabs.coreplatform.commonservice.common.security.InternalAssertionService;
 
 /**
@@ -39,7 +45,13 @@ public class MigrationImpersonationServiceImpl implements MigrationImpersonation
     private InternalAssertionService internalAssertionService;
 
     @Autowired
-    private AuditLogRepository auditLogRepository;
+    private AuditRepository auditRepository;
+
+    @Autowired
+    private AuditLogWriter auditLogWriter;
+
+    @Value("${audit.legacy-writer.enabled:false}")
+    private boolean legacyAuditWriterEnabled;
 
     @Autowired
     private DistrictCodeResolver districtCodeResolver;
@@ -105,20 +117,36 @@ public class MigrationImpersonationServiceImpl implements MigrationImpersonation
 
     /**
      * <p>
-     * Records every impersonation mint as its own {@link Audit} row - this isn't a normal entity
-     * CRUD event, so it isn't picked up by the Hibernate audit listener (UHIS-1526) and must be
-     * written explicitly.
+     * Records every impersonation mint - this isn't a normal entity CRUD event, so it isn't picked
+     * up by the Hibernate audit listeners (UHIS-1526) and must be written explicitly. Always
+     * written to {@code audit_log}; also to the legacy {@code audit} table while
+     * {@code audit.legacy-writer.enabled} is true (default false).
      * </p>
      */
     private void auditImpersonation(UserContextDTO caller, User targetUser) {
-        Audit audit = new Audit();
-        audit.setEntity(User.class.getSimpleName());
-        audit.setAction(AuthServiceConstants.AUDIT_ACTION_MIGRATION_IMPERSONATION);
-        audit.setEntityId(targetUser.getId());
-        audit.setColumnName(AuthServiceConstants.AUDIT_COLUMN_IMPERSONATED_BY);
-        audit.setNewValue(caller.getUsername());
-        audit.setCreatedBy(caller.getId());
-        audit.setUpdatedBy(caller.getId());
-        auditLogRepository.save(audit);
+        AuditLog auditLog = new AuditLog();
+        auditLog.setEntity(User.class.getSimpleName());
+        auditLog.setEntityId(targetUser.getId());
+        auditLog.setAction(AuthServiceConstants.AUDIT_ACTION_MIGRATION_IMPERSONATION);
+        auditLog.setChangesetId(AuditChangeset.currentId());
+        auditLog.setChangedBy(caller.getId());
+        auditLog.setTenantId(AuditLogWriter.tenantOrNull(caller.getTenantId()));
+        Map<String, Object> diff = new LinkedHashMap<>();
+        diff.put("old", null);
+        diff.put("new", caller.getUsername());
+        auditLog.getChanges().put(AuthServiceConstants.AUDIT_COLUMN_IMPERSONATED_BY, diff);
+        auditLogWriter.submit(auditLog);
+
+        if (legacyAuditWriterEnabled) {
+            Audit audit = new Audit();
+            audit.setEntity(User.class.getSimpleName());
+            audit.setAction(AuthServiceConstants.AUDIT_ACTION_MIGRATION_IMPERSONATION);
+            audit.setEntityId(targetUser.getId());
+            audit.setColumnName(AuthServiceConstants.AUDIT_COLUMN_IMPERSONATED_BY);
+            audit.setNewValue(caller.getUsername());
+            audit.setCreatedBy(caller.getId());
+            audit.setUpdatedBy(caller.getId());
+            auditRepository.save(audit);
+        }
     }
 }

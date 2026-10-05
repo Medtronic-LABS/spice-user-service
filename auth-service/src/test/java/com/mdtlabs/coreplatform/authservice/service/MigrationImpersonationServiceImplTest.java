@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -30,7 +31,9 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.ContextsDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
-import com.mdtlabs.coreplatform.commonservice.common.repository.AuditLogRepository;
+import com.mdtlabs.coreplatform.commonservice.common.audit.AuditLogWriter;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.AuditLog;
+import com.mdtlabs.coreplatform.commonservice.common.repository.AuditRepository;
 import com.mdtlabs.coreplatform.commonservice.common.security.InternalAssertionService;
 
 @ExtendWith(MockitoExtension.class)
@@ -47,7 +50,10 @@ class MigrationImpersonationServiceImplTest {
     InternalAssertionService internalAssertionService;
 
     @Mock
-    AuditLogRepository auditLogRepository;
+    AuditRepository auditRepository;
+
+    @Mock
+    AuditLogWriter auditLogWriter;
 
     @Mock
     DistrictCodeResolver districtCodeResolver;
@@ -104,6 +110,7 @@ class MigrationImpersonationServiceImplTest {
 
     @Test
     void mintAssertionForUserMintsAssertionForInactiveTargetAndAudits() {
+        ReflectionTestUtils.setField(migrationImpersonationService, "legacyAuditWriterEnabled", true);
         User targetUser = TestDataProvider.getUser();
         targetUser.setActive(false);
         when(userRepository.findById(targetUser.getId())).thenReturn(Optional.of(targetUser));
@@ -117,6 +124,20 @@ class MigrationImpersonationServiceImplTest {
         assertEquals("minted-assertion", response.getInternalAssertion());
         assertEquals(targetUser.getUsername(), response.getUserDetail().getUsername());
         assertEquals(Boolean.FALSE, response.getUserDetail().getIsJobUser());
-        verify(auditLogRepository).save(any());
+        verify(auditLogWriter).submit(any(AuditLog.class));
+        verify(auditRepository).save(any());
+    }
+
+    @Test
+    void mintAssertionForUserSkipsLegacyAuditWhenDisabled() {
+        ReflectionTestUtils.setField(migrationImpersonationService, "legacyAuditWriterEnabled", false);
+        User targetUser = TestDataProvider.getUser();
+        when(userRepository.findById(targetUser.getId())).thenReturn(Optional.of(targetUser));
+        when(internalAssertionService.mint(any())).thenReturn("minted-assertion");
+
+        migrationImpersonationService.mintAssertionForUser(authorizedCaller(), targetUser.getId());
+
+        verify(auditLogWriter).submit(any(AuditLog.class));
+        verify(auditRepository, never()).save(any());
     }
 }
