@@ -616,7 +616,7 @@ public class UserServiceImpl implements UserService {
             Key secretKeySpec = Keys.hmacShaKeyFor(apiKeySecretBytes);
             Jwts.parser().verifyWith((SecretKey) secretKeySpec).build()
                     .parseSignedClaims(user.getForgetPasswordToken()).getPayload();
-        } catch (ExpiredJwtException exception) {
+        } catch (ExpiredJwtException _) {
             Logger.logError(StringUtil.constructString(ErrorConstants.LINK_EXPIRED));
             throw new ForbiddenException(2008);
         }
@@ -1037,11 +1037,11 @@ public class UserServiceImpl implements UserService {
      */
     public User getUserById(Long id) {
         User user = userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(id);
-        Logger.logInfo(String.format("The data got from db %s", user));
         if (Objects.isNull(user)) {
             Logger.logInfo("Object is Null");
             throw new DataNotFoundException(2003);
         }
+        Logger.logInfo(String.format("User loaded from database: id=%s", user.getId()));
         return user;
     }
 
@@ -1328,7 +1328,7 @@ public class UserServiceImpl implements UserService {
                     && HIERARCHY_VISIBILITY_ROLES.contains(defaultRole.getName())) {
                 return new RoleLevelVisibility(loggedInUserId, true, defaultRole.getLevel());
             }
-        } catch (DataNotFoundException ignored) {
+        } catch (DataNotFoundException _) {
             // Non-admin suite users keep existing list behaviour.
         }
         return new RoleLevelVisibility(loggedInUserId, false, null);
@@ -1442,7 +1442,7 @@ public class UserServiceImpl implements UserService {
             List<Organization> organizations = new ObjectMapper().readValue(
                     String.valueOf(row.get(key)), new TypeReference<>() {});
             return organizations.stream().filter(org -> Objects.nonNull(org.getId())).toList();
-        } catch (Exception e) {
+        } catch (Exception _) {
             Logger.logError(String.format("Error while converting %s", errorContext));
             return new ArrayList<>();
         }
@@ -2977,7 +2977,7 @@ public class UserServiceImpl implements UserService {
         }
         try {
             return Long.parseLong(String.valueOf(value));
-        } catch (NumberFormatException ex) {
+        } catch (NumberFormatException _) {
             return null;
         }
     }

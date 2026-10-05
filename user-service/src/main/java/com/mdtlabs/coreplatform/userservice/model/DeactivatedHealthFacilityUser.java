@@ -11,6 +11,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Temporal;
 import jakarta.persistence.TemporalType;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import org.apache.commons.lang3.StringUtils;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -34,6 +35,7 @@ import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
  */
 @Entity
 @Data
+@EqualsAndHashCode(callSuper = false)
 @Table(name = TableConstants.DEACTIVATED_HEALTHFACILITY_USERS)
 public class DeactivatedHealthFacilityUser extends BaseEntity {
 

@@ -48,7 +48,7 @@ public class TestDataProvider {
     private static <T> MockedStatic<T> safeMockStatic(Class<T> classToMock) {
         try {
             return mockStatic(classToMock);
-        } catch (org.mockito.exceptions.base.MockitoException e) {
+        } catch (org.mockito.exceptions.base.MockitoException _) {
             // If mock is already registered, clean up and try again
             cleanUp();
             return mockStatic(classToMock);
