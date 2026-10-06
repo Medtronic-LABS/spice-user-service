@@ -27,6 +27,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.ChiefdomSummaryDT
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictSummaryDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -318,6 +319,36 @@ public class UserControllerTest {
         verify(userService, never()).getDistrictsByUserId(any());
         verify(geoEnrichmentUtil).enrichFromVillages(any(UserResponseDTO.class));
         verify(geoEnrichmentUtil).enrichFromUserAssignments(anyList());
+    }
+
+    @Test
+    void getUserVillageIds_returnsDistinctNonNullVillageIds() {
+        Long userId = 159L;
+        VillageDTO first = new VillageDTO();
+        first.setId(10L);
+        VillageDTO duplicate = new VillageDTO();
+        duplicate.setId(10L);
+        VillageDTO second = new VillageDTO();
+        second.setId(20L);
+        VillageDTO withoutId = new VillageDTO();
+        when(userService.getUserVillages(userId)).thenReturn(List.of(first, duplicate, second, withoutId));
+
+        ResponseEntity<List<Long>> response = userController.getUserVillageIds(userId);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(List.of(10L, 20L), response.getBody());
+        verify(userService).getUserVillages(userId);
+    }
+
+    @Test
+    void getUserVillageIds_noVillages_returnsEmptyList() {
+        Long userId = 159L;
+        when(userService.getUserVillages(userId)).thenReturn(new ArrayList<>());
+
+        ResponseEntity<List<Long>> response = userController.getUserVillageIds(userId);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertTrue(response.getBody().isEmpty());
     }
 
     @Test

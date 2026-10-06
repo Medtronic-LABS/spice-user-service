@@ -434,6 +434,27 @@ public class UserController {
     }
 
     /**
+     * <p>
+     * Returns just the ids of the villages assigned to a user. Used by fhir-mapper's PO/FO dashboard
+     * count APIs to resolve a practitioner's team scope without pulling the full enriched user. The ids
+     * are the same distinct, non-null {@code villages} ids that {@link #getUserVillages} returns, which
+     * is what spice-service's static-data sync uses to scope a PO/FO's team.
+     * </p>
+     *
+     * @param userId The internal user id whose village ids are to be fetched.
+     * @return The distinct village ids assigned to the user; empty when none are assigned.
+     */
+    @PostMapping("/village-ids/{userId}")
+    public ResponseEntity<List<Long>> getUserVillageIds(@PathVariable("userId") Long userId) {
+        List<Long> villageIds = userService.getUserVillages(userId).stream()
+                .map(VillageDTO::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        return ResponseEntity.ok(villageIds);
+    }
+
+    /**
      * Resolves active users by FHIR Practitioner id (assessment-history service provider enrichment).
      *
      * @param fhirIds practitioner FHIR ids
