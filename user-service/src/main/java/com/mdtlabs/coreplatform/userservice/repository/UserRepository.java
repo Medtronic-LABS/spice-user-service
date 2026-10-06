@@ -75,14 +75,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + " AND (COALESCE(:tenantIds) is null OR uo.id in (:tenantIds)) "
             + " AND user.isDeleted=false AND user.isActive=true " + SEARCH_TERM + PHONE_NUMBER_SEARCH;
 
-    String GET_ALL_USERS = "select distinct user from User as user join user.roles as role left join user.organizations as uo "
-            + " WHERE (coalesce (:roles) is null or role.name in (:roles)) "
-            + " AND ((COALESCE(:tenantIds) IS NULL AND (user.country.id IS NULL OR user.country.id = :countryId)) OR (COALESCE(:tenantIds) IS NOT NULL AND user.country.id = :countryId))"
-            + " AND (:countryId IS null OR role.name NOT IN ('SUPER_USER', 'JOB_USER'))"
-            + " AND (:isSuperUser = true OR user.id NOT IN (SELECT u.id FROM User u JOIN u.roles r WHERE r.name = 'SUPER_USER'))"
-            + " AND ((:includesDisabled = true and user.id in (:userIds)) or  (:includesDisabled = false and COALESCE(:tenantIds) is null OR uo.id in (:tenantIds))) "
-            + " AND user.isDeleted=false " + SEARCH_TERM + PHONE_NUMBER_SEARCH;
-
     String GET_HEALTH_FACILITY_USERS = "SELECT DISTINCT u.* " +
             "FROM \"user\" u " +
             "LEFT JOIN user_organization uo ON u.id = uo.user_id AND uo.organization_id = :tenantId " +
@@ -327,6 +319,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + " FROM user_district ud"
             + " WHERE ud.is_deleted = false AND ud.is_active = true"
             + " UNION ALL"
+            + " SELECT uc.user_id, c.district_id"
+            + " FROM user_chiefdom uc"
+            + " JOIN chiefdom c ON c.id = uc.chiefdom_id"
+            + " WHERE uc.is_deleted = false AND uc.is_active = true"
+            + " UNION ALL"
             + " SELECT uv.user_id, v.district_id"
             + " FROM user_village uv"
             + " JOIN village v ON v.id = uv.village_id"
@@ -417,6 +414,86 @@ public interface UserRepository extends JpaRepository<User, Long> {
     public static final String GET_USERS_NATIVE_WITH_DISTRICT_SCOPE_COUNT =
             "SELECT count(*) FROM (" + GET_USERS_NATIVE_WITH_DISTRICT_SCOPE + ") geo_scoped_users_count";
 
+    // Geo-scoped variants of GET_USERS_WITH_SUPER_ADMINS_NATIVE: the base query has no geo filter at all
+    // (it's normally reached only by unrestricted SUPER_ADMIN/SUPER_USER callers), so a geo-scoped caller
+    // (AM/DM/HO) who happens to satisfy the superAdminUsers conditions would otherwise see every super
+    // admin across the whole country, bypassing their chiefdom/district scope entirely.
+    public static final String GET_USERS_WITH_SUPER_ADMINS_NATIVE_WITH_CHIEFDOM_SCOPE =
+            GET_USERS_WITH_SUPER_ADMINS_NATIVE + USER_GEO_CHIEFDOM_SCOPE_FILTER;
+
+    public static final String GET_USERS_WITH_SUPER_ADMINS_NATIVE_WITH_CHIEFDOM_SCOPE_COUNT =
+            "SELECT count(*) FROM (" + GET_USERS_WITH_SUPER_ADMINS_NATIVE_WITH_CHIEFDOM_SCOPE + ") super_admins_chiefdom_scope_count";
+
+    public static final String GET_USERS_WITH_SUPER_ADMINS_NATIVE_WITH_DISTRICT_SCOPE =
+            GET_USERS_WITH_SUPER_ADMINS_NATIVE + USER_GEO_DISTRICT_SCOPE_FILTER;
+
+    public static final String GET_USERS_WITH_SUPER_ADMINS_NATIVE_WITH_DISTRICT_SCOPE_COUNT =
+            "SELECT count(*) FROM (" + GET_USERS_WITH_SUPER_ADMINS_NATIVE_WITH_DISTRICT_SCOPE + ") super_admins_district_scope_count";
+
+    /**
+     * Role/tenant/country/super-user eligibility for the unrestricted (SUPER_ADMIN/SUPER_USER) admin-user
+     * list on the COMMUNITY app. An EXISTS over a per-row (role, organization) combination, mirroring the
+     * semantics the old JPQL query got for free by joining {@code user.roles} and left-joining
+     * {@code user.organizations} then selecting distinct users: a user qualifies if there's at least one
+     * (role, organization) pairing that satisfies every condition together.
+     */
+    public static final String GET_ALL_USERS_NATIVE_EXISTS =
+            " EXISTS ("
+            + " SELECT 1 FROM user_role ur"
+            + " JOIN role r ON r.id = ur.role_id"
+            + " LEFT JOIN user_organization uo ON uo.user_id = u.id"
+            + " WHERE ur.user_id = u.id"
+            + " AND (CAST(:roles AS VARCHAR[]) IS NULL OR r.name = ANY(CAST(:roles AS VARCHAR[])))"
+            + " AND ((COALESCE(:tenantIds) IS NULL AND (u.country_id IS NULL OR u.country_id = :countryId))"
+            + " OR (COALESCE(:tenantIds) IS NOT NULL AND u.country_id = :countryId))"
+            + " AND (:countryId IS NULL OR r.name NOT IN ('SUPER_USER', 'JOB_USER'))"
+            + " AND (:isSuperUser = true OR NOT EXISTS ("
+            + " SELECT 1 FROM user_role ur2 JOIN role r2 ON r2.id = ur2.role_id"
+            + " WHERE ur2.user_id = u.id AND r2.name = 'SUPER_USER'))"
+            + " AND ((:includesDisabled = true AND u.id IN (:userIds))"
+            + " OR (:includesDisabled = false AND COALESCE(:tenantIds) IS NULL)"
+            + " OR uo.organization_id = ANY(CAST(:tenantIds AS bigint[])))"
+            + " )";
+
+    public static final String GET_ALL_USERS_NATIVE_SEARCH_TERM =
+            " AND (" +
+            " COALESCE(:searchTerm) IS NULL OR (" +
+            " lower(u.first_name) LIKE lower(CONCAT('%', CAST(:searchTerm AS text), '%'))" +
+            " OR lower(u.last_name) LIKE lower(CONCAT('%', CAST(:searchTerm AS text), '%'))" +
+            " OR lower(u.username) LIKE lower(CONCAT('%', CAST(:searchTerm AS text), '%'))" +
+            " OR lower(CONCAT(u.first_name, ' ', u.last_name))" +
+            "    LIKE lower(CONCAT('%', CAST(:searchTerm AS text), '%'))" +
+            " OR lower(u.email) LIKE lower(CONCAT('%', CAST(:searchTerm AS text), '%'))" +
+            " OR (COALESCE(:phoneNumber) IS NOT NULL AND u.phone_number"
+            + "     LIKE CONCAT('%', CAST(:phoneNumber AS text), '%'))" +
+            " ) )";
+
+    public static final String GET_ALL_USERS_NATIVE_PHONE_NUMBER_SEARCH =
+            " AND (COALESCE(:phoneNumber) IS NULL OR COALESCE(:searchTerm) IS NOT NULL"
+            + " OR u.phone_number LIKE CONCAT('%', CAST(:phoneNumber AS text), '%'))";
+
+    // No DISTINCT needed: unlike GET_USERS_NATIVE's joins, the role/org match is an EXISTS subquery,
+    // so this is already one row per user.
+    public static final String GET_ALL_USERS_NATIVE =
+            " SELECT u.id AS id, u.updated_at AS updatedAt"
+            + " FROM \"user\" u"
+            + " WHERE u.is_deleted = false"
+            + " AND " + GET_ALL_USERS_NATIVE_EXISTS
+            + GET_ALL_USERS_NATIVE_SEARCH_TERM
+            + GET_ALL_USERS_NATIVE_PHONE_NUMBER_SEARCH;
+
+    // Explicit count query — same reasoning as the other native list queries above.
+    public static final String GET_ALL_USERS_NATIVE_COUNT =
+            "SELECT count(*) FROM (" + GET_ALL_USERS_NATIVE + ") all_users_count";
+
+    // Filters by district directly in SQL via USER_GEO_DISTRICT_SUBQUERY, instead of materializing a
+    // (potentially huge) set of matching user ids in Java and re-binding them as an IN-list.
+    public static final String GET_ALL_USERS_NATIVE_WITH_DISTRICT_SCOPE =
+            GET_ALL_USERS_NATIVE + " AND u.id IN (" + USER_GEO_DISTRICT_SUBQUERY + ")";
+
+    public static final String GET_ALL_USERS_NATIVE_WITH_DISTRICT_SCOPE_COUNT =
+            "SELECT count(*) FROM (" + GET_ALL_USERS_NATIVE_WITH_DISTRICT_SCOPE + ") all_users_district_scope_count";
+
     /**
      * Gets User by username
      *
@@ -506,21 +583,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
                         @Param(Constants.COUNTRY_ID) Long countryId, @Param(Constants.ROLE_REDIS_KEY) List<String> roles,
                         Pageable pageable, @Param(Constants.PARAM_PHONE_NUMBER) Long phoneNumber);
 
-   /**
-     * Gets All users by given tenant ids.
-     *
-     * @param tenantIds  tenant ids for which the users need to be listed is given
-     * @param searchTerm the search term for which the users need to be listed is given
-     * @param pageable   Pageable of for which the users need to be listed is given
-     * @return Page<User> Page of users with super admins are retrieved
-     */
-    @Query(value = GET_ALL_USERS)
-    Page<User> getAllUsers(@Param(Constants.TENANT_IDS) Set<Long> tenantIds, @Param(Constants.SEARCH_TERM_FIELD) String searchTerm,
-                           @Param(Constants.COUNTRY_ID) Long countryId, @Param(Constants.ROLE_REDIS_KEY) List<String> roles,
-                           Pageable pageable, @Param(Constants.PARAM_PHONE_NUMBER) Long phoneNumber,
-                           @Param(Constants.INCLUDES_DISABLED) boolean includesDisabled, @Param("userIds") Set<Long> userIds,
-                           boolean isSuperUser);
-
     /**
      * <p>
      * Executes a native SQL query to retrieve a paginated list of users, including super admins, based on various filtering criteria.
@@ -545,6 +607,27 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query(value = GET_USERS_WITH_SUPER_ADMINS_NATIVE, countQuery = GET_USERS_WITH_SUPER_ADMINS_NATIVE_COUNT, nativeQuery = true)
     Page<Map<String, Object>> getUsersWithSuperAdminsNative(@Param("query") UsersWithSuperAdminsNativeQueryParams query,
                                                             Pageable pageable);
+
+    /**
+     * Same as {@link #getUsersWithSuperAdminsNative}, narrowed to the given chiefdoms — for a geo-scoped
+     * (AM) caller who also satisfies the superAdminUsers conditions.
+     */
+    @Query(value = GET_USERS_WITH_SUPER_ADMINS_NATIVE_WITH_CHIEFDOM_SCOPE,
+            countQuery = GET_USERS_WITH_SUPER_ADMINS_NATIVE_WITH_CHIEFDOM_SCOPE_COUNT, nativeQuery = true)
+    Page<Map<String, Object>> getUsersWithSuperAdminsNativeWithChiefdomScope(
+            @Param("query") UsersWithSuperAdminsNativeQueryParams query,
+            @Param("chiefdomIds") List<Long> chiefdomIds, Pageable pageable);
+
+    /**
+     * Same as {@link #getUsersWithSuperAdminsNative}, narrowed to the given districts — for a geo-scoped
+     * (DM/HO) caller, or an unrestricted caller filtering by district, who also satisfies the
+     * superAdminUsers conditions.
+     */
+    @Query(value = GET_USERS_WITH_SUPER_ADMINS_NATIVE_WITH_DISTRICT_SCOPE,
+            countQuery = GET_USERS_WITH_SUPER_ADMINS_NATIVE_WITH_DISTRICT_SCOPE_COUNT, nativeQuery = true)
+    Page<Map<String, Object>> getUsersWithSuperAdminsNativeWithDistrictScope(
+            @Param("query") UsersWithSuperAdminsNativeQueryParams query,
+            @Param("districtIds") List<Long> districtIds, Pageable pageable);
 
     /**
      * <p>
@@ -602,6 +685,31 @@ public interface UserRepository extends JpaRepository<User, Long> {
                                                               @Param("applyRoleLevelFilter") boolean applyRoleLevelFilter,
                                                               @Param("viewerRoleLevel") Long viewerRoleLevel,
                                                               Pageable pageable);
+
+    /**
+     * Unrestricted (SUPER_ADMIN/SUPER_USER) admin-user list on the COMMUNITY app, with no district filter.
+     */
+    @Query(value = GET_ALL_USERS_NATIVE, countQuery = GET_ALL_USERS_NATIVE_COUNT, nativeQuery = true)
+    Page<Map<String, Object>> getAllUsersNative(@Param("tenantIds") Long[] tenantIds, @Param("searchTerm") String searchTerm,
+                                                @Param("countryId") Long countryId, @Param("roles") String[] roles,
+                                                @Param("phoneNumber") Long phoneNumber,
+                                                @Param(Constants.INCLUDES_DISABLED) boolean includesDisabled,
+                                                @Param("userIds") Set<Long> userIds,
+                                                @Param("isSuperUser") boolean isSuperUser,
+                                                Pageable pageable);
+
+    /**
+     * Unrestricted (SUPER_ADMIN/SUPER_USER) admin-user list on the COMMUNITY app, filtered by district.
+     */
+    @Query(value = GET_ALL_USERS_NATIVE_WITH_DISTRICT_SCOPE, countQuery = GET_ALL_USERS_NATIVE_WITH_DISTRICT_SCOPE_COUNT, nativeQuery = true)
+    Page<Map<String, Object>> getAllUsersNativeWithDistrictScope(@Param("tenantIds") Long[] tenantIds, @Param("searchTerm") String searchTerm,
+                                                @Param("countryId") Long countryId, @Param("roles") String[] roles,
+                                                @Param("phoneNumber") Long phoneNumber,
+                                                @Param(Constants.INCLUDES_DISABLED) boolean includesDisabled,
+                                                @Param("userIds") Set<Long> userIds,
+                                                @Param("isSuperUser") boolean isSuperUser,
+                                                @Param("districtIds") List<Long> districtIds,
+                                                Pageable pageable);
 
     /**
      * Gets a user by username and phonenumber.

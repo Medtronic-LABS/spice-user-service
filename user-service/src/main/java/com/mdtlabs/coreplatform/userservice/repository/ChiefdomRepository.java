@@ -65,4 +65,6 @@ public interface ChiefdomRepository extends JpaRepository<Chiefdom, Long> {
             @Param("districtIds") Collection<Long> districtIds,
             @Param("chiefdomIds") Collection<Long> chiefdomIds);
 
+    List<Chiefdom> findByIdInAndIsDeletedFalse(Collection<Long> ids);
+
 }

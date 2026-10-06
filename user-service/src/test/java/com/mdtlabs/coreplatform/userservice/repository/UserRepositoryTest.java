@@ -101,4 +101,16 @@ class UserRepositoryTest {
         assertTrue(UserRepository.GET_USERS_WITH_SUPER_ADMINS_NATIVE_COUNT
                 .contains(UserRepository.GET_USERS_WITH_SUPER_ADMINS_NATIVE));
     }
+
+    @Test
+    @DisplayName("GET_ALL_USERS_NATIVE_EXISTS matches on tenant membership regardless of includesDisabled, "
+            + "so includesDisabled=true + tenantIds still includes active tenant members instead of only "
+            + "the deactivated userIds list")
+    void getAllUsersNativeExists_tenantMatchIsNotGatedOnIncludesDisabledFalse() {
+        assertFalse(UserRepository.GET_ALL_USERS_NATIVE_EXISTS.contains(
+                "includesDisabled = false AND (COALESCE(:tenantIds) IS NULL"
+                        + " OR uo.organization_id"));
+        assertTrue(UserRepository.GET_ALL_USERS_NATIVE_EXISTS.contains(
+                "OR uo.organization_id = ANY(CAST(:tenantIds AS bigint[])))"));
+    }
 }

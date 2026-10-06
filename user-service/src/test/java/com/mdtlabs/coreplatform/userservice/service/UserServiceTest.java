@@ -1395,7 +1395,8 @@ class UserServiceTest {
 
         userService.getUsersByTenants(request);
 
-        verify(userRepository, never()).getAllUsers(any(), any(), any(), any(), any(), any(), anyBoolean(), any(), anyBoolean());
+        verify(userRepository, never()).getAllUsersNative(any(), any(), any(), any(), any(), anyBoolean(), any(), anyBoolean(), any());
+        verify(userRepository, never()).getAllUsersNativeWithDistrictScope(any(), any(), any(), any(), any(), anyBoolean(), any(), anyBoolean(), any(), any());
         verify(userRepository).getUsersnativeWithChiefdomScope(any(), any(), any(), any(), any(), any(),
                 anyBoolean(), anyBoolean(), eq(List.of(99L)), any(), anyBoolean(), any(), any());
         assertNull(tenantCaptor.getValue());
@@ -1881,6 +1882,44 @@ class UserServiceTest {
     }
 
     @Test
+    @DisplayName("getUsersByTenants super-admin list applies the requested district scope instead of returning everything")
+    void getUsersByTenants_superAdminList_appliesDistrictScope() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        TestDataProvider.mockValidSearchData(true);
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.unrestricted());
+        doNothing().when(geoScopeService).applyUserListScope(any());
+
+        Organization organization = TestDataProvider.getOrganization();
+        when(organizationService.getOrganization(TestConstants.ONE)).thenReturn(organization);
+
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setCountryId(organization.getFormDataId());
+        request.setSkip(0);
+        request.setLimit(10);
+        request.setIsSiteUsers(Constants.BOOLEAN_FALSE);
+        request.setIsFacilityUsersOnly(Constants.BOOLEAN_FALSE);
+        request.setTenantId(TestConstants.ONE);
+        request.setRoleNames(Collections.emptyList());
+        request.setDistrictIds(List.of(5L));
+
+        when(roleService.getRoleGroups(request)).thenReturn(Map.of(
+                Constants.GROUP_NAME_SPICE, List.of(TestDataProvider.getRoleResponse(Constants.ROLE_SUPER_ADMIN))));
+        when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
+        when(organizationUtil.getParentChildTenantMap()).thenReturn(Map.of(TestConstants.ONE, List.of(2L)));
+        when(userRepository.getUsersWithSuperAdminsNativeWithDistrictScope(any(), eq(List.of(5L)), any()))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        userService.getUsersByTenants(request);
+
+        verify(userRepository).getUsersWithSuperAdminsNativeWithDistrictScope(any(), eq(List.of(5L)), any());
+        verify(userRepository, never()).getUsersWithSuperAdminsNative(any(), any());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
     @DisplayName("getUsersByTenants disables role-level filter when default admin role is unavailable")
     void getUsersByTenants_noDefaultAdminRole_disablesRoleLevelVisibilityFilter() {
         TestDataProvider.init();
@@ -1960,9 +1999,11 @@ class UserServiceTest {
         poUser.setRoles(Set.of(poRole));
         poUser.setVillages(List.of(village1, village2));
 
-        Page<User> users = new PageImpl<>(List.of(poUser));
-        when(userRepository.getAllUsers(any(), any(), any(), any(), any(), any(), anyBoolean(), any(), anyBoolean()))
-                .thenReturn(users);
+        Map<String, Object> poUserRow = new HashMap<>();
+        poUserRow.put(Constants.ID, 500L);
+        when(userRepository.getAllUsersNative(any(), any(), any(), any(), any(), anyBoolean(), any(), anyBoolean(), any()))
+                .thenReturn(new PageImpl<>(List.of(poUserRow)));
+        when(userRepository.findWithListResponseAssociationsByIdIn(List.of(500L))).thenReturn(List.of(poUser));
         when(modelMapper.map(anyList(), any(java.lang.reflect.Type.class))).thenAnswer(invocation -> {
             List<User> inputUsers = invocation.getArgument(0);
             return inputUsers.stream().map(u -> {
@@ -2054,9 +2095,11 @@ class UserServiceTest {
         foUser.setRoles(Set.of(foRole));
         foUser.setVillages(List.of(village1, village2));
 
-        Page<User> users = new PageImpl<>(List.of(foUser));
-        when(userRepository.getAllUsers(any(), any(), any(), any(), any(), any(), anyBoolean(), any(), anyBoolean()))
-                .thenReturn(users);
+        Map<String, Object> foUserRow = new HashMap<>();
+        foUserRow.put(Constants.ID, 700L);
+        when(userRepository.getAllUsersNative(any(), any(), any(), any(), any(), anyBoolean(), any(), anyBoolean(), any()))
+                .thenReturn(new PageImpl<>(List.of(foUserRow)));
+        when(userRepository.findWithListResponseAssociationsByIdIn(List.of(700L))).thenReturn(List.of(foUser));
         when(modelMapper.map(anyList(), any(java.lang.reflect.Type.class))).thenAnswer(invocation -> {
             List<User> inputUsers = invocation.getArgument(0);
             return inputUsers.stream().map(u -> {
@@ -2111,23 +2154,193 @@ class UserServiceTest {
         request.setAppTypes(List.of(Constants.APP_TYPE_COMMUNITY));
         request.setTenantIds(List.of(2L));
 
-        Page<User> users = new PageImpl<>(List.of());
-        when(userRepository.getAllUsers(any(), any(), any(), any(), any(), any(), anyBoolean(), any(), anyBoolean()))
-                .thenReturn(users);
+        when(userRepository.getAllUsersNative(any(), any(), any(), any(), any(), anyBoolean(), any(), anyBoolean(), any()))
+                .thenReturn(new PageImpl<>(List.of()));
 
         ResponseListDTO<UserResponseDTO> response = userService.getUsersByTenants(request);
 
         assertNotNull(response);
-        verify(userRepository).getAllUsers(
+        verify(userRepository).getAllUsersNative(
                 any(),
                 eq("1111010101"),
-                any(),
                 any(),
                 any(),
                 eq(1111010101L),
                 anyBoolean(),
                 any(),
-                anyBoolean());
+                anyBoolean(),
+                any());
+        verify(userRepository, never()).getAllUsersNativeWithDistrictScope(any(), any(), any(), any(), any(),
+                anyBoolean(), any(), anyBoolean(), any(), any());
+    }
+
+    private SearchRequestDTO districtFilterRequest(List<Long> districtIds) {
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setSearchTerm("");
+        request.setSkip(0);
+        request.setLimit(10);
+        request.setCountryId(1L);
+        request.setDistrictIds(districtIds);
+        request.setIsFacilityUsersOnly(Constants.BOOLEAN_FALSE);
+        return request;
+    }
+
+    @Test
+    @DisplayName("getUsersByTenants normalises a [null] districtIds payload to no filter before scoping")
+    void getUsersByTenants_nullDistrictIdInPayload_normalisedBeforeScoping() {
+        TestDataProvider.mockCallerUserContext();
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.divisionalManager(List.of(10L, 11L)));
+        doNothing().when(geoScopeService).applyUserListScope(any());
+        when(roleService.getRoleGroups(any())).thenReturn(Map.of());
+        when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
+        when(userRepository.getUsersnativeWithDistrictScope(any(), any(), any(), any(), any(), any(), anyBoolean(),
+                anyBoolean(), any(), any(), anyBoolean(), any(), any())).thenReturn(new PageImpl<>(List.of()));
+        ArgumentCaptor<SearchRequestDTO> requestCaptor = ArgumentCaptor.forClass(SearchRequestDTO.class);
+        List<Long> districtIdsWithNull = new ArrayList<>();
+        districtIdsWithNull.add(null);
+
+        userService.getUsersByTenants(districtFilterRequest(districtIdsWithNull));
+
+        verify(geoScopeService).applyUserListScope(requestCaptor.capture());
+        assertTrue(requestCaptor.getValue().getDistrictIds().isEmpty());
+    }
+
+    @Test
+    @DisplayName("getUsersByTenants filters an unrestricted admin list by requested districtIds")
+    void getUsersByTenants_unrestricted_filtersByRequestedDistricts() {
+        TestDataProvider.mockCallerUserContext();
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.unrestricted());
+        when(roleService.getRoleGroups(any())).thenReturn(Map.of());
+        when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
+        when(userRepository.getUsersnativeWithDistrictScope(any(), any(), any(), any(), any(), any(), anyBoolean(),
+                anyBoolean(), any(), any(), anyBoolean(), any(), any())).thenReturn(new PageImpl<>(List.of()));
+
+        userService.getUsersByTenants(districtFilterRequest(List.of(5L)));
+
+        verify(userRepository).getUsersnativeWithDistrictScope(isNull(), any(), any(), any(), any(), any(), anyBoolean(),
+                anyBoolean(), eq(List.of(5L)), any(), anyBoolean(), any(), any());
+        verify(userRepository, never()).getUsersnative(any(), any(), any(), any(), any(), any(), anyBoolean(),
+                anyBoolean(), any(), anyBoolean(), any(), any());
+    }
+
+    @Test
+    @DisplayName("getUsersByTenants narrows a DM list to the requested districts")
+    void getUsersByTenants_divisionalManager_filtersByRequestedDistricts() {
+        TestDataProvider.mockCallerUserContext();
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.divisionalManager(List.of(10L, 11L)));
+        doNothing().when(geoScopeService).applyUserListScope(any());
+        when(roleService.getRoleGroups(any())).thenReturn(Map.of());
+        when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
+        when(userRepository.getUsersnativeWithDistrictScope(any(), any(), any(), any(), any(), any(), anyBoolean(),
+                anyBoolean(), any(), any(), anyBoolean(), any(), any())).thenReturn(new PageImpl<>(List.of()));
+
+        userService.getUsersByTenants(districtFilterRequest(List.of(10L)));
+
+        verify(userRepository).getUsersnativeWithDistrictScope(any(), any(), any(), any(), any(), any(), anyBoolean(),
+                anyBoolean(), eq(List.of(10L)), any(), anyBoolean(), any(), any());
+    }
+
+    @Test
+    @DisplayName("getUsersByTenants rejects a DM requesting an out-of-scope district")
+    void getUsersByTenants_divisionalManager_outOfScopeDistrict_propagatesForbidden() {
+        TestDataProvider.mockCallerUserContext();
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.divisionalManager(List.of(10L, 11L)));
+        doThrow(new ForbiddenException()).when(geoScopeService).applyUserListScope(any());
+        when(roleService.getRoleGroups(any())).thenReturn(Map.of());
+        when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
+
+        assertThrows(ForbiddenException.class,
+                () -> userService.getUsersByTenants(districtFilterRequest(List.of(99L))));
+        verify(userRepository, never()).getUsersnativeWithDistrictScope(any(), any(), any(), any(), any(), any(),
+                anyBoolean(), anyBoolean(), any(), any(), anyBoolean(), any(), any());
+    }
+
+    @Test
+    @DisplayName("getUsersByTenants narrows an AM list to assigned chiefdoms within the requested districts")
+    void getUsersByTenants_areaManager_filtersChiefdomsByRequestedDistricts() {
+        TestDataProvider.mockCallerUserContext();
+        when(geoScopeService.resolveForCurrentUser())
+                .thenReturn(GeoScope.areaManager(List.of(98L, 99L), List.of(10L, 11L)));
+        doNothing().when(geoScopeService).applyUserListScope(any());
+        when(roleService.getRoleGroups(any())).thenReturn(Map.of());
+        when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
+        Chiefdom inDistrict = new Chiefdom();
+        inDistrict.setId(99L);
+        inDistrict.setDistrictId(10L);
+        Chiefdom otherDistrict = new Chiefdom();
+        otherDistrict.setId(98L);
+        otherDistrict.setDistrictId(11L);
+        when(chiefdomRepository.findByIdInAndIsDeletedFalse(List.of(98L, 99L))).thenReturn(List.of(otherDistrict, inDistrict));
+        when(userRepository.getUsersnativeWithChiefdomScope(any(), any(), any(), any(), any(), any(), anyBoolean(),
+                anyBoolean(), any(), any(), anyBoolean(), any(), any())).thenReturn(new PageImpl<>(List.of()));
+
+        userService.getUsersByTenants(districtFilterRequest(List.of(10L)));
+
+        verify(userRepository).getUsersnativeWithChiefdomScope(any(), any(), any(), any(), any(), any(), anyBoolean(),
+                anyBoolean(), eq(List.of(99L)), any(), anyBoolean(), any(), any());
+    }
+
+    @Test
+    @DisplayName("getUsersByTenants returns empty, not forbidden, when an AM's district has none of their chiefdoms")
+    void getUsersByTenants_areaManager_districtWithNoMatchingChiefdoms_returnsEmpty() {
+        TestDataProvider.mockCallerUserContext();
+        when(geoScopeService.resolveForCurrentUser())
+                .thenReturn(GeoScope.areaManager(List.of(98L), List.of(10L, 11L)));
+        doNothing().when(geoScopeService).applyUserListScope(any());
+        when(roleService.getRoleGroups(any())).thenReturn(Map.of());
+        when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
+        Chiefdom otherDistrict = new Chiefdom();
+        otherDistrict.setId(98L);
+        otherDistrict.setDistrictId(11L);
+        when(chiefdomRepository.findByIdInAndIsDeletedFalse(List.of(98L))).thenReturn(List.of(otherDistrict));
+
+        ResponseListDTO<UserResponseDTO> response =
+                userService.getUsersByTenants(districtFilterRequest(List.of(10L)));
+
+        assertEquals(Long.valueOf(0L), response.getTotalCount());
+        assertTrue(response.getData().isEmpty());
+        verify(userRepository, never()).getUsersnativeWithChiefdomScope(any(), any(), any(), any(), any(), any(),
+                anyBoolean(), anyBoolean(), any(), any(), anyBoolean(), any(), any());
+    }
+
+    @Test
+    @DisplayName("getUsersByTenants community list filters by requested districtIds via SQL")
+    void getUsersByTenants_communityApp_filtersByRequestedDistricts() {
+        TestDataProvider.mockCallerUserContext();
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.unrestricted());
+        Map<String, Object> userRow = new HashMap<>();
+        userRow.put(Constants.ID, 7L);
+        when(userRepository.getAllUsersNativeWithDistrictScope(any(), any(), any(), any(), any(), anyBoolean(),
+                any(), anyBoolean(), eq(List.of(5L)), any())).thenReturn(new PageImpl<>(List.of(userRow)));
+        User loadedUser = new User();
+        loadedUser.setId(7L);
+        when(userRepository.findWithListResponseAssociationsByIdIn(List.of(7L))).thenReturn(List.of(loadedUser));
+        SearchRequestDTO request = districtFilterRequest(List.of(5L));
+        request.setAppTypes(List.of(Constants.APP_TYPE_COMMUNITY));
+
+        userService.getUsersByTenants(request);
+
+        verify(userRepository).getAllUsersNativeWithDistrictScope(any(), any(), any(), any(), any(), anyBoolean(),
+                any(), anyBoolean(), eq(List.of(5L)), any());
+        verify(userRepository, never()).getAllUsersNative(any(), any(), any(), any(), any(), anyBoolean(), any(),
+                anyBoolean(), any());
+    }
+
+    @Test
+    @DisplayName("getUsersByTenants community list returns empty when no users belong to the requested districts")
+    void getUsersByTenants_communityApp_noUsersInRequestedDistricts_returnsEmpty() {
+        TestDataProvider.mockCallerUserContext();
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.unrestricted());
+        when(userRepository.getAllUsersNativeWithDistrictScope(any(), any(), any(), any(), any(), anyBoolean(),
+                any(), anyBoolean(), eq(List.of(5L)), any())).thenReturn(new PageImpl<>(List.of()));
+        SearchRequestDTO request = districtFilterRequest(List.of(5L));
+        request.setAppTypes(List.of(Constants.APP_TYPE_COMMUNITY));
+
+        ResponseListDTO<UserResponseDTO> response = userService.getUsersByTenants(request);
+
+        assertEquals(Long.valueOf(0L), response.getTotalCount());
+        assertTrue(response.getData().isEmpty());
+        verify(userRepository, never()).findWithListResponseAssociationsByIdIn(any());
     }
 
     private Page<User> getUsers() {

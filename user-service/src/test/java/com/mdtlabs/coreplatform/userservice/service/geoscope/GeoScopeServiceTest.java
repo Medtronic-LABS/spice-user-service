@@ -202,6 +202,46 @@ class GeoScopeServiceTest {
     }
 
     @Test
+    void applyUserListScope_rejectsOutOfScopeDistrictForDivisionalManager() {
+        UserContextDTO user = userWithRole(Constants.ROLE_DIVISIONAL_MANAGER);
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+        when(userDistrictRepository.findDistrictIdsByUserId(1L)).thenReturn(List.of(1L, 2L));
+
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setDistrictIds(List.of(99L));
+
+        assertThrows(ForbiddenException.class, () -> geoScopeService.applyUserListScope(request));
+    }
+
+    @Test
+    void applyUserListScope_rejectsOutOfScopeDistrictForAreaManager() {
+        UserContextDTO user = userWithRole(Constants.ROLE_AREA_MANAGER);
+        Chiefdom assignedChiefdom = buildChiefdom(4L, 1L);
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+        when(userChiefdomRepository.findChiefdomIdsByUserId(1L)).thenReturn(List.of(4L));
+        when(chiefdomRepository.findAllById(List.of(4L))).thenReturn(List.of(assignedChiefdom));
+
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setDistrictIds(List.of(99L));
+
+        assertThrows(ForbiddenException.class, () -> geoScopeService.applyUserListScope(request));
+    }
+
+    @Test
+    void applyUserListScope_rejectsOutOfScopeChiefdomForAreaManager() {
+        UserContextDTO user = userWithRole(Constants.ROLE_AREA_MANAGER);
+        Chiefdom assignedChiefdom = buildChiefdom(4L, 1L);
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+        when(userChiefdomRepository.findChiefdomIdsByUserId(1L)).thenReturn(List.of(4L));
+        when(chiefdomRepository.findAllById(List.of(4L))).thenReturn(List.of(assignedChiefdom));
+
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setChiefdomIds(List.of(999L));
+
+        assertThrows(ForbiddenException.class, () -> geoScopeService.applyUserListScope(request));
+    }
+
+    @Test
     void assertDistrictAndChiefdomAccessible_allowsInScopeHeadOffice() {
         UserContextDTO user = userWithRole(Constants.ROLE_HO);
         userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);

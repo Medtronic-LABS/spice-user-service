@@ -41,6 +41,7 @@ import org.modelmapper.TypeToken;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -1136,28 +1137,43 @@ public class UserServiceImpl implements UserService {
         if (geoScope.hasNoAccess()) {
             return response;
         }
-        // AM/DM on COMMUNITY app must not use the unscoped community list path (see getAllUsers).
+        // Captured before applyUserListScope, which replaces an empty filter with the caller's full scope.
+        List<Long> requestedDistrictIds = Objects.isNull(request.getDistrictIds()) ? List.of()
+                : request.getDistrictIds().stream().filter(Objects::nonNull).distinct().toList();
+        // Normalise so a payload like [null] reads as "no filter" downstream (e.g. in
+        // GeoScopeServiceImpl.applyUserListScope) instead of being treated as a requested id of null,
+        // which would fail the allowed-ids subset check and yield a spurious 403.
+        request.setDistrictIds(requestedDistrictIds);
+        // AM/DM on COMMUNITY app must not use the unscoped community list path (see getAllUsersNative).
         if (CommonUtil.isCommunityApp(request.getAppTypes()) && !geoScope.isGeoScoped()) {
             Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
                     Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
             List<Long> tenantIds = (Objects.nonNull(request.getTenantIds()) && !request.getTenantIds().isEmpty())
                     ? request.getTenantIds() : null;
+            Long[] tenantIdArray = Objects.isNull(tenantIds) ? null : tenantIds.toArray(new Long[0]);
             Long phoneNumber = CommonUtil.isAllNumeric(searchTerm) ? Long.valueOf(searchTerm) : null;
-            List<String> roles = (Objects.isNull(request.getRoleNames()) || request.getRoleNames().isEmpty())
-                    ? null : request.getRoleNames();
+            String[] roleArray = (Objects.isNull(request.getRoleNames()) || request.getRoleNames().isEmpty())
+                    ? null : request.getRoleNames().toArray(new String[0]);
             Set<Long> userIds = new HashSet<>();
             List<Long> deactivatedIds = new ArrayList<>();
             getDeactivatedHealthFacilityUser(request, tenantIds, deactivatedIds, userIds);
-            Page<User> users = userRepository.getAllUsers(
-                    Objects.isNull(tenantIds) ? null : new HashSet<>(tenantIds),
-                    searchTerm,
-                    request.getCountryId(), roles, pageable, phoneNumber, request.isIncludesDisabled(), userIds, isSuperUser);
-            if (Objects.nonNull(users) && !users.isEmpty()) {
-                setActiveForDeactivatedUsers(users, deactivatedIds);
-                removeChwRole(users, request);
-                response.setData(buildUserListResponses(users.stream().toList()));
-                response.setTotalCount(users.getTotalElements());
+            // District filter is pushed into SQL (USER_GEO_DISTRICT_SUBQUERY) rather than materializing
+            // every matching user id in Java and re-binding them as an IN-list.
+            Page<Map<String, Object>> rows = requestedDistrictIds.isEmpty()
+                    ? userRepository.getAllUsersNative(tenantIdArray, searchTerm, request.getCountryId(), roleArray,
+                        phoneNumber, request.isIncludesDisabled(), userIds, isSuperUser, pageable)
+                    : userRepository.getAllUsersNativeWithDistrictScope(tenantIdArray, searchTerm, request.getCountryId(),
+                        roleArray, phoneNumber, request.isIncludesDisabled(), userIds, isSuperUser,
+                        requestedDistrictIds, pageable);
+            List<User> usersList = loadUsersForListResponse(extractOrderedUserIds(rows.getContent()));
+            if (usersList.isEmpty()) {
+                return emptyResponse(response);
             }
+            Page<User> users = new PageImpl<>(usersList, pageable, rows.getTotalElements());
+            setActiveForDeactivatedUsers(users, deactivatedIds);
+            removeChwRole(users, request);
+            response.setData(buildUserListResponses(users.stream().toList()));
+            response.setTotalCount(rows.getTotalElements());
             return response;
         }
         List<Sort.Order> sorts = new ArrayList<>();
@@ -1257,18 +1273,29 @@ public class UserServiceImpl implements UserService {
         List<Long> scopedChiefdomIds = null;
         List<Long> scopedDistrictIds = null;
         if (geoScope.isGeoScoped()) {
+            // Rejects requested districts outside the caller's scope.
             geoScopeService.applyUserListScope(request);
             if (geoScope.getScopeType() == GeoScope.ScopeType.AREA_MANAGER) {
-                scopedChiefdomIds = geoScope.getChiefdomIds();
+                scopedChiefdomIds = requestedDistrictIds.isEmpty() ? geoScope.getChiefdomIds()
+                        : filterChiefdomIdsByDistricts(geoScope.getChiefdomIds(), requestedDistrictIds);
             } else if (geoScope.isDistrictScoped()) {
-                scopedDistrictIds = geoScope.getDistrictIds();
+                scopedDistrictIds = requestedDistrictIds.isEmpty() ? geoScope.getDistrictIds() : requestedDistrictIds;
             }
+        } else if (!requestedDistrictIds.isEmpty()) {
+            scopedDistrictIds = requestedDistrictIds;
+        }
+        if ((scopedChiefdomIds != null && scopedChiefdomIds.isEmpty())
+                || (scopedDistrictIds != null && scopedDistrictIds.isEmpty())) {
+            return emptyResponse(response);
         }
         Long countryId = request.getCountryId();
         Long[] tenantIdArray = tenantIds != null ? tenantIds.toArray(new Long[0]) : null;
-        // Geo-scoped list already filters by chiefdom/district; tenant/org overlap drops AM/HE users
-        // who are linked only via user_chiefdom, user_village, or tenant_id (no user_organization row).
-        if (scopedChiefdomIds != null || scopedDistrictIds != null) {
+        // Geo-scoped (AM/DM/HO) list already filters by chiefdom/district; tenant/org overlap there
+        // drops AM/HE users who are linked only via user_chiefdom, user_village, or tenant_id (no
+        // user_organization row). Unrestricted callers (e.g. SUPER_ADMIN) filtering by district must
+        // keep their tenant filter too, otherwise it's silently dropped (facility+district combo,
+        // CHIEFDOM_ADMIN scope widening).
+        if (geoScope.isGeoScoped() && (scopedChiefdomIds != null || scopedDistrictIds != null)) {
             tenantIdArray = null;
         }
         String[] roleNameArray = (Objects.nonNull(roleNames) && !roleNames.isEmpty())
@@ -1279,10 +1306,22 @@ public class UserServiceImpl implements UserService {
         RoleLevelVisibility roleLevelVisibility = resolveRoleLevelVisibility(userContext);
         Page<Map<String, Object>> users;
         if (superAdminUsers) {
-            users = userRepository.getUsersWithSuperAdminsNative(new UsersWithSuperAdminsNativeQueryParams(
+            UsersWithSuperAdminsNativeQueryParams superAdminsParams = new UsersWithSuperAdminsNativeQueryParams(
                     tenantIdArray, searchTerm, roleNameArray, notInRoleNameArray, Constants.SUPER_USER_USERNAME,
                     includesDisabled, roleLevelVisibility.loggedInUserId(), roleLevelVisibility.applyFilter(),
-                    roleLevelVisibility.viewerRoleLevel()), pageable);
+                    roleLevelVisibility.viewerRoleLevel());
+            // Apply the same chiefdom/district scope the other branches use below — otherwise a
+            // geo-scoped (AM/DM/HO) caller who also satisfies the superAdminUsers conditions, or an
+            // unrestricted caller filtering by district, would see every super admin unfiltered.
+            if (scopedChiefdomIds != null) {
+                users = userRepository.getUsersWithSuperAdminsNativeWithChiefdomScope(superAdminsParams,
+                        scopedChiefdomIds, pageable);
+            } else if (scopedDistrictIds != null) {
+                users = userRepository.getUsersWithSuperAdminsNativeWithDistrictScope(superAdminsParams,
+                        scopedDistrictIds, pageable);
+            } else {
+                users = userRepository.getUsersWithSuperAdminsNative(superAdminsParams, pageable);
+            }
         } else if (scopedChiefdomIds != null) {
             users = userRepository.getUsersnativeWithChiefdomScope(tenantIdArray, searchTerm, countryId, roleNameArray,
                     notInRoleNameArray, insightsReportRoles, request.getIsFacilityUsersOnly(), includesDisabled,
@@ -1302,12 +1341,16 @@ public class UserServiceImpl implements UserService {
         List<Map<String, Object>> mappedResult = users.getContent().stream().toList();
         List<User> usersList = loadUsersForListResponse(extractOrderedUserIds(mappedResult));
         if (usersList.isEmpty()) {
-            response.setData(Collections.emptyList());
-            response.setTotalCount(0L);
-        } else {
-            response.setData(buildUserListResponses(usersList));
-            response.setTotalCount(users.getTotalElements());
+            return emptyResponse(response);
         }
+        response.setData(buildUserListResponses(usersList));
+        response.setTotalCount(users.getTotalElements());
+        return response;
+    }
+
+    private ResponseListDTO<UserResponseDTO> emptyResponse(ResponseListDTO<UserResponseDTO> response) {
+        response.setData(Collections.emptyList());
+        response.setTotalCount(0L);
         return response;
     }
 
@@ -2546,6 +2589,14 @@ public class UserServiceImpl implements UserService {
             return List.of();
         }
         return districts.stream().map(this::toDistrictDto).toList();
+    }
+
+    private List<Long> filterChiefdomIdsByDistricts(List<Long> chiefdomIds, List<Long> districtIds) {
+        Set<Long> districtIdSet = new HashSet<>(districtIds);
+        return chiefdomRepository.findByIdInAndIsDeletedFalse(chiefdomIds).stream()
+                .filter(chiefdom -> districtIdSet.contains(chiefdom.getDistrictId()))
+                .map(Chiefdom::getId)
+                .toList();
     }
 
     private DistrictDTO toDistrictDto(District district) {
