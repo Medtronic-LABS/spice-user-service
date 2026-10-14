@@ -42,6 +42,7 @@ import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.commonservice.common.exception.ForbiddenException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.PartiallyCompletedException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.userservice.apiinterface.AdminServiceApiInterface;
@@ -1318,9 +1319,35 @@ class OrganizationServiceTest {
         TestDataProvider.cleanUp();
     }
 
+    /**
+     * Makes the logged-in caller a SUPER_ADMIN so the UHIS-2850 delete guard in
+     * {@code removeAdmin} lets the request through. The repository stub is set too, so the caller
+     * stays authorised even after a later {@code TestDataProvider.getStaticMock()} replaces the
+     * user context with a role-less one.
+     */
+    private void mockSuperAdminCaller() {
+        TestDataProvider.setUserContextDTO(buildCallerContext(Constants.ROLE_SUPER_ADMIN));
+        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(anyLong(), any()))
+                .thenReturn(Boolean.TRUE);
+    }
+
+    private UserContextDTO buildCallerContext(String... roleNames) {
+        UserContextDTO caller = new UserContextDTO();
+        caller.setId(TestConstants.ONE);
+        caller.setTenantId(TestConstants.ONE);
+        caller.setIsSuperUser(Boolean.FALSE);
+        caller.setRoles(Arrays.stream(roleNames).map(roleName -> {
+            Role role = new Role();
+            role.setName(roleName);
+            return role;
+        }).toList());
+        return caller;
+    }
+
     @Test
     void testRemoveAdmin() {
         TestDataProvider.init();
+        mockSuperAdminCaller();
         SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
         request.setTenantIds(List.of(1l));
         List<Organization> organization = List.of(TestDataProvider.getOrganization());
@@ -1365,9 +1392,106 @@ class OrganizationServiceTest {
         TestDataProvider.cleanUp();
     }
 
+    /**
+     * UHIS-2850: user deletion is restricted to super users server-side. AREA_MANAGER is in
+     * {@code Constants.WEB_BYPASS_ROLES}, so it skips the api_role_permission check and would
+     * otherwise reach the delete endpoint even though spice_web hides the action.
+     */
+    @Test
+    void testRemoveAdminIsForbiddenForNonSuperCaller() {
+        TestDataProvider.init();
+        TestDataProvider.setUserContextDTO(buildCallerContext(Constants.ROLE_AREA_MANAGER));
+        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(anyLong(), any()))
+                .thenReturn(Boolean.FALSE);
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setTenantIds(List.of(1L));
+
+        assertThrows(ForbiddenException.class, () -> organizationService.removeAdmin(request));
+
+        verify(userService, never()).deleteOrganizationUser(any(SearchRequestDTO.class));
+        verify(organizationRepository, never()).findByIdInAndIsDeletedFalseAndIsActiveTrue(any());
+        TestDataProvider.cleanUp();
+    }
+
+    /**
+     * The super admin deletion branch (no tenantIds) must be guarded too, not just the
+     * organization-user branch.
+     */
+    @Test
+    void testRemoveSuperAdminIsForbiddenForNonSuperCaller() {
+        TestDataProvider.init();
+        TestDataProvider.setUserContextDTO(buildCallerContext(Constants.ROLE_HEALTH_FACILITY_ADMIN));
+        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(anyLong(), any()))
+                .thenReturn(Boolean.FALSE);
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setTenantIds(null);
+
+        assertThrows(ForbiddenException.class, () -> organizationService.removeAdmin(request));
+
+        verify(userService, never()).getUserByIdNotDeleted(anyLong());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void testRemoveAdminIsForbiddenWithoutUserContext() {
+        TestDataProvider.init();
+        TestDataProvider.setUserContextDTO(null);
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setTenantIds(List.of(1L));
+
+        assertThrows(ForbiddenException.class, () -> organizationService.removeAdmin(request));
+
+        verify(userService, never()).deleteOrganizationUser(any(SearchRequestDTO.class));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void testRemoveAdminIsAllowedForSuperUser() {
+        TestDataProvider.init();
+        UserContextDTO caller = buildCallerContext(Constants.ROLE_SUPER_USER);
+        TestDataProvider.setUserContextDTO(caller);
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setTenantIds(List.of(1L));
+        List<Organization> organizations = List.of(TestDataProvider.getOrganization());
+        when(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getTenantIds()))
+                .thenReturn(organizations);
+        when(userService.deleteOrganizationUser(request)).thenReturn(new UserResponseDTO());
+
+        assertNotNull(organizationService.removeAdmin(request));
+
+        verify(userService).deleteOrganizationUser(request);
+        TestDataProvider.cleanUp();
+    }
+
+    /**
+     * The token's roles can be absent or stale, so a caller whose super role is only visible in the
+     * database must still be allowed through.
+     */
+    @Test
+    void testRemoveAdminIsAllowedWhenSuperRoleOnlyInDatabase() {
+        TestDataProvider.init();
+        UserContextDTO caller = buildCallerContext();
+        TestDataProvider.setUserContextDTO(caller);
+        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                TestConstants.ONE, List.of(Constants.ROLE_SUPER_ADMIN, Constants.ROLE_SUPER_USER)))
+                .thenReturn(Boolean.TRUE);
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setTenantIds(List.of(1L));
+        List<Organization> organizations = List.of(TestDataProvider.getOrganization());
+        when(organizationRepository.findByIdInAndIsDeletedFalseAndIsActiveTrue(request.getTenantIds()))
+                .thenReturn(organizations);
+        when(userService.deleteOrganizationUser(request)).thenReturn(new UserResponseDTO());
+
+        assertNotNull(organizationService.removeAdmin(request));
+
+        verify(userService).deleteOrganizationUser(request);
+        TestDataProvider.cleanUp();
+    }
+
    // @Test
     void testRemoveAdmin_throwsException() {
         TestDataProvider.init();
+        mockSuperAdminCaller();
         SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
         request.setTenantIds(List.of(1l));
         List<Organization> organization = List.of(TestDataProvider.getOrganization());

@@ -255,4 +255,26 @@ public interface AdminServiceApiInterface {
             @RequestHeader(value = Constants.COOKIE_HEADER, required = false) String cookie,
             @RequestHeader(Constants.CLIENT) String client,
             @RequestBody KormiWithShebikasRequestDTO request);
+
+    /**
+     * <p>
+     * Removes (soft deletes) every Shasthya Shebika (SS) assigned to a Shastiya Kormi (SK) user,
+     * along with their sub-village assignments. Called as part of SK user deletion so the SK's
+     * SS do not keep sub-villages locked once the SK no longer exists.
+     * </p>
+     * <p>
+     * A non-2xx response or any Feign failure here is deliberately left uncaught by callers:
+     * the SK deletion must fail (and roll back) if this cascade does not succeed, rather than
+     * leaving the SK deleted with orphaned SS/sub-village mappings. No retry is performed.
+     * </p>
+     *
+     * @param authorization The authorization token of the user.
+     * @param client        The client from which the request is made.
+     * @param shasthyaKormiId The ID of the Shastiya Kormi user whose SS are being removed.
+     */
+    @PutMapping("/shasthya-shebika/remove-by-shasthya-kormi-id/{id}")
+    ResponseEntity<Void> removeShasthyaShebikasByKormiId(
+            @RequestHeader(Constants.AUTHORIZATION) String authorization,
+            @RequestHeader(Constants.CLIENT) String client,
+            @PathVariable("id") Long shasthyaKormiId);
 }

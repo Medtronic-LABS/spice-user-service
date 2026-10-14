@@ -1850,6 +1850,7 @@ public class UserServiceImpl implements UserService {
             if (!userSupervisors.isEmpty()) {
                 throw new SpiceValidation(2022);
             }
+            removeShasthyaShebikasIfKormi(existingUser);
             deletePeerSupervisorLink(existingUser, request.getId(), isCommunityApp ? Constants.ROLE_CHW : Constants.ROLE_CHP );
             deleteUserTokenByUserName(existingUser.getUsername(), existingUser.getId());
             existingUser.setDeleted(true);
@@ -2034,6 +2035,27 @@ public class UserServiceImpl implements UserService {
      * @param existingUser The {@link User} entity whose peer supervisor links are to be deleted.
      * @param id           The unique identifier of the user, used to find associated UserSupervisor entities.
      */
+    /**
+     * <p>
+     * Cascade-removes every Shasthya Shebika (SS) assigned to {@code existingUser} when that user
+     * is a Shastiya Kormi (SK), by calling admin-service. Must run before any other irreversible
+     * step of SK deletion (FHIR delete, token revocation, Superset delete): if admin-service fails
+     * or is unreachable, this throws and propagates uncaught so the surrounding
+     * {@code @Transactional} deleteOrganizationUser rolls back entirely. SK deletion is never
+     * allowed to succeed while its SS/sub-village mappings remain — no retry is attempted here.
+     * </p>
+     *
+     * @param existingUser The user being deleted.
+     */
+    private void removeShasthyaShebikasIfKormi(User existingUser) {
+        boolean isShasthyaKormi = existingUser.getRoles().stream()
+                .anyMatch(role -> Constants.ROLE_SHASTIYA_KORMI.equals(role.getName()));
+        if (isShasthyaKormi) {
+            adminApiInterface.removeShasthyaShebikasByKormiId(CommonUtil.getAuthToken(), CommonUtil.getClient(),
+                    existingUser.getId());
+        }
+    }
+
     private void deletePeerSupervisorLink(User existingUser, Long id, String roleName) {
         if (existingUser.getRoles().stream().anyMatch(role -> Objects.equals(roleName, role.getName()))) {
             List<UserSupervisor> supervisors = new ArrayList<>();

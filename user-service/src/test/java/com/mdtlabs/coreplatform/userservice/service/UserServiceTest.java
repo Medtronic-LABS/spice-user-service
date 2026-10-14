@@ -3825,6 +3825,130 @@ class UserServiceTest {
     }
 
     @Test
+    @DisplayName("deleteOrganizationUser cascades SS removal to admin-service when deleting a Shastiya Kormi")
+    void deleteOrganizationUser_cascadesShasthyaShebikaRemovalForShastiyaKormi() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        SearchRequestDTO requestDTO = TestDataProvider.getSearchRequestDTO();
+        requestDTO.setId(1L);
+        // Covers every organization on the user, so the delete takes the full-removal branch.
+        requestDTO.setTenantIds(List.of(1L, 2L));
+
+        User skUser = TestDataProvider.getUser();
+        Role skRole = TestDataProvider.getRole();
+        skRole.setName(Constants.ROLE_SHASTIYA_KORMI);
+        skUser.setRoles(Set.of(skRole));
+
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                requestDTO.getId(), Constants.ROLE_SUPER_USER)).thenReturn(false);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(requestDTO.getId())).thenReturn(skUser);
+        when(modelMapper.map(skUser, UserResponseDTO.class)).thenReturn(new UserResponseDTO());
+
+        UserResponseDTO response = userService.deleteOrganizationUser(requestDTO);
+
+        assertNotNull(response);
+        verify(adminApiInterface, times(1))
+                .removeShasthyaShebikasByKormiId(anyString(), any(), eq(skUser.getId()));
+        verify(userRepository, times(1)).save(skUser);
+        assertTrue(skUser.isDeleted());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("deleteOrganizationUser does not call admin-service when the deleted user is not a Shastiya Kormi")
+    void deleteOrganizationUser_doesNotCascadeShasthyaShebikaRemovalForNonKormi() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        SearchRequestDTO requestDTO = TestDataProvider.getSearchRequestDTO();
+        requestDTO.setId(1L);
+        requestDTO.setTenantIds(List.of(1L, 2L));
+
+        User user = TestDataProvider.getUser();
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_CHW);
+        user.setRoles(Set.of(role));
+
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                requestDTO.getId(), Constants.ROLE_SUPER_USER)).thenReturn(false);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(requestDTO.getId())).thenReturn(user);
+        when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(new UserResponseDTO());
+
+        UserResponseDTO response = userService.deleteOrganizationUser(requestDTO);
+
+        assertNotNull(response);
+        verify(adminApiInterface, never()).removeShasthyaShebikasByKormiId(anyString(), any(), anyLong());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("deleteOrganizationUser skips the SS cascade when the Shastiya Kormi keeps another organization")
+    void deleteOrganizationUser_doesNotCascadeWhenShastiyaKormiStillHasOrganization() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        SearchRequestDTO requestDTO = TestDataProvider.getSearchRequestDTO();
+        requestDTO.setId(1L);
+        // Does not match the user's organization (id 2), so the user is only unlinked, not deleted.
+        requestDTO.setTenantIds(List.of(99L));
+
+        User skUser = TestDataProvider.getUser();
+        Role skRole = TestDataProvider.getRole();
+        skRole.setName(Constants.ROLE_SHASTIYA_KORMI);
+        skUser.setRoles(Set.of(skRole));
+
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                requestDTO.getId(), Constants.ROLE_SUPER_USER)).thenReturn(false);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(requestDTO.getId())).thenReturn(skUser);
+        when(modelMapper.map(skUser, UserResponseDTO.class)).thenReturn(new UserResponseDTO());
+
+        UserResponseDTO response = userService.deleteOrganizationUser(requestDTO);
+
+        assertNotNull(response);
+        assertFalse(skUser.isDeleted());
+        verify(adminApiInterface, never()).removeShasthyaShebikasByKormiId(anyString(), any(), anyLong());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("deleteOrganizationUser fails and leaves the Shastiya Kormi intact when the SS cascade fails")
+    void deleteOrganizationUser_failsWhenShasthyaShebikaCascadeFails() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        SearchRequestDTO requestDTO = TestDataProvider.getSearchRequestDTO();
+        requestDTO.setId(1L);
+        requestDTO.setTenantIds(List.of(1L, 2L));
+
+        User skUser = TestDataProvider.getUser();
+        Role skRole = TestDataProvider.getRole();
+        skRole.setName(Constants.ROLE_SHASTIYA_KORMI);
+        skUser.setRoles(Set.of(skRole));
+
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                requestDTO.getId(), Constants.ROLE_SUPER_USER)).thenReturn(false);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(requestDTO.getId())).thenReturn(skUser);
+        // Built up front: the constructor itself touches the static MessageFormat mock,
+        // which would otherwise interrupt the stubbing below.
+        ServicesException cascadeFailure = new ServicesException(20001, "admin-service unavailable");
+        when(adminApiInterface.removeShasthyaShebikasByKormiId(anyString(), any(), eq(skUser.getId())))
+                .thenThrow(cascadeFailure);
+
+        // The cascade failure must abort the whole deletion so the transaction rolls back,
+        // rather than leaving SS / ss_sub_village rows behind with no SK owner.
+        assertThrows(ServicesException.class, () -> userService.deleteOrganizationUser(requestDTO));
+
+        assertFalse(skUser.isDeleted());
+        verify(userRepository, never()).save(any(User.class));
+        // The cascade runs before every irreversible step, so none of them was reached.
+        verify(userTokenRepository, never()).findByUserIdAndIsActiveTrue(anyLong());
+        verify(fhirServiceApiInterface, never()).deleteUser(anyString(), any(), any(), any());
+        verify(supersetUserURIInterface, never()).supersetDelete(any(), any());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
     @DisplayName("deactivateOrganizationUser rejects deactivating a PO still linked to an SK")
     void deactivateOrganizationUser_rejectsWhenProgramOrganizerLinkedToSk() {
         TestDataProvider.init();

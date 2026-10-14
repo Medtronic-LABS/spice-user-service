@@ -27,16 +27,19 @@ import com.mdtlabs.coreplatform.commonservice.common.exception.DataConflictExcep
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotAcceptableException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.PartiallyCompletedException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
+import com.mdtlabs.coreplatform.commonservice.common.exception.ForbiddenException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ChiefdomRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.OrganizationDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetDeleteRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetLoginRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetUserRequestDto;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.BaseEntity;
@@ -99,6 +102,12 @@ public class OrganizationServiceImpl implements OrganizationService {
     private final GeoScopeService geoScopeService;
     private final ModelMapper modelMapper = new ModelMapper();
     private final HealthFacilityRepository healthFacilityRepository;
+
+    /**
+     * Roles permitted to delete a user. See {@link #assertCallerCanDeleteUsers()}.
+     */
+    private static final List<String> USER_DELETE_ROLES =
+            List.of(Constants.ROLE_SUPER_ADMIN, Constants.ROLE_SUPER_USER);
 
     private static final Map<String, Set<String>> ROLE_FACILITY_TYPE_MAPPING = Map.of(
         Constants.ROLE_NURSE,
@@ -975,6 +984,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     public UserResponseDTO removeAdmin(SearchRequestDTO request) {
+        assertCallerCanDeleteUsers();
         if (Objects.isNull(request.getTenantIds()) || request.getTenantIds().isEmpty()) {
             return removeSuperAdmin(request);
         }
@@ -984,6 +994,44 @@ public class OrganizationServiceImpl implements OrganizationService {
             throw new DataNotFoundException(1001);
         }
         return userService.deleteOrganizationUser(request);
+    }
+
+    /**
+     * <p>
+     * Asserts that the caller is allowed to delete users (UHIS-2850). Creating users is open to
+     * AM/DM/HO and the region/district/chiefdom/facility admins, but deleting one is restricted to
+     * {@link Constants#ROLE_SUPER_ADMIN} and {@link Constants#ROLE_SUPER_USER}, because a delete
+     * cascades: removing a Shasthya Kormi also removes its Shasthya Shebikas and releases their
+     * villages.
+     * </p>
+     * <p>
+     * This is the server-side half of the restriction; spice_web only hides the delete action. It
+     * has to live here rather than in {@code api_role_permission}, because
+     * {@link Constants#WEB_BYPASS_ROLES} skip that check entirely. Guarding {@code removeAdmin}
+     * covers both admin-service entry points ({@code /healthfacility/user-remove} and
+     * {@code /country/user-remove}), which forward the caller's own token.
+     * </p>
+     *
+     * @throws ForbiddenException if the caller is anonymous or holds neither super role.
+     */
+    private void assertCallerCanDeleteUsers() {
+        UserContextDTO caller = UserContextHolder.getUserDto();
+        if (Objects.isNull(caller) || Objects.isNull(caller.getId())) {
+            throw new ForbiddenException(20005);
+        }
+        if (Boolean.TRUE.equals(caller.getIsSuperUser())) {
+            return;
+        }
+        List<RoleDTO> roles = caller.getRoles();
+        boolean hasSuperRoleInToken = !Objects.isNull(roles)
+                && roles.stream().anyMatch(role -> USER_DELETE_ROLES.contains(role.getName()));
+        // The token's roles can be absent or stale (e.g. a role granted after the session started),
+        // so confirm against the database before denying - same fallback GeoScopeServiceImpl uses.
+        if (!hasSuperRoleInToken && !userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                caller.getId(), USER_DELETE_ROLES)) {
+            Logger.logError("User deletion denied for caller id: " + caller.getId());
+            throw new ForbiddenException(20005);
+        }
     }
 
     /**
