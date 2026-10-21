@@ -13,6 +13,7 @@ import java.util.stream.Stream;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
@@ -118,6 +119,7 @@ public class RoleServiceImpl implements RoleService  {
     /**
      * {@inheritDoc}
      */
+    @Transactional(readOnly = true)
     public Map<String, List<RoleResponseDTO>> getRoleGroups(SearchRequestDTO request) {
         ModelMapper mapper = new ModelMapper();
         RoleDTO defaultRole = getLoggedUserDefaultRole();

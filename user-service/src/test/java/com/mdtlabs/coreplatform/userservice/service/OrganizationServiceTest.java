@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.userservice.service;
 
+import com.mdtlabs.coreplatform.userservice.util.UserTransactionExecutor;
 import java.util.*;
 
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataConflictException;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
@@ -78,6 +80,9 @@ class OrganizationServiceTest {
 
     @InjectMocks
     OrganizationServiceImpl organizationService;
+
+    @Spy
+    private UserTransactionExecutor userTransactionExecutor = new UserTransactionExecutor();
 
     @Mock
     UserService userService;
@@ -3121,5 +3126,52 @@ class OrganizationServiceTest {
 
     private User invokeMapUser(UserRequestDTO request, Organization organization, Set<Role> roles) {
         return ReflectionTestUtils.invokeMethod(organizationService, "mapUser", request, organization, roles);
+    }
+
+    @Test
+    void deactivateAdmin_withoutTenants_callsTheRemoteServicesBeforeTheUserIsSaved() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setTenantIds(null);
+        User user = TestDataProvider.getUser();
+        user.setActive(true);
+        when(userService.getUserById(request.getId())).thenReturn(user);
+        when(userService.saveUser(user)).thenReturn(user);
+
+        UserResponseDTO response = organizationService.deactivateAdmin(request);
+
+        Assertions.assertNotNull(response);
+        Assertions.assertFalse(user.isActive());
+        org.mockito.InOrder inOrder = org.mockito.Mockito.inOrder(userService);
+        inOrder.verify(userService).deleteUserTokenByUserName(user.getUsername(), user.getId());
+        inOrder.verify(userService).saveUser(user);
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void removeAdmin_withoutTenants_clearsTheInsightAndReportOrganizationsAndSavesTheDeletedUser() {
+        TestDataProvider.init();
+        mockSuperAdminCaller();
+        TestDataProvider.getStaticMock();
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setTenantIds(List.of());
+        User user = TestDataProvider.getUser();
+        user.setInsightUserOrganization(new ArrayList<>(List.of(TestDataProvider.getOrganization())));
+        user.setReportUserOrganization(new ArrayList<>(List.of(TestDataProvider.getOrganization())));
+        user.setFhirId(TestConstants.PARENT_ID);
+        when(userService.getUserByIdNotDeleted(request.getId())).thenReturn(user);
+        when(userService.saveUser(user)).thenReturn(user);
+
+        UserResponseDTO response = organizationService.removeAdmin(request);
+
+        Assertions.assertNotNull(response);
+        Assertions.assertTrue(user.isDeleted());
+        Assertions.assertTrue(user.getInsightUserOrganization().isEmpty());
+        Assertions.assertTrue(user.getReportUserOrganization().isEmpty());
+        org.mockito.InOrder inOrder = org.mockito.Mockito.inOrder(fhirServiceApiInterface, userService);
+        inOrder.verify(fhirServiceApiInterface).deleteUser(any(), any(), any(), eq(TestConstants.PARENT_ID));
+        inOrder.verify(userService).saveUser(user);
+        TestDataProvider.cleanUp();
     }
 }

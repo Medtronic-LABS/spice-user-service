@@ -294,9 +294,7 @@ public class UserControllerTest {
     }
 
     private void stubGetUserVillagesMapping(Long userId, User user, UserResponseDTO mapped) {
-        ReflectionTestUtils.setField(userController, "modelMapper", modelMapper);
-        when(userService.getUserById(userId)).thenReturn(user);
-        when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(mapped);
+        when(userService.getUserResponseById(userId)).thenReturn(mapped);
     }
 
     @Test
@@ -314,7 +312,7 @@ public class UserControllerTest {
 
         assertNotNull(response);
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        verify(userService, times(1)).getUserById(userId);
+        verify(userService, times(1)).getUserResponseById(userId);
         verify(userService, never()).getUpazilasByUserId(any());
         verify(userService, never()).getDistrictsByUserId(any());
         verify(geoEnrichmentUtil).enrichFromVillages(any(UserResponseDTO.class));
@@ -324,26 +322,19 @@ public class UserControllerTest {
     @Test
     void getUserVillageIds_returnsDistinctNonNullVillageIds() {
         Long userId = 159L;
-        VillageDTO first = new VillageDTO();
-        first.setId(10L);
-        VillageDTO duplicate = new VillageDTO();
-        duplicate.setId(10L);
-        VillageDTO second = new VillageDTO();
-        second.setId(20L);
-        VillageDTO withoutId = new VillageDTO();
-        when(userService.getUserVillages(userId)).thenReturn(List.of(first, duplicate, second, withoutId));
+        when(userService.getUserVillageIds(userId)).thenReturn(List.of(10L, 20L));
 
         ResponseEntity<List<Long>> response = userController.getUserVillageIds(userId);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(List.of(10L, 20L), response.getBody());
-        verify(userService).getUserVillages(userId);
+        verify(userService).getUserVillageIds(userId);
     }
 
     @Test
     void getUserVillageIds_noVillages_returnsEmptyList() {
         Long userId = 159L;
-        when(userService.getUserVillages(userId)).thenReturn(new ArrayList<>());
+        when(userService.getUserVillageIds(userId)).thenReturn(new ArrayList<>());
 
         ResponseEntity<List<Long>> response = userController.getUserVillageIds(userId);
 
@@ -432,16 +423,14 @@ public class UserControllerTest {
         dto1.setId(75L);
         UserResponseDTO dto2 = new UserResponseDTO();
         dto2.setId(76L);
-        when(userService.getUsersByIds(ids)).thenReturn(userEntities);
-        when(modelMapper.map(eq(userEntities), any(java.lang.reflect.Type.class)))
-                .thenReturn(List.of(dto1, dto2));
+        when(userService.getUserResponsesByIds(ids)).thenReturn(List.of(dto1, dto2));
 
         ResponseEntity<List<UserResponseDTO>> response = userController.getUsersByIds(ids);
 
         assertNotNull(response);
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(2, response.getBody().size());
-        verify(userService).getUsersByIds(ids);
+        verify(userService).getUserResponsesByIds(ids);
     }
 
     @Test

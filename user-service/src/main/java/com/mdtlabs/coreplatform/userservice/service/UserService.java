@@ -451,6 +451,34 @@ public interface UserService {
     List<VillageDTO> getUserVillages(Long userId);
 
     /**
+     * Retrieves the ids of the villages assigned to an active user without loading the villages themselves.
+     *
+     * @param userId The unique identifier of the user whose village ids are to be retrieved.
+     * @return The distinct, non-null village ids assigned to the user; empty when none are assigned.
+     */
+    List<Long> getUserVillageIds(Long userId);
+
+    /**
+     * Maps an active user, with the roles, organizations and villages the response carries, to a
+     * {@link UserResponseDTO}. The associations are initialised inside a transaction so the response can be
+     * serialised after it has closed.
+     *
+     * @param userId The unique identifier of the user.
+     * @return The mapped user.
+     */
+    UserResponseDTO getUserResponseById(Long userId);
+
+    /**
+     * Maps the active users with the given ids, together with their roles, organizations and villages, to
+     * {@link UserResponseDTO}s. The associations are initialised inside a transaction so the response can be
+     * serialised after it has closed.
+     *
+     * @param ids The unique identifiers of the users.
+     * @return The mapped users; users that are inactive or deleted are left out.
+     */
+    List<UserResponseDTO> getUserResponsesByIds(List<Long> ids);
+
+    /**
      * Sets branches for a user (replace existing). Used for SK, PO, FO, AM, DM.
      *
      * @param userId    The user ID.

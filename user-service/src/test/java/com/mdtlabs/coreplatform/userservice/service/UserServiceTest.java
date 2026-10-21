@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.userservice.service;
 
+import com.mdtlabs.coreplatform.userservice.util.UserTransactionExecutor;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mdtlabs.coreplatform.commonservice.apiinterface.AuthServiceApiInterface;
 import com.mdtlabs.coreplatform.commonservice.common.CommonUtil;
@@ -55,6 +56,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -79,6 +81,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.*;
@@ -93,6 +96,9 @@ class UserServiceTest {
 
     @InjectMocks
     UserServiceImpl userService;
+
+    @Spy
+    private UserTransactionExecutor userTransactionExecutor = new UserTransactionExecutor();
 
     @Mock
     private UserRepository userRepository;
@@ -1182,6 +1188,157 @@ class UserServiceTest {
         existingIds = List.of(1l);
         response = userService.createUsers(users, existingIds);
         assertNotNull(response);
+        TestDataProvider.cleanUp();
+    }
+
+    /** Stands in for the database: gives every new user an id, like the identity column does. */
+    private static List<User> saveWithIds(org.mockito.invocation.InvocationOnMock invocation) {
+        List<User> saved = invocation.getArgument(0);
+        long nextId = 100L;
+        for (User user : saved) {
+            if (Objects.isNull(user.getId())) {
+                user.setId(nextId++);
+            }
+        }
+        return saved;
+    }
+
+    private static Organization detachedOrganization(long id) {
+        Organization organization = new Organization();
+        organization.setId(id);
+        return organization;
+    }
+
+    private static Role detachedRole(long id) {
+        Role role = new Role();
+        role.setId(id);
+        return role;
+    }
+
+    private static User newUserWith(Set<Role> roles, Set<Organization> organizations) {
+        User user = TestDataProvider.getUser();
+        user.setId(null);
+        user.setRoles(roles);
+        user.setOrganizations(organizations);
+        return user;
+    }
+
+    @Test
+    void createUsersAttachesManagedOrganizationsAndRolesToNewUsers() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        Organization managedOrganization = detachedOrganization(5L);
+        Organization managedReportOrganization = detachedOrganization(6L);
+        Role managedRole = detachedRole(7L);
+        Role managedSecondRole = detachedRole(8L);
+        User first = newUserWith(new HashSet<>(Set.of(detachedRole(7L))), new HashSet<>(Set.of(detachedOrganization(5L))));
+        first.setReportUserOrganization(new ArrayList<>(List.of(detachedOrganization(6L))));
+        first.setInsightUserOrganization(new ArrayList<>(List.of(detachedOrganization(5L))));
+        User second = newUserWith(new HashSet<>(Set.of(detachedRole(7L), detachedRole(8L))),
+                new HashSet<>(Set.of(detachedOrganization(5L))));
+        when(organizationService.getOrganizationById(5L)).thenReturn(managedOrganization);
+        when(organizationService.getOrganizationById(6L)).thenReturn(managedReportOrganization);
+        when(roleService.getRoleMap(anyList())).thenReturn(Map.of(7L, managedRole, 8L, managedSecondRole));
+        when(userRepository.saveAll(anyList())).thenAnswer(UserServiceTest::saveWithIds);
+
+        List<User> response = userService.createUsers(List.of(first, second), List.of());
+
+        assertEquals(2, response.size());
+        assertSame(managedOrganization, first.getOrganizations().iterator().next());
+        assertSame(managedOrganization, first.getInsightUserOrganization().get(0));
+        assertSame(managedReportOrganization, first.getReportUserOrganization().get(0));
+        assertSame(managedRole, first.getRoles().iterator().next());
+        assertSame(managedOrganization, second.getOrganizations().iterator().next());
+        assertEquals(Set.of(managedRole, managedSecondRole), second.getRoles());
+        // shared organizations and roles are loaded once, not once per user
+        verify(organizationService, times(1)).getOrganizationById(5L);
+        verify(organizationService, times(1)).getOrganizationById(6L);
+        ArgumentCaptor<List<Long>> roleIds = ArgumentCaptor.forClass(List.class);
+        verify(roleService, times(1)).getRoleMap(roleIds.capture());
+        assertEquals(Set.of(7L, 8L), new HashSet<>(roleIds.getValue()));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void createUsersLeavesExistingUsersUntouched() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        Organization organization = detachedOrganization(5L);
+        Role role = detachedRole(7L);
+        User existing = newUserWith(new HashSet<>(Set.of(role)), new HashSet<>(Set.of(organization)));
+        existing.setId(9L);
+        when(userRepository.saveAll(anyList())).thenAnswer(UserServiceTest::saveWithIds);
+
+        userService.createUsers(List.of(existing), List.of(9L));
+
+        assertSame(organization, existing.getOrganizations().iterator().next());
+        assertSame(role, existing.getRoles().iterator().next());
+        verify(organizationService, never()).getOrganizationById(anyLong());
+        verify(roleService, never()).getRoleMap(anyList());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void createUsersReloadsOnlyTheNewUsersOfAMixedRequest() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        Organization existingOrganization = detachedOrganization(4L);
+        Role existingRole = detachedRole(3L);
+        User existing = newUserWith(new HashSet<>(Set.of(existingRole)), new HashSet<>(Set.of(existingOrganization)));
+        existing.setId(9L);
+        User created = newUserWith(new HashSet<>(Set.of(detachedRole(7L))), new HashSet<>(Set.of(detachedOrganization(5L))));
+        Organization managedOrganization = detachedOrganization(5L);
+        Role managedRole = detachedRole(7L);
+        when(organizationService.getOrganizationById(5L)).thenReturn(managedOrganization);
+        when(roleService.getRoleMap(List.of(7L))).thenReturn(Map.of(7L, managedRole));
+        when(userRepository.saveAll(anyList())).thenAnswer(UserServiceTest::saveWithIds);
+
+        userService.createUsers(List.of(existing, created), List.of(9L));
+
+        assertSame(existingOrganization, existing.getOrganizations().iterator().next());
+        assertSame(existingRole, existing.getRoles().iterator().next());
+        assertSame(managedOrganization, created.getOrganizations().iterator().next());
+        assertSame(managedRole, created.getRoles().iterator().next());
+        verify(organizationService, never()).getOrganizationById(4L);
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void createUsersKeepsAbsentOrganizationsOfANewUser() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        Role managedRole = detachedRole(7L);
+        // a user with only global-admin roles has no organizations at all
+        User created = newUserWith(new HashSet<>(Set.of(detachedRole(7L))), null);
+        created.setInsightUserOrganization(null);
+        created.setReportUserOrganization(null);
+        when(roleService.getRoleMap(anyList())).thenReturn(Map.of(7L, managedRole));
+        when(userRepository.saveAll(anyList())).thenAnswer(UserServiceTest::saveWithIds);
+
+        userService.createUsers(List.of(created), List.of());
+
+        assertNull(created.getOrganizations());
+        assertNull(created.getInsightUserOrganization());
+        assertNull(created.getReportUserOrganization());
+        assertSame(managedRole, created.getRoles().iterator().next());
+        verify(organizationService, never()).getOrganizationById(anyLong());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void createUsersFailsBeforeSavingWhenTheOrganizationIsGone() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        User created = newUserWith(new HashSet<>(Set.of(detachedRole(7L))), new HashSet<>(Set.of(detachedOrganization(5L))));
+        Role managedRole = detachedRole(7L);
+        when(roleService.getRoleMap(anyList())).thenReturn(Map.of(7L, managedRole));
+        when(organizationService.getOrganizationById(5L)).thenReturn(null);
+
+        List<User> users = List.of(created);
+        List<Long> existingIds = List.of();
+        assertThrows(DataNotFoundException.class, () -> userService.createUsers(users, existingIds));
+
+        verify(userRepository, never()).saveAll(anyList());
         TestDataProvider.cleanUp();
     }
 
@@ -5388,4 +5545,157 @@ class UserServiceTest {
         TestDataProvider.cleanUp();
     }
 
+    @Test
+    void getUserVillageIds_returnsDistinctNonNullIdsWithoutLoadingTheVillages() {
+        when(userRepository.existsByIdAndIsDeletedFalseAndIsActiveTrue(159L)).thenReturn(true);
+        when(userRepository.findVillageIdsByUserId(159L)).thenReturn(Arrays.asList(10L, 10L, null, 20L));
+
+        assertEquals(List.of(10L, 20L), userService.getUserVillageIds(159L));
+        verify(userRepository, never()).findByIdAndIsDeletedFalseAndIsActiveTrue(any());
+    }
+
+    @Test
+    void getUserVillageIds_unknownUser_throwsNotFound() {
+        when(userRepository.existsByIdAndIsDeletedFalseAndIsActiveTrue(159L)).thenReturn(false);
+
+        assertThrows(DataNotFoundException.class, () -> userService.getUserVillageIds(159L));
+        verify(userRepository, never()).findVillageIdsByUserId(any());
+    }
+
+    @Test
+    void getUserResponseById_mapsTheRolesAndVillagesOfTheLoadedUser() {
+        User user = TestDataProvider.getUser();
+        user.setId(5L);
+        user.getVillages().add(TestDataProvider.getVillage());
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(5L)).thenReturn(user);
+
+        UserResponseDTO response = userService.getUserResponseById(5L);
+
+        assertEquals(Long.valueOf(5L), response.getId());
+        assertEquals(1, response.getVillages().size());
+        assertFalse(response.getRoles().isEmpty());
+    }
+
+    @Test
+    void getUserResponsesByIds_mapsEveryActiveUser() {
+        User first = TestDataProvider.getUser();
+        first.setId(5L);
+        User second = TestDataProvider.getUser();
+        second.setId(6L);
+        when(userRepository.findByIdInAndIsDeletedAndIsActive(List.of(5L, 6L), false, true))
+                .thenReturn(List.of(first, second));
+
+        List<UserResponseDTO> response = userService.getUserResponsesByIds(List.of(5L, 6L));
+
+        assertEquals(2, response.size());
+        assertEquals(Long.valueOf(6L), response.get(1).getId());
+    }
+
+    @Test
+    void getUserByRoleName_returnsTheUsersFoundByRole() {
+        User user = TestDataProvider.getUser();
+        when(userRepository.getUsersByRole("SHASTIYA_KORMI")).thenReturn(List.of(user));
+
+        assertEquals(List.of(user), userService.getUserByRoleName("SHASTIYA_KORMI"));
+    }
+
+    @Test
+    void getUsersByIdsAsMap_keysTheLoadedUsersById() {
+        User user = TestDataProvider.getUser();
+        user.setId(5L);
+        when(userRepository.findByIdInAndIsDeletedAndIsActive(List.of(5L), false, true)).thenReturn(List.of(user));
+
+        assertEquals(Map.of(5L, user), userService.getUsersByIdsAsMap(List.of(5L)));
+    }
+
+    @Test
+    void addPeerSupervisors_addsTheManagedOrganizationToTheSupervisors() {
+        User supervisor = TestDataProvider.getUser();
+        supervisor.setOrganizations(new HashSet<>());
+        Organization detached = new Organization();
+        detached.setId(7L);
+        Organization managed = new Organization();
+        managed.setId(7L);
+        when(userRepository.findByIdIn(List.of(1L))).thenReturn(List.of(supervisor));
+        when(organizationService.getOrganizationById(7L)).thenReturn(managed);
+
+        userService.addPeerSupervisors(List.of(1L), detached);
+
+        assertEquals(1, supervisor.getOrganizations().size());
+        org.junit.jupiter.api.Assertions.assertSame(managed, supervisor.getOrganizations().iterator().next());
+        verify(userRepository).saveAll(List.of(supervisor));
+    }
+
+    @Test
+    void addPeerSupervisors_andActivateHealthFacilityUser_runInATransaction() throws NoSuchMethodException {
+        assertNotNull(UserServiceImpl.class.getMethod("addPeerSupervisors", List.class, Organization.class)
+                .getAnnotation(org.springframework.transaction.annotation.Transactional.class));
+        assertNotNull(UserServiceImpl.class.getMethod("activateHealthFacilityUser", SearchRequestDTO.class)
+                .getAnnotation(org.springframework.transaction.annotation.Transactional.class));
+    }
+
+    @Test
+    void addOrganizationForUsers_persistsTheChangeBeforeTheTokenRevokeAndFhirDelete() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        Organization organization = TestDataProvider.getOrganization();
+        Organization managed = new Organization();
+        managed.setId(organization.getId());
+        User kept = TestDataProvider.getUser();
+        kept.setId(2L);
+        kept.setOrganizations(new HashSet<>());
+        User removed = TestDataProvider.getUser();
+        removed.setId(3L);
+        removed.setFhirId("fhir-3");
+        Organization linkedOnly = new Organization();
+        linkedOnly.setId(organization.getId());
+        removed.setOrganizations(new HashSet<>(Set.of(linkedOnly)));
+        List<User> peerSupervisors = List.of(kept, removed);
+        when(organizationService.getOrganizationById(organization.getId())).thenReturn(managed);
+        when(userRepository.getUserByRoleOrId(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT, List.of(organization.getId()),
+                List.of(2L))).thenReturn(peerSupervisors);
+        when(userSupervisorRepository.findBySupervisorIdAndIsDeletedAndIsActive(3L, false, true))
+                .thenReturn(new ArrayList<>());
+
+        userService.addOrganizationForUsers(List.of(2L), organization, new ArrayList<>());
+
+        assertTrue(kept.getOrganizations().contains(managed));
+        assertTrue(removed.isDeleted());
+        assertFalse(removed.isActive());
+        org.mockito.InOrder inOrder = inOrder(userRepository, fhirServiceApiInterface);
+        inOrder.verify(userRepository).saveAll(peerSupervisors);
+        inOrder.verify(fhirServiceApiInterface).deleteUsers(any(), any(), any(), eq(List.of("fhir-3")));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    void reassignUser_movesTheOrganizationsInATransactionAndDeactivatesTheUserAfterTheRemoteCalls() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        Organization organization = TestDataProvider.getOrganization();
+        User chw = TestDataProvider.getUser();
+        chw.setId(11L);
+        chw.setOrganizations(new HashSet<>(Set.of(organization)));
+        User newSupervisor = TestDataProvider.getUser();
+        newSupervisor.setId(12L);
+        newSupervisor.setOrganizations(new HashSet<>());
+        User oldSupervisor = TestDataProvider.getUser();
+        oldSupervisor.setId(13L);
+        oldSupervisor.setActive(true);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(11L)).thenReturn(chw);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(12L)).thenReturn(newSupervisor);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(13L)).thenReturn(oldSupervisor);
+        UserRequestDTO request = new UserRequestDTO();
+        request.setDeactivateUserId(13L);
+        request.setReassignUserList(List.of(Map.of(Constants.CHW_ID, 11L, Constants.PEER_SUPERVISOR_ID, 12L)));
+
+        userService.reassignUser(request);
+
+        assertTrue(newSupervisor.getOrganizations().contains(organization));
+        assertFalse(oldSupervisor.isActive());
+        org.mockito.InOrder inOrder = inOrder(userRepository);
+        inOrder.verify(userRepository).save(newSupervisor);
+        inOrder.verify(userRepository).save(oldSupervisor);
+        TestDataProvider.cleanUp();
+    }
 }

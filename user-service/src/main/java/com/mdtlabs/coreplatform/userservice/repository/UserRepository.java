@@ -512,6 +512,36 @@ public interface UserRepository extends JpaRepository<User, Long> {
     User findByIdAndIsDeletedFalseAndIsActiveTrue(Long id);
 
     /**
+     * Checks that an active, non-deleted user exists, without loading it.
+     *
+     * @param id the user id
+     * @return true when the user exists and is active and not deleted
+     */
+    boolean existsByIdAndIsDeletedFalseAndIsActiveTrue(Long id);
+
+    String GET_USER_VILLAGE_IDS = "select uv.village_id from user_village uv "
+            + "where uv.user_id = :userId "
+            + "and uv.is_active = true "
+            + "and uv.is_deleted = false";
+
+    /**
+     * Gets the ids of the villages currently assigned to a user, without loading the villages.
+     * <p>
+     * This is a native query on the {@code user_village} join table that filters on
+     * {@code is_active = true and is_deleted = false} itself. The earlier JPQL
+     * {@code select village.id ... join user.villages as village} must not be used: when only {@code village.id}
+     * is selected, Hibernate reads the join table's foreign key and skips joining {@code village}, which drops the
+     * {@code @SQLJoinTableRestriction} on {@link User#getVillages()} (it is attached to that join), so the ended
+     * assignments that {@code user_village}'s history trigger keeps as closed rows were returned too.
+     * </p>
+     *
+     * @param userId the user id
+     * @return the village ids, one per active assignment
+     */
+    @Query(value = GET_USER_VILLAGE_IDS, nativeQuery = true)
+    List<Long> findVillageIdsByUserId(@Param("userId") Long userId);
+
+    /**
      * Returns true when the user has at least one of the given role names.
      */
     boolean existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(Long id, Collection<String> roleNames);

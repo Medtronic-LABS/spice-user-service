@@ -113,4 +113,15 @@ class UserRepositoryTest {
         assertTrue(UserRepository.GET_ALL_USERS_NATIVE_EXISTS.contains(
                 "OR uo.organization_id = ANY(CAST(:tenantIds AS bigint[])))"));
     }
+
+    @Test
+    @DisplayName("the village id projection is a native query on user_village that itself filters out ended "
+            + "assignments, because a JPQL join on User.villages drops the join-table restriction")
+    void villageIdProjection_selectsOnlyActiveAssignmentIds() {
+        assertTrue(UserRepository.GET_USER_VILLAGE_IDS.startsWith("select uv.village_id from user_village uv "));
+        assertTrue(UserRepository.GET_USER_VILLAGE_IDS.contains("uv.user_id = :userId"));
+        assertTrue(UserRepository.GET_USER_VILLAGE_IDS.contains("uv.is_active = true"));
+        assertTrue(UserRepository.GET_USER_VILLAGE_IDS.contains("uv.is_deleted = false"));
+        assertFalse(UserRepository.GET_USER_VILLAGE_IDS.contains("join user.villages"));
+    }
 }

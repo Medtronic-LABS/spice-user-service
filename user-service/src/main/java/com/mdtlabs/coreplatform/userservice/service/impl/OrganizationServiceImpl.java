@@ -66,6 +66,8 @@ import com.mdtlabs.coreplatform.userservice.repository.HealthFacilityRepository;
 import com.mdtlabs.coreplatform.userservice.repository.OrganizationRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.util.UserNormalizationUtil;
+import com.mdtlabs.coreplatform.userservice.util.UserTransactionExecutor;
+import com.mdtlabs.coreplatform.userservice.util.UserTransactionExecutor.Association;
 import com.mdtlabs.coreplatform.userservice.repository.UserSupervisorRepository;
 import com.mdtlabs.coreplatform.userservice.repository.SkProgramOrganizerRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
@@ -102,6 +104,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     private final GeoScopeService geoScopeService;
     private final ModelMapper modelMapper = new ModelMapper();
     private final HealthFacilityRepository healthFacilityRepository;
+    private final UserTransactionExecutor userTransactionExecutor;
 
     /**
      * Roles permitted to delete a user. See {@link #assertCallerCanDeleteUsers()}.
@@ -126,7 +129,8 @@ public class OrganizationServiceImpl implements OrganizationService {
             RedisTemplate<String, Map<Long, List<Long>>> redisTemplate, FhirServiceApiInterface fhirServiceApiInterface,
             SupersetUserURIInterface supersetUserURIInterface, GeoEnrichmentUtil geoEnrichmentUtil,
             GeoScopeService geoScopeService, HealthFacilityRepository healthFacilityRepository,
-            SkProgramOrganizerRepository skProgramOrganizerRepository) {
+            SkProgramOrganizerRepository skProgramOrganizerRepository,
+            UserTransactionExecutor userTransactionExecutor) {
         this.organizationRepository = organizationRepository;
         this.userService = userService;
         this.adminServiceApiInterface = adminServiceApiInterface;
@@ -142,6 +146,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         this.geoScopeService = geoScopeService;
         this.healthFacilityRepository = healthFacilityRepository;
         this.skProgramOrganizerRepository = skProgramOrganizerRepository;
+        this.userTransactionExecutor = userTransactionExecutor;
     }
 
     @Value("${app.superset-login-username:}")
@@ -1066,7 +1071,8 @@ public class OrganizationServiceImpl implements OrganizationService {
      * @throws SpiceValidation       if the user does not have the super admin role.
      */
     private UserResponseDTO removeSuperAdmin(SearchRequestDTO request) {
-        User user = userService.getUserByIdNotDeleted(request.getId());
+        User user = userTransactionExecutor.loadUser(() -> userService.getUserByIdNotDeleted(request.getId()),
+                Association.ROLES, Association.INSIGHT_ORGANIZATIONS, Association.REPORT_ORGANIZATIONS);
         if (Objects.isNull(user)) {
             throw new DataNotFoundException(2003);
         }
@@ -1084,8 +1090,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             fhirServiceApiInterface.deleteUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(),
                     user.getFhirId());
         }
-        user = userService.saveUser(user);
-        return this.modelMapper.map(user, UserResponseDTO.class);
+        return saveAndMapUser(user);
     }
 
     /**
@@ -1102,7 +1107,8 @@ public class OrganizationServiceImpl implements OrganizationService {
      * @throws SpiceValidation       if the user does not have the super admin role.
      */
     private UserResponseDTO deactivateSuperAdmin(SearchRequestDTO request) {
-        User user = userService.getUserById(request.getId());
+        User user = userTransactionExecutor.loadUser(() -> userService.getUserById(request.getId()),
+                Association.ROLES, Association.INSIGHT_ORGANIZATIONS);
         if (Objects.isNull(user)) {
             throw new DataNotFoundException(2003);
         }
@@ -1111,8 +1117,24 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (Boolean.TRUE.equals(supersetEnable) && user.getInsightId() != null) {
             supersetCreateOrEdit(user);
         }
-        user = userService.saveUser(user);
-        return this.modelMapper.map(user, UserResponseDTO.class);
+        return saveAndMapUser(user);
+    }
+
+    /**
+     * Saves the (detached) user and maps the saved user inside one transaction, after the remote calls are done. The
+     * saved copy loads the associations that were not initialised, and the response re-maps the roles when it is
+     * serialised, so they are initialised before the transaction closes.
+     *
+     * @param user the user to save
+     * @return the saved user as a response
+     */
+    private UserResponseDTO saveAndMapUser(User user) {
+        return userTransactionExecutor.write(() -> {
+            User savedUser = userService.saveUser(user);
+            UserResponseDTO response = this.modelMapper.map(savedUser, UserResponseDTO.class);
+            UserTransactionExecutor.initialize(savedUser, Association.values());
+            return response;
+        });
     }
 
     /**

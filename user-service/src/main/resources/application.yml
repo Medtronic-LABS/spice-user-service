@@ -29,7 +29,7 @@ spring:
         validation-timeout: ${DB_VALIDATION_TIMEOUT:5000}
         pool-name: UserHikariCP
    jpa:
-      open-in-view: ${JPA_OPEN_IN_VIEW:true}
+      open-in-view: ${JPA_OPEN_IN_VIEW:false}
    flyway:
       locations: classpath:db/migration
       url: ${DATABASE_URL}

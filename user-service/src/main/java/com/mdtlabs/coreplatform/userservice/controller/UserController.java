@@ -427,7 +427,7 @@ public class UserController {
      */
     @PostMapping("/user-villages/{userId}")
     public ResponseEntity<UserResponseDTO> getUserVillages(@PathVariable("userId") Long userId) {
-        UserResponseDTO userResponseDTO = modelMapper.map(userService.getUserById(userId), UserResponseDTO.class);
+        UserResponseDTO userResponseDTO = userService.getUserResponseById(userId);
         geoEnrichmentUtil.enrichFromVillages(userResponseDTO);
         geoEnrichmentUtil.enrichFromUserAssignments(List.of(userResponseDTO));
         return new ResponseEntity<>(userResponseDTO, HttpStatus.OK);
@@ -446,12 +446,7 @@ public class UserController {
      */
     @PostMapping("/village-ids/{userId}")
     public ResponseEntity<List<Long>> getUserVillageIds(@PathVariable("userId") Long userId) {
-        List<Long> villageIds = userService.getUserVillages(userId).stream()
-                .map(VillageDTO::getId)
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
-        return ResponseEntity.ok(villageIds);
+        return ResponseEntity.ok(userService.getUserVillageIds(userId));
     }
 
     /**
@@ -480,9 +475,7 @@ public class UserController {
         if (Objects.isNull(ids) || ids.isEmpty()) {
             return ResponseEntity.ok(List.of());
         }
-        List<UserResponseDTO> users = modelMapper.map(userService.getUsersByIds(ids),
-                new TypeToken<List<UserResponseDTO>>() {}.getType());
-        return ResponseEntity.ok(users);
+        return ResponseEntity.ok(userService.getUserResponsesByIds(ids));
     }
 
     @PostMapping("/shasthya-kormi-by-village-ids")

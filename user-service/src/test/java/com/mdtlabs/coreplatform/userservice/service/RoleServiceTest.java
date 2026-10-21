@@ -195,4 +195,15 @@ class RoleServiceTest {
         assertEquals(Constants.ROLE_HO, result.getName());
     }
 
+    @Test
+    @DisplayName("getRoleGroups maps the lazy role collections, so it must run in a read-only transaction")
+    void getRoleGroups_runsInAReadOnlyTransaction() throws NoSuchMethodException {
+        org.springframework.transaction.annotation.Transactional transactional = RoleServiceImpl.class
+                .getMethod("getRoleGroups", SearchRequestDTO.class)
+                .getAnnotation(org.springframework.transaction.annotation.Transactional.class);
+
+        assertNotNull(transactional);
+        org.junit.jupiter.api.Assertions.assertTrue(transactional.readOnly());
+    }
+
 }

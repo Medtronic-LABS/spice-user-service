@@ -151,6 +151,8 @@ import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
 import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.userservice.util.UserNormalizationUtil;
 import com.mdtlabs.coreplatform.userservice.util.GeoEnrichmentUtil;
+import com.mdtlabs.coreplatform.userservice.util.UserTransactionExecutor;
+import com.mdtlabs.coreplatform.userservice.util.UserTransactionExecutor.Association;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 import com.mdtlabs.coreplatform.userservice.service.geoscope.GeoScope;
@@ -235,8 +237,20 @@ public class UserServiceImpl implements UserService {
     private final GeoEnrichmentUtil geoEnrichmentUtil;
     private final GeoScopeService geoScopeService;
     private final SkProgramOrganizerRepository skProgramOrganizerRepository;
+    private final UserTransactionExecutor userTransactionExecutor;
 
     private final int urlLength = 10;
+
+    /**
+     * Everything {@code UserResponseDTO} reads from a {@link User}.
+     */
+    private static final Association[] RESPONSE_ASSOCIATIONS = Association.values();
+
+    /**
+     * The associations the list responses built by {@code mapUsersToUserResponseDTO} read from a {@link User}.
+     */
+    private static final Association[] LIST_RESPONSE_ASSOCIATIONS = {Association.ROLES, Association.ORGANIZATIONS,
+            Association.INSIGHT_ORGANIZATIONS, Association.REPORT_ORGANIZATIONS};
 
     public UserServiceImpl(AdminServiceApiInterface adminApiInterface,
                            UserRepository userRepository, NotificationInterface notificationInterface,
@@ -252,7 +266,8 @@ public class UserServiceImpl implements UserService {
                            BranchRepository branchRepository,
                            DistrictRepository districtRepository, ChiefdomRepository chiefdomRepository,
                            GeoEnrichmentUtil geoEnrichmentUtil, GeoScopeService geoScopeService,
-                           SkProgramOrganizerRepository skProgramOrganizerRepository) {
+                           SkProgramOrganizerRepository skProgramOrganizerRepository,
+                           UserTransactionExecutor userTransactionExecutor) {
         this.adminApiInterface = adminApiInterface;
         this.userRepository = userRepository;
         this.notificationInterface = notificationInterface;
@@ -280,6 +295,7 @@ public class UserServiceImpl implements UserService {
         this.geoEnrichmentUtil = geoEnrichmentUtil;
         this.geoScopeService = geoScopeService;
         this.skProgramOrganizerRepository = skProgramOrganizerRepository;
+        this.userTransactionExecutor = userTransactionExecutor;
     }
 
     @Value("${superset-enable}")
@@ -795,14 +811,80 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public List<User> createUsers(List<User> users, List<Long> existingUserIds) {
-        List<User> userResponse = null;
-        userResponse = userRepository.saveAll(users);
+        // the caller is not transactional, so the organizations and roles it put on the new users are detached; they
+        // are reloaded inside this transaction because a new user cascades persist to them. forgotPassword calls the
+        // notification service, so it stays outside the transaction
+        List<User> userResponse = userTransactionExecutor.write(() -> {
+            attachManagedReferences(users);
+            return userRepository.saveAll(users);
+        });
         for (User user : userResponse) {
             if (!existingUserIds.contains(user.getId())) {
                 forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient(), null);
             }
         }
         return userResponse;
+    }
+
+    /**
+     * <p>
+     * Replaces the organizations and roles of every new user (no id yet) with instances that are managed by the current
+     * transaction. {@code User.organizations}, {@code User.roles} and the insight/report organizations cascade
+     * {@code PERSIST}, so persisting a new user that holds detached ones fails with "detached entity passed to persist".
+     * Existing users are left alone: they are merged, which accepts detached instances. Each organization is loaded
+     * once and all roles in one query, however many users share them. Must run inside a transaction.
+     * </p>
+     *
+     * @param users the users about to be saved
+     */
+    private void attachManagedReferences(List<User> users) {
+        List<User> newUsers = users.stream().filter(user -> Objects.isNull(user.getId())).toList();
+        if (newUsers.isEmpty()) {
+            return;
+        }
+        List<Long> roleIds = newUsers.stream().filter(user -> Objects.nonNull(user.getRoles()))
+                .flatMap(user -> user.getRoles().stream()).map(Role::getId).distinct().toList();
+        Map<Long, Role> managedRoles = roleIds.isEmpty() ? Map.of() : roleService.getRoleMap(roleIds);
+        Map<Long, Organization> managedOrganizations = new HashMap<>();
+        for (User user : newUsers) {
+            if (Objects.nonNull(user.getRoles())) {
+                user.setRoles(user.getRoles().stream().map(role -> managedRoles.getOrDefault(role.getId(), role))
+                        .collect(Collectors.toCollection(HashSet::new)));
+            }
+            if (Objects.nonNull(user.getOrganizations())) {
+                user.setOrganizations(user.getOrganizations().stream()
+                        .map(organization -> getManagedOrganization(organization, managedOrganizations))
+                        .collect(Collectors.toCollection(HashSet::new)));
+            }
+            if (Objects.nonNull(user.getInsightUserOrganization())) {
+                user.setInsightUserOrganization(user.getInsightUserOrganization().stream()
+                        .map(organization -> getManagedOrganization(organization, managedOrganizations))
+                        .collect(Collectors.toCollection(ArrayList::new)));
+            }
+            if (Objects.nonNull(user.getReportUserOrganization())) {
+                user.setReportUserOrganization(user.getReportUserOrganization().stream()
+                        .map(organization -> getManagedOrganization(organization, managedOrganizations))
+                        .collect(Collectors.toCollection(ArrayList::new)));
+            }
+        }
+    }
+
+    /**
+     * Returns the managed instance of the organization, loading it on first use only.
+     *
+     * @param organization the detached organization
+     * @param cache        the organizations already loaded in this transaction, by id
+     * @return the managed organization
+     * @throws DataNotFoundException if the organization no longer exists
+     */
+    private Organization getManagedOrganization(Organization organization, Map<Long, Organization> cache) {
+        return cache.computeIfAbsent(organization.getId(), id -> {
+            Organization managedOrganization = organizationService.getOrganizationById(id);
+            if (Objects.isNull(managedOrganization)) {
+                throw new DataNotFoundException(1001);
+            }
+            return managedOrganization;
+        });
     }
 
     /**
@@ -851,8 +933,8 @@ public class UserServiceImpl implements UserService {
         if (distinctVillageIds.isEmpty()) {
             return new ArrayList<>();
         }
-        return userRepository.findActiveShasthyaKormiUsersByVillageIdsAndTenant(
-                distinctVillageIds, Constants.ROLE_SHASTIYA_KORMI, excludeUserId);
+        return userTransactionExecutor.loadUsers(() -> userRepository.findActiveShasthyaKormiUsersByVillageIdsAndTenant(
+                distinctVillageIds, Constants.ROLE_SHASTIYA_KORMI, excludeUserId), Association.VILLAGES);
     }
 
     /**
@@ -867,8 +949,8 @@ public class UserServiceImpl implements UserService {
         if (distinctVillageIds.isEmpty()) {
             return new ArrayList<>();
         }
-        return userRepository.findActiveProgramOrganizerUsersByVillageIds(
-                distinctVillageIds, Constants.ROLE_PROGRAM_ORGANIZER);
+        return userTransactionExecutor.loadUsers(() -> userRepository.findActiveProgramOrganizerUsersByVillageIds(
+                distinctVillageIds, Constants.ROLE_PROGRAM_ORGANIZER), Association.VILLAGES);
     }
 
     /**
@@ -953,36 +1035,40 @@ public class UserServiceImpl implements UserService {
             List<String> appTypes) {
         boolean isCommunityApp = CommonUtil.isCommunityApp(appTypes);
         String roleName = isCommunityApp ? Constants.PEER_SUPERVISOR : Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT;
-        List<User> peerSupervisors = userRepository.getUserByRoleOrId(roleName, List.of(organization.getId()),
-                linkedSupervisorIds);
         List<String> deletedUsers = new ArrayList<>();
         Map<Long, String> usernameIdMap = new HashMap<>();
-        if (!Objects.isNull(peerSupervisors) && !peerSupervisors.isEmpty()) {
-            peerSupervisors.forEach(user -> {
-                if (!linkedSupervisorIds.contains(user.getId())) {
-                    List<UserSupervisor> userSupervisors = userSupervisorRepository.findBySupervisorIdAndIsDeletedAndIsActive(
-                            user.getId(), false, true);
-                    user.getOrganizations().removeIf(org -> organization.getId().equals(org.getId()));
-                    validatePeerSupervisor(userSupervisors, List.of(organization.getId()), isCommunityApp);
-                    if (user.getOrganizations().isEmpty()) {
-                        user.setDeleted(true);
-                        user.setActive(false);
-                        deletedUsers.add(user.getFhirId());
-                        usernameIdMap.put(user.getId(), user.getUsername());
-                        if (!userSupervisors.isEmpty()) {
-                            throw new SpiceValidation(2022);
+        // the organization changes are persisted in one transaction; the token revoke and FHIR delete stay outside it
+        userTransactionExecutor.execute(() -> {
+            List<User> peerSupervisors = userRepository.getUserByRoleOrId(roleName, List.of(organization.getId()),
+                    linkedSupervisorIds);
+            if (!Objects.isNull(peerSupervisors) && !peerSupervisors.isEmpty()) {
+                // the caller's organization is detached; the users cascade persist to what they hold
+                Organization managedOrganization = organizationService.getOrganizationById(organization.getId());
+                peerSupervisors.forEach(user -> {
+                    if (!linkedSupervisorIds.contains(user.getId())) {
+                        List<UserSupervisor> userSupervisors = userSupervisorRepository.findBySupervisorIdAndIsDeletedAndIsActive(
+                                user.getId(), false, true);
+                        user.getOrganizations().removeIf(org -> organization.getId().equals(org.getId()));
+                        validatePeerSupervisor(userSupervisors, List.of(organization.getId()), isCommunityApp);
+                        if (user.getOrganizations().isEmpty()) {
+                            user.setDeleted(true);
+                            user.setActive(false);
+                            deletedUsers.add(user.getFhirId());
+                            usernameIdMap.put(user.getId(), user.getUsername());
+                            if (!userSupervisors.isEmpty()) {
+                                throw new SpiceValidation(2022);
+                            }
                         }
+                    } else if (!user.getOrganizations().stream().anyMatch(org -> organization.getId().equals(org.getId()))) {
+                        user.getOrganizations().add(managedOrganization);
                     }
-                } else if (!user.getOrganizations().stream().anyMatch(org -> organization.getId().equals(org.getId()))) {
-                    user.getOrganizations().add(organization);
-                }
-            });
-            userRepository.saveAll(peerSupervisors);
-            if (!deletedUsers.isEmpty()) {
-                revokeAndFhirDelete(usernameIdMap, deletedUsers);
+                });
+                userRepository.saveAll(peerSupervisors);
             }
+        });
+        if (!deletedUsers.isEmpty()) {
+            revokeAndFhirDelete(usernameIdMap, deletedUsers);
         }
-
     }
 
     /**
@@ -1015,11 +1101,14 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public void addPeerSupervisors(List<Long> linkedSupervisorIds, Organization organization) {
         List<User> users = userRepository.findByIdIn(linkedSupervisorIds);
+        // the caller's organization is detached; the users cascade persist to what they hold
+        Organization managedOrganization = organizationService.getOrganizationById(organization.getId());
         for (User user : users) {
             if (!user.getOrganizations().stream().anyMatch(org -> organization.getId().equals(org.getId()))) {
-                user.getOrganizations().add(organization);
+                user.getOrganizations().add(managedOrganization);
             }
         }
         userRepository.saveAll(users);
@@ -1062,18 +1151,22 @@ public class UserServiceImpl implements UserService {
      */
     public UserResponseDTO getUserDetails(Long id) {
         geoScopeService.assertUserAccessible(id);
-        User user = getUserByIdNotDeleted(id);
+        User user = userTransactionExecutor.loadUser(() -> getUserByIdNotDeleted(id), RESPONSE_ASSOCIATIONS);
         UserResponseDTO userResponse = modelMapper.map(user, UserResponseDTO.class);
         UserSupervisor userSupervisor = userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(id);
         if (!Objects.isNull(userSupervisor)) {
-            User supervisor = userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userSupervisor.getSupervisorId());
+            User supervisor = userTransactionExecutor.loadUser(
+                    () -> userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userSupervisor.getSupervisorId()),
+                    RESPONSE_ASSOCIATIONS);
             if (!Objects.isNull(supervisor)) {
                 userResponse.setSupervisor(modelMapper.map(supervisor, UserResponseDTO.class));
             }
         }
         List<SkProgramOrganizer> skProgramOrganizers = skProgramOrganizerRepository.findBySkId(id);
         if (!skProgramOrganizers.isEmpty()) {
-            User programOrganizer = userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(skProgramOrganizers.get(0).getPoId());
+            User programOrganizer = userTransactionExecutor.loadUser(
+                    () -> userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(skProgramOrganizers.get(0).getPoId()),
+                    RESPONSE_ASSOCIATIONS);
             if (!Objects.isNull(programOrganizer)) {
                 userResponse.setProgramOrganizer(modelMapper.map(programOrganizer, UserResponseDTO.class));
             }
@@ -1869,6 +1962,8 @@ public class UserServiceImpl implements UserService {
         }
         userRepository.save(existingUser);
         UserResponseDTO userResponse = modelMapper.map(existingUser, UserResponseDTO.class);
+        // the response re-maps the roles when it is serialised, after this transaction has committed
+        UserTransactionExecutor.initialize(existingUser, RESPONSE_ASSOCIATIONS);
         populateShasthyaShebikasForUser(userResponse, existingUser);
         return userResponse;
     }
@@ -1905,6 +2000,8 @@ public class UserServiceImpl implements UserService {
         }
         userRepository.save(existingUser);
         UserResponseDTO userResponse = modelMapper.map(existingUser, UserResponseDTO.class);
+        // the response re-maps the roles when it is serialised, after this transaction has committed
+        UserTransactionExecutor.initialize(existingUser, RESPONSE_ASSOCIATIONS);
         populateShasthyaShebikasForUser(userResponse, existingUser);
         return userResponse;
     }
@@ -2018,6 +2115,8 @@ public class UserServiceImpl implements UserService {
                 syncSupersetIfEnabled(user);
             }
             UserResponseDTO userResponse = modelMapper.map(user, UserResponseDTO.class);
+            // the response re-maps the roles when it is serialised, after this transaction has committed
+            UserTransactionExecutor.initialize(user, RESPONSE_ASSOCIATIONS);
             populateShasthyaShebikasForUser(userResponse, user);
             return userResponse;
         }
@@ -2104,9 +2203,13 @@ public class UserServiceImpl implements UserService {
         }
         User user = null;
         if (requestData.getEmail()!=null && !requestData.getEmail().isBlank()) {
-            user =userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(requestData.getEmail());
+            user = userTransactionExecutor.loadUser(
+                    () -> userRepository.findByEmailIgnoreCaseAndIsDeletedFalse(requestData.getEmail()),
+                    RESPONSE_ASSOCIATIONS);
         }else{
-            user =  userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getUsername());
+            user = userTransactionExecutor.loadUser(
+                    () -> userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse(requestData.getUsername()),
+                    RESPONSE_ASSOCIATIONS);
         }
         UserResponseDTO userDTO = null;
 
@@ -2125,7 +2228,9 @@ public class UserServiceImpl implements UserService {
             if (user.getRoles().stream().anyMatch(role -> Constants.ROLE_CHW.equals(role.getName()))) {
                 UserSupervisor userSupervisor = userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userDTO.getId());
                 if (!Objects.isNull(userSupervisor)) {
-                    userDTO.setSupervisor(modelMapper.map(getUserById(userSupervisor.getSupervisorId()), UserResponseDTO.class));
+                    userDTO.setSupervisor(modelMapper.map(userTransactionExecutor.loadUser(
+                            () -> getUserById(userSupervisor.getSupervisorId()), RESPONSE_ASSOCIATIONS),
+                            UserResponseDTO.class));
                 }
             }
             populateShasthyaShebikasForUser(userDTO, user);
@@ -2173,7 +2278,8 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public Map<Long, User> getUsersByIdsAsMap(List<Long> ids) {
-        List<User> users = getUsersByIds(ids);
+        // the caller adds an organization to each user, so the organizations must be loaded with them
+        List<User> users = userTransactionExecutor.loadUsers(() -> getUsersByIds(ids), Association.ORGANIZATIONS);
         Map<Long, User> usersMap = new HashMap<>();
         users.forEach(user -> {
             usersMap.put(user.getId(), user);
@@ -2302,13 +2408,43 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public List<VillageDTO> getUserVillages(Long userId) {
-        User user = getUserById(userId);
+        User user = userTransactionExecutor.loadUser(() -> getUserById(userId), Association.VILLAGES);
         List<VillageDTO> villages = new ArrayList<>();
         if (!Objects.isNull(user.getVillages()) && !user.getVillages().isEmpty()) {
             villages = modelMapper.map(user.getVillages(), new TypeToken<List<VillageDTO>>() {
             }.getType());
         }
         return villages;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<Long> getUserVillageIds(Long userId) {
+        if (!userRepository.existsByIdAndIsDeletedFalseAndIsActiveTrue(userId)) {
+            throw new DataNotFoundException(2003);
+        }
+        return userRepository.findVillageIdsByUserId(userId).stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public UserResponseDTO getUserResponseById(Long userId) {
+        User user = userTransactionExecutor.loadUser(() -> getUserById(userId), RESPONSE_ASSOCIATIONS);
+        return modelMapper.map(user, UserResponseDTO.class);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public List<UserResponseDTO> getUserResponsesByIds(List<Long> ids) {
+        List<User> users = userTransactionExecutor.loadUsers(() -> getUsersByIds(ids), RESPONSE_ASSOCIATIONS);
+        return modelMapper.map(users, new TypeToken<List<UserResponseDTO>>() {
+        }.getType());
     }
 
     /**
@@ -2923,11 +3059,10 @@ public class UserServiceImpl implements UserService {
     public List<UserResponseDTO> getPeerSupervisorByTenants(SearchRequestDTO request) {
         List<User> peerSupervisors = new ArrayList<>();
         Set<Long> tenantIds = new HashSet<>(request.getTenantIds());
-        if (CommonUtil.isCommunityApp(request.getAppTypes())) {
-            peerSupervisors.addAll(userRepository.getUsersByRoleName(Constants.PEER_SUPERVISOR,tenantIds));
-        } else {
-            peerSupervisors.addAll(userRepository.getUsersByRoleName(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT, tenantIds));
-        }
+        String roleName = CommonUtil.isCommunityApp(request.getAppTypes()) ? Constants.PEER_SUPERVISOR
+                : Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT;
+        peerSupervisors.addAll(userTransactionExecutor.loadUsers(
+                () -> userRepository.getUsersByRoleName(roleName, tenantIds), RESPONSE_ASSOCIATIONS));
         return modelMapper.map(peerSupervisors, new TypeToken<List<UserResponseDTO>>() {
         }.getType());
     }
@@ -2936,7 +3071,9 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public List<UserResponseDTO> getAllMobileUsers() {
-        return mapUsersToUserResponseDTO(userRepository.findAllBySuiteAccess(UserContextHolder.getUserDto().getClient()));
+        String client = UserContextHolder.getUserDto().getClient();
+        return mapUsersToUserResponseDTO(userTransactionExecutor.loadUsers(
+                () -> userRepository.findAllBySuiteAccess(client), LIST_RESPONSE_ASSOCIATIONS));
     }
 
     /**
@@ -2946,7 +3083,8 @@ public class UserServiceImpl implements UserService {
         if (Objects.isNull(request.getTenantId())) {
             throw new DataNotFoundException(1108);
         }
-        return mapUsersToUserResponseDTO(userRepository.findAllByTenantId(List.of(request.getTenantId())));
+        return mapUsersToUserResponseDTO(userTransactionExecutor.loadUsers(
+                () -> userRepository.findAllByTenantId(List.of(request.getTenantId())), LIST_RESPONSE_ASSOCIATIONS));
     }
 
     /**
@@ -2997,6 +3135,9 @@ public class UserServiceImpl implements UserService {
         }
         List<UserResponseDTO> userResponseDTOs = modelMapper.map(users, new TypeToken<List<UserResponseDTO>>() {
         }.getType());
+        // the DTO keeps the roles and organizations by reference and re-maps them when it is serialised, after the
+        // transaction of the caller has closed
+        UserTransactionExecutor.initialize(users, LIST_RESPONSE_ASSOCIATIONS);
         enrichUserListResponses(userResponseDTOs, users);
         return userResponseDTOs;
     }
@@ -3115,10 +3256,15 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public void deleteOrganizationUsers(SearchRequestDTO request) {
-        List<User> users = userRepository.findByOrganizations_IdAndIsDeletedAndIsActive(request.getTenantId(), false, true);
         List<String> fhirUsers = new ArrayList<>();
         List<UserSupervisor> userSupervisorList = new ArrayList<>();
-        if (!Objects.isNull(users) && !users.isEmpty()) {
+        Map<Long, String> usernameIdMap = new HashMap<>();
+        // the user changes are persisted in one transaction; the token revoke and FHIR delete stay outside it
+        userTransactionExecutor.execute(() -> {
+            List<User> users = userRepository.findByOrganizations_IdAndIsDeletedAndIsActive(request.getTenantId(), false, true);
+            if (Objects.isNull(users) || users.isEmpty()) {
+                return;
+            }
             users.forEach(user -> {
                 user.getOrganizations().removeIf(organization -> organization.getId().equals(request.getTenantId()));
                 if (user.getOrganizations().isEmpty()) {
@@ -3134,8 +3280,9 @@ public class UserServiceImpl implements UserService {
                 }
             });
             userRepository.saveAll(users);
-            Map<Long, String> usernameIdMap = users.stream()
-                    .collect(Collectors.toMap(User::getId, User::getUsername));
+            usernameIdMap.putAll(users.stream().collect(Collectors.toMap(User::getId, User::getUsername)));
+        });
+        if (!usernameIdMap.isEmpty()) {
             revokeAndFhirDelete(usernameIdMap, fhirUsers);
             userSupervisorRepository.saveAll(userSupervisorList);
         }
@@ -3172,7 +3319,8 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public UserResponseDTO getUserProfile() {
-        User user = getUserById(UserContextHolder.getUserDto().getId());
+        User user = userTransactionExecutor.loadUser(() -> getUserById(UserContextHolder.getUserDto().getId()),
+                RESPONSE_ASSOCIATIONS);
         UserResponseDTO userResponse = modelMapper.map(user, UserResponseDTO.class);
         userResponse.setReportPrivileges(new HashSet<>());
         List<Role> userRoles = user.getRoles().stream().sorted(Comparator.comparing(Role::getLevel, Comparator.nullsFirst(Long::compareTo))).toList();
@@ -3219,7 +3367,8 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public UserResponseDTO getPeerSupervisorsByUserId(Long userId) {
-        User peerSupervisor = userRepository.getPeerSupervisorsByUserId(userId);
+        User peerSupervisor = userTransactionExecutor.loadUser(
+                () -> userRepository.getPeerSupervisorsByUserId(userId), RESPONSE_ASSOCIATIONS);
         return Objects.nonNull(peerSupervisor) ? modelMapper.map(peerSupervisor, UserResponseDTO.class) : null;
     }
 
@@ -3337,7 +3486,7 @@ public class UserServiceImpl implements UserService {
         if (Objects.nonNull(requestObject.getRoleType()) && requestObject.getRoleType().equals(Constants.ROLE_HEALTH_FACILITY_ADMIN)) {
             Long userId = UserContextHolder.getUserDto().getId();
             modelMapper.getConfiguration().setPropertyCondition(Conditions.isNotNull());
-            User user = this.getUserById(userId);
+            User user = userTransactionExecutor.loadUser(() -> this.getUserById(userId), Association.ORGANIZATIONS);
             List<Long> ids = user.getOrganizations().stream().map(Organization::getId).toList();
             lockedUsers = userRepository.getLockedUsers(searchTerm, ids, pageable);
         } else if (null == requestObject.getTenantId()) {
@@ -3365,7 +3514,7 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public List<User> getUserByRoleName(String roleName) {
-        return userRepository.getUsersByRole(roleName);
+        return userTransactionExecutor.loadUsers(() -> userRepository.getUsersByRole(roleName), RESPONSE_ASSOCIATIONS);
     }
 
     /**
@@ -3545,31 +3694,40 @@ public class UserServiceImpl implements UserService {
             requestDTO.setId(userResponseDTO.getId());
         }
         List<Map<String,Long>> reassignUserList = requestDTO.getReassignUserList();
-        if (reassignUserList.isEmpty()) {
-            List<UserSupervisor> userSupervisors = userSupervisorRepository.findBySupervisorIdAndIsDeletedAndIsActive(requestDTO.getDeactivateUserId(),Boolean.FALSE,Boolean.TRUE);
-            User peerSupervisor = getUserById(userResponseDTO.getId());
-            userSupervisors.forEach(userSupervisor -> {
-                User user =  getUserById(userSupervisor.getUserId());
-                user.getOrganizations().forEach(organization -> peerSupervisor.getOrganizations().add(organization));
-            });
-            userRepository.save(peerSupervisor);
-            userSupervisors.forEach(userSupervisor -> updateSupervisorForUser(userSupervisor.getUserId(), requestDTO.getId()));
-        } else {
-            reassignUserList.forEach(user -> {
-                Long chwUserId = user.get(Constants.CHW_ID);
-                Long peerSupervisorId = user.get(Constants.PEER_SUPERVISOR_ID);
-                User chwUser =  getUserById(chwUserId);
-                User peerSupervisor = getUserById(peerSupervisorId);
-                chwUser.getOrganizations().forEach(organization -> peerSupervisor.getOrganizations().add(organization));
+        UserResponseDTO addedUser = userResponseDTO;
+        // the organization reassignment is persisted in one transaction, the token and Superset calls stay outside it
+        userTransactionExecutor.execute(() -> {
+            if (reassignUserList.isEmpty()) {
+                List<UserSupervisor> userSupervisors = userSupervisorRepository.findBySupervisorIdAndIsDeletedAndIsActive(requestDTO.getDeactivateUserId(),Boolean.FALSE,Boolean.TRUE);
+                User peerSupervisor = getUserById(addedUser.getId());
+                userSupervisors.forEach(userSupervisor -> {
+                    User user =  getUserById(userSupervisor.getUserId());
+                    user.getOrganizations().forEach(organization -> peerSupervisor.getOrganizations().add(organization));
+                });
                 userRepository.save(peerSupervisor);
-                updateSupervisorForUser(chwUserId, peerSupervisorId);
-            });
-        }
-        User existingUser = getUserById(requestDTO.getDeactivateUserId());
+                userSupervisors.forEach(userSupervisor -> updateSupervisorForUser(userSupervisor.getUserId(), requestDTO.getId()));
+            } else {
+                reassignUserList.forEach(user -> {
+                    Long chwUserId = user.get(Constants.CHW_ID);
+                    Long peerSupervisorId = user.get(Constants.PEER_SUPERVISOR_ID);
+                    User chwUser =  getUserById(chwUserId);
+                    User peerSupervisor = getUserById(peerSupervisorId);
+                    chwUser.getOrganizations().forEach(organization -> peerSupervisor.getOrganizations().add(organization));
+                    userRepository.save(peerSupervisor);
+                    updateSupervisorForUser(chwUserId, peerSupervisorId);
+                });
+            }
+        });
+        User existingUser = userTransactionExecutor.loadUser(() -> getUserById(requestDTO.getDeactivateUserId()),
+                Association.ROLES, Association.INSIGHT_ORGANIZATIONS);
         deleteUserTokenByUserName(existingUser.getUsername(), existingUser.getId());
         existingUser.setActive(false);
         syncSupersetIfEnabled(existingUser);
-        userRepository.save(existingUser);
+        userTransactionExecutor.execute(() -> {
+            User managedUser = getUserById(existingUser.getId());
+            managedUser.setActive(false);
+            userRepository.save(managedUser);
+        });
     }
 
     /**
@@ -3853,6 +4011,7 @@ public class UserServiceImpl implements UserService {
     /**
      * {@inheritDoc}
      */
+    @Transactional
     public void activateHealthFacilityUser(SearchRequestDTO requestDTO) {
         DeactivatedHealthFacilityUser deactivatedFacility = deactivatedHealthfacilityUserRepository.findByHealthFacilityId(requestDTO.getId());
         List<User> userList = userRepository.findAllUsersInHealthFacility(requestDTO.getTenantId(), Constants.BOOLEAN_FALSE);
@@ -4209,7 +4368,7 @@ public class UserServiceImpl implements UserService {
      */
     public UserResponseDTO getUser(Long id) {
         geoScopeService.assertUserAccessible(id);
-        User user = getUserByIdNotDeleted(id);
+        User user = userTransactionExecutor.loadUser(() -> getUserByIdNotDeleted(id), RESPONSE_ASSOCIATIONS);
         UserResponseDTO userResponse = modelMapper.map(user, UserResponseDTO.class);
         populateShasthyaShebikasForUser(userResponse, user);
         return userResponse;
