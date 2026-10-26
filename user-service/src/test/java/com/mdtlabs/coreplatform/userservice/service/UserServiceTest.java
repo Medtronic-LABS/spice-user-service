@@ -2,6 +2,10 @@ package com.mdtlabs.coreplatform.userservice.service;
 
 import com.mdtlabs.coreplatform.userservice.util.UserTransactionExecutor;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import feign.Request;
+import feign.RetryableException;
+import java.net.SocketTimeoutException;
+import java.nio.charset.StandardCharsets;
 import com.mdtlabs.coreplatform.commonservice.apiinterface.AuthServiceApiInterface;
 import com.mdtlabs.coreplatform.commonservice.common.CommonUtil;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
@@ -5460,6 +5464,106 @@ class UserServiceTest {
             assertNotNull(result);
             verify(adminApiInterface, atLeastOnce()).getShasthyaShebikasByShasthyaKormiId(
                     eq("test-token"), eq(1L), argThat(list -> list.contains(1L) && list.contains(2L)));
+        }
+    }
+
+    /**
+     * UHIS-2990: a failing admin-service Shasthya Shebika lookup must degrade to an empty list, never to a failed
+     * request. In prod the lookup blocked for 133-300 s against a dead admin-service backend and then threw
+     * {@link RetryableException}; the user lookup itself still has to succeed.
+     */
+    @Test
+    void getUser_withSkRole_returnsAnEmptyShasthyaShebikaList_whenTheAdminServiceCallTimesOut() {
+        assertGetUserDegradesGracefully(shasthyaShebikaLookupTimeout());
+    }
+
+    @Test
+    void getUser_withSkRole_returnsAnEmptyShasthyaShebikaList_whenTheAdminServiceCallFailsOutright() {
+        assertGetUserDegradesGracefully(new IllegalStateException("admin-service returned an unreadable response"));
+    }
+
+    /**
+     * The failure prod actually saw: the Feign call to admin-service never reached a live backend and gave up on the
+     * TCP connect after ~135 s.
+     */
+    private RetryableException shasthyaShebikaLookupTimeout() {
+        Request request = Request.create(Request.HttpMethod.POST,
+                "http://admin-service:8086/shasthya-shebika/by-shasthya-kormi-id",
+                Map.of(), new byte[0], StandardCharsets.UTF_8, null);
+        return new RetryableException(-1, "connect timed out", Request.HttpMethod.POST,
+                new SocketTimeoutException("connect timed out"), (Long) null, request);
+    }
+
+    private void assertGetUserDegradesGracefully(RuntimeException adminServiceFailure) {
+        Long userId = 1L;
+        User user = TestDataProvider.getUser();
+        user.setId(userId);
+        Role skRole = new Role();
+        skRole.setName(Constants.ROLE_SHASTIYA_KORMI);
+        user.setRoles(Set.of(skRole));
+
+        UserResponseDTO userResponseDTO = new UserResponseDTO();
+        userResponseDTO.setId(userId);
+        userResponseDTO.setRoles(Set.of(skRole));
+
+        try (MockedStatic<CommonUtil> mockedCommonUtil = mockStatic(CommonUtil.class);
+             MockedStatic<UserSelectedTenantContextHolder> tenantHolder = mockStatic(UserSelectedTenantContextHolder.class)) {
+
+            mockedCommonUtil.when(CommonUtil::getAuthToken).thenReturn("test-token");
+            tenantHolder.when(UserSelectedTenantContextHolder::get).thenReturn(1L);
+
+            when(userRepository.findByIdAndIsDeletedFalse(userId)).thenReturn(user);
+            when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(userResponseDTO);
+            when(adminApiInterface.getShasthyaShebikasByShasthyaKormiId(anyString(), anyLong(), anyList()))
+                    .thenThrow(adminServiceFailure);
+
+            // When - the admin-service lookup blows up
+            UserResponseDTO result = userService.getUser(userId);
+
+            // Then - the user is still returned, with the Shasthya Shebikas degraded to an empty list
+            assertNotNull(result);
+            assertNotNull(result.getShasthyaShebikas());
+            assertTrue(result.getShasthyaShebikas().isEmpty());
+            verify(adminApiInterface, times(1)).getShasthyaShebikasByShasthyaKormiId(anyString(), anyLong(), anyList());
+        }
+    }
+
+    /**
+     * UHIS-2990: the bulk lookup has the same contract - every Shasthya Kormi in the page comes back with an empty
+     * list rather than the whole listing failing.
+     */
+    @Test
+    void getAllMobileUsers_returnsEmptyShasthyaShebikaLists_whenTheBulkAdminServiceCallFails() {
+        User skUser = TestDataProvider.getUser();
+        skUser.setId(1L);
+        Role skRole = new Role();
+        skRole.setName(Constants.ROLE_SHASTIYA_KORMI);
+        skUser.setRoles(Set.of(skRole));
+
+        try (MockedStatic<UserContextHolder> mockedUserContextHolder = mockStatic(UserContextHolder.class);
+             MockedStatic<CommonUtil> mockedCommonUtil = mockStatic(CommonUtil.class);
+             MockedStatic<UserSelectedTenantContextHolder> tenantHolder = mockStatic(UserSelectedTenantContextHolder.class)) {
+
+            UserContextDTO userContextDTO = new UserContextDTO();
+            userContextDTO.setClient("mob");
+            mockedUserContextHolder.when(UserContextHolder::getUserDto).thenReturn(userContextDTO);
+            mockedCommonUtil.when(CommonUtil::getAuthToken).thenReturn("test-token");
+            mockedCommonUtil.when(CommonUtil::getClient).thenReturn("mob");
+            tenantHolder.when(UserSelectedTenantContextHolder::get).thenReturn(1L);
+
+            when(userRepository.findAllBySuiteAccess("mob")).thenReturn(List.of(skUser));
+            when(adminApiInterface.getShasthyaShebikasByShasthyaKormiId(anyString(), anyLong(), anyList()))
+                    .thenThrow(shasthyaShebikaLookupTimeout());
+
+            // When
+            List<UserResponseDTO> result = userService.getAllMobileUsers();
+
+            // Then
+            assertNotNull(result);
+            result.forEach(userResponse -> {
+                assertNotNull(userResponse.getShasthyaShebikas());
+                assertTrue(userResponse.getShasthyaShebikas().isEmpty());
+            });
         }
     }
 

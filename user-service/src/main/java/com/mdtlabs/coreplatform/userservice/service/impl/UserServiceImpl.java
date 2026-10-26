@@ -252,6 +252,15 @@ public class UserServiceImpl implements UserService {
     private static final Association[] LIST_RESPONSE_ASSOCIATIONS = {Association.ROLES, Association.ORGANIZATIONS,
             Association.INSIGHT_ORGANIZATIONS, Association.REPORT_ORGANIZATIONS};
 
+    /**
+     * Says that the response is going out with an empty Shasthya Shebika list only because the admin-service lookup
+     * failed, not because the Shasthya Kormi has none assigned. The caller cannot tell those two apart from the
+     * payload, so the distinction only exists here (UHIS-2990). Carries the affected user ids so the degraded users
+     * can be identified, and the cause so the failure can be alerted on.
+     */
+    private static final String SHASTHYA_SHEBIKAS_UNAVAILABLE_WARNING =
+            "Shasthya Shebikas unavailable from admin-service, returning an empty list for SK user(s): %s. Cause: %s";
+
     public UserServiceImpl(AdminServiceApiInterface adminApiInterface,
                            UserRepository userRepository, NotificationInterface notificationInterface,
                            AuthServiceApiInterface authServiceApiInterface, FhirServiceApiInterface fhirServiceApiInterface,
@@ -3240,6 +3249,7 @@ public class UserServiceImpl implements UserService {
             });
         } catch (Exception e) {
             Logger.logError("Error fetching Shasthya Shebikas for SK users in bulk", e);
+            Logger.logWarn(String.format(SHASTHYA_SHEBIKAS_UNAVAILABLE_WARNING, skUserIds, e));
             // Set empty list for all SK users on error
             Map<Long, UserResponseDTO> userResponseMap = userResponseDTOs.stream()
                     .collect(Collectors.toMap(UserResponseDTO::getId, dto -> dto));
@@ -4393,6 +4403,7 @@ public class UserServiceImpl implements UserService {
                 userResponse.setShasthyaShebikas(ssList);
             } catch (Exception e) {
                 Logger.logError(String.format("Error fetching Shasthya Shebikas for SK user: %s", user.getId()), e);
+                Logger.logWarn(String.format(SHASTHYA_SHEBIKAS_UNAVAILABLE_WARNING, user.getId(), e));
                 userResponse.setShasthyaShebikas(Collections.emptyList());
             }
         }
