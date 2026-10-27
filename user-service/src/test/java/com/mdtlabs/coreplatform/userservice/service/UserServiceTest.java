@@ -191,6 +191,61 @@ class UserServiceTest {
     }
 
     @Test
+    void passwordSetupDoesNotOverwriteMigratedAccount() {
+        User user = TestDataProvider.getUser();
+        com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials.replace(user, "ab".repeat(64), true);
+        String original = user.getPasswordHash();
+        byte[] key = DatatypeConverter.parseBase64Binary(Constants.AES_KEY_TOKEN);
+        user.setForgetPasswordToken(Jwts.builder().signWith(Keys.hmacShaKeyFor(key), SIG.HS256)
+                .expiration(DateUtil.addMinutesToCurrentDate(60)).compact());
+        when(userRepository.findByForgetPasswordShortTokenAndIsDeletedFalseAndIsActiveTrue("setup"))
+                .thenReturn(user);
+        userService.setUserPassword("setup", Map.of(FieldConstants.PASSWORD, "cd".repeat(64)));
+        assertEquals(original, user.getPasswordHash());
+        verify(userRepository, never()).save(user);
+    }
+
+    @Test
+    void resetMigratedPasswordRejectsReuseAndClearsLegacyAndResetTokens() {
+        User user = TestDataProvider.getUser();
+        com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials.replace(user, "ab".repeat(64), true);
+        byte[] key = DatatypeConverter.parseBase64Binary(Constants.AES_KEY_TOKEN);
+        user.setForgetPasswordToken(Jwts.builder().signWith(Keys.hmacShaKeyFor(key), SIG.HS256)
+                .expiration(DateUtil.addMinutesToCurrentDate(60)).compact());
+        user.setForgetPasswordShortToken("reset");
+        when(userRepository.findByForgetPasswordShortTokenAndIsDeletedFalseAndIsActiveTrue("reset"))
+                .thenReturn(user);
+        assertThrows(SpiceValidation.class, () -> userService.resetUserPassword("reset",
+                Map.of(FieldConstants.PASSWORD, "ab".repeat(64))));
+        userService.resetUserPassword("reset", Map.of(FieldConstants.PASSWORD, "cd".repeat(64)));
+        assertNull(user.getPassword());
+        assertNull(user.getForgetPasswordToken());
+        assertNull(user.getForgetPasswordShortToken());
+        assertTrue(com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials.matches(user, "cd".repeat(64)));
+        assertFalse(com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials.matches(user, "ab".repeat(64)));
+    }
+
+    @Test
+    void createRejectsOverlongPasswordWithValidationError() {
+        User user = new User();
+        user.setPassword("a".repeat(129));
+        assertThrows(DataNotAcceptableException.class, () -> userService.createUser(user, false));
+        assertThrows(DataNotAcceptableException.class, () -> userService.createUsers(List.of(user)));
+        verify(userRepository, never()).save(user);
+    }
+
+    @Test
+    void createsHashOnlyUserWhenActivated() {
+        ReflectionTestUtils.setField(userService, "passwordHashingEnabled", true);
+        User user = new User();
+        user.setPassword("ab".repeat(64));
+        userService.createUser(user, false);
+        assertNull(user.getPassword());
+        assertTrue(com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials.matches(user, "ab".repeat(64)));
+        verify(userRepository).save(user);
+    }
+
+    @Test
     void testAddUser() {
         User userRequest = TestDataProvider.getUser();
         User mockUser = TestDataProvider.getUser();

@@ -59,6 +59,12 @@ springdoc:
       enabled: true
 
 app:
+   # Enable only after every service reading the User entity is on the Argon2id-aware common-service.
+   password-hashing-enabled: ${APP_PASSWORD_HASHING_ENABLED:false}
+   # One-time bulk migration of legacy credentials to Argon2id (see docs/PASSWORD_HASHING_ROLLOUT.md); requires hashing enabled.
+   password-migration:
+      enabled: ${APP_PASSWORD_MIGRATION_ENABLED:false}
+      batch-size: 200
    url: http://localhost
    connectionTimeOut: 300000
    readTimeOut: 300000

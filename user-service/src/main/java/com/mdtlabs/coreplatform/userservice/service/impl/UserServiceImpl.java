@@ -117,6 +117,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserToken;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
 import com.mdtlabs.coreplatform.commonservice.common.repository.UserTokenRepository;
 import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
+import com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials;
 import com.mdtlabs.coreplatform.commonservice.common.util.Pagination;
 import com.mdtlabs.coreplatform.commonservice.common.util.StringUtil;
 import com.mdtlabs.coreplatform.userservice.apiinterface.AdminServiceApiInterface;
@@ -168,6 +169,9 @@ import com.mdtlabs.coreplatform.userservice.service.geoscope.GeoScopeService;
  */
 @Service
 public class UserServiceImpl implements UserService {
+
+    @Value("${app.password-hashing-enabled:false}")
+    private boolean passwordHashingEnabled;
 
     @Value("${app.email-app-url}")
     private String appUrl;
@@ -321,6 +325,9 @@ public class UserServiceImpl implements UserService {
      */
     @Transactional
     public User createUser(User user, boolean needToValidate) {
+        if (user != null) {
+            storeSuppliedPassword(user);
+        }
         if (needToValidate) {
             validateUser(user);
             userRepository.save(user);
@@ -820,6 +827,9 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public List<User> createUsers(List<User> users, List<Long> existingUserIds) {
+        // hashing is deliberately outside the transaction: Argon2id costs 19 MiB and tens of milliseconds per user,
+        // which must not hold a database connection open across a bulk create
+        users.forEach(this::storeSuppliedPassword);
         // the caller is not transactional, so the organizations and roles it put on the new users are detached; they
         // are reloaded inside this transaction because a new user cascades persist to them. forgotPassword calls the
         // notification service, so it stays outside the transaction
@@ -902,10 +912,11 @@ public class UserServiceImpl implements UserService {
     public List<User> createUsers(List<User> users) {
         List<User> userResponse = null;
         Logger.logInfo(String.format("[CREATE-USERS] Saving %d users", users.size()));
+        users.forEach(this::storeSuppliedPassword);
         userResponse = userRepository.saveAll(users);
         for (User user : userResponse) {
             Logger.logInfo(String.format("[CREATE-USERS] Saved user: id=%d, username=%s, email=%s, passwordIsNull=%s",
-                    user.getId(), user.getUsername(), user.getEmail(), user.getPassword() == null));
+                    user.getId(), user.getUsername(), user.getEmail(), !PasswordCredentials.hasPassword(user)));
             forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient(), null);
         }
         return userResponse;
@@ -2346,7 +2357,7 @@ public class UserServiceImpl implements UserService {
             throw new DataNotAcceptableException(1003);
         }
         User user = verifyJwtToken(token);
-        if (Objects.isNull(user.getPassword()) || user.getPassword().isBlank()) {
+        if (!PasswordCredentials.hasPassword(user)) {
             setPassword(user, userInfo.get(FieldConstants.PASSWORD));
             userRepository.save(user);
             return Map.of(Constants.IS_PASSWORD_SET, Constants.BOOLEAN_FALSE);
@@ -2371,11 +2382,11 @@ public class UserServiceImpl implements UserService {
         User user =
                 userRepository.findById(requestDTO.getUserId()).orElseThrow(() -> new DataNotAcceptableException(2003));
 
-        if (!user.getPassword().equals(requestDTO.getOldPassword())) {
+        if (!PasswordCredentials.matches(user, requestDTO.getOldPassword())) {
             throw new DataConflictException(1015);
         }
 
-        if (requestDTO.getOldPassword().equals(requestDTO.getNewPassword())) {
+        if (PasswordCredentials.matches(user, requestDTO.getNewPassword())) {
             Logger.logError(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
             throw new SpiceValidation(1004);
         }
@@ -2388,7 +2399,7 @@ public class UserServiceImpl implements UserService {
             throw new DataNotAcceptableException(missingCode);
         }
         User user = verifyJwtToken(token);
-        if (!Objects.isNull(user.getPassword()) && user.getPassword().equals(userInfo.get(FieldConstants.PASSWORD))) {
+        if (PasswordCredentials.matches(user, userInfo.get(FieldConstants.PASSWORD))) {
             Logger.logError(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
             throw new SpiceValidation(samePwdCode);
         }
@@ -2402,7 +2413,7 @@ public class UserServiceImpl implements UserService {
      * @param password password
      */
     private void setPassword(User user, String password) {
-        user.setPassword(password);
+        storePassword(user, password);
         user.setIsBlocked(Boolean.FALSE);
         user.setBlockedDate(null);
         user.setInvalidLoginTime(null);
@@ -2411,6 +2422,22 @@ public class UserServiceImpl implements UserService {
         user.setForgetPasswordCount(Constants.ZERO);
         user.setForgetPasswordToken(null);
         user.setForgetPasswordShortToken(null);
+    }
+
+    /**
+     * Hashes (or stores, while hashing is disabled) a password supplied on a create path.
+     */
+    private void storeSuppliedPassword(User user) {
+        if (user.getPassword() != null && !user.getPassword().isBlank()) {
+            storePassword(user, user.getPassword());
+        }
+    }
+
+    private void storePassword(User user, String password) {
+        if (!PasswordCredentials.isAcceptable(password)) {
+            throw new DataNotAcceptableException(1003);
+        }
+        PasswordCredentials.replace(user, password, passwordHashingEnabled);
     }
 
     /**

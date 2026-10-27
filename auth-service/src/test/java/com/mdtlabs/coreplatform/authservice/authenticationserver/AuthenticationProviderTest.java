@@ -65,6 +65,39 @@ class AuthenticationProviderTest {
     private CustomDateSerializer customDateSerializer;
 
     @Test
+    void acceptsLegacyAndHashOnlyLoginWithoutWritingCredentials() {
+        User user = TestDataProvider.getUser();
+        String submitted = "ab".repeat(64);
+        user.setPassword(submitted);
+        user.setIsBlocked(false);
+        user.setInvalidLoginAttempts(0);
+        when(userRepository.getUserByAny("user")).thenReturn(user);
+        when(roleRepository.getActiveRoles()).thenReturn(List.of(TestDataProvider.getRole()));
+        Authentication request = new UsernamePasswordAuthenticationToken("user", submitted);
+        assertNotNull(authenticationProvider.authenticate(request));
+        assertEquals(submitted, user.getPassword());
+        org.junit.jupiter.api.Assertions.assertNull(user.getPasswordHash());
+
+        com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials.replace(user, submitted, true);
+        assertNotNull(authenticationProvider.authenticate(request));
+        org.junit.jupiter.api.Assertions.assertNull(user.getPassword());
+    }
+
+    @Test
+    void wrongLegacyPasswordIsRejectedAndCounted() {
+        User user = TestDataProvider.getUser();
+        user.setPassword("ab".repeat(64));
+        user.setIsBlocked(false);
+        user.setInvalidLoginAttempts(0);
+        when(userRepository.getUserByAny("user")).thenReturn(user);
+        ReflectionTestUtils.setField(authenticationProvider, "loginCountLimit", 5);
+        assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(
+                new UsernamePasswordAuthenticationToken("user", "cd".repeat(64))));
+        org.junit.jupiter.api.Assertions.assertNull(user.getPasswordHash());
+        assertEquals(1, user.getInvalidLoginAttempts());
+    }
+
+    @Test
     void authenticate() {
         //given
         Authentication authentication = mock(Authentication.class);

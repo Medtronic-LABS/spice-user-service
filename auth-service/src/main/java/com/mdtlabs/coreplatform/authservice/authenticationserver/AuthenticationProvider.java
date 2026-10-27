@@ -25,6 +25,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.TimezoneDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
+import com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials;
 import com.mdtlabs.coreplatform.commonservice.common.util.StringUtil;
 
 /**
@@ -82,17 +83,9 @@ public class AuthenticationProvider implements org.springframework.security.auth
             throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_USER);
         }
 
-        boolean isAuthenticated = Boolean.FALSE;
-        if (password.equals(user.getPassword())) {
-            isAuthenticated = Boolean.TRUE;
-        }
-        if (isAuthenticated) {
-            Set<GrantedAuthority> authorityList = user.getAuthorities();
-            user.setRoles(roles);
-            return new UsernamePasswordAuthenticationToken(user, password, authorityList);
-        }
-        Logger.logError(StringUtil.constructString(ErrorConstants.INFO_USER_PASSWORD_NOT_MATCH, username));
-        throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_USER);
+        Set<GrantedAuthority> authorityList = user.getAuthorities();
+        user.setRoles(roles);
+        return new UsernamePasswordAuthenticationToken(user, password, authorityList);
     }
 
     /**
@@ -120,7 +113,7 @@ public class AuthenticationProvider implements org.springframework.security.auth
             Logger.logError(StringUtil.constructString(ErrorConstants.INFO_USER_NOT_EXIST, username));
             throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_USER);
         }
-        if (null == user.getPassword()) {
+        if (!PasswordCredentials.hasPassword(user)) {
             Logger.logError(StringUtil.constructString(ErrorConstants.PASSWORD_NOT_EXIST, username));
             throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_USER);
         }
@@ -130,15 +123,19 @@ public class AuthenticationProvider implements org.springframework.security.auth
             Logger.logError(StringUtil.constructString(ErrorConstants.ERROR_ACCOUNT_DISABLED));
             throw new BadCredentialsException(ErrorConstants.ERROR_ACCOUNT_DISABLED);
         } else {
-            if (user.getPassword().equals(password)) {
+            boolean matches = PasswordCredentials.matches(user, password);
+            if (matches) {
                 setUserValues(user, Constants.ZERO, Boolean.FALSE, null, null);
                 userRepository.save(user);
-            } else if (Boolean.TRUE.equals(user.getIsBlocked()) && (!user.getPassword().equals(password))) {
+            } else if (Boolean.TRUE.equals(user.getIsBlocked())) {
                 setUserValues(user, Constants.ONE, Boolean.FALSE, null, DateUtil.formatDate(new Date()));
                 userRepository.save(user);
             } else if (updateAccBlockStatus(user)) {
                 Logger.logError(StringUtil.constructString(ErrorConstants.ERROR_INVALID_ATTEMPTS));
                 throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_ATTEMPTS);
+            }
+            if (!matches) {
+                throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_USER);
             }
         }
         Logger.logInfo(StringUtil.constructString(Constants.INFO_USER_EXIST, String.valueOf(user.isEnabled())));
