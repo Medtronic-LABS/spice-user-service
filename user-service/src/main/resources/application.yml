@@ -46,6 +46,16 @@ spring:
          host: ${REDIS_HOST}
          port: ${REDIS_PORT}
          # password: ${REDIS_PASSWORD}
+   cloud:
+      openfeign:
+         client:
+            config:
+               # Per-client exception to the global app.readTimeOut below. Bulk FHIR writes -
+               # activateDeactivateUsers, deleteUsers, activateDeactivateOrganization - send a whole
+               # facility's fhirIds in one call and can run past a minute. connect-timeout is not set
+               # here on purpose, so it inherits the fast-fail value from FeignConfig.
+               fhir-service:
+                  read-timeout: ${FHIR_SERVICE_READ_TIMEOUT_MS:120000}
 
 springdoc:
   packagesToScan: com.mdtlabs.coreplatform.userservice
@@ -66,8 +76,13 @@ app:
       enabled: ${APP_PASSWORD_MIGRATION_ENABLED:false}
       batch-size: 200
    url: http://localhost
-   connectionTimeOut: 300000
-   readTimeOut: 300000
+   # Global Feign timeouts, applied to every client through FeignConfig#requestOptions. A connect
+   # timeout only has to cover an intra-cluster TCP handshake; anything longer just parks a Tomcat
+   # thread on a backend that is already gone (UHIS-2987: dead admin-service IPs cost 135-300s a call).
+   connectionTimeOut: ${FEIGN_CONNECT_TIMEOUT_MS:5000}
+   # Covers every outbound call except fhir-service, which gets a longer read-timeout under
+   # spring.cloud.openfeign.client.config above.
+   readTimeOut: ${FEIGN_READ_TIMEOUT_MS:60000}
    mail-user: ${MAIL_USER:apikey}
    page-count: ${PAGE_COUNT:10}
    login-time-limit-in-hour: ${LOGIN_TIME_LIMIT_IN_HOUR:1}
