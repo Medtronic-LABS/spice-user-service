@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
+import com.mdtlabs.coreplatform.authservice.service.PersistentSessionService;
 import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
@@ -31,13 +32,17 @@ public class UserTokenServiceImpl implements UserTokenService {
     
     private final RedisTemplate<String, String> redisTemplate;
 
+    private final PersistentSessionService persistentSessionService;
+
     @Value("${app.auth-token-time-limit-in-minutes}")
     private Long authTokenLimit;
 
     @Autowired
-    public UserTokenServiceImpl(UserTokenRepository userTokenRepository, RedisTemplate<String, String> redisTemplate ) {
+    public UserTokenServiceImpl(UserTokenRepository userTokenRepository, RedisTemplate<String, String> redisTemplate,
+                                PersistentSessionService persistentSessionService) {
         this.userTokenRepository = userTokenRepository;
         this.redisTemplate = redisTemplate;
+        this.persistentSessionService = persistentSessionService;
     }
 
     /**
@@ -83,6 +88,7 @@ public class UserTokenServiceImpl implements UserTokenService {
      * {@inheritDoc}
      */
     public void deleteUserTokenByUserName(String username, Long userId) {
+        revokePersistentSessions(java.util.List.of(userId));
         try {
             List<UserToken> userTokens = userTokenRepository.findByUserIdAndIsActiveTrue(userId);
             List<String> tokens = userTokens.stream().map(authToken -> new StringBuilder().append(Constants.SPICE).append(Constants.COLON).append(Constants.LOGIN)
@@ -104,6 +110,7 @@ public class UserTokenServiceImpl implements UserTokenService {
      * {@inheritDoc}
      */
     public void deleteUsersToken(Map<Long, String> usernameIdMap) {
+        revokePersistentSessions(usernameIdMap.keySet());
         try {
             List<UserToken> userTokens = userTokenRepository.findByUserIdInAndIsActiveTrue(usernameIdMap.keySet());
             List<String> tokens = userTokens.stream().map(authToken -> new StringBuilder().append(Constants.SPICE).append(Constants.COLON).append(Constants.LOGIN)
@@ -119,6 +126,16 @@ public class UserTokenServiceImpl implements UserTokenService {
         } catch (Exception exception) {
             Logger.logError(String.format("[deleteUsersToken] Failed to delete tokens for userIds=%s, error=%s",
                     usernameIdMap.keySet(), exception.getMessage()));
+        }
+    }
+
+    /** Remember me sessions must die with the auth tokens (password change/reset, account disable). */
+    private void revokePersistentSessions(java.util.Collection<Long> userIds) {
+        try {
+            persistentSessionService.revokeAllForUsers(userIds);
+        } catch (Exception exception) {
+            Logger.logError(String.format("[revokePersistentSessions] Failed for userIds=%s, error=%s",
+                    userIds, exception.getMessage()));
         }
     }
 

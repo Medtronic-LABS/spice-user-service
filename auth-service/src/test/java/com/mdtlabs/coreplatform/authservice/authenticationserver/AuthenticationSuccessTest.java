@@ -40,6 +40,7 @@ import com.mdtlabs.coreplatform.authservice.common.TestConstants;
 import com.mdtlabs.coreplatform.authservice.common.TestDataProvider;
 import com.mdtlabs.coreplatform.authservice.repository.RoleRepository;
 import com.mdtlabs.coreplatform.authservice.repository.UserRepository;
+import com.mdtlabs.coreplatform.authservice.service.PersistentSessionService;
 import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
@@ -59,6 +60,12 @@ public class AuthenticationSuccessTest {
 
     @Mock
     private UserTokenService userTokenService;
+
+    @Mock
+    private PersistentSessionService persistentSessionService;
+
+    @Mock
+    private PersistentSessionCookies persistentSessionCookies;
 
     @Mock
     private RedisTemplate<String, Map<String, List<String>>> redisTemplate;
@@ -499,6 +506,116 @@ public class AuthenticationSuccessTest {
         //then
         authenticationSuccess.onAuthenticationSuccess(httpServletRequest, httpServletResponse, authentication);
         assertNotNull(Boolean.TRUE);
+    }
+
+
+    private MockHttpServletResponse webLogin(String rememberMe,
+                                             PersistentSessionService.RotatedSession rotated) {
+        when(persistentSessionCookies.sessionMarker())
+                .thenReturn(org.springframework.http.ResponseCookie.from("AuthSession", "1").build());
+        when(persistentSessionCookies.clearSessionMarker())
+                .thenReturn(org.springframework.http.ResponseCookie.from("AuthSession", "").maxAge(0).build());
+        ReflectionTestUtils.setField(authenticationSuccess, "publicRsaKey", getRSAPublicKey());
+        ReflectionTestUtils.setField(authenticationSuccess, "authTokenLimit", 240L);
+        try (MockedStatic<SecurityContextHolder> holder = mockStatic(SecurityContextHolder.class)) {
+            holder.when(SecurityContextHolder::getContext).thenReturn(getSecurityContext(Constants.ROLE_SUPER_USER));
+            MockHttpServletRequest request = new MockHttpServletRequest();
+            request.addHeader(Constants.HEADER_CLIENT, Constants.CLIENT_WEB);
+            if (null != rememberMe) {
+                request.setParameter(AuthenticationSuccess.REMEMBER_ME_PARAMETER, rememberMe);
+            }
+            if (null != rotated) {
+                request.setAttribute(AuthenticationSuccess.REFRESHED_SESSION_ATTRIBUTE, rotated);
+            }
+            MockHttpServletResponse response = new MockHttpServletResponse();
+            User user = TestDataProvider.getUser();
+
+            ListOperations operations = mock(ListOperations.class);
+            List<Map<String, List<String>>> roleListRedis = new ArrayList<>();
+            Map<String, List<String>> applicationRoles = new HashMap<>();
+            applicationRoles.put("admin", new ArrayList<>());
+            applicationRoles.get("admin").add("SUPER_USER");
+            roleListRedis.add(applicationRoles);
+            when(redisTemplate.opsForList()).thenReturn(operations);
+            when(operations.range(Constants.ROLE_REDIS_KEY, Constants.ZERO, 0)).thenReturn(new ArrayList<>());
+            when(roleRepository.getActiveRoles()).thenReturn(List.of(TestDataProvider.getRole()));
+            when(operations.range(Constants.ROLE_REDIS_KEY, Constants.ZERO, Constants.ONE)).thenReturn(roleListRedis);
+            when(userRepository.getUserByUsername(user.getUsername(), true)).thenReturn(user);
+
+            authenticationSuccess.onAuthenticationSuccess(request, response, getAuth(Constants.ROLE_SUPER_USER));
+            return response;
+        }
+    }
+
+    private static String authCookieHeader(MockHttpServletResponse response) {
+        return response.getHeaders(org.springframework.http.HttpHeaders.SET_COOKIE).stream()
+                .filter(h -> h.startsWith(Constants.AUTH_COOKIE_NAME + "=")).findFirst().orElseThrow();
+    }
+
+    @Test
+    void webLogin_rememberMe_issuesPersistentSessionAndKeepsAuthCookiePersistent() {
+        when(persistentSessionService.isEnabled()).thenReturn(true);
+        when(persistentSessionService.getLifetimeSeconds()).thenReturn(1209600L);
+        when(persistentSessionService.issue(any(), any(), any(), any()))
+                .thenReturn(new PersistentSessionService.IssuedSession("raw-token", new java.util.Date()));
+        org.springframework.http.ResponseCookie remember = org.springframework.http.ResponseCookie
+                .from("RememberMe", "raw-token").maxAge(1209600).build();
+        when(persistentSessionCookies.issue("raw-token", 1209600L)).thenReturn(remember);
+
+        MockHttpServletResponse response = webLogin("true", null);
+
+        Assertions.assertTrue(authCookieHeader(response).contains("Max-Age=14400"));
+        Assertions.assertTrue(response.getHeaders(org.springframework.http.HttpHeaders.SET_COOKIE).stream()
+                .anyMatch(h -> h.startsWith("AuthSession=;") && h.contains("Max-Age=0")), "stale marker cleared");
+        verify(persistentSessionService).issue(any(), eq(Constants.CLIENT_WEB), any(), any());
+        Assertions.assertTrue(response.getHeaders(org.springframework.http.HttpHeaders.SET_COOKIE).stream()
+                .anyMatch(h -> h.startsWith("RememberMe=raw-token")));
+    }
+
+    @Test
+    void webLogin_rememberMeOff_authCookieIsSessionCookieAndNoPersistentSession() {
+        when(persistentSessionService.isEnabled()).thenReturn(true);
+
+        MockHttpServletResponse response = webLogin(null, null);
+
+        String authCookie = authCookieHeader(response);
+        Assertions.assertFalse(authCookie.contains("Max-Age"), authCookie);
+        Assertions.assertFalse(authCookie.contains("Expires"), authCookie);
+        verify(persistentSessionService, never()).issue(any(), any(), any(), any());
+        Assertions.assertTrue(response.getHeaders(org.springframework.http.HttpHeaders.SET_COOKIE).stream()
+                .noneMatch(h -> h.startsWith("RememberMe=")));
+        Assertions.assertTrue(response.getHeaders(org.springframework.http.HttpHeaders.SET_COOKIE).stream()
+                .anyMatch(h -> h.equals("AuthSession=1")), "session marker lets the filter keep AuthCookie session-only");
+    }
+
+    @Test
+    void webLogin_featureDisabled_keepsLegacyPersistentAuthCookie() {
+        when(persistentSessionService.isEnabled()).thenReturn(false);
+
+        MockHttpServletResponse response = webLogin("true", null);
+
+        Assertions.assertTrue(authCookieHeader(response).contains("Max-Age=14400"));
+        verify(persistentSessionService, never()).issue(any(), any(), any(), any());
+        Assertions.assertTrue(response.getHeaders(org.springframework.http.HttpHeaders.SET_COOKIE).stream()
+                .noneMatch(h -> h.startsWith("AuthSession=")), "no marker when the feature is off");
+    }
+
+    @Test
+    void refresh_usesRotatedTokenAndRemainingAbsoluteLifetime() {
+        when(persistentSessionService.isEnabled()).thenReturn(true);
+        java.util.Date expiresAt = new java.util.Date(System.currentTimeMillis() + 3_600_000L);
+        PersistentSessionService.RotatedSession rotated =
+                new PersistentSessionService.RotatedSession(1L, Constants.CLIENT_WEB, "rotated-token", expiresAt);
+        org.mockito.ArgumentCaptor<Long> maxAge = org.mockito.ArgumentCaptor.forClass(Long.class);
+        when(persistentSessionCookies.issue(eq("rotated-token"), maxAge.capture()))
+                .thenReturn(org.springframework.http.ResponseCookie.from("RememberMe", "rotated-token").build());
+
+        MockHttpServletResponse response = webLogin(null, rotated);
+
+        Assertions.assertTrue(authCookieHeader(response).contains("Max-Age=14400"));
+        verify(persistentSessionService, never()).issue(any(), any(), any(), any());
+        verify(userRepository, never()).save(any());
+        Assertions.assertTrue(maxAge.getValue() > 3_500 && maxAge.getValue() <= 3_600, "absolute expiry not extended");
     }
 
 }

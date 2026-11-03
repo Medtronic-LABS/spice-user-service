@@ -28,6 +28,7 @@ import org.springframework.security.web.authentication.logout.LogoutSuccessHandl
 import org.springframework.util.FileCopyUtils;
 
 import com.mdtlabs.coreplatform.authservice.ErrorConstants;
+import com.mdtlabs.coreplatform.authservice.service.PersistentSessionService;
 import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
@@ -61,6 +62,12 @@ public class LogoutSuccess implements LogoutSuccessHandler {
     @Autowired
     private UserTokenService userTokenService;
 
+    @Autowired
+    private PersistentSessionService persistentSessionService;
+
+    @Autowired
+    private PersistentSessionCookies persistentSessionCookies;
+
     /**
      * <p>
      * Handles the successful logout of a user.
@@ -81,6 +88,11 @@ public class LogoutSuccess implements LogoutSuccessHandler {
     public void onLogoutSuccess(HttpServletRequest request, HttpServletResponse response,
             Authentication authentication) {
         String client = request.getHeader(Constants.HEADER_CLIENT);
+        if (Constants.CLIENT_WEB.equals(client)) {
+            // Gated on the custom client header: a cross-site simple request cannot set it, so it cannot
+            // force-revoke a user's 14-day Remember me session.
+            revokeRememberMe(request, response);
+        }
         String token = request.getHeader(HttpHeaders.AUTHORIZATION);
         Cookie cookie = null;
         if (Constants.CLIENT_WEB.equals(client)) {
@@ -120,6 +132,22 @@ public class LogoutSuccess implements LogoutSuccessHandler {
         } catch (JsonProcessingException | ParseException e) {
             Logger.logError(e);
         }
+    }
+
+    /**
+     * Revokes the Remember me session and clears its cookie first, so logout works even when the
+     * AuthCookie has already expired (the case Remember me exists for).
+     */
+    private void revokeRememberMe(HttpServletRequest request, HttpServletResponse response) {
+        persistentSessionCookies.read(request).ifPresent(token -> {
+            try {
+                persistentSessionService.revokeByToken(token);
+            } catch (RuntimeException exception) {
+                Logger.logError("[revokeRememberMe] failed to revoke persistent session", exception);
+            }
+            response.addHeader(HttpHeaders.SET_COOKIE, persistentSessionCookies.clear().toString());
+        });
+        response.addHeader(HttpHeaders.SET_COOKIE, persistentSessionCookies.clearSessionMarker().toString());
     }
 
     /**

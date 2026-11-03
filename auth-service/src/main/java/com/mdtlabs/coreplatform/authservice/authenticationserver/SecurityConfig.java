@@ -84,6 +84,7 @@ public class SecurityConfig {
 					return configuration;
 				})).authorizeHttpRequests(
 						requests -> requests.requestMatchers("/authenticate", "/migration-assertion/*").permitAll()
+								.requestMatchers(HttpMethod.POST, "/refresh").permitAll()
 								.requestMatchers(HttpMethod.GET, PUBLIC_GET_PATHS).permitAll()
 								.anyRequest().authenticated())
 				.formLogin(

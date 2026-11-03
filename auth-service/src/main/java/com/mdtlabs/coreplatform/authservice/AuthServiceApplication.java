@@ -5,6 +5,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
@@ -20,6 +21,7 @@ import com.mdtlabs.coreplatform.commonservice.common.Constants;
  */
 @SpringBootApplication
 @EnableFeignClients
+@EnableScheduling
 @ComponentScan(value = Constants.PACKAGE_CORE_PLATFORM)
 @EnableJpaRepositories(value = Constants.PACKAGE_CORE_PLATFORM)
 public class AuthServiceApplication {

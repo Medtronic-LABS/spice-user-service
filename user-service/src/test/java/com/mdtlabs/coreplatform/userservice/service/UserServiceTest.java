@@ -98,6 +98,9 @@ class UserServiceTest {
     private static final List<String> DISTRICT_SCOPED_ROLES = List.of(
             Constants.ROLE_DIVISIONAL_MANAGER, Constants.ROLE_HO);
 
+    @org.mockito.Mock
+    private com.mdtlabs.coreplatform.userservice.util.PersistentSessionRevoker persistentSessionRevoker;
+
     @InjectMocks
     UserServiceImpl userService;
 
@@ -5857,4 +5860,45 @@ class UserServiceTest {
         inOrder.verify(userRepository).save(oldSupervisor);
         TestDataProvider.cleanUp();
     }
+
+    @Test
+    void changeSiteUserPassword_revokesRememberMeSessions() {
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setUserId(77L);
+        request.setNewPassword("NewPassword1");
+        User user = new User();
+        user.setId(77L);
+        Mockito.when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(77L, Constants.ROLE_SUPER_USER))
+                .thenReturn(false);
+        Mockito.when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(77L)).thenReturn(user);
+
+        userService.changeSiteUserPassword(request);
+
+        Mockito.verify(persistentSessionRevoker).revokeForUsers(List.of(77L));
+    }
+
+    @Test
+    void setPasswordForNewUserWithoutIdDoesNotTouchSessions() {
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setUserId(78L);
+        request.setNewPassword("NewPassword1");
+        User user = new User();
+        Mockito.when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(78L, Constants.ROLE_SUPER_USER))
+                .thenReturn(false);
+        Mockito.when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(78L)).thenReturn(user);
+
+        userService.changeSiteUserPassword(request);
+
+        Mockito.verify(persistentSessionRevoker, Mockito.never()).revokeForUsers(Mockito.any());
+    }
+
+    @Test
+    void deleteUserTokenByUserName_revokesRememberMeEvenWithNoActiveAuthToken() {
+        Mockito.when(userTokenRepository.findByUserIdAndIsActiveTrue(5L)).thenReturn(new ArrayList<>());
+
+        userService.deleteUserTokenByUserName("someone", 5L);
+
+        Mockito.verify(persistentSessionRevoker).revokeForUsers(List.of(5L));
+    }
+
 }

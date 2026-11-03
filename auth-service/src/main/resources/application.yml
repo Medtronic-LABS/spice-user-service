@@ -54,6 +54,11 @@ app:
    environment: ${ENVIRONMENT}
    auth-token-time-limit-in-minutes: ${AUTH_TOKEN_TIME_LIMIT_IN_MINUTES:240}
    allowed-origins: ${ALLOWED_ORIGINS:*}
+   # UHIS-2851: server-managed "Remember me" (HttpOnly RememberMe cookie + hashed token in persistent_session)
+   persistent-session:
+     enabled: ${PERSISTENT_SESSION_ENABLED:true}
+     days: ${PERSISTENT_SESSION_DAYS:14}
+     grace-seconds: ${PERSISTENT_SESSION_GRACE_SECONDS:15}
    # ES256 private key (base64-encoded PKCS8 DER) used to mint the X-Internal-Assertion header.
    # auth-service is the only service configured with this - see InternalAssertionService.
    internal-assertion-private-key: ${INTERNAL_ASSERTION_PRIVATE_KEY:}

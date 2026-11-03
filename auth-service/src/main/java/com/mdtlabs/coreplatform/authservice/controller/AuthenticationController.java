@@ -4,6 +4,15 @@ import java.text.ParseException;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataAccessException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AuthenticationServiceException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -12,10 +21,21 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.mdtlabs.coreplatform.authservice.authenticationserver.AuthenticationSuccess;
 import com.mdtlabs.coreplatform.authservice.authenticationserver.AuthenticationValidation;
+import com.mdtlabs.coreplatform.authservice.authenticationserver.PersistentSessionCookies;
+import com.mdtlabs.coreplatform.authservice.exception.InvalidPersistentSessionException;
+import com.mdtlabs.coreplatform.authservice.repository.UserRepository;
+import com.mdtlabs.coreplatform.authservice.service.PersistentSessionService;
 import com.mdtlabs.coreplatform.authservice.service.MigrationImpersonationService;
 import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
+import com.mdtlabs.coreplatform.commonservice.common.Constants;
+import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ContextsDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * <p>
@@ -36,6 +56,21 @@ public class AuthenticationController {
 
     @Autowired
     private MigrationImpersonationService migrationImpersonationService;
+
+    @Autowired
+    private PersistentSessionService persistentSessionService;
+
+    @Autowired
+    private PersistentSessionCookies persistentSessionCookies;
+
+    @Autowired
+    private AuthenticationSuccess authenticationSuccess;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Value("${app.allowed-origins:*}")
+    private String allowedOrigins;
 
     /**
      * <p>
@@ -127,6 +162,99 @@ public class AuthenticationController {
             throws JsonProcessingException, ParseException {
         ContextsDTO callerContext = authenticationValidation.validateAspect(token, client, cookie);
         return migrationImpersonationService.mintAssertionForUser(callerContext.getUserDetail(), targetUserId);
+    }
+
+
+    /**
+     * <p>
+     * Exchanges the RememberMe cookie for a fresh session (UHIS-2851). Open URI: the caller has no
+     * AuthCookie yet. On success the response is identical to POST /session (user context body,
+     * tenant and assertion headers, new AuthCookie) plus a rotated RememberMe cookie.
+     * </p>
+     * <ul>
+     *   <li>200 - session issued</li>
+     *   <li>401 - no/invalid/expired/revoked token, or user no longer allowed to sign in; the cookie is cleared</li>
+     *   <li>409 - the token was rotated a moment ago by another request; retry with the cookie the browser now holds</li>
+     *   <li>403 - not a web client call, or Origin not allowed</li>
+     * </ul>
+     */
+    @PostMapping("/refresh")
+    public void refresh(HttpServletRequest request, HttpServletResponse response) {
+        if (!persistentSessionService.isEnabled()
+                || !Constants.CLIENT_WEB.equals(request.getHeader(Constants.HEADER_CLIENT))
+                || !isOriginAllowed(request.getHeader(HttpHeaders.ORIGIN))) {
+            response.setStatus(HttpStatus.FORBIDDEN.value());
+            return;
+        }
+        String rawToken = persistentSessionCookies.read(request).orElse(null);
+        if (null == rawToken) {
+            reject(response, HttpStatus.UNAUTHORIZED, false);
+            return;
+        }
+        PersistentSessionService.RotatedSession rotated;
+        try {
+            rotated = persistentSessionService.rotate(rawToken, request.getHeader(HttpHeaders.USER_AGENT),
+                    AuthenticationSuccess.clientIp(request));
+        } catch (InvalidPersistentSessionException exception) {
+            Logger.logInfo("[refresh] rejected: " + exception.getMessage());
+            reject(response, exception.isConcurrentRotation() ? HttpStatus.CONFLICT : HttpStatus.UNAUTHORIZED,
+                    !exception.isConcurrentRotation());
+            return;
+        } catch (DataAccessException exception) {
+            // e.g. auth-service started before the user-service Flyway migration created persistent_session
+            Logger.logError("[refresh] persistent session store unavailable", exception);
+            reject(response, HttpStatus.SERVICE_UNAVAILABLE, false);
+            return;
+        }
+        SecurityContext previous = SecurityContextHolder.getContext();
+        try {
+            User user = userRepository.findById(rotated.userId()).orElse(null);
+            if (null == user || !user.isEnabled() || user.isDeleted() || Boolean.TRUE.equals(user.getIsBlocked())) {
+                persistentSessionService.revokeAllForUsers(java.util.List.of(rotated.userId()));
+                reject(response, HttpStatus.UNAUTHORIZED, true);
+                return;
+            }
+            SecurityContext context = SecurityContextHolder.createEmptyContext();
+            context.setAuthentication(new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities()));
+            SecurityContextHolder.setContext(context);
+            request.setAttribute(AuthenticationSuccess.REFRESHED_SESSION_ATTRIBUTE, rotated);
+            authenticationSuccess.onAuthenticationSuccess(request, response, context.getAuthentication());
+        } catch (BadCredentialsException | AuthenticationServiceException exception) {
+            // e.g. the user lost every role usable from this client since the session was issued
+            persistentSessionService.revokeAllForUsers(java.util.List.of(rotated.userId()));
+            reject(response, HttpStatus.UNAUTHORIZED, true);
+        } catch (RuntimeException exception) {
+            // The new token never reached the browser: put the old one back so a retry still works.
+            Logger.logError("[refresh] failed after rotation, rolling back", exception);
+            persistentSessionService.rollbackRotation(rotated);
+            reject(response, HttpStatus.INTERNAL_SERVER_ERROR, false);
+        } finally {
+            SecurityContextHolder.setContext(previous);
+        }
+    }
+
+    private void reject(HttpServletResponse response, HttpStatus status, boolean clearCookie) {
+        response.setStatus(status.value());
+        if (clearCookie) {
+            response.addHeader(HttpHeaders.SET_COOKIE, persistentSessionCookies.clear().toString());
+        }
+    }
+
+    /**
+     * CSRF guard for the cookie-authenticated refresh call: when an Origin is sent it must be one we serve.
+     * A wildcard ALLOWED_ORIGINS cannot be verified, so it falls back to the client header + SameSite alone.
+     */
+    private boolean isOriginAllowed(String origin) {
+        if (null == origin || origin.isBlank()) {
+            return true;
+        }
+        for (String allowed : allowedOrigins.split(Constants.COMMA)) {
+            String candidate = allowed.trim();
+            if ("*".equals(candidate) || candidate.equalsIgnoreCase(origin)) {
+                return true;
+            }
+        }
+        return false;
     }
 
 }

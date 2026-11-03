@@ -12,6 +12,7 @@ import java.text.ParseException;
 
 
 import com.mdtlabs.coreplatform.authservice.common.TestDataProvider;
+import com.mdtlabs.coreplatform.authservice.service.PersistentSessionService;
 import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.nimbusds.jose.crypto.RSADecrypter;
@@ -50,6 +51,12 @@ public class LogoutSuccessTest {
 
     @Mock
     UserTokenService userTokenService;
+
+    @Mock
+    PersistentSessionService persistentSessionService;
+
+    @org.mockito.Spy
+    PersistentSessionCookies persistentSessionCookies = new PersistentSessionCookies();
 
 
     private static MockedStatic<EncryptedJWT> encryptedJwt;
@@ -123,6 +130,56 @@ public class LogoutSuccessTest {
         //then
         assertThrows(NullPointerException.class, () -> logoutSuccess.onLogoutSuccess(httpServletRequest, httpServletResponse,
                 authentication));
+    }
+
+
+    @Test
+    void onLogoutSuccess_revokesRememberMeEvenWithoutAuthCookie() {
+        PersistentSessionCookies realCookies = new PersistentSessionCookies();
+        ReflectionTestUtils.setField(logoutSuccess, "persistentSessionCookies", realCookies);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader(Constants.HEADER_CLIENT, Constants.CLIENT_WEB);
+        request.setCookies(new Cookie(PersistentSessionCookies.COOKIE_NAME, "raw-token"));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        // No AuthCookie (it expired) - the existing flow throws, but the persistent session is already revoked.
+        assertThrows(RuntimeException.class,
+                () -> logoutSuccess.onLogoutSuccess(request, response, mock(Authentication.class)));
+
+        org.mockito.Mockito.verify(persistentSessionService).revokeByToken("raw-token");
+        String cleared = response.getHeader(HttpHeaders.SET_COOKIE);
+        org.junit.jupiter.api.Assertions.assertTrue(cleared.contains("RememberMe=;"));
+        org.junit.jupiter.api.Assertions.assertTrue(cleared.contains("Max-Age=0"));
+    }
+
+
+    @Test
+    void onLogoutSuccess_withoutWebClientHeaderDoesNotRevokeRememberMe() {
+        ReflectionTestUtils.setField(logoutSuccess, "persistentSessionCookies", new PersistentSessionCookies());
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setCookies(new Cookie(PersistentSessionCookies.COOKIE_NAME, "raw-token"));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        assertThrows(RuntimeException.class,
+                () -> logoutSuccess.onLogoutSuccess(request, response, mock(Authentication.class)));
+
+        org.mockito.Mockito.verify(persistentSessionService, org.mockito.Mockito.never()).revokeByToken(org.mockito.ArgumentMatchers.any());
+        org.junit.jupiter.api.Assertions.assertTrue(response.getHeaders(HttpHeaders.SET_COOKIE).isEmpty());
+    }
+
+    @Test
+    void onLogoutSuccess_clearsSessionMarkerWithRememberMeCookie() {
+        ReflectionTestUtils.setField(logoutSuccess, "persistentSessionCookies", new PersistentSessionCookies());
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader(Constants.HEADER_CLIENT, Constants.CLIENT_WEB);
+        request.setCookies(new Cookie(PersistentSessionCookies.COOKIE_NAME, "raw-token"));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        assertThrows(RuntimeException.class,
+                () -> logoutSuccess.onLogoutSuccess(request, response, mock(Authentication.class)));
+
+        org.junit.jupiter.api.Assertions.assertTrue(response.getHeaders(HttpHeaders.SET_COOKIE).stream()
+                .anyMatch(h -> h.startsWith("AuthSession=;") && h.contains("Max-Age=0")));
     }
 
 }

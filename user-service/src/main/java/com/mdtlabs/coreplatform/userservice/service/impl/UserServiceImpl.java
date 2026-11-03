@@ -154,6 +154,7 @@ import com.mdtlabs.coreplatform.userservice.util.UserNormalizationUtil;
 import com.mdtlabs.coreplatform.userservice.util.GeoEnrichmentUtil;
 import com.mdtlabs.coreplatform.userservice.util.UserTransactionExecutor;
 import com.mdtlabs.coreplatform.userservice.util.UserTransactionExecutor.Association;
+import com.mdtlabs.coreplatform.userservice.util.PersistentSessionRevoker;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 import com.mdtlabs.coreplatform.userservice.service.geoscope.GeoScope;
@@ -242,6 +243,7 @@ public class UserServiceImpl implements UserService {
     private final GeoScopeService geoScopeService;
     private final SkProgramOrganizerRepository skProgramOrganizerRepository;
     private final UserTransactionExecutor userTransactionExecutor;
+    private final PersistentSessionRevoker persistentSessionRevoker;
 
     private final int urlLength = 10;
 
@@ -280,7 +282,8 @@ public class UserServiceImpl implements UserService {
                            DistrictRepository districtRepository, ChiefdomRepository chiefdomRepository,
                            GeoEnrichmentUtil geoEnrichmentUtil, GeoScopeService geoScopeService,
                            SkProgramOrganizerRepository skProgramOrganizerRepository,
-                           UserTransactionExecutor userTransactionExecutor) {
+                           UserTransactionExecutor userTransactionExecutor,
+                           PersistentSessionRevoker persistentSessionRevoker) {
         this.adminApiInterface = adminApiInterface;
         this.userRepository = userRepository;
         this.notificationInterface = notificationInterface;
@@ -309,6 +312,7 @@ public class UserServiceImpl implements UserService {
         this.geoScopeService = geoScopeService;
         this.skProgramOrganizerRepository = skProgramOrganizerRepository;
         this.userTransactionExecutor = userTransactionExecutor;
+        this.persistentSessionRevoker = persistentSessionRevoker;
     }
 
     @Value("${superset-enable}")
@@ -2413,6 +2417,10 @@ public class UserServiceImpl implements UserService {
      * @param password password
      */
     private void setPassword(User user, String password) {
+        // A changed password must also end any Remember me session issued under the old one (UHIS-2851).
+        if (Objects.nonNull(user.getId())) {
+            persistentSessionRevoker.revokeForUsers(List.of(user.getId()));
+        }
         storePassword(user, password);
         user.setIsBlocked(Boolean.FALSE);
         user.setBlockedDate(null);
@@ -3563,6 +3571,7 @@ public class UserServiceImpl implements UserService {
      * @param usernameIdMap A map where the key is the user ID and the value is the username.
      */
     private void deleteUsersToken(Map<Long, String> usernameIdMap) {
+        persistentSessionRevoker.revokeForUsers(usernameIdMap.keySet());
         try {
             List<UserToken> userTokens = userTokenRepository.findByUserIdInAndIsActiveTrue(usernameIdMap.keySet());
             deactivateTokenList(userTokens, token -> usernameIdMap.get(token.getUserId()));
@@ -3581,6 +3590,7 @@ public class UserServiceImpl implements UserService {
      * @param userId   The ID of the user.
      */
     public void deleteUserTokenByUserName(String username, Long userId) {
+        persistentSessionRevoker.revokeForUsers(List.of(userId));
         try {
             List<UserToken> userTokens = userTokenRepository.findByUserIdAndIsActiveTrue(userId);
             deactivateTokenList(userTokens, token -> username);

@@ -44,6 +44,7 @@ import com.fasterxml.jackson.databind.ObjectWriter;
 import com.mdtlabs.coreplatform.authservice.AuthServiceConstants;
 import com.mdtlabs.coreplatform.authservice.ErrorConstants;
 import com.mdtlabs.coreplatform.authservice.repository.RoleRepository;
+import com.mdtlabs.coreplatform.authservice.service.PersistentSessionService;
 import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
 import com.mdtlabs.coreplatform.authservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
@@ -78,6 +79,12 @@ import jakarta.servlet.http.HttpServletResponse;
  */
 public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler {
 
+    /** Optional form field on POST /session. */
+    public static final String REMEMBER_ME_PARAMETER = "rememberMe";
+
+    /** Request attribute set by /refresh with the {@link PersistentSessionService.RotatedSession} just issued. */
+    public static final String REFRESHED_SESSION_ATTRIBUTE = "persistentSession.rotated";
+
     private RSAPublicKey publicRsaKey;
 
     @Value("${app.public-key}")
@@ -94,6 +101,12 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
     
     @Autowired
     private UserTokenService userTokenService;
+
+    @Autowired
+    private PersistentSessionService persistentSessionService;
+
+    @Autowired
+    private PersistentSessionCookies persistentSessionCookies;
 
     @Autowired
     private RoleRepository roleRepository;
@@ -157,7 +170,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                     ObjectWriter objectWriter = new ObjectMapper().writer().withDefaultPrettyPrinter();
                     String json = objectWriter.writeValueAsString(user);
                     response.getWriter().write(json);
-                    responseHeaderUser(response, user, client, request.getHeader(Constants.APP_VERSION));
+                    responseHeaderUser(request, response, user, client, request.getHeader(Constants.APP_VERSION));
                 } else {
                     response.getWriter().write(ErrorConstants.INVALID_USER_ERROR);
                 }
@@ -216,6 +229,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
      * This method is used to set the response headers for a user's authentication token and tenant ID.
      * </p>
      *
+     * @param request  {@link HttpServletRequest} The login or refresh request; carries the Remember me choice
      * @param response {@link HttpServletResponse} The HttpServletResponse object that represents the response to be sent back to
      *                 the client. It contains information such as the response status code, headers, and body is given
      * @param user     {@link UserContextDTO} An object of type AuthUserDTO which contains information about the authenticated
@@ -224,15 +238,18 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
      *                 making the request to the server. It is used to create a user token for the client is given
      * @param appVersion    {@link String} The "appVersion" parameter is a String that represents the application version
      */
-    private void responseHeaderUser(HttpServletResponse response, UserContextDTO user, String client, String appVersion) {
+    private void responseHeaderUser(HttpServletRequest request, HttpServletResponse response, UserContextDTO user, String client, String appVersion) {
         Map<String, Object> userInfo = new ObjectMapper().convertValue(user, Map.class);
         String authToken = null;
         try {
             authToken = authTokenCreation(user, userInfo);
             createUserToken(authToken, client, appVersion);
-            User existingUser = userRepository.getUserByUsername(user.getUsername(), true);
-            existingUser.setLastLoggedIn(DateUtil.formatDate(new Date()));
-            userRepository.save(existingUser);
+            if (null == request.getAttribute(REFRESHED_SESSION_ATTRIBUTE)) {
+                // A silent refresh presents no credentials, so it is not a "login" for last_logged_in purposes.
+                User existingUser = userRepository.getUserByUsername(user.getUsername(), true);
+                existingUser.setLastLoggedIn(DateUtil.formatDate(new Date()));
+                userRepository.save(existingUser);
+            }
             response.setHeader(Constants.HEADER_TENANT_ID, String.valueOf(user.getTenantId()));
             // Must be non-null before minting: AuthenticationFilter.setAuthenticationInSecurityContext
             // only populates Spring Security's SecurityContext when the verified assertion's
@@ -250,25 +267,34 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                 response.setHeader(Constants.HEADER_INTERNAL_ASSERTION, internalAssertion);
             }
             if (Constants.CLIENT_WEB.equals(client)) {
-                ResponseCookie cookie;
-                if (Constants.DEV_ENVIRONMENT.equals(environment)) {
-                    cookie = ResponseCookie.from(Constants.AUTH_COOKIE_NAME,
-                                    Base64.getEncoder().encodeToString(authToken.getBytes()))
-                            .sameSite(org.springframework.boot.web.server.Cookie.SameSite.NONE.attributeValue())
-                            .domain(domainName)
-                            .httpOnly(Boolean.TRUE).secure(Boolean.TRUE)
-                            .maxAge(Duration.ofMinutes(authTokenLimit)).path(Constants.FORWARD_SLASH)
-                            .build();
-                } else {
-                    cookie = ResponseCookie.from(Constants.AUTH_COOKIE_NAME,
-                                    Base64.getEncoder().encodeToString(authToken.getBytes()))
-                            .sameSite(Cookie.SameSite.STRICT.attributeValue())
-                            .domain(domainName)
-                            .httpOnly(Boolean.TRUE).secure(Boolean.TRUE)
-                            .maxAge(Duration.ofMinutes(authTokenLimit)).path(Constants.FORWARD_SLASH)
-                            .build();
+                PersistentSessionService.RotatedSession rotated =
+                        (PersistentSessionService.RotatedSession) request.getAttribute(REFRESHED_SESSION_ATTRIBUTE);
+                boolean remember = persistentSessionService.isEnabled()
+                        && (null != rotated || Boolean.parseBoolean(request.getParameter(REMEMBER_ME_PARAMETER)));
+                // With Remember me off the AuthCookie is a true session cookie (no max-age) so it does not
+                // outlive the browser session. The server-side token TTL is unchanged either way.
+                boolean sessionCookie = persistentSessionService.isEnabled() && !remember;
+                String sameSite = Constants.DEV_ENVIRONMENT.equals(environment)
+                        ? Cookie.SameSite.NONE.attributeValue() : Cookie.SameSite.STRICT.attributeValue();
+                ResponseCookie.ResponseCookieBuilder cookieBuilder = ResponseCookie.from(Constants.AUTH_COOKIE_NAME,
+                                Base64.getEncoder().encodeToString(authToken.getBytes()))
+                        .sameSite(sameSite)
+                        .domain(domainName)
+                        .httpOnly(Boolean.TRUE).secure(Boolean.TRUE)
+                        .path(Constants.FORWARD_SLASH);
+                if (!sessionCookie) {
+                    cookieBuilder.maxAge(Duration.ofMinutes(authTokenLimit));
                 }
-                response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+                response.addHeader(HttpHeaders.SET_COOKIE, cookieBuilder.build().toString());
+                if (persistentSessionService.isEnabled()) {
+                    // Tell the common-service filter whether to keep re-issuing the AuthCookie as a session cookie.
+                    response.addHeader(HttpHeaders.SET_COOKIE, (sessionCookie
+                            ? persistentSessionCookies.sessionMarker()
+                            : persistentSessionCookies.clearSessionMarker()).toString());
+                }
+                if (remember) {
+                    addRememberMeCookie(request, response, user, client, rotated);
+                }
             } else {
                 response.setHeader(Constants.AUTHORIZATION, authToken);
             }
@@ -310,6 +336,35 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
      *                 about the user, such as their name, email, and other relevant details is given
      * @return {@link String} The method returns a string that represents an encrypted JWT (JSON Web Token) is given
      */
+    /**
+     * Sets the RememberMe cookie: the rotated replacement when this is a refresh, otherwise a new session
+     * family. Failure here must never fail the login itself - the user simply isn't remembered.
+     */
+    private void addRememberMeCookie(HttpServletRequest request, HttpServletResponse response, UserContextDTO user,
+                                     String client, PersistentSessionService.RotatedSession rotated) {
+        try {
+            String token;
+            long maxAgeSeconds;
+            if (null != rotated) {
+                token = rotated.token();
+                maxAgeSeconds = (rotated.expiresAt().getTime() - System.currentTimeMillis()) / 1000;
+            } else {
+                PersistentSessionService.IssuedSession issued = persistentSessionService.issue(user.getId(), client,
+                        request.getHeader(HttpHeaders.USER_AGENT), clientIp(request));
+                token = issued.token();
+                maxAgeSeconds = persistentSessionService.getLifetimeSeconds();
+            }
+            response.addHeader(HttpHeaders.SET_COOKIE, persistentSessionCookies.issue(token, maxAgeSeconds).toString());
+        } catch (RuntimeException exception) {
+            Logger.logError("[addRememberMeCookie] Could not create persistent session for userId=" + user.getId(), exception);
+        }
+    }
+
+    public static String clientIp(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        return StringUtils.isNotBlank(forwarded) ? forwarded.split(",")[0].trim() : request.getRemoteAddr();
+    }
+
     private String authTokenCreation(UserContextDTO user, Map<String, Object> userInfo) throws JOSEException {
         List<Long> tenantIds = new ArrayList<>();
         if (!user.getOrganizationIds().isEmpty()) {

@@ -38,6 +38,9 @@ public class UserTokenServiceTest {
     @Mock
     private RedisTemplate<String, String> redisTemplate;
 
+    @Mock
+    private PersistentSessionService persistentSessionService;
+
     @BeforeEach
     void setUp() {
         ReflectionTestUtils.setField(userTokenService, "authTokenLimit", Constants.AUTH_TOKEN_EXPIRY_MINUTES);
@@ -127,6 +130,28 @@ public class UserTokenServiceTest {
         usernameIdMap.put(1L, TestConstants.USER_NAME);
         doThrow(new RuntimeException("")).when(userTokenRepository).findByUserIdInAndIsActiveTrue(usernameIdMap.keySet());
         userTokenService.deleteUsersToken(usernameIdMap);
+    }
+
+
+    @Test
+    void deleteUserTokenByUserName_revokesPersistentSessions() {
+        userTokenService.deleteUserTokenByUserName(TestConstants.USER_NAME, 7L);
+        verify(persistentSessionService).revokeAllForUsers(List.of(7L));
+    }
+
+    @Test
+    void deleteUsersToken_revokesPersistentSessionsEvenIfRedisFails() {
+        Map<Long, String> users = Map.of(7L, "a", 8L, "b");
+        doThrow(new RedisConnectionFailureException("")).when(redisTemplate).delete(anyCollection());
+        userTokenService.deleteUsersToken(users);
+        verify(persistentSessionService).revokeAllForUsers(users.keySet());
+    }
+
+    @Test
+    void revokePersistentSessionsFailureDoesNotBreakTokenDeletion() {
+        doThrow(new RuntimeException("db down")).when(persistentSessionService).revokeAllForUsers(any());
+        userTokenService.deleteUserTokenByUserName(TestConstants.USER_NAME, 7L);
+        verify(userTokenRepository).findByUserIdAndIsActiveTrue(7L);
     }
 
 }
