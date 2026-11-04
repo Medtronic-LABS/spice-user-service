@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 
 import java.util.Date;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -36,4 +37,22 @@ public interface OfflineServiceApiInterface {
                                                   @RequestHeader(value = Constants.COOKIE_HEADER, required = false) String cookie,
                                                   @RequestHeader(Constants.CLIENT) String client,
                                                   @RequestBody SearchRequestDTO request);
+
+    /**
+     * <p>
+     * Drops the pre-generated first-sync slices of the given users, so their next full fetch is
+     * assembled live (UHIS-3301 remote resync).
+     * </p>
+     *
+     * @param authorization The authorization token of the user.
+     * @param cookie        The authorization cookie of the user.
+     * @param client        The client from which the request is made.
+     * @param usernames     The users whose slices to drop.
+     * @return number of slice rows invalidated
+     */
+    @PostMapping("/offline-sync/pre-sync/invalidate")
+    Integer invalidatePreSyncFiles(@RequestHeader(Constants.AUTHORIZATION) String authorization,
+                                   @RequestHeader(value = Constants.COOKIE_HEADER, required = false) String cookie,
+                                   @RequestHeader(Constants.CLIENT) String client,
+                                   @RequestBody List<String> usernames);
 }

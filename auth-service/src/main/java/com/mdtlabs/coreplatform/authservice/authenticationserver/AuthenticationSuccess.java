@@ -47,12 +47,15 @@ import com.mdtlabs.coreplatform.authservice.repository.RoleRepository;
 import com.mdtlabs.coreplatform.authservice.service.PersistentSessionService;
 import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
 import com.mdtlabs.coreplatform.authservice.repository.UserRepository;
+import com.mdtlabs.coreplatform.authservice.repository.UserResyncRequestRepository;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResyncDetailsDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserResyncRequest;
 import com.mdtlabs.coreplatform.commonservice.common.security.InternalAssertionService;
 import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
 
@@ -115,6 +118,9 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
     private UserRepository userRepository;
 
     @Autowired
+    private UserResyncRequestRepository userResyncRequestRepository;
+
+    @Autowired
     private RedisTemplate<String, Map<String, List<String>>> redisTemplate;
 
     @Autowired
@@ -162,6 +168,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
             try {
                 UserContextDTO user = getLoggedInUser();
                 if (user != null) {
+                    applyResyncDetails(user);
                     String client = request.getHeader(Constants.HEADER_CLIENT);
                     user.setClient(client);
                     validateApplication(client, user);
@@ -180,6 +187,25 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
 
         }
         clearAuthenticationAttributes(request);
+    }
+
+    /**
+     * <p>
+     * Copies the user's active remote resync request (UHIS-3301) onto the login context. The same
+     * object is written as the login JSON and, in {@code responseHeaderUser}, as the JWT USER_DATA
+     * claim, so the app reads {@code resyncDetails} from the response and every service sees the
+     * frozen flag in its request user context. Left null when the user has never had a reset.
+     * </p>
+     */
+    private void applyResyncDetails(UserContextDTO user) {
+        UserResyncRequest resyncRequest = userResyncRequestRepository.findByUserIdAndIsActiveTrueAndIsDeletedFalse(user.getId());
+        if (Objects.nonNull(resyncRequest)) {
+            ResyncDetailsDTO resyncDetails = new ResyncDetailsDTO();
+            resyncDetails.setToken(resyncRequest.getResyncToken());
+            resyncDetails.setScope(resyncRequest.getResyncScope());
+            resyncDetails.setFrozen(resyncRequest.isFrozen());
+            user.setResyncDetails(resyncDetails);
+        }
     }
 
     /**

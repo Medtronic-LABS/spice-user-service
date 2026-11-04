@@ -104,6 +104,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.SMSTemplate;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Timezone;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserResyncRequest;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Branch;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Chiefdom;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.District;
@@ -132,7 +133,14 @@ import com.mdtlabs.coreplatform.userservice.model.DistrictDTO;
 import com.mdtlabs.coreplatform.userservice.model.RequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UpazilaDTO;
 import com.mdtlabs.coreplatform.userservice.model.BranchUsersReportRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.ResyncFreezeRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.ResyncListRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.ResyncRequestDetailsDTO;
+import com.mdtlabs.coreplatform.userservice.model.ResyncRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.ResyncScope;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
+import com.mdtlabs.coreplatform.userservice.repository.UserResyncRequestRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import com.mdtlabs.coreplatform.userservice.repository.BranchRepository;
 import com.mdtlabs.coreplatform.userservice.repository.specification.BranchReportFilterCriteria;
 import com.mdtlabs.coreplatform.userservice.repository.specification.BranchSpecification;
@@ -244,6 +252,7 @@ public class UserServiceImpl implements UserService {
     private final SkProgramOrganizerRepository skProgramOrganizerRepository;
     private final UserTransactionExecutor userTransactionExecutor;
     private final PersistentSessionRevoker persistentSessionRevoker;
+    private final UserResyncRequestRepository userResyncRequestRepository;
 
     private final int urlLength = 10;
 
@@ -283,7 +292,8 @@ public class UserServiceImpl implements UserService {
                            GeoEnrichmentUtil geoEnrichmentUtil, GeoScopeService geoScopeService,
                            SkProgramOrganizerRepository skProgramOrganizerRepository,
                            UserTransactionExecutor userTransactionExecutor,
-                           PersistentSessionRevoker persistentSessionRevoker) {
+                           PersistentSessionRevoker persistentSessionRevoker,
+                           UserResyncRequestRepository userResyncRequestRepository) {
         this.adminApiInterface = adminApiInterface;
         this.userRepository = userRepository;
         this.notificationInterface = notificationInterface;
@@ -313,6 +323,7 @@ public class UserServiceImpl implements UserService {
         this.skProgramOrganizerRepository = skProgramOrganizerRepository;
         this.userTransactionExecutor = userTransactionExecutor;
         this.persistentSessionRevoker = persistentSessionRevoker;
+        this.userResyncRequestRepository = userResyncRequestRepository;
     }
 
     @Value("${superset-enable}")
@@ -4593,6 +4604,226 @@ public class UserServiceImpl implements UserService {
             } else {
                 dto.setBranches(new ArrayList<>());
             }
+        }
+    }
+
+    // ---- UHIS-3301: remote resync ----------------------------------------------------------------
+
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Deliberately not {@code @Transactional}: the offline-service call runs before any write, so a
+     * Feign failure leaves nothing persisted; the rows are written and committed in one transaction
+     * through {@link UserTransactionExecutor}; sessions are revoked only after that commit, so the
+     * forced relogin always reads the new row.
+     * </p>
+     */
+    @Override
+    public Map<Long, String> requestResync(ResyncRequestDTO request) {
+        assertResyncAdministrator();
+        if (Objects.isNull(request)) {
+            throw new BadRequestException(3015);
+        }
+        if (Objects.isNull(request.getScope())) {
+            throw new BadRequestException(3016);
+        }
+        List<User> users = findResyncUsers(request.getUserIds());
+        // Clear the slices first: once the token is set, a device that logs in must not be served a
+        // snapshot generated before the trigger. A frozen reset clears them on release instead, after
+        // the fix; clearing now would not stop the nightly job rebuilding them mid-fix.
+        if (request.isClearPreSyncFiles() && !request.isFreeze()) {
+            invalidatePreSyncFiles(users);
+        }
+        Map<Long, String> tokens = persistResyncChange(() -> {
+            Map<Long, String> minted = new LinkedHashMap<>();
+            users.forEach(user -> {
+                deactivateActiveResyncRequest(user.getId());
+                UserResyncRequest reset = new UserResyncRequest();
+                reset.setUserId(user.getId());
+                reset.setResyncToken(UUID.randomUUID().toString());
+                reset.setResyncScope(request.getScope().name());
+                reset.setFrozen(request.isFreeze());
+                userResyncRequestRepository.save(reset);
+                minted.put(user.getId(), reset.getResyncToken());
+            });
+            return minted;
+        });
+        Logger.logInfo(String.format("[requestResync] Resync requested for users=%s scope=%s frozen=%s",
+                tokens.keySet(), request.getScope().name(), request.isFreeze()));
+        // A freeze reaches a device only through a fresh login, so freezing always logs the users out.
+        if (request.isRevokeSession() || request.isFreeze()) {
+            revokeResyncSessions(users);
+        }
+        return tokens;
+    }
+
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Same transaction boundaries as {@link #requestResync}: slices first, then the flag (and the
+     * scope, when given) on the existing active rows (no new row, no new token), then revocation
+     * after commit.
+     * </p>
+     */
+    @Override
+    public void updateResyncFreeze(ResyncFreezeRequestDTO request) {
+        assertResyncAdministrator();
+        if (Objects.isNull(request)) {
+            throw new BadRequestException(3015);
+        }
+        // Optional scope: missing or blank keeps the current one; an unknown name is rejected rather
+        // than silently ignored.
+        boolean scopeGiven = Objects.nonNull(request.getScope()) && !request.getScope().isBlank();
+        ResyncScope scope = scopeGiven ? ResyncScope.fromName(request.getScope().trim()) : null;
+        if (scopeGiven && Objects.isNull(scope)) {
+            throw new BadRequestException(3016);
+        }
+        List<User> users = findResyncUsers(request.getUserIds());
+        List<Long> userIds = users.stream().map(User::getId).toList();
+        // Nothing to freeze or release for a user who has never had a reset; reject the whole request.
+        if (userResyncRequestRepository.findByUserIdInAndIsActiveTrueAndIsDeletedFalse(userIds).size() != userIds.size()) {
+            throw new BadRequestException(3018);
+        }
+        // Release clears the slices first, so the reset never gets a slice built during the fix.
+        if (!request.isFreeze() && request.isClearPreSyncFiles()) {
+            invalidatePreSyncFiles(users);
+        }
+        persistResyncChange(() -> {
+            // Re-read inside the transaction, so the update applies to managed, current rows.
+            List<UserResyncRequest> activeRequests =
+                    userResyncRequestRepository.findByUserIdInAndIsActiveTrueAndIsDeletedFalse(userIds);
+            if (activeRequests.size() != userIds.size()) {
+                throw new BadRequestException(3018);
+            }
+            activeRequests.forEach(active -> {
+                active.setFrozen(request.isFreeze());
+                if (Objects.nonNull(scope)) {
+                    active.setResyncScope(scope.name());
+                }
+            });
+            return userResyncRequestRepository.saveAll(activeRequests);
+        });
+        Logger.logInfo(String.format("[updateResyncFreeze] Resync frozen=%s scope=%s for users=%s", request.isFreeze(),
+                Objects.nonNull(scope) ? scope.name() : "unchanged", userIds));
+        // Always revoke: a frozen device only leaves its stop screen through a 401, and a new freeze
+        // reaches a device only through a fresh login.
+        revokeResyncSessions(users);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public ResponseListDTO<ResyncRequestDetailsDTO> getResyncRequests(ResyncListRequestDTO request) {
+        assertResyncAdministrator();
+        ResyncListRequestDTO filter = Objects.nonNull(request) ? request : new ResyncListRequestDTO();
+        boolean allUsers = Objects.isNull(filter.getUserIds()) || filter.getUserIds().isEmpty();
+        // A placeholder keeps the IN list non-empty when every user is listed; it is not evaluated then.
+        List<Long> userIds = allUsers ? List.of(-1L) : filter.getUserIds();
+        Pageable pageable = Pagination.setPagination(filter.getSkip(), filter.getLimit(), Constants.CREATED_AT, false);
+        org.springframework.data.domain.Page<UserResyncRequest> page = userResyncRequestRepository.searchResyncRequests(
+                allUsers, userIds, filter.isActiveOnly(), filter.getFrozen(), pageable);
+        List<Long> pageUserIds = page.getContent().stream().map(UserResyncRequest::getUserId).distinct().toList();
+        Map<Long, User> usersById = pageUserIds.isEmpty() ? Map.of()
+                : userRepository.findByIdIn(pageUserIds).stream()
+                .collect(Collectors.toMap(User::getId, user -> user, (first, second) -> first));
+        List<ResyncRequestDetailsDTO> rows = page.getContent().stream().map(row -> {
+            ResyncRequestDetailsDTO dto = new ResyncRequestDetailsDTO();
+            dto.setId(row.getId());
+            dto.setUserId(row.getUserId());
+            User user = usersById.get(row.getUserId());
+            if (Objects.nonNull(user)) {
+                dto.setUsername(user.getUsername());
+                dto.setFirstName(user.getFirstName());
+                dto.setLastName(user.getLastName());
+            }
+            dto.setResyncToken(row.getResyncToken());
+            dto.setResyncScope(row.getResyncScope());
+            dto.setFrozen(row.isFrozen());
+            dto.setActive(row.isActive());
+            dto.setCreatedBy(row.getCreatedBy());
+            dto.setCreatedAt(row.getCreatedAt());
+            dto.setUpdatedBy(row.getUpdatedBy());
+            dto.setUpdatedAt(row.getUpdatedAt());
+            return dto;
+        }).toList();
+        return new ResponseListDTO<>(rows, page.getTotalElements());
+    }
+
+    /**
+     * Loads the active, non-deleted users for the given ids, rejecting the request when the list is
+     * empty or any id is unknown.
+     */
+    private List<User> findResyncUsers(List<Long> userIds) {
+        if (Objects.isNull(userIds) || userIds.isEmpty() || userIds.stream().anyMatch(Objects::isNull)) {
+            throw new BadRequestException(3015);
+        }
+        List<Long> distinctIds = userIds.stream().distinct().toList();
+        List<User> users = userRepository.findByIdInAndIsDeletedAndIsActive(distinctIds, false, true);
+        if (Objects.isNull(users) || users.size() != distinctIds.size()) {
+            throw new DataNotFoundException(3017);
+        }
+        return users;
+    }
+
+    /**
+     * Soft-deletes the users' pre-generated first-sync slices in offline-service. A failure
+     * propagates, so the caller stops before writing anything.
+     */
+    private void invalidatePreSyncFiles(List<User> users) {
+        Integer invalidated = offlineServiceApiInterface.invalidatePreSyncFiles(CommonUtil.getAuthToken(),
+                CommonUtil.getAuthCookie(), CommonUtil.getClient(), users.stream().map(User::getUsername).toList());
+        Logger.logInfo(String.format("[invalidatePreSyncFiles] Pre-sync slices invalidated for %d users, rows=%s",
+                users.size(), invalidated));
+    }
+
+    /**
+     * Runs the resync row changes in one committed transaction. A violation of the one-active-row
+     * index (a concurrent trigger for the same user) rolls everything back and is reported as a
+     * conflict, never swallowed.
+     */
+    private <T> T persistResyncChange(java.util.function.Supplier<T> work) {
+        try {
+            return userTransactionExecutor.write(work);
+        } catch (DataIntegrityViolationException exception) {
+            Logger.logError(String.format("[persistResyncChange] Concurrent resync change rejected: %s",
+                    exception.getMostSpecificCause().getMessage()));
+            throw new DataConflictException(3019);
+        }
+    }
+
+    /**
+     * Marks the user's current resync request inactive. Must run inside the write transaction.
+     */
+    private void deactivateActiveResyncRequest(Long userId) {
+        UserResyncRequest previous = userResyncRequestRepository.findByUserIdAndIsActiveTrueAndIsDeletedFalse(userId);
+        if (Objects.nonNull(previous)) {
+            previous.setActive(false);
+            // Flush now: Hibernate runs inserts before updates, so the new active row would otherwise
+            // hit the one-active-row index before this row is deactivated.
+            userResyncRequestRepository.saveAndFlush(previous);
+        }
+    }
+
+    /**
+     * Logs every device of the users out through the existing token revocation.
+     */
+    private void revokeResyncSessions(List<User> users) {
+        users.forEach(user -> deleteUserTokenByUserName(user.getUsername(), user.getId()));
+    }
+
+    /**
+     * AuthenticationFilter lets some roles bypass api_role_permission, so the permission row alone
+     * cannot restrict the resync endpoints. Mirrors {@code DeviceBindingAdminService.assertAdministrator}.
+     */
+    private void assertResyncAdministrator() {
+        UserContextDTO caller = UserContextHolder.getUserDto();
+        boolean allowed = Objects.nonNull(caller) && (Boolean.TRUE.equals(caller.getIsSuperUser())
+                || (Objects.nonNull(caller.getRoles()) && caller.getRoles().stream().map(RoleDTO::getName)
+                .anyMatch(name -> Constants.ROLE_SUPER_ADMIN.equalsIgnoreCase(name)
+                        || Constants.ROLE_SUPER_USER.equalsIgnoreCase(name))));
+        if (!allowed) {
+            throw new ForbiddenException(20001);
         }
     }
 }

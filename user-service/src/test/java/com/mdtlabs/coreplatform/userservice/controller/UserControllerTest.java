@@ -943,4 +943,39 @@ public class UserControllerTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
         verify(userService, times(1)).getUpazilasByUserId(userId);
     }
+
+    @Test
+    void requestResyncReturnsTokensPerUser() {
+        com.mdtlabs.coreplatform.userservice.model.ResyncRequestDTO request =
+                new com.mdtlabs.coreplatform.userservice.model.ResyncRequestDTO();
+        when(userService.requestResync(request)).thenReturn(Map.of(123L, "token-123"));
+
+        var response = userController.requestResync(request);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(userService, times(1)).requestResync(request);
+    }
+
+    @Test
+    void updateResyncFreezeDelegatesToService() {
+        com.mdtlabs.coreplatform.userservice.model.ResyncFreezeRequestDTO request =
+                new com.mdtlabs.coreplatform.userservice.model.ResyncFreezeRequestDTO();
+
+        var response = userController.updateResyncFreeze(request);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(userService, times(1)).updateResyncFreeze(request);
+    }
+
+    @Test
+    void getResyncRequestsReturnsPage() {
+        var request = new com.mdtlabs.coreplatform.userservice.model.ResyncListRequestDTO();
+        when(userService.getResyncRequests(request)).thenReturn(new com.mdtlabs.coreplatform.commonservice.common.model.dto
+                .ResponseListDTO<>(List.of(new com.mdtlabs.coreplatform.userservice.model.ResyncRequestDetailsDTO()), 1L));
+
+        var response = userController.getResyncRequests(request);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(userService, times(1)).getResyncRequests(request);
+    }
 }

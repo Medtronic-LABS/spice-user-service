@@ -56,6 +56,10 @@ import com.mdtlabs.coreplatform.userservice.model.DistrictDTO;
 import com.mdtlabs.coreplatform.userservice.model.UpazilaDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserDistrictUpdateRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.BranchUsersReportRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.ResyncFreezeRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.ResyncListRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.ResyncRequestDetailsDTO;
+import com.mdtlabs.coreplatform.userservice.model.ResyncRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 import com.mdtlabs.coreplatform.userservice.util.GeoEnrichmentUtil;
@@ -1001,6 +1005,53 @@ public class UserController {
     public SuccessResponse<UserResponseDTO> activateHealthFacilityUser(@RequestBody SearchRequestDTO searchRequestDTO) {
         userService.activateHealthFacilityUser(searchRequestDTO);
         return new SuccessResponse<>(SuccessCode.USER_REASSIGN, HttpStatus.OK);
+    }
+
+    /**
+     * <p>
+     * Makes the given users' devices delete the chosen part of their synced data and download it
+     * again on their next login (UHIS-3301). With {@code freeze} the reset is held until released
+     * through {@link #updateResyncFreeze} (PUT /user/resync).
+     * </p>
+     *
+     * @param request {@link ResyncRequestDTO} users, scope, and whether to freeze, log out and clear slices
+     * @return {@link SuccessResponse} the token minted for each user id
+     */
+    @PostMapping("/resync")
+    public SuccessResponse<Map<Long, String>> requestResync(@RequestBody ResyncRequestDTO request) {
+        return new SuccessResponse<>(SuccessCode.RESYNC_REQUESTED, userService.requestResync(request), HttpStatus.OK);
+    }
+
+    /**
+     * <p>
+     * Freezes or releases the given users' active resync request, keeping its token (UHIS-3301).
+     * When {@code scope} is given, the request's scope is updated too; otherwise it is kept. Always
+     * logs the users out.
+     * </p>
+     *
+     * @param request {@link ResyncFreezeRequestDTO} users, the new frozen state, optional scope, and whether to clear slices on release
+     * @return {@link SuccessResponse} confirmation
+     */
+    @PutMapping("/resync")
+    public SuccessResponse<Boolean> updateResyncFreeze(@RequestBody ResyncFreezeRequestDTO request) {
+        userService.updateResyncFreeze(request);
+        return new SuccessResponse<>(SuccessCode.RESYNC_FREEZE_UPDATED, Boolean.TRUE, HttpStatus.OK);
+    }
+
+    /**
+     * <p>
+     * Lists remote resync requests (UHIS-3301), newest first: each user's current request by
+     * default, optionally with history, filtered by users and frozen state.
+     * </p>
+     *
+     * @param request {@link ResyncListRequestDTO} filters and paging
+     * @return {@link SuccessResponse} the requests and their total count
+     */
+    @PostMapping("/resync/list")
+    public SuccessResponse<ResyncRequestDetailsDTO> getResyncRequests(@RequestBody ResyncListRequestDTO request) {
+        ResponseListDTO<ResyncRequestDetailsDTO> response = userService.getResyncRequests(request);
+        return new SuccessResponse<>(SuccessCode.RESYNC_REQUESTS_LISTED, response.getData(), response.getTotalCount(),
+                HttpStatus.OK);
     }
 
     /** Gets user details by id.

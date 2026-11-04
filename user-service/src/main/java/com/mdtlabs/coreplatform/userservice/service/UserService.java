@@ -25,6 +25,10 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.userservice.model.UpazilaDTO;
 import com.mdtlabs.coreplatform.userservice.model.DistrictDTO;
 import com.mdtlabs.coreplatform.userservice.model.BranchUsersReportRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.ResyncFreezeRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.ResyncListRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.ResyncRequestDetailsDTO;
+import com.mdtlabs.coreplatform.userservice.model.ResyncRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 
 /**
@@ -833,4 +837,37 @@ public interface UserService {
      * @return User
      */
     UserResponseDTO getUser(Long id);
+
+    /**
+     * <p>
+     * Starts a remote resync for the given users (UHIS-3301): drops their pre-generated first-sync
+     * slices (unless frozen or disabled), replaces each user's active resync request with a new one
+     * holding a fresh token and the scope, and logs the users out when asked to or when freezing.
+     * </p>
+     *
+     * @param request {@link ResyncRequestDTO} users, scope and options
+     * @return the token minted for each user id
+     */
+    Map<Long, String> requestResync(ResyncRequestDTO request);
+
+    /**
+     * <p>
+     * Freezes or releases the given users' active resync requests in place, keeping their token
+     * (UHIS-3301). When a scope is given it replaces the requests' scope; otherwise the scope is kept.
+     * A release drops the users' pre-generated slices first; both log the users out.
+     * </p>
+     *
+     * @param request {@link ResyncFreezeRequestDTO} users, the new frozen state and an optional scope
+     */
+    void updateResyncFreeze(ResyncFreezeRequestDTO request);
+
+    /**
+     * <p>
+     * Lists remote resync requests (UHIS-3301), newest first, with each user's name.
+     * </p>
+     *
+     * @param request {@link ResyncListRequestDTO} filters and paging
+     * @return the page of requests and the total count
+     */
+    ResponseListDTO<ResyncRequestDetailsDTO> getResyncRequests(ResyncListRequestDTO request);
 }

@@ -1,5 +1,17 @@
 package com.mdtlabs.coreplatform.authservice.authenticationserver;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mdtlabs.coreplatform.authservice.repository.UserResyncRequestRepository;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResyncDetailsDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserResyncRequest;
+import com.nimbusds.jose.crypto.RSADecrypter;
+import com.nimbusds.jwt.EncryptedJWT;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
@@ -7,6 +19,8 @@ import static org.mockito.Mockito.*;
 import java.io.IOException;
 import java.math.BigInteger;
 import java.security.interfaces.RSAPublicKey;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -81,6 +95,9 @@ public class AuthenticationSuccessTest {
 
     @Mock
     private InternalAssertionService internalAssertionService;
+
+    @Mock
+    private UserResyncRequestRepository userResyncRequestRepository;
 
     @Test
     void init() {
@@ -618,4 +635,96 @@ public class AuthenticationSuccessTest {
         Assertions.assertTrue(maxAge.getValue() > 3_500 && maxAge.getValue() <= 3_600, "absolute expiry not extended");
     }
 
+    // ---- UHIS-3301: resyncDetails on login --------------------------------------------------------
+
+    /** What one login put in the response JSON and in the JWT USER_DATA claim. */
+    private record LoginOutput(JsonNode body, UserContextDTO userData) {
+    }
+
+    /**
+     * Runs one admin-client login with a freshly generated RSA key pair, so the issued JWT can be
+     * decrypted and its USER_DATA claim read back.
+     */
+    private LoginOutput loginAndCapture() throws Exception {
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+        generator.initialize(2048);
+        KeyPair keyPair = generator.generateKeyPair();
+        ReflectionTestUtils.setField(authenticationSuccess, "publicRsaKey", keyPair.getPublic());
+        ReflectionTestUtils.setField(authenticationSuccess, "authTokenLimit", 241L);
+        User user = TestDataProvider.getUser();
+        ListOperations operations = mock(ListOperations.class);
+        Map<String, List<String>> applicationRoles = new HashMap<>();
+        applicationRoles.put("spice web", List.of("SUPER_USER"));
+        applicationRoles.put("mob", List.of("SUPER_USER"));
+        List<Map<String, List<String>>> roleListRedis = new ArrayList<>();
+        roleListRedis.add(applicationRoles);
+        when(redisTemplate.opsForList()).thenReturn(operations);
+        when(roleRepository.getActiveRoles()).thenReturn(List.of(TestDataProvider.getRole()));
+        when(operations.range(Constants.ROLE_REDIS_KEY, Constants.ZERO, Constants.ONE)).thenReturn(roleListRedis);
+        when(userRepository.getUserByUsername(user.getUsername(), true)).thenReturn(user);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader(Constants.HEADER_CLIENT, Constants.CLIENT_ADMIN);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        try (MockedStatic<SecurityContextHolder> holder = mockStatic(SecurityContextHolder.class)) {
+            holder.when(SecurityContextHolder::getContext).thenReturn(getSecurityContext(Constants.ROLE_SUPER_USER));
+            authenticationSuccess.onAuthenticationSuccess(request, response, getAuth(Constants.ROLE_SUPER_USER));
+        }
+        ObjectMapper objectMapper = new ObjectMapper();
+        JsonNode body = objectMapper.readTree(response.getContentAsString());
+        String authToken = response.getHeader(Constants.AUTHORIZATION);
+        assertNotNull(authToken);
+        EncryptedJWT jwt = EncryptedJWT.parse(authToken.substring(Constants.BEARER.length()));
+        jwt.decrypt(new RSADecrypter(keyPair.getPrivate()));
+        UserContextDTO userData = objectMapper.convertValue(jwt.getJWTClaimsSet().getClaim(Constants.USER_DATA),
+                UserContextDTO.class);
+        return new LoginOutput(body, userData);
+    }
+
+    private static UserResyncRequest resyncRequest(boolean frozen) {
+        UserResyncRequest resyncRequest = new UserResyncRequest();
+        resyncRequest.setUserId(TestConstants.ONE);
+        resyncRequest.setResyncToken("1f0c8a2e-0000-4000-8000-000000000001");
+        resyncRequest.setResyncScope("MEMBERS");
+        resyncRequest.setFrozen(frozen);
+        return resyncRequest;
+    }
+
+    @Test
+    void loginWithoutActiveResyncRequestHasNoResyncDetails() throws Exception {
+        when(userResyncRequestRepository.findByUserIdAndIsActiveTrueAndIsDeletedFalse(any())).thenReturn(null);
+
+        LoginOutput output = loginAndCapture();
+
+        assertTrue(output.body().path("resyncDetails").isNull() || output.body().path("resyncDetails").isMissingNode());
+        assertNull(output.userData().getResyncDetails());
+    }
+
+    @Test
+    void loginCarriesActiveResyncRequestInBodyAndJwtClaim() throws Exception {
+        when(userResyncRequestRepository.findByUserIdAndIsActiveTrueAndIsDeletedFalse(any())).thenReturn(resyncRequest(true));
+
+        LoginOutput output = loginAndCapture();
+
+        JsonNode details = output.body().path("resyncDetails");
+        assertEquals("1f0c8a2e-0000-4000-8000-000000000001", details.path("token").asText());
+        assertEquals("MEMBERS", details.path("scope").asText());
+        assertTrue(details.path("frozen").asBoolean());
+        ResyncDetailsDTO claim = output.userData().getResyncDetails();
+        assertNotNull(claim);
+        assertEquals("1f0c8a2e-0000-4000-8000-000000000001", claim.getToken());
+        assertEquals("MEMBERS", claim.getScope());
+        assertTrue(claim.isFrozen());
+    }
+
+    @Test
+    void repeatedLoginsReturnTheSameResyncDetails() throws Exception {
+        when(userResyncRequestRepository.findByUserIdAndIsActiveTrueAndIsDeletedFalse(any())).thenReturn(resyncRequest(false));
+
+        LoginOutput first = loginAndCapture();
+        LoginOutput second = loginAndCapture();
+
+        assertEquals(first.body().path("resyncDetails"), second.body().path("resyncDetails"));
+        assertEquals(first.userData().getResyncDetails(), second.userData().getResyncDetails());
+        assertFalse(second.userData().getResyncDetails().isFrozen());
+    }
 }

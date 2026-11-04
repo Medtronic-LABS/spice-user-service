@@ -101,6 +101,82 @@ The service exposes REST APIs for user and organization management. API document
 http://localhost:8080/swagger-ui.html
 ```
 
+### Remote resync (UHIS-3301)
+Support staff can make a user's devices delete part of their synced data and download it again, and can freeze a user while their data is corrected. Every endpoint is limited to **SUPER_ADMIN** and **SUPER_USER**. The role is checked in `api_role_permission` and again in code.
+
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/user/resync` | Start a reset (new token and scope), or start it frozen with `freeze: true`. |
+| `PUT` | `/user/resync` | Freeze or release the users' current reset in place, and optionally change its scope. |
+| `POST` | `/user/resync/list` | List resync requests, newest first (support view). |
+
+**`POST /user/resync`**
+```json
+{ "userIds": [123, 456], "scope": "MEMBERS", "freeze": false, "revokeSession": true, "clearPreSyncFiles": true }
+```
+- `scope` is required: `HOUSEHOLDS`, `MEMBERS` or `ASSESSMENT_HISTORY`.
+- It replaces each user's current reset with a new one and returns the new token for each user id.
+
+**`PUT /user/resync`** (this was `PUT /user/resync/freeze`)
+```json
+{ "userIds": [123], "freeze": false, "scope": "MEMBERS", "clearPreSyncFiles": true }
+```
+- `freeze`: `true` freezes the users' current reset, `false` releases it. The token never changes. It is the same field name as on POST; if it's left out, it defaults to `false` (a release).
+- `scope` is **optional**:
+  - If you send it, it replaces the current reset's scope.
+  - If it's missing or blank, the scope stays as it is.
+  - An unknown value is rejected with error `3016` before anything is called or saved.
+- If any user has no current reset, the whole request is rejected (`3018`).
+- On release, the users' pre-generated first-sync data is cleared first, unless `clearPreSyncFiles` is `false`.
+- Users are always logged out.
+
+The permission rows for these endpoints come from the Flyway migrations `V2026_11_03_002__ADD_REMOTE_RESYNC_API_PERMISSIONS.sql` and `V2026_11_03_003__ADD_RESYNC_LIST_API_PERMISSION.sql`. For the full design (login `resyncDetails`, the freeze → fix → release runbook, offline-service behaviour), see `docs/remote_resync_backend_implementation.md` in the workspace root.
+
+#### Curl examples
+- **Local ports:** auth-service is on `8089` and user-service is on `8085`.
+- **Behind nginx:** use `https://<host>/auth-service` and `https://<host>/user-service` as the base URLs instead.
+- **Headers:** every call needs `client: web`. Calls after login also need `Authorization: <token>` from a SUPER_ADMIN or SUPER_USER login.
+
+```bash
+AUTH=http://localhost:8089
+USER_SVC=http://localhost:8085
+
+# 0. Log in as SUPER_ADMIN / SUPER_USER; copy the Authorization header from the response
+curl -i -X POST "$AUTH/session" -H 'client: web' \
+  -F 'username=<admin-username>' -F 'password=<password>'
+TOKEN='<value of the Authorization response header>'
+
+# 1. Trigger a reset
+curl -X POST "$USER_SVC/user/resync" -H "Authorization: $TOKEN" -H 'client: web' -H 'Content-Type: application/json' \
+  -d '{"userIds":[123],"scope":"MEMBERS","freeze":false,"revokeSession":true,"clearPreSyncFiles":true}'
+
+# 2. Start a reset frozen
+curl -X POST "$USER_SVC/user/resync" -H "Authorization: $TOKEN" -H 'client: web' -H 'Content-Type: application/json' \
+  -d '{"userIds":[123],"scope":"HOUSEHOLDS","freeze":true}'
+
+# 3. Freeze the current reset (scope kept)
+curl -X PUT "$USER_SVC/user/resync" -H "Authorization: $TOKEN" -H 'client: web' -H 'Content-Type: application/json' \
+  -d '{"userIds":[123],"freeze":true}'
+
+# 4. Release and change the scope
+curl -X PUT "$USER_SVC/user/resync" -H "Authorization: $TOKEN" -H 'client: web' -H 'Content-Type: application/json' \
+  -d '{"userIds":[123],"freeze":false,"scope":"ASSESSMENT_HISTORY","clearPreSyncFiles":true}'
+
+# 5. Release, keeping the scope
+curl -X PUT "$USER_SVC/user/resync" -H "Authorization: $TOKEN" -H 'client: web' -H 'Content-Type: application/json' \
+  -d '{"userIds":[123],"freeze":false}'
+
+# 6. Unknown scope -> 400 with code 3016, nothing is changed
+curl -X PUT "$USER_SVC/user/resync" -H "Authorization: $TOKEN" -H 'client: web' -H 'Content-Type: application/json' \
+  -d '{"userIds":[123],"freeze":false,"scope":"HOUSHOLDS"}'
+
+# 7. List resync requests (including history)
+curl -X POST "$USER_SVC/user/resync/list" -H "Authorization: $TOKEN" -H 'client: web' -H 'Content-Type: application/json' \
+  -d '{"userIds":[123],"activeOnly":false,"frozen":null,"skip":0,"limit":10}'
+```
+
+To check the scope change: after step 4, run step 7. The active row should show `resyncScope: "ASSESSMENT_HISTORY"`, `frozen: false`, and the same `resyncToken` as before.
+
 ## Testing
 
 ### Running Tests
