@@ -49,6 +49,10 @@ app:
    # auth-token-time-limit-in-minutes: ${AUTH_TOKEN_TIME_LIMIT_IN_MINUTES:120}
    login-time-limit-in-minutes: ${LOGIN_TIME_LIMIT_IN_MINUTES:5}
    login-count-limit: ${LOGIN_COUNT_LIMIT:5}
+   device-binding:
+      enabled: ${DEVICE_BINDING_ENABLED:false}
+      # Comma-separated usernames allowed on any number of devices, e.g. sk.user1,sk.user2
+      exempt-usernames: ${DEVICE_BINDING_EXEMPT_USERNAMES:}
    auth-service: ${AUTH_SERVICE}
    domain-name: ${DOMAIN_NAME}
    environment: ${ENVIRONMENT}

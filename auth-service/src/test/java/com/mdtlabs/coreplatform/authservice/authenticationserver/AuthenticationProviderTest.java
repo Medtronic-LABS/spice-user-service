@@ -8,12 +8,19 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -26,7 +33,10 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import com.mdtlabs.coreplatform.authservice.common.TestCommonMethods;
 import com.mdtlabs.coreplatform.authservice.common.TestConstants;
@@ -35,6 +45,9 @@ import com.mdtlabs.coreplatform.authservice.repository.RoleRepository;
 import com.mdtlabs.coreplatform.authservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.CustomDateSerializer;
+import com.mdtlabs.coreplatform.commonservice.common.devicebinding.DeviceBindingException;
+import com.mdtlabs.coreplatform.commonservice.common.devicebinding.DeviceBindingOutcome;
+import com.mdtlabs.coreplatform.commonservice.common.devicebinding.DeviceBindingService;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.TimezoneDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Timezone;
@@ -63,6 +76,14 @@ class AuthenticationProviderTest {
 
     @Mock
     private CustomDateSerializer customDateSerializer;
+
+    @Mock
+    private DeviceBindingService deviceBindingService;
+
+    @AfterEach
+    void clearRequestContext() {
+        RequestContextHolder.resetRequestAttributes();
+    }
 
     @Test
     void acceptsLegacyAndHashOnlyLoginWithoutWritingCredentials() {
@@ -550,5 +571,203 @@ class AuthenticationProviderTest {
         Authentication result = authenticationProvider.authenticate(authentication);
         assertNotNull(result);
         assertEquals(user, result.getPrincipal());
+    }
+
+    private User validUser() {
+        User user = TestDataProvider.getUser();
+        user.setIsBlocked(Boolean.FALSE);
+        user.setInvalidLoginAttempts(Constants.ZERO);
+        when(userRepository.getUserByAny("superuser@test.com")).thenReturn(user);
+        when(roleRepository.getActiveRoles()).thenReturn(List.of(TestDataProvider.getRole()));
+        return user;
+    }
+
+    private Authentication credentials() {
+        Authentication authentication = mock(Authentication.class);
+        when(authentication.getPrincipal()).thenReturn("superuser@test.com");
+        when(authentication.getCredentials()).thenReturn(TestConstants.PASSWORD);
+        return authentication;
+    }
+
+    private void bindRequest(String client, String deviceId) {
+        bindRequest(client, deviceId, null);
+    }
+
+    private void bindRequest(String client, String deviceId, String legacyDeviceId) {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        if (null != client) {
+            request.addHeader(Constants.HEADER_CLIENT, client);
+        }
+        if (null != deviceId) {
+            request.addHeader(Constants.HEADER_DEVICE_ID, deviceId);
+        }
+        if (null != legacyDeviceId) {
+            request.addHeader(Constants.HEADER_DEVICE_ID_LEGACY, legacyDeviceId);
+        }
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+    }
+
+    @Test
+    void deviceBindingFlagOffDoesNotCallService() {
+        User user = validUser();
+        when(deviceBindingService.isEnforcementEnabled()).thenReturn(false);
+        bindRequest("mob", "D101");
+
+        assertNotNull(authenticationProvider.authenticate(credentials()));
+        verify(deviceBindingService, never()).validate(any(), anyString(), anyString());
+    }
+
+    @Test
+    void deviceBindingSkippedForWebClient() {
+        validUser();
+        when(deviceBindingService.isEnforcementEnabled()).thenReturn(true);
+        bindRequest(Constants.CLIENT_WEB, null);
+
+        assertNotNull(authenticationProvider.authenticate(credentials()));
+        verify(deviceBindingService, never()).validate(any(), any(), any());
+    }
+
+    @Test
+    void deviceBindingSkippedForJobClient() {
+        validUser();
+        when(deviceBindingService.isEnforcementEnabled()).thenReturn(true);
+        bindRequest(Constants.CLIENT_JOB, null);
+
+        assertNotNull(authenticationProvider.authenticate(credentials()));
+        verify(deviceBindingService, never()).validate(any(), any(), any());
+    }
+
+    @Test
+    void deviceBindingCalledForMobileClientWithHeader() {
+        User user = validUser();
+        when(deviceBindingService.isEnforcementEnabled()).thenReturn(true);
+        bindRequest("mob", "D101");
+
+        assertNotNull(authenticationProvider.authenticate(credentials()));
+        verify(deviceBindingService).validate(user.getId(), user.getUsername(), "D101");
+    }
+
+    private PendingDeviceBind pendingBind() {
+        return (PendingDeviceBind) ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes())
+                .getRequest().getAttribute(PendingDeviceBind.REQUEST_ATTRIBUTE);
+    }
+
+    @Test
+    void authenticateOnlyValidatesAndLeavesThePendingBindForTheSuccessHandler() {
+        User user = validUser();
+        when(deviceBindingService.isEnforcementEnabled()).thenReturn(true);
+        when(deviceBindingService.validate(user.getId(), user.getUsername(), "D101"))
+                .thenReturn(DeviceBindingOutcome.NEEDS_BIND);
+        bindRequest("mob", "D101");
+
+        assertNotNull(authenticationProvider.authenticate(credentials()));
+
+        assertEquals(new PendingDeviceBind(user.getId(), user.getUsername(), "D101"), pendingBind());
+        verify(deviceBindingService, never()).bind(any(), any(), any());
+        verify(deviceBindingService, never()).validateAndBind(any(), any(), any());
+    }
+
+    @Test
+    void skippedOutcomeLeavesNothingPendingToBind() {
+        User user = validUser();
+        when(deviceBindingService.isEnforcementEnabled()).thenReturn(true);
+        when(deviceBindingService.validate(user.getId(), user.getUsername(), "D101"))
+                .thenReturn(DeviceBindingOutcome.SKIP);
+        bindRequest("mob", "D101");
+
+        assertNotNull(authenticationProvider.authenticate(credentials()));
+
+        assertNull(pendingBind());
+    }
+
+    @Test
+    void deviceBindingFallsBackToLegacyDeviceIdHeader() {
+        User user = validUser();
+        when(deviceBindingService.isEnforcementEnabled()).thenReturn(true);
+        bindRequest("mob", null, "D202");
+
+        assertNotNull(authenticationProvider.authenticate(credentials()));
+        verify(deviceBindingService).validate(user.getId(), user.getUsername(), "D202");
+    }
+
+    @Test
+    void deviceBindingPrefersXDeviceIdOverLegacyHeader() {
+        User user = validUser();
+        when(deviceBindingService.isEnforcementEnabled()).thenReturn(true);
+        bindRequest("mob", "D101", "D202");
+
+        assertNotNull(authenticationProvider.authenticate(credentials()));
+        verify(deviceBindingService).validate(user.getId(), user.getUsername(), "D101");
+    }
+
+    @Test
+    void deviceBindingBlankXDeviceIdFallsBackToLegacyHeader() {
+        User user = validUser();
+        when(deviceBindingService.isEnforcementEnabled()).thenReturn(true);
+        bindRequest("mob", "  ", "D202");
+
+        assertNotNull(authenticationProvider.authenticate(credentials()));
+        verify(deviceBindingService).validate(user.getId(), user.getUsername(), "D202");
+    }
+
+    @Test
+    void deviceBindingMissingHeaderIsPassedAsNullSoServiceRejects() {
+        User user = validUser();
+        when(deviceBindingService.isEnforcementEnabled()).thenReturn(true);
+        doThrow(new DeviceBindingException()).when(deviceBindingService)
+                .validate(user.getId(), user.getUsername(), null);
+        bindRequest("mob", null);
+
+        assertThrows(DeviceBindingException.class, () -> authenticationProvider.authenticate(credentials()));
+    }
+
+    @Test
+    void deviceBindingRejectionPropagates() {
+        User user = validUser();
+        when(deviceBindingService.isEnforcementEnabled()).thenReturn(true);
+        doThrow(new DeviceBindingException()).when(deviceBindingService)
+                .validate(user.getId(), user.getUsername(), "D202");
+        bindRequest("mob", "D202");
+
+        DeviceBindingException exception = assertThrows(DeviceBindingException.class,
+                () -> authenticationProvider.authenticate(credentials()));
+        assertEquals(DeviceBindingException.MESSAGE, exception.getMessage());
+    }
+
+    @Test
+    void deviceBindingFailsClosedWhenNoRequestIsBound() {
+        validUser();
+        when(deviceBindingService.isEnforcementEnabled()).thenReturn(true);
+        RequestContextHolder.resetRequestAttributes();
+
+        assertThrows(DeviceBindingException.class, () -> authenticationProvider.authenticate(credentials()));
+        verify(deviceBindingService, never()).validate(any(), any(), any());
+    }
+
+    @Test
+    void badCredentialsNeverReachDeviceBinding() {
+        User user = TestDataProvider.getUser();
+        user.setPassword("ab".repeat(64));
+        user.setIsBlocked(false);
+        user.setInvalidLoginAttempts(0);
+        when(userRepository.getUserByAny("user")).thenReturn(user);
+        ReflectionTestUtils.setField(authenticationProvider, "loginCountLimit", 5);
+        when(deviceBindingService.isEnforcementEnabled()).thenReturn(true);
+        bindRequest("mob", "D101");
+
+        assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(
+                new UsernamePasswordAuthenticationToken("user", "cd".repeat(64))));
+        verify(deviceBindingService, never()).validate(any(), any(), any());
+    }
+
+    @Test
+    void inactiveRoleNeverReachesDeviceBinding() {
+        User user = validUser();
+        when(roleRepository.getActiveRoles()).thenReturn(List.of());
+        when(deviceBindingService.isEnforcementEnabled()).thenReturn(true);
+        bindRequest("mob", "D101");
+
+        assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(credentials()));
+        verify(deviceBindingService, never()).validate(any(), any(), any());
     }
 }

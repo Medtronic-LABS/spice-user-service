@@ -14,12 +14,18 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import com.mdtlabs.coreplatform.authservice.ErrorConstants;
 import com.mdtlabs.coreplatform.authservice.repository.RoleRepository;
 import com.mdtlabs.coreplatform.authservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.CustomDateSerializer;
+import com.mdtlabs.coreplatform.commonservice.common.devicebinding.DeviceBindingException;
+import com.mdtlabs.coreplatform.commonservice.common.devicebinding.DeviceBindingOutcome;
+import com.mdtlabs.coreplatform.commonservice.common.devicebinding.DeviceBindingService;
 import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.TimezoneDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
@@ -27,6 +33,8 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.commonservice.common.util.DateUtil;
 import com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials;
 import com.mdtlabs.coreplatform.commonservice.common.util.StringUtil;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * <p>
@@ -52,6 +60,9 @@ public class AuthenticationProvider implements org.springframework.security.auth
 
     @Autowired
     CustomDateSerializer customDateSerializer;
+
+    @Autowired
+    private DeviceBindingService deviceBindingService;
 
     /**
      * <p>
@@ -82,10 +93,58 @@ public class AuthenticationProvider implements org.springframework.security.auth
         if (!isActiveRole) {
             throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_USER);
         }
+        validateDeviceBinding(user);
 
         Set<GrantedAuthority> authorityList = user.getAuthorities();
         user.setRoles(roles);
         return new UsernamePasswordAuthenticationToken(user, password, authorityList);
+    }
+
+    /**
+     * <p>
+     * Device binding (UHIS-3229). Runs only after the credentials and roles were verified and before the
+     * authenticated token is returned, so a rejected device never gets a session or token and a wrong
+     * password can never create a mapping. This only validates: the binding itself is written by
+     * {@link AuthenticationSuccess} after the role for the client is resolved. Applies to mobile clients only (not web, not job) and only when
+     * {@code app.device-binding.enabled} is true. The device id is read from the {@code X-Device-Id} header (fallback: {@code deviceId}).
+     * </p>
+     *
+     * @param user the user whose credentials were just verified
+     * @throws DeviceBindingException if the device is not allowed to log in as this user
+     */
+    private void validateDeviceBinding(User user) {
+        if (!deviceBindingService.isEnforcementEnabled()) {
+            return;
+        }
+        HttpServletRequest request = currentRequest();
+        String client = null == request ? null : request.getHeader(Constants.HEADER_CLIENT);
+        if (null != request && (Constants.CLIENT_WEB.equals(client) || Constants.CLIENT_JOB.equals(client))) {
+            return;
+        }
+        if (null == request) {
+            // Fail closed: without the request the header cannot be read.
+            Logger.logError("[DeviceBinding] No request bound to login thread, rejecting login");
+            throw new DeviceBindingException();
+        }
+        String deviceId = deviceIdHeader(request);
+        DeviceBindingOutcome outcome = deviceBindingService.validate(user.getId(), user.getUsername(), deviceId);
+        if (DeviceBindingOutcome.SKIP != outcome) {
+            // The bind is committed by AuthenticationSuccess after the role for the client is resolved,
+            // so a login that fails there leaves no binding behind.
+            request.setAttribute(PendingDeviceBind.REQUEST_ATTRIBUTE,
+                    new PendingDeviceBind(user.getId(), user.getUsername(), deviceId));
+        }
+    }
+
+    /** {@code X-Device-Id} is canonical; the app's current {@code deviceId} header is accepted as a fallback. */
+    private String deviceIdHeader(HttpServletRequest request) {
+        String deviceId = request.getHeader(Constants.HEADER_DEVICE_ID);
+        return null == deviceId || deviceId.isBlank() ? request.getHeader(Constants.HEADER_DEVICE_ID_LEGACY) : deviceId;
+    }
+
+    private HttpServletRequest currentRequest() {
+        RequestAttributes attributes = RequestContextHolder.getRequestAttributes();
+        return attributes instanceof ServletRequestAttributes servletAttributes ? servletAttributes.getRequest() : null;
     }
 
     /**

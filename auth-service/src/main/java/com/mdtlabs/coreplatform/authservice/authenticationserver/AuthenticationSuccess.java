@@ -34,6 +34,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
+import com.mdtlabs.coreplatform.commonservice.common.devicebinding.DeviceBindingException;
+import com.mdtlabs.coreplatform.commonservice.common.devicebinding.DeviceBindingService;
+import jakarta.servlet.ServletException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.util.FileCopyUtils;
@@ -129,6 +132,9 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
     @Autowired
     private DistrictCodeResolver districtCodeResolver;
 
+    @Autowired
+    private DeviceBindingService deviceBindingService;
+
     /**
      * <p>
      * This method is used to initialize a public RSA key from a file resource.
@@ -173,20 +179,50 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                     user.setClient(client);
                     validateApplication(client, user);
                     user = assignUserRoleByClient(client, user);
-                    user.setCurrentDate(new Date().getTime());
-                    ObjectWriter objectWriter = new ObjectMapper().writer().withDefaultPrettyPrinter();
-                    String json = objectWriter.writeValueAsString(user);
-                    response.getWriter().write(json);
-                    responseHeaderUser(request, response, user, client, request.getHeader(Constants.APP_VERSION));
+                    PendingDeviceBind pendingBind = (PendingDeviceBind) request.getAttribute(PendingDeviceBind.REQUEST_ATTRIBUTE);
+                    boolean newlyBound;
+                    try {
+                        newlyBound = bindDevice(pendingBind);
+                    } catch (DeviceBindingException exception) {
+                        new AuthenticationFailure().onAuthenticationFailure(request, response, exception);
+                        clearAuthenticationAttributes(request);
+                        return;
+                    }
+                    try {
+                        user.setCurrentDate(new Date().getTime());
+                        ObjectWriter objectWriter = new ObjectMapper().writer().withDefaultPrettyPrinter();
+                        String json = objectWriter.writeValueAsString(user);
+                        response.getWriter().write(json);
+                        responseHeaderUser(request, response, user, client, request.getHeader(Constants.APP_VERSION));
+                    } catch (IOException | RuntimeException exception) {
+                        // Token/session creation failed (e.g. Redis down): no session was issued, so do not
+                        // leave this phone bound to a user who never got in.
+                        if (newlyBound) {
+                            deviceBindingService.releaseBinding(pendingBind.userId(), pendingBind.username());
+                        }
+                        throw exception;
+                    }
                 } else {
                     response.getWriter().write(ErrorConstants.INVALID_USER_ERROR);
                 }
-            } catch (IOException e) {
+            } catch (IOException | ServletException e) {
                 Logger.logError(ErrorConstants.LOGIN_ERROR + e);
             }
 
         }
         clearAuthenticationAttributes(request);
+    }
+
+    /**
+     * Commits the device binding that {@link AuthenticationProvider} validated. Runs after the role for the
+     * client was resolved, so a login rejected for its role never binds the device (UHIS-3229).
+     *
+     * @return true only if this call created the binding row
+     * @throws DeviceBindingException if the device can no longer be bound (e.g. another user took it meanwhile)
+     */
+    private boolean bindDevice(PendingDeviceBind pendingBind) {
+        return null != pendingBind
+                && deviceBindingService.bind(pendingBind.userId(), pendingBind.username(), pendingBind.deviceId());
     }
 
     /**

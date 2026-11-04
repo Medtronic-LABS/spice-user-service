@@ -10,9 +10,12 @@ import com.nimbusds.jwt.EncryptedJWT;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
@@ -57,6 +60,8 @@ import com.mdtlabs.coreplatform.authservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.authservice.service.PersistentSessionService;
 import com.mdtlabs.coreplatform.authservice.service.UserTokenService;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
+import com.mdtlabs.coreplatform.commonservice.common.devicebinding.DeviceBindingException;
+import com.mdtlabs.coreplatform.commonservice.common.devicebinding.DeviceBindingService;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
@@ -98,6 +103,9 @@ public class AuthenticationSuccessTest {
 
     @Mock
     private UserResyncRequestRepository userResyncRequestRepository;
+
+    @Mock
+    private DeviceBindingService deviceBindingService;
 
     @Test
     void init() {
@@ -241,6 +249,117 @@ public class AuthenticationSuccessTest {
         authenticationSuccess.onAuthenticationSuccess(httpServletRequest, httpServletResponse, authentication);
         assertNotNull(httpServletRequest);
         securityContextHolder.close();
+    }
+
+    private static final PendingDeviceBind PENDING = new PendingDeviceBind(1L, "user", "d101");
+
+    /** Arranges a login that resolves its role for the mobile client; returns the request carrying a pending bind. */
+    private MockHttpServletRequest arrangeMobileLogin(String roleName, MockedStatic<SecurityContextHolder> holder) {
+        ReflectionTestUtils.setField(authenticationSuccess, "publicRsaKey", getRSAPublicKey());
+        ReflectionTestUtils.setField(authenticationSuccess, "authTokenLimit", 241L);
+        holder.when(SecurityContextHolder::getContext).thenReturn(getSecurityContext(roleName));
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader(Constants.HEADER_CLIENT, "mob");
+        request.setAttribute(PendingDeviceBind.REQUEST_ATTRIBUTE, PENDING);
+        ListOperations operations = mock(ListOperations.class);
+        List<Map<String, List<String>>> roleListRedis = new ArrayList<>();
+        Map<String, List<String>> applicationRoles = new HashMap<>();
+        applicationRoles.put("mob", List.of("SUPER_USER"));
+        roleListRedis.add(applicationRoles);
+        when(redisTemplate.opsForList()).thenReturn(operations);
+        when(operations.range(Constants.ROLE_REDIS_KEY, Constants.ZERO, Constants.ONE)).thenReturn(roleListRedis);
+        when(roleRepository.getActiveRoles()).thenReturn(List.of(TestDataProvider.getRole()));
+        when(userRepository.getUserByUsername(any(), eq(true))).thenReturn(TestDataProvider.getUser());
+        return request;
+    }
+
+    @Test
+    void deviceIsBoundAfterTheRoleForTheClientIsResolved() {
+        try (MockedStatic<SecurityContextHolder> holder = mockStatic(SecurityContextHolder.class)) {
+            MockHttpServletRequest request = arrangeMobileLogin(Constants.ROLE_SUPER_USER, holder);
+            when(deviceBindingService.bind(1L, "user", "d101")).thenReturn(true);
+            MockHttpServletResponse response = new MockHttpServletResponse();
+
+            authenticationSuccess.onAuthenticationSuccess(request, response, getAuth(Constants.ROLE_SUPER_USER));
+
+            verify(deviceBindingService).bind(1L, "user", "d101");
+            verify(deviceBindingService, never()).releaseBinding(any(), any());
+            assertEquals(200, response.getStatus());
+        }
+    }
+
+    @Test
+    void loginRejectedForItsRoleNeverBindsTheDevice() {
+        try (MockedStatic<SecurityContextHolder> holder = mockStatic(SecurityContextHolder.class)) {
+            // The user has a role that is not valid for the mobile client.
+            MockHttpServletRequest request = arrangeMobileLogin("WEB_ONLY_ROLE", holder);
+
+            assertThrows(BadCredentialsException.class, () -> authenticationSuccess
+                    .onAuthenticationSuccess(request, new MockHttpServletResponse(), getAuth("WEB_ONLY_ROLE")));
+
+            verifyNoInteractions(deviceBindingService);
+        }
+    }
+
+    @Test
+    void bindRejectedAtSuccessStageAnswers401WithCodeAndIssuesNoSession() {
+        try (MockedStatic<SecurityContextHolder> holder = mockStatic(SecurityContextHolder.class)) {
+            MockHttpServletRequest request = arrangeMobileLogin(Constants.ROLE_SUPER_USER, holder);
+            when(deviceBindingService.bind(any(), any(), any())).thenThrow(new DeviceBindingException());
+            MockHttpServletResponse response = new MockHttpServletResponse();
+
+            authenticationSuccess.onAuthenticationSuccess(request, response, getAuth(Constants.ROLE_SUPER_USER));
+
+            assertEquals(401, response.getStatus());
+            assertTrue(response.getContentAsString().contains(DeviceBindingException.CODE));
+            verifyNoInteractions(userTokenService);
+            assertNull(response.getHeader(Constants.AUTHORIZATION));
+        } catch (java.io.UnsupportedEncodingException exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+
+    @Test
+    void sessionFailureAfterANewBindReleasesTheBinding() {
+        try (MockedStatic<SecurityContextHolder> holder = mockStatic(SecurityContextHolder.class)) {
+            MockHttpServletRequest request = arrangeMobileLogin(Constants.ROLE_SUPER_USER, holder);
+            when(deviceBindingService.bind(1L, "user", "d101")).thenReturn(true);
+            doThrow(new RedisConnectionFailureException("redis down")).when(userTokenService)
+                    .saveUserToken(any(), any(), any(), anyLong(), any());
+
+            assertThrows(RedisConnectionFailureException.class, () -> authenticationSuccess
+                    .onAuthenticationSuccess(request, new MockHttpServletResponse(), getAuth(Constants.ROLE_SUPER_USER)));
+
+            verify(deviceBindingService).releaseBinding(1L, "user");
+        }
+    }
+
+    @Test
+    void sessionFailureForAnAlreadyBoundDeviceKeepsTheBinding() {
+        try (MockedStatic<SecurityContextHolder> holder = mockStatic(SecurityContextHolder.class)) {
+            MockHttpServletRequest request = arrangeMobileLogin(Constants.ROLE_SUPER_USER, holder);
+            when(deviceBindingService.bind(1L, "user", "d101")).thenReturn(false);
+            doThrow(new RedisConnectionFailureException("redis down")).when(userTokenService)
+                    .saveUserToken(any(), any(), any(), anyLong(), any());
+
+            assertThrows(RedisConnectionFailureException.class, () -> authenticationSuccess
+                    .onAuthenticationSuccess(request, new MockHttpServletResponse(), getAuth(Constants.ROLE_SUPER_USER)));
+
+            verify(deviceBindingService, never()).releaseBinding(any(), any());
+        }
+    }
+
+    @Test
+    void loginWithoutPendingBindDoesNotTouchTheBindingService() {
+        try (MockedStatic<SecurityContextHolder> holder = mockStatic(SecurityContextHolder.class)) {
+            MockHttpServletRequest request = arrangeMobileLogin(Constants.ROLE_SUPER_USER, holder);
+            request.removeAttribute(PendingDeviceBind.REQUEST_ATTRIBUTE);
+
+            authenticationSuccess.onAuthenticationSuccess(request, new MockHttpServletResponse(),
+                    getAuth(Constants.ROLE_SUPER_USER));
+
+            verifyNoInteractions(deviceBindingService);
+        }
     }
 
     @Test

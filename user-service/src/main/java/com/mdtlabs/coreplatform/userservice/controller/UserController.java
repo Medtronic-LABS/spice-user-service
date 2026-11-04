@@ -15,6 +15,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -61,6 +62,11 @@ import com.mdtlabs.coreplatform.userservice.model.ResyncListRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.ResyncRequestDetailsDTO;
 import com.mdtlabs.coreplatform.userservice.model.ResyncRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
+import com.mdtlabs.coreplatform.userservice.service.DeviceBindingAdminService;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.DeviceWhitelistRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.DeviceWhitelist;
+import org.springframework.data.domain.Page;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDeviceDetailsDTO;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 import com.mdtlabs.coreplatform.userservice.util.GeoEnrichmentUtil;
 
@@ -78,6 +84,9 @@ public class UserController {
 
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private DeviceBindingAdminService deviceBindingAdminService;
 
     @Autowired
     private GeoEnrichmentUtil geoEnrichmentUtil;
@@ -334,6 +343,91 @@ public class UserController {
     public SuccessResponse<String> unlockUser(@RequestBody SearchRequestDTO requestDto) {
         userService.unlockUser(requestDto);
         return new SuccessResponse<>(SuccessCode.USER_UNLOCK, HttpStatus.OK);
+    }
+
+    /**
+     * <p>
+     * Returns the device a user is currently registered on: name, model, type and device id (UHIS-3229).
+     * Restricted to SUPER_ADMIN, SUPER_USER, AREA_MANAGER and DIVISIONAL_MANAGER.
+     * </p>
+     *
+     * @param userId The id of the user.
+     * @return A SuccessResponse containing the device details; 404 when the user has no active device.
+     */
+    @GetMapping("/device-mapping/{userId}")
+    public SuccessResponse<UserDeviceDetailsDTO> getUserDeviceDetails(@PathVariable("userId") Long userId) {
+        return new SuccessResponse<>(SuccessCode.DEVICE_DETAILS_FETCHED,
+                deviceBindingAdminService.getDeviceDetails(userId), HttpStatus.OK);
+    }
+
+    /**
+     * <p>
+     * Releases a user's device binding so the user can log in from a new device (UHIS-3229).
+     * Restricted to SUPER_ADMIN, SUPER_USER, AREA_MANAGER and DIVISIONAL_MANAGER. The unbind is audited and the user's sessions are revoked.
+     * </p>
+     *
+     * @param userId  The id of the user whose device mapping is removed.
+     * @param remarks Optional reason for the unbind.
+     * @return A SuccessResponse containing a success message and the HTTP status.
+     */
+    @DeleteMapping("/device-mapping/{userId}")
+    public SuccessResponse<String> unbindDevice(@PathVariable("userId") Long userId,
+                                                @RequestParam(value = "remarks", required = false) String remarks) {
+        deviceBindingAdminService.unbind(userId, remarks);
+        return new SuccessResponse<>(SuccessCode.DEVICE_UNBOUND, HttpStatus.OK);
+    }
+
+    /**
+     * <p>
+     * Adds a device to the whitelist; whitelisted devices can be used by any user without being bound.
+     * Restricted to SUPER_ADMIN / SUPER_USER (UHIS-3229).
+     * </p>
+     *
+     * @param request The device id and optional description.
+     * @return A SuccessResponse containing the created whitelist entry.
+     */
+    @PostMapping("/device-whitelist")
+    public SuccessResponse<DeviceWhitelist> addWhitelistedDevice(@RequestBody DeviceWhitelistRequestDTO request) {
+        return new SuccessResponse<>(SuccessCode.DEVICE_WHITELIST_ADDED,
+                deviceBindingAdminService.addWhitelistedDevice(request), HttpStatus.CREATED);
+    }
+
+    /**
+     * <p>
+     * Lists whitelisted devices, newest first. Restricted to SUPER_ADMIN / SUPER_USER (UHIS-3229).
+     * </p>
+     *
+     * @param active Optional filter on the active flag.
+     * @param search Optional match on device id or description.
+     * @param page   Zero-based page number.
+     * @param size   Page size, capped at 100.
+     * @return A SuccessResponse containing the page of entries and the total count.
+     */
+    @GetMapping("/device-whitelist")
+    public SuccessResponse<DeviceWhitelist> listWhitelistedDevices(
+            @RequestParam(value = "active", required = false) Boolean active,
+            @RequestParam(value = "search", required = false) String search,
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "20") int size) {
+        Page<DeviceWhitelist> entries = deviceBindingAdminService.listWhitelistedDevices(active, search, page, size);
+        return new SuccessResponse<>(SuccessCode.DEVICE_WHITELIST_LIST, entries.getContent(),
+                entries.getTotalElements(), HttpStatus.OK);
+    }
+
+    /**
+     * <p>
+     * Enables or disables a whitelisted device. Restricted to SUPER_ADMIN / SUPER_USER (UHIS-3229).
+     * </p>
+     *
+     * @param id      The whitelist entry id.
+     * @param request Body with the new {@code active} flag.
+     * @return A SuccessResponse containing the updated entry.
+     */
+    @PutMapping("/device-whitelist/{id}")
+    public SuccessResponse<DeviceWhitelist> updateWhitelistedDeviceStatus(@PathVariable("id") Long id,
+                                                                          @RequestBody DeviceWhitelistRequestDTO request) {
+        return new SuccessResponse<>(SuccessCode.DEVICE_WHITELIST_UPDATED,
+                deviceBindingAdminService.setWhitelistedDeviceStatus(id, request.getActive()), HttpStatus.OK);
     }
 
     /**

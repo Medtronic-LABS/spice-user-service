@@ -9,6 +9,7 @@ import org.springframework.security.web.authentication.SimpleUrlAuthenticationFa
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
+import com.mdtlabs.coreplatform.commonservice.common.devicebinding.DeviceBindingException;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -44,6 +45,10 @@ public class AuthenticationFailure extends SimpleUrlAuthenticationFailureHandler
                                         AuthenticationException exception) throws IOException, ServletException {
         Map<String, String> responseBody = new HashMap<>();
         responseBody.put(Constants.MESSAGE, exception.getMessage());
+        if (exception instanceof DeviceBindingException deviceBindingException) {
+            // UHIS-3229: stable code so the mobile app can recognise a device binding rejection.
+            responseBody.put(Constants.CODE, deviceBindingException.getCode());
+        }
         response.setContentType(Constants.CONTENT_TYPE);
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.getWriter().write(new ObjectMapper().writeValueAsString(responseBody));
