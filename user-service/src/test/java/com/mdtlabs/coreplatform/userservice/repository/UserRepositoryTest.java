@@ -6,6 +6,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.jpa.repository.Modifying;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -123,5 +124,45 @@ class UserRepositoryTest {
         assertTrue(UserRepository.GET_USER_VILLAGE_IDS.contains("uv.is_active = true"));
         assertTrue(UserRepository.GET_USER_VILLAGE_IDS.contains("uv.is_deleted = false"));
         assertFalse(UserRepository.GET_USER_VILLAGE_IDS.contains("join user.villages"));
+    }
+
+    @Test
+    @DisplayName("UHIS-3327: geo scope filters evaluate the UNION ALL subquery once via = ANY(ARRAY(...)), "
+            + "not IN (subquery), which Postgres plans as a per-row nested-loop semi join (~36 s on prod)")
+    void geoScopeFilters_useAnyArrayInsteadOfInSubquery() {
+        assertEquals(" AND result.id = ANY(ARRAY(" + UserRepository.USER_GEO_CHIEFDOM_SUBQUERY + "))",
+                UserRepository.USER_GEO_CHIEFDOM_SCOPE_FILTER);
+        assertEquals(" AND result.id = ANY(ARRAY(" + UserRepository.USER_GEO_DISTRICT_SUBQUERY + "))",
+                UserRepository.USER_GEO_DISTRICT_SCOPE_FILTER);
+        assertFalse(UserRepository.USER_GEO_CHIEFDOM_SCOPE_FILTER.contains("result.id IN ("));
+        assertFalse(UserRepository.USER_GEO_DISTRICT_SCOPE_FILTER.contains("result.id IN ("));
+    }
+
+    @Test
+    @DisplayName("UHIS-3327: every chiefdom/district scoped list query (data and count) carries the "
+            + "= ANY(ARRAY(...)) geo filter exactly once")
+    void scopedListQueries_includeGeoFilterOnce() {
+        String chiefdom = UserRepository.USER_GEO_CHIEFDOM_SCOPE_FILTER;
+        String district = UserRepository.USER_GEO_DISTRICT_SCOPE_FILTER;
+
+        assertEquals(1, occurrences(UserRepository.GET_USERS_NATIVE_WITH_CHIEFDOM_SCOPE, chiefdom));
+        assertEquals(1, occurrences(UserRepository.GET_USERS_NATIVE_WITH_CHIEFDOM_SCOPE_COUNT, chiefdom));
+        assertEquals(1, occurrences(UserRepository.GET_USERS_NATIVE_WITH_DISTRICT_SCOPE, district));
+        assertEquals(1, occurrences(UserRepository.GET_USERS_NATIVE_WITH_DISTRICT_SCOPE_COUNT, district));
+        assertEquals(1, occurrences(UserRepository.GET_USERS_WITH_SUPER_ADMINS_NATIVE_WITH_CHIEFDOM_SCOPE, chiefdom));
+        assertEquals(1, occurrences(UserRepository.GET_USERS_WITH_SUPER_ADMINS_NATIVE_WITH_CHIEFDOM_SCOPE_COUNT, chiefdom));
+        assertEquals(1, occurrences(UserRepository.GET_USERS_WITH_SUPER_ADMINS_NATIVE_WITH_DISTRICT_SCOPE, district));
+        assertEquals(1, occurrences(UserRepository.GET_USERS_WITH_SUPER_ADMINS_NATIVE_WITH_DISTRICT_SCOPE_COUNT, district));
+        // the scoped queries keep their other filters and still bind :chiefdomIds / :districtIds
+        assertTrue(UserRepository.GET_USERS_NATIVE_WITH_CHIEFDOM_SCOPE.contains("scoped_geo.chiefdom_id IN (:chiefdomIds)"));
+        assertTrue(UserRepository.GET_USERS_NATIVE_WITH_DISTRICT_SCOPE.contains("scoped_geo.district_id IN (:districtIds)"));
+    }
+
+    private static int occurrences(String text, String part) {
+        int count = 0;
+        for (int i = text.indexOf(part); i >= 0; i = text.indexOf(part, i + part.length())) {
+            count++;
+        }
+        return count;
     }
 }

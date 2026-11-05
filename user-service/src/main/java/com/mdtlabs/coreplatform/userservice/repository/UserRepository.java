@@ -388,11 +388,15 @@ public interface UserRepository extends JpaRepository<User, Long> {
             USER_ROLE_LEVEL_VISIBILITY_FILTER +
             SEARCH_TERM_BASE;
 
+    // "= ANY(ARRAY(subquery))", not "IN (subquery)": result is an aggregated subquery whose other filters
+    // Postgres cannot estimate (it guesses 1 row), so it picks a nested-loop semi join that re-runs the whole
+    // UNION ALL geo subquery once per outer row (UHIS-3327: ~36 s for ~1,550 rows on prod). ARRAY(...) is an
+    // uncorrelated InitPlan evaluated once, and "id = ANY(...)" also pushes down to the user table's pkey.
     public static final String USER_GEO_CHIEFDOM_SCOPE_FILTER =
-            " AND result.id IN (" + USER_GEO_CHIEFDOM_SUBQUERY + ")";
+            " AND result.id = ANY(ARRAY(" + USER_GEO_CHIEFDOM_SUBQUERY + "))";
 
     public static final String USER_GEO_DISTRICT_SCOPE_FILTER =
-            " AND result.id IN (" + USER_GEO_DISTRICT_SUBQUERY + ")";
+            " AND result.id = ANY(ARRAY(" + USER_GEO_DISTRICT_SUBQUERY + "))";
 
     public static final String GET_USERS_NATIVE = GET_USERS_BASE + GET_USERS_NATIVE_WHERE;
 
