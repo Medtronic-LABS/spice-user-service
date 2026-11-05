@@ -43,7 +43,7 @@ public class AuthenticationFailure extends SimpleUrlAuthenticationFailureHandler
     @Override
     public void onAuthenticationFailure(HttpServletRequest request, HttpServletResponse response,
                                         AuthenticationException exception) throws IOException, ServletException {
-        Map<String, String> responseBody = new HashMap<>();
+        Map<String, Object> responseBody = new HashMap<>();
         responseBody.put(Constants.MESSAGE, exception.getMessage());
         if (exception instanceof DeviceBindingException deviceBindingException) {
             // UHIS-3229: stable code so the mobile app can recognise a device binding rejection.

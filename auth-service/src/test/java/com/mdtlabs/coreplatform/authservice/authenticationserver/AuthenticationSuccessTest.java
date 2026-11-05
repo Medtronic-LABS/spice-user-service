@@ -311,7 +311,7 @@ public class AuthenticationSuccessTest {
             authenticationSuccess.onAuthenticationSuccess(request, response, getAuth(Constants.ROLE_SUPER_USER));
 
             assertEquals(401, response.getStatus());
-            assertTrue(response.getContentAsString().contains(DeviceBindingException.CODE));
+            assertTrue(response.getContentAsString().contains("\"code\":" + DeviceBindingException.CODE));
             verifyNoInteractions(userTokenService);
             assertNull(response.getHeader(Constants.AUTHORIZATION));
         } catch (java.io.UnsupportedEncodingException exception) {

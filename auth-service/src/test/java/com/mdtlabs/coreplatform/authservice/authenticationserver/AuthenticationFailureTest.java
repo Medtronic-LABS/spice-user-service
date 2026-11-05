@@ -48,7 +48,7 @@ class AuthenticationFailureTest {
 
         assertEquals(401, response.getStatus());
         String body = response.getContentAsString();
-        assertTrue(body.contains("\"code\":\"DEVICE_BINDING_FAILED\""));
+        assertTrue(body.contains("\"code\":3020"));
         assertTrue(body.contains("\"message\":\"Unable to login from this device. Please contact support.\""));
     }
 
