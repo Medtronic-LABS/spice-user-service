@@ -1185,6 +1185,13 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public UserResponseDTO getUserDetails(Long id) {
+        return getUserDetails(id, true);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public UserResponseDTO getUserDetails(Long id, boolean includeShasthyaShebikas) {
         geoScopeService.assertUserAccessible(id);
         User user = userTransactionExecutor.loadUser(() -> getUserByIdNotDeleted(id), RESPONSE_ASSOCIATIONS);
         UserResponseDTO userResponse = modelMapper.map(user, UserResponseDTO.class);
@@ -1217,7 +1224,9 @@ public class UserServiceImpl implements UserService {
                 }
             });
         }
-        populateShasthyaShebikasForUser(userResponse, user);
+        if (includeShasthyaShebikas) {
+            populateShasthyaShebikasForUser(userResponse, user);
+        }
         populateBranchesForUser(userResponse, user);
         geoEnrichmentUtil.enrichFromVillages(userResponse);
         geoEnrichmentUtil.enrichFromUserAssignments(List.of(userResponse));

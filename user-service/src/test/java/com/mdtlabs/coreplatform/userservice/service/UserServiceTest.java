@@ -5350,6 +5350,34 @@ class UserServiceTest {
     }
 
     @Test
+    void testGetUserDetails_WithSKRole_IncludeShasthyaShebikasFalse_ShouldNotCallAdminService() {
+        // Given
+        Long userId = 1L;
+        User user = TestDataProvider.getUser();
+        user.setId(userId);
+        Role skRole = new Role();
+        skRole.setName(Constants.ROLE_SHASTIYA_KORMI);
+        user.setRoles(Set.of(skRole));
+
+        UserResponseDTO responseDTO = new UserResponseDTO();
+        responseDTO.setId(userId);
+        responseDTO.setRoles(Set.of(skRole));
+
+        doNothing().when(geoScopeService).assertUserAccessible(userId);
+        when(userRepository.findByIdAndIsDeletedFalse(userId)).thenReturn(user);
+        when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(responseDTO);
+        when(userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(null);
+
+        // When
+        UserResponseDTO result = userService.getUserDetails(userId, false);
+
+        // Then
+        assertNotNull(result);
+        assertNull(result.getShasthyaShebikas());
+        verify(adminApiInterface, never()).getShasthyaShebikasByShasthyaKormiId(anyString(), anyLong(), anyList());
+    }
+
+    @Test
     void testGetUserDetails_WithNonSKRole_ShouldNotFetchShasthyaShebikas() {
         // Given
         Long userId = 1L;

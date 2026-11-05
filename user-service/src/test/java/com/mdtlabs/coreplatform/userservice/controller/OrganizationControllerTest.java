@@ -14,8 +14,10 @@ import org.springframework.http.ResponseEntity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
@@ -98,11 +100,24 @@ public class OrganizationControllerTest {
         UserRequestDTO request = new UserRequestDTO();
         UserResponseDTO userResponse = new UserResponseDTO();
 
-        when(organizationService.addAdmin(request)).thenReturn(userResponse);
+        when(organizationService.addAdmin(request, true)).thenReturn(userResponse);
 
-        ResponseEntity<UserResponseDTO> response = organizationController.addAdmin(request);
+        ResponseEntity<UserResponseDTO> response = organizationController.addAdmin(request, true);
         assertNotNull(response);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
+    }
+
+    @Test
+    void addAdmin_WithoutShasthyaShebikas_PassesFlagToService() {
+        UserRequestDTO request = new UserRequestDTO();
+        UserResponseDTO userResponse = new UserResponseDTO();
+
+        when(organizationService.addAdmin(request, false)).thenReturn(userResponse);
+
+        ResponseEntity<UserResponseDTO> response = organizationController.addAdmin(request, false);
+        assertEquals(HttpStatus.CREATED, response.getStatusCode());
+        assertSame(userResponse, response.getBody());
+        verify(organizationService).addAdmin(request, false);
     }
 
     @Test
@@ -110,11 +125,24 @@ public class OrganizationControllerTest {
         UserRequestDTO request = new UserRequestDTO();
         UserResponseDTO userResponse = new UserResponseDTO();
 
-        when(organizationService.updateAdmin(request)).thenReturn(userResponse);
+        when(organizationService.updateAdmin(request, true)).thenReturn(userResponse);
 
-        ResponseEntity<UserResponseDTO> response = organizationController.updateAdmin(request);
+        ResponseEntity<UserResponseDTO> response = organizationController.updateAdmin(request, true);
         assertNotNull(response);
         assertEquals(HttpStatus.OK, response.getStatusCode());
+    }
+
+    @Test
+    void updateAdmin_WithoutShasthyaShebikas_PassesFlagToService() {
+        UserRequestDTO request = new UserRequestDTO();
+        UserResponseDTO userResponse = new UserResponseDTO();
+
+        when(organizationService.updateAdmin(request, false)).thenReturn(userResponse);
+
+        ResponseEntity<UserResponseDTO> response = organizationController.updateAdmin(request, false);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertSame(userResponse, response.getBody());
+        verify(organizationService).updateAdmin(request, false);
     }
 
     @Test

@@ -420,6 +420,19 @@ public interface UserService {
 
     /**
      * <p>
+     * Retrieves detailed information about a user by their unique identifier, optionally skipping the
+     * Shasthya Shebika enrichment. Internal callers that already own the Shebika data (admin-service's
+     * SK create/update flow) pass {@code false} to avoid a callback into admin-service.
+     * </p>
+     *
+     * @param userId                  The unique identifier of the user whose details are to be retrieved.
+     * @param includeShasthyaShebikas Whether to populate Shasthya Shebikas for SK users.
+     * @return A {@link UserResponseDTO} object containing detailed information about the user.
+     */
+    UserResponseDTO getUserDetails(Long userId, boolean includeShasthyaShebikas);
+
+    /**
+     * <p>
      * Resets a user's password using a reset password link.
      * This method allows users to reset their password by providing a token received via a reset password link
      * and their new password information.

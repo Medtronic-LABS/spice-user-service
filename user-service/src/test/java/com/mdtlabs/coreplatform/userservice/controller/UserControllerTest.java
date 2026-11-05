@@ -178,11 +178,21 @@ public class UserControllerTest {
     void getUserById() {
         Long id = 1l;
         UserResponseDTO user = new UserResponseDTO();
-        when(userService.getUserDetails(id)).thenReturn(user);
+        when(userService.getUserDetails(id, true)).thenReturn(user);
 
-        SuccessResponse<UserResponseDTO> response = userController.getUserById(id);
+        SuccessResponse<UserResponseDTO> response = userController.getUserById(id, true);
         assertNotNull(response);
         assertEquals(response.getStatusCode(), HttpStatus.OK);
+    }
+
+    @Test
+    void getUserById_WithoutShasthyaShebikas_PassesFlagToService() {
+        Long id = 1l;
+        when(userService.getUserDetails(id, false)).thenReturn(new UserResponseDTO());
+
+        SuccessResponse<UserResponseDTO> response = userController.getUserById(id, false);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(userService).getUserDetails(id, false);
     }
 
     @Test

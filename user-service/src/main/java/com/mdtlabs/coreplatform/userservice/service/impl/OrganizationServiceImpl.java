@@ -558,6 +558,18 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     @Transactional
     public UserResponseDTO addAdmin(UserRequestDTO request) {
+        return addAdminUser(request, true);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Transactional
+    public UserResponseDTO addAdmin(UserRequestDTO request, boolean includeShasthyaShebikas) {
+        return addAdminUser(request, includeShasthyaShebikas);
+    }
+
+    private UserResponseDTO addAdminUser(UserRequestDTO request, boolean includeShasthyaShebikas) {
         geoScopeService.assertUserRequestInScope(request);
         Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
         if (!isRoleAllowedForFacilityType(roles, request.getTenantId())) {
@@ -607,7 +619,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         syncProgramOrganizerForSk(request, user.getId());
         applySupersetInsightsIfEnabled(user, roles, true);
         syncUserGeoMappings(request, user.getId());
-        return getEnrichedUserDetailsOrEmpty(user.getId());
+        return getEnrichedUserDetailsOrEmpty(user.getId(), includeShasthyaShebikas);
     }
 
     /**
@@ -640,6 +652,18 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     @Transactional
     public UserResponseDTO updateAdmin(UserRequestDTO request) {
+        return updateAdminUser(request, true);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Transactional
+    public UserResponseDTO updateAdmin(UserRequestDTO request, boolean includeShasthyaShebikas) {
+        return updateAdminUser(request, includeShasthyaShebikas);
+    }
+
+    private UserResponseDTO updateAdminUser(UserRequestDTO request, boolean includeShasthyaShebikas) {
 //        if (Objects.nonNull(request.getUserUnitId()) && ! userService.validateUserUnitId(request) ) {
 //            throw new BadRequestException(3002);
 //        }
@@ -687,7 +711,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         user = userService.createUser(user, false);
         ensureProgramOrganizerOrganizations(user, request, roles);
         syncUserGeoMappings(request, user.getId());
-        return getEnrichedUserDetailsOrEmpty(user.getId());
+        return getEnrichedUserDetailsOrEmpty(user.getId(), includeShasthyaShebikas);
     }
 
     /**
@@ -934,8 +958,8 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
     }
 
-    private UserResponseDTO getEnrichedUserDetailsOrEmpty(Long userId) {
-        UserResponseDTO userDetails = userService.getUserDetails(userId);
+    private UserResponseDTO getEnrichedUserDetailsOrEmpty(Long userId, boolean includeShasthyaShebikas) {
+        UserResponseDTO userDetails = userService.getUserDetails(userId, includeShasthyaShebikas);
         if (userDetails == null) {
             return new UserResponseDTO();
         }

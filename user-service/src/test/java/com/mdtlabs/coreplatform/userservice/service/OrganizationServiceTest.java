@@ -142,7 +142,7 @@ class OrganizationServiceTest {
     void setUp() {
         UserResponseDTO detailsResponse = new UserResponseDTO();
         detailsResponse.setId(1L);
-        when(userService.getUserDetails(anyLong())).thenReturn(detailsResponse);
+        when(userService.getUserDetails(anyLong(), eq(true))).thenReturn(detailsResponse);
         doNothing().when(geoScopeService).assertUserRequestInScope(any());
         doNothing().when(geoScopeService).assertDistrictAndChiefdomAccessible(any(), any());
     }
@@ -520,7 +520,7 @@ class OrganizationServiceTest {
         when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), request)).thenReturn(userFhirDTO);
         when(userService.getUserById(request.getSupervisorId())).thenReturn(user);
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(request.getSupervisorId())).thenReturn(user);
-        when(userService.getUserDetails(anyLong())).thenReturn(new UserResponseDTO());
+        when(userService.getUserDetails(anyLong(), eq(true))).thenReturn(new UserResponseDTO());
         UserResponseDTO response = organizationService.addAdmin(request);
         assertNotNull(response);
 
@@ -656,7 +656,7 @@ class OrganizationServiceTest {
         when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(), CommonUtil.getClient(), request)).thenReturn(userFhirDTO);
         when(userService.getUserById(request.getSupervisorId())).thenReturn(user);
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(request.getSupervisorId())).thenReturn(user);
-        when(userService.getUserDetails(anyLong())).thenReturn(new UserResponseDTO());
+        when(userService.getUserDetails(anyLong(), eq(true))).thenReturn(new UserResponseDTO());
         UserResponseDTO response = organizationService.addAdmin(request);
         assertNotNull(response);
 
@@ -812,7 +812,7 @@ class OrganizationServiceTest {
         villageDTO2.setChiefdomId(3L);
         villageDTO2.setCountryId(1L);
         userDetails.setVillages(List.of(villageDTO1, villageDTO2));
-        when(userService.getUserDetails(101L)).thenReturn(userDetails);
+        when(userService.getUserDetails(101L, true)).thenReturn(userDetails);
 
         District district = new District();
         district.setId(1L);
@@ -1304,7 +1304,7 @@ class OrganizationServiceTest {
         villageDTO2.setChiefdomId(4L);
         villageDTO2.setCountryId(1L);
         userDetails.setVillages(List.of(villageDTO1, villageDTO2));
-        when(userService.getUserDetails(202L)).thenReturn(userDetails);
+        when(userService.getUserDetails(202L, true)).thenReturn(userDetails);
 
         doNothing().when(geoEnrichmentUtil).enrichFromVillages(any(UserResponseDTO.class));
 
@@ -1704,7 +1704,7 @@ class OrganizationServiceTest {
         when(userService.getUserByIdNotDeleted(request.getId())).thenReturn(existingUser);
         when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
         when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
-        when(userService.getUserDetails(existingUser.getId())).thenReturn(new UserResponseDTO());
+        when(userService.getUserDetails(existingUser.getId(), true)).thenReturn(new UserResponseDTO());
 
         organizationService.updateAdmin(request);
 
@@ -1743,7 +1743,7 @@ class OrganizationServiceTest {
         when(userService.getUserByIdNotDeleted(request.getId())).thenReturn(existingUser);
         when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
         when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
-        when(userService.getUserDetails(existingUser.getId())).thenReturn(new UserResponseDTO());
+        when(userService.getUserDetails(existingUser.getId(), true)).thenReturn(new UserResponseDTO());
 
         organizationService.updateAdmin(request);
 
@@ -1784,7 +1784,7 @@ class OrganizationServiceTest {
         when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse("tarun123new")).thenReturn(null);
         when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
         when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
-        when(userService.getUserDetails(existingUser.getId())).thenReturn(new UserResponseDTO());
+        when(userService.getUserDetails(existingUser.getId(), true)).thenReturn(new UserResponseDTO());
 
         organizationService.updateAdmin(request);
 
@@ -1868,7 +1868,7 @@ class OrganizationServiceTest {
         when(userRepository.findByUsernameIgnoreCaseAndIsDeletedFalse("newuser123")).thenReturn(null);
         when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
         when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
-        when(userService.getUserDetails(existingUser.getId())).thenReturn(new UserResponseDTO());
+        when(userService.getUserDetails(existingUser.getId(), true)).thenReturn(new UserResponseDTO());
 
         organizationService.updateAdmin(request);
 
@@ -1914,7 +1914,7 @@ class OrganizationServiceTest {
         when(userService.getUserByIdNotDeleted(request.getId())).thenReturn(existingUser);
         when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
         when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
-        when(userService.getUserDetails(existingUser.getId())).thenReturn(new UserResponseDTO());
+        when(userService.getUserDetails(existingUser.getId(), true)).thenReturn(new UserResponseDTO());
 
         organizationService.updateAdmin(request);
 
@@ -2034,7 +2034,7 @@ class OrganizationServiceTest {
         when(userService.getUserByIdNotDeleted(request.getId())).thenReturn(existingUser);
         when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
         when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
-        when(userService.getUserDetails(existingUser.getId())).thenReturn(new UserResponseDTO());
+        when(userService.getUserDetails(existingUser.getId(), true)).thenReturn(new UserResponseDTO());
 
         UserResponseDTO response = organizationService.updateAdmin(request);
 
@@ -2078,7 +2078,7 @@ class OrganizationServiceTest {
         when(userService.getUserByIdNotDeleted(request.getId())).thenReturn(existingUser);
         when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
         when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
-        when(userService.getUserDetails(existingUser.getId())).thenReturn(new UserResponseDTO());
+        when(userService.getUserDetails(existingUser.getId(), true)).thenReturn(new UserResponseDTO());
 
         UserResponseDTO response = organizationService.updateAdmin(request);
 
@@ -2122,7 +2122,7 @@ class OrganizationServiceTest {
         when(userService.getUserByIdNotDeleted(request.getId())).thenReturn(existingUser);
         when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
         when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
-        when(userService.getUserDetails(existingUser.getId())).thenReturn(new UserResponseDTO());
+        when(userService.getUserDetails(existingUser.getId(), true)).thenReturn(new UserResponseDTO());
 
         UserResponseDTO response = organizationService.updateAdmin(request);
 
@@ -2161,7 +2161,7 @@ class OrganizationServiceTest {
         when(userService.getUserByIdNotDeleted(request.getId())).thenReturn(existingUser);
         when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
         when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
-        when(userService.getUserDetails(existingUser.getId())).thenReturn(new UserResponseDTO());
+        when(userService.getUserDetails(existingUser.getId(), true)).thenReturn(new UserResponseDTO());
 
         organizationService.updateAdmin(request);
 
@@ -2272,12 +2272,59 @@ class OrganizationServiceTest {
         request.setFhirId("fhir-58");
         when(fhirServiceApiInterface.createUser(any(), any(), any(), any())).thenReturn(request);
         when(userService.createUser(any(User.class), eq(true))).thenReturn(user);
-        when(userService.getUserDetails(user.getId())).thenReturn(new UserResponseDTO());
+        when(userService.getUserDetails(user.getId(), true)).thenReturn(new UserResponseDTO());
 
         UserResponseDTO response = organizationService.addAdmin(request);
 
         assertNotNull(response);
         verify(healthFacilityRepository).findByTenantIdAndIsDeletedFalseAndIsActiveTrue(request.getTenantId());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("addAdmin with includeShasthyaShebikas=false skips Shebika enrichment of the response")
+    void addAdmin_whenIncludeShasthyaShebikasFalse_passesFlagToGetUserDetails() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(null);
+        request.setTenantId(1L);
+        request.setRoleIds(List.of(1L));
+        request.setSupervisorId(null);
+
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_NURSE);
+        Set<Role> roles = Set.of(role);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+
+        User user = TestDataProvider.getUser();
+        user.setId(58L);
+        user.setFhirId("fhir-58");
+        user.setOrganizations(new HashSet<>(Set.of(organization)));
+        user.setRoles(new HashSet<>(roles));
+
+        HealthFacility healthFacility = TestDataProvider.getHealthFacility();
+        healthFacility.setType(Constants.GENERAL_HOSPITAL);
+
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        when(healthFacilityRepository.findByTenantIdAndIsDeletedFalseAndIsActiveTrue(request.getTenantId()))
+                .thenReturn(healthFacility);
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        request.setFhirId("fhir-58");
+        when(fhirServiceApiInterface.createUser(any(), any(), any(), any())).thenReturn(request);
+        when(userService.createUser(any(User.class), eq(true))).thenReturn(user);
+        UserResponseDTO details = new UserResponseDTO();
+        details.setId(user.getId());
+        when(userService.getUserDetails(user.getId(), false)).thenReturn(details);
+
+        UserResponseDTO response = organizationService.addAdmin(request, false);
+
+        assertEquals(user.getId(), response.getId());
+        verify(userService).getUserDetails(user.getId(), false);
+        verify(userService, never()).getUserDetails(user.getId(), true);
         TestDataProvider.cleanUp();
     }
 
@@ -2316,7 +2363,7 @@ class OrganizationServiceTest {
         request.setFhirId("fhir-58");
         when(fhirServiceApiInterface.createUser(any(), any(), any(), any())).thenReturn(request);
         when(userService.createUser(any(User.class), eq(true))).thenReturn(user);
-        when(userService.getUserDetails(user.getId())).thenReturn(new UserResponseDTO());
+        when(userService.getUserDetails(user.getId(), true)).thenReturn(new UserResponseDTO());
 
         UserResponseDTO response = organizationService.addAdmin(request);
 
@@ -2360,7 +2407,7 @@ class OrganizationServiceTest {
         request.setFhirId("fhir-58");
         when(fhirServiceApiInterface.createUser(any(), any(), any(), any())).thenReturn(request);
         when(userService.createUser(any(User.class), eq(true))).thenReturn(user);
-        when(userService.getUserDetails(user.getId())).thenReturn(new UserResponseDTO());
+        when(userService.getUserDetails(user.getId(), true)).thenReturn(new UserResponseDTO());
 
         UserResponseDTO response = organizationService.addAdmin(request);
 
@@ -2399,7 +2446,7 @@ class OrganizationServiceTest {
         request.setFhirId("fhir-58");
         when(fhirServiceApiInterface.createUser(any(), any(), any(), any())).thenReturn(request);
         when(userService.createUser(any(User.class), eq(true))).thenReturn(user);
-        when(userService.getUserDetails(user.getId())).thenReturn(new UserResponseDTO());
+        when(userService.getUserDetails(user.getId(), true)).thenReturn(new UserResponseDTO());
 
         organizationService.addAdmin(request);
 

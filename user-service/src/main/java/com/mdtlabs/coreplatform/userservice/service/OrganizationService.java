@@ -109,6 +109,18 @@ public interface OrganizationService {
 
     /**
      * <p>
+     * Adds an admin to the organization, optionally skipping the Shasthya Shebika enrichment of the
+     * returned user details.
+     * </p>
+     *
+     * @param request                 The UserRequestDTO object containing the details of the admin to be added.
+     * @param includeShasthyaShebikas Whether to populate Shasthya Shebikas in the response for SK users.
+     * @return UserResponseDTO The response object containing the details of the newly added admin.
+     */
+    UserResponseDTO addAdmin(UserRequestDTO request, boolean includeShasthyaShebikas);
+
+    /**
+     * <p>
      * Updates an existing admin user.
      * This method accepts a UserRequestDTO object containing updated details for an existing admin.
      * It updates the admin details and returns a UserResponseDTO object with the updated details.
@@ -118,6 +130,18 @@ public interface OrganizationService {
      * @return UserResponseDTO The response object containing the updated details of the admin.
      */
     UserResponseDTO updateAdmin(UserRequestDTO request);
+
+    /**
+     * <p>
+     * Updates an existing admin user, optionally skipping the Shasthya Shebika enrichment of the
+     * returned user details.
+     * </p>
+     *
+     * @param request                 The UserRequestDTO object containing the updated details of the admin.
+     * @param includeShasthyaShebikas Whether to populate Shasthya Shebikas in the response for SK users.
+     * @return UserResponseDTO The response object containing the updated details of the admin.
+     */
+    UserResponseDTO updateAdmin(UserRequestDTO request, boolean includeShasthyaShebikas);
 
     /**
      * <p>

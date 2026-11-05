@@ -199,12 +199,17 @@ public class UserController {
      * This method takes a user ID as a parameter, uses the userService to fetch the user details, and returns a success response.
      * </p>
      *
-     * @param userId The ID of the user to be fetched.
+     * @param userId                  The ID of the user to be fetched.
+     * @param includeShasthyaShebikas Whether to populate Shasthya Shebikas for SK users
+     *                                (defaults to true; admin-service's SK validation passes false).
      * @return A SuccessResponse containing the UserResponseDTO of the fetched user and the HTTP status.
      */
     @PostMapping("/details/{id}")
-    public SuccessResponse<UserResponseDTO> getUserById(@PathVariable(Constants.ID) Long userId) {
-        return new SuccessResponse<>(SuccessCode.GET_USER, userService.getUserDetails(userId), HttpStatus.OK);
+    public SuccessResponse<UserResponseDTO> getUserById(@PathVariable(Constants.ID) Long userId,
+            @RequestParam(value = "includeShasthyaShebikas", required = false, defaultValue = "true")
+            boolean includeShasthyaShebikas) {
+        return new SuccessResponse<>(SuccessCode.GET_USER, userService.getUserDetails(userId, includeShasthyaShebikas),
+                HttpStatus.OK);
     }
 
     /**

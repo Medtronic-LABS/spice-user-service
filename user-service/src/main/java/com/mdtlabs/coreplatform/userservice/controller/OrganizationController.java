@@ -122,12 +122,16 @@ public class OrganizationController {
      * This method takes a UserRequestDTO as a parameter, adds the admin user to the organization using the organizationService, and returns the UserResponseDTO of the added admin user.
      * </p>
      *
-     * @param request The UserRequestDTO containing the details of the admin user to be added.
+     * @param request                 The UserRequestDTO containing the details of the admin user to be added.
+     * @param includeShasthyaShebikas Whether to populate Shasthya Shebikas in the response for SK users
+     *                                (defaults to true; admin-service's SK flow passes false).
      * @return A ResponseEntity containing the UserResponseDTO of the added admin user and the HTTP status.
      */
     @PostMapping("/add-user")
-    public ResponseEntity<UserResponseDTO> addAdmin(@RequestBody UserRequestDTO request) {
-        return new ResponseEntity<>(organizationService.addAdmin(request), HttpStatus.CREATED);
+    public ResponseEntity<UserResponseDTO> addAdmin(@RequestBody UserRequestDTO request,
+            @RequestParam(value = "includeShasthyaShebikas", required = false, defaultValue = "true")
+            boolean includeShasthyaShebikas) {
+        return new ResponseEntity<>(organizationService.addAdmin(request, includeShasthyaShebikas), HttpStatus.CREATED);
     }
 
     /**
@@ -136,12 +140,16 @@ public class OrganizationController {
      * This method takes a UserRequestDTO as a parameter, updates the admin user in the organization using the organizationService, and returns the UserResponseDTO of the updated admin user.
      * </p>
      *
-     * @param request The UserRequestDTO containing the updated details of the admin user.
+     * @param request                 The UserRequestDTO containing the updated details of the admin user.
+     * @param includeShasthyaShebikas Whether to populate Shasthya Shebikas in the response for SK users
+     *                                (defaults to true; admin-service's SK flow passes false).
      * @return A ResponseEntity containing the UserResponseDTO of the updated admin user and the HTTP status.
      */
     @PostMapping("/update-user")
-    public ResponseEntity<UserResponseDTO> updateAdmin(@RequestBody UserRequestDTO request) {
-        return new ResponseEntity<>(organizationService.updateAdmin(request), HttpStatus.OK);
+    public ResponseEntity<UserResponseDTO> updateAdmin(@RequestBody UserRequestDTO request,
+            @RequestParam(value = "includeShasthyaShebikas", required = false, defaultValue = "true")
+            boolean includeShasthyaShebikas) {
+        return new ResponseEntity<>(organizationService.updateAdmin(request, includeShasthyaShebikas), HttpStatus.OK);
     }
 
     /**
