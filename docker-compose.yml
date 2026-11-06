@@ -407,6 +407,9 @@ services:
       # field queue. Set the real ids for the environment in .env; none is baked in here.
       - MIGRATION_DEVICE_IDS=${MIGRATION_DEVICE_IDS:-}
       - RABBIT_MIGRATION_PRODUCER_CHANNEL=${RABBIT_MIGRATION_PRODUCER_CHANNEL:-RabbitMQMigrationProducerService-out-0}
+      # Kill switch for the lane routing above (UHIS-3353). False sends every request down the field
+      # lane whatever its deviceId, without clearing MIGRATION_DEVICE_IDS.
+      - MIGRATION_ROUTING_ENABLED=${MIGRATION_ROUTING_ENABLED:-true}
       # UHIS-3190 master switch. false = the original direct publish; every outbox/sweeper/retry setting
       # below is then inert. Does not affect the UHIS-3069 migration lane.
       - UHIS_3190_RABBITMQ_FEATURE_ENABLED=${UHIS_3190_RABBITMQ_FEATURE_ENABLED:-false}
