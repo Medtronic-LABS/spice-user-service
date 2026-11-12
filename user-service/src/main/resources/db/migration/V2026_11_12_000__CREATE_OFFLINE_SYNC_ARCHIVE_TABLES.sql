@@ -1,7 +1,7 @@
 -- UHIS-3441: archive tables for old offline_sync and offline_sync_log rows.
 --
--- offline-service moves rows here once they are old enough (Success after 30 days, Failed after 60 days)
--- and deletes them from the live tables. Both archive tables are partitioned by month on created_at, so
+-- offline-service moves rows here once they are old enough (Success after 30 days, any other status after
+-- 90 days) and deletes them from the live tables. Both archive tables are partitioned by month on created_at, so
 -- a later purge is a DROP of a month's partition.
 --
 -- The columns are copied with LIKE, so the archive has exactly the columns the live table has now
