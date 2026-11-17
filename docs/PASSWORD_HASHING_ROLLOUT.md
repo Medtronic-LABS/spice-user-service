@@ -40,13 +40,17 @@ cannot restore an old credential. There is no version column.
 
 ## Deployment: expand, deploy readers, activate, migrate
 
-Both flags are passed through `docker-compose.yml` for user-service (default `false`); set them in `.env` for
-compose deployments. Kubernetes environments set them in the ConfigMap (owned by DevOps).
+**New installs need none of this:** hashing is on by default (`APP_PASSWORD_HASHING_ENABLED` defaults to `true`), and a
+database with no users has nothing to migrate. The steps below are for upgrading a database that has legacy credentials;
+set `APP_PASSWORD_HASHING_ENABLED=false` explicitly for steps 1 and 2.
+
+`APP_PASSWORD_HASHING_ENABLED` (default `true`) and `APP_PASSWORD_MIGRATION_ENABLED` (default `false`) are passed through
+`docker-compose.yml` for user-service; set them in `.env` for compose deployments. Kubernetes environments set them in the ConfigMap (owned by DevOps).
 
 1. Apply `V2026_10_12_001__ADD_PASSWORD_HASH.sql` (adds nullable `password_hash`) via the existing
    Flyway process **before** deploying anything using the new `User` entity.
 2. Build common-service, then auth-service and user-service, plus any other consumer of the shared
-   `User` entity. Deploy with `APP_PASSWORD_HASHING_ENABLED=false` (default). Both formats are readable.
+   `User` entity. Deploy with `APP_PASSWORD_HASHING_ENABLED=false`. Both formats are readable.
 3. Drain all old instances and disallow rollback to versions lacking hash support. Set
    `APP_PASSWORD_HASHING_ENABLED=true` on user-service.
 4. Run the bulk migration: set `APP_PASSWORD_MIGRATION_ENABLED=true` on a single user-service instance
