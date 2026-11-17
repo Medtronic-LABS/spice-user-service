@@ -94,6 +94,28 @@ Key environment variables include:
 
 See `env.example` for a complete list of configurable parameters.
 
+### First-run accounts
+
+A new database has no users. On start-up user-service creates the super user and the job user from these
+settings, but only for a role that has no account yet; an existing account is never changed, and with no settings
+it creates nothing and logs which ones to set.
+
+| Setting | Meaning |
+|---|---|
+| `SUPER_USER_NAME`, `SUPER_USER_PASSWORD` | Required to create the super user. No default. |
+| `SUPER_USER_FIRST_NAME`, `SUPER_USER_LAST_NAME`, `SUPER_USER_EMAIL`, `SUPER_USER_PHONE_NUMBER` | Optional. |
+| `JOB_USER_NAME` (default `jobuser`), `JOB_USER_PASSWORD` | Required to create the job user. The same variables offline-service and fhir-mapper use to log in. |
+
+The "password" settings are not the password. They are what the login sends: the HMAC-SHA512 of the password as 128 lowercase
+hex characters, keyed with the web app's password hash key. A plain password is refused. To make one:
+
+```bash
+printf %s 'the-password' | openssl dgst -sha512 -hmac "$PASSWORD_HASH_KEY" -hex | awk '{print $NF}'
+```
+
+The job user's value is never typed by a person, so any random 128-character hex string works:
+`openssl rand -hex 64`. The platform install script will do this for you.
+
 ## API Documentation
 The service exposes REST APIs for user and organization management. API documentation is available through Swagger UI when the application is running:
 

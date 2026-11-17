@@ -75,6 +75,19 @@ app:
    password-migration:
       enabled: ${APP_PASSWORD_MIGRATION_ENABLED:false}
       batch-size: 200
+   # First-run accounts (see FirstRunBootstrap). Created only if no account with the role exists. The password
+   # settings are the credential the login sends: the HMAC-SHA512 hex of the password, not the password itself.
+   bootstrap:
+      super-user:
+         username: ${SUPER_USER_NAME:}
+         password: ${SUPER_USER_PASSWORD:}
+         first-name: ${SUPER_USER_FIRST_NAME:Super}
+         last-name: ${SUPER_USER_LAST_NAME:User}
+         email: ${SUPER_USER_EMAIL:}
+         phone-number: ${SUPER_USER_PHONE_NUMBER:}
+      job-user:
+         username: ${JOB_USER_NAME:jobuser}
+         password: ${JOB_USER_PASSWORD:}
    url: http://localhost
    # Global Feign timeouts, applied to every client through FeignConfig#requestOptions. A connect
    # timeout only has to cover an intra-cluster TCP handshake; anything longer just parks a Tomcat
