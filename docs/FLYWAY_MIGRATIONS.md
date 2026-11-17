@@ -32,6 +32,37 @@ not a line-by-line audit. Files are never moved or renamed: Flyway checksums and
    (spice-platform already has `seed/sample`), for new installs only. Existing databases keep their history.
 3. Decide whether the "review" role migrations count as reference or as the Bangladesh seed set.
 
+## Baseline for new installs
+
+`user-service/src/main/resources/db/baseline/` holds what a new install starts from. It is not on Flyway's
+location, so nothing applies it yet: choosing the baseline version and wiring it in is a separate issue (#7).
+
+| File | Content |
+|---|---|
+| `V2026_11_05_000__baseline_schema.sql` | The end-state schema (119 tables), no rows. Generated. |
+| `V2026_11_05_001__required_data.sql` | The only rows the backend needs: 2 roles and 34 open URIs. |
+
+The required rows were found by starting auth-service and user-service on the empty schema and adding only what failed:
+
+- **Start-up needs no rows.** Both services come up and Flyway skips the old migrations when the baseline version is set.
+- **Login needs a role, a user and a user_role.** The accounts are created at first run (user-service#13). The two
+  roles are needed because the code finds them by name (`SUPER_USER`, `JOB_USER`).
+- **Open URIs are required.** They are the `OPEN_URI` rows of `api_role_permission`: the health checks, `/authenticate`
+  and `/refresh`, and the password reset calls. Without them auth-service treats its own `/authenticate` as
+  protected and calls itself in a loop, and the health checks return 401.
+- **Other permission rows are not.** `SUPER_USER` and `JOB_USER` skip the per-API check, so the other 468
+  `api_role_permission` rows only matter for other roles. They belong to the reference seed.
+- **Timezone, culture, menus, country and forms are not needed to run.** They are seed data.
+
+Check or regenerate with Docker:
+
+```bash
+scripts/baseline.sh verify     # baseline schema == schema built by the 229 migrations, and the data file adds only the rows above
+scripts/baseline.sh generate   # rebuild the schema file after adding a migration
+```
+
+CI runs `verify`, so a new migration fails the build until the baseline is regenerated.
+
 ## All migrations
 
 | File | Class | Notes |

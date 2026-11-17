@@ -36,6 +36,13 @@ jobs:
         run: mvn -B -ntp -f common-service-src/pom.xml -DskipTests install
       - run: mvn -B -ntp clean install
 
+  # A new migration changes the end-state schema; this fails until the baseline is regenerated (scripts/baseline.sh generate).
+  baseline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/baseline.sh verify
+
   secret-scan:
     runs-on: ubuntu-latest
     steps:
