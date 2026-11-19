@@ -34,13 +34,24 @@ not a line-by-line audit. Files are never moved or renamed: Flyway checksums and
 
 ## Baseline for new installs
 
-`user-service/src/main/resources/db/baseline/` holds what a new install starts from. It is not on Flyway's
-location, so nothing applies it yet: choosing the baseline version and wiring it in is a separate issue (#7).
+A new, empty database starts from `user-service/src/main/resources/db/baseline/` instead of replaying the 229 migrations
+(`BaselineMigrationStrategy`):
+
+1. If the schema has no tables, it applies the two baseline files in one transaction, then records the baseline in
+   Flyway's history at their version (`2026.11.05.000`). A failure rolls back and stops the service, so the database stays empty.
+2. Flyway then runs as usual. Anything newer than the baseline version, such as a migration that arrives from UHIS, is applied.
+3. A database that already has tables is left to Flyway exactly as before: the baseline is never applied to it.
+
+The switch is `app.flyway.baseline-on-empty` (`FLYWAY_BASELINE_ON_EMPTY`), on by default. Set it to `false` to build an empty
+database from the migrations instead, which also loads their seed data (including `superuser@test.com`). Replicas starting
+together on an empty database are serialised by an advisory lock. The files load on Postgres 14 and later.
 
 | File | Content |
 |---|---|
-| `V2026_11_05_000__baseline_schema.sql` | The end-state schema (119 tables), no rows. Generated. |
-| `V2026_11_05_001__required_data.sql` | The only rows the backend needs: 2 roles and 34 open URIs. |
+| `V<latest>__baseline_schema.sql` | The end-state schema (119 tables), no rows. Generated. |
+| `V<latest>__required_data.sql` | The only rows the backend needs: 2 roles and 34 open URIs. Generated from the migrations. |
+
+`<latest>` is the version of the latest migration (now `V2026_11_05_000`). Both files carry it, and the baseline is recorded at it.
 
 The required rows were found by starting auth-service and user-service on the empty schema and adding only what failed:
 
@@ -57,11 +68,13 @@ The required rows were found by starting auth-service and user-service on the em
 Check or regenerate with Docker:
 
 ```bash
-scripts/baseline.sh verify     # baseline schema == schema built by the 229 migrations, and the data file adds only the rows above
-scripts/baseline.sh generate   # rebuild the schema file after adding a migration
+scripts/baseline.sh verify     # baseline is at the latest migration, same schema, required data == what the migrations hold, nothing else seeded
+scripts/baseline.sh generate   # rebuild both files, renamed to the latest migration, after adding a migration
 ```
 
-CI runs `verify`, so a new migration fails the build until the baseline is regenerated.
+CI runs `verify` and an integration test of the baseline path, so a new migration fails the build until the baseline is regenerated.
+When a UHIS migration adds a seed or reference row, decide whether the backend needs it to run (it then appears in the
+required data by itself if it is a role or an open URI) or whether it belongs to the opt-in seed.
 
 ## All migrations
 

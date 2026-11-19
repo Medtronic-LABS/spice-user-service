@@ -35,6 +35,9 @@ jobs:
       - name: Install common-service
         run: mvn -B -ntp -f common-service-src/pom.xml -DskipTests install
       - run: mvn -B -ntp clean install
+      # Needs Docker; runs the baseline path against a real Postgres 16.
+      - name: Baseline integration test
+        run: mvn -B -ntp -Pintegration-tests -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=BaselineMigrationStrategyIT verify
 
   # A new migration changes the end-state schema; this fails until the baseline is regenerated (scripts/baseline.sh generate).
   baseline:

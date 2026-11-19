@@ -69,6 +69,10 @@ springdoc:
       enabled: true
 
 app:
+   flyway:
+      # A new, empty database starts from db/baseline (latest schema, few rows) instead of replaying every migration; see
+      # BaselineMigrationStrategy. Set to false to build it from the migrations, which also load their seed data.
+      baseline-on-empty: ${FLYWAY_BASELINE_ON_EMPTY:true}
    # On by default: new credentials are stored as Argon2id. A database that still has legacy (pgcrypto) credentials
    # and services not yet on the Argon2id-aware common-service must set this to false until they are
    # upgraded (see docs/PASSWORD_HASHING_ROLLOUT.md).

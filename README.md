@@ -94,6 +94,14 @@ Key environment variables include:
 
 See `env.example` for a complete list of configurable parameters.
 
+### New database
+
+An empty database starts from `db/baseline`: the latest schema and only the rows the backend needs to run (two roles and
+the open URIs), not the 229 migrations and their seed data. There are no accounts and no menus, countries or forms until
+you create or load them (see First-run accounts below). A database that already has tables is migrated as before.
+`FLYWAY_BASELINE_ON_EMPTY=false` builds an empty database from the migrations instead, with their seed data. Details:
+`docs/FLYWAY_MIGRATIONS.md`.
+
 ### First-run accounts
 
 A new database has no users. On start-up user-service creates the super user and the job user from these

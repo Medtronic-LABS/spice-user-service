@@ -100,6 +100,8 @@ abstract class AbstractUserServiceIT {
         registry.add("spring.flyway.url", POSTGRES::getJdbcUrl);
         registry.add("spring.flyway.user", POSTGRES::getUsername);
         registry.add("spring.flyway.password", POSTGRES::getPassword);
+        // These tests rely on the roles, country and super user that the migrations seed.
+        registry.add("app.flyway.baseline-on-empty", () -> "false");
     }
 
     @MockitoBean
