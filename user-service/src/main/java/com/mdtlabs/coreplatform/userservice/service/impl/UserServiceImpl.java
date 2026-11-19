@@ -1390,9 +1390,14 @@ public class UserServiceImpl implements UserService {
 
         if (Objects.nonNull(request.getTenantIds()) && !request.getTenantIds().isEmpty()) {
             for (Long tenantId : request.getTenantIds()) {
+                // A [null] entry reads as "no filter", the same way a [null] districtIds payload does
+                // above, instead of a null-key lookup that an immutable tenant map rejects outright.
+                if (Objects.isNull(tenantId)) {
+                    continue;
+                }
                 List<Long> ids = organizationUtil.getParentChildTenantMap().get(tenantId);
                 if (Objects.nonNull(ids)) {
-                    tenantIds.addAll(organizationUtil.getParentChildTenantMap().get(tenantId));
+                    tenantIds.addAll(ids);
                 }
             }
         } else if (Objects.nonNull(request.getTenantId())) {
@@ -1427,6 +1432,12 @@ public class UserServiceImpl implements UserService {
         }
         Long countryId = request.getCountryId();
         Long[] tenantIdArray = tenantIds != null ? tenantIds.toArray(new Long[0]) : null;
+        // The facilities the caller explicitly picked, as opposed to the tenant subtree that is inferred
+        // from request.getTenantId() when nothing is picked. Only an explicit tenantIds list comes from
+        // the facility dropdown, so only that may narrow the list below.
+        List<Long> requestedFacilityTenantIds = Objects.isNull(request.getTenantIds()) ? List.of()
+                : request.getTenantIds().stream().filter(Objects::nonNull).distinct().toList();
+        List<Long> scopedFacilityTenantIds = null;
         // Geo-scoped (AM/DM/HO) list already filters by chiefdom/district; tenant/org overlap there
         // drops AM/HE users who are linked only via user_chiefdom, user_village, or tenant_id (no
         // user_organization row). Unrestricted callers (e.g. SUPER_ADMIN) filtering by district must
@@ -1434,6 +1445,10 @@ public class UserServiceImpl implements UserService {
         // CHIEFDOM_ADMIN scope widening).
         if (geoScope.isGeoScoped() && (scopedChiefdomIds != null || scopedDistrictIds != null)) {
             tenantIdArray = null;
+            // Dropping the org filter must not silently drop the facility selection with it (UHIS-3513).
+            // It is re-applied through USER_FACILITY_SUBQUERY, which resolves facility membership the way
+            // the geo filter resolves district membership, so village-linked users survive the narrowing.
+            scopedFacilityTenantIds = requestedFacilityTenantIds.isEmpty() ? null : requestedFacilityTenantIds;
         }
         String[] roleNameArray = (Objects.nonNull(roleNames) && !roleNames.isEmpty())
                 ? roleNames.toArray(new String[0]) : null;
@@ -1460,15 +1475,31 @@ public class UserServiceImpl implements UserService {
                 users = userRepository.getUsersWithSuperAdminsNative(superAdminsParams, pageable);
             }
         } else if (scopedChiefdomIds != null) {
-            users = userRepository.getUsersnativeWithChiefdomScope(tenantIdArray, searchTerm, countryId, roleNameArray,
-                    notInRoleNameArray, insightsReportRoles, request.getIsFacilityUsersOnly(), includesDisabled,
-                    scopedChiefdomIds, roleLevelVisibility.loggedInUserId(), roleLevelVisibility.applyFilter(),
-                    roleLevelVisibility.viewerRoleLevel(), pageable);
+            if (scopedFacilityTenantIds != null) {
+                users = userRepository.getUsersnativeWithChiefdomAndFacilityScope(tenantIdArray, searchTerm, countryId,
+                        roleNameArray, notInRoleNameArray, insightsReportRoles, request.getIsFacilityUsersOnly(),
+                        includesDisabled, scopedChiefdomIds, scopedFacilityTenantIds,
+                        roleLevelVisibility.loggedInUserId(), roleLevelVisibility.applyFilter(),
+                        roleLevelVisibility.viewerRoleLevel(), pageable);
+            } else {
+                users = userRepository.getUsersnativeWithChiefdomScope(tenantIdArray, searchTerm, countryId,
+                        roleNameArray, notInRoleNameArray, insightsReportRoles, request.getIsFacilityUsersOnly(),
+                        includesDisabled, scopedChiefdomIds, roleLevelVisibility.loggedInUserId(),
+                        roleLevelVisibility.applyFilter(), roleLevelVisibility.viewerRoleLevel(), pageable);
+            }
         } else if (scopedDistrictIds != null) {
-            users = userRepository.getUsersnativeWithDistrictScope(tenantIdArray, searchTerm, countryId, roleNameArray,
-                    notInRoleNameArray, insightsReportRoles, request.getIsFacilityUsersOnly(), includesDisabled,
-                    scopedDistrictIds, roleLevelVisibility.loggedInUserId(), roleLevelVisibility.applyFilter(),
-                    roleLevelVisibility.viewerRoleLevel(), pageable);
+            if (scopedFacilityTenantIds != null) {
+                users = userRepository.getUsersnativeWithDistrictAndFacilityScope(tenantIdArray, searchTerm, countryId,
+                        roleNameArray, notInRoleNameArray, insightsReportRoles, request.getIsFacilityUsersOnly(),
+                        includesDisabled, scopedDistrictIds, scopedFacilityTenantIds,
+                        roleLevelVisibility.loggedInUserId(), roleLevelVisibility.applyFilter(),
+                        roleLevelVisibility.viewerRoleLevel(), pageable);
+            } else {
+                users = userRepository.getUsersnativeWithDistrictScope(tenantIdArray, searchTerm, countryId,
+                        roleNameArray, notInRoleNameArray, insightsReportRoles, request.getIsFacilityUsersOnly(),
+                        includesDisabled, scopedDistrictIds, roleLevelVisibility.loggedInUserId(),
+                        roleLevelVisibility.applyFilter(), roleLevelVisibility.viewerRoleLevel(), pageable);
+            }
         } else {
             users = userRepository.getUsersnative(tenantIdArray, searchTerm, countryId, roleNameArray,
                     notInRoleNameArray, insightsReportRoles, request.getIsFacilityUsersOnly(), includesDisabled,
@@ -4637,6 +4668,9 @@ public class UserServiceImpl implements UserService {
             throw new BadRequestException(3016);
         }
         List<User> users = findResyncUsers(request.getUserIds());
+        if (request.isFreeze()) {
+            assertFreezeTargetsAreShasthyaKormi(users);
+        }
         // Clear the slices first: once the token is set, a device that logs in must not be served a
         // snapshot generated before the trigger. A frozen reset clears them on release instead, after
         // the fix; clearing now would not stop the nightly job rebuilding them mid-fix.
@@ -4688,6 +4722,9 @@ public class UserServiceImpl implements UserService {
             throw new BadRequestException(3016);
         }
         List<User> users = findResyncUsers(request.getUserIds());
+        if (request.isFreeze()) {
+            assertFreezeTargetsAreShasthyaKormi(users);
+        }
         List<Long> userIds = users.stream().map(User::getId).toList();
         // Nothing to freeze or release for a user who has never had a reset; reject the whole request.
         if (userResyncRequestRepository.findByUserIdInAndIsActiveTrueAndIsDeletedFalse(userIds).size() != userIds.size()) {
@@ -4768,11 +4805,27 @@ public class UserServiceImpl implements UserService {
             throw new BadRequestException(3015);
         }
         List<Long> distinctIds = userIds.stream().distinct().toList();
-        List<User> users = userRepository.findByIdInAndIsDeletedAndIsActive(distinctIds, false, true);
+        // roles are read after the lookup (SK-only freeze check, UHIS-3355), so load them inside the transaction
+        List<User> users = userTransactionExecutor.loadUsers(
+                () -> userRepository.findByIdInAndIsDeletedAndIsActive(distinctIds, false, true), Association.ROLES);
         if (Objects.isNull(users) || users.size() != distinctIds.size()) {
             throw new DataNotFoundException(3017);
         }
         return users;
+    }
+
+    /**
+     * Freeze applies to SK users only. The whole request is rejected if any target lacks the SK
+     * role, so Nurse/PO/FO accounts can never be frozen, even by a direct API call. Release is not
+     * restricted, so a row frozen before this check existed can still be cleared.
+     */
+    private void assertFreezeTargetsAreShasthyaKormi(List<User> users) {
+        boolean allSk = users.stream().allMatch(user -> Objects.nonNull(user.getRoles())
+                && user.getRoles().stream().anyMatch(role -> Objects.nonNull(role)
+                && Constants.ROLE_SHASTIYA_KORMI.equalsIgnoreCase(role.getName())));
+        if (!allSk) {
+            throw new BadRequestException(3021);
+        }
     }
 
     /**

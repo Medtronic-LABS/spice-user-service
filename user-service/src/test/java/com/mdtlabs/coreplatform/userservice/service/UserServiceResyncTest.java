@@ -106,6 +106,7 @@ class UserServiceResyncTest {
         setCaller(Constants.ROLE_SUPER_ADMIN);
         // The executor is a proxy-backed transaction boundary in production; here it just runs the work.
         when(userTransactionExecutor.write(any())).thenAnswer(invocation -> ((Supplier<?>) invocation.getArgument(0)).get());
+        when(userTransactionExecutor.loadUsers(any(), any())).thenAnswer(invocation -> ((Supplier<?>) invocation.getArgument(0)).get());
         when(userResyncRequestRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(userResyncRequestRepository.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(userResyncRequestRepository.saveAll(anyList())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -128,9 +129,16 @@ class UserServiceResyncTest {
     }
 
     private static User user(Long id) {
+        return user(id, Constants.ROLE_SHASTIYA_KORMI);
+    }
+
+    private static User user(Long id, String roleName) {
         User user = new User();
         user.setId(id);
         user.setUsername("user-" + id);
+        Role role = new Role();
+        role.setName(roleName);
+        user.setRoles(new java.util.HashSet<>(List.of(role)));
         return user;
     }
 
@@ -140,6 +148,43 @@ class UserServiceResyncTest {
             users.add(user(id));
         }
         when(userRepository.findByIdInAndIsDeletedAndIsActive(anyList(), eq(false), eq(true))).thenReturn(users);
+    }
+
+    @Test
+    void freezeIsRejectedForNonSkUsersAndNothingIsWritten() {
+        for (String roleName : List.of(Constants.ROLE_NURSE, Constants.ROLE_PROGRAM_ORGANIZER,
+                Constants.ROLE_FIELD_ORGANIZER)) {
+            when(userRepository.findByIdInAndIsDeletedAndIsActive(anyList(), eq(false), eq(true)))
+                    .thenReturn(List.of(user(5L, roleName)));
+            org.junit.jupiter.api.Assertions.assertThrows(
+                    com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException.class,
+                    () -> userService.requestResync(trigger(true, true, true, 5L)));
+            org.junit.jupiter.api.Assertions.assertThrows(
+                    com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException.class,
+                    () -> userService.updateResyncFreeze(freezeRequest(true, false, 5L)));
+        }
+        verify(userResyncRequestRepository, org.mockito.Mockito.never()).save(any());
+        verify(userResyncRequestRepository, org.mockito.Mockito.never()).saveAll(anyList());
+    }
+
+    @Test
+    void freezeIsRejectedWhenAnyTargetIsNotSk() {
+        when(userRepository.findByIdInAndIsDeletedAndIsActive(anyList(), eq(false), eq(true)))
+                .thenReturn(List.of(user(5L), user(6L, Constants.ROLE_NURSE)));
+        org.junit.jupiter.api.Assertions.assertThrows(
+                com.mdtlabs.coreplatform.commonservice.common.exception.BadRequestException.class,
+                () -> userService.requestResync(trigger(true, true, true, 5L, 6L)));
+        verify(userResyncRequestRepository, org.mockito.Mockito.never()).save(any());
+    }
+
+    @Test
+    void releaseIsStillAllowedForNonSkUsers() {
+        when(userRepository.findByIdInAndIsDeletedAndIsActive(anyList(), eq(false), eq(true)))
+                .thenReturn(List.of(user(5L, Constants.ROLE_NURSE)));
+        when(userResyncRequestRepository.findByUserIdInAndIsActiveTrueAndIsDeletedFalse(anyList()))
+                .thenReturn(List.of(activeRow(5L, "t", true)));
+        userService.updateResyncFreeze(freezeRequest(false, false, 5L));
+        verify(userResyncRequestRepository).saveAll(anyList());
     }
 
     private static UserResyncRequest activeRow(Long userId, String token, boolean frozen) {

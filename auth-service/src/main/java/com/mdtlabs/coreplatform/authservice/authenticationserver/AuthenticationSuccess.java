@@ -1,9 +1,7 @@
 package com.mdtlabs.coreplatform.authservice.authenticationserver;
 
 import java.io.IOException;
-import java.security.KeyFactory;
 import java.security.interfaces.RSAPublicKey;
-import java.security.spec.X509EncodedKeySpec;
 import java.time.Duration;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
@@ -26,8 +24,6 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.server.Cookie;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.core.io.Resource;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -39,7 +35,6 @@ import com.mdtlabs.coreplatform.commonservice.common.devicebinding.DeviceBinding
 import jakarta.servlet.ServletException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
-import org.springframework.util.FileCopyUtils;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectWriter;
@@ -93,8 +88,8 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
 
     private RSAPublicKey publicRsaKey;
 
-    @Value("${app.public-key}")
-    private String publicKey;
+    @Value("${app.public-key-path}")
+    private String publicKeyPath;
 
     @Value("${app.auth-token-time-limit-in-minutes}")
     private Long authTokenLimit;
@@ -137,17 +132,13 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
 
     /**
      * <p>
-     * This method is used to initialize a public RSA key from a file resource.
+     * This method is used to initialize a public RSA key from the configured key file path.
      * </p>
      */
     @PostConstruct
     public void init() {
         try {
-            Resource resource = new ClassPathResource(publicKey);
-            byte[] bdata = FileCopyUtils.copyToByteArray(resource.getInputStream());
-            X509EncodedKeySpec spec = new X509EncodedKeySpec(bdata);
-            KeyFactory kf = KeyFactory.getInstance(Constants.RSA);
-            this.publicRsaKey = (RSAPublicKey) kf.generatePublic(spec);
+            this.publicRsaKey = RsaKeyFileLoader.loadPublicKey(publicKeyPath);
         } catch (Exception e) {
             Logger.logError(ErrorConstants.EXCEPTION_TOKEN_UTILS, e);
         }
@@ -239,9 +230,15 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
             ResyncDetailsDTO resyncDetails = new ResyncDetailsDTO();
             resyncDetails.setToken(resyncRequest.getResyncToken());
             resyncDetails.setScope(resyncRequest.getResyncScope());
-            resyncDetails.setFrozen(resyncRequest.isFrozen());
+            // Freeze is an SK-only control: a frozen row on any other role must never hold that user.
+            resyncDetails.setFrozen(resyncRequest.isFrozen() && isShasthyaKormi(user));
             user.setResyncDetails(resyncDetails);
         }
+    }
+
+    private boolean isShasthyaKormi(UserContextDTO user) {
+        return Objects.nonNull(user.getRoles()) && user.getRoles().stream()
+                .anyMatch(role -> Objects.nonNull(role) && Constants.ROLE_SHASTIYA_KORMI.equalsIgnoreCase(role.getName()));
     }
 
     /**

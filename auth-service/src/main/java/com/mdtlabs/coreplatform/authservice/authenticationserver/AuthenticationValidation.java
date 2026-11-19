@@ -1,8 +1,6 @@
 package com.mdtlabs.coreplatform.authservice.authenticationserver;
 
-import java.security.KeyFactory;
 import java.security.interfaces.RSAPrivateKey;
-import java.security.spec.PKCS8EncodedKeySpec;
 import java.text.ParseException;
 import java.util.List;
 import java.util.Objects;
@@ -20,11 +18,8 @@ import io.jsonwebtoken.ExpiredJwtException;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.core.io.Resource;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
-import org.springframework.util.FileCopyUtils;
 
 import com.mdtlabs.coreplatform.authservice.AuthServiceConstants;
 import com.mdtlabs.coreplatform.authservice.ErrorConstants;
@@ -40,8 +35,8 @@ public class AuthenticationValidation {
 
     private RSAPrivateKey privateRsaKey = null;
 
-    @Value("${app.private-key}")
-    private String privateKey;
+    @Value("${app.private-key-path}")
+    private String privateKeyPath;
 
     @Value("${app.auth-token-time-limit-in-minutes}")
     private Long authTokenLimit;
@@ -165,11 +160,7 @@ public class AuthenticationValidation {
     @PostConstruct
     private void tokenDecrypt() {
         try {
-            Resource resource = new ClassPathResource(privateKey);
-            byte[] bdata = FileCopyUtils.copyToByteArray(resource.getInputStream());
-            PKCS8EncodedKeySpec privateKeySpec = new PKCS8EncodedKeySpec(bdata);
-            KeyFactory kf = KeyFactory.getInstance(Constants.RSA);
-            this.privateRsaKey = (RSAPrivateKey) kf.generatePrivate(privateKeySpec);
+            this.privateRsaKey = RsaKeyFileLoader.loadPrivateKey(privateKeyPath);
         } catch (Exception exception) {
             Logger.logError(ErrorConstants.EXCEPTION_DURING_TOKEN_UTIL, exception);
         }
