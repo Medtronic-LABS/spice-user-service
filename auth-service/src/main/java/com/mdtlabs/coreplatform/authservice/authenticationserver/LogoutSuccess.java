@@ -1,8 +1,6 @@
 package com.mdtlabs.coreplatform.authservice.authenticationserver;
 
-import java.security.KeyFactory;
 import java.security.interfaces.RSAPrivateKey;
-import java.security.spec.PKCS8EncodedKeySpec;
 import java.text.ParseException;
 import java.util.Arrays;
 import java.util.Base64;
@@ -19,13 +17,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
-import org.springframework.util.FileCopyUtils;
 
 import com.mdtlabs.coreplatform.authservice.ErrorConstants;
 import com.mdtlabs.coreplatform.authservice.service.PersistentSessionService;
@@ -50,8 +45,8 @@ public class LogoutSuccess implements LogoutSuccessHandler {
 
     private RSAPrivateKey privateRsaKey = null;
 
-    @Value("${app.private-key}")
-    private String privateKey;
+    @Value("${app.private-key-path}")
+    private String privateKeyPath;
 
     @Value("${app.domain-name:}")
     private String domainName;
@@ -215,11 +210,7 @@ public class LogoutSuccess implements LogoutSuccessHandler {
      */
     private void tokenDecrypt() {
         try {
-            Resource resource = new ClassPathResource(privateKey);
-            byte[] bdata = FileCopyUtils.copyToByteArray(resource.getInputStream());
-            PKCS8EncodedKeySpec privateKeySpec = new PKCS8EncodedKeySpec(bdata);
-            KeyFactory kf = KeyFactory.getInstance(Constants.RSA);
-            this.privateRsaKey = (RSAPrivateKey) kf.generatePrivate(privateKeySpec);
+            this.privateRsaKey = RsaKeyFileLoader.loadPrivateKey(privateKeyPath);
         } catch (Exception execption) {
             Logger.logError(ErrorConstants.EXCEPTION_DURING_TOKEN_UTIL, execption);
         }

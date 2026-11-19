@@ -69,7 +69,6 @@ public class LogoutSuccessTest {
         keyGen.initialize(2048);
         java.security.KeyPair keyPair = keyGen.generateKeyPair();
         privateRsaKey = (RSAPrivateKey) keyPair.getPrivate();
-        ReflectionTestUtils.setField(logoutSuccess, "privateKey", "private_key.der");
         ReflectionTestUtils.setField(logoutSuccess, "privateRsaKey", privateRsaKey);
         MockHttpServletRequest httpServletRequest = new MockHttpServletRequest();
         httpServletRequest.addHeader(HttpHeaders.AUTHORIZATION, Constants.BEARER + TestConstants.TOKEN);
@@ -86,7 +85,6 @@ public class LogoutSuccessTest {
         keyGen.initialize(2048);
         KeyPair keyPair = keyGen.generateKeyPair();
         privateRsaKey = (RSAPrivateKey) keyPair.getPrivate();
-        ReflectionTestUtils.setField(logoutSuccess, "privateKey", "private_key.der");
         ReflectionTestUtils.setField(logoutSuccess, "privateRsaKey", privateRsaKey);
         MockHttpServletRequest httpServletRequest = new MockHttpServletRequest();
         httpServletRequest.addHeader(Constants.HEADER_CLIENT, Constants.CLIENT_WEB);
@@ -104,7 +102,6 @@ public class LogoutSuccessTest {
         keyGen.initialize(2048);
         KeyPair keyPair = keyGen.generateKeyPair();
         privateRsaKey = (RSAPrivateKey) keyPair.getPrivate();
-        ReflectionTestUtils.setField(logoutSuccess, "privateKey", "private_key.der");
         ReflectionTestUtils.setField(logoutSuccess, "privateRsaKey", privateRsaKey);
         MockHttpServletRequest httpServletRequest = new MockHttpServletRequest();
         httpServletRequest.addHeader(Constants.HEADER_CLIENT, Constants.CLIENT_WEB);

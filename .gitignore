@@ -49,3 +49,8 @@ Thumbs.db
 *.flv
 *.mov
 *.wmv
+
+# RSA keypair used for the JWE auth token (UHIS-3462) - delivered via Secret volume mount, never committed
+private_key.der
+private_key.pem
+public_key.der

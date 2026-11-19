@@ -398,6 +398,41 @@ public interface UserRepository extends JpaRepository<User, Long> {
     public static final String USER_GEO_DISTRICT_SCOPE_FILTER =
             " AND result.id = ANY(ARRAY(" + USER_GEO_DISTRICT_SUBQUERY + "))";
 
+    // Maps a user to the health facility they belong to, keyed by health_facility.tenant_id - which is
+    // what the facility filter sends as tenantIds. Membership is the org link or the user's own tenant,
+    // the same thing the organizationId array match in GET_USERS_NATIVE_WHERE tests for unrestricted
+    // callers, so the facility filter means the same thing for every role.
+    //
+    // Deliberately NOT resolved through user_village -> health_facility_village: a village is served by
+    // several facilities, so village coverage matches users who belong to a different facility entirely
+    // (verified against dev data - filtering by one facility returned users of four others).
+    //
+    // This filter exists because the geo-scoped branch has to discard tenantIdArray: that array is the
+    // caller's own tenant subtree whenever no facility is picked, and ANDing it onto the geo scope drops
+    // users with no user_organization row. Carrying only an explicit facility selection here keeps that
+    // fix intact while still honouring the filter (see UserServiceImpl.getUsersByTenants).
+    public static final String USER_FACILITY_SUBQUERY =
+            " SELECT scoped_facility.user_id FROM ("
+            + " SELECT uo.user_id AS user_id, hf.tenant_id AS tenant_id"
+            + " FROM user_organization uo"
+            + " JOIN organization o ON o.id = uo.organization_id"
+            + " JOIN health_facility hf ON hf.tenant_id = o.id"
+            + " WHERE o.form_name = 'healthfacility' AND o.is_deleted = false AND o.is_active = true"
+            + " AND hf.is_deleted = false AND hf.is_active = true"
+            + " UNION ALL"
+            + " SELECT u.id, hf.tenant_id"
+            + " FROM \"user\" u"
+            + " JOIN organization o ON o.id = u.tenant_id"
+            + " JOIN health_facility hf ON hf.tenant_id = o.id"
+            + " WHERE o.form_name = 'healthfacility' AND o.is_deleted = false AND o.is_active = true"
+            + " AND hf.is_deleted = false AND hf.is_active = true"
+            + " ) scoped_facility"
+            + " WHERE scoped_facility.tenant_id IN (:facilityTenantIds)";
+
+    // ARRAY(...) rather than IN (subquery) for the same planner reason as the geo filters above (UHIS-3327).
+    public static final String USER_FACILITY_SCOPE_FILTER =
+            " AND result.id = ANY(ARRAY(" + USER_FACILITY_SUBQUERY + "))";
+
     public static final String GET_USERS_NATIVE = GET_USERS_BASE + GET_USERS_NATIVE_WHERE;
 
     // Explicit count query — without it Spring's auto-derived count re-runs the full
@@ -417,6 +452,22 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     public static final String GET_USERS_NATIVE_WITH_DISTRICT_SCOPE_COUNT =
             "SELECT count(*) FROM (" + GET_USERS_NATIVE_WITH_DISTRICT_SCOPE + ") geo_scoped_users_count";
+
+    // Geo scope AND facility scope: the facility filter only ever narrows what the geo scope already
+    // allows, so a facility outside that scope yields no rows instead of widening the list.
+    public static final String GET_USERS_NATIVE_WITH_CHIEFDOM_AND_FACILITY_SCOPE =
+            GET_USERS_NATIVE_WITH_CHIEFDOM_SCOPE + USER_FACILITY_SCOPE_FILTER;
+
+    public static final String GET_USERS_NATIVE_WITH_DISTRICT_AND_FACILITY_SCOPE =
+            GET_USERS_NATIVE_WITH_DISTRICT_SCOPE + USER_FACILITY_SCOPE_FILTER;
+
+    public static final String GET_USERS_NATIVE_WITH_CHIEFDOM_AND_FACILITY_SCOPE_COUNT =
+            "SELECT count(*) FROM (" + GET_USERS_NATIVE_WITH_CHIEFDOM_AND_FACILITY_SCOPE
+                    + ") geo_facility_scoped_users_count";
+
+    public static final String GET_USERS_NATIVE_WITH_DISTRICT_AND_FACILITY_SCOPE_COUNT =
+            "SELECT count(*) FROM (" + GET_USERS_NATIVE_WITH_DISTRICT_AND_FACILITY_SCOPE
+                    + ") geo_facility_scoped_users_count";
 
     // Geo-scoped variants of GET_USERS_WITH_SUPER_ADMINS_NATIVE: the base query has no geo filter at all
     // (it's normally reached only by unrestricted SUPER_ADMIN/SUPER_USER callers), so a geo-scoped caller
@@ -719,6 +770,51 @@ public interface UserRepository extends JpaRepository<User, Long> {
                                                               @Param("applyRoleLevelFilter") boolean applyRoleLevelFilter,
                                                               @Param("viewerRoleLevel") Long viewerRoleLevel,
                                                               Pageable pageable);
+
+    /**
+     * Same as {@link #getUsersnativeWithChiefdomScope}, additionally narrowed to the health facilities the
+     * caller selected. Used when a geo-scoped (AM) caller filters by facility: the org-based tenant filter
+     * cannot be applied on top of the chiefdom scope without dropping users who have no user_organization
+     * row, so the facility selection is applied through USER_FACILITY_SUBQUERY instead.
+     */
+    @Query(value = GET_USERS_NATIVE_WITH_CHIEFDOM_AND_FACILITY_SCOPE,
+            countQuery = GET_USERS_NATIVE_WITH_CHIEFDOM_AND_FACILITY_SCOPE_COUNT, nativeQuery = true)
+    Page<Map<String, Object>> getUsersnativeWithChiefdomAndFacilityScope(@Param("tenantIds") Long[] tenantIds,
+                                                                        @Param("searchTerm") String searchTerm,
+                                                                        @Param("countryId") Long countryId,
+                                                                        @Param("roles") String[] roles,
+                                                                        @Param("notInRoles") String[] notInRoles,
+                                                                        @Param("cfrRoles") String[] cfrRoles,
+                                                                        @Param("isFacilityUsersOnly") boolean isFacilityUsersOnly,
+                                                                        @Param(Constants.INCLUDES_DISABLED) boolean includesDisabled,
+                                                                        @Param("chiefdomIds") List<Long> chiefdomIds,
+                                                                        @Param("facilityTenantIds") List<Long> facilityTenantIds,
+                                                                        @Param("loggedInUserId") Long loggedInUserId,
+                                                                        @Param("applyRoleLevelFilter") boolean applyRoleLevelFilter,
+                                                                        @Param("viewerRoleLevel") Long viewerRoleLevel,
+                                                                        Pageable pageable);
+
+    /**
+     * Same as {@link #getUsersnativeWithDistrictScope}, additionally narrowed to the health facilities the
+     * caller selected. Used when a geo-scoped (DM/HO) caller filters by facility - see
+     * {@link #getUsersnativeWithChiefdomAndFacilityScope} for why the org tenant filter is not reused.
+     */
+    @Query(value = GET_USERS_NATIVE_WITH_DISTRICT_AND_FACILITY_SCOPE,
+            countQuery = GET_USERS_NATIVE_WITH_DISTRICT_AND_FACILITY_SCOPE_COUNT, nativeQuery = true)
+    Page<Map<String, Object>> getUsersnativeWithDistrictAndFacilityScope(@Param("tenantIds") Long[] tenantIds,
+                                                                        @Param("searchTerm") String searchTerm,
+                                                                        @Param("countryId") Long countryId,
+                                                                        @Param("roles") String[] roles,
+                                                                        @Param("notInRoles") String[] notInRoles,
+                                                                        @Param("cfrRoles") String[] cfrRoles,
+                                                                        @Param("isFacilityUsersOnly") boolean isFacilityUsersOnly,
+                                                                        @Param(Constants.INCLUDES_DISABLED) boolean includesDisabled,
+                                                                        @Param("districtIds") List<Long> districtIds,
+                                                                        @Param("facilityTenantIds") List<Long> facilityTenantIds,
+                                                                        @Param("loggedInUserId") Long loggedInUserId,
+                                                                        @Param("applyRoleLevelFilter") boolean applyRoleLevelFilter,
+                                                                        @Param("viewerRoleLevel") Long viewerRoleLevel,
+                                                                        Pageable pageable);
 
     /**
      * Unrestricted (SUPER_ADMIN/SUPER_USER) admin-user list on the COMMUNITY app, with no district filter.

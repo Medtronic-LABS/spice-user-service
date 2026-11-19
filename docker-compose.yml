@@ -60,8 +60,11 @@ services:
       - DEVICE_BINDING_ENABLED=${DEVICE_BINDING_ENABLED:-false}
       - DEVICE_BINDING_EXEMPT_USERNAMES=${DEVICE_BINDING_EXEMPT_USERNAMES:-}
       # - REDIS_PASSWORD=${REDIS_PASSWORD}
+      - PRIVATE_KEY_PATH=${PRIVATE_KEY_PATH:-/run/secrets/auth-key/private_key.der}
+      - PUBLIC_KEY_PATH=${PUBLIC_KEY_PATH:-/run/secrets/auth-key/public_key.der}
     volumes:
       - ${PROJECT_PATH}/log:/log
+      - ${LOCAL_SECRETS_PATH}/auth:/run/secrets/auth-key:ro
     networks:
       - spice-net
 
