@@ -4668,6 +4668,9 @@ public class UserServiceImpl implements UserService {
             throw new BadRequestException(3016);
         }
         List<User> users = findResyncUsers(request.getUserIds());
+        if (request.isFreeze()) {
+            assertFreezeTargetsAreShasthyaKormi(users);
+        }
         // Clear the slices first: once the token is set, a device that logs in must not be served a
         // snapshot generated before the trigger. A frozen reset clears them on release instead, after
         // the fix; clearing now would not stop the nightly job rebuilding them mid-fix.
@@ -4719,6 +4722,9 @@ public class UserServiceImpl implements UserService {
             throw new BadRequestException(3016);
         }
         List<User> users = findResyncUsers(request.getUserIds());
+        if (request.isFreeze()) {
+            assertFreezeTargetsAreShasthyaKormi(users);
+        }
         List<Long> userIds = users.stream().map(User::getId).toList();
         // Nothing to freeze or release for a user who has never had a reset; reject the whole request.
         if (userResyncRequestRepository.findByUserIdInAndIsActiveTrueAndIsDeletedFalse(userIds).size() != userIds.size()) {
@@ -4799,11 +4805,27 @@ public class UserServiceImpl implements UserService {
             throw new BadRequestException(3015);
         }
         List<Long> distinctIds = userIds.stream().distinct().toList();
-        List<User> users = userRepository.findByIdInAndIsDeletedAndIsActive(distinctIds, false, true);
+        // roles are read after the lookup (SK-only freeze check, UHIS-3355), so load them inside the transaction
+        List<User> users = userTransactionExecutor.loadUsers(
+                () -> userRepository.findByIdInAndIsDeletedAndIsActive(distinctIds, false, true), Association.ROLES);
         if (Objects.isNull(users) || users.size() != distinctIds.size()) {
             throw new DataNotFoundException(3017);
         }
         return users;
+    }
+
+    /**
+     * Freeze applies to SK users only. The whole request is rejected if any target lacks the SK
+     * role, so Nurse/PO/FO accounts can never be frozen, even by a direct API call. Release is not
+     * restricted, so a row frozen before this check existed can still be cleared.
+     */
+    private void assertFreezeTargetsAreShasthyaKormi(List<User> users) {
+        boolean allSk = users.stream().allMatch(user -> Objects.nonNull(user.getRoles())
+                && user.getRoles().stream().anyMatch(role -> Objects.nonNull(role)
+                && Constants.ROLE_SHASTIYA_KORMI.equalsIgnoreCase(role.getName())));
+        if (!allSk) {
+            throw new BadRequestException(3021);
+        }
     }
 
     /**

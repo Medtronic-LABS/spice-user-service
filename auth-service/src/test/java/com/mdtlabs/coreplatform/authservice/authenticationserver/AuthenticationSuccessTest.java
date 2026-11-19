@@ -765,16 +765,21 @@ public class AuthenticationSuccessTest {
      * decrypted and its USER_DATA claim read back.
      */
     private LoginOutput loginAndCapture() throws Exception {
+        return loginAndCapture(Constants.ROLE_SHASTIYA_KORMI);
+    }
+
+    private LoginOutput loginAndCapture(String userRoleName) throws Exception {
         KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
         generator.initialize(2048);
         KeyPair keyPair = generator.generateKeyPair();
         ReflectionTestUtils.setField(authenticationSuccess, "publicRsaKey", keyPair.getPublic());
         ReflectionTestUtils.setField(authenticationSuccess, "authTokenLimit", 241L);
         User user = TestDataProvider.getUser();
+        user.setRoles(Set.of(new Role(TestConstants.ONE, userRoleName)));
         ListOperations operations = mock(ListOperations.class);
         Map<String, List<String>> applicationRoles = new HashMap<>();
-        applicationRoles.put("spice web", List.of("SUPER_USER"));
-        applicationRoles.put("mob", List.of("SUPER_USER"));
+        applicationRoles.put("spice web", List.of("SUPER_USER", userRoleName));
+        applicationRoles.put("mob", List.of("SUPER_USER", userRoleName));
         List<Map<String, List<String>>> roleListRedis = new ArrayList<>();
         roleListRedis.add(applicationRoles);
         when(redisTemplate.opsForList()).thenReturn(operations);
@@ -785,8 +790,8 @@ public class AuthenticationSuccessTest {
         request.addHeader(Constants.HEADER_CLIENT, Constants.CLIENT_ADMIN);
         MockHttpServletResponse response = new MockHttpServletResponse();
         try (MockedStatic<SecurityContextHolder> holder = mockStatic(SecurityContextHolder.class)) {
-            holder.when(SecurityContextHolder::getContext).thenReturn(getSecurityContext(Constants.ROLE_SUPER_USER));
-            authenticationSuccess.onAuthenticationSuccess(request, response, getAuth(Constants.ROLE_SUPER_USER));
+            holder.when(SecurityContextHolder::getContext).thenReturn(getSecurityContext(userRoleName));
+            authenticationSuccess.onAuthenticationSuccess(request, response, getAuth(userRoleName));
         }
         ObjectMapper objectMapper = new ObjectMapper();
         JsonNode body = objectMapper.readTree(response.getContentAsString());
@@ -833,6 +838,20 @@ public class AuthenticationSuccessTest {
         assertEquals("1f0c8a2e-0000-4000-8000-000000000001", claim.getToken());
         assertEquals("MEMBERS", claim.getScope());
         assertTrue(claim.isFrozen());
+    }
+
+    @Test
+    void frozenRowNeverFreezesNonSkUsers() throws Exception {
+        for (String roleName : List.of(Constants.ROLE_NURSE, Constants.ROLE_PROGRAM_ORGANIZER,
+                Constants.ROLE_FIELD_ORGANIZER)) {
+            when(userResyncRequestRepository.findByUserIdAndIsActiveTrueAndIsDeletedFalse(any()))
+                    .thenReturn(resyncRequest(true));
+
+            LoginOutput output = loginAndCapture(roleName);
+
+            assertFalse(output.body().path("resyncDetails").path("frozen").asBoolean(), roleName);
+            assertFalse(output.userData().getResyncDetails().isFrozen(), roleName);
+        }
     }
 
     @Test

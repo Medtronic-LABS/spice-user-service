@@ -239,9 +239,15 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
             ResyncDetailsDTO resyncDetails = new ResyncDetailsDTO();
             resyncDetails.setToken(resyncRequest.getResyncToken());
             resyncDetails.setScope(resyncRequest.getResyncScope());
-            resyncDetails.setFrozen(resyncRequest.isFrozen());
+            // Freeze is an SK-only control: a frozen row on any other role must never hold that user.
+            resyncDetails.setFrozen(resyncRequest.isFrozen() && isShasthyaKormi(user));
             user.setResyncDetails(resyncDetails);
         }
+    }
+
+    private boolean isShasthyaKormi(UserContextDTO user) {
+        return Objects.nonNull(user.getRoles()) && user.getRoles().stream()
+                .anyMatch(role -> Objects.nonNull(role) && Constants.ROLE_SHASTIYA_KORMI.equalsIgnoreCase(role.getName()));
     }
 
     /**

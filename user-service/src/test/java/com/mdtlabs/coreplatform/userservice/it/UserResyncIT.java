@@ -8,6 +8,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
 import java.util.Map;
@@ -15,6 +18,10 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import com.mdtlabs.coreplatform.userservice.model.ResyncFreezeRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.ResyncRequestDTO;
@@ -31,8 +38,20 @@ class UserResyncIT extends AbstractUserServiceIT {
     @Autowired
     private UserService userService;
 
+    // UHIS-3355: only SK users can be frozen, so the default test user is an SK
     private long newUser() {
-        return data.user("it.resync." + System.nanoTime(), UserItData.SEED_TENANT_ID, true);
+        return newUser(UserItData.ROLE_SK);
+    }
+
+    private long newUser(long roleId) {
+        long userId = data.user("it.resync." + System.nanoTime(), UserItData.SEED_TENANT_ID, true);
+        data.role(userId, roleId);
+        return userId;
+    }
+
+    private ResultActions send(MockHttpServletRequestBuilder request, Object body) throws Exception {
+        return mockMvc.perform(request.contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(body)));
     }
 
     private void insertRow(long userId, String token, boolean active) {
@@ -161,5 +180,41 @@ class UserResyncIT extends AbstractUserServiceIT {
         assertEquals(2L, history.getTotalCount());
         assertEquals(current, history.getData().getFirst().getResyncToken());
         assertEquals(1L, unfrozenHistory.getTotalCount());
+    }
+
+    // UHIS-3355: the SK-only freeze guard holds for a direct API call, through the controller and
+    // the shared exception handler, not just at the service layer.
+    @Test
+    void freezeOfNonSkUserIsRejectedThroughTheApi() throws Exception {
+        long poUser = newUser(UserItData.ROLE_PO);
+
+        send(MockMvcRequestBuilders.post("/user/resync"), trigger(poUser, true))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", containsString("Freeze is only allowed for SK")));
+
+        assertEquals(0, data.count("select count(*) from user_resync_request where user_id = ?", poUser));
+        verify(offlineServiceApiInterface, never()).invalidatePreSyncFiles(any(), any(), any(), any());
+    }
+
+    @Test
+    void freezeUpdateOfNonSkUserIsRejectedThroughTheApi() throws Exception {
+        long poUser = newUser(UserItData.ROLE_PO);
+        insertRow(poUser, "token-1", true);
+
+        send(MockMvcRequestBuilders.put("/user/resync"), freeze(poUser, true))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", containsString("Freeze is only allowed for SK")));
+
+        assertEquals(0, data.count("select count(*) from user_resync_request where user_id = ? and is_frozen", poUser));
+    }
+
+    @Test
+    void skFreezeThroughTheApiSucceeds() throws Exception {
+        long skUser = newUser();
+
+        send(MockMvcRequestBuilders.post("/user/resync"), trigger(skUser, true)).andExpect(status().isOk());
+
+        assertEquals(1, data.count("select count(*) from user_resync_request where user_id = ? and is_active "
+                + "and is_frozen and not is_deleted", skUser));
     }
 }
