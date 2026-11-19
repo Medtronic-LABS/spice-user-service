@@ -35,7 +35,7 @@ public class DistrictCodeResolver {
      * <p>
      * Resolves the district code, or {@code null} if the user is a Telecounselor (whose access is
      * intentionally cross-district, UHIS-1969), has no villages or organization-linked health
-     * facility, or those span more than one district.
+     * facility (and is not chiefdom-scoped), or those span more than one district.
      * </p>
      *
      * @param user {@link User} the user to resolve a district for
@@ -57,6 +57,14 @@ public class DistrictCodeResolver {
         if (Objects.nonNull(user.getOrganizations()) && !user.getOrganizations().isEmpty()) {
             Set<Long> organizationIds = user.getOrganizations().stream().map(BaseEntity::getId).collect(Collectors.toSet());
             Set<String> districtCodes = healthFacilityRepository.findDistinctDistrictCodesByOrganizationIds(organizationIds);
+            return districtCodes.size() == 1 ? districtCodes.iterator().next() : null;
+        }
+        // Chiefdom-scoped roles (e.g. HE) are allocated via user_chiefdom and have neither villages
+        // nor organizations - without this they resolve to null and every FHIR read goes to _ALL.
+        boolean isChiefdomScoped = user.getRoles().stream()
+                .anyMatch(role -> Constants.CHIEFDOM_SCOPED_ROLES.contains(role.getName()));
+        if (isChiefdomScoped) {
+            Set<String> districtCodes = districtRepository.findDistinctCodesByUserChiefdoms(user.getId());
             return districtCodes.size() == 1 ? districtCodes.iterator().next() : null;
         }
         return null;
