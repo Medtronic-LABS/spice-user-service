@@ -21,6 +21,8 @@ import static org.mockito.Mockito.*;
 
 import java.io.IOException;
 import java.math.BigInteger;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.interfaces.RSAPublicKey;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -34,6 +36,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
@@ -107,20 +110,28 @@ public class AuthenticationSuccessTest {
     @Mock
     private DeviceBindingService deviceBindingService;
 
+    @TempDir
+    Path tempDir;
+
     @Test
-    void init() {
-        //given
-        ReflectionTestUtils.setField(authenticationSuccess, "publicKey", "public_key.der");
+    void init() throws Exception {
+        //given: a throwaway keypair generated for this test run, not the repo's committed key
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+        generator.initialize(2048);
+        KeyPair keyPair = generator.generateKeyPair();
+        Path keyFile = tempDir.resolve("public_key.der");
+        Files.write(keyFile, keyPair.getPublic().getEncoded());
+        ReflectionTestUtils.setField(authenticationSuccess, "publicKeyPath", keyFile.toString());
 
         //then
         authenticationSuccess.init();
-        assertNotNull(Boolean.TRUE);
+        assertNotNull(ReflectionTestUtils.getField(authenticationSuccess, "publicRsaKey"));
     }
 
     @Test
     void catchInitException() {
-        //given
-        ReflectionTestUtils.setField(authenticationSuccess, "publicKey", "file.der");
+        //given: a path that does not resolve to a key file
+        ReflectionTestUtils.setField(authenticationSuccess, "publicKeyPath", tempDir.resolve("missing.der").toString());
 
         //then
         authenticationSuccess.init();
