@@ -158,6 +158,45 @@ class UserRepositoryTest {
         assertTrue(UserRepository.GET_USERS_NATIVE_WITH_DISTRICT_SCOPE.contains("scoped_geo.district_id IN (:districtIds)"));
     }
 
+    @Test
+    @DisplayName("UHIS-3513: the facility scope filter matches on the org/tenant link only, never on "
+            + "village coverage, which spans several facilities")
+    void facilityScopeFilter_matchesOrgAndTenantLinkOnly() {
+        String subquery = UserRepository.USER_FACILITY_SUBQUERY;
+
+        // the two ways a user belongs to a facility
+        assertTrue(subquery.contains("FROM user_organization uo"));
+        assertTrue(subquery.contains("FROM \"user\" u"));
+        // a village is served by several facilities, so it is not a membership signal
+        assertFalse(subquery.contains("health_facility_village"));
+        assertFalse(subquery.contains("user_village"));
+        // keyed on the facility tenant id, which is what the facility filter sends
+        assertTrue(subquery.contains("WHERE scoped_facility.tenant_id IN (:facilityTenantIds)"));
+        // same planner treatment as the geo scope filters (UHIS-3327)
+        assertTrue(UserRepository.USER_FACILITY_SCOPE_FILTER.contains("result.id = ANY(ARRAY("));
+        assertFalse(UserRepository.USER_FACILITY_SCOPE_FILTER.contains("result.id IN ("));
+    }
+
+    @Test
+    @DisplayName("UHIS-3513: the facility scoped list queries narrow the geo scope instead of replacing it")
+    void facilityScopedListQueries_keepGeoFilterAndAddFacilityFilter() {
+        String chiefdom = UserRepository.USER_GEO_CHIEFDOM_SCOPE_FILTER;
+        String district = UserRepository.USER_GEO_DISTRICT_SCOPE_FILTER;
+        String facility = UserRepository.USER_FACILITY_SCOPE_FILTER;
+
+        assertEquals(1, occurrences(UserRepository.GET_USERS_NATIVE_WITH_CHIEFDOM_AND_FACILITY_SCOPE, chiefdom));
+        assertEquals(1, occurrences(UserRepository.GET_USERS_NATIVE_WITH_CHIEFDOM_AND_FACILITY_SCOPE, facility));
+        assertEquals(1, occurrences(UserRepository.GET_USERS_NATIVE_WITH_CHIEFDOM_AND_FACILITY_SCOPE_COUNT, chiefdom));
+        assertEquals(1, occurrences(UserRepository.GET_USERS_NATIVE_WITH_CHIEFDOM_AND_FACILITY_SCOPE_COUNT, facility));
+        assertEquals(1, occurrences(UserRepository.GET_USERS_NATIVE_WITH_DISTRICT_AND_FACILITY_SCOPE, district));
+        assertEquals(1, occurrences(UserRepository.GET_USERS_NATIVE_WITH_DISTRICT_AND_FACILITY_SCOPE, facility));
+        assertEquals(1, occurrences(UserRepository.GET_USERS_NATIVE_WITH_DISTRICT_AND_FACILITY_SCOPE_COUNT, district));
+        assertEquals(1, occurrences(UserRepository.GET_USERS_NATIVE_WITH_DISTRICT_AND_FACILITY_SCOPE_COUNT, facility));
+        // the plain geo queries must stay free of it, so an unselected facility filter costs nothing
+        assertEquals(0, occurrences(UserRepository.GET_USERS_NATIVE_WITH_CHIEFDOM_SCOPE, facility));
+        assertEquals(0, occurrences(UserRepository.GET_USERS_NATIVE_WITH_DISTRICT_SCOPE, facility));
+    }
+
     private static int occurrences(String text, String part) {
         int count = 0;
         for (int i = text.indexOf(part); i >= 0; i = text.indexOf(part, i + part.length())) {
