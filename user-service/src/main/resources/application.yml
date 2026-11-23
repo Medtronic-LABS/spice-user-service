@@ -28,6 +28,15 @@ spring:
         leak-detection-threshold: ${DB_LEAK_DETECTION:20000}
         validation-timeout: ${DB_VALIDATION_TIMEOUT:5000}
         pool-name: UserHikariCP
+        # UHIS-3487: supplies the key User's @ColumnTransformer reads via current_setting('app.pwd_key')
+        # on every fresh connection - no default, so a missing PASSWORD_COLUMN_KEY fails every
+        # password-column query (e.g. login, UserServiceImpl's full-entity User lookups) rather
+        # than silently falling back to a hardcoded value.
+        # Sent as a libpq startup-packet option (pgjdbc's "options" property -> -c name=value),
+        # not a SET statement, so it never goes through the query-execution path pg_stat_statements/
+        # Cloud SQL Query Insights instrument - the key never appears as "query text" to capture.
+        data-source-properties:
+          options: "-c app.pwd_key=${PASSWORD_COLUMN_KEY}"
    jpa:
       open-in-view: ${JPA_OPEN_IN_VIEW:false}
    flyway:
@@ -69,6 +78,12 @@ springdoc:
       enabled: true
 
 app:
+   # UHIS-3487: this service loads the full User entity (login, full-entity User lookups), so it
+   # must fail fast on a missing/blank PASSWORD_COLUMN_KEY - see PasswordColumnKeyStartupValidator
+   # in common-service for why this is explicit per-service rather than the default for every
+   # consumer of common-service.
+   password-column-key:
+      validation-enabled: true
    # Enable only after every service reading the User entity is on the Argon2id-aware common-service.
    password-hashing-enabled: ${APP_PASSWORD_HASHING_ENABLED:false}
    # One-time bulk migration of legacy credentials to Argon2id (see docs/PASSWORD_HASHING_ROLLOUT.md); requires hashing enabled.
