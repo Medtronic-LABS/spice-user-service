@@ -867,12 +867,15 @@ public interface UserService {
      * <p>
      * Freezes or releases the given users' active resync requests in place, keeping their token
      * (UHIS-3301). When a scope is given it replaces the requests' scope; otherwise the scope is kept.
-     * A release drops the users' pre-generated slices first; both log the users out.
+     * A freeze logs the users out. A release acts only on users whose active request is frozen: it
+     * drops their pre-generated slices first and logs them out. Any other user is left untouched and
+     * reported as {@code NOT_FROZEN}, so a release is safe to repeat (UHIS-3355).
      * </p>
      *
      * @param request {@link ResyncFreezeRequestDTO} users, the new frozen state and an optional scope
+     * @return each user's {@link com.mdtlabs.coreplatform.userservice.model.ResyncFreezeOutcome} name, by user id
      */
-    void updateResyncFreeze(ResyncFreezeRequestDTO request);
+    Map<Long, String> updateResyncFreeze(ResyncFreezeRequestDTO request);
 
     /**
      * <p>

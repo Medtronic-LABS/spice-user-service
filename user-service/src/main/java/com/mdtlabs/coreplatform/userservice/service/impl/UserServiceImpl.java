@@ -133,6 +133,7 @@ import com.mdtlabs.coreplatform.userservice.model.DistrictDTO;
 import com.mdtlabs.coreplatform.userservice.model.RequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UpazilaDTO;
 import com.mdtlabs.coreplatform.userservice.model.BranchUsersReportRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.ResyncFreezeOutcome;
 import com.mdtlabs.coreplatform.userservice.model.ResyncFreezeRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.ResyncListRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.ResyncRequestDetailsDTO;
@@ -4709,7 +4710,7 @@ public class UserServiceImpl implements UserService {
      * </p>
      */
     @Override
-    public void updateResyncFreeze(ResyncFreezeRequestDTO request) {
+    public Map<Long, String> updateResyncFreeze(ResyncFreezeRequestDTO request) {
         assertResyncAdministrator();
         if (Objects.isNull(request)) {
             throw new BadRequestException(3015);
@@ -4722,17 +4723,20 @@ public class UserServiceImpl implements UserService {
             throw new BadRequestException(3016);
         }
         List<User> users = findResyncUsers(request.getUserIds());
-        if (request.isFreeze()) {
-            assertFreezeTargetsAreShasthyaKormi(users);
-        }
+        return request.isFreeze() ? freezeActiveResync(users, scope)
+                : releaseFrozenResync(users, scope, request.isClearPreSyncFiles());
+    }
+
+    /**
+     * Freezes every user's active resync request in place and logs them out. The whole request is
+     * rejected if any user has no active request.
+     */
+    private Map<Long, String> freezeActiveResync(List<User> users, ResyncScope scope) {
+        assertFreezeTargetsAreShasthyaKormi(users);
         List<Long> userIds = users.stream().map(User::getId).toList();
-        // Nothing to freeze or release for a user who has never had a reset; reject the whole request.
+        // Nothing to freeze for a user who has never had a reset; reject the whole request.
         if (userResyncRequestRepository.findByUserIdInAndIsActiveTrueAndIsDeletedFalse(userIds).size() != userIds.size()) {
             throw new BadRequestException(3018);
-        }
-        // Release clears the slices first, so the reset never gets a slice built during the fix.
-        if (!request.isFreeze() && request.isClearPreSyncFiles()) {
-            invalidatePreSyncFiles(users);
         }
         persistResyncChange(() -> {
             // Re-read inside the transaction, so the update applies to managed, current rows.
@@ -4741,19 +4745,74 @@ public class UserServiceImpl implements UserService {
             if (activeRequests.size() != userIds.size()) {
                 throw new BadRequestException(3018);
             }
-            activeRequests.forEach(active -> {
-                active.setFrozen(request.isFreeze());
-                if (Objects.nonNull(scope)) {
-                    active.setResyncScope(scope.name());
-                }
-            });
+            activeRequests.forEach(active -> applyFreezeState(active, true, scope));
             return userResyncRequestRepository.saveAll(activeRequests);
         });
-        Logger.logInfo(String.format("[updateResyncFreeze] Resync frozen=%s scope=%s for users=%s", request.isFreeze(),
+        Logger.logInfo(String.format("[updateResyncFreeze] Resync frozen=true scope=%s for users=%s",
                 Objects.nonNull(scope) ? scope.name() : "unchanged", userIds));
-        // Always revoke: a frozen device only leaves its stop screen through a 401, and a new freeze
-        // reaches a device only through a fresh login.
+        // A new freeze reaches a device only through a fresh login.
         revokeResyncSessions(users);
+        Map<Long, String> outcomes = new LinkedHashMap<>();
+        userIds.forEach(userId -> outcomes.put(userId, ResyncFreezeOutcome.FROZEN.name()));
+        return outcomes;
+    }
+
+    /**
+     * Releases only the users whose active resync request is frozen. Anyone else (no active request,
+     * or one that is not frozen) is left untouched, so a wrong or repeated user id never drops their
+     * slices or logs them out (UHIS-3355).
+     */
+    private Map<Long, String> releaseFrozenResync(List<User> users, ResyncScope scope, boolean clearPreSyncFiles) {
+        Set<Long> frozenIds = frozenUserIds(users.stream().map(User::getId).toList());
+        List<User> frozenUsers = users.stream().filter(user -> frozenIds.contains(user.getId())).toList();
+        Set<Long> releasedIds = new HashSet<>();
+        if (!frozenUsers.isEmpty()) {
+            // Release clears the slices first, so the reset never gets a slice built during the fix.
+            if (clearPreSyncFiles) {
+                invalidatePreSyncFiles(frozenUsers);
+            }
+            List<Long> frozenUserIds = frozenUsers.stream().map(User::getId).toList();
+            persistResyncChange(() -> {
+                // Re-read inside the transaction and keep only rows still frozen, so a concurrent
+                // release is not applied (and its users not logged out) twice.
+                List<UserResyncRequest> stillFrozen = userResyncRequestRepository
+                        .findByUserIdInAndIsActiveTrueAndIsDeletedFalse(frozenUserIds).stream()
+                        .filter(UserResyncRequest::isFrozen).toList();
+                stillFrozen.forEach(active -> {
+                    applyFreezeState(active, false, scope);
+                    releasedIds.add(active.getUserId());
+                });
+                return stillFrozen.isEmpty() ? stillFrozen : userResyncRequestRepository.saveAll(stillFrozen);
+            });
+            // A frozen device only leaves its stop screen through a 401.
+            revokeResyncSessions(frozenUsers.stream().filter(user -> releasedIds.contains(user.getId())).toList());
+        }
+        Map<Long, String> outcomes = new LinkedHashMap<>();
+        users.forEach(user -> outcomes.put(user.getId(), releasedIds.contains(user.getId())
+                ? ResyncFreezeOutcome.RELEASED.name() : ResyncFreezeOutcome.NOT_FROZEN.name()));
+        Logger.logInfo(String.format("[updateResyncFreeze] Resync released scope=%s for users=%s; not frozen, "
+                        + "skipped=%s", Objects.nonNull(scope) ? scope.name() : "unchanged", releasedIds,
+                outcomes.entrySet().stream().filter(entry -> ResyncFreezeOutcome.NOT_FROZEN.name()
+                        .equals(entry.getValue())).map(Map.Entry::getKey).toList()));
+        return outcomes;
+    }
+
+    /**
+     * Ids, among the given users, whose active resync request is currently frozen.
+     */
+    private Set<Long> frozenUserIds(List<Long> userIds) {
+        return userResyncRequestRepository.findByUserIdInAndIsActiveTrueAndIsDeletedFalse(userIds).stream()
+                .filter(UserResyncRequest::isFrozen).map(UserResyncRequest::getUserId).collect(Collectors.toSet());
+    }
+
+    /**
+     * Sets the frozen flag, and the scope when one is given, on an active resync request.
+     */
+    private void applyFreezeState(UserResyncRequest active, boolean frozen, ResyncScope scope) {
+        active.setFrozen(frozen);
+        if (Objects.nonNull(scope)) {
+            active.setResyncScope(scope.name());
+        }
     }
 
     /**

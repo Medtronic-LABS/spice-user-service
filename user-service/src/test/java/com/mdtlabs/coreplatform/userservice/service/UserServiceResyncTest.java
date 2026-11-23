@@ -52,6 +52,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserResyncRequest;
 import com.mdtlabs.coreplatform.commonservice.common.repository.UserTokenRepository;
 import com.mdtlabs.coreplatform.userservice.apiinterface.OfflineServiceApiInterface;
+import com.mdtlabs.coreplatform.userservice.model.ResyncFreezeOutcome;
 import com.mdtlabs.coreplatform.userservice.model.ResyncFreezeRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.ResyncRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.ResyncScope;
@@ -406,7 +407,7 @@ class UserServiceResyncTest {
                 .thenReturn(List.of(activeRow(USER_A, "token-a", false)));
 
         ServicesException exception = assertThrows(BadRequestException.class,
-                () -> userService.updateResyncFreeze(freezeRequest(false, true, USER_A, USER_B)));
+                () -> userService.updateResyncFreeze(freezeRequest(true, true, USER_A, USER_B)));
 
         assertEquals(3018, exception.getCode());
         verify(offlineServiceApiInterface, never()).invalidatePreSyncFiles(any(), any(), any(), any());
@@ -420,8 +421,9 @@ class UserServiceResyncTest {
         UserResyncRequest active = activeRow(USER_A, "token-a", false);
         when(userResyncRequestRepository.findByUserIdInAndIsActiveTrueAndIsDeletedFalse(anyList())).thenReturn(List.of(active));
 
-        userService.updateResyncFreeze(freezeRequest(true, true, USER_A));
+        Map<Long, String> outcomes = userService.updateResyncFreeze(freezeRequest(true, true, USER_A));
 
+        assertEquals(Map.of(USER_A, ResyncFreezeOutcome.FROZEN.name()), outcomes);
         assertTrue(active.isFrozen());
         assertTrue(active.isActive());
         assertEquals("token-a", active.getResyncToken());
@@ -438,8 +440,9 @@ class UserServiceResyncTest {
         UserResyncRequest active = activeRow(USER_A, "token-a", true);
         when(userResyncRequestRepository.findByUserIdInAndIsActiveTrueAndIsDeletedFalse(anyList())).thenReturn(List.of(active));
 
-        userService.updateResyncFreeze(freezeRequest(false, true, USER_A));
+        Map<Long, String> outcomes = userService.updateResyncFreeze(freezeRequest(false, true, USER_A));
 
+        assertEquals(Map.of(USER_A, ResyncFreezeOutcome.RELEASED.name()), outcomes);
         assertFalse(active.isFrozen());
         assertEquals("token-a", active.getResyncToken());
         InOrder order = inOrder(offlineServiceApiInterface, userResyncRequestRepository, userTokenRepository);
@@ -473,6 +476,91 @@ class UserServiceResyncTest {
 
         assertTrue(active.isFrozen());
         verify(userTransactionExecutor, never()).write(any());
+        verify(userResyncRequestRepository, never()).saveAll(anyList());
+        verify(userTokenRepository, never()).findByUserIdAndIsActiveTrue(anyLong());
+    }
+
+    // ---- UHIS-3355: release acts only on frozen users -----------------------------------------
+
+    private void verifyNoReleaseSideEffects() {
+        verify(offlineServiceApiInterface, never()).invalidatePreSyncFiles(any(), any(), any(), any());
+        verify(userResyncRequestRepository, never()).saveAll(anyList());
+        verify(userTokenRepository, never()).findByUserIdAndIsActiveTrue(anyLong());
+    }
+
+    @Test
+    void releaseOnNotFrozenUserIsNoOp() {
+        givenUsers(USER_A);
+        UserResyncRequest active = activeRow(USER_A, "token-a", false);
+        when(userResyncRequestRepository.findByUserIdInAndIsActiveTrueAndIsDeletedFalse(anyList())).thenReturn(List.of(active));
+
+        Map<Long, String> outcomes = userService.updateResyncFreeze(freezeRequest(false, true, USER_A));
+
+        assertEquals(Map.of(USER_A, ResyncFreezeOutcome.NOT_FROZEN.name()), outcomes);
+        assertFalse(active.isFrozen());
+        verifyNoReleaseSideEffects();
+        verify(userTransactionExecutor, never()).write(any());
+    }
+
+    @Test
+    void releaseOnUserWithNoActiveRowIsNoOp() {
+        givenUsers(USER_A);
+        when(userResyncRequestRepository.findByUserIdInAndIsActiveTrueAndIsDeletedFalse(anyList())).thenReturn(List.of());
+
+        Map<Long, String> outcomes = userService.updateResyncFreeze(freezeRequest(false, true, USER_A));
+
+        assertEquals(Map.of(USER_A, ResyncFreezeOutcome.NOT_FROZEN.name()), outcomes);
+        verifyNoReleaseSideEffects();
+        verify(userTransactionExecutor, never()).write(any());
+    }
+
+    @Test
+    void releaseIsIdempotent() {
+        givenUsers(USER_A);
+        UserResyncRequest active = activeRow(USER_A, "token-a", true);
+        when(userResyncRequestRepository.findByUserIdInAndIsActiveTrueAndIsDeletedFalse(anyList())).thenReturn(List.of(active));
+
+        Map<Long, String> first = userService.updateResyncFreeze(freezeRequest(false, true, USER_A));
+        Map<Long, String> second = userService.updateResyncFreeze(freezeRequest(false, true, USER_A));
+
+        assertEquals(Map.of(USER_A, ResyncFreezeOutcome.RELEASED.name()), first);
+        assertEquals(Map.of(USER_A, ResyncFreezeOutcome.NOT_FROZEN.name()), second);
+        assertFalse(active.isFrozen());
+        verify(offlineServiceApiInterface, times(1)).invalidatePreSyncFiles(any(), any(), any(), any());
+        verify(userResyncRequestRepository, times(1)).saveAll(anyList());
+        verify(userTokenRepository, times(1)).findByUserIdAndIsActiveTrue(USER_A);
+    }
+
+    @Test
+    void releaseMixedBatchOnlyActsOnFrozenUsers() {
+        givenUsers(USER_A, USER_B);
+        UserResyncRequest frozenA = activeRow(USER_A, "token-a", true);
+        UserResyncRequest notFrozenB = activeRow(USER_B, "token-b", false);
+        when(userResyncRequestRepository.findByUserIdInAndIsActiveTrueAndIsDeletedFalse(anyList()))
+                .thenReturn(List.of(frozenA, notFrozenB));
+
+        Map<Long, String> outcomes = userService.updateResyncFreeze(freezeRequest(false, true, USER_A, USER_B));
+
+        assertEquals(Map.of(USER_A, ResyncFreezeOutcome.RELEASED.name(), USER_B, ResyncFreezeOutcome.NOT_FROZEN.name()),
+                outcomes);
+        assertFalse(frozenA.isFrozen());
+        verify(offlineServiceApiInterface).invalidatePreSyncFiles(any(), any(), any(), eq(List.of("user-" + USER_A)));
+        verify(userResyncRequestRepository).saveAll(List.of(frozenA));
+        verify(userTokenRepository).findByUserIdAndIsActiveTrue(USER_A);
+        verify(userTokenRepository, never()).findByUserIdAndIsActiveTrue(USER_B);
+    }
+
+    @Test
+    void releaseSkipsRowReleasedConcurrentlyBeforeTheWrite() {
+        givenUsers(USER_A);
+        UserResyncRequest frozen = activeRow(USER_A, "token-a", true);
+        UserResyncRequest releasedMeanwhile = activeRow(USER_A, "token-a", false);
+        when(userResyncRequestRepository.findByUserIdInAndIsActiveTrueAndIsDeletedFalse(anyList()))
+                .thenReturn(List.of(frozen), List.of(releasedMeanwhile));
+
+        Map<Long, String> outcomes = userService.updateResyncFreeze(freezeRequest(false, false, USER_A));
+
+        assertEquals(Map.of(USER_A, ResyncFreezeOutcome.NOT_FROZEN.name()), outcomes);
         verify(userResyncRequestRepository, never()).saveAll(anyList());
         verify(userTokenRepository, never()).findByUserIdAndIsActiveTrue(anyLong());
     }
