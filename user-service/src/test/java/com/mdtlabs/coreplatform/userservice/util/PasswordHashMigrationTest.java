@@ -26,18 +26,10 @@ class PasswordHashMigrationTest {
     private static final String WEB = "00" + "ab".repeat(63);
     private static final String MOBILE = "ab".repeat(63);
 
-    /**
-     * Disposable per-test key (UHIS-3487). The job and the {@code User} entity's
-     * {@code @ColumnTransformer} both decrypt via {@code current_setting('app.pwd_key')} rather than
-     * a literal, so every connection to this test database - however it was opened - needs that GUC
-     * set. {@code ALTER DATABASE ... SET} stores it as the database's session default, which a plain
-     * {@code SET} on one connection would not do.
-     */
-    private static final String TEST_KEY = "uhis-3487-test-key";
-
-    private static void setPwdKey(JdbcTemplate jdbc) {
-        jdbc.execute("ALTER DATABASE uhis1033_test SET app.pwd_key = '" + TEST_KEY + "'");
-    }
+    /** The job and the {@code User} entity's {@code @ColumnTransformer} both decrypt via the
+     * hardcoded {@code Constants.CORE_PLATFORM} key (UHIS-3601), so test rows are encrypted with
+     * that same literal rather than a disposable per-test key. */
+    private static final String TEST_KEY = com.mdtlabs.coreplatform.commonservice.common.Constants.CORE_PLATFORM;
 
     public static class TestDialect extends org.hibernate.dialect.PostgreSQLDialect {
         @Override
@@ -63,7 +55,6 @@ class PasswordHashMigrationTest {
     void migratesLegacyRowsAndLeavesEverythingElseAlone() throws Exception {
         var dataSource = dataSource();
         var jdbc = new JdbcTemplate(dataSource);
-        setPwdKey(jdbc);
         jdbc.execute("CREATE TABLE public.\"user\" (id BIGINT PRIMARY KEY, password BYTEA)");
         try {
             jdbc.execute("INSERT INTO public.\"user\" VALUES (1, " + encrypt(MOBILE) + ")");
@@ -102,16 +93,14 @@ class PasswordHashMigrationTest {
     @Test
     void doesNotOverwriteAResetThatLandsBetweenReadAndWrite() {
         var jdbc = new JdbcTemplate(dataSource());
-        setPwdKey(jdbc);
         jdbc.execute("CREATE TABLE public.\"user\" (id BIGINT PRIMARY KEY, password BYTEA, password_hash TEXT)");
         try {
             jdbc.execute("INSERT INTO public.\"user\" VALUES (1, " + encrypt(MOBILE) + ", NULL)");
             // A reset commits a new credential after the job has read the old one.
             jdbc.execute("UPDATE public.\"user\" SET password = " + encrypt("reset-credential") + " WHERE id = 1");
             int updated = jdbc.update("UPDATE public.\"user\" SET password_hash = ?, password = NULL "
-                            + "WHERE id = ? AND password_hash IS NULL AND public.pgp_sym_decrypt(password::bytea, "
-                            + "current_setting('app.pwd_key')) = ?",
-                    "stale-hash", 1, MOBILE);
+                            + "WHERE id = ? AND password_hash IS NULL AND public.pgp_sym_decrypt(password::bytea, ?) = ?",
+                    "stale-hash", 1, TEST_KEY, MOBILE);
             assertEquals(0, updated);
             assertNull(jdbc.queryForObject("SELECT password_hash FROM public.\"user\" WHERE id = 1", String.class));
         } finally {
@@ -121,7 +110,6 @@ class PasswordHashMigrationTest {
 
     @Test
     void staleProfileSaveDoesNotRestoreAnOldCredential() {
-        setPwdKey(new JdbcTemplate(dataSource()));
         var factory = new LocalContainerEntityManagerFactoryBean();
         factory.setDataSource(dataSource());
         factory.setPackagesToScan("com.mdtlabs.coreplatform.commonservice.common.model.entity");

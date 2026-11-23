@@ -10,6 +10,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
+import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
 import com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials;
 
@@ -26,14 +27,12 @@ import com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials;
 @ConditionalOnProperty(name = "app.password-migration.enabled", havingValue = "true")
 public class PasswordHashMigration implements ApplicationRunner {
 
-    private static final String SELECT_BATCH = "SELECT id, public.pgp_sym_decrypt(password::bytea, "
-            + "current_setting('app.pwd_key')) AS credential "
+    private static final String SELECT_BATCH = "SELECT id, public.pgp_sym_decrypt(password::bytea, ?) AS credential "
             + "FROM public.\"user\" WHERE password_hash IS NULL AND password IS NOT NULL AND id > ? "
             + "ORDER BY id LIMIT ?";
 
     private static final String MIGRATE_ROW = "UPDATE public.\"user\" SET password_hash = ?, password = NULL "
-            + "WHERE id = ? AND password_hash IS NULL AND public.pgp_sym_decrypt(password::bytea, "
-            + "current_setting('app.pwd_key')) = ?";
+            + "WHERE id = ? AND password_hash IS NULL AND public.pgp_sym_decrypt(password::bytea, ?) = ?";
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -82,7 +81,7 @@ public class PasswordHashMigration implements ApplicationRunner {
         long lastId = 0;
         while (true) {
             List<Map<String, Object>> batch =
-                    jdbcTemplate.queryForList(SELECT_BATCH, lastId, batchSize);
+                    jdbcTemplate.queryForList(SELECT_BATCH, Constants.CORE_PLATFORM, lastId, batchSize);
             if (batch.isEmpty()) {
                 return new int[] {migrated, skipped};
             }
@@ -96,7 +95,7 @@ public class PasswordHashMigration implements ApplicationRunner {
                     continue;
                 }
                 String hash = PasswordCredentials.encoder().encode(PasswordCredentials.canonicalize(credential));
-                migrated += jdbcTemplate.update(MIGRATE_ROW, hash, id, credential);
+                migrated += jdbcTemplate.update(MIGRATE_ROW, hash, id, Constants.CORE_PLATFORM, credential);
             }
         }
     }
