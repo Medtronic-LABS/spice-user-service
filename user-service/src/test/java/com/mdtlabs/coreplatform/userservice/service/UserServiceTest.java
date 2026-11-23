@@ -1224,6 +1224,112 @@ class UserServiceTest {
     }
 
     @Test
+    void validateAndCreateUsers_logAggregateCountsWithoutPii() {
+        String username = "pii-username";
+        String phone = "98584pii";
+        String email = "pii@example.org";
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setUsername(username);
+        request.setPhoneNumber(phone);
+        User saved = TestDataProvider.getUser();
+        saved.setId(42L);
+        saved.setUsername(username);
+        saved.setPhoneNumber(phone);
+        saved.setEmail(email);
+        List<User> users = List.of(saved);
+        when(userRepository.saveAll(users)).thenReturn(users);
+
+        // the whole stream, unfiltered: createUsers also runs forgotPassword, which fails here (no app URL)
+        List<String> logs = captureUserServiceLogs(() -> {
+            // the phone fails NUMBER_REGEX, so the failure reason is logged
+            assertThrows(BadRequestException.class, () -> userService.validateUsers(List.of(request)));
+            userService.createUsers(users);
+        });
+
+        assertTrue(logs.stream().anyMatch(log -> log.contains("[validateUsers] Entry: users=size=1")), logs.toString());
+        assertTrue(logs.stream().anyMatch(log -> log.contains("phoneNumber invalid: reason=non-numeric, length=8")), logs.toString());
+        assertTrue(logs.stream().anyMatch(log -> log.contains("[CREATE-USERS] Saved 1 users: ids=[42]")), logs.toString());
+        // the PII-free configuration diagnostic (no app URL) is kept; the username is not
+        assertTrue(logs.stream().anyMatch(log -> log.contains("[FORGOT-PWD] Exception for userId: 42, error: NullPointerException: "
+                + "Cannot invoke \"String.concat(String)\" because \"this.appUrl\" is null")), logs.toString());
+        assertNoneContain(logs, username, phone, email, TestConstants.COUNTRY_CODE);
+    }
+
+    @Test
+    void createUsers_moreThanTwentyUsers_logsTotalAndFirstTwentyIds() {
+        List<User> users = new ArrayList<>();
+        for (long id = 1; id <= 25; id++) {
+            User user = TestDataProvider.getUser();
+            user.setId(id);
+            user.setUsername("bulk-user-" + id);
+            user.setEmail("bulk-" + id + "@example.invalid");
+            users.add(user);
+        }
+        when(userRepository.saveAll(users)).thenReturn(users);
+
+        List<String> logs = captureUserServiceLogs(() -> userService.createUsers(users));
+
+        assertTrue(logs.stream().anyMatch(log -> log.contains(
+                "[CREATE-USERS] Saved 25 users: ids=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] (+5 more)")),
+                logs.toString());
+        assertNoneContain(logs, "bulk-user-", "@example.invalid");
+    }
+
+    @Test
+    void validateUsers_blankUsername_logsReasonWithoutSuppliedValues() {
+        String phone = "98584pii";
+        String email = "pii@example.org";
+        UserRequestDTO blank = TestDataProvider.getUserRequestDTO();
+        blank.setUsername("   ");
+        blank.setPhoneNumber(phone);
+        blank.setEmail(email);
+        UserRequestDTO missing = TestDataProvider.getUserRequestDTO();
+        missing.setUsername(null);
+        missing.setPhoneNumber(phone);
+        missing.setEmail(email);
+
+        List<String> logs = captureUserServiceLogs(() -> {
+            assertThrows(BadRequestException.class, () -> userService.validateUsers(List.of(blank)));
+            assertThrows(BadRequestException.class, () -> userService.validateUsers(List.of(missing)));
+        });
+
+        Assertions.assertEquals(2, logs.stream().filter(log -> log.contains("Validation failed at user[0]: username is null or blank")).count(),
+                logs.toString());
+        assertNoneContain(logs, phone, email, TestConstants.COUNTRY_CODE);
+    }
+
+    /**
+     * Captures every log event (formatted message plus any attached stack trace) while the action runs.
+     * TestDataProvider.init() is not used: it mocks MessageFormat, which blanks every log message.
+     */
+    private static List<String> captureUserServiceLogs(Runnable action) {
+        UserContextDTO contextDto = new UserContextDTO();
+        contextDto.setClient("test-client");
+        ch.qos.logback.classic.Logger root = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory
+                .getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+        ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent> appender =
+                new ch.qos.logback.core.read.ListAppender<>();
+        appender.start();
+        root.addAppender(appender);
+        try (MockedStatic<UserContextHolder> mockedHolder = mockStatic(UserContextHolder.class)) {
+            mockedHolder.when(UserContextHolder::getUserDto).thenReturn(contextDto);
+            action.run();
+        } finally {
+            root.detachAppender(appender);
+        }
+        return appender.list.stream().map(event -> event.getFormattedMessage() + (null == event.getThrowableProxy() ? ""
+                : ch.qos.logback.classic.spi.ThrowableProxyUtil.asString(event.getThrowableProxy()))).toList();
+    }
+
+    private static void assertNoneContain(List<String> logs, String... values) {
+        logs.forEach(log -> {
+            for (String value : values) {
+                Assertions.assertFalse(log.contains(value), () -> "log leaks '" + value + "': " + log);
+            }
+        });
+    }
+
+    @Test
     void createUsers() {
         List<User> users = List.of(TestDataProvider.getUser());
         TestDataProvider.init();

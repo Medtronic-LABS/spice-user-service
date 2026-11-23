@@ -104,7 +104,8 @@ public class LogoutSuccess implements LogoutSuccessHandler {
             String redisKey = StringUtil.concatString(Constants.SPICE, Constants.COLON, Constants.LOGIN,
                     Constants.COLON, userDetail.getUsername(), Constants.COLON,
                     token.substring(Constants.BEARER.length()));
-            userTokenService.deleteUserTokenByToken(redisKey, token.substring(Constants.BEARER.length()));
+            userTokenService.deleteUserTokenByToken(redisKey, token.substring(Constants.BEARER.length()),
+                    userDetail.getId(), userDetail.getUsername());
             if (Constants.CLIENT_WEB.equals(client)) {
                 ResponseCookie responseCookie;
                 if (Constants.DEV_ENVIRONMENT.equals(environment)) {

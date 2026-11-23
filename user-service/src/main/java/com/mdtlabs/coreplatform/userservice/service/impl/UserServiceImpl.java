@@ -163,6 +163,7 @@ import com.mdtlabs.coreplatform.userservice.util.UserNormalizationUtil;
 import com.mdtlabs.coreplatform.userservice.util.GeoEnrichmentUtil;
 import com.mdtlabs.coreplatform.userservice.util.UserTransactionExecutor;
 import com.mdtlabs.coreplatform.userservice.util.UserTransactionExecutor.Association;
+import com.mdtlabs.coreplatform.userservice.util.LogSanitizer;
 import com.mdtlabs.coreplatform.userservice.util.PersistentSessionRevoker;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
@@ -256,6 +257,9 @@ public class UserServiceImpl implements UserService {
     private final UserResyncRequestRepository userResyncRequestRepository;
 
     private final int urlLength = 10;
+
+    /** Caps the created-user id list in the bulk-create log line; the total count is always logged. */
+    static final int MAX_LOGGED_USER_IDS = 20;
 
     /**
      * Everything {@code UserResponseDTO} reads from a {@link User}.
@@ -448,9 +452,9 @@ public class UserServiceImpl implements UserService {
                     userRepository.save(user);
                     return Boolean.TRUE;
                 } catch (Exception exception) {
-                    Logger.logError(String.format("[FORGOT-PWD] Exception for user: %s, error: %s",
-                            user.getUsername(), exception.getMessage()));
-                    Logger.logError(String.valueOf(exception));
+                    // userId and a sanitised cause: never the username/email/phone or a downstream response body
+                    Logger.logError(String.format("[FORGOT-PWD] Exception for userId: %s, error: %s", user.getId(),
+                            LogSanitizer.safeCause(exception, user.getUsername(), user.getEmail(), user.getPhoneNumber())));
                 }
             }
             return Boolean.FALSE;
@@ -732,8 +736,6 @@ public class UserServiceImpl implements UserService {
         if (Objects.nonNull(users) && !users.isEmpty()) {
             for (int i = 0; i < users.size(); i++) {
                 UserRequestDTO user = users.get(i);
-                Logger.logInfo(String.format("[validateUsers] User[%d]: id=%s, username=%s, phoneNumber=%s, countryCode=%s, roleIds=%s",
-                        i, user.getId(), user.getUsername(), user.getPhoneNumber(), user.getCountryCode(), user.getRoleIds()));
                 boolean isNewUser = Objects.isNull(user.getId());
                 boolean validRoleIds = user.getRoleIds() != null && !user.getRoleIds().isEmpty();
                 if (!validRoleIds) {
@@ -754,16 +756,20 @@ public class UserServiceImpl implements UserService {
                         validationFailureReason = "username is null or blank";
                         failingUserIndex = i;
                         isValidUser = false;
-                        Logger.logError(String.format("[validateUsers] Validation failed at user[%d]: %s (username=%s)",
-                                i, validationFailureReason, user.getUsername()));
+                        Logger.logError(String.format("[validateUsers] Validation failed at user[%d]: %s",
+                                i, validationFailureReason));
                         break;
                     }
                     if (!validPhone) {
-                        validationFailureReason = String.format("phoneNumber invalid: value=%s, null=%s, blank=%s, matchesRegex=%s",
-                                user.getPhoneNumber(),
-                                phoneNumber == null,
-                                phoneNumber != null && phoneNumber.isBlank(),
-                                phoneNumber != null && !phoneNumber.isBlank() && phoneNumber.matches(Constants.NUMBER_REGEX));
+                        // category and length only, never the digits
+                        String phoneProblem = "non-numeric";
+                        if (phoneNumber == null) {
+                            phoneProblem = "missing";
+                        } else if (phoneNumber.isBlank()) {
+                            phoneProblem = "blank";
+                        }
+                        validationFailureReason = String.format("phoneNumber invalid: reason=%s, length=%d",
+                                phoneProblem, phoneNumber == null ? 0 : phoneNumber.length());
                         failingUserIndex = i;
                         isValidUser = false;
                         Logger.logError(String.format("[validateUsers] Validation failed at user[%d]: %s (NUMBER_REGEX=%s)",
@@ -930,9 +936,12 @@ public class UserServiceImpl implements UserService {
         Logger.logInfo(String.format("[CREATE-USERS] Saving %d users", users.size()));
         users.forEach(this::storeSuppliedPassword);
         userResponse = userRepository.saveAll(users);
+        List<Long> savedIds = userResponse.stream().map(User::getId).toList();
+        int loggedIds = Math.min(savedIds.size(), MAX_LOGGED_USER_IDS);
+        Logger.logInfo(String.format("[CREATE-USERS] Saved %d users: ids=%s%s", savedIds.size(),
+                savedIds.subList(0, loggedIds),
+                savedIds.size() > loggedIds ? String.format(" (+%d more)", savedIds.size() - loggedIds) : ""));
         for (User user : userResponse) {
-            Logger.logInfo(String.format("[CREATE-USERS] Saved user: id=%d, username=%s, email=%s, passwordIsNull=%s",
-                    user.getId(), user.getUsername(), user.getEmail(), !PasswordCredentials.hasPassword(user)));
             forgotPassword(user, Boolean.TRUE, UserContextHolder.getUserDto().getClient(), null);
         }
         return userResponse;

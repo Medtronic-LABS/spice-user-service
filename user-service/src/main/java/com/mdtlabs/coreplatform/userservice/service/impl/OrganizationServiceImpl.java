@@ -76,6 +76,7 @@ import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 import com.mdtlabs.coreplatform.userservice.service.geoscope.GeoScopeService;
 import com.mdtlabs.coreplatform.userservice.util.GeoEnrichmentUtil;
+import com.mdtlabs.coreplatform.userservice.util.LogSanitizer;
 
 /**
  * <p>
@@ -425,8 +426,9 @@ public class OrganizationServiceImpl implements OrganizationService {
         String kormiUsername = kormiRequestDto.getUsername();
         User createdUser = usernameToUser.get(UserNormalizationUtil.normalizeToLowerCase(kormiUsername));
         if (createdUser == null) {
-            Logger.logError(String.format("[createHealthFacility] Shasthya Shebika skipped: Kormi username=%s not found in created users (map keys: %s)",
-                    kormiUsername, usernameToUser.keySet()));
+            // counts only: the Kormi username and the map keys (every username in the batch) are never logged
+            Logger.logError(String.format("[createHealthFacility] Shasthya Shebika skipped: Kormi not found in created users (createdUsers=%d, shebikaCount=%d)",
+                    usernameToUser.size(), userWithSS.getShasthyaShebikas().size()));
             return;
         }
         try {
@@ -436,20 +438,23 @@ public class OrganizationServiceImpl implements OrganizationService {
             KormiWithShebikasRequestDTO kormiRequest = new KormiWithShebikasRequestDTO();
             kormiRequest.setShasthyaKormi(kormiForAdmin);
             kormiRequest.setShasthyaShebikas(userWithSS.getShasthyaShebikas());
-            Logger.logInfo(String.format("[createHealthFacility] Creating Shasthya Shebikas for Kormi user: username=%s, userId=%s, shebikaCount=%d",
-                    kormiUsername, createdUser.getId(), userWithSS.getShasthyaShebikas().size()));
+            Logger.logInfo(String.format("[createHealthFacility] Creating Shasthya Shebikas for Kormi userId=%s, shebikaCount=%d",
+                    createdUser.getId(), userWithSS.getShasthyaShebikas().size()));
             adminServiceApiInterface.createOrUpdateKormiWithShebikas(
                     CommonUtil.getAuthToken(),
                     CommonUtil.getAuthCookie(),
                     UserContextHolder.getUserDto().getClient(),
                     kormiRequest);
-            Logger.logInfo(String.format("[createHealthFacility] Shasthya Shebika creation succeeded for Kormi user: username=%s, userId=%s",
-                    kormiUsername, createdUser.getId()));
+            Logger.logInfo(String.format("[createHealthFacility] Shasthya Shebika creation succeeded for Kormi userId=%s, shebikaCount=%d",
+                    createdUser.getId(), userWithSS.getShasthyaShebikas().size()));
         } catch (RuntimeException e) {
-            Logger.logError(String.format("[createHealthFacility] Shasthya Shebika creation failed for Kormi user: username=%s, userId=%s, error=%s",
-                    kormiUsername, createdUser.getId(), e.getMessage()));
+            // sanitised cause: never the Kormi username/email/phone or the admin-service response body
+            Logger.logError(String.format("[createHealthFacility] Shasthya Shebika creation failed for Kormi userId=%s, error=%s",
+                    createdUser.getId(), LogSanitizer.safeCause(e, kormiUsername, kormiRequestDto.getEmail(),
+                            kormiRequestDto.getPhoneNumber())));
+            // returned verbatim as the HTTP 400 body (error code 21011 = "{0}"), so it stays generic
             throw new PartiallyCompletedException(21011,
-                    "Partially completed: Health facility and user (" + kormiUsername + ") were created, but Shasthya Shebika creation failed: " + e.getMessage());
+                    "Partially completed: Health facility and users were created, but Shasthya Shebika creation failed.");
         }
     }
 

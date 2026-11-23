@@ -315,6 +315,127 @@ class OrganizationServiceTest {
         TestDataProvider.cleanUp();
     }
 
+    private static final String KORMI_CANARY = "kormi.canary@example.invalid";
+    private static final String OTHER_USER_CANARY = "other.canary@example.invalid";
+    private static final String BODY_CANARY = "SECRET-BODY phone=CANARY-555-0199";
+
+    /**
+     * Runs the Kormi/Shebika step directly (TestDataProvider.init() mocks MessageFormat, which blanks every log
+     * and exception message) and returns everything logged: formatted message plus any attached stack trace.
+     */
+    private List<String> runKormiStep(Map<String, User> usernameToUser, java.util.concurrent.atomic.AtomicReference<RuntimeException> thrown) {
+        UserRequestDTO kormi = new UserRequestDTO();
+        kormi.setUsername(KORMI_CANARY);
+        com.mdtlabs.coreplatform.userservice.model.ShasthyaShebikaItemDTO shebika =
+                new com.mdtlabs.coreplatform.userservice.model.ShasthyaShebikaItemDTO();
+        shebika.setName("Canary Shebika");
+        UserWithSSRequestDTO userWithSS = new UserWithSSRequestDTO();
+        userWithSS.setUser(kormi);
+        userWithSS.setShasthyaShebikas(List.of(shebika, new com.mdtlabs.coreplatform.userservice.model.ShasthyaShebikaItemDTO()));
+        Organization organization = new Organization();
+        organization.setId(5L);
+        com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO context =
+                new com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO();
+        context.setClient("web");
+        ch.qos.logback.classic.Logger root = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+        ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent> appender = new ch.qos.logback.core.read.ListAppender<>();
+        appender.start();
+        root.addAppender(appender);
+        try (org.mockito.MockedStatic<com.mdtlabs.coreplatform.commonservice.common.CommonUtil> commonUtil =
+                     org.mockito.Mockito.mockStatic(com.mdtlabs.coreplatform.commonservice.common.CommonUtil.class);
+             org.mockito.MockedStatic<com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder> holder =
+                     org.mockito.Mockito.mockStatic(com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder.class)) {
+            commonUtil.when(com.mdtlabs.coreplatform.commonservice.common.CommonUtil::getAuthToken).thenReturn("BearerTest");
+            holder.when(com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder::getUserDto).thenReturn(context);
+            org.springframework.test.util.ReflectionTestUtils.invokeMethod(organizationService,
+                    "createShasthyaShebikasForOneKormi", userWithSS, usernameToUser, organization);
+        } catch (RuntimeException exception) {
+            thrown.set(exception);
+        } finally {
+            root.detachAppender(appender);
+        }
+        return appender.list.stream().map(event -> event.getFormattedMessage() + (null == event.getThrowableProxy() ? ""
+                : ch.qos.logback.classic.spi.ThrowableProxyUtil.asString(event.getThrowableProxy()))).toList();
+    }
+
+    private static void assertNoKormiCanaries(List<String> logs) {
+        logs.forEach(log -> {
+            assertFalse(log.contains(KORMI_CANARY), log);
+            assertFalse(log.contains(OTHER_USER_CANARY), log);
+            assertFalse(log.contains(BODY_CANARY), log);
+        });
+    }
+
+    @Test
+    void kormiNotInCreatedUsers_logsCountsButNoUsernames() {
+        User other = new User();
+        other.setId(20L);
+        java.util.concurrent.atomic.AtomicReference<RuntimeException> thrown = new java.util.concurrent.atomic.AtomicReference<>();
+
+        List<String> logs = runKormiStep(Map.of(OTHER_USER_CANARY, other), thrown);
+
+        assertNull(thrown.get());
+        assertTrue(logs.stream().anyMatch(log -> log.contains("Kormi not found in created users (createdUsers=1, shebikaCount=2)")), logs.toString());
+        assertNoKormiCanaries(logs);
+        verify(adminServiceApiInterface, org.mockito.Mockito.never()).createOrUpdateKormiWithShebikas(any(), any(), any(), any());
+    }
+
+    @Test
+    void kormiShebikaCreationSucceeds_logsUserIdAndCountOnly() {
+        User kormi = new User();
+        kormi.setId(10L);
+        when(modelMapper.map(any(), eq(UserRequestDTO.class))).thenReturn(new UserRequestDTO());
+        java.util.concurrent.atomic.AtomicReference<RuntimeException> thrown = new java.util.concurrent.atomic.AtomicReference<>();
+
+        List<String> logs = runKormiStep(Map.of(KORMI_CANARY, kormi), thrown);
+
+        assertNull(thrown.get());
+        assertTrue(logs.stream().anyMatch(log -> log.contains("Creating Shasthya Shebikas for Kormi userId=10, shebikaCount=2")), logs.toString());
+        assertTrue(logs.stream().anyMatch(log -> log.contains("Shasthya Shebika creation succeeded for Kormi userId=10, shebikaCount=2")), logs.toString());
+        assertNoKormiCanaries(logs);
+    }
+
+    @Test
+    void kormiShebikaFeignFailure_logAndExceptionCarryNoUsernameOrResponseBody() {
+        User kormi = new User();
+        kormi.setId(10L);
+        when(modelMapper.map(any(), eq(UserRequestDTO.class))).thenReturn(new UserRequestDTO());
+        feign.Request feignRequest = feign.Request.create(feign.Request.HttpMethod.POST,
+                "http://admin-service/shasthya-shebika/kormi-with-shebikas", Map.of(), null, java.nio.charset.StandardCharsets.UTF_8, null);
+        feign.Response response = feign.Response.builder().status(500).reason("Server Error").request(feignRequest).headers(Map.of())
+                .body("{\"message\":\"duplicate user " + KORMI_CANARY + " " + BODY_CANARY + "\"}", java.nio.charset.StandardCharsets.UTF_8).build();
+        feign.FeignException feignException = feign.FeignException.errorStatus("AdminServiceApiInterface#createOrUpdateKormiWithShebikas", response);
+        assertTrue(feignException.getMessage().contains(BODY_CANARY), "precondition: the Feign message carries the response body");
+        doThrow(feignException).when(adminServiceApiInterface).createOrUpdateKormiWithShebikas(any(), any(), any(), any());
+        java.util.concurrent.atomic.AtomicReference<RuntimeException> thrown = new java.util.concurrent.atomic.AtomicReference<>();
+
+        List<String> logs = runKormiStep(Map.of(KORMI_CANARY, kormi), thrown);
+
+        PartiallyCompletedException exception = Assertions.assertInstanceOf(PartiallyCompletedException.class, thrown.get());
+        // ServicesExceptionHandler returns getMessage() as the HTTP 400 body (21011 = "{0}")
+        assertEquals("Partially completed: Health facility and users were created, but Shasthya Shebika creation failed.",
+                exception.getMessage());
+        assertTrue(logs.stream().anyMatch(log -> log.contains("Shasthya Shebika creation failed for Kormi userId=10, error=FeignException status=500")), logs.toString());
+        assertNoKormiCanaries(logs);
+    }
+
+    @Test
+    void kormiShebikaNonFeignFailure_keepsSafeDiagnosticButRedactsUsername() {
+        User kormi = new User();
+        kormi.setId(10L);
+        when(modelMapper.map(any(), eq(UserRequestDTO.class))).thenReturn(new UserRequestDTO());
+        doThrow(new IllegalStateException("admin-service rejected " + KORMI_CANARY + ": duplicate shebika"))
+                .when(adminServiceApiInterface).createOrUpdateKormiWithShebikas(any(), any(), any(), any());
+        java.util.concurrent.atomic.AtomicReference<RuntimeException> thrown = new java.util.concurrent.atomic.AtomicReference<>();
+
+        List<String> logs = runKormiStep(Map.of(KORMI_CANARY, kormi), thrown);
+
+        Assertions.assertInstanceOf(PartiallyCompletedException.class, thrown.get());
+        assertTrue(logs.stream().anyMatch(log -> log.contains("Shasthya Shebika creation failed for Kormi userId=10, "
+                + "error=IllegalStateException: admin-service rejected [REDACTED]: duplicate shebika")), logs.toString());
+        assertNoKormiCanaries(logs);
+    }
+
     @Test
     @DisplayName("Create health facility with linkedSupervisorIds calls addPeerSupervisors")
     void createHealthFacility_withLinkedSupervisorIds_callsAddPeerSupervisors() {

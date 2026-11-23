@@ -37,8 +37,11 @@ public interface UserTokenService {
      *
      * @param redisKey The redis key associated with the UserToken.
      * @param token    The token of the UserToken to be deleted.
+     * @param userId   The ID of the user, from the decrypted token, used only for logging. May be null when the
+     *                 token's userData claim carries no id; it is then logged as {@code null}.
+     * @param username The username from the decrypted token, used only to redact it from failure logs; may be null.
      */
-    void deleteUserTokenByToken(String redisKey, String token);
+    void deleteUserTokenByToken(String redisKey, String token, Long userId, String username);
 
     /**
      * <p>
