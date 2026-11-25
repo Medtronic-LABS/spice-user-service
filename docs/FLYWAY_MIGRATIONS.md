@@ -38,7 +38,7 @@ A new, empty database starts from `user-service/src/main/resources/db/baseline/`
 (`BaselineMigrationStrategy`):
 
 1. If the schema has no tables, it applies the two baseline files in one transaction, then records the baseline in
-   Flyway's history at their version (`2026.11.05.000`). A failure rolls back and stops the service, so the database stays empty.
+   Flyway's history at their version (`2026.11.20.000`). A failure rolls back and stops the service, so the database stays empty.
 2. Flyway then runs as usual. Anything newer than the baseline version, such as a migration that arrives from UHIS, is applied.
 3. A database that already has tables is left to Flyway exactly as before: the baseline is never applied to it.
 
@@ -51,7 +51,7 @@ together on an empty database are serialised by an advisory lock. The files load
 | `V<latest>__baseline_schema.sql` | The end-state schema (119 tables), no rows. Generated. |
 | `V<latest>__required_data.sql` | The only rows the backend needs: 2 roles and 34 open URIs. Generated from the migrations. |
 
-`<latest>` is the version of the latest migration (now `V2026_11_05_000`). Both files carry it, and the baseline is recorded at it.
+`<latest>` is the version of the latest migration (now `V2026_11_20_000`). Both files carry it, and the baseline is recorded at it.
 
 The required rows were found by starting auth-service and user-service on the empty schema and adding only what failed:
 
@@ -309,3 +309,5 @@ required data by itself if it is a role or an open URI) or whether it belongs to
 | `V2026_11_03_002__ADD_REMOTE_RESYNC_API_PERMISSIONS.sql` | reference |  |
 | `V2026_11_03_003__ADD_RESYNC_LIST_API_PERMISSION.sql` | reference |  |
 | `V2026_11_05_000__FIX_OFFLINE_SYNC_OUTBOX_MESSAGE_BODY_NULLABLE.sql` | schema |  |
+| `V2026_11_12_000__CREATE_OFFLINE_SYNC_ARCHIVE_TABLES.sql` | schema |  |
+| `V2026_11_20_000__RETIRE_SEED_USER_LEGACY_PASSWORD.sql` | reference | data only: the seed super user's legacy password |
