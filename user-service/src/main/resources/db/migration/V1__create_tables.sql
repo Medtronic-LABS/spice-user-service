@@ -321,8 +321,6 @@ INSERT INTO public.user_role(
 	user_id, role_id)
 	VALUES (1, 1);
 
-UPDATE "user" SET password = PGP_SYM_ENCRYPT('REMOVED', 'REMOVED');
-
 CREATE TABLE form_meta (
     id SERIAL PRIMARY KEY,
     form_input VARCHAR,

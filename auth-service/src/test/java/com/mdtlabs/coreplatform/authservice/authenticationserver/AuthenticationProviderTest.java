@@ -20,7 +20,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.classic.spi.ThrowableProxyUtil;
+import ch.qos.logback.core.read.ListAppender;
 import org.junit.jupiter.api.AfterEach;
+import org.slf4j.LoggerFactory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -330,6 +335,78 @@ class AuthenticationProviderTest {
 
         //then
         assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(authentication));
+    }
+
+    @Test
+    void failedLoginIsLoggedAtWarnWithoutAttemptedUsername() {
+        // the attempted username can be a mistyped password
+        String attempted = "mistyped-secret-pwd";
+        User noPassword = TestDataProvider.getUser();
+        noPassword.setPassword(null);
+        noPassword.setPasswordHash(null);
+        when(userRepository.getUserByAny(attempted)).thenReturn(null);
+        when(userRepository.getUserByAny(TestConstants.USER_NAME)).thenReturn(noPassword);
+
+        ch.qos.logback.classic.Logger root = (ch.qos.logback.classic.Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        root.addAppender(appender);
+        try {
+            assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(
+                    new UsernamePasswordAuthenticationToken(attempted, "spice123")));
+            assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(
+                    new UsernamePasswordAuthenticationToken(TestConstants.USER_NAME, "spice123")));
+        } finally {
+            root.detachAppender(appender);
+        }
+
+        List<ILoggingEvent> failures = appender.list.stream()
+                .filter(event -> event.getFormattedMessage().contains("Login failed")).toList();
+        assertEquals(2, failures.size(), appender.list.toString());
+        failures.forEach(event -> assertEquals(Level.WARN, event.getLevel()));
+        appender.list.forEach(event -> {
+            String log = event.getFormattedMessage()
+                    + (null == event.getThrowableProxy() ? "" : ThrowableProxyUtil.asString(event.getThrowableProxy()));
+            assertFalse(log.contains(attempted), log);
+            assertFalse(log.contains(TestConstants.USER_NAME), log);
+        });
+    }
+
+    @Test
+    void wrongPasswordIsLoggedAtWarnWithUserIdButNoUsernameOrPassword() {
+        String username = "wrong.password.canary@example.invalid";
+        String wrongPassword = "cd".repeat(64);
+        User user = TestDataProvider.getUser();
+        user.setPassword("ab".repeat(64));
+        user.setIsBlocked(false);
+        user.setInvalidLoginAttempts(0);
+        when(userRepository.getUserByAny(username)).thenReturn(user);
+        ReflectionTestUtils.setField(authenticationProvider, "loginCountLimit", 5);
+
+        ch.qos.logback.classic.Logger root = (ch.qos.logback.classic.Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        root.addAppender(appender);
+        try {
+            assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(
+                    new UsernamePasswordAuthenticationToken(username, wrongPassword)));
+        } finally {
+            root.detachAppender(appender);
+        }
+
+        List<ILoggingEvent> failures = appender.list.stream()
+                .filter(event -> event.getFormattedMessage().contains("Login failed")).toList();
+        assertEquals(1, failures.size(), appender.list.toString());
+        assertEquals(Level.WARN, failures.get(0).getLevel());
+        assertTrue(failures.get(0).getFormattedMessage().endsWith("Login failed: invalid credentials for userId=" + user.getId()),
+                failures.get(0).getFormattedMessage());
+        appender.list.forEach(event -> {
+            String log = event.getFormattedMessage()
+                    + (null == event.getThrowableProxy() ? "" : ThrowableProxyUtil.asString(event.getThrowableProxy()));
+            assertFalse(log.contains(username), log);
+            assertFalse(log.contains(wrongPassword), log);
+            assertFalse(log.contains(user.getPassword()), log);
+        });
     }
 
     @Test

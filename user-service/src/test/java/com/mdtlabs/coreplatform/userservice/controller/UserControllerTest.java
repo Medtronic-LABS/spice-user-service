@@ -970,6 +970,19 @@ public class UserControllerTest {
     void updateResyncFreezeDelegatesToService() {
         com.mdtlabs.coreplatform.userservice.model.ResyncFreezeRequestDTO request =
                 new com.mdtlabs.coreplatform.userservice.model.ResyncFreezeRequestDTO();
+        when(userService.updateResyncFreeze(request)).thenReturn(Map.of(123L, "RELEASED", 456L, "NOT_FROZEN"));
+
+        var response = userController.updateResyncFreeze(request);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        verify(userService, times(1)).updateResyncFreeze(request);
+    }
+
+    @Test
+    void updateResyncFreezeReportsNotFrozenWhenNothingChanged() {
+        com.mdtlabs.coreplatform.userservice.model.ResyncFreezeRequestDTO request =
+                new com.mdtlabs.coreplatform.userservice.model.ResyncFreezeRequestDTO();
+        when(userService.updateResyncFreeze(request)).thenReturn(Map.of(123L, "NOT_FROZEN"));
 
         var response = userController.updateResyncFreeze(request);
 

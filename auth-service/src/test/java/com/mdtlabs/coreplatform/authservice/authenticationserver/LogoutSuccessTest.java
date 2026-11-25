@@ -118,6 +118,28 @@ public class LogoutSuccessTest {
     }
 
     @Test
+    void onLogoutSuccess_passesUserIdFromDecryptedTokenToTokenDeletion() throws Exception {
+        KeyPairGenerator keyGen = KeyPairGenerator.getInstance("RSA");
+        keyGen.initialize(2048);
+        KeyPair keyPair = keyGen.generateKeyPair();
+        ReflectionTestUtils.setField(logoutSuccess, "privateRsaKey", keyPair.getPrivate());
+        EncryptedJWT jwt = new EncryptedJWT(
+                new com.nimbusds.jose.JWEHeader(com.nimbusds.jose.JWEAlgorithm.RSA_OAEP_256, com.nimbusds.jose.EncryptionMethod.A128GCM),
+                new com.nimbusds.jwt.JWTClaimsSet.Builder()
+                        .claim(Constants.USER_DATA, java.util.Map.of("id", 42, "username", TestConstants.USER_NAME)).build());
+        jwt.encrypt(new com.nimbusds.jose.crypto.RSAEncrypter((java.security.interfaces.RSAPublicKey) keyPair.getPublic()));
+        String token = jwt.serialize();
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader(HttpHeaders.AUTHORIZATION, Constants.BEARER + token);
+
+        logoutSuccess.onLogoutSuccess(request, new MockHttpServletResponse(), mock(Authentication.class));
+
+        verify(userTokenService).deleteUserTokenByToken(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.eq(token), org.mockito.ArgumentMatchers.eq(42L),
+                org.mockito.ArgumentMatchers.eq(TestConstants.USER_NAME));
+    }
+
+    @Test
     void throwDataNotFoundException() {
         //given
         MockHttpServletRequest httpServletRequest = new MockHttpServletRequest();

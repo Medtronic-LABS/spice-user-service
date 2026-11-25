@@ -148,4 +148,54 @@ class DistrictCodeResolverTest {
         verify(districtRepository, never()).findDistinctCodesByVillageIds(any());
         verify(healthFacilityRepository, never()).findDistinctDistrictCodesByOrganizationIds(any());
     }
+
+    private User heUser() {
+        User user = TestDataProvider.getUser();
+        Role heRole = TestDataProvider.getRole();
+        heRole.setName(Constants.ROLE_HE);
+        user.setRoles(Set.of(heRole));
+        user.setVillages(new ArrayList<>());
+        user.setOrganizations(Set.of());
+        return user;
+    }
+
+    @Test
+    void resolve_chiefdomScopedSingleDistrict_returnsCode() {
+        //given
+        User user = heUser();
+        when(districtRepository.findDistinctCodesByUserChiefdoms(user.getId())).thenReturn(Set.of("52"));
+
+        //when
+        String districtCode = districtCodeResolver.resolve(user);
+
+        //then
+        Assertions.assertEquals("52", districtCode);
+    }
+
+    @Test
+    void resolve_chiefdomScopedMultipleDistricts_returnsNull() {
+        //given
+        User user = heUser();
+        when(districtRepository.findDistinctCodesByUserChiefdoms(user.getId())).thenReturn(Set.of("52", "27"));
+
+        //when
+        String districtCode = districtCodeResolver.resolve(user);
+
+        //then
+        Assertions.assertNull(districtCode);
+    }
+
+    @Test
+    void resolve_nonChiefdomScopedWithoutVillagesOrOrganizations_doesNotQueryChiefdoms() {
+        //given
+        User user = TestDataProvider.getUser();
+        user.setVillages(new ArrayList<>());
+        user.setOrganizations(Set.of());
+
+        //when
+        districtCodeResolver.resolve(user);
+
+        //then
+        verify(districtRepository, never()).findDistinctCodesByUserChiefdoms(any());
+    }
 }

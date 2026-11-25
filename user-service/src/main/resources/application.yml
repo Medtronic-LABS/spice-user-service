@@ -77,6 +77,9 @@ app:
    # and services not yet on the Argon2id-aware common-service must set this to false until they are
    # upgraded (see docs/PASSWORD_HASHING_ROLLOUT.md).
    password-hashing-enabled: ${APP_PASSWORD_HASHING_ENABLED:true}
+   # Fail fast on a missing/blank PASSWORD_COLUMN_KEY (see PasswordColumnKeyStartupValidator in common-service).
+   password-column-key:
+      validation-enabled: true
    # One-time bulk migration of legacy credentials to Argon2id (see docs/PASSWORD_HASHING_ROLLOUT.md); requires hashing enabled.
    password-migration:
       enabled: ${APP_PASSWORD_MIGRATION_ENABLED:false}

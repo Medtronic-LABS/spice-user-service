@@ -136,6 +136,27 @@ class UserResyncIT extends AbstractUserServiceIT {
     }
 
     @Test
+    void releaseOnNeverFrozenUserIsANoOp() {
+        long neverResynced = newUser();
+        long notFrozen = newUser();
+        insertRow(notFrozen, "token-nf", true);
+        Map<String, Object> before = jdbc.queryForMap("select is_frozen, updated_at from user_resync_request "
+                + "where user_id = ?", notFrozen);
+
+        Map<Long, String> first = userService.updateResyncFreeze(freeze(neverResynced, false));
+        Map<Long, String> second = userService.updateResyncFreeze(freeze(notFrozen, false));
+        Map<Long, String> repeated = userService.updateResyncFreeze(freeze(notFrozen, false));
+
+        assertEquals("NOT_FROZEN", first.get(neverResynced));
+        assertEquals("NOT_FROZEN", second.get(notFrozen));
+        assertEquals("NOT_FROZEN", repeated.get(notFrozen));
+        assertEquals(0, data.count("select count(*) from user_resync_request where user_id = ?", neverResynced));
+        assertEquals(before, jdbc.queryForMap("select is_frozen, updated_at from user_resync_request "
+                + "where user_id = ?", notFrozen));
+        verify(offlineServiceApiInterface, never()).invalidatePreSyncFiles(any(), any(), any(), any());
+    }
+
+    @Test
     void failedInvalidationPersistsNothing() {
         long userId = newUser();
         when(offlineServiceApiInterface.invalidatePreSyncFiles(any(), any(), any(), any()))

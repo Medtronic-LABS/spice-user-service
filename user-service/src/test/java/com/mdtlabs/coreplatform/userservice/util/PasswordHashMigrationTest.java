@@ -14,7 +14,6 @@ import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials;
 
@@ -26,6 +25,11 @@ class PasswordHashMigrationTest {
 
     private static final String WEB = "00" + "ab".repeat(63);
     private static final String MOBILE = "ab".repeat(63);
+
+    /** The job and the {@code User} entity's {@code @ColumnTransformer} both decrypt via the
+     * hardcoded {@code Constants.CORE_PLATFORM} key (UHIS-3601), so test rows are encrypted with
+     * that same literal rather than a disposable per-test key. */
+    private static final String TEST_KEY = com.mdtlabs.coreplatform.commonservice.common.Constants.CORE_PLATFORM;
 
     public static class TestDialect extends org.hibernate.dialect.PostgreSQLDialect {
         @Override
@@ -44,7 +48,7 @@ class PasswordHashMigrationTest {
     }
 
     private static String encrypt(String value) {
-        return "pgp_sym_encrypt('" + value + "', '" + Constants.CORE_PLATFORM + "')";
+        return "pgp_sym_encrypt('" + value + "', '" + TEST_KEY + "')";
     }
 
     @Test
@@ -77,7 +81,7 @@ class PasswordHashMigrationTest {
             assertNull(jdbc.queryForObject("SELECT password_hash FROM public.\"user\" WHERE id = 3", String.class));
             assertNull(jdbc.queryForObject("SELECT password_hash FROM public.\"user\" WHERE id = 4", String.class));
             assertEquals("x".repeat(129), jdbc.queryForObject("SELECT pgp_sym_decrypt(password, '"
-                    + Constants.CORE_PLATFORM + "') FROM public.\"user\" WHERE id = 4", String.class));
+                    + TEST_KEY + "') FROM public.\"user\" WHERE id = 4", String.class));
 
             // Re-running only revisits the skipped row.
             assertArrayEquals(new int[] {0, 1}, job.migrate());
@@ -96,7 +100,7 @@ class PasswordHashMigrationTest {
             jdbc.execute("UPDATE public.\"user\" SET password = " + encrypt("reset-credential") + " WHERE id = 1");
             int updated = jdbc.update("UPDATE public.\"user\" SET password_hash = ?, password = NULL "
                             + "WHERE id = ? AND password_hash IS NULL AND public.pgp_sym_decrypt(password::bytea, ?) = ?",
-                    "stale-hash", 1, Constants.CORE_PLATFORM, MOBILE);
+                    "stale-hash", 1, TEST_KEY, MOBILE);
             assertEquals(0, updated);
             assertNull(jdbc.queryForObject("SELECT password_hash FROM public.\"user\" WHERE id = 1", String.class));
         } finally {

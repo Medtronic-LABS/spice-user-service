@@ -57,6 +57,7 @@ import com.mdtlabs.coreplatform.userservice.model.DistrictDTO;
 import com.mdtlabs.coreplatform.userservice.model.UpazilaDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserDistrictUpdateRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.BranchUsersReportRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.ResyncFreezeOutcome;
 import com.mdtlabs.coreplatform.userservice.model.ResyncFreezeRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.ResyncListRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.ResyncRequestDetailsDTO;
@@ -1124,17 +1125,23 @@ public class UserController {
     /**
      * <p>
      * Freezes or releases the given users' active resync request, keeping its token (UHIS-3301).
-     * When {@code scope} is given, the request's scope is updated too; otherwise it is kept. Always
-     * logs the users out.
+     * When {@code scope} is given, the request's scope is updated too; otherwise it is kept. A freeze
+     * logs the users out; a release logs out only the users who were actually frozen, and leaves
+     * everyone else untouched (UHIS-3355).
      * </p>
      *
      * @param request {@link ResyncFreezeRequestDTO} users, the new frozen state, optional scope, and whether to clear slices on release
-     * @return {@link SuccessResponse} confirmation
+     * @return {@link SuccessResponse} each user's outcome ({@code FROZEN}, {@code RELEASED} or {@code NOT_FROZEN});
+     *         code 27024 when no user was frozen and nothing was changed
      */
     @PutMapping("/resync")
-    public SuccessResponse<Boolean> updateResyncFreeze(@RequestBody ResyncFreezeRequestDTO request) {
-        userService.updateResyncFreeze(request);
-        return new SuccessResponse<>(SuccessCode.RESYNC_FREEZE_UPDATED, Boolean.TRUE, HttpStatus.OK);
+    public SuccessResponse<Map<Long, String>> updateResyncFreeze(@RequestBody ResyncFreezeRequestDTO request) {
+        Map<Long, String> outcomes = userService.updateResyncFreeze(request);
+        // A release where no target was frozen changed nothing; say so instead of a generic success.
+        boolean nothingChanged = Objects.nonNull(outcomes) && !outcomes.isEmpty() && outcomes.values().stream()
+                .allMatch(ResyncFreezeOutcome.NOT_FROZEN.name()::equals);
+        return new SuccessResponse<>(nothingChanged ? SuccessCode.RESYNC_NOT_FROZEN : SuccessCode.RESYNC_FREEZE_UPDATED,
+                outcomes, HttpStatus.OK);
     }
 
     /**

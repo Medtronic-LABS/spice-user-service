@@ -169,11 +169,11 @@ public class AuthenticationProvider implements org.springframework.security.auth
         User user = null;
         user = userRepository.getUserByAny(username.toLowerCase());
         if (null == user) {
-            Logger.logError(StringUtil.constructString(ErrorConstants.INFO_USER_NOT_EXIST, username));
+            Logger.logWarn("Login failed: username does not exist");
             throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_USER);
         }
         if (!PasswordCredentials.hasPassword(user)) {
-            Logger.logError(StringUtil.constructString(ErrorConstants.PASSWORD_NOT_EXIST, username));
+            Logger.logWarn(String.format("Login failed: password not set for userId=%s", user.getId()));
             throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_USER);
         }
 
@@ -194,6 +194,7 @@ public class AuthenticationProvider implements org.springframework.security.auth
                 throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_ATTEMPTS);
             }
             if (!matches) {
+                Logger.logWarn(String.format("Login failed: invalid credentials for userId=%s", user.getId()));
                 throw new BadCredentialsException(ErrorConstants.ERROR_INVALID_USER);
             }
         }
