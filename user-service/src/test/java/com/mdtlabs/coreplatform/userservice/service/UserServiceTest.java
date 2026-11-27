@@ -1249,9 +1249,13 @@ class UserServiceTest {
         assertTrue(logs.stream().anyMatch(log -> log.contains("[validateUsers] Entry: users=size=1")), logs.toString());
         assertTrue(logs.stream().anyMatch(log -> log.contains("phoneNumber invalid: reason=non-numeric, length=8")), logs.toString());
         assertTrue(logs.stream().anyMatch(log -> log.contains("[CREATE-USERS] Saved 1 users: ids=[42]")), logs.toString());
-        // the PII-free configuration diagnostic (no app URL) is kept; the username is not
-        assertTrue(logs.stream().anyMatch(log -> log.contains("[FORGOT-PWD] Exception for userId: 42, error: NullPointerException: "
-                + "Cannot invoke \"String.concat(String)\" because \"this.appUrl\" is null")), logs.toString());
+        // the PII-free configuration diagnostic (no app URL) is kept, with the failing stage and the
+        // throw site's own frame; the username is not
+        assertTrue(logs.stream().anyMatch(log -> log.contains(
+                "[FORGOT-PWD] Exception for userId: 42, stage: token creation, error: NullPointerException: "
+                + "Cannot invoke \"String.concat(String)\" because \"this.appUrl\" is null")
+                && log.contains("at com.mdtlabs.coreplatform.userservice.service.impl.UserServiceImpl.getShortenUrl")),
+                logs.toString());
         assertNoneContain(logs, username, phone, email, TestConstants.COUNTRY_CODE);
     }
 

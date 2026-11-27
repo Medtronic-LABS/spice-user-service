@@ -434,11 +434,14 @@ public class UserServiceImpl implements UserService {
 
             boolean forgotPasswordLimitExceed = checkForgotPasswordLimitExceed(user, isFromCreation);
             if (forgotPasswordLimitExceed) {
-                Logger.logError(StringUtil.constructString(ErrorConstants.PASSWORD_RESET_ERROR_MESSAGE));
+                Logger.logWarn(StringUtil.constructString(ErrorConstants.PASSWORD_RESET_ERROR_MESSAGE));
                 throw new ForbiddenException(20007);
             } else {
                 String jwtToken = null;
                 String shortToken = null;
+                // Tracks which step was in flight when the catch below fires, so a failure can be pinned
+                // to a stage (token/short-url, SMS, email, save) without attaching the raw throwable.
+                String stage = "token creation";
                 try {
                     jwtToken = forgotPasswordTokenCreation(user);
                     shortToken = getShortToken();
@@ -446,15 +449,20 @@ public class UserServiceImpl implements UserService {
                     user.setForgetPasswordShortToken(shortToken);
                     user.setShortenUrl(getShortenUrl(user.getForgetPasswordShortToken()));
                     if (Constants.CLIENT_SPICE_MOBILE.equals(client)) {
+                        stage = "SMS notification";
                         sendForgetPasswordSms(user);
                     }
+                    stage = "email notification";
                     sendEmail(user, jwtToken, isFromCreation, appType);
+                    stage = "save";
                     userRepository.save(user);
                     return Boolean.TRUE;
                 } catch (Exception exception) {
-                    // userId and a sanitised cause: never the username/email/phone or a downstream response body
-                    Logger.logError(String.format("[FORGOT-PWD] Exception for userId: %s, error: %s", user.getId(),
-                            LogSanitizer.safeCause(exception, user.getUsername(), user.getEmail(), user.getPhoneNumber())));
+                    // userId, the failing stage and a sanitised cause chain: never the username/email/phone
+                    // or a downstream response body, but enough class/frame detail to find the throw site.
+                    Logger.logError(String.format("[FORGOT-PWD] Exception for userId: %s, stage: %s, error: %s",
+                            user.getId(), stage,
+                            LogSanitizer.safeCauseChain(exception, user.getUsername(), user.getEmail(), user.getPhoneNumber())));
                 }
             }
             return Boolean.FALSE;
@@ -2452,7 +2460,7 @@ public class UserServiceImpl implements UserService {
         }
 
         if (PasswordCredentials.matches(user, requestDTO.getNewPassword())) {
-            Logger.logError(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
+            Logger.logWarn(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
             throw new SpiceValidation(1004);
         }
         setPassword(user, requestDTO.getNewPassword());
@@ -2465,7 +2473,7 @@ public class UserServiceImpl implements UserService {
         }
         User user = verifyJwtToken(token);
         if (PasswordCredentials.matches(user, userInfo.get(FieldConstants.PASSWORD))) {
-            Logger.logError(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
+            Logger.logWarn(StringUtil.constructString(ErrorConstants.SAME_PASSWORD));
             throw new SpiceValidation(samePwdCode);
         }
         return user;
