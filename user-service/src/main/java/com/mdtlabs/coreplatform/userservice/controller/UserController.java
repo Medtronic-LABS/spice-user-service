@@ -40,7 +40,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.BranchDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserBranchDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserChiefdomDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDistrictDTO;
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.ProgramOrganizerUserSummaryDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaKormiLinkStatusDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaKormiUserSummaryDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserFhirSummaryDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
@@ -591,18 +591,26 @@ public class UserController {
     }
 
     /**
-     * Lists active Program Organizer (PO) users assigned to any of the given unions (villages).
-     * Used by the SK creation/edit form to populate the "Program Organizer" dropdown, filtered
-     * to POs eligible for the SK's selected union(s).
+     * <p>
+     * Lists every active Shasthya Kormi in the given unions, linked and unlinked alike, each with
+     * its current linking status. Populates the Shasthya Kormi picker on the Program Organizer
+     * form.
+     * </p>
      *
-     * @param villageIds Union (village) IDs selected for the SK.
-     * @return Matching PO user summaries; empty list when no villageIds or no matches.
+     * <p>
+     * Returning the whole list with status, rather than only the unlinked ones, is what makes edit
+     * mode work: a PO's own SKs come back as linked with {@code linkedPoId} equal to the PO being
+     * edited, so the client keeps them selectable instead of having them vanish from their own
+     * form.
+     * </p>
+     *
+     * @param villageIds Union (village) IDs selected in the PO form.
+     * @return The candidates with their linking status; empty list when no villageIds or no matches.
      */
-    @PostMapping("/program-organizers-by-village-ids")
-    public ResponseEntity<List<ProgramOrganizerUserSummaryDTO>> getProgramOrganizersByVillageIds(
+    @PostMapping("/shasthya-kormi/link-status")
+    public ResponseEntity<List<ShasthyaKormiLinkStatusDTO>> getShasthyaKormiLinkStatus(
             @RequestBody List<Long> villageIds) {
-        List<User> users = userService.getProgramOrganizersByVillageIds(villageIds);
-        return ResponseEntity.ok(mapUsersToVillageSummaries(users, ProgramOrganizerUserSummaryDTO.class));
+        return ResponseEntity.ok(userService.getShasthyaKormiLinkStatus(villageIds));
     }
 
     private <T> List<T> mapUsersToVillageSummaries(List<User> users, Class<T> summaryType) {
@@ -617,8 +625,6 @@ public class UserController {
         List<VillageDTO> villages = mapUserVillages(user);
         if (summary instanceof ShasthyaKormiUserSummaryDTO shasthyaKormiSummary) {
             shasthyaKormiSummary.setVillages(villages);
-        } else if (summary instanceof ProgramOrganizerUserSummaryDTO programOrganizerSummary) {
-            programOrganizerSummary.setVillages(villages);
         }
         return summary;
     }

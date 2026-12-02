@@ -219,14 +219,27 @@ class UserReadEndpointsIT extends AbstractUserServiceIT {
     }
 
     @Test
-    void shasthyaKormiAndProgramOrganizerByVillages() throws Exception {
+    void shasthyaKormiByVillagesAndLinkStatus() throws Exception {
         JsonNode sk = post("/user/shasthya-kormi-by-village-ids", List.of(village1, village2));
         assertEquals(1, sk.size());
         assertEquals(2, sk.get(0).get("villages").size());
 
-        JsonNode po = post("/user/program-organizers-by-village-ids", List.of(village1));
-        assertEquals(1, po.size());
-        assertEquals(1, po.get(0).get("villages").size());
+        // Replaces /user/program-organizers-by-village-ids. The picker runs the other way round
+        // now: the PO form asks which SKs are available in its unions.
+        JsonNode candidates = post("/user/shasthya-kormi/link-status", List.of(village1, village2));
+        assertEquals(1, candidates.size());
+        JsonNode candidate = candidates.get(0);
+        assertEquals(skId, candidate.get("id").asLong());
+        // isLinked, not "linked": Jackson strips the is-prefix unless @JsonProperty says otherwise,
+        // and this assertion is what catches that regression.
+        assertTrue(candidate.has("isLinked"), "isLinked missing: " + candidate);
+        assertFalse(candidate.get("isLinked").asBoolean(), "unexpected mapping: " + candidate);
+        // Present and null rather than omitted - no @JsonInclude(NON_NULL) on the DTO.
+        assertTrue(candidate.has("linkedPoId"), "linkedPoId omitted: " + candidate);
+        assertTrue(candidate.get("linkedPoId").isNull(), "linkedPoId: " + candidate);
+        // The lean contract: no villages, no username.
+        assertFalse(candidate.has("villages"), "villages leaked: " + candidate);
+        assertFalse(candidate.has("username"), "username leaked: " + candidate);
     }
 
     @Test

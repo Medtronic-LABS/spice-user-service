@@ -1,8 +1,11 @@
 package com.mdtlabs.coreplatform.userservice.service.impl;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -13,6 +16,7 @@ import java.util.stream.Collectors;
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -54,6 +58,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserSupervisor
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.SkProgramOrganizer;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UpdateDisplayValuesRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.util.StringUtil;
 import com.mdtlabs.coreplatform.commonservice.common.SuccessMessage;
 import com.mdtlabs.coreplatform.userservice.apiinterface.AdminServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.FhirServiceApiInterface;
@@ -621,7 +626,7 @@ public class OrganizationServiceImpl implements OrganizationService {
                 updateSupervisorForUser(user.getId(), request.getSupervisorId());
             }
         }
-        syncProgramOrganizerForSk(request, user.getId());
+        syncShasthyaKormisForProgramOrganizer(request, user, roles, false);
         applySupersetInsightsIfEnabled(user, roles, true);
         syncUserGeoMappings(request, user.getId());
         return getEnrichedUserDetailsOrEmpty(user.getId(), includeShasthyaShebikas);
@@ -686,7 +691,9 @@ public class OrganizationServiceImpl implements OrganizationService {
         populateVillagesFromRequest(request);
         validateProgramOrganizerGeoAssignments(request, roles);
         User existingUser = userService.getUserByIdNotDeleted(request.getId());
-        validateProgramOrganizerVillageRemoval(existingUser, request, roles);
+        // Replaces validateProgramOrganizerVillageRemoval on this call site. That method blocked the
+        // PO side; this one blocks the SK side. The asymmetry is deliberate - see the method.
+        validateShasthyaKormiVillageRemoval(existingUser, request, roles);
         User user = mapExistingUser(request, organization, roles, !existingUser.getOrganizations().isEmpty());
         // Handle username change with normalization and uniqueness guarantee
         if (Objects.nonNull(request.getUsername())) {
@@ -711,10 +718,10 @@ public class OrganizationServiceImpl implements OrganizationService {
             userService.saveUser(supervisor);
             updateSupervisorForUser(user.getId(), request.getSupervisorId());
         }
-        syncProgramOrganizerForSk(request, user.getId());
         syncFhirUserWithRequest(user, request);
         user = userService.createUser(user, false);
         ensureProgramOrganizerOrganizations(user, request, roles);
+        syncShasthyaKormisForProgramOrganizer(request, user, roles, true);
         syncUserGeoMappings(request, user.getId());
         return getEnrichedUserDetailsOrEmpty(user.getId(), includeShasthyaShebikas);
     }
@@ -815,53 +822,77 @@ public class OrganizationServiceImpl implements OrganizationService {
 
     /**
      * <p>
-     * Blocks removing a union (village) from a Program Organizer (PO) when one or more Shasthya
-     * Kormi (SK) users are currently tagged to this PO (via {@code sk_po}) through that union.
-     * Removing it would leave that SK -&gt; PO mapping referencing a PO no longer responsible for
-     * the SK's union, with no way for the UI to surface the inconsistency afterwards.
+     * Blocks removing a union from a Shasthya Kormi (SK) while that union is one the SK's mapped
+     * Program Organizer (PO) also holds. Formally: for an open mapping {@code (sk, po)}, no member
+     * of {@code sk.unions} &cap; {@code po.unions} may be removed from the SK.
      * </p>
      *
-     * @param existingProgramOrganizer The PO user as currently persisted (villages not yet
-     *                                  overwritten by this update).
-     * @param request                  The incoming update request; {@code request.getVillageIds()}
-     *                                  is the PO's new village selection.
-     * @param roles                    Resolved roles for the user being updated.
+     * <p>
+     * Without this, an admin could edit an SK out of every union its PO holds and leave a mapping
+     * that neither the PO form's picker nor the PO-side validation would ever have permitted.
+     * Mapping consistency has to hold whichever form the unions are edited from.
+     * </p>
+     *
+     * <p>
+     * <strong>This is deliberately not a mirror of the PO side.</strong> Removing a shared union
+     * from the <em>PO</em> is allowed and simply narrows the team
+     * ({@code closeMappingsWithNoCommonUnion}); removing the same union from the <em>SK</em> is
+     * refused. The reading behind the asymmetry: the PO form is where team composition is managed,
+     * so a PO's geography narrowing its own team there is the expected outcome, while the SK form
+     * is not a team-management screen and the same effect reached from there is a side effect worth
+     * refusing. To take an SK out of a shared union, untag it on the PO form first.
+     * </p>
+     *
+     * @param existingShasthyaKormi The SK as currently persisted - its villages are the ones being
+     *                              edited away from.
+     * @param request               The incoming update; {@code getVillageIds()} is the new union
+     *                              selection.
+     * @param roles                 Resolved roles for the user being updated.
      */
-    private void validateProgramOrganizerVillageRemoval(User existingProgramOrganizer, UserRequestDTO request, Set<Role> roles) {
-        boolean isProgramOrganizer = roles.stream()
-                .anyMatch(role -> Objects.equals(Constants.ROLE_PROGRAM_ORGANIZER, role.getName()));
-        if (!isProgramOrganizer || Objects.isNull(request.getVillageIds())) {
+    private void validateShasthyaKormiVillageRemoval(User existingShasthyaKormi, UserRequestDTO request,
+            Set<Role> roles) {
+        boolean isShasthyaKormi = roles.stream()
+                .anyMatch(role -> Objects.equals(Constants.ROLE_SHASTIYA_KORMI, role.getName()));
+        // A null villageIds means the request is not editing the union selection at all, which is
+        // not the same as clearing it.
+        if (!isShasthyaKormi || Objects.isNull(request.getVillageIds())) {
             return;
         }
 
-        Set<Long> existingVillageIds = Objects.isNull(existingProgramOrganizer.getVillages())
-                ? new HashSet<>()
-                : existingProgramOrganizer.getVillages().stream().map(Village::getId).collect(Collectors.toSet());
         Set<Long> newVillageIds = new HashSet<>(request.getVillageIds());
-        Set<Long> removedVillageIds = existingVillageIds.stream()
+        Set<Long> removedVillageIds = villageIdsOf(existingShasthyaKormi).stream()
                 .filter(villageId -> !newVillageIds.contains(villageId))
                 .collect(Collectors.toSet());
         if (removedVillageIds.isEmpty()) {
             return;
         }
 
-        List<Long> skIds = skProgramOrganizerRepository.findByPoId(existingProgramOrganizer.getId()).stream()
-                .map(SkProgramOrganizer::getSkId)
-                .toList();
-        if (skIds.isEmpty()) {
+        List<SkProgramOrganizer> openMappings = skProgramOrganizerRepository
+                .findBySkIdAndEffectiveToIsNull(existingShasthyaKormi.getId());
+        if (openMappings.isEmpty()) {
             return;
         }
 
-        boolean blocked = userRepository.findAllById(skIds).stream()
-                .filter(sk -> !Objects.isNull(sk.getVillages()))
-                .flatMap(sk -> sk.getVillages().stream())
-                .map(Village::getId)
-                .anyMatch(removedVillageIds::contains);
-        if (blocked) {
-            throw new BadRequestException(21011,
-                    "This union cannot be removed because one or more Shastiya Kormis are currently mapped to "
-                            + "this Program Organizer through it. Please reassign the affected Shastiya Kormis "
-                            + "before removing the union.");
+        User programOrganizer = userService.getUserById(openMappings.get(0).getPoId());
+        if (Objects.isNull(programOrganizer)) {
+            return;
+        }
+        boolean removesSharedUnion = villageIdsOf(programOrganizer).stream().anyMatch(removedVillageIds::contains);
+        if (removesSharedUnion) {
+            // This message was meant to be matched by spice_web (APPCONSTANTS.SK_UNION_MAPPED_ERROR_MARKER)
+            // to show it on the union field rather than as a toast, but that client-side match was
+            // reverted in spice_web (97e6030d) and has not been restored, so this currently surfaces
+            // as a generic toast. The wording is kept stable in case that match is restored - if you
+            // do restore it, treat the opening clause as a contract: the 21011 code is only a
+            // message-template lookup and never reaches the client (ExceptionResolverImpl puts the
+            // HTTP status in the response's errorCode), so the wording is the only handle the client
+            // has.
+            throw new BadRequestException(21011, String.format(
+                    "This union cannot be removed because this Shastiya Kormi is currently mapped to "
+                            + "Program Organizer %s through it. Please remove the Shastiya Kormi from the "
+                            + "Program Organizer before removing the union.",
+                    StringUtil.concatString(programOrganizer.getFirstName(), Constants.SPACE,
+                            programOrganizer.getLastName())));
         }
     }
 
@@ -1416,72 +1447,362 @@ public class OrganizationServiceImpl implements OrganizationService {
 
     /**
      * <p>
-     * Creates, updates, or clears the direct SK -&gt; PO mapping for this Shasthya Kormi (SK)
-     * user based on {@code request.getProgramOrganizerId()}. Program Organizer is optional and
-     * may be changed or removed on edit, so a {@code null} value clears any existing mapping.
+     * Applies the PO form's Shasthya Kormi (SK) selection to {@code sk_po}. This is the entire
+     * PO-side write path and replaces {@code syncProgramOrganizerForSk} together with the three
+     * helpers that used to drive tagging from the SK form.
      * </p>
      *
-     * @param request  The incoming user request. {@code request.getVillages()} is used, when
-     *                 present, to check the selected Program Organizer is assigned to the same
-     *                 union(s) as the SK (see {@link #populateVillagesFromRequest}).
-     * @param skUserId The Shasthya Kormi user ID being created/updated.
+     * <p>
+     * The order below is load-bearing. Validation runs before any write, so a rejected request
+     * leaves {@code sk_po} untouched. The union-driven pass runs <em>last</em>, over whatever is
+     * still open after the explicit reconciliation, so an SK the admin dropped by name is already
+     * closed and is not considered a second time.
+     * </p>
+     *
+     * <p>
+     * Scope is the {@code PO} role alone. Field Organizers get no marker row and no mapping rows,
+     * and a user holding both roles is treated as a PO.
+     * </p>
+     *
+     * @param request          The incoming create/update request. {@code getSkIds()} is the new
+     *                         team and {@code getVillageIds()} the new union selection.
+     * @param programOrganizer The persisted PO user; only its id is used.
+     * @param roles            Resolved roles for the user being written.
+     * @param isUpdate         {@code true} on the update path, where an absent {@code skIds} is an
+     *                         error rather than "nothing to do".
      */
-    private void syncProgramOrganizerForSk(UserRequestDTO request, Long skUserId) {
-        Long programOrganizerId = request.getProgramOrganizerId();
-        if (Objects.isNull(programOrganizerId)) {
-            clearProgramOrganizerForUser(skUserId);
+    private void syncShasthyaKormisForProgramOrganizer(UserRequestDTO request, User programOrganizer,
+            Set<Role> roles, boolean isUpdate) {
+        boolean isProgramOrganizer = roles.stream()
+                .anyMatch(role -> Objects.equals(Constants.ROLE_PROGRAM_ORGANIZER, role.getName()));
+        if (!isProgramOrganizer || Objects.isNull(programOrganizer) || Objects.isNull(programOrganizer.getId())) {
             return;
         }
-        validateProgramOrganizerAssignment(programOrganizerId, request.getVillages());
-        updateProgramOrganizerForUser(skUserId, programOrganizerId);
+        Long programOrganizerId = programOrganizer.getId();
+        ensureOpenMarkerRow(programOrganizerId);
+
+        List<Long> submittedSkIds = request.getSkIds();
+        if (Objects.isNull(submittedSkIds)) {
+            if (isUpdate) {
+                // Deliberately not coerced to an empty list: that would let a client clear a PO's
+                // whole team by omitting a field it never knew about. An explicit rejection makes
+                // the contract violation visible instead.
+                throw new BadRequestException(21011,
+                        "skIds is required when updating a Program Organizer. Send an empty list to "
+                                + "remove every Shastiya Kormi from this Program Organizer.");
+            }
+            // On the create path there is nothing to clear, so absent and empty are
+            // indistinguishable in effect and the field is not demanded. This also keeps the
+            // existing-user branch of addAdminUser (and reassignUser, which routes through it)
+            // working without having to learn about skIds: for a PO who already has a team, the
+            // safe reading of "no skIds" is "leave the team alone", not "wipe it".
+            return;
+        }
+
+        Set<Long> targetSkIds = new LinkedHashSet<>(submittedSkIds);
+        Set<Long> programOrganizerVillageIds = Objects.isNull(request.getVillageIds())
+                ? Collections.emptySet()
+                : new HashSet<>(request.getVillageIds());
+
+        List<SkProgramOrganizer> openMappings = skProgramOrganizerRepository
+                .findByPoIdAndSkIdIsNotNullAndEffectiveToIsNull(programOrganizerId);
+        Set<Long> alreadyMappedSkIds = openMappings.stream()
+                .map(SkProgramOrganizer::getSkId)
+                .collect(Collectors.toSet());
+
+        validateSubmittedShasthyaKormis(targetSkIds, alreadyMappedSkIds, programOrganizerVillageIds,
+                programOrganizerId);
+        reconcileShasthyaKormiMappings(programOrganizerId, targetSkIds, openMappings, alreadyMappedSkIds);
+        closeMappingsWithNoCommonUnion(programOrganizerId, programOrganizerVillageIds);
     }
 
     /**
-     * Validates that {@code programOrganizerId} refers to an active user with the Program
-     * Organizer role, and (when {@code skVillages} is known) that they are assigned to at
-     * least one of the same unions as the SK being created/updated.
+     * <p>
+     * Opens the PO's marker row - the {@code sk_id IS NULL} row that records "this Program
+     * Organizer exists and currently has no Shastiya Kormis". Without it a PO with an empty team is
+     * simply absent from {@code sk_po} and indistinguishable from a user who was never a PO.
+     * </p>
+     *
+     * <p>
+     * Idempotent by lookup rather than create-only. {@code addAdminUser} also runs for an
+     * <em>existing</em> user being attached to another health facility, and that user may already
+     * hold an open marker row; a blind insert there would violate
+     * {@code uk_sk_po_unique_open_marker}. Checking first also makes the update path self-healing
+     * for POs that predate the backfill.
+     * </p>
+     *
+     * <p>
+     * The check-then-insert above is still a race between two concurrent saves for the same PO:
+     * both can pass the exists-check before either commits. {@code saveAndFlush} surfaces that as a
+     * {@link DataIntegrityViolationException} here rather than at some later, unrelated flush, and
+     * it is swallowed - whichever call loses the race finds the row it was about to create already
+     * exists, which is the same idempotent outcome as the lookup above finding it first.
+     * </p>
+     *
+     * @param programOrganizerId The Program Organizer user ID.
      */
-    private void validateProgramOrganizerAssignment(Long programOrganizerId, List<Village> skVillages) {
-        User programOrganizer = userService.getUserById(programOrganizerId);
-        boolean hasProgramOrganizerRole = !Objects.isNull(programOrganizer.getRoles()) && programOrganizer.getRoles().stream()
-                .anyMatch(role -> Objects.equals(Constants.ROLE_PROGRAM_ORGANIZER, role.getName()));
-        if (!hasProgramOrganizerRole) {
-            throw new BadRequestException(21011, "Selected user does not have the Program Organizer role");
+    private void ensureOpenMarkerRow(Long programOrganizerId) {
+        boolean markerRowExists = !skProgramOrganizerRepository
+                .findByPoIdAndSkIdIsNullAndEffectiveToIsNull(programOrganizerId).isEmpty();
+        if (markerRowExists) {
+            return;
         }
-        if (!Objects.isNull(skVillages) && !skVillages.isEmpty()) {
-            Set<Long> skVillageIds = skVillages.stream().map(Village::getId).collect(Collectors.toSet());
-            boolean assignedToSameUnion = !Objects.isNull(programOrganizer.getVillages())
-                    && programOrganizer.getVillages().stream().anyMatch(village -> skVillageIds.contains(village.getId()));
-            if (!assignedToSameUnion) {
-                throw new BadRequestException(21011, "Selected Program Organizer is not assigned to the SK's union");
-            }
+        try {
+            skProgramOrganizerRepository.saveAndFlush(new SkProgramOrganizer(null, programOrganizerId));
+        } catch (DataIntegrityViolationException exception) {
+            Logger.logInfo(String.format(
+                    "ensureOpenMarkerRow: marker row for Program Organizer %d already created concurrently",
+                    programOrganizerId));
         }
     }
 
     /**
      * <p>
-     * Creates or updates the SK -&gt; PO mapping. The {@code sk_po} table has no surrogate id or
-     * soft-delete flags yet, so "one PO per SK" is enforced here by clearing any existing
-     * mapping row(s) before inserting the new one, rather than via a DB constraint.
+     * Validates every submitted SK id before anything is written. The picker already scopes the
+     * list the admin sees, but the payload is client-supplied, so each id is re-checked here: it
+     * must resolve to an active, undeleted user holding the {@code SHASTIYA_KORMI} role and must
+     * not already be mapped to a different PO.
      * </p>
+     *
+     * <p>
+     * The union-scope check is deliberately applied to <em>newly added</em> SKs only. Applying it
+     * to the whole payload would re-introduce the blocking behaviour this change removes: a client
+     * that re-sends the PO's current team while narrowing the unions would be rejected, where the
+     * specified outcome is that the orphaned mappings quietly fall away
+     * (see {@link #closeMappingsWithNoCommonUnion}). Adding an SK outside the PO's unions is still
+     * an error; keeping one that the PO's own geography just moved away from is not.
+     * </p>
+     *
+     * <p>
+     * The whole request is rejected on the first category of violation rather than silently
+     * dropping the offending ids - a partially applied team is worse than a failed save, because
+     * the admin has no way to tell which SKs were ignored.
+     * </p>
+     *
+     * @param targetSkIds                 The submitted SK user IDs, de-duplicated.
+     * @param alreadyMappedSkIds          SK IDs already holding an open mapping to this PO.
+     * @param programOrganizerVillageIds  The PO's new union selection from this same request.
+     * @param programOrganizerId          The Program Organizer user ID.
      */
-    private void updateProgramOrganizerForUser(Long skUserId, Long programOrganizerId) {
-        List<SkProgramOrganizer> existing = skProgramOrganizerRepository.findBySkId(skUserId);
-        boolean alreadyMapped = existing.size() == 1 && Objects.equals(existing.get(0).getPoId(), programOrganizerId);
-        if (alreadyMapped) {
+    private void validateSubmittedShasthyaKormis(Set<Long> targetSkIds, Set<Long> alreadyMappedSkIds,
+            Set<Long> programOrganizerVillageIds, Long programOrganizerId) {
+        if (targetSkIds.isEmpty()) {
             return;
         }
-        if (!existing.isEmpty()) {
-            skProgramOrganizerRepository.deleteBySkId(skUserId);
+        List<Long> skIds = new ArrayList<>(targetSkIds);
+        List<User> shasthyaKormis = userRepository.findByIdInAndIsDeletedAndIsActive(skIds, false, true);
+        Map<Long, User> shasthyaKormiById = shasthyaKormis.stream()
+                .collect(Collectors.toMap(User::getId, shasthyaKormi -> shasthyaKormi));
+
+        List<Long> unresolved = skIds.stream().filter(skId -> !shasthyaKormiById.containsKey(skId)).toList();
+        if (!unresolved.isEmpty()) {
+            throw new BadRequestException(21011, String.format(
+                    "One or more selected Shastiya Kormis no longer exist or are inactive: %s",
+                    formatIds(unresolved)));
         }
-        skProgramOrganizerRepository.save(new SkProgramOrganizer(skUserId, programOrganizerId));
+
+        List<Long> withoutRole = shasthyaKormis.stream()
+                .filter(shasthyaKormi -> Objects.isNull(shasthyaKormi.getRoles())
+                        || shasthyaKormi.getRoles().stream()
+                                .noneMatch(role -> Objects.equals(Constants.ROLE_SHASTIYA_KORMI, role.getName())))
+                .map(User::getId)
+                .toList();
+        if (!withoutRole.isEmpty()) {
+            throw new BadRequestException(21011, String.format(
+                    "One or more selected users do not have the Shastiya Kormi role: %s",
+                    formatIds(withoutRole)));
+        }
+
+        // The server-side counterpart to the picker's union filter. Skipped only when the request
+        // carries no union selection at all, which validateProgramOrganizerGeoAssignments has
+        // already rejected for a PO by this point.
+        if (!programOrganizerVillageIds.isEmpty()) {
+            List<Long> outOfScope = shasthyaKormis.stream()
+                    .filter(shasthyaKormi -> !alreadyMappedSkIds.contains(shasthyaKormi.getId()))
+                    .filter(shasthyaKormi -> Collections.disjoint(villageIdsOf(shasthyaKormi),
+                            programOrganizerVillageIds))
+                    .map(User::getId)
+                    .toList();
+            if (!outOfScope.isEmpty()) {
+                throw new BadRequestException(21011, String.format(
+                        "One or more newly selected Shastiya Kormis are not assigned to any of this "
+                                + "Program Organizer's unions: %s", formatIds(outOfScope)));
+            }
+        }
+
+        // Belt and braces over uk_sk_po_unique_open_sk: surface the clash as a readable 400 rather
+        // than letting the insert fail on the constraint.
+        List<Long> mappedElsewhere = skProgramOrganizerRepository.findBySkIdInAndEffectiveToIsNull(skIds).stream()
+                .filter(mapping -> !Objects.equals(programOrganizerId, mapping.getPoId()))
+                .map(SkProgramOrganizer::getSkId)
+                .toList();
+        if (!mappedElsewhere.isEmpty()) {
+            throw new BadRequestException(21011, String.format(
+                    "One or more selected Shastiya Kormis are already mapped to another Program "
+                            + "Organizer: %s", formatIds(mappedElsewhere)));
+        }
     }
 
     /**
-     * Removes the SK's PO mapping, if any (Program Organizer removed on edit).
+     * <p>
+     * Reconciles the submitted team against the PO's currently-open mapping rows: close what is no
+     * longer selected, insert what is newly selected, leave the rest untouched.
+     * </p>
+     *
+     * <p>
+     * Rows that are already open are deliberately left alone rather than closed and re-inserted, so
+     * an SK that stayed on the team keeps its original {@code effective_from}. Closed rows are never
+     * reopened - a re-tag opens a new row, because reopening one is what produced the production
+     * unique-index failure on the sibling {@code ss_sub_village} table.
+     * </p>
+     *
+     * @param programOrganizerId The Program Organizer user ID.
+     * @param targetSkIds        The submitted team; empty clears every open mapping.
+     * @param openMappings       The PO's currently-open mapping rows.
+     * @param openSkIds          The SK IDs those rows carry.
      */
-    private void clearProgramOrganizerForUser(Long skUserId) {
-        skProgramOrganizerRepository.deleteBySkId(skUserId);
+    private void reconcileShasthyaKormiMappings(Long programOrganizerId, Set<Long> targetSkIds,
+            List<SkProgramOrganizer> openMappings, Set<Long> openSkIds) {
+        // Flushed before the inserts below: within a single flush Hibernate orders inserts ahead
+        // of updates, so a row being closed to free a uniqueness slot has to reach the database
+        // first or the insert that depends on it fails.
+        closeMappings(openMappings.stream()
+                .filter(mapping -> !targetSkIds.contains(mapping.getSkId()))
+                .toList());
+        skProgramOrganizerRepository.flush();
+
+        List<Long> newSkIds = targetSkIds.stream()
+                .filter(skId -> !openSkIds.contains(skId))
+                .toList();
+        newSkIds.forEach(skId -> openMapping(skId, programOrganizerId));
+    }
+
+    /**
+     * <p>
+     * Opens one mapping row, translating a {@code uk_sk_po_unique_open_sk} violation into a
+     * readable rejection naming the Shasthya Kormi.
+     * </p>
+     *
+     * <p>
+     * The picker filters client-side, so two admins editing different Program Organizers can both
+     * see the same unlinked SK and both submit. {@code validateSubmittedShasthyaKormis} is the real
+     * gate; the index is the last line of defence, and it has to surface as a 400 rather than the
+     * 500 the equivalent constraint on {@code ss_sub_village} produced in production.
+     * </p>
+     *
+     * <p>
+     * Rows are flushed one at a time so the violation can be attributed to a specific SK. A batch
+     * flush would only report the constraint, and the transaction is aborted by the violation, so
+     * nothing can be looked up afterwards to find out which row lost the race. Teams are small
+     * enough for this to cost nothing in practice.
+     * </p>
+     *
+     * @param skId               The Shasthya Kormi to tag.
+     * @param programOrganizerId The Program Organizer to tag them to.
+     */
+    private void openMapping(Long skId, Long programOrganizerId) {
+        try {
+            skProgramOrganizerRepository.saveAndFlush(new SkProgramOrganizer(skId, programOrganizerId));
+        } catch (DataIntegrityViolationException exception) {
+            throw new BadRequestException(21011, String.format(
+                    "Shastiya Kormi %d was assigned to another Program Organizer while this form was "
+                            + "open. Refresh the page and try again.", skId));
+        }
+    }
+
+    /**
+     * <p>
+     * Narrows the team after a union change: closes any still-open mapping whose SK shares no union
+     * with the PO's new selection, and leaves every mapping that still has one in common.
+     * </p>
+     *
+     * <p>
+     * This is what replaces the old blocking behaviour. Removing a union from a PO holding
+     * {@code {A, B, C}} down to {@code {A, C}} keeps an SK in {@code {A, B}} (still shares
+     * {@code A}) and an SK in {@code {B, C}} (still shares {@code C}), and unmaps only an SK in
+     * {@code {B}}.
+     * </p>
+     *
+     * <p>
+     * It runs on every PO update, including one that changes unions and submits no new team, since
+     * otherwise a union-only edit would leave orphaned mappings behind. It also runs against the
+     * post-reconciliation state, so the ids it sees are the ones that survived the explicit
+     * selection.
+     * </p>
+     *
+     * @param programOrganizerId         The Program Organizer user ID.
+     * @param programOrganizerVillageIds The PO's new union selection.
+     */
+    private void closeMappingsWithNoCommonUnion(Long programOrganizerId, Set<Long> programOrganizerVillageIds) {
+        if (programOrganizerVillageIds.isEmpty()) {
+            return;
+        }
+        List<SkProgramOrganizer> openMappings = skProgramOrganizerRepository
+                .findByPoIdAndSkIdIsNotNullAndEffectiveToIsNull(programOrganizerId);
+        // Rows the explicit reconciliation just closed are skipped rather than closed twice. In
+        // production the re-query excludes them anyway; filtering here keeps the method correct on
+        // its own terms rather than relying on when the persistence context flushes.
+        openMappings = openMappings.stream()
+                .filter(mapping -> Objects.isNull(mapping.getEffectiveTo()))
+                .toList();
+        if (openMappings.isEmpty()) {
+            return;
+        }
+        List<Long> skIds = openMappings.stream().map(SkProgramOrganizer::getSkId).toList();
+        Map<Long, Set<Long>> villageIdsBySkId = userRepository.findAllById(skIds).stream()
+                .collect(Collectors.toMap(User::getId, this::villageIdsOf));
+
+        closeMappings(openMappings.stream()
+                .filter(mapping -> Collections.disjoint(
+                        villageIdsBySkId.getOrDefault(mapping.getSkId(), Collections.emptySet()),
+                        programOrganizerVillageIds))
+                .toList());
+    }
+
+    /**
+     * <p>
+     * Closes mapping rows with untag semantics: {@code is_active=false}, {@code is_deleted=true},
+     * {@code deleted_at = effective_to = now}. The row survives as history; {@code effective_to}
+     * releases the {@code uk_sk_po_unique_open_sk} slot so the SK can be tagged elsewhere at once.
+     * </p>
+     *
+     * <p>
+     * {@code is_deleted} is set here, unlike the deactivation path in {@code UserServiceImpl},
+     * because an untag is an administrative removal of the mapping rather than a side effect of the
+     * user going inactive. Keeping the two distinguishable is the point of the flag.
+     * </p>
+     *
+     * @param mappings The open rows to close; an empty list is a no-op.
+     */
+    private void closeMappings(List<SkProgramOrganizer> mappings) {
+        if (mappings.isEmpty()) {
+            return;
+        }
+        Date closedAt = new Date();
+        mappings.forEach(mapping -> {
+            mapping.setActive(false);
+            mapping.setDeleted(true);
+            mapping.setDeletedAt(closedAt);
+            mapping.setEffectiveTo(closedAt);
+        });
+        skProgramOrganizerRepository.saveAll(mappings);
+    }
+
+    /**
+     * The user's assigned union IDs, empty when it has none.
+     */
+    private Set<Long> villageIdsOf(User user) {
+        if (Objects.isNull(user.getVillages())) {
+            return Collections.emptySet();
+        }
+        return user.getVillages().stream().map(Village::getId).collect(Collectors.toSet());
+    }
+
+    /**
+     * Renders IDs for a validation message.
+     */
+    private String formatIds(List<Long> ids) {
+        return ids.stream().map(String::valueOf).collect(Collectors.joining(", "));
     }
 
     /**
@@ -1545,6 +1866,16 @@ public class OrganizationServiceImpl implements OrganizationService {
      *                         constraints.
      */
     private void validateRoles(Set<String> existingRoles, Set<String> newRoles, User user) {
+        // First, before the CHP branch below mutates its argument: a request that is about to be
+        // rejected must not have already had user.setVillages(null) applied to it.
+        //
+        // The PO and SK roles are fixed at creation. Every sk_po rule assumes it - the marker row
+        // is opened once when the PO is created, the union validations resolve a user's role to
+        // decide which side of the mapping they are on, and nothing anywhere closes the rows of a
+        // user who stops being a PO or an SK.
+        validateImmutableRole(existingRoles, newRoles, Constants.ROLE_PROGRAM_ORGANIZER, "Program Organizer");
+        validateImmutableRole(existingRoles, newRoles, Constants.ROLE_SHASTIYA_KORMI, "Shastiya Kormi");
+
         if (existingRoles.contains(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT)
                 && !newRoles.contains(Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT)) {
             throw new SpiceValidation(2023);
@@ -1565,6 +1896,37 @@ public class OrganizationServiceImpl implements OrganizationService {
             user.setOrganizations(null);
             user.setVillages(null);
             user.setTenantId(null);
+        }
+    }
+
+    /**
+     * <p>
+     * Rejects adding <em>or</em> removing a role that an existing user's mapping data depends on.
+     * The inequality catches both directions: gaining the role is as much a problem as losing it,
+     * since a user converted into a Program Organizer would have no marker row and one converted
+     * away would leave open rows behind.
+     * </p>
+     *
+     * <p>
+     * Reached from {@code mapExistingUser}, so it covers the ordinary edit path and also the create
+     * path when the request carries an id - adding an <em>existing</em> user to another health
+     * facility. That second flow is worth knowing about: {@code setUserRoleAndSuiteAccess} replaces
+     * the role set wholesale, so submitting a narrower role selection there silently drops the
+     * user's other roles today. This guard turns that into a 400 for PO and SK, which is the safer
+     * behaviour and consistent with the roles being fixed at creation, but it is a behaviour change
+     * on a flow this ticket does not otherwise touch.
+     * </p>
+     *
+     * @param existingRoles The user's current role names.
+     * @param newRoles      The role names the request would leave them with.
+     * @param roleName      The role being protected.
+     * @param label         How to name that role to the admin.
+     */
+    private void validateImmutableRole(Set<String> existingRoles, Set<String> newRoles,
+            String roleName, String label) {
+        if (existingRoles.contains(roleName) != newRoles.contains(roleName)) {
+            throw new BadRequestException(21011, String.format(
+                    "The %s role cannot be added to or removed from an existing user.", label));
         }
     }
 

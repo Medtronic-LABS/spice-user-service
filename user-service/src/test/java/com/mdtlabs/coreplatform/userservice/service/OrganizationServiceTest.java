@@ -13,6 +13,8 @@ import com.mdtlabs.coreplatform.commonservice.common.SuccessMessage;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
@@ -974,205 +976,281 @@ class OrganizationServiceTest {
         TestDataProvider.cleanUp();
     }
 
-    @Test
-    @DisplayName("addAdmin rejects Program Organizer assignment when assignee lacks the PO role")
-    void addAdmin_syncProgramOrganizerForSk_rejectsWhenAssigneeLacksProgramOrganizerRole() {
-        TestDataProvider.init();
-        TestDataProvider.getStaticMock();
+    // ------------------------------------------------------------------------------------
+    // PO-side write path.
+    //
+    // Replaces updateAdmin_validateProgramOrganizerVillageRemoval_{rejectsWhenSkStillRelies,
+    // allowsWhenNoSkRelies}. That method blocked a union removal while a mapped SK held the
+    // union; it is deleted. Removing a union now narrows the team instead, and the first two
+    // tests below are the same two scenarios under the new rule.
+    //
+    // Also replaces the coverage dropped with syncProgramOrganizerForSk when SK -> PO tagging
+    // moved off the SK form.
+    // ------------------------------------------------------------------------------------
 
-        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
-        request.setId(null);
-        request.setTenantId(1L);
-        request.setRoleIds(List.of(1L));
-        request.setSupervisorId(null);
-        request.setProgramOrganizerId(99L);
+    private static final long PO_ID = 58L;
+    private static final long PO_ROLE_ID = 38L;
+    private static final long SK_ID = 200L;
+    private static final long UNION_KEPT = 62L;
+    private static final long UNION_REMOVED = 63L;
 
-        Role role = TestDataProvider.getRole();
-        role.setName(Constants.ROLE_CHP);
-        Set<Role> roles = Set.of(role);
+    // Build every entity into a local BEFORE the when(...) that returns it. SkProgramOrganizer
+    // extends BaseEntity, whose createdBy initialiser reads UserContextHolder, and
+    // TestDataProvider.getUser() touches the static mocks - evaluating either between when(...)
+    // and thenReturn(...) is a mock interaction mid-stub and throws UnfinishedStubbingException.
 
-        Organization organization = TestDataProvider.getOrganization();
-        organization.setId(1L);
-
-        User user = TestDataProvider.getUser();
-        user.setId(58L);
-        user.setFhirId("fhir-58");
-        user.setOrganizations(new HashSet<>(Set.of(organization)));
-        user.setRoles(new HashSet<>(roles));
-
-        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
-        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
-        request.setFhirId("fhir-58");
-        when(fhirServiceApiInterface.createUser(any(), any(), any(), any())).thenReturn(request);
-        when(userService.createUser(any(User.class), eq(true))).thenReturn(user);
-
-        User nonPoAssignee = TestDataProvider.getUser();
-        nonPoAssignee.setId(99L);
-        Role chwRole = TestDataProvider.getRole();
-        chwRole.setName(Constants.ROLE_CHW);
-        nonPoAssignee.setRoles(Set.of(chwRole));
-        when(userService.getUserById(99L)).thenReturn(nonPoAssignee);
-
-        assertThrows(BadRequestException.class, () -> organizationService.addAdmin(request));
-
-        verify(skProgramOrganizerRepository, never()).save(any(SkProgramOrganizer.class));
-        TestDataProvider.cleanUp();
+    private Village villageWithId(long villageId) {
+        Village village = new Village();
+        village.setId(villageId);
+        return village;
     }
 
-    @Test
-    @DisplayName("addAdmin rejects Program Organizer assignment when assignee is not in the SK's union")
-    void addAdmin_syncProgramOrganizerForSk_rejectsWhenAssigneeNotInSameUnion() {
-        TestDataProvider.init();
-        TestDataProvider.getStaticMock();
-
-        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
-        request.setId(null);
-        request.setTenantId(1L);
-        request.setRoleIds(List.of(1L));
-        request.setSupervisorId(null);
-        request.setProgramOrganizerId(99L);
-        request.setVillageIds(List.of(62L));
-
-        Role role = TestDataProvider.getRole();
-        role.setName(Constants.ROLE_CHP);
-        Set<Role> roles = Set.of(role);
-
-        Organization organization = TestDataProvider.getOrganization();
-        organization.setId(1L);
-
-        Village skVillage = new Village();
-        skVillage.setId(62L);
-        when(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true))
-                .thenReturn(List.of(skVillage));
-
-        User user = TestDataProvider.getUser();
-        user.setId(58L);
-        user.setFhirId("fhir-58");
-        user.setOrganizations(new HashSet<>(Set.of(organization)));
-        user.setRoles(new HashSet<>(roles));
-
-        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
-        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
-        request.setFhirId("fhir-58");
-        when(fhirServiceApiInterface.createUser(any(), any(), any(), any())).thenReturn(request);
-        when(userService.createUser(any(User.class), eq(true))).thenReturn(user);
-
-        User programOrganizer = TestDataProvider.getUser();
-        programOrganizer.setId(99L);
-        Role poRole = TestDataProvider.getRole();
-        poRole.setName(Constants.ROLE_PROGRAM_ORGANIZER);
-        programOrganizer.setRoles(Set.of(poRole));
-        Village otherVillage = new Village();
-        otherVillage.setId(70L);
-        programOrganizer.setVillages(List.of(otherVillage));
-        when(userService.getUserById(99L)).thenReturn(programOrganizer);
-
-        assertThrows(BadRequestException.class, () -> organizationService.addAdmin(request));
-
-        verify(skProgramOrganizerRepository, never()).save(any(SkProgramOrganizer.class));
-        TestDataProvider.cleanUp();
+    /**
+     * An active SK carrying the SHASTIYA_KORMI role and the given unions.
+     */
+    private User shasthyaKormi(long userId, long... villageIds) {
+        User shasthyaKormi = TestDataProvider.getUser();
+        shasthyaKormi.setId(userId);
+        Role skRole = TestDataProvider.getRole();
+        skRole.setId(39L);
+        skRole.setName(Constants.ROLE_SHASTIYA_KORMI);
+        shasthyaKormi.setRoles(new HashSet<>(Set.of(skRole)));
+        List<Village> villages = new ArrayList<>();
+        for (long villageId : villageIds) {
+            villages.add(villageWithId(villageId));
+        }
+        shasthyaKormi.setVillages(villages);
+        return shasthyaKormi;
     }
 
-    @Test
-    @DisplayName("addAdmin saves the SK-PO mapping when assignee has the PO role and shares the SK's union")
-    void addAdmin_syncProgramOrganizerForSk_savesMappingWhenValid() {
-        TestDataProvider.init();
-        TestDataProvider.getStaticMock();
-
-        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
-        request.setId(null);
-        request.setTenantId(1L);
-        request.setRoleIds(List.of(1L));
-        request.setSupervisorId(null);
-        request.setProgramOrganizerId(99L);
-        request.setVillageIds(List.of(62L));
-
-        Role role = TestDataProvider.getRole();
-        role.setName(Constants.ROLE_CHP);
-        Set<Role> roles = Set.of(role);
-
-        Organization organization = TestDataProvider.getOrganization();
-        organization.setId(1L);
-
-        Village skVillage = new Village();
-        skVillage.setId(62L);
-        when(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true))
-                .thenReturn(List.of(skVillage));
-
-        User user = TestDataProvider.getUser();
-        user.setId(58L);
-        user.setFhirId("fhir-58");
-        user.setOrganizations(new HashSet<>(Set.of(organization)));
-        user.setRoles(new HashSet<>(roles));
-
-        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
-        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
-        request.setFhirId("fhir-58");
-        when(fhirServiceApiInterface.createUser(any(), any(), any(), any())).thenReturn(request);
-        when(userService.createUser(any(User.class), eq(true))).thenReturn(user);
-
-        User programOrganizer = TestDataProvider.getUser();
-        programOrganizer.setId(99L);
-        Role poRole = TestDataProvider.getRole();
-        poRole.setName(Constants.ROLE_PROGRAM_ORGANIZER);
-        programOrganizer.setRoles(Set.of(poRole));
-        programOrganizer.setVillages(List.of(skVillage));
-        when(userService.getUserById(99L)).thenReturn(programOrganizer);
-
-        organizationService.addAdmin(request);
-
-        verify(skProgramOrganizerRepository).save(argThat(mapping ->
-                Objects.equals(58L, mapping.getSkId()) && Objects.equals(99L, mapping.getPoId())));
-        TestDataProvider.cleanUp();
+    /**
+     * Stubs an "update PO 58, new union selection {62}" request - the PO previously held
+     * {62, 63}, so every test built on this is removing union 63 - and every collaborator
+     * updateAdminUser touches before it reaches the sk_po write path.
+     */
+    private UserRequestDTO stubProgramOrganizerUpdate(List<Long> skIds) {
+        return stubProgramOrganizerUpdate(skIds, Constants.ROLE_PROGRAM_ORGANIZER);
     }
 
-    @Test
-    @DisplayName("updateAdmin rejects union removal from a PO while a linked SK still relies on it")
-    void updateAdmin_validateProgramOrganizerVillageRemoval_rejectsWhenSkStillRelies() {
-        TestDataProvider.init();
-        TestDataProvider.getStaticMock();
-
+    /**
+     * The role name is a parameter because the PO and SK roles are now immutable on an existing
+     * user: a fixture whose persisted user holds one role while the request submits another is
+     * rejected by validateImmutableRole before the test reaches what it meant to exercise.
+     */
+    private UserRequestDTO stubProgramOrganizerUpdate(List<Long> skIds, String roleName) {
         UserRequestDTO request = TestDataProvider.getUserRequestDTO();
-        request.setId(58L);
+        request.setId(PO_ID);
         request.setTenantId(1L);
-        request.setRoleIds(List.of(38L));
+        request.setRoleIds(List.of(PO_ROLE_ID));
         request.setSupervisorId(null);
-        request.setVillageIds(List.of(62L));
+        request.setVillageIds(List.of(UNION_KEPT));
+        request.setSkIds(skIds);
 
         Role poRole = TestDataProvider.getRole();
-        poRole.setId(38L);
-        poRole.setName(Constants.ROLE_PROGRAM_ORGANIZER);
+        poRole.setId(PO_ROLE_ID);
+        poRole.setName(roleName);
         Set<Role> roles = Set.of(poRole);
 
         Organization organization = TestDataProvider.getOrganization();
         organization.setId(1L);
 
-        Village village62 = new Village();
-        village62.setId(62L);
-        village62.setChiefdomId(3L);
-        Village village63 = new Village();
-        village63.setId(63L);
+        Village keptUnion = villageWithId(UNION_KEPT);
+        keptUnion.setChiefdomId(3L);
         when(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true))
-                .thenReturn(List.of(village62));
+                .thenReturn(List.of(keptUnion));
 
         User existingUser = TestDataProvider.getUser();
-        existingUser.setId(58L);
+        existingUser.setId(PO_ID);
         existingUser.setFhirId("fhir-58");
         existingUser.setOrganizations(new HashSet<>(Set.of(organization)));
         existingUser.setRoles(new HashSet<>(roles));
-        existingUser.setVillages(new ArrayList<>(List.of(village62, village63)));
+        existingUser.setVillages(new ArrayList<>(List.of(keptUnion, villageWithId(UNION_REMOVED))));
 
         when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
         when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
         when(userService.getUserByIdNotDeleted(request.getId())).thenReturn(existingUser);
+        when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
+        when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
+        return request;
+    }
 
-        SkProgramOrganizer mapping = new SkProgramOrganizer(200L, 58L);
-        when(skProgramOrganizerRepository.findByPoId(58L)).thenReturn(List.of(mapping));
+    @Test
+    @DisplayName("updateAdmin unmaps an SK left with no union in common once a union is removed")
+    void updateAdmin_unionRemoval_unmapsSkWithNoCommonUnion() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
 
-        User skUser = TestDataProvider.getUser();
-        skUser.setId(200L);
-        skUser.setVillages(List.of(village63));
-        when(userRepository.findAllById(List.of(200L))).thenReturn(List.of(skUser));
+        // The team is re-submitted unchanged; it is the PO's geography that narrowed.
+        UserRequestDTO request = stubProgramOrganizerUpdate(List.of(SK_ID));
+        SkProgramOrganizer mapping = new SkProgramOrganizer(SK_ID, PO_ID);
+        List<SkProgramOrganizer> openMappings = List.of(mapping);
+        List<User> outOfScopeSk = List.of(shasthyaKormi(SK_ID, UNION_REMOVED));
+        when(skProgramOrganizerRepository.findByPoIdAndSkIdIsNotNullAndEffectiveToIsNull(PO_ID))
+                .thenReturn(openMappings);
+        when(userRepository.findByIdInAndIsDeletedAndIsActive(List.of(SK_ID), false, true))
+                .thenReturn(outOfScopeSk);
+        when(userRepository.findAllById(List.of(SK_ID))).thenReturn(outOfScopeSk);
+
+        organizationService.updateAdmin(request);
+
+        // Closed with untag semantics rather than the request being rejected.
+        assertNotNull(mapping.getEffectiveTo());
+        assertNotNull(mapping.getDeletedAt());
+        assertTrue(mapping.isDeleted());
+        assertFalse(mapping.isActive());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin keeps an SK that still shares a union after a union is removed")
+    void updateAdmin_unionRemoval_keepsSkThatStillSharesAUnion() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = stubProgramOrganizerUpdate(List.of(SK_ID));
+        SkProgramOrganizer mapping = new SkProgramOrganizer(SK_ID, PO_ID);
+        List<SkProgramOrganizer> openMappings = List.of(mapping);
+        List<User> overlappingSk = List.of(shasthyaKormi(SK_ID, UNION_KEPT, UNION_REMOVED));
+        when(skProgramOrganizerRepository.findByPoIdAndSkIdIsNotNullAndEffectiveToIsNull(PO_ID))
+                .thenReturn(openMappings);
+        when(userRepository.findByIdInAndIsDeletedAndIsActive(List.of(SK_ID), false, true))
+                .thenReturn(overlappingSk);
+        when(userRepository.findAllById(List.of(SK_ID))).thenReturn(overlappingSk);
+
+        UserResponseDTO response = organizationService.updateAdmin(request);
+
+        assertNotNull(response);
+        assertNull(mapping.getEffectiveTo());
+        assertFalse(mapping.isDeleted());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin opens a mapping row for a newly tagged SK")
+    void updateAdmin_tagsNewShasthyaKormi() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = stubProgramOrganizerUpdate(List.of(SK_ID));
+        List<User> inScopeSk = List.of(shasthyaKormi(SK_ID, UNION_KEPT));
+        when(skProgramOrganizerRepository.findByPoIdAndSkIdIsNotNullAndEffectiveToIsNull(PO_ID))
+                .thenReturn(List.of());
+        when(userRepository.findByIdInAndIsDeletedAndIsActive(List.of(SK_ID), false, true))
+                .thenReturn(inScopeSk);
+        // Marker row already open, isolating this test to just the new SK-tagging saveAndFlush -
+        // see updateAdmin_opensMarkerRowWhenMissing for that call's own coverage. Built into a
+        // local first: SkProgramOrganizer extends BaseEntity, whose createdBy initialiser reads
+        // UserContextHolder, and constructing one inside a when() argument throws
+        // UnfinishedStubbingException.
+        SkProgramOrganizer existingMarkerRow = new SkProgramOrganizer(null, PO_ID);
+        when(skProgramOrganizerRepository.findByPoIdAndSkIdIsNullAndEffectiveToIsNull(PO_ID))
+                .thenReturn(List.of(existingMarkerRow));
+
+        organizationService.updateAdmin(request);
+
+        // Mapping rows are inserted one at a time with a flush so a uniqueness race can be
+        // attributed to a specific SK - see openMapping.
+        ArgumentCaptor<SkProgramOrganizer> captor = ArgumentCaptor.forClass(SkProgramOrganizer.class);
+        verify(skProgramOrganizerRepository).saveAndFlush(captor.capture());
+        assertEquals(SK_ID, captor.getValue().getSkId());
+        assertEquals(PO_ID, captor.getValue().getPoId());
+        assertNull(captor.getValue().getEffectiveTo());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin turns a uniqueness race on sk_po into a readable rejection")
+    void updateAdmin_translatesUniquenessRaceIntoBadRequest() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = stubProgramOrganizerUpdate(List.of(SK_ID));
+        List<User> inScopeSk = List.of(shasthyaKormi(SK_ID, UNION_KEPT));
+        when(skProgramOrganizerRepository.findByPoIdAndSkIdIsNotNullAndEffectiveToIsNull(PO_ID))
+                .thenReturn(List.of());
+        when(userRepository.findByIdInAndIsDeletedAndIsActive(List.of(SK_ID), false, true))
+                .thenReturn(inScopeSk);
+        // Another admin tagged this SK between the validation above and the insert.
+        when(skProgramOrganizerRepository.saveAndFlush(any(SkProgramOrganizer.class)))
+                .thenThrow(new DataIntegrityViolationException(
+                        "duplicate key value violates unique constraint \"uk_sk_po_unique_open_sk\""));
+
+        // A 400 naming the SK, not the 500 the equivalent constraint on ss_sub_village produced.
+        assertThrows(BadRequestException.class, () -> organizationService.updateAdmin(request));
+
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin with an empty skIds clears the whole team")
+    void updateAdmin_emptySkIdsClearsTheTeam() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = stubProgramOrganizerUpdate(List.of());
+        SkProgramOrganizer mapping = new SkProgramOrganizer(SK_ID, PO_ID);
+        List<SkProgramOrganizer> openMappings = List.of(mapping);
+        when(skProgramOrganizerRepository.findByPoIdAndSkIdIsNotNullAndEffectiveToIsNull(PO_ID))
+                .thenReturn(openMappings);
+
+        organizationService.updateAdmin(request);
+
+        assertNotNull(mapping.getEffectiveTo());
+        assertTrue(mapping.isDeleted());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin rejects a PO update that omits skIds entirely")
+    void updateAdmin_rejectsAbsentSkIds() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        // null, not empty: an absent field must not be read as "clear the team".
+        UserRequestDTO request = stubProgramOrganizerUpdate(null);
+
+        assertThrows(BadRequestException.class, () -> organizationService.updateAdmin(request));
+
+        verify(skProgramOrganizerRepository, never()).saveAll(any());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin rejects a newly tagged SK outside the PO's unions")
+    void updateAdmin_rejectsNewlyTaggedSkOutsidePoUnions() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = stubProgramOrganizerUpdate(List.of(SK_ID));
+        List<User> outOfScopeSk = List.of(shasthyaKormi(SK_ID, UNION_REMOVED));
+        when(skProgramOrganizerRepository.findByPoIdAndSkIdIsNotNullAndEffectiveToIsNull(PO_ID))
+                .thenReturn(List.of());
+        when(userRepository.findByIdInAndIsDeletedAndIsActive(List.of(SK_ID), false, true))
+                .thenReturn(outOfScopeSk);
+
+        assertThrows(BadRequestException.class, () -> organizationService.updateAdmin(request));
+
+        verify(skProgramOrganizerRepository, never()).saveAll(any());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin rejects a selected user without the Shastiya Kormi role")
+    void updateAdmin_rejectsUserWithoutShasthyaKormiRole() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = stubProgramOrganizerUpdate(List.of(SK_ID));
+        User notAnSk = shasthyaKormi(SK_ID, UNION_KEPT);
+        Role chwRole = TestDataProvider.getRole();
+        chwRole.setId(40L);
+        chwRole.setName(Constants.ROLE_CHP);
+        notAnSk.setRoles(new HashSet<>(Set.of(chwRole)));
+        List<User> wrongRole = List.of(notAnSk);
+        when(skProgramOrganizerRepository.findByPoIdAndSkIdIsNotNullAndEffectiveToIsNull(PO_ID))
+                .thenReturn(List.of());
+        when(userRepository.findByIdInAndIsDeletedAndIsActive(List.of(SK_ID), false, true))
+                .thenReturn(wrongRole);
 
         assertThrows(BadRequestException.class, () -> organizationService.updateAdmin(request));
 
@@ -1180,55 +1258,93 @@ class OrganizationServiceTest {
     }
 
     @Test
-    @DisplayName("updateAdmin allows union removal from a PO when no linked SK relies on it")
-    void updateAdmin_validateProgramOrganizerVillageRemoval_allowsWhenNoSkRelies() {
+    @DisplayName("updateAdmin rejects an SK id that resolves to no active user")
+    void updateAdmin_rejectsUnresolvedSkId() {
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
 
-        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
-        request.setId(58L);
-        request.setTenantId(1L);
-        request.setRoleIds(List.of(38L));
-        request.setSupervisorId(null);
-        request.setVillageIds(List.of(62L));
+        UserRequestDTO request = stubProgramOrganizerUpdate(List.of(SK_ID));
+        when(skProgramOrganizerRepository.findByPoIdAndSkIdIsNotNullAndEffectiveToIsNull(PO_ID))
+                .thenReturn(List.of());
+        when(userRepository.findByIdInAndIsDeletedAndIsActive(List.of(SK_ID), false, true))
+                .thenReturn(List.of());
 
-        Role poRole = TestDataProvider.getRole();
-        poRole.setId(38L);
-        poRole.setName(Constants.ROLE_PROGRAM_ORGANIZER);
-        Set<Role> roles = Set.of(poRole);
+        assertThrows(BadRequestException.class, () -> organizationService.updateAdmin(request));
 
-        Organization organization = TestDataProvider.getOrganization();
-        organization.setId(1L);
+        TestDataProvider.cleanUp();
+    }
 
-        Village village62 = new Village();
-        village62.setId(62L);
-        village62.setChiefdomId(3L);
-        Village village63 = new Village();
-        village63.setId(63L);
-        when(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true))
-                .thenReturn(List.of(village62));
+    @Test
+    @DisplayName("updateAdmin rejects an SK already mapped to another PO")
+    void updateAdmin_rejectsSkMappedToAnotherProgramOrganizer() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
 
-        User existingUser = TestDataProvider.getUser();
-        existingUser.setId(58L);
-        existingUser.setFhirId("fhir-58");
-        existingUser.setOrganizations(new HashSet<>(Set.of(organization)));
-        existingUser.setRoles(new HashSet<>(roles));
-        existingUser.setVillages(new ArrayList<>(List.of(village62, village63)));
+        UserRequestDTO request = stubProgramOrganizerUpdate(List.of(SK_ID));
+        List<User> inScopeSk = List.of(shasthyaKormi(SK_ID, UNION_KEPT));
+        List<SkProgramOrganizer> mappedElsewhere = List.of(new SkProgramOrganizer(SK_ID, 999L));
+        when(skProgramOrganizerRepository.findByPoIdAndSkIdIsNotNullAndEffectiveToIsNull(PO_ID))
+                .thenReturn(List.of());
+        when(userRepository.findByIdInAndIsDeletedAndIsActive(List.of(SK_ID), false, true))
+                .thenReturn(inScopeSk);
+        when(skProgramOrganizerRepository.findBySkIdInAndEffectiveToIsNull(List.of(SK_ID)))
+                .thenReturn(mappedElsewhere);
 
-        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
-        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
-        when(userService.getUserByIdNotDeleted(request.getId())).thenReturn(existingUser);
-        when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
-        when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
+        assertThrows(BadRequestException.class, () -> organizationService.updateAdmin(request));
 
-        Village otherVillage = new Village();
-        otherVillage.setId(70L);
-        SkProgramOrganizer mapping = new SkProgramOrganizer(200L, 58L);
-        when(skProgramOrganizerRepository.findByPoId(58L)).thenReturn(List.of(mapping));
-        User skUser = TestDataProvider.getUser();
-        skUser.setId(200L);
-        skUser.setVillages(List.of(otherVillage));
-        when(userRepository.findAllById(List.of(200L))).thenReturn(List.of(skUser));
+        verify(skProgramOrganizerRepository, never()).saveAll(any());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin opens the marker row when a PO has none")
+    void updateAdmin_opensMarkerRowWhenMissing() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = stubProgramOrganizerUpdate(List.of());
+        when(skProgramOrganizerRepository.findByPoIdAndSkIdIsNullAndEffectiveToIsNull(PO_ID))
+                .thenReturn(List.of());
+
+        organizationService.updateAdmin(request);
+
+        ArgumentCaptor<SkProgramOrganizer> captor = ArgumentCaptor.forClass(SkProgramOrganizer.class);
+        verify(skProgramOrganizerRepository).saveAndFlush(captor.capture());
+        assertNull(captor.getValue().getSkId());
+        assertEquals(PO_ID, captor.getValue().getPoId());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin does not open a second marker row when one is already open")
+    void updateAdmin_doesNotDuplicateMarkerRow() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = stubProgramOrganizerUpdate(List.of());
+        List<SkProgramOrganizer> existingMarker = List.of(new SkProgramOrganizer(null, PO_ID));
+        when(skProgramOrganizerRepository.findByPoIdAndSkIdIsNullAndEffectiveToIsNull(PO_ID))
+                .thenReturn(existingMarker);
+
+        organizationService.updateAdmin(request);
+
+        verify(skProgramOrganizerRepository, never()).saveAndFlush(any(SkProgramOrganizer.class));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin tolerates a concurrent marker-row creation race rather than failing")
+    void updateAdmin_toleratesConcurrentMarkerRowCreation() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = stubProgramOrganizerUpdate(List.of());
+        when(skProgramOrganizerRepository.findByPoIdAndSkIdIsNullAndEffectiveToIsNull(PO_ID))
+                .thenReturn(List.of());
+        // Simulates losing the race: another thread's insert committed between the exists-check
+        // above and this save, so the unique index on the marker row rejects this one.
+        when(skProgramOrganizerRepository.saveAndFlush(any(SkProgramOrganizer.class)))
+                .thenThrow(new DataIntegrityViolationException("uk_sk_po_unique_open_marker"));
 
         UserResponseDTO response = organizationService.updateAdmin(request);
 
@@ -1237,88 +1353,346 @@ class OrganizationServiceTest {
     }
 
     @Test
-    @DisplayName("updateAdmin skips SK-PO re-save when the SK is already correctly mapped to the requested PO")
-    void updateAdmin_updateProgramOrganizerForUser_alreadyMapped_isNoOp() {
+    @DisplayName("updateAdmin writes no sk_po rows for a non-PO user")
+    void updateAdmin_nonProgramOrganizerIsUntouched() {
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
 
-        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
-        request.setId(58L);
-        request.setTenantId(1L);
-        request.setRoleIds(List.of(1L));
-        request.setSupervisorId(null);
-        request.setProgramOrganizerId(99L);
+        UserRequestDTO request = stubProgramOrganizerUpdate(null, Constants.ROLE_FIELD_ORGANIZER);
 
-        Role role = TestDataProvider.getRole();
-        role.setName(Constants.ROLE_CHP);
-        Set<Role> roles = Set.of(role);
+        // No exception even though skIds is absent: the contract applies to POs only.
+        organizationService.updateAdmin(request);
+
+        verify(skProgramOrganizerRepository, never()).save(any(SkProgramOrganizer.class));
+        verify(skProgramOrganizerRepository, never()).saveAll(any());
+        TestDataProvider.cleanUp();
+    }
+
+    // Removed with the SK-side PO field: addAdmin_syncProgramOrganizerForSk_* (3 tests),
+    // updateAdmin_updateProgramOrganizerForUser_alreadyMapped_isNoOp and
+    // updateAdmin_clearProgramOrganizerForUser_clearsMappingWhenRemoved. They covered
+    // syncProgramOrganizerForSk and its helpers, which this change deletes. Equivalent coverage
+    // for the PO-side write path arrives with that path.
+
+    // ------------------------------------------------------------------------------------
+    // SK-side union guard. Deliberately NOT a mirror of the PO side: removing a shared union
+    // from the PO narrows the team, removing the same union from the SK is refused.
+    // ------------------------------------------------------------------------------------
+
+    private static final long SK_USER_ID = 300L;
+    private static final long SK_ROLE_ID = 39L;
+
+    /**
+     * Stubs an "update SK 300, new union selection {62}" request - the SK previously held
+     * {62, 63}, so union 63 is the one being removed.
+     */
+    private UserRequestDTO stubShasthyaKormiUpdate(List<Long> newVillageIds) {
+        return stubShasthyaKormiUpdate(newVillageIds, Constants.ROLE_SHASTIYA_KORMI);
+    }
+
+    private UserRequestDTO stubShasthyaKormiUpdate(List<Long> newVillageIds, String roleName) {
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(SK_USER_ID);
+        request.setTenantId(1L);
+        request.setRoleIds(List.of(SK_ROLE_ID));
+        request.setSupervisorId(null);
+        request.setVillageIds(newVillageIds);
+
+        Role skRole = TestDataProvider.getRole();
+        skRole.setId(SK_ROLE_ID);
+        skRole.setName(roleName);
+        Set<Role> roles = Set.of(skRole);
 
         Organization organization = TestDataProvider.getOrganization();
         organization.setId(1L);
 
+        Village keptUnion = villageWithId(UNION_KEPT);
+        keptUnion.setChiefdomId(3L);
+        if (Objects.nonNull(newVillageIds)) {
+            when(villageRepository.findByIdInAndIsDeletedAndIsActive(newVillageIds, false, true))
+                    .thenReturn(List.of(keptUnion));
+        }
+
         User existingUser = TestDataProvider.getUser();
-        existingUser.setId(58L);
-        existingUser.setFhirId("fhir-58");
+        existingUser.setId(SK_USER_ID);
+        existingUser.setFhirId("fhir-300");
         existingUser.setOrganizations(new HashSet<>(Set.of(organization)));
         existingUser.setRoles(new HashSet<>(roles));
+        existingUser.setVillages(new ArrayList<>(List.of(keptUnion, villageWithId(UNION_REMOVED))));
 
         when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
         when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
         when(userService.getUserByIdNotDeleted(request.getId())).thenReturn(existingUser);
         when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
         when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
+        return request;
+    }
 
+    /**
+     * A PO holding the given unions, as the mapped PO behind SK 300.
+     */
+    private void stubMappedProgramOrganizer(long... poVillageIds) {
+        SkProgramOrganizer mapping = new SkProgramOrganizer(SK_USER_ID, PO_ID);
+        List<SkProgramOrganizer> openMappings = List.of(mapping);
         User programOrganizer = TestDataProvider.getUser();
-        programOrganizer.setId(99L);
-        Role poRole = TestDataProvider.getRole();
-        poRole.setName(Constants.ROLE_PROGRAM_ORGANIZER);
-        programOrganizer.setRoles(Set.of(poRole));
-        when(userService.getUserById(99L)).thenReturn(programOrganizer);
+        programOrganizer.setId(PO_ID);
+        List<Village> villages = new ArrayList<>();
+        for (long villageId : poVillageIds) {
+            villages.add(villageWithId(villageId));
+        }
+        programOrganizer.setVillages(villages);
+        when(skProgramOrganizerRepository.findBySkIdAndEffectiveToIsNull(SK_USER_ID)).thenReturn(openMappings);
+        when(userService.getUserById(PO_ID)).thenReturn(programOrganizer);
+    }
 
-        when(skProgramOrganizerRepository.findBySkId(58L)).thenReturn(List.of(new SkProgramOrganizer(58L, 99L)));
+    @Test
+    @DisplayName("updateAdmin rejects removing a union the SK shares with its mapped PO")
+    void updateAdmin_rejectsRemovingUnionSharedWithMappedProgramOrganizer() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
 
-        organizationService.updateAdmin(request);
+        // SK drops union 63; the PO holds it too.
+        UserRequestDTO request = stubShasthyaKormiUpdate(List.of(UNION_KEPT));
+        stubMappedProgramOrganizer(UNION_KEPT, UNION_REMOVED);
 
-        verify(skProgramOrganizerRepository, never()).deleteBySkId(anyLong());
-        verify(skProgramOrganizerRepository, never()).save(any(SkProgramOrganizer.class));
+        assertThrows(BadRequestException.class, () -> organizationService.updateAdmin(request));
+
+        // Asserted on collaborators rather than the message: ServicesException resolves its text
+        // through a message bundle that is not loaded under test, so getMessage() is null whatever
+        // the code passes. Resolving the mapped PO is something only this guard does, and the
+        // update must not have gone on to save.
+        verify(userService).getUserById(PO_ID);
+        verify(userService, never()).createUser(any(User.class), eq(false));
         TestDataProvider.cleanUp();
     }
 
     @Test
-    @DisplayName("updateAdmin clears the SK-PO mapping when Program Organizer is removed on edit")
-    void updateAdmin_clearProgramOrganizerForUser_clearsMappingWhenRemoved() {
+    @DisplayName("updateAdmin allows removing a union the SK's mapped PO does not hold")
+    void updateAdmin_allowsRemovingUnionNotHeldByMappedProgramOrganizer() {
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
 
+        // SK drops union 63; the PO holds only 62, so nothing shared is being removed.
+        UserRequestDTO request = stubShasthyaKormiUpdate(List.of(UNION_KEPT));
+        stubMappedProgramOrganizer(UNION_KEPT);
+
+        UserResponseDTO response = organizationService.updateAdmin(request);
+
+        assertNotNull(response);
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin allows a union removal for an SK with no open mapping")
+    void updateAdmin_allowsUnionRemovalForUnmappedShasthyaKormi() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = stubShasthyaKormiUpdate(List.of(UNION_KEPT));
+        when(skProgramOrganizerRepository.findBySkIdAndEffectiveToIsNull(SK_USER_ID)).thenReturn(List.of());
+
+        UserResponseDTO response = organizationService.updateAdmin(request);
+
+        assertNotNull(response);
+        verify(userService, never()).getUserById(PO_ID);
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin allows an SK update that adds a union without removing one")
+    void updateAdmin_allowsUnionAdditionForMappedShasthyaKormi() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        // Both existing unions are retained, so nothing is removed and the guard does not query.
+        UserRequestDTO request = stubShasthyaKormiUpdate(List.of(UNION_KEPT, UNION_REMOVED, 70L));
+
+        UserResponseDTO response = organizationService.updateAdmin(request);
+
+        assertNotNull(response);
+        verify(skProgramOrganizerRepository, never()).findBySkIdAndEffectiveToIsNull(SK_USER_ID);
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin leaves an SK update alone when villageIds is absent")
+    void updateAdmin_skipsGuardWhenVillageIdsAbsent() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        // Absent is not the same as empty: the request is not editing unions at all.
+        UserRequestDTO request = stubShasthyaKormiUpdate(null);
+
+        UserResponseDTO response = organizationService.updateAdmin(request);
+
+        assertNotNull(response);
+        verify(skProgramOrganizerRepository, never()).findBySkIdAndEffectiveToIsNull(SK_USER_ID);
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin applies the SK guard only to users holding the SK role")
+    void updateAdmin_skipsGuardForNonShasthyaKormi() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = stubShasthyaKormiUpdate(List.of(UNION_KEPT), Constants.ROLE_CHP);
+
+        UserResponseDTO response = organizationService.updateAdmin(request);
+
+        assertNotNull(response);
+        verify(skProgramOrganizerRepository, never()).findBySkIdAndEffectiveToIsNull(SK_USER_ID);
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin rejects removing the PO role from an existing user")
+    void updateAdmin_rejectsRemovingProgramOrganizerRole() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        // Persisted as a PO; the request submits Field Organizer instead.
+        UserRequestDTO request = stubProgramOrganizerUpdate(List.of());
+        Role foRole = TestDataProvider.getRole();
+        foRole.setId(PO_ROLE_ID);
+        foRole.setName(Constants.ROLE_FIELD_ORGANIZER);
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(Set.of(foRole));
+
+        assertThrows(BadRequestException.class, () -> organizationService.updateAdmin(request));
+
+        verify(userService, never()).createUser(any(User.class), eq(false));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin rejects adding the PO role to an existing user")
+    void updateAdmin_rejectsAddingProgramOrganizerRole() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        // Persisted as a Field Organizer; the request submits Program Organizer.
+        UserRequestDTO request = stubProgramOrganizerUpdate(List.of(), Constants.ROLE_FIELD_ORGANIZER);
+        Role poRole = TestDataProvider.getRole();
+        poRole.setId(PO_ROLE_ID);
+        poRole.setName(Constants.ROLE_PROGRAM_ORGANIZER);
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(Set.of(poRole));
+
+        assertThrows(BadRequestException.class, () -> organizationService.updateAdmin(request));
+
+        verify(userService, never()).createUser(any(User.class), eq(false));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin rejects removing the SK role from an existing user")
+    void updateAdmin_rejectsRemovingShasthyaKormiRole() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = stubShasthyaKormiUpdate(List.of(UNION_KEPT));
+        Role chpRole = TestDataProvider.getRole();
+        chpRole.setId(SK_ROLE_ID);
+        chpRole.setName(Constants.ROLE_CHP);
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(Set.of(chpRole));
+
+        assertThrows(BadRequestException.class, () -> organizationService.updateAdmin(request));
+
+        verify(userService, never()).createUser(any(User.class), eq(false));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin rejects adding the SK role to an existing user")
+    void updateAdmin_rejectsAddingShasthyaKormiRole() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = stubShasthyaKormiUpdate(List.of(UNION_KEPT), Constants.ROLE_CHP);
+        Role skRole = TestDataProvider.getRole();
+        skRole.setId(SK_ROLE_ID);
+        skRole.setName(Constants.ROLE_SHASTIYA_KORMI);
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(Set.of(skRole));
+
+        assertThrows(BadRequestException.class, () -> organizationService.updateAdmin(request));
+
+        verify(userService, never()).createUser(any(User.class), eq(false));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin allows an update that keeps the PO role")
+    void updateAdmin_allowsUpdateThatKeepsProgramOrganizerRole() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        UserRequestDTO request = stubProgramOrganizerUpdate(List.of());
+
+        UserResponseDTO response = organizationService.updateAdmin(request);
+
+        assertNotNull(response);
+        TestDataProvider.cleanUp();
+    }
+
+    /**
+     * Stubs "attach existing PO {@code PO_ID} to a second health facility" - addAdmin called with
+     * the user's id but a target tenant (org 2) the user does not already belong to (their current
+     * org is 1). This exercises addAdminUser's existing-user branch (mapExistingUser with
+     * isUpdate=false), a different call site of validateImmutableRole than updateAdmin's edit-flow
+     * tests above, and one the PR review flagged as untested.
+     */
+    private UserRequestDTO stubProgramOrganizerAddedToSecondFacility(String requestRoleName) {
         UserRequestDTO request = TestDataProvider.getUserRequestDTO();
-        request.setId(58L);
-        request.setTenantId(1L);
-        request.setRoleIds(List.of(1L));
+        request.setId(PO_ID);
+        request.setTenantId(2L);
+        request.setRoleIds(List.of(PO_ROLE_ID));
         request.setSupervisorId(null);
-        request.setProgramOrganizerId(null);
+        request.setVillageIds(List.of(UNION_KEPT));
 
-        Role role = TestDataProvider.getRole();
-        role.setName(Constants.ROLE_CHP);
-        Set<Role> roles = Set.of(role);
+        Role requestRole = TestDataProvider.getRole();
+        requestRole.setId(PO_ROLE_ID);
+        requestRole.setName(requestRoleName);
 
-        Organization organization = TestDataProvider.getOrganization();
-        organization.setId(1L);
+        Organization secondFacility = TestDataProvider.getOrganization();
+        secondFacility.setId(2L);
+
+        Organization currentFacility = TestDataProvider.getOrganization();
+        currentFacility.setId(1L);
+
+        Role poRole = TestDataProvider.getRole();
+        poRole.setId(PO_ROLE_ID);
+        poRole.setName(Constants.ROLE_PROGRAM_ORGANIZER);
+
+        Village keptUnion = villageWithId(UNION_KEPT);
+        keptUnion.setChiefdomId(3L);
+        when(villageRepository.findByIdInAndIsDeletedAndIsActive(request.getVillageIds(), false, true))
+                .thenReturn(List.of(keptUnion));
 
         User existingUser = TestDataProvider.getUser();
-        existingUser.setId(58L);
+        existingUser.setId(PO_ID);
         existingUser.setFhirId("fhir-58");
-        existingUser.setOrganizations(new HashSet<>(Set.of(organization)));
-        existingUser.setRoles(new HashSet<>(roles));
+        // Already a PO at facility 1, not yet at facility 2 - a real "second facility" attach, not
+        // the already-a-member case mapExistingUser rejects separately.
+        existingUser.setOrganizations(new HashSet<>(Set.of(currentFacility)));
+        existingUser.setRoles(new HashSet<>(Set.of(poRole)));
+        existingUser.setVillages(new ArrayList<>(List.of(keptUnion)));
 
-        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
-        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(Set.of(requestRole));
+        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(secondFacility);
         when(userService.getUserByIdNotDeleted(request.getId())).thenReturn(existingUser);
-        when(fhirServiceApiInterface.updateUser(any(), any(), any(), any())).thenReturn(request);
-        when(userService.createUser(any(User.class), eq(false))).thenReturn(existingUser);
+        return request;
+    }
 
-        organizationService.updateAdmin(request);
+    @Test
+    @DisplayName("addAdmin rejects removing the PO role when attaching an existing user to a second facility")
+    void addAdmin_existingUserSecondFacility_rejectsRemovingProgramOrganizerRole() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
 
-        verify(skProgramOrganizerRepository).deleteBySkId(58L);
+        UserRequestDTO request = stubProgramOrganizerAddedToSecondFacility(Constants.ROLE_FIELD_ORGANIZER);
+
+        assertThrows(BadRequestException.class, () -> organizationService.addAdmin(request));
+
+        verify(userService, never()).createUser(any(User.class), eq(false));
         TestDataProvider.cleanUp();
     }
 

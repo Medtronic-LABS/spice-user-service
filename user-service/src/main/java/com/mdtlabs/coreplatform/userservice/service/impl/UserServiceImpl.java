@@ -77,6 +77,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaKormiLinkStatusDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SmsDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SupersetDeleteRequestDTO;
@@ -992,18 +993,43 @@ public class UserServiceImpl implements UserService {
 
     /**
      * {@inheritDoc}
+     *
+     * <p>
+     * Linking status is resolved in one query over the whole candidate list rather than per SK.
+     * Only open rows count as linked: a closed row is history, and a marker row has no
+     * {@code skId} so it never appears in the lookup at all.
+     * </p>
+     *
+     * <p>
+     * Villages are deliberately not loaded. The response carries none, and the client re-fetches
+     * this list whenever the union selection changes, so pruning its selection is "drop anything no
+     * longer in the list" rather than anything that needs per-SK geography.
+     * </p>
      */
     @Override
-    public List<User> getProgramOrganizersByVillageIds(List<Long> villageIds) {
+    @Transactional(readOnly = true)
+    public List<ShasthyaKormiLinkStatusDTO> getShasthyaKormiLinkStatus(List<Long> villageIds) {
         if (Objects.isNull(villageIds) || villageIds.isEmpty()) {
-            return new ArrayList<>();
+            return List.of();
         }
         Set<Long> distinctVillageIds = villageIds.stream().filter(Objects::nonNull).collect(Collectors.toSet());
         if (distinctVillageIds.isEmpty()) {
-            return new ArrayList<>();
+            return List.of();
         }
-        return userTransactionExecutor.loadUsers(() -> userRepository.findActiveProgramOrganizerUsersByVillageIds(
-                distinctVillageIds, Constants.ROLE_PROGRAM_ORGANIZER), Association.VILLAGES);
+        List<User> candidates = userRepository.findActiveShasthyaKormiUsersByVillageIds(
+                distinctVillageIds, Constants.ROLE_SHASTIYA_KORMI);
+        if (candidates.isEmpty()) {
+            return List.of();
+        }
+        List<Long> candidateIds = candidates.stream().map(User::getId).toList();
+        Map<Long, Long> poIdBySkId = skProgramOrganizerRepository
+                .findBySkIdInAndEffectiveToIsNull(candidateIds).stream()
+                .collect(Collectors.toMap(SkProgramOrganizer::getSkId, SkProgramOrganizer::getPoId,
+                        (first, second) -> first));
+        return candidates.stream()
+                .map(candidate -> new ShasthyaKormiLinkStatusDTO(candidate.getId(), candidate.getFirstName(),
+                        candidate.getLastName(), poIdBySkId.get(candidate.getId())))
+                .toList();
     }
 
     /**
@@ -1222,13 +1248,21 @@ public class UserServiceImpl implements UserService {
                 userResponse.setSupervisor(modelMapper.map(supervisor, UserResponseDTO.class));
             }
         }
-        List<SkProgramOrganizer> skProgramOrganizers = skProgramOrganizerRepository.findBySkId(id);
-        if (!skProgramOrganizers.isEmpty()) {
-            User programOrganizer = userTransactionExecutor.loadUser(
-                    () -> userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(skProgramOrganizers.get(0).getPoId()),
+        // PO-centric: the response now carries a PO's Shasthya Kormis, not an SK's Program
+        // Organizer. Marker rows are excluded, so a PO with no team gets an empty list rather than
+        // a list containing a null.
+        List<Long> mappedSkIds = skProgramOrganizerRepository
+                .findByPoIdAndSkIdIsNotNullAndEffectiveToIsNull(id).stream()
+                .map(SkProgramOrganizer::getSkId)
+                .toList();
+        if (!mappedSkIds.isEmpty()) {
+            List<User> shasthyaKormis = userTransactionExecutor.loadUsers(
+                    () -> userRepository.findByIdInAndIsDeletedAndIsActive(mappedSkIds, false, true),
                     RESPONSE_ASSOCIATIONS);
-            if (!Objects.isNull(programOrganizer)) {
-                userResponse.setProgramOrganizer(modelMapper.map(programOrganizer, UserResponseDTO.class));
+            if (!Objects.isNull(shasthyaKormis) && !shasthyaKormis.isEmpty()) {
+                userResponse.setShasthyaKormis(shasthyaKormis.stream()
+                        .map(shasthyaKormi -> modelMapper.map(shasthyaKormi, UserResponseDTO.class))
+                        .toList());
             }
         }
         if (!Objects.isNull(userResponse.getVillages()) && !userResponse.getVillages().isEmpty()) {
@@ -2019,7 +2053,6 @@ public class UserServiceImpl implements UserService {
 
         List<UserSupervisor> userSupervisors = new ArrayList<>();
         User existingUser = getUserById(request.getId());
-        validateProgramOrganizerNotLinkedToSk(existingUser);
         if (existingUser.getRoles().stream()
                 .anyMatch(role -> Objects.equals(roleName, role.getName()))) {
             userSupervisors = userSupervisorRepository.findBySupervisorIdAndIsDeletedAndIsActive(request.getId(), false,
@@ -2031,7 +2064,13 @@ public class UserServiceImpl implements UserService {
         }
         existingUser.getOrganizations().removeIf(organization -> request.getTenantIds().contains(organization.getId()));
         existingUser.getVillages().removeIf(village -> request.getHealthFacilityLinkedVillages().contains(village.getId()));
-        skProgramOrganizerRepository.deleteBySkId(existingUser.getId());
+        // DELETE mode regardless of outcome below: this call always closes the mapping rows as
+        // deleted, even when the user survives the branch further down because they still hold
+        // another organisation (the tenantId-reassignment branch only updates the user, it does not
+        // delete them). From sk_po's perspective, removing this user from this health facility is an
+        // administrative removal of the mapping, not a user going temporarily inactive, independent
+        // of whether the user record itself ends up deleted.
+        closeMappingsForUser(existingUser.getId(), MappingCloseMode.DELETE);
         if (existingUser.getOrganizations().isEmpty()) {
             if (!userSupervisors.isEmpty()) {
                 throw new SpiceValidation(2022);
@@ -2073,19 +2112,22 @@ public class UserServiceImpl implements UserService {
         boolean isCommunityApp = CommonUtil.isCommunityApp(request.getAppTypes());
         String roleName = isCommunityApp ? Constants.ROLE_CHW : Constants.ROLE_CHP;
         User existingUser = getUserById(request.getId());
-        validateProgramOrganizerNotLinkedToSk(existingUser);
+        // validateProgramOrganizerNotLinkedToSk used to run here and on the delete path above,
+        // rejecting either operation while any SK was still mapped to this PO. It is deleted: the
+        // documented behaviour is that deactivating or deleting a PO CLOSES the mappings, which
+        // closeMappingsForUser now does. The admin is warned up front by the PO form instead.
 
         if (Objects.nonNull(existingUser.getRoles()) &&
                 existingUser.getRoles().stream().anyMatch(role -> role.getName().equals(Constants.ROLE_CHW))) {
             HealthFacility healthFacility = adminApiInterface.getHealthFacilityById(CommonUtil.getAuthToken(), CommonUtil.getClient(), request.getHealthFacilityId());
             Set<Long> villageIds = healthFacility.getLinkedVillages().stream().map(Village::getId).collect(Collectors.toSet());
             existingUser.getVillages().removeIf(villageId -> villageIds.contains(villageId.getId()));
-            skProgramOrganizerRepository.deleteBySkId(existingUser.getId());
+            closeMappingsForUser(existingUser.getId(), MappingCloseMode.DEACTIVATE);
             deletePeerSupervisorLinkByFacility(existingUser, request.getHealthFacilityId());
             deactivateUserFromHealthFacility(request, existingUser);
         } else {
             existingUser.getVillages().clear();
-            skProgramOrganizerRepository.deleteBySkId(existingUser.getId());
+            closeMappingsForUser(existingUser.getId(), MappingCloseMode.DEACTIVATE);
             deletePeerSupervisorLink(existingUser, request.getId(), roleName);
             deleteUserTokenByUserName(existingUser.getUsername(), existingUser.getId());
             existingUser.setActive(false);
@@ -2101,26 +2143,113 @@ public class UserServiceImpl implements UserService {
 
     /**
      * <p>
-     * Blocks deactivating or removing a Program Organizer (PO) while one or more Shasthya Kormi
-     * (SK) users are still tagged to them (via {@code sk_po}). Both operations clear the PO's
-     * villages entirely, which would otherwise leave those SK -&gt; PO mappings pointing at a PO
-     * no longer responsible for any of their unions, with no way to detect the inconsistency
-     * afterwards.
+     * How a {@code sk_po} row is closed. Both modes stamp {@code effective_to} and clear
+     * {@code is_active}; only {@code DELETE} also sets {@code is_deleted} and {@code deleted_at}.
      * </p>
      *
-     * @param existingUser The user being deactivated or removed.
+     * <p>
+     * Keeping the two apart is the point. A closed-because-deactivated row and a
+     * closed-because-deleted row are indistinguishable once {@code is_deleted} is set on both, and
+     * that flag is the only state a later reactivation decision could act on.
+     * </p>
      */
-    private void validateProgramOrganizerNotLinkedToSk(User existingUser) {
-        boolean isProgramOrganizer = !Objects.isNull(existingUser.getRoles()) && existingUser.getRoles().stream()
-                .anyMatch(role -> Objects.equals(Constants.ROLE_PROGRAM_ORGANIZER, role.getName()));
-        if (!isProgramOrganizer) {
+    private enum MappingCloseMode {
+        DEACTIVATE,
+        DELETE
+    }
+
+    /**
+     * <p>
+     * Closes every open {@code sk_po} row these users appear in, on either side - the mappings they
+     * hold as a Shasthya Kormi, the mappings they hold as a Program Organizer, and a Program
+     * Organizer's marker row.
+     * </p>
+     *
+     * <p>
+     * This is the single cascade for deactivation and deletion. Rows are closed, never removed:
+     * {@code sk_po} is effective-dated, so the assignment history has to survive the user going
+     * away. {@code effective_to} releases the partial-unique slot either way, so an SK whose PO was
+     * deactivated can be re-tagged immediately.
+     * </p>
+     *
+     * <p>
+     * Nothing here reopens anything. Reactivation deliberately does not restore a team - see
+     * {@link #openMarkerRowsForReactivatedProgramOrganizers}.
+     * </p>
+     *
+     * @param userIds The users being deactivated or deleted.
+     * @param mode    Whether this is a deactivation or a deletion.
+     */
+    private void closeMappingsForUsers(List<Long> userIds, MappingCloseMode mode) {
+        if (Objects.isNull(userIds) || userIds.isEmpty()) {
             return;
         }
-        if (!skProgramOrganizerRepository.findByPoId(existingUser.getId()).isEmpty()) {
-            throw new BadRequestException(21011,
-                    "This Program Organizer cannot be deactivated or deleted because one or more Shastiya Kormis "
-                            + "are currently mapped to them. Please reassign the affected Shastiya Kormis before "
-                            + "deactivating or removing this Program Organizer.");
+        List<SkProgramOrganizer> openRows = skProgramOrganizerRepository.findOpenRowsForUsers(userIds);
+        if (openRows.isEmpty()) {
+            return;
+        }
+        Date closedAt = new Date();
+        openRows.forEach(row -> {
+            row.setActive(false);
+            row.setEffectiveTo(closedAt);
+            if (MappingCloseMode.DELETE == mode) {
+                row.setDeleted(true);
+                row.setDeletedAt(closedAt);
+            }
+        });
+        skProgramOrganizerRepository.saveAll(openRows);
+    }
+
+    /**
+     * Single-user form of {@link #closeMappingsForUsers(List, MappingCloseMode)}.
+     */
+    private void closeMappingsForUser(Long userId, MappingCloseMode mode) {
+        if (Objects.isNull(userId)) {
+            return;
+        }
+        closeMappingsForUsers(List.of(userId), mode);
+    }
+
+    /**
+     * <p>
+     * Gives each reactivated Program Organizer a fresh marker row, so a PO that comes back exists in
+     * {@code sk_po} again with an empty team.
+     * </p>
+     *
+     * <p>
+     * The mapping rows are deliberately <em>not</em> reopened. Reopening a closed row is what broke
+     * the sibling {@code ss_sub_village} table in production: reconcile revived a stale row beside
+     * an already-open one and the partial unique index rejected the update. The same shape exists
+     * here - an SK whose mapping was closed may since have been tagged to another PO - so a
+     * reactivated PO starts with no team and the SKs are re-tagged from the PO form.
+     * </p>
+     *
+     * <p>
+     * Role membership is read with a query rather than from {@code user.getRoles()}: the callers
+     * hold users that may be detached, where touching the lazy collection would throw.
+     * </p>
+     *
+     * @param userIds The users being reactivated; non-POs among them are ignored.
+     */
+    private void openMarkerRowsForReactivatedProgramOrganizers(List<Long> userIds) {
+        if (Objects.isNull(userIds) || userIds.isEmpty()) {
+            return;
+        }
+        List<Long> programOrganizerIds =
+                userRepository.findIdsByIdInAndRoleName(userIds, Constants.ROLE_PROGRAM_ORGANIZER);
+        if (programOrganizerIds.isEmpty()) {
+            return;
+        }
+        Set<Long> alreadyMarked = skProgramOrganizerRepository
+                .findByPoIdInAndSkIdIsNullAndEffectiveToIsNull(programOrganizerIds).stream()
+                .map(SkProgramOrganizer::getPoId)
+                .collect(Collectors.toSet());
+        List<SkProgramOrganizer> markerRows = programOrganizerIds.stream()
+                .filter(poId -> !alreadyMarked.contains(poId))
+                .map(poId -> new SkProgramOrganizer(null, poId))
+                .toList();
+        if (!markerRows.isEmpty()) {
+            skProgramOrganizerRepository.saveAll(markerRows);
         }
     }
 
@@ -3379,11 +3508,13 @@ public class UserServiceImpl implements UserService {
             if (Objects.isNull(users) || users.isEmpty()) {
                 return;
             }
+            List<Long> deletedUserIds = new ArrayList<>();
             users.forEach(user -> {
                 user.getOrganizations().removeIf(organization -> organization.getId().equals(request.getTenantId()));
                 if (user.getOrganizations().isEmpty()) {
                     user.setActive(false);
                     user.setDeleted(true);
+                    deletedUserIds.add(user.getId());
                     getPeerLinkedSupervisor(user, user.getId(), userSupervisorList);
                     fhirUsers.add(user.getFhirId());
                 } else if (user.getTenantId().equals(request.getTenantId())) {
@@ -3394,6 +3525,9 @@ public class UserServiceImpl implements UserService {
                 }
             });
             userRepository.saveAll(users);
+            // Only the users that were actually deleted. The others merely lost one organisation
+            // and stay active, so their mappings stay open.
+            closeMappingsForUsers(deletedUserIds, MappingCloseMode.DELETE);
             usernameIdMap.putAll(users.stream().collect(Collectors.toMap(User::getId, User::getUsername)));
         });
         if (!usernameIdMap.isEmpty()) {
@@ -3572,6 +3706,14 @@ public class UserServiceImpl implements UserService {
         List<User> users = userRepository.findUsersByTenantIds(tenantIds, !isActive);
         if (!users.isEmpty()) {
             List<String> fhirIds = applyActiveStateToUsers(users, isActive);
+            List<Long> userIds = users.stream().map(User::getId).toList();
+            if (isActive) {
+                // Asymmetric on purpose. Deactivating closes every row; reactivating gives a PO a
+                // fresh marker row and nothing else, so it comes back with an empty team.
+                openMarkerRowsForReactivatedProgramOrganizers(userIds);
+            } else {
+                closeMappingsForUsers(userIds, MappingCloseMode.DEACTIVATE);
+            }
             fhirServiceApiInterface.activateDeactivateUsers(CommonUtil.getAuthToken(), CommonUtil.getClient(), fhirIds, isActive);
         }
         return true;
@@ -3843,6 +3985,7 @@ public class UserServiceImpl implements UserService {
             User managedUser = getUserById(existingUser.getId());
             managedUser.setActive(false);
             userRepository.save(managedUser);
+            closeMappingsForUser(managedUser.getId(), MappingCloseMode.DEACTIVATE);
         });
     }
 
@@ -3913,6 +4056,10 @@ public class UserServiceImpl implements UserService {
             removeSupervisorAndUserMapping(user, requestDTO);
         }
         user.setActive(Boolean.FALSE);
+        // Hooked here rather than in deactivateHealthFacilityUser: that method's other branches
+        // only unpick an organisation mapping and leave the user active, and their sk_po rows
+        // should survive. This is the branch that actually deactivates.
+        closeMappingsForUser(user.getId(), MappingCloseMode.DEACTIVATE);
         syncSupersetIfEnabled(user);
     }
 
