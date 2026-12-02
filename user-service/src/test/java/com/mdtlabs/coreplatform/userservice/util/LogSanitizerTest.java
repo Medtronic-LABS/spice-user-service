@@ -91,4 +91,50 @@ class LogSanitizerTest {
         assertEquals("RuntimeException: timeout",
                 LogSanitizer.safeCause(new RuntimeException("timeout"), null, "", null));
     }
+
+    @Test
+    void safeCauseChainAppendsRootCauseTypeAndItsOwnFrames() {
+        RuntimeException rootCause = new IllegalStateException("SMTP host not configured");
+        RuntimeException wrapper = new RuntimeException("send failed", rootCause);
+
+        String result = LogSanitizer.safeCauseChain(wrapper, "kormi.user");
+
+        assertTrue(result.startsWith("RuntimeException: send failed <- IllegalStateException"), result);
+        assertTrue(result.contains(" at " + rootCause.getStackTrace()[0]), result);
+    }
+
+    @Test
+    void safeCauseChainCapsFramesAtMax() {
+        RuntimeException exception = new RuntimeException("boom");
+
+        String result = LogSanitizer.safeCauseChain(exception);
+
+        long frameCount = result.split(" at ").length - 1;
+        assertEquals(LogSanitizer.MAX_FRAMES, frameCount);
+    }
+
+    @Test
+    void safeCauseChainWithNoCauseStillAppendsItsOwnFrames() {
+        RuntimeException exception = new RuntimeException("boom");
+
+        String result = LogSanitizer.safeCauseChain(exception);
+
+        assertFalse(result.contains("<-"), result);
+        assertTrue(result.contains(" at " + exception.getStackTrace()[0]), result);
+    }
+
+    @Test
+    void safeCauseChainNeverExposesSensitiveValuesEvenViaFrames() {
+        FeignException feignException = FeignException.errorStatus("NotificationApiInterface#sendEmail",
+                Response.builder().status(502).reason("Bad Gateway")
+                        .request(Request.create(Request.HttpMethod.POST, "http://notification-service/email",
+                                Map.of(), null, StandardCharsets.UTF_8, null))
+                        .headers(Map.of())
+                        .body("{\"to\":\"ncd.user@example.invalid\"}", StandardCharsets.UTF_8).build());
+        RuntimeException wrapper = new RuntimeException("notification failed", feignException);
+
+        String result = LogSanitizer.safeCauseChain(wrapper, "ncd.user@example.invalid");
+
+        assertFalse(result.contains("ncd.user@example.invalid"));
+    }
 }

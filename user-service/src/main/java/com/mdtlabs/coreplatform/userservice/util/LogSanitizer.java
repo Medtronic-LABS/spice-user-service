@@ -26,6 +26,9 @@ public final class LogSanitizer {
     /** A sensitive value this long is never left embedded in a longer token; shorter values only match whole. */
     static final int MIN_EMBEDDED_LENGTH = 6;
 
+    /** How many stack frames of the root cause {@link #safeCauseChain} appends; enough to find the throw site. */
+    static final int MAX_FRAMES = 3;
+
     /**
      * Every repetition is bounded (RFC 5321 local part 64, DNS label 63) and labels exclude the dot, so matching
      * stays linear on any input (Sonar S5852).
@@ -80,5 +83,31 @@ public final class LogSanitizer {
     /** The value as a whole identifier: not directly preceded or followed by a letter, digit or {@code . _ @ + -}. */
     private static Pattern wholeIdentifier(String value) {
         return Pattern.compile("(?<![" + IDENTIFIER_CHARS + "])" + Pattern.quote(value) + "(?![" + IDENTIFIER_CHARS + "])");
+    }
+
+    /**
+     * Like {@link #safeCause}, plus the exception type chain down to the root cause and the root cause's
+     * top {@value #MAX_FRAMES} stack frames. A frame is only a class, method, file and line number - it never
+     * carries an argument value - so it is safe to log even where the message above it had to be redacted or
+     * dropped to the type alone, and it is what actually locates the failing line.
+     *
+     * @param exception       the failure to describe
+     * @param sensitiveValues usernames, emails, phone numbers etc. to remove; nulls and blanks are ignored
+     * @return a cause chain that is safe to log
+     */
+    public static String safeCauseChain(Exception exception, String... sensitiveValues) {
+        StringBuilder result = new StringBuilder(safeCause(exception, sensitiveValues));
+        Throwable rootCause = exception;
+        Throwable cause = exception.getCause();
+        while (null != cause && cause != rootCause) {
+            result.append(" <- ").append(cause.getClass().getSimpleName());
+            rootCause = cause;
+            cause = cause.getCause();
+        }
+        StackTraceElement[] frames = rootCause.getStackTrace();
+        for (int i = 0; i < Math.min(frames.length, MAX_FRAMES); i++) {
+            result.append(" at ").append(frames[i]);
+        }
+        return result.toString();
     }
 }

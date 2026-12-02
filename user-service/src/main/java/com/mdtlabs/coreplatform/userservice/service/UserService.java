@@ -9,6 +9,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.CommonRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResponseListDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaKormiLinkStatusDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
@@ -189,12 +190,15 @@ public interface UserService {
     List<User> getShasthyaKormiUsersByVillageIds(List<Long> villageIds, Long excludeUserId);
 
     /**
-     * Active Program Organizer users whose profile villages (unions) overlap {@code villageIds}.
+     * <p>
+     * Every active Shasthya Kormi in the given unions, each with its current {@code sk_po} linking
+     * status, for the Program Organizer form's picker.
+     * </p>
      *
-     * @param villageIds union (village) primary keys (empty returns empty list)
-     * @return matching users, never null
+     * @param villageIds The unions selected in the PO form.
+     * @return The candidates with their linking status; empty when no unions are given.
      */
-    List<User> getProgramOrganizersByVillageIds(List<Long> villageIds);
+    List<ShasthyaKormiLinkStatusDTO> getShasthyaKormiLinkStatus(List<Long> villageIds);
 
     /**
      * Resolves active users by FHIR Practitioner id for assessment-history enrichment.

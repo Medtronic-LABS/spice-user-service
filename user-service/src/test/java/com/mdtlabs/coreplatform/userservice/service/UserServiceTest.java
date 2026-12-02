@@ -1249,9 +1249,13 @@ class UserServiceTest {
         assertTrue(logs.stream().anyMatch(log -> log.contains("[validateUsers] Entry: users=size=1")), logs.toString());
         assertTrue(logs.stream().anyMatch(log -> log.contains("phoneNumber invalid: reason=non-numeric, length=8")), logs.toString());
         assertTrue(logs.stream().anyMatch(log -> log.contains("[CREATE-USERS] Saved 1 users: ids=[42]")), logs.toString());
-        // the PII-free configuration diagnostic (no app URL) is kept; the username is not
-        assertTrue(logs.stream().anyMatch(log -> log.contains("[FORGOT-PWD] Exception for userId: 42, error: NullPointerException: "
-                + "Cannot invoke \"String.concat(String)\" because \"this.appUrl\" is null")), logs.toString());
+        // the PII-free configuration diagnostic (no app URL) is kept, with the failing stage and the
+        // throw site's own frame; the username is not
+        assertTrue(logs.stream().anyMatch(log -> log.contains(
+                "[FORGOT-PWD] Exception for userId: 42, stage: token creation, error: NullPointerException: "
+                + "Cannot invoke \"String.concat(String)\" because \"this.appUrl\" is null")
+                && log.contains("at com.mdtlabs.coreplatform.userservice.service.impl.UserServiceImpl.getShortenUrl")),
+                logs.toString());
         assertNoneContain(logs, username, phone, email, TestConstants.COUNTRY_CODE);
     }
 
@@ -4209,9 +4213,26 @@ class UserServiceTest {
         TestDataProvider.cleanUp();
     }
 
+    // The two tests that stood here - deleteOrganizationUser_rejectsWhenProgramOrganizerLinkedToSk
+    // and _clearsMappingWhenProgramOrganizerNotLinked - covered
+    // validateProgramOrganizerNotLinkedToSk, which blocked deleting or deactivating a PO while any
+    // SK was mapped. That guard is deleted: the documented behaviour is that the operation CLOSES
+    // the mappings. The replacements below assert the close, and the delete/deactivate modes.
+
+    /**
+     * Builds an open mapping row and a marker row for a PO and stubs the cascade lookup with both.
+     */
+    private List<SkProgramOrganizer> stubOpenRowsForProgramOrganizer(Long poId) {
+        SkProgramOrganizer mapping = new SkProgramOrganizer(200L, poId);
+        SkProgramOrganizer marker = new SkProgramOrganizer(null, poId);
+        List<SkProgramOrganizer> openRows = List.of(mapping, marker);
+        when(skProgramOrganizerRepository.findOpenRowsForUsers(List.of(poId))).thenReturn(openRows);
+        return openRows;
+    }
+
     @Test
-    @DisplayName("deleteOrganizationUser rejects deleting a PO still linked to an SK")
-    void deleteOrganizationUser_rejectsWhenProgramOrganizerLinkedToSk() {
+    @DisplayName("deleteOrganizationUser closes a PO's mappings and marker row as deleted")
+    void deleteOrganizationUser_closesProgramOrganizerRowsAsDeleted() {
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
 
@@ -4227,18 +4248,28 @@ class UserServiceTest {
         when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
                 requestDTO.getId(), Constants.ROLE_SUPER_USER)).thenReturn(false);
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(requestDTO.getId())).thenReturn(poUser);
-        when(skProgramOrganizerRepository.findByPoId(poUser.getId())).thenReturn(
-                List.of(new SkProgramOrganizer(200L, poUser.getId())));
+        // Built before the stub, not inside it: SkProgramOrganizer extends BaseEntity, whose
+        // createdBy initializer reads UserContextHolder at construction time. Constructing it
+        // inside the when(...) argument runs that read mid-stub and Mockito reports it as an
+        // unfinished stubbing.
+        List<SkProgramOrganizer> openRows = stubOpenRowsForProgramOrganizer(poUser.getId());
 
-        assertThrows(BadRequestException.class, () -> userService.deleteOrganizationUser(requestDTO));
+        // No longer rejected: the PO is deleted and its team falls away with it.
+        userService.deleteOrganizationUser(requestDTO);
 
-        verify(skProgramOrganizerRepository, never()).deleteBySkId(any());
+        verify(skProgramOrganizerRepository).saveAll(openRows);
+        openRows.forEach(row -> {
+            assertNotNull(row.getEffectiveTo());
+            assertNotNull(row.getDeletedAt());
+            assertTrue(row.isDeleted());
+            assertFalse(row.isActive());
+        });
         TestDataProvider.cleanUp();
     }
 
     @Test
-    @DisplayName("deleteOrganizationUser clears the SK-PO mapping when deleting a PO with no linked SK")
-    void deleteOrganizationUser_clearsMappingWhenProgramOrganizerNotLinked() {
+    @DisplayName("deleteOrganizationUser saves nothing when the user is in no sk_po row")
+    void deleteOrganizationUser_closesNothingWhenUserHasNoMappings() {
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
 
@@ -4265,12 +4296,13 @@ class UserServiceTest {
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(requestDTO.getId())).thenReturn(user);
         List<UserSupervisor> userSupervisor = new ArrayList<>(TestDataProvider.getUserSupervisor());
         when(userSupervisorRepository.findByUserIdAndIsDeletedAndIsActive(any(), anyBoolean(), anyBoolean())).thenReturn(userSupervisor);
-        when(skProgramOrganizerRepository.findByPoId(user.getId())).thenReturn(List.of());
+        when(skProgramOrganizerRepository.findOpenRowsForUsers(List.of(user.getId()))).thenReturn(List.of());
 
         UserResponseDTO response = userService.deleteOrganizationUser(requestDTO);
 
         assertNotNull(response);
-        verify(skProgramOrganizerRepository).deleteBySkId(user.getId());
+        verify(skProgramOrganizerRepository).findOpenRowsForUsers(List.of(user.getId()));
+        verify(skProgramOrganizerRepository, never()).saveAll(any());
         TestDataProvider.cleanUp();
     }
 
@@ -4399,8 +4431,8 @@ class UserServiceTest {
     }
 
     @Test
-    @DisplayName("deactivateOrganizationUser rejects deactivating a PO still linked to an SK")
-    void deactivateOrganizationUser_rejectsWhenProgramOrganizerLinkedToSk() {
+    @DisplayName("deactivateOrganizationUser closes a PO's rows without marking them deleted")
+    void deactivateOrganizationUser_closesProgramOrganizerRowsWithoutDeleting() {
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
 
@@ -4413,62 +4445,215 @@ class UserServiceTest {
         poUser.setRoles(Set.of(role));
 
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(requestDTO.getId())).thenReturn(poUser);
-        when(skProgramOrganizerRepository.findByPoId(poUser.getId())).thenReturn(
-                List.of(new SkProgramOrganizer(200L, poUser.getId())));
-
-        assertThrows(BadRequestException.class, () -> userService.deactivateOrganizationUser(requestDTO));
-
-        verify(skProgramOrganizerRepository, never()).deleteBySkId(any());
-        TestDataProvider.cleanUp();
-    }
-
-    @Test
-    @DisplayName("deactivateOrganizationUser clears the SK-PO mapping when deactivating a PO with no linked SK")
-    void deactivateOrganizationUser_clearsMappingWhenProgramOrganizerNotLinked() {
-        TestDataProvider.init();
-        TestDataProvider.getStaticMock();
-
-        SearchRequestDTO requestDTO = TestDataProvider.getSearchRequestDTO();
-        requestDTO.setId(1L);
-
-        User poUser = TestDataProvider.getUser();
-        Role role = TestDataProvider.getRole();
-        role.setName(Constants.ROLE_PROGRAM_ORGANIZER);
-        poUser.setRoles(Set.of(role));
-
-        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(requestDTO.getId())).thenReturn(poUser);
-        when(skProgramOrganizerRepository.findByPoId(poUser.getId())).thenReturn(List.of());
+        List<SkProgramOrganizer> openRows = stubOpenRowsForProgramOrganizer(poUser.getId());
 
         userService.deactivateOrganizationUser(requestDTO);
 
-        verify(skProgramOrganizerRepository).deleteBySkId(poUser.getId());
+        verify(skProgramOrganizerRepository).saveAll(openRows);
+        openRows.forEach(row -> {
+            assertNotNull(row.getEffectiveTo());
+            assertFalse(row.isActive());
+            // The distinction that matters: deactivation is not deletion, and only the flag below
+            // tells them apart afterwards.
+            assertFalse(row.isDeleted());
+            assertNull(row.getDeletedAt());
+        });
         TestDataProvider.cleanUp();
     }
 
     @Test
-    @DisplayName("getProgramOrganizersByVillageIds returns empty list without querying when villageIds is null or empty")
-    void getProgramOrganizersByVillageIds_nullOrEmptyVillageIds_returnsEmptyListWithoutQuery() {
-        assertTrue(userService.getProgramOrganizersByVillageIds(null).isEmpty());
-        assertTrue(userService.getProgramOrganizersByVillageIds(List.of()).isEmpty());
-        verify(userRepository, never()).findActiveProgramOrganizerUsersByVillageIds(any(), any());
+    @DisplayName("deactivateOrganizationUser saves nothing when the user is in no sk_po row")
+    void deactivateOrganizationUser_closesNothingWhenUserHasNoMappings() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        SearchRequestDTO requestDTO = TestDataProvider.getSearchRequestDTO();
+        requestDTO.setId(1L);
+
+        User poUser = TestDataProvider.getUser();
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_PROGRAM_ORGANIZER);
+        poUser.setRoles(Set.of(role));
+
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(requestDTO.getId())).thenReturn(poUser);
+        when(skProgramOrganizerRepository.findOpenRowsForUsers(List.of(poUser.getId()))).thenReturn(List.of());
+
+        userService.deactivateOrganizationUser(requestDTO);
+
+        verify(skProgramOrganizerRepository).findOpenRowsForUsers(List.of(poUser.getId()));
+        verify(skProgramOrganizerRepository, never()).saveAll(any());
+        TestDataProvider.cleanUp();
     }
 
     @Test
-    @DisplayName("getProgramOrganizersByVillageIds queries distinct non-null village ids with the PO role")
-    void getProgramOrganizersByVillageIds_success_returnsRepositoryResult() {
-        List<Long> villageIds = new ArrayList<>(Arrays.asList(62L, 62L, null, 63L));
-        User po = TestDataProvider.getUser();
-        po.setId(99L);
-        when(userRepository.findActiveProgramOrganizerUsersByVillageIds(anySet(), eq(Constants.ROLE_PROGRAM_ORGANIZER)))
-                .thenReturn(List.of(po));
+    @DisplayName("activateDeactivateUser closes every affected user's rows when deactivating in bulk")
+    void activateDeactivateUser_bulkDeactivation_closesMappings() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
 
-        List<User> result = userService.getProgramOrganizersByVillageIds(villageIds);
+        List<Long> tenantIds = List.of(TestConstants.ONE);
+        List<User> users = TestDataProvider.getUsers();
+        List<Long> userIds = users.stream().map(User::getId).toList();
+        SkProgramOrganizer openRow = new SkProgramOrganizer(200L, userIds.get(0));
+        List<SkProgramOrganizer> openRows = List.of(openRow);
+
+        when(userRepository.findUsersByTenantIds(tenantIds, true)).thenReturn(users);
+        when(userRepository.saveAll(users)).thenReturn(users);
+        when(skProgramOrganizerRepository.findOpenRowsForUsers(userIds)).thenReturn(openRows);
+
+        userService.activateDeactivateUser(tenantIds, false);
+
+        verify(skProgramOrganizerRepository).saveAll(openRows);
+        assertNotNull(openRow.getEffectiveTo());
+        assertFalse(openRow.isDeleted());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("activateDeactivateUser gives a reactivated PO a fresh marker row and no team")
+    void activateDeactivateUser_reactivation_opensMarkerRowWithoutReopeningMappings() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        List<Long> tenantIds = List.of(TestConstants.ONE);
+        List<User> users = TestDataProvider.getUsers();
+        List<Long> userIds = users.stream().map(User::getId).toList();
+        Long poId = userIds.get(0);
+
+        when(userRepository.findUsersByTenantIds(tenantIds, false)).thenReturn(users);
+        when(userRepository.saveAll(users)).thenReturn(users);
+        when(userRepository.findIdsByIdInAndRoleName(userIds, Constants.ROLE_PROGRAM_ORGANIZER))
+                .thenReturn(List.of(poId));
+        when(skProgramOrganizerRepository.findByPoIdInAndSkIdIsNullAndEffectiveToIsNull(List.of(poId)))
+                .thenReturn(List.of());
+
+        userService.activateDeactivateUser(tenantIds, true);
+
+        ArgumentCaptor<List<SkProgramOrganizer>> captor = ArgumentCaptor.forClass(List.class);
+        verify(skProgramOrganizerRepository).saveAll(captor.capture());
+        List<SkProgramOrganizer> saved = captor.getValue();
+        assertEquals(1, saved.size());
+        // A marker row, not a revived mapping: reactivation never reopens a closed row.
+        assertNull(saved.get(0).getSkId());
+        assertEquals(poId, saved.get(0).getPoId());
+        verify(skProgramOrganizerRepository, never()).findOpenRowsForUsers(any());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("activateDeactivateUser does not add a second marker row on reactivation")
+    void activateDeactivateUser_reactivation_doesNotDuplicateMarkerRow() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        List<Long> tenantIds = List.of(TestConstants.ONE);
+        List<User> users = TestDataProvider.getUsers();
+        List<Long> userIds = users.stream().map(User::getId).toList();
+        Long poId = userIds.get(0);
+        List<SkProgramOrganizer> existingMarker = List.of(new SkProgramOrganizer(null, poId));
+
+        when(userRepository.findUsersByTenantIds(tenantIds, false)).thenReturn(users);
+        when(userRepository.saveAll(users)).thenReturn(users);
+        when(userRepository.findIdsByIdInAndRoleName(userIds, Constants.ROLE_PROGRAM_ORGANIZER))
+                .thenReturn(List.of(poId));
+        when(skProgramOrganizerRepository.findByPoIdInAndSkIdIsNullAndEffectiveToIsNull(List.of(poId)))
+                .thenReturn(existingMarker);
+
+        userService.activateDeactivateUser(tenantIds, true);
+
+        verify(skProgramOrganizerRepository, never()).saveAll(any());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("activateDeactivateUser touches no sk_po row when no user holds the PO role")
+    void activateDeactivateUser_reactivation_ignoresNonProgramOrganizers() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+
+        List<Long> tenantIds = List.of(TestConstants.ONE);
+        List<User> users = TestDataProvider.getUsers();
+        List<Long> userIds = users.stream().map(User::getId).toList();
+
+        when(userRepository.findUsersByTenantIds(tenantIds, false)).thenReturn(users);
+        when(userRepository.saveAll(users)).thenReturn(users);
+        when(userRepository.findIdsByIdInAndRoleName(userIds, Constants.ROLE_PROGRAM_ORGANIZER))
+                .thenReturn(List.of());
+
+        userService.activateDeactivateUser(tenantIds, true);
+
+        verify(skProgramOrganizerRepository, never()).saveAll(any());
+        verify(skProgramOrganizerRepository, never()).save(any(SkProgramOrganizer.class));
+        TestDataProvider.cleanUp();
+    }
+
+    // Replaced getProgramOrganizersByVillageIds_* : the SK form no longer carries a Program
+    // Organizer dropdown, so that endpoint and its service method are gone. The picker now runs the
+    // other way round, from the PO form, and is tested below.
+
+    @Test
+    @DisplayName("getShasthyaKormiLinkStatus returns empty list without querying when villageIds is null or empty")
+    void getShasthyaKormiLinkStatus_nullOrEmptyVillageIds_returnsEmptyListWithoutQuery() {
+        assertTrue(userService.getShasthyaKormiLinkStatus(null).isEmpty());
+        assertTrue(userService.getShasthyaKormiLinkStatus(List.of()).isEmpty());
+        verify(userRepository, never()).findActiveShasthyaKormiUsersByVillageIds(any(), any());
+    }
+
+    @Test
+    @DisplayName("getShasthyaKormiLinkStatus queries distinct non-null village ids with the SK role")
+    void getShasthyaKormiLinkStatus_deduplicatesVillageIds() {
+        List<Long> villageIds = new ArrayList<>(Arrays.asList(62L, 62L, null, 63L));
+        User shasthyaKormi = TestDataProvider.getUser();
+        shasthyaKormi.setId(99L);
+        List<User> candidates = List.of(shasthyaKormi);
+        when(userRepository.findActiveShasthyaKormiUsersByVillageIds(anySet(), eq(Constants.ROLE_SHASTIYA_KORMI)))
+                .thenReturn(candidates);
+
+        List<ShasthyaKormiLinkStatusDTO> result = userService.getShasthyaKormiLinkStatus(villageIds);
 
         assertEquals(1, result.size());
-        assertEquals(Long.valueOf(99L), result.get(0).getId());
         ArgumentCaptor<Set<Long>> captor = ArgumentCaptor.forClass(Set.class);
-        verify(userRepository).findActiveProgramOrganizerUsersByVillageIds(captor.capture(), eq(Constants.ROLE_PROGRAM_ORGANIZER));
+        verify(userRepository).findActiveShasthyaKormiUsersByVillageIds(captor.capture(),
+                eq(Constants.ROLE_SHASTIYA_KORMI));
         assertEquals(Set.of(62L, 63L), captor.getValue());
+    }
+
+    @Test
+    @DisplayName("getShasthyaKormiLinkStatus marks a mapped SK linked and carries its PO id")
+    void getShasthyaKormiLinkStatus_marksMappedShasthyaKormiAsLinked() {
+        User linked = TestDataProvider.getUser();
+        linked.setId(99L);
+        User unlinked = TestDataProvider.getUser();
+        unlinked.setId(100L);
+        List<User> candidates = List.of(linked, unlinked);
+        List<SkProgramOrganizer> openRows = List.of(new SkProgramOrganizer(99L, 58L));
+        when(userRepository.findActiveShasthyaKormiUsersByVillageIds(anySet(), eq(Constants.ROLE_SHASTIYA_KORMI)))
+                .thenReturn(candidates);
+        when(skProgramOrganizerRepository.findBySkIdInAndEffectiveToIsNull(List.of(99L, 100L)))
+                .thenReturn(openRows);
+
+        List<ShasthyaKormiLinkStatusDTO> result = userService.getShasthyaKormiLinkStatus(List.of(62L));
+
+        assertEquals(2, result.size());
+        // Both are returned, linked and unlinked alike - the client decides what to disable, and
+        // this is what keeps a PO's own SKs visible on its own edit form.
+        ShasthyaKormiLinkStatusDTO linkedDto = result.get(0);
+        assertTrue(linkedDto.isLinked());
+        assertEquals(Long.valueOf(58L), linkedDto.getLinkedPoId());
+        ShasthyaKormiLinkStatusDTO unlinkedDto = result.get(1);
+        assertFalse(unlinkedDto.isLinked());
+        assertNull(unlinkedDto.getLinkedPoId());
+    }
+
+    @Test
+    @DisplayName("getShasthyaKormiLinkStatus does not query mappings when no candidate matches")
+    void getShasthyaKormiLinkStatus_noCandidates_skipsMappingLookup() {
+        when(userRepository.findActiveShasthyaKormiUsersByVillageIds(anySet(), eq(Constants.ROLE_SHASTIYA_KORMI)))
+                .thenReturn(List.of());
+
+        assertTrue(userService.getShasthyaKormiLinkStatus(List.of(62L)).isEmpty());
+
+        verify(skProgramOrganizerRepository, never()).findBySkIdInAndEffectiveToIsNull(any());
     }
 
     @Test
@@ -4655,6 +4840,36 @@ class UserServiceTest {
         when(userRepository.findByOrganizations_IdAndIsDeletedAndIsActive(request.getTenantId(), false, true)).thenReturn(users);
 
         userService.deleteOrganizationUsers(request);
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("deleteOrganizationUsers closes mappings only for the users it actually deleted")
+    void deleteOrganizationUsers_closesMappingsForDeletedUsersOnly() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+
+        // Holds no organization once the tenant's is removed, so it is deleted outright.
+        User deletedUser = TestDataProvider.getUser();
+        deletedUser.setOrganizations(new HashSet<>());
+        Role role = TestDataProvider.getRole();
+        role.setName(Constants.ROLE_PROGRAM_ORGANIZER);
+        deletedUser.setRoles(Set.of(role));
+        List<User> users = List.of(deletedUser);
+        SkProgramOrganizer openRow = new SkProgramOrganizer(200L, deletedUser.getId());
+        List<SkProgramOrganizer> openRows = List.of(openRow);
+
+        when(userRepository.findByOrganizations_IdAndIsDeletedAndIsActive(request.getTenantId(), false, true))
+                .thenReturn(users);
+        when(skProgramOrganizerRepository.findOpenRowsForUsers(List.of(deletedUser.getId())))
+                .thenReturn(openRows);
+
+        userService.deleteOrganizationUsers(request);
+
+        verify(skProgramOrganizerRepository).saveAll(openRows);
+        assertTrue(openRow.isDeleted());
+        assertNotNull(openRow.getDeletedAt());
         TestDataProvider.cleanUp();
     }
 

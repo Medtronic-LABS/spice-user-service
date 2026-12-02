@@ -642,6 +642,25 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     List<User> findByIdInAndIsDeletedAndIsActive(List<Long> ids, boolean isDeleted, boolean isActive);
 
+    /**
+     * <p>
+     * The IDs, among those given, of users holding the named role.
+     * </p>
+     *
+     * <p>
+     * Returns IDs rather than entities on purpose: the callers are bulk activate/deactivate paths
+     * that hold detached users, where touching the lazy {@code roles} collection would throw.
+     * </p>
+     *
+     * @param userIds  The user IDs to filter.
+     * @param roleName The role to filter by.
+     * @return The matching user IDs, empty when none match.
+     */
+    @Query("SELECT user.id FROM User user JOIN user.roles role "
+            + "WHERE user.id IN :userIds AND role.name = :roleName")
+    List<Long> findIdsByIdInAndRoleName(@Param("userIds") List<Long> userIds,
+            @Param("roleName") String roleName);
+
     String FIND_USERS_FOR_LIST_RESPONSE = "SELECT DISTINCT u FROM User u "
             + "LEFT JOIN FETCH u.country "
             + "LEFT JOIN FETCH u.timezone "
@@ -964,23 +983,33 @@ public interface UserRepository extends JpaRepository<User, Long> {
             @Param("excludeUserId") Long excludeUserId);
 
     /**
-     * Active Program Organizer users assigned to any of the given villages (unions).
+     * <p>
+     * Active Shasthya Kormi users assigned to any of the given unions, for the Program Organizer
+     * form's picker.
+     * </p>
+     *
+     * <p>
+     * Identical to {@link #GET_SHASTHYA_KORMI_USERS_BY_VILLAGE_IDS} but without its
+     * {@code excludeUserId} clause. That clause exists for the PO/FO dashboard, which excludes the
+     * caller; here the caller is an admin who is not in the list at all, and excluding anyone would
+     * silently drop a taggable SK.
+     * </p>
      */
-    String GET_PROGRAM_ORGANIZER_USERS_BY_VILLAGE_IDS =
+    String GET_SHASTHYA_KORMI_USERS_FOR_PICKER =
     "select distinct u.* from \"user\" u "
             + "join user_village uv on uv.user_id = u.id "
             + "join user_role ur on ur.user_id = u.id "
             + "join role r on r.id = ur.role_id "
             + "where uv.village_id in (:villageIds) "
             + "and uv.is_active = true and uv.is_deleted = false "
-            + "and r.name = :poRoleName "
+            + "and r.name = :skRoleName "
             + "and u.is_deleted = false "
             + "and u.is_active = true";
 
-    @Query(value = GET_PROGRAM_ORGANIZER_USERS_BY_VILLAGE_IDS, nativeQuery = true)
-    List<User> findActiveProgramOrganizerUsersByVillageIds(
+    @Query(value = GET_SHASTHYA_KORMI_USERS_FOR_PICKER, nativeQuery = true)
+    List<User> findActiveShasthyaKormiUsersByVillageIds(
             @Param("villageIds") Set<Long> villageIds,
-            @Param("poRoleName") String poRoleName);
+            @Param("skRoleName") String skRoleName);
 
     /**
      * Fetches all users from the database that have the specified suite access.

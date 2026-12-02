@@ -33,7 +33,7 @@ class UserRepositoryTest {
         void villageListQueriesFilterInactiveMappings() {
         assertTrue(UserRepository.GET_SHASTHYA_KORMI_USERS_BY_VILLAGE_IDS
             .contains("uv.is_active = true and uv.is_deleted = false"));
-        assertTrue(UserRepository.GET_PROGRAM_ORGANIZER_USERS_BY_VILLAGE_IDS
+        assertTrue(UserRepository.GET_SHASTHYA_KORMI_USERS_FOR_PICKER
             .contains("uv.is_active = true and uv.is_deleted = false"));
         }
 
