@@ -310,4 +310,6 @@ required data by itself if it is a role or an open URI) or whether it belongs to
 | `V2026_11_03_003__ADD_RESYNC_LIST_API_PERMISSION.sql` | reference |  |
 | `V2026_11_05_000__FIX_OFFLINE_SYNC_OUTBOX_MESSAGE_BODY_NULLABLE.sql` | schema |  |
 | `V2026_11_12_000__CREATE_OFFLINE_SYNC_ARCHIVE_TABLES.sql` | schema |  |
+| `V2026_11_18_000__ALTER_SK_PO_FOR_PO_CENTRIC_MAPPING.sql` | schema | `sk_po` gets a surrogate key and effective-dating columns |
+| `V2026_11_18_001__BACKFILL_SK_PO_MARKER_ROWS.sql` | reference | data only: one marker row per existing Program Organizer |
 | `V2026_11_20_000__RETIRE_SEED_USER_LEGACY_PASSWORD.sql` | reference | data only: the seed super user's legacy password |

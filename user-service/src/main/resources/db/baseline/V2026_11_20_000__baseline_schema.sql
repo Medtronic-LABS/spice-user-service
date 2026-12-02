@@ -2829,36 +2829,6 @@ CREATE TABLE public.offline_sync_archive_default (
 
 
 --
--- Name: offline_sync_archive_y2026m11; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.offline_sync_archive_y2026m11 (
-    id integer CONSTRAINT offline_sync_id_not_null NOT NULL,
-    request_data jsonb,
-    type character varying(255),
-    request_id character varying(255),
-    request_time timestamp with time zone,
-    fhir_id character varying(255),
-    app_version character varying(255),
-    status character varying(255),
-    retry_attempts integer DEFAULT 0,
-    error_message character varying,
-    reference_id character varying(255),
-    device_id character varying,
-    created_by bigint,
-    updated_by bigint,
-    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP CONSTRAINT offline_sync_archive_created_at_not_null NOT NULL,
-    updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
-    is_active boolean DEFAULT true,
-    is_deleted boolean DEFAULT false,
-    txn_id character varying(255),
-    manual_retry_count integer DEFAULT 0 CONSTRAINT offline_sync_manual_retry_count_not_null NOT NULL,
-    processing_started_at timestamp without time zone,
-    archived_at timestamp with time zone DEFAULT now() CONSTRAINT offline_sync_archive_archived_at_not_null NOT NULL
-);
-
-
---
 -- Name: offline_sync_archive_y2026m12; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -2923,6 +2893,36 @@ CREATE TABLE public.offline_sync_archive_y2027m01 (
 --
 
 CREATE TABLE public.offline_sync_archive_y2027m02 (
+    id integer CONSTRAINT offline_sync_id_not_null NOT NULL,
+    request_data jsonb,
+    type character varying(255),
+    request_id character varying(255),
+    request_time timestamp with time zone,
+    fhir_id character varying(255),
+    app_version character varying(255),
+    status character varying(255),
+    retry_attempts integer DEFAULT 0,
+    error_message character varying,
+    reference_id character varying(255),
+    device_id character varying,
+    created_by bigint,
+    updated_by bigint,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP CONSTRAINT offline_sync_archive_created_at_not_null NOT NULL,
+    updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+    is_active boolean DEFAULT true,
+    is_deleted boolean DEFAULT false,
+    txn_id character varying(255),
+    manual_retry_count integer DEFAULT 0 CONSTRAINT offline_sync_manual_retry_count_not_null NOT NULL,
+    processing_started_at timestamp without time zone,
+    archived_at timestamp with time zone DEFAULT now() CONSTRAINT offline_sync_archive_archived_at_not_null NOT NULL
+);
+
+
+--
+-- Name: offline_sync_archive_y2027m03; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.offline_sync_archive_y2027m03 (
     id integer CONSTRAINT offline_sync_id_not_null NOT NULL,
     request_data jsonb,
     type character varying(255),
@@ -3044,31 +3044,6 @@ CREATE TABLE public.offline_sync_log_archive_default (
 
 
 --
--- Name: offline_sync_log_archive_y2026m11; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.offline_sync_log_archive_y2026m11 (
-    id integer CONSTRAINT offline_sync_log_id_not_null NOT NULL,
-    request_data jsonb,
-    app_version character varying(255),
-    last_sync_time timestamp with time zone,
-    status character varying(255),
-    error_message character varying,
-    device_id character varying,
-    created_by bigint,
-    updated_by bigint,
-    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP CONSTRAINT offline_sync_log_archive_created_at_not_null NOT NULL,
-    updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
-    is_active boolean DEFAULT true,
-    is_deleted boolean DEFAULT false,
-    response_data jsonb,
-    method_name character varying(255),
-    sync_mode character varying(255),
-    archived_at timestamp with time zone DEFAULT now() CONSTRAINT offline_sync_log_archive_archived_at_not_null NOT NULL
-);
-
-
---
 -- Name: offline_sync_log_archive_y2026m12; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -3123,6 +3098,31 @@ CREATE TABLE public.offline_sync_log_archive_y2027m01 (
 --
 
 CREATE TABLE public.offline_sync_log_archive_y2027m02 (
+    id integer CONSTRAINT offline_sync_log_id_not_null NOT NULL,
+    request_data jsonb,
+    app_version character varying(255),
+    last_sync_time timestamp with time zone,
+    status character varying(255),
+    error_message character varying,
+    device_id character varying,
+    created_by bigint,
+    updated_by bigint,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP CONSTRAINT offline_sync_log_archive_created_at_not_null NOT NULL,
+    updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+    is_active boolean DEFAULT true,
+    is_deleted boolean DEFAULT false,
+    response_data jsonb,
+    method_name character varying(255),
+    sync_mode character varying(255),
+    archived_at timestamp with time zone DEFAULT now() CONSTRAINT offline_sync_log_archive_archived_at_not_null NOT NULL
+);
+
+
+--
+-- Name: offline_sync_log_archive_y2027m03; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.offline_sync_log_archive_y2027m03 (
     id integer CONSTRAINT offline_sync_log_id_not_null NOT NULL,
     request_data jsonb,
     app_version character varying(255),
@@ -3965,9 +3965,38 @@ CREATE TABLE public.shedlock (
 --
 
 CREATE TABLE public.sk_po (
-    sk_id bigint NOT NULL,
-    po_id bigint NOT NULL
+    sk_id bigint,
+    po_id bigint NOT NULL,
+    id bigint NOT NULL,
+    created_by bigint,
+    updated_by bigint,
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    is_active boolean DEFAULT true NOT NULL,
+    is_deleted boolean DEFAULT false NOT NULL,
+    effective_from timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    effective_to timestamp with time zone,
+    deleted_at timestamp with time zone
 );
+
+
+--
+-- Name: sk_po_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.sk_po_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: sk_po_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.sk_po_id_seq OWNED BY public.sk_po.id;
 
 
 --
@@ -4892,13 +4921,6 @@ ALTER TABLE ONLY public.offline_sync_archive ATTACH PARTITION public.offline_syn
 
 
 --
--- Name: offline_sync_archive_y2026m11; Type: TABLE ATTACH; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.offline_sync_archive ATTACH PARTITION public.offline_sync_archive_y2026m11 FOR VALUES FROM ('2026-11-01 00:00:00+00') TO ('2026-12-01 00:00:00+00');
-
-
---
 -- Name: offline_sync_archive_y2026m12; Type: TABLE ATTACH; Schema: public; Owner: -
 --
 
@@ -4920,17 +4942,17 @@ ALTER TABLE ONLY public.offline_sync_archive ATTACH PARTITION public.offline_syn
 
 
 --
+-- Name: offline_sync_archive_y2027m03; Type: TABLE ATTACH; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.offline_sync_archive ATTACH PARTITION public.offline_sync_archive_y2027m03 FOR VALUES FROM ('2027-03-01 00:00:00+00') TO ('2027-04-01 00:00:00+00');
+
+
+--
 -- Name: offline_sync_log_archive_default; Type: TABLE ATTACH; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.offline_sync_log_archive ATTACH PARTITION public.offline_sync_log_archive_default DEFAULT;
-
-
---
--- Name: offline_sync_log_archive_y2026m11; Type: TABLE ATTACH; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.offline_sync_log_archive ATTACH PARTITION public.offline_sync_log_archive_y2026m11 FOR VALUES FROM ('2026-11-01 00:00:00+00') TO ('2026-12-01 00:00:00+00');
 
 
 --
@@ -4952,6 +4974,13 @@ ALTER TABLE ONLY public.offline_sync_log_archive ATTACH PARTITION public.offline
 --
 
 ALTER TABLE ONLY public.offline_sync_log_archive ATTACH PARTITION public.offline_sync_log_archive_y2027m02 FOR VALUES FROM ('2027-02-01 00:00:00+00') TO ('2027-03-01 00:00:00+00');
+
+
+--
+-- Name: offline_sync_log_archive_y2027m03; Type: TABLE ATTACH; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.offline_sync_log_archive ATTACH PARTITION public.offline_sync_log_archive_y2027m03 FOR VALUES FROM ('2027-03-01 00:00:00+00') TO ('2027-04-01 00:00:00+00');
 
 
 --
@@ -5519,6 +5548,13 @@ ALTER TABLE ONLY public.rx_buddy_follow_up ALTER COLUMN id SET DEFAULT nextval('
 --
 
 ALTER TABLE ONLY public.shasthya_shebika ALTER COLUMN id SET DEFAULT nextval('public.shasthya_shebika_id_seq'::regclass);
+
+
+--
+-- Name: sk_po id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sk_po ALTER COLUMN id SET DEFAULT nextval('public.sk_po_id_seq'::regclass);
 
 
 --
@@ -6189,14 +6225,6 @@ ALTER TABLE ONLY public.offline_sync_archive_default
 
 
 --
--- Name: offline_sync_archive_y2026m11 offline_sync_archive_y2026m11_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.offline_sync_archive_y2026m11
-    ADD CONSTRAINT offline_sync_archive_y2026m11_pkey PRIMARY KEY (id, created_at);
-
-
---
 -- Name: offline_sync_archive_y2026m12 offline_sync_archive_y2026m12_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6221,6 +6249,14 @@ ALTER TABLE ONLY public.offline_sync_archive_y2027m02
 
 
 --
+-- Name: offline_sync_archive_y2027m03 offline_sync_archive_y2027m03_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.offline_sync_archive_y2027m03
+    ADD CONSTRAINT offline_sync_archive_y2027m03_pkey PRIMARY KEY (id, created_at);
+
+
+--
 -- Name: offline_sync_log_archive offline_sync_log_archive_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6234,14 +6270,6 @@ ALTER TABLE ONLY public.offline_sync_log_archive
 
 ALTER TABLE ONLY public.offline_sync_log_archive_default
     ADD CONSTRAINT offline_sync_log_archive_default_pkey PRIMARY KEY (id, created_at);
-
-
---
--- Name: offline_sync_log_archive_y2026m11 offline_sync_log_archive_y2026m11_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.offline_sync_log_archive_y2026m11
-    ADD CONSTRAINT offline_sync_log_archive_y2026m11_pkey PRIMARY KEY (id, created_at);
 
 
 --
@@ -6266,6 +6294,14 @@ ALTER TABLE ONLY public.offline_sync_log_archive_y2027m01
 
 ALTER TABLE ONLY public.offline_sync_log_archive_y2027m02
     ADD CONSTRAINT offline_sync_log_archive_y2027m02_pkey PRIMARY KEY (id, created_at);
+
+
+--
+-- Name: offline_sync_log_archive_y2027m03 offline_sync_log_archive_y2027m03_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.offline_sync_log_archive_y2027m03
+    ADD CONSTRAINT offline_sync_log_archive_y2027m03_pkey PRIMARY KEY (id, created_at);
 
 
 --
@@ -6346,6 +6382,14 @@ ALTER TABLE ONLY public.persistent_session
 
 ALTER TABLE ONLY public.physical_examination
     ADD CONSTRAINT physical_examination_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: sk_po pk_sk_po; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sk_po
+    ADD CONSTRAINT pk_sk_po PRIMARY KEY (id);
 
 
 --
@@ -6434,16 +6478,6 @@ ALTER TABLE ONLY public.shasthya_shebika
 
 ALTER TABLE ONLY public.shedlock
     ADD CONSTRAINT shedlock_pkey PRIMARY KEY (name);
-
-
---
--- Name: sk_po sk_po_unique; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.sk_po
-    ADD CONSTRAINT sk_po_unique UNIQUE (sk_id, po_id);
-
-ALTER TABLE ONLY public.sk_po REPLICA IDENTITY USING INDEX sk_po_unique;
 
 
 --
@@ -7283,6 +7317,13 @@ CREATE INDEX idx_shasthya_shebika_tenant ON public.shasthya_shebika USING btree 
 
 
 --
+-- Name: idx_sk_po_open; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_sk_po_open ON public.sk_po USING btree (po_id, sk_id) WHERE (effective_to IS NULL);
+
+
+--
 -- Name: idx_sk_po_po_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -7661,27 +7702,6 @@ CREATE INDEX offline_sync_archive_default_type_reference_id_idx ON public.offlin
 
 
 --
--- Name: offline_sync_archive_y2026m11_request_id_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX offline_sync_archive_y2026m11_request_id_idx ON public.offline_sync_archive_y2026m11 USING btree (request_id);
-
-
---
--- Name: offline_sync_archive_y2026m11_txn_id_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX offline_sync_archive_y2026m11_txn_id_idx ON public.offline_sync_archive_y2026m11 USING btree (txn_id) WHERE (txn_id IS NOT NULL);
-
-
---
--- Name: offline_sync_archive_y2026m11_type_reference_id_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX offline_sync_archive_y2026m11_type_reference_id_idx ON public.offline_sync_archive_y2026m11 USING btree (type, reference_id);
-
-
---
 -- Name: offline_sync_archive_y2026m12_request_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -7745,17 +7765,31 @@ CREATE INDEX offline_sync_archive_y2027m02_type_reference_id_idx ON public.offli
 
 
 --
+-- Name: offline_sync_archive_y2027m03_request_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX offline_sync_archive_y2027m03_request_id_idx ON public.offline_sync_archive_y2027m03 USING btree (request_id);
+
+
+--
+-- Name: offline_sync_archive_y2027m03_txn_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX offline_sync_archive_y2027m03_txn_id_idx ON public.offline_sync_archive_y2027m03 USING btree (txn_id) WHERE (txn_id IS NOT NULL);
+
+
+--
+-- Name: offline_sync_archive_y2027m03_type_reference_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX offline_sync_archive_y2027m03_type_reference_id_idx ON public.offline_sync_archive_y2027m03 USING btree (type, reference_id);
+
+
+--
 -- Name: offline_sync_log_archive_default_created_by_method_name_idx; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX offline_sync_log_archive_default_created_by_method_name_idx ON public.offline_sync_log_archive_default USING btree (created_by, method_name);
-
-
---
--- Name: offline_sync_log_archive_y2026m11_created_by_method_name_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX offline_sync_log_archive_y2026m11_created_by_method_name_idx ON public.offline_sync_log_archive_y2026m11 USING btree (created_by, method_name);
 
 
 --
@@ -7780,6 +7814,13 @@ CREATE INDEX offline_sync_log_archive_y2027m02_created_by_method_name_idx ON pub
 
 
 --
+-- Name: offline_sync_log_archive_y2027m03_created_by_method_name_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX offline_sync_log_archive_y2027m03_created_by_method_name_idx ON public.offline_sync_log_archive_y2027m03 USING btree (created_by, method_name);
+
+
+--
 -- Name: sub_village_code_village_active_uidx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -7791,6 +7832,20 @@ CREATE UNIQUE INDEX sub_village_code_village_active_uidx ON public.sub_village U
 --
 
 CREATE UNIQUE INDEX uk_shasthya_shebika_ss_id_unique_per_sk ON public.shasthya_shebika USING btree (shasthya_kormi_id, ss_id) WHERE ((is_deleted = false) AND (is_active = true));
+
+
+--
+-- Name: uk_sk_po_unique_open_marker; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_sk_po_unique_open_marker ON public.sk_po USING btree (po_id) WHERE ((sk_id IS NULL) AND (effective_to IS NULL));
+
+
+--
+-- Name: uk_sk_po_unique_open_sk; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uk_sk_po_unique_open_sk ON public.sk_po USING btree (sk_id) WHERE ((sk_id IS NOT NULL) AND (effective_to IS NULL));
 
 
 --
@@ -7868,34 +7923,6 @@ ALTER INDEX public.idx_offline_sync_archive_txn_id ATTACH PARTITION public.offli
 --
 
 ALTER INDEX public.idx_offline_sync_archive_type_reference ATTACH PARTITION public.offline_sync_archive_default_type_reference_id_idx;
-
-
---
--- Name: offline_sync_archive_y2026m11_pkey; Type: INDEX ATTACH; Schema: public; Owner: -
---
-
-ALTER INDEX public.offline_sync_archive_pkey ATTACH PARTITION public.offline_sync_archive_y2026m11_pkey;
-
-
---
--- Name: offline_sync_archive_y2026m11_request_id_idx; Type: INDEX ATTACH; Schema: public; Owner: -
---
-
-ALTER INDEX public.idx_offline_sync_archive_request_id ATTACH PARTITION public.offline_sync_archive_y2026m11_request_id_idx;
-
-
---
--- Name: offline_sync_archive_y2026m11_txn_id_idx; Type: INDEX ATTACH; Schema: public; Owner: -
---
-
-ALTER INDEX public.idx_offline_sync_archive_txn_id ATTACH PARTITION public.offline_sync_archive_y2026m11_txn_id_idx;
-
-
---
--- Name: offline_sync_archive_y2026m11_type_reference_id_idx; Type: INDEX ATTACH; Schema: public; Owner: -
---
-
-ALTER INDEX public.idx_offline_sync_archive_type_reference ATTACH PARTITION public.offline_sync_archive_y2026m11_type_reference_id_idx;
 
 
 --
@@ -7983,6 +8010,34 @@ ALTER INDEX public.idx_offline_sync_archive_type_reference ATTACH PARTITION publ
 
 
 --
+-- Name: offline_sync_archive_y2027m03_pkey; Type: INDEX ATTACH; Schema: public; Owner: -
+--
+
+ALTER INDEX public.offline_sync_archive_pkey ATTACH PARTITION public.offline_sync_archive_y2027m03_pkey;
+
+
+--
+-- Name: offline_sync_archive_y2027m03_request_id_idx; Type: INDEX ATTACH; Schema: public; Owner: -
+--
+
+ALTER INDEX public.idx_offline_sync_archive_request_id ATTACH PARTITION public.offline_sync_archive_y2027m03_request_id_idx;
+
+
+--
+-- Name: offline_sync_archive_y2027m03_txn_id_idx; Type: INDEX ATTACH; Schema: public; Owner: -
+--
+
+ALTER INDEX public.idx_offline_sync_archive_txn_id ATTACH PARTITION public.offline_sync_archive_y2027m03_txn_id_idx;
+
+
+--
+-- Name: offline_sync_archive_y2027m03_type_reference_id_idx; Type: INDEX ATTACH; Schema: public; Owner: -
+--
+
+ALTER INDEX public.idx_offline_sync_archive_type_reference ATTACH PARTITION public.offline_sync_archive_y2027m03_type_reference_id_idx;
+
+
+--
 -- Name: offline_sync_log_archive_default_created_by_method_name_idx; Type: INDEX ATTACH; Schema: public; Owner: -
 --
 
@@ -7994,20 +8049,6 @@ ALTER INDEX public.idx_offline_sync_log_archive_created_by ATTACH PARTITION publ
 --
 
 ALTER INDEX public.offline_sync_log_archive_pkey ATTACH PARTITION public.offline_sync_log_archive_default_pkey;
-
-
---
--- Name: offline_sync_log_archive_y2026m11_created_by_method_name_idx; Type: INDEX ATTACH; Schema: public; Owner: -
---
-
-ALTER INDEX public.idx_offline_sync_log_archive_created_by ATTACH PARTITION public.offline_sync_log_archive_y2026m11_created_by_method_name_idx;
-
-
---
--- Name: offline_sync_log_archive_y2026m11_pkey; Type: INDEX ATTACH; Schema: public; Owner: -
---
-
-ALTER INDEX public.offline_sync_log_archive_pkey ATTACH PARTITION public.offline_sync_log_archive_y2026m11_pkey;
 
 
 --
@@ -8050,6 +8091,20 @@ ALTER INDEX public.idx_offline_sync_log_archive_created_by ATTACH PARTITION publ
 --
 
 ALTER INDEX public.offline_sync_log_archive_pkey ATTACH PARTITION public.offline_sync_log_archive_y2027m02_pkey;
+
+
+--
+-- Name: offline_sync_log_archive_y2027m03_created_by_method_name_idx; Type: INDEX ATTACH; Schema: public; Owner: -
+--
+
+ALTER INDEX public.idx_offline_sync_log_archive_created_by ATTACH PARTITION public.offline_sync_log_archive_y2027m03_created_by_method_name_idx;
+
+
+--
+-- Name: offline_sync_log_archive_y2027m03_pkey; Type: INDEX ATTACH; Schema: public; Owner: -
+--
+
+ALTER INDEX public.offline_sync_log_archive_pkey ATTACH PARTITION public.offline_sync_log_archive_y2027m03_pkey;
 
 
 --
