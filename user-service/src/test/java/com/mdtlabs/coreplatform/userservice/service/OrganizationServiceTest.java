@@ -7,6 +7,7 @@ import com.mdtlabs.coreplatform.commonservice.common.exception.DataConflictExcep
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.*;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.*;
 import com.mdtlabs.coreplatform.userservice.apiinterface.SupersetUserURIInterface;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import com.mdtlabs.coreplatform.commonservice.common.SuccessMessage;
@@ -149,6 +150,11 @@ class OrganizationServiceTest {
         doNothing().when(geoScopeService).assertDistrictAndChiefdomAccessible(any(), any());
     }
 
+    @AfterEach
+    void clearCaller() {
+        UserContextHolder.clear();
+    }
+
     @Test
     void testCreateHealthFacility() {
         Organization organization = TestDataProvider.getOrganization();
@@ -231,10 +237,16 @@ class OrganizationServiceTest {
 
     @Test
     void createHealthFacilityThrowDataConflictExceptionWhenNameIsDuplicate() {
-        Organization organization = TestDataProvider.getOrganization();
-        HealthFacilityAndUserRequestDTO request = TestDataProvider.getHealthFacilityAndUserRequestDTOWithInsightID();
-        when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(request.getName(), Constants.FORM_NAME_HEALTH_FACILITY, false, true)).thenReturn(organization);
-        assertThrows(DataConflictException.class, () -> organizationService.createHealthFacility(request));
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        try {
+            Organization organization = TestDataProvider.getOrganization();
+            HealthFacilityAndUserRequestDTO request = TestDataProvider.getHealthFacilityAndUserRequestDTOWithInsightID();
+            when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(request.getName(), Constants.FORM_NAME_HEALTH_FACILITY, false, true)).thenReturn(organization);
+            assertThrows(DataConflictException.class, () -> organizationService.createHealthFacility(request));
+        } finally {
+            TestDataProvider.cleanUp();
+        }
     }
 
     @Test
@@ -1831,6 +1843,10 @@ class OrganizationServiceTest {
                 .thenReturn(Boolean.TRUE);
     }
 
+    private void useNonAreaManagerCaller() {
+        UserContextHolder.setUserDto(buildCallerContext(Constants.ROLE_SUPER_ADMIN));
+    }
+
     private UserContextDTO buildCallerContext(String... roleNames) {
         UserContextDTO caller = new UserContextDTO();
         caller.setId(TestConstants.ONE);
@@ -1943,6 +1959,60 @@ class OrganizationServiceTest {
 
         verify(userService, never()).deleteOrganizationUser(any(SearchRequestDTO.class));
         TestDataProvider.cleanUp();
+    }
+
+    /**
+     * UHIS-3577: Area Managers may only view health facilities in their assigned area. AREA_MANAGER
+     * is in {@code Constants.WEB_BYPASS_ROLES}, so it skips the api_role_permission check and would
+     * otherwise reach create/delete even though spice_web hides those actions.
+     */
+    @Test
+    void testCreateHealthFacilityIsForbiddenForAreaManager() {
+        TestDataProvider.init();
+        TestDataProvider.setUserContextDTO(buildCallerContext(Constants.ROLE_AREA_MANAGER));
+        try {
+            HealthFacilityAndUserRequestDTO request = TestDataProvider.getHealthFacilityAndUserRequestDTOWithInsightID();
+
+            assertThrows(ForbiddenException.class, () -> organizationService.createHealthFacility(request));
+
+            verify(organizationRepository, never()).save(any(Organization.class));
+            verify(adminServiceApiInterface, never()).createHealthFacility(any(), any(), any(), any());
+        } finally {
+            TestDataProvider.cleanUp();
+        }
+    }
+
+    @Test
+    void testDeleteHealthFacilityIsForbiddenForAreaManager() {
+        TestDataProvider.init();
+        TestDataProvider.setUserContextDTO(buildCallerContext(Constants.ROLE_AREA_MANAGER));
+        try {
+            SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+
+            assertThrows(ForbiddenException.class, () -> organizationService.deleteHealthFacility(request));
+
+            verify(organizationRepository, never()).save(any(Organization.class));
+            verify(adminServiceApiInterface, never()).deleteHealthFacility(any(), any(), any(), any());
+        } finally {
+            TestDataProvider.cleanUp();
+        }
+    }
+
+    @Test
+    void testUpdateHealthFacilityIsForbiddenForAreaManager() {
+        TestDataProvider.init();
+        TestDataProvider.setUserContextDTO(buildCallerContext(Constants.ROLE_AREA_MANAGER));
+        try {
+            HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTO();
+            request.setTenantId(1L);
+
+            assertThrows(ForbiddenException.class, () -> organizationService.updateHealthFacility(request));
+
+            verify(organizationRepository, never()).findById(anyLong());
+            verify(organizationRepository, never()).save(any(Organization.class));
+        } finally {
+            TestDataProvider.cleanUp();
+        }
     }
 
     @Test
@@ -3009,35 +3079,45 @@ class OrganizationServiceTest {
 
     @Test
     void deleteHealthFacility() {
-        SearchRequestDTO request = new SearchRequestDTO();
-        Organization organization = TestDataProvider.getOrganization();
-
-        assertThrows(BadRequestException.class, () -> organizationService.deleteHealthFacility(request));
-        request.setId(1l);
-        assertThrows(BadRequestException.class, () -> organizationService.deleteHealthFacility(request));
-        request.setTenantId(2l);
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
-        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
-        when(organizationRepository.save(organization)).thenReturn(organization);
-        ResponseEntity<String> responseEntity = new ResponseEntity<String>("1l", HttpStatus.CREATED);
-        doReturn(responseEntity).when(adminServiceApiInterface).deleteHealthFacility(any(), any(), any(), eq(request));
-        doNothing().when(userService).deleteOrganizationUsers(request);
-        organizationService.deleteHealthFacility(request);
-        TestDataProvider.cleanUp();
-        assertEquals(Boolean.FALSE, organization.isActive(), "Organization active status should be false");
-        assertEquals(Boolean.TRUE, organization.isDeleted(), "Organization deleted status should be true");
+        try {
+            SearchRequestDTO request = new SearchRequestDTO();
+            Organization organization = TestDataProvider.getOrganization();
+
+            assertThrows(BadRequestException.class, () -> organizationService.deleteHealthFacility(request));
+            request.setId(1l);
+            assertThrows(BadRequestException.class, () -> organizationService.deleteHealthFacility(request));
+            request.setTenantId(2l);
+            when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(organization);
+            when(organizationRepository.save(organization)).thenReturn(organization);
+            ResponseEntity<String> responseEntity = new ResponseEntity<String>("1l", HttpStatus.CREATED);
+            doReturn(responseEntity).when(adminServiceApiInterface).deleteHealthFacility(any(), any(), any(), eq(request));
+            doNothing().when(userService).deleteOrganizationUsers(request);
+            organizationService.deleteHealthFacility(request);
+            assertEquals(Boolean.FALSE, organization.isActive(), "Organization active status should be false");
+            assertEquals(Boolean.TRUE, organization.isDeleted(), "Organization deleted status should be true");
+        } finally {
+            TestDataProvider.cleanUp();
+        }
     }
 
     @Test
     void deleteHealthFacilityThrowExceptionWhenOrganizationNotPresent() {
-        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
-        when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(null);
-        assertThrows(DataNotFoundException.class, () -> organizationService.deleteHealthFacility(request));
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        try {
+            SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+            when(organizationRepository.findByIdAndIsDeletedFalse(request.getTenantId())).thenReturn(null);
+            assertThrows(DataNotFoundException.class, () -> organizationService.deleteHealthFacility(request));
+        } finally {
+            TestDataProvider.cleanUp();
+        }
     }
 
     @Test
     void updateHealthFacility() {
+        useNonAreaManagerCaller();
         HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTO();
         request.setTenantId(1L);
         request.setLinkedSupervisorIds(List.of(1L));
@@ -3056,6 +3136,7 @@ class OrganizationServiceTest {
 
     @Test
     void updateHealthFacilityThrowDataConflictExceptionWhenNameIsDuplicate() {
+        useNonAreaManagerCaller();
         Organization currentOrg = TestDataProvider.getOrganization();
         currentOrg.setId(1L);
         currentOrg.setFormName(Constants.FORM_NAME_HEALTH_FACILITY);
@@ -3079,6 +3160,7 @@ class OrganizationServiceTest {
 
     @Test
     void updateHealthFacilityWhenNameUnchangedNoException() {
+        useNonAreaManagerCaller();
         Organization organization = TestDataProvider.getOrganization();
         organization.setId(1L);
         organization.setFormName(Constants.FORM_NAME_HEALTH_FACILITY);
@@ -3097,6 +3179,7 @@ class OrganizationServiceTest {
 
     @Test
     void updateHealthFacility_throwsWhenOrganizationNotFound() {
+        useNonAreaManagerCaller();
         HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTO();
         request.setTenantId(999L);
         when(organizationRepository.findById(999L)).thenReturn(Optional.empty());
@@ -3107,6 +3190,7 @@ class OrganizationServiceTest {
 
     @Test
     void updateHealthFacility_nameEffectivelyChanged_updatesName() {
+        useNonAreaManagerCaller();
         Organization organization = TestDataProvider.getOrganization();
         organization.setId(1L);
         organization.setFormName(Constants.FORM_NAME_HEALTH_FACILITY);
@@ -3128,6 +3212,7 @@ class OrganizationServiceTest {
 
     @Test
     void updateHealthFacility_parentTenantIdDifferent_updatesParent() {
+        useNonAreaManagerCaller();
         Organization organization = TestDataProvider.getOrganization();
         organization.setId(1L);
         organization.setParentOrganizationId(null);
@@ -3146,6 +3231,7 @@ class OrganizationServiceTest {
 
     @Test
     void updateHealthFacility_linkedSupervisorIds_callsAddOrganizationForUsers() {
+        useNonAreaManagerCaller();
         Organization organization = TestDataProvider.getOrganization();
         organization.setId(1L);
 
@@ -3311,6 +3397,7 @@ class OrganizationServiceTest {
 
     @Test
     void updateHealthFacility_throwsBadRequestWhenTenantIdMissing() {
+        useNonAreaManagerCaller();
         HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTO();
         request.setTenantId(null);
 
@@ -3319,6 +3406,7 @@ class OrganizationServiceTest {
 
     @Test
     void updateHealthFacility_throwsDataNotFoundWhenOrganizationMissing() {
+        useNonAreaManagerCaller();
         HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTO();
         request.setTenantId(1L);
 
@@ -3414,6 +3502,7 @@ class OrganizationServiceTest {
 
     @Test
     void updateHealthFacility_nameNotUpdatedWhenRequestNameNull() {
+        useNonAreaManagerCaller();
         Organization organization = TestDataProvider.getOrganization();
         organization.setId(1L);
         organization.setFormName(Constants.FORM_NAME_HEALTH_FACILITY);

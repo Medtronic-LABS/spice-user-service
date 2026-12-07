@@ -270,6 +270,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     public HealthFacility createHealthFacility(HealthFacilityAndUserRequestDTO request) {
+        assertCallerCanModifyHealthFacility();
         Logger.logInfo(String.format("[createHealthFacility] Starting: name=%s, parentTenantId=%s",
                 request.getName(), request.getParentTenantId()));
         List<UserWithSSRequestDTO> flatUsers = validateAndFlattenUsers(request);
@@ -1100,6 +1101,36 @@ public class OrganizationServiceImpl implements OrganizationService {
     }
 
     /**
+     * <p>
+     * Asserts that the caller is allowed to create, update, or delete a health facility (UHIS-3577).
+     * Area Managers may only view health facilities in their assigned area; spice_web hides the
+     * Add/Edit/Delete actions for the role, but {@link Constants#WEB_BYPASS_ROLES} skip the
+     * {@code api_role_permission} check entirely, so a direct API call would otherwise succeed for
+     * a facility in the caller's own area (geo-scoping still blocks facilities outside it). This is
+     * the server-side half of that restriction; admin-service's {@code HealthFacilityServiceImpl}
+     * carries the matching guard for update/activate/deactivate/delete.
+     * </p>
+     *
+     * @throws ForbiddenException if the caller is anonymous or holds the Area Manager role.
+     */
+    private void assertCallerCanModifyHealthFacility() {
+        UserContextDTO caller = UserContextHolder.getUserDto();
+        if (Objects.isNull(caller) || Objects.isNull(caller.getId())) {
+            throw new ForbiddenException(20005);
+        }
+        List<RoleDTO> roles = caller.getRoles();
+        boolean hasAreaManagerInToken = !Objects.isNull(roles)
+                && roles.stream().anyMatch(role -> Constants.ROLE_AREA_MANAGER.equalsIgnoreCase(role.getName()));
+        // The token's roles can be stale, so confirm against the database before allowing - same
+        // fallback assertCallerCanDeleteUsers uses.
+        if (hasAreaManagerInToken || userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                caller.getId(), Constants.ROLE_AREA_MANAGER)) {
+            Logger.logError("Health facility write denied for caller id: " + caller.getId());
+            throw new ForbiddenException(20005);
+        }
+    }
+
+    /**
      * {@inheritDoc}
      */
     public UserResponseDTO deactivateAdmin(SearchRequestDTO request) {
@@ -1809,6 +1840,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     public void deleteHealthFacility(SearchRequestDTO request) {
+        assertCallerCanModifyHealthFacility();
         if (Objects.isNull(request.getId()) || Objects.isNull(request.getTenantId())) {
             throw new BadRequestException(20004);
         }
@@ -1829,6 +1861,7 @@ public class OrganizationServiceImpl implements OrganizationService {
      * {@inheritDoc}
      */
     public void updateHealthFacility(HealthFacilityRequestDTO request) {
+        assertCallerCanModifyHealthFacility();
         if (Objects.isNull(request.getTenantId())) {
             throw new BadRequestException(20004);
         }
