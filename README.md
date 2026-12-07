@@ -258,7 +258,8 @@ curl http://localhost/spice-service/actuator/info
 The SHA matches the `dev-<sha>` / `qa-<sha>` image tag in the container registry, providing a direct link from a running service back to its source commit. The same endpoint works in all environments (dev, qa, training, staging, prod) through the respective nginx or load balancer.
 
 ## License
-[Specify License]
+
+Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 ## Contributing
 1. Follow the existing code style
