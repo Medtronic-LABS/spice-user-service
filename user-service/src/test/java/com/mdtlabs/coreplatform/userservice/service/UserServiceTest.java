@@ -717,11 +717,11 @@ class UserServiceTest {
         String token = jwt.compact();
         user.setForgetPasswordToken(token);
 
-        user.setPassword("GHJKNC6789");
+        com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials.replace(user, "GHJKNC6789", true);
         when(userRepository.findByForgetPasswordShortTokenAndIsDeletedFalseAndIsActiveTrue(requestToken)).thenReturn(user);
         assertThrows(SpiceValidation.class, () -> userService.updatePassword(requestToken, userInfo));
 
-        user.setPassword(null);
+        user.setPasswordHash(null);
         when(userRepository.findByForgetPasswordToken(requestToken)).thenReturn(user);
         when(userRepository.save(user)).thenReturn(user);
         Boolean response = userService.updatePassword(requestToken, userInfo);
@@ -741,7 +741,7 @@ class UserServiceTest {
 
         User user = new User();
         user.setId(1L);
-        user.setPassword("oldPassword");
+        com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials.replace(user, "oldPassword", true);
 
         UserDTO userDTO = new UserDTO();
         userDTO.setId(1L);
@@ -826,7 +826,7 @@ class UserServiceTest {
 
         User user = new User();
         user.setId(1l);
-        user.setPassword("oldPassword");
+        com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials.replace(user, "oldPassword", true);
 
         when(userRepository.findById(Long.valueOf(1L))).thenReturn(Optional.of(user));
 
@@ -5416,7 +5416,8 @@ class UserServiceTest {
         userService.changeSiteUserPassword(request);
 
         // Assert: verify all fields updated by setPassword
-        assertEquals(newPassword, user.getPassword());
+        assertNull(user.getPassword());
+        assertTrue(com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials.matches(user, newPassword));
         assertFalse(user.getIsBlocked());
         assertNull(user.getBlockedDate());
         assertNull(user.getInvalidLoginTime());

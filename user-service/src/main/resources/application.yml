@@ -69,18 +69,14 @@ springdoc:
       enabled: true
 
 app:
-   # UHIS-3487: this service loads the full User entity (login, full-entity User lookups), so it
-   # must fail fast on a missing/blank PASSWORD_COLUMN_KEY - see PasswordColumnKeyStartupValidator
-   # in common-service for why this is explicit per-service rather than the default for every
-   # consumer of common-service.
-   password-column-key:
-      validation-enabled: true
    # Enable only after every service reading the User entity is on the Argon2id-aware common-service.
    password-hashing-enabled: ${APP_PASSWORD_HASHING_ENABLED:false}
    # One-time bulk migration of legacy credentials to Argon2id (see docs/PASSWORD_HASHING_ROLLOUT.md); requires hashing enabled.
    password-migration:
       enabled: ${APP_PASSWORD_MIGRATION_ENABLED:false}
       batch-size: 200
+      # Legacy pgcrypto column key, only needed while the migration is enabled (UHIS-3487).
+      key: ${PASSWORD_COLUMN_KEY:}
    url: http://localhost
    # Global Feign timeouts, applied to every client through FeignConfig#requestOptions. A connect
    # timeout only has to cover an intra-cluster TCP handshake; anything longer just parks a Tomcat

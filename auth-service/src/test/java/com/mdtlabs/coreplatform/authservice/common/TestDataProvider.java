@@ -8,8 +8,13 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Timezone;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserToken;
+import com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials;
 
 public class TestDataProvider {
+
+    /** Login only checks the Argon2id hash (UHIS-3487); computed once because Argon2id is slow by design. */
+    private static final String PASSWORD_HASH =
+            PasswordCredentials.encoder().encode(PasswordCredentials.canonicalize(TestConstants.PASSWORD));
     
     public static Role getRole() {
         Role role = new Role();
@@ -23,6 +28,7 @@ public class TestDataProvider {
         User user = new User();
         user.setId(TestConstants.ONE);
         user.setPassword(TestConstants.PASSWORD);
+        user.setPasswordHash(PASSWORD_HASH);
         user.setFirstName(TestConstants.FIRST_NAME);
         user.setLastName(TestConstants.LAST_NAME);
         user.setPhoneNumber(TestConstants.PHONE_NUMBER);

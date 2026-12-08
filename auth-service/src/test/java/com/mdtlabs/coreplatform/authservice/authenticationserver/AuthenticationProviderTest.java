@@ -91,27 +91,33 @@ class AuthenticationProviderTest {
     }
 
     @Test
-    void acceptsLegacyAndHashOnlyLoginWithoutWritingCredentials() {
+    void acceptsHashLoginAndRejectsLegacyOnlyCredentialWithoutWritingCredentials() {
         User user = TestDataProvider.getUser();
         String submitted = "ab".repeat(64);
+        user.setPasswordHash(null);
         user.setPassword(submitted);
         user.setIsBlocked(false);
         user.setInvalidLoginAttempts(0);
         when(userRepository.getUserByAny("user")).thenReturn(user);
         when(roleRepository.getActiveRoles()).thenReturn(List.of(TestDataProvider.getRole()));
+        ReflectionTestUtils.setField(authenticationProvider, "loginCountLimit", 5);
         Authentication request = new UsernamePasswordAuthenticationToken("user", submitted);
-        assertNotNull(authenticationProvider.authenticate(request));
-        assertEquals(submitted, user.getPassword());
+        // UHIS-3487: the legacy encrypted column is no longer used for login.
+        assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(request));
         org.junit.jupiter.api.Assertions.assertNull(user.getPasswordHash());
 
+        user.setInvalidLoginAttempts(0);
         com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials.replace(user, submitted, true);
+        String hash = user.getPasswordHash();
         assertNotNull(authenticationProvider.authenticate(request));
         org.junit.jupiter.api.Assertions.assertNull(user.getPassword());
+        assertEquals(hash, user.getPasswordHash());
     }
 
     @Test
     void wrongLegacyPasswordIsRejectedAndCounted() {
         User user = TestDataProvider.getUser();
+        user.setPasswordHash(null);
         user.setPassword("ab".repeat(64));
         user.setIsBlocked(false);
         user.setInvalidLoginAttempts(0);
@@ -174,7 +180,8 @@ class AuthenticationProviderTest {
         
         //when
         user.setIsBlocked(Boolean.FALSE);
-        user.setPassword("NewPassword");
+        // Stored credential changed: login checks the Argon2id hash only (UHIS-3487).
+        com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials.replace(user, "NewPassword", true);
         user.setInvalidLoginTime(null);
         when(userRepository.getUserByAny("superuser@test.com")).thenReturn(user);
         assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(authentication));
