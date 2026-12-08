@@ -110,8 +110,8 @@ class FirstRunBootstrapTest {
         run();
 
         var superUser = saved().get(0);
-        assertEquals(SUPER_CREDENTIAL, superUser.getPassword(), "legacy format while hashing is off");
-        assertNull(superUser.getPasswordHash());
+        assertNull(superUser.getPassword(), "the legacy column is no longer written, even with the flag off (UHIS-3487)");
+        assertNotNull(superUser.getPasswordHash());
         assertTrue(PasswordCredentials.matches(superUser, SUPER_CREDENTIAL));
     }
 
