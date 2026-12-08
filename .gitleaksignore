@@ -1,3 +1,5 @@
 # Test fixtures: a dummy JWT-shaped token and a test key that points at the legacy constant (see spice-common-service#14)
 b39dd1bb0161c96c173185329bc3872cc3a20577:user-service/src/test/java/com/mdtlabs/coreplatform/userservice/util/PasswordHashMigrationTest.java:generic-api-key:36
 abed24182022acbfb4a5cbdfa42aff739737921a:auth-service/src/test/java/com/mdtlabs/coreplatform/authservice/service/UserTokenServiceTest.java:generic-api-key:187
+# UHIS-3487 test fixture: a disposable literal key for the password-migration test, not a real secret
+ed53e5d897de349f677412ed8f2a4ab620874403:user-service/src/test/java/com/mdtlabs/coreplatform/userservice/util/PasswordHashMigrationTest.java:generic-api-key:30
