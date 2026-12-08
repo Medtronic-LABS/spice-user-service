@@ -426,6 +426,11 @@ services:
       - UHIS_3190_RABBITMQ_FEATURE_ENABLED=${UHIS_3190_RABBITMQ_FEATURE_ENABLED:-false}
       # UHIS-3190: transactional outbox, publisher confirms/retry, consumer retry, stuck-InProgress
       # sweeper. Every default equals the one in offline-service application.yml.
+      # Direct-publish feature flag (needs the flag above on). true = publish directly after commit with a
+      # publisher confirm and use the outbox only when that fails; false (default) = the existing flow.
+      - OFFLINE_OUTBOX_DIRECT_PUBLISH_ENABLED=${OFFLINE_OUTBOX_DIRECT_PUBLISH_ENABLED:-false}
+      # After a connection failure or confirm timeout, skip the direct publish for this long (outbox only)
+      - OFFLINE_OUTBOX_DIRECT_CIRCUIT_OPEN_MS=${OFFLINE_OUTBOX_DIRECT_CIRCUIT_OPEN_MS:-10000}
       # Outbox publisher (poll interval, batch, claim lease, ShedLock window)
       - OFFLINE_OUTBOX_PUBLISH_DELAY_MS=${OFFLINE_OUTBOX_PUBLISH_DELAY_MS:-1000}
       - OFFLINE_OUTBOX_BATCH_SIZE=${OFFLINE_OUTBOX_BATCH_SIZE:-100}
@@ -458,6 +463,8 @@ services:
       - OFFLINE_SWEEPER_MIGRATION_STUCK_MINUTES=${OFFLINE_SWEEPER_MIGRATION_STUCK_MINUTES:-60}
       - OFFLINE_SWEEPER_BATCH_SIZE=${OFFLINE_SWEEPER_BATCH_SIZE:-50}
       - OFFLINE_SWEEPER_MAX_RECOVERIES=${OFFLINE_SWEEPER_MAX_RECOVERIES:-5}
+      # Direct mode: a row with no outbox entry is recovered only this many minutes past the lane's stuck cutoff
+      - OFFLINE_SWEEPER_NO_OUTBOX_MAX_AGE_MINUTES=${OFFLINE_SWEEPER_NO_OUTBOX_MAX_AGE_MINUTES:-60}
       - OFFLINE_SWEEPER_LOCK_AT_LEAST=${OFFLINE_SWEEPER_LOCK_AT_LEAST:-PT5S}
       - OFFLINE_SWEEPER_LOCK_AT_MOST=${OFFLINE_SWEEPER_LOCK_AT_MOST:-PT5M}
       # Outbox gauges (Prometheus)

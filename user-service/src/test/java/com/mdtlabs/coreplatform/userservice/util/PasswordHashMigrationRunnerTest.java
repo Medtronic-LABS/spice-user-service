@@ -24,6 +24,7 @@ class PasswordHashMigrationRunnerTest {
         var job = new PasswordHashMigration(jdbc);
         ReflectionTestUtils.setField(job, "passwordHashingEnabled", hashingEnabled);
         ReflectionTestUtils.setField(job, "batchSize", 10);
+        ReflectionTestUtils.setField(job, "legacyKey", "test-legacy-key");
         return job;
     }
 

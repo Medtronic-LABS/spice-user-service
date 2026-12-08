@@ -26,10 +26,8 @@ class PasswordHashMigrationTest {
     private static final String WEB = "00" + "ab".repeat(63);
     private static final String MOBILE = "ab".repeat(63);
 
-    /** The job and the {@code User} entity's {@code @ColumnTransformer} both decrypt via the
-     * hardcoded {@code Constants.CORE_PLATFORM} key (UHIS-3601), so test rows are encrypted with
-     * that same literal rather than a disposable per-test key. */
-    private static final String TEST_KEY = com.mdtlabs.coreplatform.commonservice.common.Constants.CORE_PLATFORM;
+    /** Disposable key: the job reads it from app.password-migration.key (UHIS-3487). */
+    private static final String TEST_KEY = "uhis-3487-test-key";
 
     public static class TestDialect extends org.hibernate.dialect.PostgreSQLDialect {
         @Override
@@ -69,6 +67,7 @@ class PasswordHashMigrationTest {
 
             var job = new PasswordHashMigration(jdbc);
             ReflectionTestUtils.setField(job, "batchSize", 2);
+            ReflectionTestUtils.setField(job, "legacyKey", TEST_KEY);
             assertArrayEquals(new int[] {3, 1}, job.migrate());
 
             User migrated = new User();

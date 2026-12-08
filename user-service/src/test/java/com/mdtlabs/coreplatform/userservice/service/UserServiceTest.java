@@ -45,11 +45,6 @@ import com.mdtlabs.coreplatform.userservice.service.geoscope.GeoScope;
 import com.mdtlabs.coreplatform.userservice.service.geoscope.GeoScopeService;
 import com.mdtlabs.coreplatform.userservice.util.TestConstants;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
-import io.jsonwebtoken.JwtBuilder;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.Jwts.SIG;
-import io.jsonwebtoken.security.Keys;
-import io.jsonwebtoken.security.MacAlgorithm;
 import org.junit.Assert;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
@@ -76,7 +71,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import javax.xml.bind.DatatypeConverter;
 import java.util.*;
 
 import static org.junit.Assert.*;
@@ -198,10 +192,8 @@ class UserServiceTest {
         User user = TestDataProvider.getUser();
         com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials.replace(user, "ab".repeat(64), true);
         String original = user.getPasswordHash();
-        byte[] key = DatatypeConverter.parseBase64Binary(Constants.AES_KEY_TOKEN);
-        user.setForgetPasswordToken(Jwts.builder().signWith(Keys.hmacShaKeyFor(key), SIG.HS256)
-                .expiration(DateUtil.addMinutesToCurrentDate(60)).compact());
-        when(userRepository.findByForgetPasswordShortTokenAndIsDeletedFalseAndIsActiveTrue("setup"))
+        user.setForgetPasswordTokenExpiresAt(DateUtil.addMinutesToCurrentDate(60));
+        when(userRepository.findByForgetPasswordShortTokenAndIsDeletedFalseAndIsActiveTrue(UserServiceImpl.hashResetToken("setup")))
                 .thenReturn(user);
         userService.setUserPassword("setup", Map.of(FieldConstants.PASSWORD, "cd".repeat(64)));
         assertEquals(original, user.getPasswordHash());
@@ -212,11 +204,9 @@ class UserServiceTest {
     void resetMigratedPasswordRejectsReuseAndClearsLegacyAndResetTokens() {
         User user = TestDataProvider.getUser();
         com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials.replace(user, "ab".repeat(64), true);
-        byte[] key = DatatypeConverter.parseBase64Binary(Constants.AES_KEY_TOKEN);
-        user.setForgetPasswordToken(Jwts.builder().signWith(Keys.hmacShaKeyFor(key), SIG.HS256)
-                .expiration(DateUtil.addMinutesToCurrentDate(60)).compact());
+        user.setForgetPasswordTokenExpiresAt(DateUtil.addMinutesToCurrentDate(60));
         user.setForgetPasswordShortToken("reset");
-        when(userRepository.findByForgetPasswordShortTokenAndIsDeletedFalseAndIsActiveTrue("reset"))
+        when(userRepository.findByForgetPasswordShortTokenAndIsDeletedFalseAndIsActiveTrue(UserServiceImpl.hashResetToken("reset")))
                 .thenReturn(user);
         assertThrows(SpiceValidation.class, () -> userService.resetUserPassword("reset",
                 Map.of(FieldConstants.PASSWORD, "ab".repeat(64))));
@@ -368,14 +358,6 @@ class UserServiceTest {
 
         user.setForgetPasswordCount(0);
 
-        MacAlgorithm signatureAlgorithm = SIG.HS256;
-        byte[] apiKeySecretBytes = DatatypeConverter.parseBase64Binary(Constants.AES_KEY_TOKEN);
-
-        Map<String, Object> userInfo = new HashMap<>();
-        userInfo.put(Constants.USERNAME, user.getUsername());
-        JwtBuilder jwt = Jwts.builder().claims(userInfo).
-                signWith(Keys.hmacShaKeyFor(apiKeySecretBytes), signatureAlgorithm).id(user.getId().toString()).expiration(DateUtil.addMinutesToCurrentDate(60)).issuedAt(new Date()).issuer(Constants.ISSUER);
-        String token = jwt.compact();
         when(userRepository.save(user)).thenReturn(user);
         response = userService.forgetPassword(TestConstants.USER_NAME, Constants.SPICE, null, null);
         Assertions.assertNotNull(response);
@@ -441,6 +423,17 @@ class UserServiceTest {
         assertTrue(result);
         verify(userRepository).findByEmailIgnoreCaseAndIsDeletedFalse(emailInput);
         verify(userRepository, never()).getUserByUsername(anyString());
+
+        // UHIS-3574: the link carries a raw 256-bit token; only its SHA-256 and an expiry are stored.
+        org.mockito.ArgumentCaptor<com.mdtlabs.coreplatform.userservice.model.RequestDTO> sent =
+                org.mockito.ArgumentCaptor.forClass(com.mdtlabs.coreplatform.userservice.model.RequestDTO.class);
+        verify(shortUrlInterface).shortenURL(any(), sent.capture());
+        String rawToken = sent.getValue().getUrl().substring("http://localhost/".length());
+        assertEquals(43, rawToken.length());
+        assertEquals(UserServiceImpl.hashResetToken(rawToken), user.getForgetPasswordShortToken());
+        assertFalse(rawToken.equals(user.getForgetPasswordShortToken()));
+        assertTrue(user.getForgetPasswordTokenExpiresAt().after(new Date()));
+        assertNull(user.getForgetPasswordToken());
     }
 
     @Test
@@ -676,24 +669,17 @@ class UserServiceTest {
 
         assertThrows(DataNotFoundException.class, () -> userService.verifyJwtToken(requestToken));
 
-        MacAlgorithm signatureAlgorithm = SIG.HS256;
-        byte[] apiKeySecretBytes = DatatypeConverter.parseBase64Binary(Constants.AES_KEY_TOKEN);
-        Map<String, Object> userInfo = new HashMap<>();
-        userInfo.put(Constants.USERNAME, user.getUsername());
-        JwtBuilder jwt = Jwts.builder().claims(userInfo).
-                signWith(Keys.hmacShaKeyFor(apiKeySecretBytes), signatureAlgorithm).id(user.getId().toString()).expiration(DateUtil.addMinutesToCurrentDate(60)).issuedAt(new Date()).issuer(Constants.ISSUER);
-        String token = jwt.compact();
-        user.setForgetPasswordToken(token);
+        user.setForgetPasswordTokenExpiresAt(DateUtil.addMinutesToCurrentDate(60));
 
-        when(userRepository.findByForgetPasswordShortTokenAndIsDeletedFalseAndIsActiveTrue(requestToken)).thenReturn(user);
+        when(userRepository.findByForgetPasswordShortTokenAndIsDeletedFalseAndIsActiveTrue(UserServiceImpl.hashResetToken(requestToken))).thenReturn(user);
 
         User response = userService.verifyJwtToken(requestToken);
         Assertions.assertNotNull(response);
 
-        jwt = Jwts.builder().claims(userInfo).
-                signWith(Keys.hmacShaKeyFor(apiKeySecretBytes), signatureAlgorithm).id(user.getId().toString()).expiration(DateUtil.addMinutesToCurrentDate(-1)).issuedAt(new Date()).issuer(Constants.ISSUER);
-        token = jwt.compact();
-        user.setForgetPasswordToken(token);
+        user.setForgetPasswordTokenExpiresAt(DateUtil.addMinutesToCurrentDate(-1));
+        assertThrows(ForbiddenException.class, () -> userService.verifyJwtToken(requestToken));
+
+        user.setForgetPasswordTokenExpiresAt(null);
         assertThrows(ForbiddenException.class, () -> userService.verifyJwtToken(requestToken));
     }
 
@@ -708,20 +694,14 @@ class UserServiceTest {
 
         assertThrows(DataNotFoundException.class, () -> userService.verifyJwtToken(requestToken));
 
-        MacAlgorithm signatureAlgorithm = SIG.HS256;
-        byte[] apiKeySecretBytes = DatatypeConverter.parseBase64Binary(Constants.AES_KEY_TOKEN);
-        Map<String, Object> userInfos = new HashMap<>();
         userInfo.put(Constants.PASSWORD, "GHJKNC6789");
-        JwtBuilder jwt = Jwts.builder().claims(userInfos).
-                signWith(Keys.hmacShaKeyFor(apiKeySecretBytes), signatureAlgorithm).id(user.getId().toString()).expiration(DateUtil.addMinutesToCurrentDate(60)).issuedAt(new Date()).issuer(Constants.ISSUER);
-        String token = jwt.compact();
-        user.setForgetPasswordToken(token);
+        user.setForgetPasswordTokenExpiresAt(DateUtil.addMinutesToCurrentDate(60));
 
-        user.setPassword("GHJKNC6789");
-        when(userRepository.findByForgetPasswordShortTokenAndIsDeletedFalseAndIsActiveTrue(requestToken)).thenReturn(user);
+        com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials.replace(user, "GHJKNC6789", true);
+        when(userRepository.findByForgetPasswordShortTokenAndIsDeletedFalseAndIsActiveTrue(UserServiceImpl.hashResetToken(requestToken))).thenReturn(user);
         assertThrows(SpiceValidation.class, () -> userService.updatePassword(requestToken, userInfo));
 
-        user.setPassword(null);
+        user.setPasswordHash(null);
         when(userRepository.findByForgetPasswordToken(requestToken)).thenReturn(user);
         when(userRepository.save(user)).thenReturn(user);
         Boolean response = userService.updatePassword(requestToken, userInfo);
@@ -741,7 +721,7 @@ class UserServiceTest {
 
         User user = new User();
         user.setId(1L);
-        user.setPassword("oldPassword");
+        com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials.replace(user, "oldPassword", true);
 
         UserDTO userDTO = new UserDTO();
         userDTO.setId(1L);
@@ -826,7 +806,7 @@ class UserServiceTest {
 
         User user = new User();
         user.setId(1l);
-        user.setPassword("oldPassword");
+        com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials.replace(user, "oldPassword", true);
 
         when(userRepository.findById(Long.valueOf(1L))).thenReturn(Optional.of(user));
 
@@ -4117,15 +4097,9 @@ class UserServiceTest {
 
         User user = TestDataProvider.getUser();
         userInfo.put(FieldConstants.PASSWORD, "spice123");
-        MacAlgorithm signatureAlgorithm = SIG.HS256;
-        byte[] apiKeySecretBytes = DatatypeConverter.parseBase64Binary(Constants.AES_KEY_TOKEN);
-        userInfo.put(Constants.USERNAME, user.getUsername());
-        JwtBuilder jwt = Jwts.builder().claims(userInfo).
-                signWith(Keys.hmacShaKeyFor(apiKeySecretBytes), signatureAlgorithm).id(user.getId().toString()).expiration(DateUtil.addMinutesToCurrentDate(60)).issuedAt(new Date()).issuer(Constants.ISSUER);
-        String token = jwt.compact();
-        user.setForgetPasswordToken(token);
+        user.setForgetPasswordTokenExpiresAt(DateUtil.addMinutesToCurrentDate(60));
         user.setPassword(null);
-        when(userRepository.findByForgetPasswordShortTokenAndIsDeletedFalseAndIsActiveTrue(TestConstants.TOKEN)).thenReturn(user);
+        when(userRepository.findByForgetPasswordShortTokenAndIsDeletedFalseAndIsActiveTrue(UserServiceImpl.hashResetToken(TestConstants.TOKEN))).thenReturn(user);
         when(userService.verifyJwtToken(TestConstants.TOKEN)).thenReturn(user);
 
         Map<String, Object> response = userService.setUserPassword(TestConstants.TOKEN, userInfo);
@@ -4142,14 +4116,8 @@ class UserServiceTest {
         });
 
         userInfo.put(FieldConstants.PASSWORD, "spice123");
-        MacAlgorithm signatureAlgorithm = SIG.HS256;
-        byte[] apiKeySecretBytes = DatatypeConverter.parseBase64Binary(Constants.AES_KEY_TOKEN);
-        userInfo.put(Constants.USERNAME, user.getUsername());
-        JwtBuilder jwt = Jwts.builder().claims(userInfo).
-                signWith(Keys.hmacShaKeyFor(apiKeySecretBytes), signatureAlgorithm).id(user.getId().toString()).expiration(DateUtil.addMinutesToCurrentDate(60)).issuedAt(new Date()).issuer(Constants.ISSUER);
-        String token = jwt.compact();
-        user.setForgetPasswordToken(token);
-        when(userRepository.findByForgetPasswordShortTokenAndIsDeletedFalseAndIsActiveTrue(TestConstants.TOKEN)).thenReturn(user);
+        user.setForgetPasswordTokenExpiresAt(DateUtil.addMinutesToCurrentDate(60));
+        when(userRepository.findByForgetPasswordShortTokenAndIsDeletedFalseAndIsActiveTrue(UserServiceImpl.hashResetToken(TestConstants.TOKEN))).thenReturn(user);
         when(userService.verifyJwtToken(TestConstants.TOKEN)).thenReturn(user);
 
         Map<String, Object> response = userService.resetUserPassword(TestConstants.TOKEN, userInfo);
@@ -5416,7 +5384,8 @@ class UserServiceTest {
         userService.changeSiteUserPassword(request);
 
         // Assert: verify all fields updated by setPassword
-        assertEquals(newPassword, user.getPassword());
+        assertNull(user.getPassword());
+        assertTrue(com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials.matches(user, newPassword));
         assertFalse(user.getIsBlocked());
         assertNull(user.getBlockedDate());
         assertNull(user.getInvalidLoginTime());

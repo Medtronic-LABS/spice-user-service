@@ -81,6 +81,8 @@ app:
    password-migration:
       enabled: ${APP_PASSWORD_MIGRATION_ENABLED:false}
       batch-size: 200
+      # Legacy pgcrypto column key, only needed while the migration is enabled (UHIS-3487).
+      key: ${PASSWORD_COLUMN_KEY:}
    # First-run accounts (see FirstRunBootstrap). Created only if no account with the role exists. The password
    # settings are the credential the login sends: the HMAC-SHA512 hex of the password, not the password itself.
    bootstrap:

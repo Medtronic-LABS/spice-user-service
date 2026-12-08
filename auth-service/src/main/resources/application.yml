@@ -44,12 +44,6 @@ springdoc:
   packagesToScan: com.mdtlabs.coreplatform.authenticationserver
 
 app:
-   # UHIS-3487: this service loads the full User entity (AuthenticationProvider's login check),
-   # so it must fail fast on a missing/blank PASSWORD_COLUMN_KEY - see
-   # PasswordColumnKeyStartupValidator in common-service for why this is explicit per-service
-   # rather than the default for every consumer of common-service.
-   password-column-key:
-      validation-enabled: true
    public-key-path: ${PUBLIC_KEY_PATH}
    private-key-path: ${PRIVATE_KEY_PATH}
    # auth-token-time-limit-in-minutes: ${AUTH_TOKEN_TIME_LIMIT_IN_MINUTES:120}

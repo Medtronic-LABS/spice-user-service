@@ -10,7 +10,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.logger.Logger;
 import com.mdtlabs.coreplatform.commonservice.common.util.PasswordCredentials;
 
@@ -42,6 +41,14 @@ public class PasswordHashMigration implements ApplicationRunner {
     @Value("${app.password-migration.batch-size:200}")
     private int batchSize;
 
+    /**
+     * Key of the legacy pgcrypto column (UHIS-3487). Optional so a missing value never blocks
+     * startup; the job refuses to run without it. Passed as a bound JDBC parameter, which works
+     * through pgbouncer in transaction mode (unlike session settings).
+     */
+    @Value("${app.password-migration.key:}")
+    private String legacyKey;
+
     /** The running job, exposed for tests. */
     volatile Thread worker;
 
@@ -54,6 +61,10 @@ public class PasswordHashMigration implements ApplicationRunner {
         if (!passwordHashingEnabled) {
             // Otherwise new legacy-format passwords keep being written behind the job.
             Logger.logError("[PASSWORD-MIGRATION] Refusing to run: app.password-hashing-enabled is false");
+            return;
+        }
+        if (legacyKey == null || legacyKey.isBlank()) {
+            Logger.logError("[PASSWORD-MIGRATION] Refusing to run: app.password-migration.key is not set");
             return;
         }
         // Daemon thread: a pod shutdown mid-run is fine because every row is converted atomically and the job is re-runnable.
@@ -81,7 +92,7 @@ public class PasswordHashMigration implements ApplicationRunner {
         long lastId = 0;
         while (true) {
             List<Map<String, Object>> batch =
-                    jdbcTemplate.queryForList(SELECT_BATCH, Constants.CORE_PLATFORM, lastId, batchSize);
+                    jdbcTemplate.queryForList(SELECT_BATCH, legacyKey, lastId, batchSize);
             if (batch.isEmpty()) {
                 return new int[] {migrated, skipped};
             }
@@ -95,7 +106,7 @@ public class PasswordHashMigration implements ApplicationRunner {
                     continue;
                 }
                 String hash = PasswordCredentials.encoder().encode(PasswordCredentials.canonicalize(credential));
-                migrated += jdbcTemplate.update(MIGRATE_ROW, hash, id, Constants.CORE_PLATFORM, credential);
+                migrated += jdbcTemplate.update(MIGRATE_ROW, hash, id, legacyKey, credential);
             }
         }
     }
