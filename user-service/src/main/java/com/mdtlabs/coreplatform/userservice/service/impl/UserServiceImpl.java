@@ -1,7 +1,8 @@
 package com.mdtlabs.coreplatform.userservice.service.impl;
 
 import java.nio.charset.StandardCharsets;
-import java.security.Key;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -11,6 +12,7 @@ import java.util.Base64;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HexFormat;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -23,17 +25,9 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import javax.crypto.SecretKey;
-import javax.xml.bind.DatatypeConverter;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.jsonwebtoken.ExpiredJwtException;
-import io.jsonwebtoken.JwtBuilder;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.Jwts.SIG;
-import io.jsonwebtoken.security.Keys;
-import io.jsonwebtoken.security.MacAlgorithm;
 
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
@@ -438,23 +432,22 @@ public class UserServiceImpl implements UserService {
                 Logger.logWarn(StringUtil.constructString(ErrorConstants.PASSWORD_RESET_ERROR_MESSAGE));
                 throw new ForbiddenException(20007);
             } else {
-                String jwtToken = null;
-                String shortToken = null;
+                String resetToken = null;
                 // Tracks which step was in flight when the catch below fires, so a failure can be pinned
                 // to a stage (token/short-url, SMS, email, save) without attaching the raw throwable.
                 String stage = "token creation";
                 try {
-                    jwtToken = forgotPasswordTokenCreation(user);
-                    shortToken = getShortToken();
-                    user.setForgetPasswordToken(jwtToken);
-                    user.setForgetPasswordShortToken(shortToken);
-                    user.setShortenUrl(getShortenUrl(user.getForgetPasswordShortToken()));
+                    resetToken = newResetToken();
+                    // Only the hash is stored; the raw token travels in the emailed/SMS link.
+                    user.setForgetPasswordShortToken(hashResetToken(resetToken));
+                    user.setForgetPasswordTokenExpiresAt(DateUtil.addMinutesToCurrentDate(forgotPasswordtimeLimitInMinutes));
+                    user.setShortenUrl(getShortenUrl(resetToken));
                     if (Constants.CLIENT_SPICE_MOBILE.equals(client)) {
                         stage = "SMS notification";
                         sendForgetPasswordSms(user);
                     }
                     stage = "email notification";
-                    sendEmail(user, jwtToken, isFromCreation, appType);
+                    sendEmail(user, resetToken, isFromCreation, appType);
                     stage = "save";
                     userRepository.save(user);
                     return Boolean.TRUE;
@@ -506,28 +499,6 @@ public class UserServiceImpl implements UserService {
         user.setForgetPasswordTime(currentDate);
         userRepository.save(user);
         return Boolean.FALSE;
-    }
-
-    /**
-     * <p>
-     * Generates a JWT token for password reset purposes.
-     * This method creates a JWT token with the user's username as a claim, signs it with a predefined secret key,
-     * and sets an expiration time. The token is intended for use in password reset operations, allowing the system
-     * to verify the user's identity and authorize a password change.
-     * </p>
-     *
-     * @param user The {@link User} entity for which the password reset token is being generated.
-     * @return String The generated JWT token for password reset.
-     */
-    private String forgotPasswordTokenCreation(User user) {
-        MacAlgorithm signatureAlgorithm = SIG.HS256;
-        byte[] apiKeySecretBytes = DatatypeConverter.parseBase64Binary(Constants.AES_KEY_TOKEN);
-        Map<String, Object> userInfo = new HashMap<>();
-        userInfo.put(Constants.USERNAME, user.getUsername());
-        JwtBuilder jwt = Jwts.builder().claims(userInfo).
-                signWith(Keys.hmacShaKeyFor(apiKeySecretBytes), signatureAlgorithm).id(user.getId().toString())
-                .expiration(DateUtil.addMinutesToCurrentDate(forgotPasswordtimeLimitInMinutes)).issuedAt(new Date()).issuer(Constants.ISSUER);
-        return jwt.compact();
     }
 
     /**
@@ -669,16 +640,13 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public User verifyJwtToken(String token) {
-        User user = userRepository.findByForgetPasswordShortTokenAndIsDeletedFalseAndIsActiveTrue(token);
+        User user = userRepository.findByForgetPasswordShortTokenAndIsDeletedFalseAndIsActiveTrue(
+                hashResetToken(token));
         if (Objects.isNull(user)) {
             throw new DataNotFoundException(2007);
         }
-        try {
-            byte[] apiKeySecretBytes = DatatypeConverter.parseBase64Binary(Constants.AES_KEY_TOKEN);
-            Key secretKeySpec = Keys.hmacShaKeyFor(apiKeySecretBytes);
-            Jwts.parser().verifyWith((SecretKey) secretKeySpec).build()
-                    .parseSignedClaims(user.getForgetPasswordToken()).getPayload();
-        } catch (ExpiredJwtException _) {
+        Date expiresAt = user.getForgetPasswordTokenExpiresAt();
+        if (Objects.isNull(expiresAt) || !expiresAt.after(new Date())) {
             Logger.logError(StringUtil.constructString(ErrorConstants.LINK_EXPIRED));
             throw new ForbiddenException(2008);
         }
@@ -2628,6 +2596,7 @@ public class UserServiceImpl implements UserService {
         user.setForgetPasswordCount(Constants.ZERO);
         user.setForgetPasswordToken(null);
         user.setForgetPasswordShortToken(null);
+        user.setForgetPasswordTokenExpiresAt(null);
     }
 
     /**
@@ -3680,23 +3649,24 @@ public class UserServiceImpl implements UserService {
     }
 
     /**
-     * <p>
-     * This method is used to create a secure random token using alphabets and numbers.
-     * </p>
-     *
-     * @return a {@link String} Short token with mentioned length
+     * Opaque reset token: 256 bits from a CSPRNG, URL-safe. Unguessable, so no uniqueness check is needed.
      */
-    private String getShortToken() {
-        SecureRandom secureRandom = new SecureRandom();
-        StringBuilder stringBuilder = new StringBuilder(urlLength);
-        boolean isOldToken = true;
-        while (isOldToken) {
-            for (int i = Constants.ZERO; i < urlLength; i++)
-                stringBuilder.append(Constants.LETTER_TEXT.charAt(secureRandom.nextInt(Constants.LETTER_TEXT.length())));
-            isOldToken = userRepository.existsByForgetPasswordShortTokenAndIsActiveAndIsDeleted(stringBuilder.toString(),
-                    true, false);
+    private String newResetToken() {
+        byte[] bytes = new byte[32];
+        new SecureRandom().nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    /**
+     * SHA-256 is enough (no bcrypt) because the token is high-entropy random, not a password.
+     */
+    public static String hashResetToken(String token) {
+        try {
+            return HexFormat.of().formatHex(
+                    MessageDigest.getInstance("SHA-256").digest(String.valueOf(token).getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
         }
-        return stringBuilder.toString();
     }
     
     /**

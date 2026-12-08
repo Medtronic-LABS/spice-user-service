@@ -1092,19 +1092,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     /**
      * <p>
-     * This method is used to identify whether a user already exists with the given short forgot password token.
-     * It returns a boolean value
-     * </p>
-     *
-     * @param shortToken {@link String} - Short Forgot password token
-     * @param isActive   {@link Boolean} - isActive value
-     * @param isDeleted  {@link Boolean} - isDeleted value
-     * @return a {@link Boolean} value based on the existence of the User based on given values.
-     */
-    boolean existsByForgetPasswordShortTokenAndIsActiveAndIsDeleted(String shortToken, boolean isActive, boolean isDeleted);
-
-    /**
-     * <p>
      * This method is used to get the users by an tenants ids.
      * </p>
      *
