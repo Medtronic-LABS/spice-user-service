@@ -162,8 +162,8 @@ import com.mdtlabs.coreplatform.userservice.util.LogSanitizer;
 import com.mdtlabs.coreplatform.userservice.util.PersistentSessionRevoker;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
-import com.mdtlabs.coreplatform.userservice.service.geoscope.GeoScope;
 import com.mdtlabs.coreplatform.userservice.service.geoscope.GeoScopeService;
+import com.mdtlabs.coreplatform.commonservice.common.geoscope.GeoScope;
 
 /**
  * <p>
@@ -1356,7 +1356,7 @@ public class UserServiceImpl implements UserService {
             // Same-role peers are excluded via role-level visibility filtering in SQL.
             Set<String> allowedRoleNames = new LinkedHashSet<>(Constants.MOBILE_APP_ROLES);
             allowedRoleNames.add(Constants.ROLE_AREA_MANAGER);
-            if (geoScope.getScopeType() == GeoScope.ScopeType.HEAD_OFFICE) {
+            if (isHeadOffice(userContext)) {
                 allowedRoleNames.add(Constants.ROLE_DIVISIONAL_MANAGER);
             }
             roleNames = new ArrayList<>(allowedRoleNames);
@@ -1368,7 +1368,7 @@ public class UserServiceImpl implements UserService {
             notInRoleNames.add(Constants.ROLE_CFR_QUICKSIGHT_ADMIN);
             notInRoleNames.add(Constants.ROLE_CFR_USER_HEALTH_FACILITY_ADMIN);
             notInRoleNames.add(Constants.ROLE_CFR_HEALTH_FACILITY_USER);
-            if (geoScope.getScopeType() == GeoScope.ScopeType.AREA_MANAGER) {
+            if (geoScope.getScopeType() == GeoScope.ScopeType.CHIEFDOM) {
                 notInRoleNames.add(Constants.ROLE_DIVISIONAL_MANAGER);
             }
         } else {
@@ -1437,10 +1437,12 @@ public class UserServiceImpl implements UserService {
         if (geoScope.isGeoScoped()) {
             // Rejects requested districts outside the caller's scope.
             geoScopeService.applyUserListScope(request);
-            if (geoScope.getScopeType() == GeoScope.ScopeType.AREA_MANAGER) {
+            if (geoScope.getScopeType() == GeoScope.ScopeType.CHIEFDOM) {
                 scopedChiefdomIds = requestedDistrictIds.isEmpty() ? geoScope.getChiefdomIds()
                         : filterChiefdomIdsByDistricts(geoScope.getChiefdomIds(), requestedDistrictIds);
-            } else if (geoScope.isDistrictScoped()) {
+            } else {
+                // DISTRICT or DIVISION scope - both carry only districtIds (DIVISION's are derived
+                // from the user's assigned divisions), so both are filtered the same way here.
                 scopedDistrictIds = requestedDistrictIds.isEmpty() ? geoScope.getDistrictIds() : requestedDistrictIds;
             }
         } else if (!requestedDistrictIds.isEmpty()) {
@@ -2958,6 +2960,22 @@ public class UserServiceImpl implements UserService {
             return List.of();
         }
         return districts.stream().map(this::toDistrictDto).toList();
+    }
+
+    /**
+     * UHIS-3593: {@code geoScope.getScopeType()} used to tell DM and HO apart via
+     * {@code ScopeType.HEAD_OFFICE} - that distinction was dropped when DM/HO were merged into one
+     * data-driven DISTRICT scope level (they resolve identical district data either way). This one
+     * call site genuinely needs to know "is the caller specifically HO" - a hierarchy-visibility
+     * rule (HO can see DM-role users in the list; DM cannot see DM peers), not a geo-scope one - so
+     * it checks the role directly instead, same fallback-aware check
+     * {@link com.mdtlabs.coreplatform.userservice.service.geoscope.GeoScopeServiceImpl} itself uses.
+     */
+    private boolean isHeadOffice(UserContextDTO userContext) {
+        boolean hasRoleInToken = userContext.getRoles() != null
+                && userContext.getRoles().stream().anyMatch(role -> Constants.ROLE_HO.equals(role.getName()));
+        return hasRoleInToken || userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                userContext.getId(), Constants.ROLE_HO);
     }
 
     private List<Long> filterChiefdomIdsByDistricts(List<Long> chiefdomIds, List<Long> districtIds) {

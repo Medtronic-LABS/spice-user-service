@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
 
@@ -26,19 +25,24 @@ import org.mockito.quality.Strictness;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.exception.ForbiddenException;
+import com.mdtlabs.coreplatform.commonservice.common.geoscope.GeoScope;
+import com.mdtlabs.coreplatform.commonservice.common.geoscope.GeoScopeResolver;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Branch;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Chiefdom;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.District;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
 import com.mdtlabs.coreplatform.userservice.repository.BranchRepository;
 import com.mdtlabs.coreplatform.userservice.repository.ChiefdomRepository;
+import com.mdtlabs.coreplatform.userservice.repository.DistrictRepository;
 import com.mdtlabs.coreplatform.userservice.repository.OrganizationRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserChiefdomRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserDistrictRepository;
+import com.mdtlabs.coreplatform.userservice.repository.UserDivisionRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserGeoScopeRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
@@ -57,7 +61,13 @@ class GeoScopeServiceTest {
     private UserDistrictRepository userDistrictRepository;
 
     @Mock
+    private UserDivisionRepository userDivisionRepository;
+
+    @Mock
     private ChiefdomRepository chiefdomRepository;
+
+    @Mock
+    private DistrictRepository districtRepository;
 
     @Mock
     private UserGeoScopeRepository userGeoScopeRepository;
@@ -79,8 +89,7 @@ class GeoScopeServiceTest {
     @BeforeEach
     void setUp() {
         userContextHolderMock = Mockito.mockStatic(UserContextHolder.class);
-        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(anyLong(), any()))
-                .thenReturn(false);
+        when(userRepository.findActiveGeoScopeLevelsByUserId(anyLong())).thenReturn(List.of());
     }
 
     @AfterEach
@@ -109,7 +118,7 @@ class GeoScopeServiceTest {
         GeoScope scope = geoScopeService.resolveForCurrentUser();
 
         assertTrue(scope.isGeoScoped());
-        assertEquals(GeoScope.ScopeType.AREA_MANAGER, scope.getScopeType());
+        assertEquals(GeoScope.ScopeType.CHIEFDOM, scope.getScopeType());
         assertEquals(List.of(4L), scope.getChiefdomIds());
         assertEquals(List.of(1L), scope.getDistrictIds());
     }
@@ -123,7 +132,7 @@ class GeoScopeServiceTest {
         GeoScope scope = geoScopeService.resolveForCurrentUser();
 
         assertTrue(scope.isGeoScoped());
-        assertEquals(GeoScope.ScopeType.DIVISIONAL_MANAGER, scope.getScopeType());
+        assertEquals(GeoScope.ScopeType.DISTRICT, scope.getScopeType());
         assertEquals(List.of(1L), scope.getDistrictIds());
     }
 
@@ -136,7 +145,104 @@ class GeoScopeServiceTest {
         GeoScope scope = geoScopeService.resolveForCurrentUser();
 
         assertTrue(scope.isGeoScoped());
-        assertEquals(GeoScope.ScopeType.HEAD_OFFICE, scope.getScopeType());
+        assertEquals(GeoScope.ScopeType.DISTRICT, scope.getScopeType());
+        assertEquals(List.of(1L, 2L), scope.getDistrictIds());
+    }
+
+    @Test
+    void resolveForCurrentUser_returnsDivisionScopeFromUserDivision() {
+        UserContextDTO user = userWithRole(Constants.ROLE_TECHNICAL_TELECOUNSELOR);
+        District assignedDistrict = new District();
+        assignedDistrict.setId(1L);
+        assignedDistrict.setDivisionId(7L);
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+        when(userDivisionRepository.findDivisionIdsByUserId(1L)).thenReturn(List.of(7L));
+        when(districtRepository.findActiveDistrictsByDivisionIdIn(List.of(7L)))
+                .thenReturn(List.of(assignedDistrict));
+
+        GeoScope scope = geoScopeService.resolveForCurrentUser();
+
+        assertTrue(scope.isGeoScoped());
+        assertEquals(GeoScope.ScopeType.DIVISION, scope.getScopeType());
+        assertEquals(List.of(7L), scope.getDivisionIds());
+        assertEquals(List.of(1L), scope.getDistrictIds());
+    }
+
+    /**
+     * UHIS-3593 acceptance criteria: a role created through seed data only (geo_scope_level +
+     * user_division rows), never referenced by name anywhere in this class or GeoScopeResolver,
+     * must still get filtered correctly - purely from its geo_scope_level.
+     */
+    @Test
+    void resolveForCurrentUser_scopesBrandNewSeedOnlyDivisionRoleWithNoCodeChange() {
+        UserContextDTO user = new UserContextDTO();
+        user.setId(1L);
+        Role seedOnlyRole = new Role();
+        seedOnlyRole.setName("DSO_TEST_SEED_ONLY_ROLE");
+        seedOnlyRole.setGeoScopeLevel(GeoScopeResolver.LEVEL_DIVISION);
+        user.setRoles(List.of(seedOnlyRole));
+        District assignedDistrict = new District();
+        assignedDistrict.setId(5L);
+        assignedDistrict.setDivisionId(9L);
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+        when(userDivisionRepository.findDivisionIdsByUserId(1L)).thenReturn(List.of(9L));
+        when(districtRepository.findActiveDistrictsByDivisionIdIn(List.of(9L)))
+                .thenReturn(List.of(assignedDistrict));
+
+        SearchRequestDTO request = new SearchRequestDTO();
+        geoScopeService.applyUserListScope(request);
+
+        assertEquals(List.of(5L), request.getDistrictIds());
+    }
+
+    /**
+     * UHIS-3593 P1 fix: a session created before this role's geoScopeLevel existed carries the
+     * role with a null level (not missing from the token - the role name is still there). Before
+     * the fix this was silently treated as unrestricted (fail-open). The database fallback must
+     * kick in even though the role name is present in the token.
+     */
+    @Test
+    void resolveForCurrentUser_staleTokenRolePresentWithNullLevel_fallsBackToDatabase() {
+        UserContextDTO user = new UserContextDTO();
+        user.setId(1L);
+        Role staleAreaManagerRole = new Role();
+        staleAreaManagerRole.setName(Constants.ROLE_AREA_MANAGER);
+        staleAreaManagerRole.setGeoScopeLevel(null);
+        user.setRoles(List.of(staleAreaManagerRole));
+        Chiefdom assignedChiefdom = buildChiefdom(4L, 1L);
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+        when(userRepository.findActiveGeoScopeLevelsByUserId(1L))
+                .thenReturn(List.of(GeoScopeResolver.LEVEL_CHIEFDOM));
+        when(userChiefdomRepository.findChiefdomIdsByUserId(1L)).thenReturn(List.of(4L));
+        when(chiefdomRepository.findAllById(List.of(4L))).thenReturn(List.of(assignedChiefdom));
+
+        GeoScope scope = geoScopeService.resolveForCurrentUser();
+
+        assertTrue(scope.isGeoScoped());
+        assertEquals(GeoScope.ScopeType.CHIEFDOM, scope.getScopeType());
+        assertEquals(List.of(4L), scope.getChiefdomIds());
+    }
+
+    /**
+     * UHIS-3593 P1 fix: a role granted after the session started is missing from the token
+     * entirely (not just null-leveled). The database fallback is driven by the user's current DB
+     * state, not by a hardcoded role-name list, so this also works for any role - not just
+     * AM/DM/HO.
+     */
+    @Test
+    void resolveForCurrentUser_roleMissingFromTokenEntirely_fallsBackToDatabaseForAnyRole() {
+        UserContextDTO user = new UserContextDTO();
+        user.setId(1L);
+        user.setRoles(List.of());
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+        when(userRepository.findActiveGeoScopeLevelsByUserId(1L))
+                .thenReturn(List.of(GeoScopeResolver.LEVEL_DISTRICT));
+        when(userDistrictRepository.findDistrictIdsByUserId(1L)).thenReturn(List.of(1L, 2L));
+
+        GeoScope scope = geoScopeService.resolveForCurrentUser();
+
+        assertTrue(scope.isGeoScoped());
+        assertEquals(GeoScope.ScopeType.DISTRICT, scope.getScopeType());
         assertEquals(List.of(1L, 2L), scope.getDistrictIds());
     }
 
@@ -356,13 +462,31 @@ class GeoScopeServiceTest {
         assertTrue(geoScopeService.isGeoScopedWithNoAccess());
     }
 
+    /**
+     * UHIS-3593: geoScopeLevel set here (not read anywhere else in this file) is what
+     * GeoScopeResolver actually keys off now, instead of the role name.
+     */
     private UserContextDTO userWithRole(String roleName) {
         UserContextDTO user = new UserContextDTO();
         user.setId(1L);
         Role role = new Role();
         role.setName(roleName);
+        role.setGeoScopeLevel(geoScopeLevelFor(roleName));
         user.setRoles(List.of(role));
         return user;
+    }
+
+    private String geoScopeLevelFor(String roleName) {
+        if (Constants.ROLE_AREA_MANAGER.equals(roleName)) {
+            return GeoScopeResolver.LEVEL_CHIEFDOM;
+        }
+        if (Constants.ROLE_DIVISIONAL_MANAGER.equals(roleName) || Constants.ROLE_HO.equals(roleName)) {
+            return GeoScopeResolver.LEVEL_DISTRICT;
+        }
+        if (Constants.TELECOUNSELOR_ROLES.contains(roleName)) {
+            return GeoScopeResolver.LEVEL_DIVISION;
+        }
+        return null;
     }
 
     private Chiefdom buildChiefdom(Long id, Long districtId) {

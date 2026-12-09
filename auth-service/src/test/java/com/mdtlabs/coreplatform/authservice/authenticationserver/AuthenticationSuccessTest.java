@@ -262,6 +262,39 @@ public class AuthenticationSuccessTest {
         securityContextHolder.close();
     }
 
+    /**
+     * UHIS-3593 regression: assignUserRoleByClient rebuilds each role via Role's 5-arg
+     * (id, name, level, suiteAccessName, appTypes) constructor, which predates geoScopeLevel and
+     * silently dropped it - every geo-scoped role (AREA_MANAGER/DIVISIONAL_MANAGER/HO) would log in
+     * with geoScopeLevel null, so every downstream GeoScopeResolver call would treat them as not
+     * geo-scoped at all (unrestricted, country-wide access, not just "no narrower than before").
+     * Caught live (not by any existing test) end-to-end via /region-details before this was added.
+     * Calls the private method directly (no login/response plumbing needed to exercise it).
+     */
+    @Test
+    void assignUserRoleByClient_preservesGeoScopeLevel() {
+        //given
+        ListOperations operations = mock(ListOperations.class);
+        List<Map<String, List<String>>> roleListRedis = new ArrayList<>();
+        Map<String, List<String>> applicationRoles = new HashMap<>();
+        applicationRoles.put("mob", List.of("SUPER_USER"));
+        roleListRedis.add(applicationRoles);
+        when(redisTemplate.opsForList()).thenReturn(operations);
+        when(operations.range(Constants.ROLE_REDIS_KEY, Constants.ZERO, Constants.ONE)).thenReturn(roleListRedis);
+
+        Role role = new Role(TestConstants.ONE, Constants.ROLE_SUPER_USER, TestConstants.ONE);
+        role.setGeoScopeLevel("CHIEFDOM");
+        UserContextDTO userContextDTO = new UserContextDTO();
+        userContextDTO.setRoles(List.of(role));
+
+        //when
+        UserContextDTO result = ReflectionTestUtils.invokeMethod(authenticationSuccess,
+                "assignUserRoleByClient", Constants.CLIENT_SPICE_MOBILE, userContextDTO);
+
+        //then
+        assertEquals("CHIEFDOM", result.getRoles().get(0).getGeoScopeLevel());
+    }
+
     private static final PendingDeviceBind PENDING = new PendingDeviceBind(1L, "user", "d101");
 
     /** Arranges a login that resolves its role for the mobile client; returns the request carrying a pending bind. */

@@ -154,7 +154,7 @@ class AuthenticationProviderTest {
         when(userRepository.getUserByAny("superuser@test.com")).thenReturn(user);
         when(userRepository.save(user)).thenReturn(user);
         when(roleRepository.getActiveRoles()).thenReturn(roles);
-        when(authentication.getCredentials()).thenReturn("spice123");
+        when(authentication.getCredentials()).thenReturn(TestConstants.PASSWORD);
         when(authentication.getPrincipal()).thenReturn("superuser@test.com");
 
         //then
@@ -265,7 +265,7 @@ class AuthenticationProviderTest {
         // when(userRepository.getUserByUsername("superuser@test.com", Constants.BOOLEAN_TRUE)).thenReturn(user);
         when(userRepository.save(user)).thenReturn(user);
         // when(roleRepository.getAllRoles(Boolean.TRUE)).thenReturn(roles);
-        when(authentication.getCredentials()).thenReturn("spice123");
+        when(authentication.getCredentials()).thenReturn(TestConstants.PASSWORD);
         when(authentication.getPrincipal()).thenReturn("superuser@test.com");
 
         //then
@@ -297,7 +297,7 @@ class AuthenticationProviderTest {
         // when(userRepository.getUserByUsername("superuser@test.com", Constants.BOOLEAN_TRUE)).thenReturn(user);
         // when(roleRepository.getAllRoles(Boolean.TRUE)).thenReturn(roleList);
         when(userRepository.save(user)).thenReturn(user);
-        when(authentication.getCredentials()).thenReturn("spice123");
+        when(authentication.getCredentials()).thenReturn(TestConstants.PASSWORD);
         when(authentication.getPrincipal()).thenReturn("superuser@test.com");
 
         //then
@@ -337,7 +337,7 @@ class AuthenticationProviderTest {
 
         //then
         // when(userRepository.getUserByUsername("superuser@test.com", Constants.BOOLEAN_TRUE)).thenReturn(null);
-        when(authentication.getCredentials()).thenReturn("spice123");
+        when(authentication.getCredentials()).thenReturn(TestConstants.PASSWORD);
         when(authentication.getPrincipal()).thenReturn("superuser@test.com");
 
         //then
@@ -360,9 +360,9 @@ class AuthenticationProviderTest {
         root.addAppender(appender);
         try {
             assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(
-                    new UsernamePasswordAuthenticationToken(attempted, "spice123")));
+                    new UsernamePasswordAuthenticationToken(attempted, TestConstants.PASSWORD)));
             assertThrows(BadCredentialsException.class, () -> authenticationProvider.authenticate(
-                    new UsernamePasswordAuthenticationToken(TestConstants.USER_NAME, "spice123")));
+                    new UsernamePasswordAuthenticationToken(TestConstants.USER_NAME, TestConstants.PASSWORD)));
         } finally {
             root.detachAppender(appender);
         }
@@ -425,7 +425,7 @@ class AuthenticationProviderTest {
 
         //then
         // when(userRepository.getUserByUsername("superuser@test.com", Constants.BOOLEAN_TRUE)).thenReturn(user);
-        when(authentication.getCredentials()).thenReturn("spice123");
+        when(authentication.getCredentials()).thenReturn(TestConstants.PASSWORD);
         when(authentication.getPrincipal()).thenReturn("superuser@test.com");
 
         //then
@@ -456,7 +456,7 @@ class AuthenticationProviderTest {
         // when(userRepository.getUserByUsername("superuser@test.com", Constants.BOOLEAN_TRUE)).thenReturn(user);
         when(userRepository.save(user)).thenReturn(user);
         // when(roleRepository.getAllRoles(Boolean.TRUE)).thenReturn(roles);
-        when(authentication.getCredentials()).thenReturn("spice123");
+        when(authentication.getCredentials()).thenReturn(TestConstants.PASSWORD);
         when(authentication.getPrincipal()).thenReturn("superuser@test.com");
 
         //then
@@ -490,7 +490,7 @@ class AuthenticationProviderTest {
         // when(userRepository.getUserByUsername("superuser@test.com", Constants.BOOLEAN_TRUE)).thenReturn(user);
         when(userRepository.save(updatedUser)).thenReturn(user);
         // when(roleRepository.getAllRoles(Boolean.TRUE)).thenReturn(roles);
-        when(authentication.getCredentials()).thenReturn("spice123");
+        when(authentication.getCredentials()).thenReturn(TestConstants.PASSWORD);
         when(authentication.getPrincipal()).thenReturn("superuser@test.com");
 
         //then
@@ -525,7 +525,7 @@ class AuthenticationProviderTest {
         // when(userRepository.getUserByUsername("superuser@test.com", Constants.BOOLEAN_TRUE)).thenReturn(user);
         when(userRepository.save(updatedUser)).thenReturn(user);
         // when(roleRepository.getAllRoles(Boolean.TRUE)).thenReturn(roles);
-        when(authentication.getCredentials()).thenReturn("spice123");
+        when(authentication.getCredentials()).thenReturn(TestConstants.PASSWORD);
         when(authentication.getPrincipal()).thenReturn("superuser@test.com");
 
         //then
