@@ -41,8 +41,8 @@ import com.mdtlabs.coreplatform.userservice.model.DistrictDTO;
 import com.mdtlabs.coreplatform.userservice.model.BranchUsersReportRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 import com.mdtlabs.coreplatform.userservice.util.GeoEnrichmentUtil;
-import com.mdtlabs.coreplatform.userservice.service.geoscope.GeoScope;
 import com.mdtlabs.coreplatform.userservice.service.geoscope.GeoScopeService;
+import com.mdtlabs.coreplatform.commonservice.common.geoscope.GeoScope;
 import com.mdtlabs.coreplatform.userservice.util.TestConstants;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
 import org.junit.Assert;
@@ -1675,7 +1675,7 @@ class UserServiceTest {
         when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
                 eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
 
-        GeoScope amScope = GeoScope.areaManager(List.of(99L), List.of(10L));
+        GeoScope amScope = GeoScope.chiefdomScoped(List.of(99L), List.of(10L));
         when(geoScopeService.resolveForCurrentUser()).thenReturn(amScope);
         doNothing().when(geoScopeService).applyUserListScope(any());
         when(geoScopeService.isUserInScope(anyLong())).thenReturn(true);
@@ -1724,7 +1724,7 @@ class UserServiceTest {
         when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
                 eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
 
-        GeoScope amScope = GeoScope.areaManager(List.of(99L), List.of(10L));
+        GeoScope amScope = GeoScope.chiefdomScoped(List.of(99L), List.of(10L));
         when(geoScopeService.resolveForCurrentUser()).thenReturn(amScope);
         doNothing().when(geoScopeService).applyUserListScope(any());
 
@@ -1807,7 +1807,7 @@ class UserServiceTest {
         when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
                 eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
 
-        GeoScope amScope = GeoScope.areaManager(List.of(99L), List.of(10L));
+        GeoScope amScope = GeoScope.chiefdomScoped(List.of(99L), List.of(10L));
         when(geoScopeService.resolveForCurrentUser()).thenReturn(amScope);
         doNothing().when(geoScopeService).applyUserListScope(any());
 
@@ -1894,7 +1894,7 @@ class UserServiceTest {
         when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
                 eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
 
-        GeoScope amScope = GeoScope.areaManager(List.of(99L), List.of(10L));
+        GeoScope amScope = GeoScope.chiefdomScoped(List.of(99L), List.of(10L));
         when(geoScopeService.resolveForCurrentUser()).thenReturn(amScope);
         doNothing().when(geoScopeService).applyUserListScope(any());
         when(geoScopeService.isUserInScope(anyLong())).thenReturn(true);
@@ -1940,8 +1940,12 @@ class UserServiceTest {
         TestDataProvider.mockValidSearchData(true);
         when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
                 eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
+        // UHIS-3593: the DM-inclusion rule now asks "is this caller specifically HO" directly
+        // (see UserServiceImpl.isHeadOffice) instead of reading it off the geo-scope type.
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                eq(TestConstants.ONE), eq(Constants.ROLE_HO))).thenReturn(true);
 
-        GeoScope hoScope = GeoScope.headOffice(List.of(10L));
+        GeoScope hoScope = GeoScope.districtScoped(List.of(10L));
         when(geoScopeService.resolveForCurrentUser()).thenReturn(hoScope);
         doNothing().when(geoScopeService).applyUserListScope(any());
         when(geoScopeService.isUserInScope(anyLong())).thenReturn(true);
@@ -1982,7 +1986,7 @@ class UserServiceTest {
         when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
                 eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
 
-        GeoScope hoScope = GeoScope.headOffice(List.of(10L));
+        GeoScope hoScope = GeoScope.districtScoped(List.of(10L));
         when(geoScopeService.resolveForCurrentUser()).thenReturn(hoScope);
         doNothing().when(geoScopeService).applyUserListScope(any());
 
@@ -2026,7 +2030,7 @@ class UserServiceTest {
         when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
                 eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
 
-        GeoScope dmScope = GeoScope.divisionalManager(List.of(10L));
+        GeoScope dmScope = GeoScope.districtScoped(List.of(10L));
         when(geoScopeService.resolveForCurrentUser()).thenReturn(dmScope);
         doNothing().when(geoScopeService).applyUserListScope(any());
         when(geoScopeService.isUserInScope(anyLong())).thenReturn(true);
@@ -2073,7 +2077,7 @@ class UserServiceTest {
         assertHierarchyRoleLevelVisibilitySqlParams(
                 Constants.ROLE_HO,
                 HO_ROLE_LEVEL,
-                GeoScope.headOffice(List.of(10L)),
+                GeoScope.districtScoped(List.of(10L)),
                 false);
     }
 
@@ -2083,7 +2087,7 @@ class UserServiceTest {
         assertHierarchyRoleLevelVisibilitySqlParams(
                 Constants.ROLE_DIVISIONAL_MANAGER,
                 DM_ROLE_LEVEL,
-                GeoScope.divisionalManager(List.of(10L)),
+                GeoScope.districtScoped(List.of(10L)),
                 false);
     }
 
@@ -2093,7 +2097,7 @@ class UserServiceTest {
         assertHierarchyRoleLevelVisibilitySqlParams(
                 Constants.ROLE_AREA_MANAGER,
                 AM_ROLE_LEVEL,
-                GeoScope.areaManager(List.of(99L), List.of(10L)),
+                GeoScope.chiefdomScoped(List.of(99L), List.of(10L)),
                 true);
     }
 
@@ -2509,7 +2513,7 @@ class UserServiceTest {
     @DisplayName("getUsersByTenants normalises a [null] districtIds payload to no filter before scoping")
     void getUsersByTenants_nullDistrictIdInPayload_normalisedBeforeScoping() {
         TestDataProvider.mockCallerUserContext();
-        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.divisionalManager(List.of(10L, 11L)));
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.districtScoped(List.of(10L, 11L)));
         doNothing().when(geoScopeService).applyUserListScope(any());
         when(roleService.getRoleGroups(any())).thenReturn(Map.of());
         when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
@@ -2547,7 +2551,7 @@ class UserServiceTest {
     @DisplayName("getUsersByTenants narrows a DM list to the requested districts")
     void getUsersByTenants_divisionalManager_filtersByRequestedDistricts() {
         TestDataProvider.mockCallerUserContext();
-        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.divisionalManager(List.of(10L, 11L)));
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.districtScoped(List.of(10L, 11L)));
         doNothing().when(geoScopeService).applyUserListScope(any());
         when(roleService.getRoleGroups(any())).thenReturn(Map.of());
         when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
@@ -2564,7 +2568,7 @@ class UserServiceTest {
     @DisplayName("UHIS-3513: getUsersByTenants narrows a DM list to the requested districts AND facilities")
     void getUsersByTenants_divisionalManager_filtersByRequestedDistrictsAndFacilities() {
         TestDataProvider.mockCallerUserContext();
-        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.divisionalManager(List.of(10L, 11L)));
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.districtScoped(List.of(10L, 11L)));
         doNothing().when(geoScopeService).applyUserListScope(any());
         when(roleService.getRoleGroups(any())).thenReturn(Map.of());
         when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
@@ -2588,7 +2592,7 @@ class UserServiceTest {
     void getUsersByTenants_areaManager_filtersByChiefdomsAndRequestedFacilities() {
         TestDataProvider.mockCallerUserContext();
         when(geoScopeService.resolveForCurrentUser())
-                .thenReturn(GeoScope.areaManager(List.of(98L, 99L), List.of(10L, 11L)));
+                .thenReturn(GeoScope.chiefdomScoped(List.of(98L, 99L), List.of(10L, 11L)));
         doNothing().when(geoScopeService).applyUserListScope(any());
         when(roleService.getRoleGroups(any())).thenReturn(Map.of());
         when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
@@ -2617,7 +2621,7 @@ class UserServiceTest {
     @DisplayName("UHIS-3513: an empty facility selection leaves the geo-scoped list on its plain district query")
     void getUsersByTenants_geoScoped_emptyFacilitySelection_usesPlainDistrictScope() {
         TestDataProvider.mockCallerUserContext();
-        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.divisionalManager(List.of(10L, 11L)));
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.districtScoped(List.of(10L, 11L)));
         doNothing().when(geoScopeService).applyUserListScope(any());
         when(roleService.getRoleGroups(any())).thenReturn(Map.of());
         when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
@@ -2636,7 +2640,7 @@ class UserServiceTest {
     @DisplayName("UHIS-3513: a [null] tenantIds payload reads as no facility filter rather than an empty IN list")
     void getUsersByTenants_geoScoped_nullFacilityIdInPayload_usesPlainDistrictScope() {
         TestDataProvider.mockCallerUserContext();
-        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.divisionalManager(List.of(10L, 11L)));
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.districtScoped(List.of(10L, 11L)));
         doNothing().when(geoScopeService).applyUserListScope(any());
         when(roleService.getRoleGroups(any())).thenReturn(Map.of());
         when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
@@ -2678,7 +2682,7 @@ class UserServiceTest {
     @DisplayName("getUsersByTenants rejects a DM requesting an out-of-scope district")
     void getUsersByTenants_divisionalManager_outOfScopeDistrict_propagatesForbidden() {
         TestDataProvider.mockCallerUserContext();
-        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.divisionalManager(List.of(10L, 11L)));
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.districtScoped(List.of(10L, 11L)));
         doThrow(new ForbiddenException()).when(geoScopeService).applyUserListScope(any());
         when(roleService.getRoleGroups(any())).thenReturn(Map.of());
         when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
@@ -2694,7 +2698,7 @@ class UserServiceTest {
     void getUsersByTenants_areaManager_filtersChiefdomsByRequestedDistricts() {
         TestDataProvider.mockCallerUserContext();
         when(geoScopeService.resolveForCurrentUser())
-                .thenReturn(GeoScope.areaManager(List.of(98L, 99L), List.of(10L, 11L)));
+                .thenReturn(GeoScope.chiefdomScoped(List.of(98L, 99L), List.of(10L, 11L)));
         doNothing().when(geoScopeService).applyUserListScope(any());
         when(roleService.getRoleGroups(any())).thenReturn(Map.of());
         when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
@@ -2719,7 +2723,7 @@ class UserServiceTest {
     void getUsersByTenants_areaManager_districtWithNoMatchingChiefdoms_returnsEmpty() {
         TestDataProvider.mockCallerUserContext();
         when(geoScopeService.resolveForCurrentUser())
-                .thenReturn(GeoScope.areaManager(List.of(98L), List.of(10L, 11L)));
+                .thenReturn(GeoScope.chiefdomScoped(List.of(98L), List.of(10L, 11L)));
         doNothing().when(geoScopeService).applyUserListScope(any());
         when(roleService.getRoleGroups(any())).thenReturn(Map.of());
         when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());

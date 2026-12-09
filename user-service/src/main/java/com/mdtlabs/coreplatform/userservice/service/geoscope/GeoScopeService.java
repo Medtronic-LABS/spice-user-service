@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.userservice.service.geoscope;
 
+import com.mdtlabs.coreplatform.commonservice.common.geoscope.GeoScope;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 

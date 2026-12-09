@@ -272,6 +272,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                     isExist = true;
                     Role role = new Role(userRole.getId(), userRole.getName(), userRole.getLevel(),
                             userRole.getSuiteAccessName(), userRole.getAppTypes());
+                    role.setGeoScopeLevel(userRole.getGeoScopeLevel());
                     roles.add(role);
                 }
             }

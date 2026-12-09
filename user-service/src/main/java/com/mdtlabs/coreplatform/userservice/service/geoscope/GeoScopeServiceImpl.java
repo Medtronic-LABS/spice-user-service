@@ -12,19 +12,24 @@ import org.springframework.stereotype.Service;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.exception.ForbiddenException;
+import com.mdtlabs.coreplatform.commonservice.common.geoscope.GeoScope;
+import com.mdtlabs.coreplatform.commonservice.common.geoscope.GeoScopeResolver;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Branch;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Chiefdom;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.District;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Organization;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Village;
 import com.mdtlabs.coreplatform.userservice.repository.BranchRepository;
 import com.mdtlabs.coreplatform.userservice.repository.ChiefdomRepository;
+import com.mdtlabs.coreplatform.userservice.repository.DistrictRepository;
 import com.mdtlabs.coreplatform.userservice.repository.OrganizationRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserChiefdomRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserDistrictRepository;
+import com.mdtlabs.coreplatform.userservice.repository.UserDivisionRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserGeoScopeRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
 import com.mdtlabs.coreplatform.userservice.repository.VillageRepository;
@@ -39,7 +44,9 @@ public class GeoScopeServiceImpl implements GeoScopeService {
 
     private final UserChiefdomRepository userChiefdomRepository;
     private final UserDistrictRepository userDistrictRepository;
+    private final UserDivisionRepository userDivisionRepository;
     private final ChiefdomRepository chiefdomRepository;
+    private final DistrictRepository districtRepository;
     private final UserGeoScopeRepository userGeoScopeRepository;
     private final UserRepository userRepository;
     private final VillageRepository villageRepository;
@@ -48,7 +55,9 @@ public class GeoScopeServiceImpl implements GeoScopeService {
 
     public GeoScopeServiceImpl(UserChiefdomRepository userChiefdomRepository,
                                UserDistrictRepository userDistrictRepository,
+                               UserDivisionRepository userDivisionRepository,
                                ChiefdomRepository chiefdomRepository,
+                               DistrictRepository districtRepository,
                                UserGeoScopeRepository userGeoScopeRepository,
                                UserRepository userRepository,
                                VillageRepository villageRepository,
@@ -56,7 +65,9 @@ public class GeoScopeServiceImpl implements GeoScopeService {
                                OrganizationRepository organizationRepository) {
         this.userChiefdomRepository = userChiefdomRepository;
         this.userDistrictRepository = userDistrictRepository;
+        this.userDivisionRepository = userDivisionRepository;
         this.chiefdomRepository = chiefdomRepository;
+        this.districtRepository = districtRepository;
         this.userGeoScopeRepository = userGeoScopeRepository;
         this.userRepository = userRepository;
         this.villageRepository = villageRepository;
@@ -70,26 +81,34 @@ public class GeoScopeServiceImpl implements GeoScopeService {
         if (user == null || user.getId() == null) {
             return GeoScope.unrestricted();
         }
-        if (hasRole(user, Constants.ROLE_AREA_MANAGER)
-                || userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
-                        user.getId(), Constants.ROLE_AREA_MANAGER)) {
-            List<Long> chiefdomIds = distinctIds(userChiefdomRepository.findChiefdomIdsByUserId(user.getId()));
-            List<Long> districtIds = deriveDistrictIdsFromChiefdoms(chiefdomIds);
-            return GeoScope.areaManager(chiefdomIds, districtIds);
+        List<RoleDTO> roles = effectiveRoles(user);
+        return GeoScopeResolver.resolve(roles,
+                () -> userChiefdomRepository.findChiefdomIdsByUserId(user.getId()),
+                this::deriveDistrictIdsFromChiefdoms,
+                () -> userDistrictRepository.findDistrictIdsByUserId(user.getId()),
+                () -> userDivisionRepository.findDivisionIdsByUserId(user.getId()),
+                this::deriveDistrictIdsFromDivisions);
+    }
+
+    /**
+     * The token's {@code geoScopeLevel} can be missing entirely (a role granted after the session
+     * started) or present-but-null (a session that started before this role's level existed in the
+     * token at all - a pre-deploy session). Either way, trusting only the token here means those
+     * roles are silently treated as unscoped (unrestricted) instead of falling back to the
+     * database, which is a fail-open regression. So this always cross-checks the user's current
+     * active roles' real {@code geo_scope_level} values in the database and adds any level not
+     * already reflected in the token; {@link GeoScopeResolver} just takes the highest level found
+     * across all entries, so an extra correct entry alongside a stale/null one is enough to fix it.
+     * This also works for any role (not just AM/DM/HO) purely from seed data, with no name list.
+     */
+    private List<RoleDTO> effectiveRoles(UserContextDTO user) {
+        List<RoleDTO> roles = new ArrayList<>(user.getRoles() == null ? List.of() : user.getRoles());
+        for (String geoScopeLevel : userRepository.findActiveGeoScopeLevelsByUserId(user.getId())) {
+            RoleDTO fallbackRole = new RoleDTO();
+            fallbackRole.setGeoScopeLevel(geoScopeLevel);
+            roles.add(fallbackRole);
         }
-        if (hasRole(user, Constants.ROLE_DIVISIONAL_MANAGER)
-                || userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
-                        user.getId(), Constants.ROLE_DIVISIONAL_MANAGER)) {
-            List<Long> districtIds = distinctIds(userDistrictRepository.findDistrictIdsByUserId(user.getId()));
-            return GeoScope.divisionalManager(districtIds);
-        }
-        if (hasRole(user, Constants.ROLE_HO)
-                || userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
-                        user.getId(), Constants.ROLE_HO)) {
-            List<Long> districtIds = distinctIds(userDistrictRepository.findDistrictIdsByUserId(user.getId()));
-            return GeoScope.headOffice(districtIds);
-        }
-        return GeoScope.unrestricted();
+        return roles;
     }
 
     @Override
@@ -113,10 +132,10 @@ public class GeoScopeServiceImpl implements GeoScopeService {
             request.setChiefdomIds(List.of(-1L));
             return;
         }
-        if (scope.getScopeType() == GeoScope.ScopeType.AREA_MANAGER) {
-            applyAreaManagerListScope(request, scope);
+        if (scope.getScopeType() == GeoScope.ScopeType.CHIEFDOM) {
+            applyChiefdomScopedListScope(request, scope);
         } else {
-            applyDivisionalManagerListScope(request, scope);
+            applyDistrictScopedListScope(request, scope);
         }
     }
 
@@ -180,7 +199,7 @@ public class GeoScopeServiceImpl implements GeoScopeService {
         if (scope.hasNoAccess()) {
             throw new ForbiddenException(FORBIDDEN_ERROR_CODE);
         }
-        if (scope.getScopeType() == GeoScope.ScopeType.AREA_MANAGER) {
+        if (scope.getScopeType() == GeoScope.ScopeType.CHIEFDOM) {
             if (chiefdomId == null || !scope.getChiefdomIds().contains(chiefdomId)) {
                 throw new ForbiddenException(FORBIDDEN_ERROR_CODE);
             }
@@ -194,14 +213,14 @@ public class GeoScopeServiceImpl implements GeoScopeService {
         }
     }
 
-    private void applyAreaManagerListScope(SearchRequestDTO request, GeoScope scope) {
+    private void applyChiefdomScopedListScope(SearchRequestDTO request, GeoScope scope) {
         request.setChiefdomIds(mergeFilterIds(request.getChiefdomIds(), scope.getChiefdomIds()));
         if (request.getDistrictIds() != null && !request.getDistrictIds().isEmpty()) {
             request.setDistrictIds(mergeFilterIds(request.getDistrictIds(), scope.getDistrictIds()));
         }
     }
 
-    private void applyDivisionalManagerListScope(SearchRequestDTO request, GeoScope scope) {
+    private void applyDistrictScopedListScope(SearchRequestDTO request, GeoScope scope) {
         request.setDistrictIds(mergeFilterIds(request.getDistrictIds(), scope.getDistrictIds()));
         if (request.getChiefdomIds() != null && !request.getChiefdomIds().isEmpty()) {
             List<Long> allowedChiefdomIds = findChiefdomIdsInDistricts(scope.getDistrictIds());
@@ -239,7 +258,7 @@ public class GeoScopeServiceImpl implements GeoScopeService {
                 chiefdomIds.add(((Number) row[1]).longValue());
             }
         }
-        if (scope.getScopeType() == GeoScope.ScopeType.AREA_MANAGER) {
+        if (scope.getScopeType() == GeoScope.ScopeType.CHIEFDOM) {
             return chiefdomIds.stream().anyMatch(scope.getChiefdomIds()::contains);
         }
         if (!districtIds.isEmpty()) {
@@ -252,25 +271,21 @@ public class GeoScopeServiceImpl implements GeoScopeService {
     }
 
     private void assertIdsAccessible(List<Long> districtIds, List<Long> chiefdomIds, GeoScope scope) {
+        boolean chiefdomScoped = scope.getScopeType() == GeoScope.ScopeType.CHIEFDOM;
         if (districtIds != null) {
             for (Long districtId : districtIds) {
-                if (districtId != null && scope.isDistrictScoped()
-                        && !scope.getDistrictIds().contains(districtId)) {
-                    throw new ForbiddenException(FORBIDDEN_ERROR_CODE);
-                }
-                if (districtId != null && scope.getScopeType() == GeoScope.ScopeType.AREA_MANAGER
-                        && !scope.getDistrictIds().contains(districtId)) {
+                if (districtId != null && !scope.getDistrictIds().contains(districtId)) {
                     throw new ForbiddenException(FORBIDDEN_ERROR_CODE);
                 }
             }
         }
         if (chiefdomIds != null) {
             for (Long chiefdomId : chiefdomIds) {
-                if (chiefdomId != null && scope.getScopeType() == GeoScope.ScopeType.AREA_MANAGER
+                if (chiefdomId != null && chiefdomScoped
                         && !scope.getChiefdomIds().contains(chiefdomId)) {
                     throw new ForbiddenException(FORBIDDEN_ERROR_CODE);
                 }
-                if (chiefdomId != null && scope.isDistrictScoped()) {
+                if (chiefdomId != null && !chiefdomScoped) {
                     Long districtId = resolveDistrictIdForChiefdom(chiefdomId);
                     if (districtId == null || !scope.getDistrictIds().contains(districtId)) {
                         throw new ForbiddenException(FORBIDDEN_ERROR_CODE);
@@ -355,6 +370,17 @@ public class GeoScopeServiceImpl implements GeoScopeService {
                 .toList();
     }
 
+    private List<Long> deriveDistrictIdsFromDivisions(List<Long> divisionIds) {
+        if (divisionIds == null || divisionIds.isEmpty()) {
+            return List.of();
+        }
+        return districtRepository.findActiveDistrictsByDivisionIdIn(divisionIds).stream()
+                .map(District::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+    }
+
     private List<Long> findChiefdomIdsInDistricts(List<Long> districtIds) {
         if (districtIds == null || districtIds.isEmpty()) {
             return List.of();
@@ -365,18 +391,4 @@ public class GeoScopeServiceImpl implements GeoScopeService {
                 .collect(Collectors.toList());
     }
 
-    private List<Long> distinctIds(List<Long> ids) {
-        if (ids == null || ids.isEmpty()) {
-            return List.of();
-        }
-        return ids.stream().filter(Objects::nonNull).distinct().toList();
-    }
-
-    private boolean hasRole(UserContextDTO user, String roleName) {
-        List<RoleDTO> roles = user.getRoles();
-        if (roles == null || roles.isEmpty()) {
-            return false;
-        }
-        return roles.stream().anyMatch(role -> roleName.equals(role.getName()));
-    }
 }
