@@ -4096,7 +4096,7 @@ class UserServiceTest {
         });
 
         User user = TestDataProvider.getUser();
-        userInfo.put(FieldConstants.PASSWORD, "spice123");
+        userInfo.put(FieldConstants.PASSWORD, "test-password-placeholder");
         user.setForgetPasswordTokenExpiresAt(DateUtil.addMinutesToCurrentDate(60));
         user.setPassword(null);
         when(userRepository.findByForgetPasswordShortTokenAndIsDeletedFalseAndIsActiveTrue(UserServiceImpl.hashResetToken(TestConstants.TOKEN))).thenReturn(user);
@@ -4115,7 +4115,7 @@ class UserServiceTest {
             userService.resetUserPassword(TestConstants.TOKEN, userInfo);
         });
 
-        userInfo.put(FieldConstants.PASSWORD, "spice123");
+        userInfo.put(FieldConstants.PASSWORD, "test-password-placeholder");
         user.setForgetPasswordTokenExpiresAt(DateUtil.addMinutesToCurrentDate(60));
         when(userRepository.findByForgetPasswordShortTokenAndIsDeletedFalseAndIsActiveTrue(UserServiceImpl.hashResetToken(TestConstants.TOKEN))).thenReturn(user);
         when(userService.verifyJwtToken(TestConstants.TOKEN)).thenReturn(user);
