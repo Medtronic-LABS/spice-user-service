@@ -93,8 +93,8 @@ class BaselineMigrationStrategyIT {
         assertEquals(0, count("country"));
         assertEquals(0, count("menu"));
         assertEquals(List.of("OPEN_URI"), column("SELECT DISTINCT type FROM api_role_permission"));
-        // One history row: the baseline, at the version of the latest migration. None of the 235 migrations ran.
-        assertEquals(List.of("BASELINE|2026.12.08.000"),
+        // One history row: the baseline, at the version of the latest migration. None of the 238 migrations ran.
+        assertEquals(List.of("BASELINE|2026.12.08.001"),
                 column("SELECT type || '|' || version FROM flyway_schema_history ORDER BY installed_rank"));
     }
 
@@ -104,7 +104,7 @@ class BaselineMigrationStrategyIT {
 
         assertEquals(List.of("after_baseline_marker"),
                 column("SELECT table_name FROM information_schema.tables WHERE table_name = 'after_baseline_marker'"));
-        assertEquals(List.of("BASELINE|2026.12.08.000", "SQL|2099.01.01.000"),
+        assertEquals(List.of("BASELINE|2026.12.08.001", "SQL|2099.01.01.000"),
                 column("SELECT type || '|' || version FROM flyway_schema_history ORDER BY installed_rank"));
         assertEquals(2, count("role"));
     }

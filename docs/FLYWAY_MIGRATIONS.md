@@ -34,11 +34,11 @@ not a line-by-line audit. Files are never moved or renamed: Flyway checksums and
 
 ## Baseline for new installs
 
-A new, empty database starts from `user-service/src/main/resources/db/baseline/` instead of replaying the 234 migrations
+A new, empty database starts from `user-service/src/main/resources/db/baseline/` instead of replaying the 238 migrations
 (`BaselineMigrationStrategy`):
 
 1. If the schema has no tables, it applies the two baseline files in one transaction, then records the baseline in
-   Flyway's history at their version (`2026.12.08.000`). A failure rolls back and stops the service, so the database stays empty.
+   Flyway's history at their version (`2026.12.08.001`). A failure rolls back and stops the service, so the database stays empty.
 2. Flyway then runs as usual. Anything newer than the baseline version, such as a migration that arrives from UHIS, is applied.
 3. A database that already has tables is left to Flyway exactly as before: the baseline is never applied to it.
 
@@ -51,7 +51,7 @@ together on an empty database are serialised by an advisory lock. The files load
 | `V<latest>__baseline_schema.sql` | The end-state schema (119 tables), no rows. Generated. |
 | `V<latest>__required_data.sql` | The only rows the backend needs: 2 roles and 34 open URIs. Generated from the migrations. |
 
-`<latest>` is the version of the latest migration (now `V2026_12_08_000`). Both files carry it, and the baseline is recorded at it.
+`<latest>` is the version of the latest migration (now `V2026_12_08_001`). Both files carry it, and the baseline is recorded at it.
 
 The required rows were found by starting auth-service and user-service on the empty schema and adding only what failed:
 
@@ -314,4 +314,7 @@ required data by itself if it is a role or an open URI) or whether it belongs to
 | `V2026_11_18_001__BACKFILL_SK_PO_MARKER_ROWS.sql` | reference | data only: one marker row per existing Program Organizer |
 | `V2026_11_20_000__RETIRE_SEED_USER_LEGACY_PASSWORD.sql` | reference | data only: the seed super user's legacy password |
 | `V2026_11_28_000__ADD_SYNC_HEALTH_USER_INDEXES.sql` | schema | indexes for the per-user sync health lookups |
+| `V2026_12_02_000__ADD_ROLE_GEO_SCOPE_LEVEL.sql` | schema | `role.geo_scope_level` (NONE, DIVISION, DISTRICT, CHIEFDOM); backfilled for the area, divisional and HO roles |
+| `V2026_12_04_000__ADD_ROLE_GEO_SCOPE_LEVEL_FOR_TELECOUNSELOR_AND_HE.sql` | reference | data only: geo scope level for the telecounsellor and HE roles |
 | `V2026_12_08_000__ADD_FORGET_PASSWORD_TOKEN_EXPIRES_AT.sql` | schema | expiry column for the opaque password-reset token; clears outstanding reset links |
+| `V2026_12_08_001__ADD_ROLE_GEO_SCOPE_LEVEL_CHECK_CONSTRAINT.sql` | schema | check constraint limiting `role.geo_scope_level` to the four allowed values |
