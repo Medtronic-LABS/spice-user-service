@@ -1477,6 +1477,8 @@ public class UserServiceImpl implements UserService {
         String[] notInRoleNameArray = (Objects.nonNull(notInRoleNames) && !notInRoleNames.isEmpty())
                 ? notInRoleNames.toArray(new String[0]) : null;
         boolean includesDisabled = request.isIncludesDisabled();
+        // Clients that omit the flag (e.g. the district/chiefdom admin search) must not NPE on unboxing (UHIS-3915).
+        boolean facilityUsersOnly = Boolean.TRUE.equals(request.getIsFacilityUsersOnly());
         RoleLevelVisibility roleLevelVisibility = resolveRoleLevelVisibility(userContext);
         Page<Map<String, Object>> users;
         if (superAdminUsers) {
@@ -1499,32 +1501,32 @@ public class UserServiceImpl implements UserService {
         } else if (scopedChiefdomIds != null) {
             if (scopedFacilityTenantIds != null) {
                 users = userRepository.getUsersnativeWithChiefdomAndFacilityScope(tenantIdArray, searchTerm, countryId,
-                        roleNameArray, notInRoleNameArray, insightsReportRoles, request.getIsFacilityUsersOnly(),
+                        roleNameArray, notInRoleNameArray, insightsReportRoles, facilityUsersOnly,
                         includesDisabled, scopedChiefdomIds, scopedFacilityTenantIds,
                         roleLevelVisibility.loggedInUserId(), roleLevelVisibility.applyFilter(),
                         roleLevelVisibility.viewerRoleLevel(), pageable);
             } else {
                 users = userRepository.getUsersnativeWithChiefdomScope(tenantIdArray, searchTerm, countryId,
-                        roleNameArray, notInRoleNameArray, insightsReportRoles, request.getIsFacilityUsersOnly(),
+                        roleNameArray, notInRoleNameArray, insightsReportRoles, facilityUsersOnly,
                         includesDisabled, scopedChiefdomIds, roleLevelVisibility.loggedInUserId(),
                         roleLevelVisibility.applyFilter(), roleLevelVisibility.viewerRoleLevel(), pageable);
             }
         } else if (scopedDistrictIds != null) {
             if (scopedFacilityTenantIds != null) {
                 users = userRepository.getUsersnativeWithDistrictAndFacilityScope(tenantIdArray, searchTerm, countryId,
-                        roleNameArray, notInRoleNameArray, insightsReportRoles, request.getIsFacilityUsersOnly(),
+                        roleNameArray, notInRoleNameArray, insightsReportRoles, facilityUsersOnly,
                         includesDisabled, scopedDistrictIds, scopedFacilityTenantIds,
                         roleLevelVisibility.loggedInUserId(), roleLevelVisibility.applyFilter(),
                         roleLevelVisibility.viewerRoleLevel(), pageable);
             } else {
                 users = userRepository.getUsersnativeWithDistrictScope(tenantIdArray, searchTerm, countryId,
-                        roleNameArray, notInRoleNameArray, insightsReportRoles, request.getIsFacilityUsersOnly(),
+                        roleNameArray, notInRoleNameArray, insightsReportRoles, facilityUsersOnly,
                         includesDisabled, scopedDistrictIds, roleLevelVisibility.loggedInUserId(),
                         roleLevelVisibility.applyFilter(), roleLevelVisibility.viewerRoleLevel(), pageable);
             }
         } else {
             users = userRepository.getUsersnative(tenantIdArray, searchTerm, countryId, roleNameArray,
-                    notInRoleNameArray, insightsReportRoles, request.getIsFacilityUsersOnly(), includesDisabled,
+                    notInRoleNameArray, insightsReportRoles, facilityUsersOnly, includesDisabled,
                     roleLevelVisibility.loggedInUserId(), roleLevelVisibility.applyFilter(),
                     roleLevelVisibility.viewerRoleLevel(), pageable);
         }

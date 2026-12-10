@@ -1611,6 +1611,40 @@ class UserServiceTest {
     }
 
     @Test
+    void getUsersByTenants_missingFacilityUsersOnlyFlagIsTreatedAsFalse() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        TestDataProvider.mockValidSearchData(true);
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
+
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setTenantIds(List.of(TestConstants.ONE));
+        request.setIsFacilityUsersOnly(null);
+        Map<String, List<RoleResponseDTO>> roleGroup = Map.of(Constants.GROUP_NAME_SPICE,
+                List.of(TestDataProvider.getRoleResponse(Constants.ROLE_REGION_ADMIN)));
+        User testUser = TestDataProvider.getUser();
+        Map<String, Object> userMap = new ObjectMapper().convertValue(testUser, Map.class);
+        Page<Map<String, Object>> users = new PageImpl<>(List.of(userMap));
+        when(roleService.getRoleGroups(request)).thenReturn(roleGroup);
+        when(organizationUtil.getParentChildTenantMap()).thenReturn(Map.of(1L, List.of(2L, 3L)));
+        when(geoScopeService.isGeoScopedWithNoAccess()).thenReturn(false);
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.unrestricted());
+        doNothing().when(geoScopeService).applyUserListScope(any());
+        when(userRepository.getUsersnative(any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(), any(), anyBoolean(), any(), any()))
+                .thenReturn(users);
+        User listUser = TestDataProvider.getUser();
+        when(userRepository.findWithListResponseAssociationsByIdIn(any())).thenReturn(List.of(listUser));
+
+        ResponseListDTO<UserResponseDTO> response = userService.getUsersByTenants(request);
+
+        assertNotNull(response);
+        verify(userRepository).getUsersnative(any(), any(), any(), any(), any(), any(), eq(false), anyBoolean(), any(),
+                anyBoolean(), any(), any());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
     void getUsersByTenants_commonUtil() {
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
