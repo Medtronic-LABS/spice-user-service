@@ -33,6 +33,7 @@ import com.mdtlabs.coreplatform.commonservice.common.exception.PartiallyComplete
 import com.mdtlabs.coreplatform.commonservice.common.exception.DataNotFoundException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.ForbiddenException;
 import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
+import com.mdtlabs.coreplatform.commonservice.common.geoscope.GeoScopeResolver;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ChiefdomRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.CountryRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.DistrictRequestDTO;
@@ -586,6 +587,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (!isRoleAllowedForFacilityType(roles, request.getTenantId())) {
             throw new BadRequestException(21011, "Selected role is not permitted for the associated health facility type");
         }
+        validateDistrictScopedGeoAssignments(request, roles);
         if (hasOnlyGlobalAdminRoles(roles)) {
             populateOrganizationsFromRequestIds(request, request::setInsightUserOrganization,
                 request::setReportUserOrganization);
@@ -683,6 +685,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         if(!isRoleAllowedForFacilityType(roles, request.getTenantId())) {
             throw new BadRequestException(21011, "Selected role is not permitted for the associated health facility type");
         }
+        validateDistrictScopedGeoAssignments(request, roles);
         if (hasOnlyGlobalAdminRoles(roles)) {
             populateOrganizationsFromRequestIds(request, request::setInsightUserOrganization,
                     request::setReportUserOrganization);
@@ -777,6 +780,43 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
 
         return true;
+    }
+
+    /**
+     * Validates the geography of a user holding a {@code DISTRICT}-scoped role (UHIS-3794): today
+     * {@code MULTI_DISTRICT_ADMIN} (DSO), {@code HO} and {@code DIVISIONAL_MANAGER}. Keyed on
+     * {@code role.geo_scope_level}, not on role names, so a role moved to DISTRICT later is covered.
+     * <ul>
+     *   <li>at least one district is required: the assigned districts are the user's whole access, so a
+     *       user with none could reach nothing;</li>
+     *   <li>no upazila, union, branch or health facility tagging: these grant nothing to a DISTRICT-scoped
+     *       role and would only leave misleading mapping rows.</li>
+     * </ul>
+     * Divisions are not required or checked: on the web form Division only narrows the District list and
+     * grants no access (Product, 2026-12-10), and HO and Divisional Manager pick districts directly.
+     * Runs on create and update before any row is written, so a rejected request changes nothing.
+     *
+     * @param request user request payload
+     * @param roles   resolved roles for the user
+     */
+    private void validateDistrictScopedGeoAssignments(UserRequestDTO request, Set<Role> roles) {
+        boolean isDistrictScoped = roles.stream()
+                .anyMatch(role -> GeoScopeResolver.LEVEL_DISTRICT.equals(role.getGeoScopeLevel()));
+        if (!isDistrictScoped) {
+            return;
+        }
+        if (!hasAnyId(request.getDistrictIds())) {
+            throw new BadRequestException(21011, "At least one district is required for the selected role");
+        }
+        if (hasAnyId(request.getChiefdomIds()) || hasAnyId(request.getVillageIds())
+                || hasAnyId(request.getBranchIds()) || Objects.nonNull(request.getHealthFacilityId())) {
+            throw new BadRequestException(21011,
+                    "The selected role can only be tagged to divisions and districts");
+        }
+    }
+
+    private static boolean hasAnyId(List<Long> ids) {
+        return Objects.nonNull(ids) && ids.stream().anyMatch(Objects::nonNull);
     }
 
     /**

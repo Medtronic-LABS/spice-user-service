@@ -14,6 +14,8 @@ import com.mdtlabs.coreplatform.commonservice.common.SuccessMessage;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
@@ -3803,6 +3805,278 @@ class OrganizationServiceTest {
         org.mockito.InOrder inOrder = org.mockito.Mockito.inOrder(fhirServiceApiInterface, userService);
         inOrder.verify(fhirServiceApiInterface).deleteUser(any(), any(), any(), eq(TestConstants.PARENT_ID));
         inOrder.verify(userService).saveUser(user);
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("addAdmin saves a multi-district admin's divisions and districts as sent, with no division check (UHIS-3794)")
+    void addAdmin_multiDistrictAdmin_savesDivisionsAndDistrictsWithoutDivisionCheck() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        ReflectionTestUtils.setField(organizationService, "supersetEnable", Boolean.FALSE);
+
+        // Division is only a picker on the form (Product, 2026-12-10): access comes from the districts
+        // (geo_scope_level DISTRICT), so a district outside the selected divisions (20) is not rejected.
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(null);
+        request.setTenantId(2L);
+        request.setSupervisorId(null);
+        request.setRoleIds(List.of(46L));
+        request.setVillageIds(null);
+        request.setDivisionIds(List.of(1L));
+        request.setDistrictIds(List.of(10L, 20L));
+
+        Role multiDistrictAdmin = new Role();
+        multiDistrictAdmin.setId(46L);
+        multiDistrictAdmin.setName("MULTI_DISTRICT_ADMIN");
+        multiDistrictAdmin.setSuiteAccessName("admin");
+        multiDistrictAdmin.setGeoScopeLevel("DISTRICT");
+        Set<Role> roles = Set.of(multiDistrictAdmin);
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(2L);
+        when(organizationRepository.findByIdAndIsDeletedFalse(2L)).thenReturn(organization);
+
+        UserRequestDTO fhirResponse = new UserRequestDTO();
+        fhirResponse.setFhirId("fhir-mda-1");
+        when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
+                CommonUtil.getClient(), request)).thenReturn(fhirResponse);
+
+        User savedUser = new User();
+        savedUser.setId(303L);
+        savedUser.setRoles(roles);
+        when(userService.createUser(any(User.class), eq(true))).thenReturn(savedUser);
+
+        organizationService.addAdmin(request);
+
+        verify(userService).createUser(any(User.class), eq(true));
+        verify(userService).setDivisionsForUser(303L, List.of(1L));
+        verify(userService).setDistrictsForUser(303L, List.of(10L, 20L));
+        verifyNoInteractions(districtRepository);
+        TestDataProvider.cleanUp();
+    }
+
+    private UserRequestDTO districtScopedRequest(Long id) {
+        UserRequestDTO request = TestDataProvider.getUserRequestDTO();
+        request.setId(id);
+        request.setTenantId(2L);
+        request.setSupervisorId(null);
+        request.setRoleIds(List.of(46L));
+        request.setVillageIds(null);
+        request.setDivisionIds(List.of(1L));
+        request.setDistrictIds(List.of(10L));
+        return request;
+    }
+
+    private void stubDistrictScopedRole(UserRequestDTO request, String geoScopeLevel) {
+        stubRole(request, "MULTI_DISTRICT_ADMIN", geoScopeLevel);
+    }
+
+    private Set<Role> stubRole(UserRequestDTO request, String roleName, String geoScopeLevel) {
+        Role role = new Role();
+        role.setId(46L);
+        role.setName(roleName);
+        role.setSuiteAccessName("admin");
+        role.setGeoScopeLevel(geoScopeLevel);
+        Set<Role> roles = Set.of(role);
+        when(roleService.getRolesByIds(request.getRoleIds())).thenReturn(roles);
+        return roles;
+    }
+
+    @Test
+    @DisplayName("addAdmin rejects a DISTRICT-scoped role with no districts and creates nothing (UHIS-3794)")
+    void addAdmin_districtScopedRole_noDistricts_rejectedBeforeAnyWrite() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        UserRequestDTO request = districtScopedRequest(null);
+        request.setDistrictIds(List.of());
+        stubDistrictScopedRole(request, "DISTRICT");
+
+        BadRequestException exception = assertThrows(BadRequestException.class,
+                () -> organizationService.addAdmin(request));
+
+        assertEquals(21011, exception.getCode());
+        verify(userService, never()).createUser(any(User.class), anyBoolean());
+        verify(userService, never()).setDivisionsForUser(anyLong(), any());
+        verify(userService, never()).setDistrictsForUser(anyLong(), any());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("addAdmin treats a district list holding only nulls as empty for a DISTRICT-scoped role (UHIS-3794)")
+    void addAdmin_districtScopedRole_onlyNullDistricts_rejected() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        UserRequestDTO request = districtScopedRequest(null);
+        request.setDistrictIds(java.util.Arrays.asList((Long) null));
+        stubDistrictScopedRole(request, "DISTRICT");
+
+        assertThrows(BadRequestException.class, () -> organizationService.addAdmin(request));
+
+        verify(userService, never()).createUser(any(User.class), anyBoolean());
+        TestDataProvider.cleanUp();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"upazila", "union", "branch", "healthFacility"})
+    @DisplayName("addAdmin rejects upazila, union, branch or facility tagging for a DISTRICT-scoped role (UHIS-3794)")
+    void addAdmin_districtScopedRole_finerTagging_rejectedBeforeAnyWrite(String tagging) {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        UserRequestDTO request = districtScopedRequest(null);
+        switch (tagging) {
+            case "upazila" -> request.setChiefdomIds(List.of(5L));
+            case "union" -> request.setVillageIds(List.of(7L));
+            case "branch" -> request.setBranchIds(List.of(9L));
+            default -> request.setHealthFacilityId(11L);
+        }
+        stubDistrictScopedRole(request, "DISTRICT");
+
+        BadRequestException exception = assertThrows(BadRequestException.class,
+                () -> organizationService.addAdmin(request));
+
+        assertEquals(21011, exception.getCode());
+        verify(userService, never()).createUser(any(User.class), anyBoolean());
+        verify(userService, never()).setDistrictsForUser(anyLong(), any());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin rejects a DISTRICT-scoped role with no districts and writes nothing (UHIS-3794)")
+    void updateAdmin_districtScopedRole_noDistricts_rejectedBeforeAnyWrite() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        UserRequestDTO request = districtScopedRequest(303L);
+        request.setDistrictIds(null);
+        stubDistrictScopedRole(request, "DISTRICT");
+
+        assertThrows(BadRequestException.class, () -> organizationService.updateAdmin(request));
+
+        verify(userService, never()).getUserByIdNotDeleted(anyLong());
+        verify(userService, never()).createUser(any(User.class), anyBoolean());
+        verify(userService, never()).setDistrictsForUser(anyLong(), any());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin rejects upazila tagging for a DISTRICT-scoped role (UHIS-3794)")
+    void updateAdmin_districtScopedRole_upazilaTagging_rejected() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        UserRequestDTO request = districtScopedRequest(303L);
+        request.setChiefdomIds(List.of(5L));
+        stubDistrictScopedRole(request, "DISTRICT");
+
+        assertThrows(BadRequestException.class, () -> organizationService.updateAdmin(request));
+
+        verify(userService, never()).createUser(any(User.class), anyBoolean());
+        verify(userService, never()).setUpazilasForUser(anyLong(), any());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("The DISTRICT-scope rules do not apply to a role with another geo scope level (UHIS-3794)")
+    void addAdmin_nonDistrictScopedRole_noDistricts_notRejectedByDistrictRule() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        ReflectionTestUtils.setField(organizationService, "supersetEnable", Boolean.FALSE);
+        UserRequestDTO request = districtScopedRequest(null);
+        request.setDistrictIds(null);
+        request.setDivisionIds(null);
+        stubDistrictScopedRole(request, "NONE");
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(2L);
+        when(organizationRepository.findByIdAndIsDeletedFalse(2L)).thenReturn(organization);
+        UserRequestDTO fhirResponse = new UserRequestDTO();
+        fhirResponse.setFhirId("fhir-none-1");
+        when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
+                CommonUtil.getClient(), request)).thenReturn(fhirResponse);
+        User savedUser = new User();
+        savedUser.setId(304L);
+        when(userService.createUser(any(User.class), eq(true))).thenReturn(savedUser);
+
+        organizationService.addAdmin(request);
+
+        verify(userService).createUser(any(User.class), eq(true));
+        TestDataProvider.cleanUp();
+    }
+
+    // HO and Divisional Manager are DISTRICT-scoped too (V2026_12_02_000), so the same rules apply to them.
+    // This is intended (UHIS-3794 review, 2026-12-11).
+
+    @ParameterizedTest
+    @ValueSource(strings = {"HO", "DIVISIONAL_MANAGER"})
+    @DisplayName("addAdmin rejects an HO or Divisional Manager with no districts and creates nothing (UHIS-3794)")
+    void addAdmin_hoOrDivisionalManager_noDistricts_rejectedBeforeAnyWrite(String roleName) {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        UserRequestDTO request = districtScopedRequest(null);
+        request.setDivisionIds(null);
+        request.setDistrictIds(List.of());
+        stubRole(request, roleName, "DISTRICT");
+
+        BadRequestException exception = assertThrows(BadRequestException.class,
+                () -> organizationService.addAdmin(request));
+
+        assertEquals(21011, exception.getCode());
+        verify(userService, never()).createUser(any(User.class), anyBoolean());
+        verify(userService, never()).setDistrictsForUser(anyLong(), any());
+        TestDataProvider.cleanUp();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"HO", "DIVISIONAL_MANAGER"})
+    @DisplayName("updateAdmin rejects an HO or Divisional Manager that still carries a branch tag (UHIS-3794)")
+    void updateAdmin_hoOrDivisionalManager_leftoverBranchTag_rejectedBeforeAnyWrite(String roleName) {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        UserRequestDTO request = districtScopedRequest(303L);
+        request.setDivisionIds(null);
+        request.setBranchIds(List.of(9L));
+        stubRole(request, roleName, "DISTRICT");
+
+        BadRequestException exception = assertThrows(BadRequestException.class,
+                () -> organizationService.updateAdmin(request));
+
+        assertEquals(21011, exception.getCode());
+        verify(userService, never()).getUserByIdNotDeleted(anyLong());
+        verify(userService, never()).createUser(any(User.class), anyBoolean());
+        verify(userService, never()).setBranchesForUser(anyLong(), any());
+        TestDataProvider.cleanUp();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"HO", "DIVISIONAL_MANAGER"})
+    @DisplayName("addAdmin saves an HO or Divisional Manager with districts and no divisions (UHIS-3794)")
+    void addAdmin_hoOrDivisionalManager_districtsWithoutDivisions_saved(String roleName) {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        ReflectionTestUtils.setField(organizationService, "supersetEnable", Boolean.FALSE);
+        // HO and Divisional Manager pick districts directly on the web form; no division is sent.
+        UserRequestDTO request = districtScopedRequest(null);
+        request.setDivisionIds(null);
+        request.setDistrictIds(List.of(10L, 20L));
+        Set<Role> roles = stubRole(request, roleName, "DISTRICT");
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(2L);
+        when(organizationRepository.findByIdAndIsDeletedFalse(2L)).thenReturn(organization);
+        UserRequestDTO fhirResponse = new UserRequestDTO();
+        fhirResponse.setFhirId("fhir-" + roleName);
+        when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
+                CommonUtil.getClient(), request)).thenReturn(fhirResponse);
+        User savedUser = new User();
+        savedUser.setId(305L);
+        savedUser.setRoles(roles);
+        when(userService.createUser(any(User.class), eq(true))).thenReturn(savedUser);
+
+        organizationService.addAdmin(request);
+
+        verify(userService).createUser(any(User.class), eq(true));
+        verify(userService).setDistrictsForUser(305L, List.of(10L, 20L));
+        verify(userService, never()).setDivisionsForUser(anyLong(), any());
         TestDataProvider.cleanUp();
     }
 }
