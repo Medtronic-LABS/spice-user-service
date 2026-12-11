@@ -9,6 +9,12 @@ resolve_common_service_env() {
   fi
   case "${BITBUCKET_BRANCH:-}" in
     uhis-dev) echo "dev"; return ;;
+    uhis-training) echo "training"; return ;;
+  esac
+  # PR build with no same-named common-service branch: follow the PR's destination branch
+  case "${BITBUCKET_PR_DESTINATION_BRANCH:-}" in
+    uhis-training) echo "training"; return ;;
+    uhis-dev)      echo "dev"; return ;;
   esac
   echo "dev"
 }
