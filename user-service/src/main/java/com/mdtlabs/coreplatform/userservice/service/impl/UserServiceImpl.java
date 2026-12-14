@@ -1590,7 +1590,7 @@ public class UserServiceImpl implements UserService {
             RoleDTO defaultRole = roleService.getLoggedUserDefaultAdminRole();
             if (defaultRole != null
                     && defaultRole.getLevel() != null
-                    && HIERARCHY_VISIBILITY_ROLES.contains(defaultRole.getName())) {
+                    && defaultRole.isHierarchyVisibilityScoped()) {
                 return new RoleLevelVisibility(loggedInUserId, true, defaultRole.getLevel());
             }
         } catch (DataNotFoundException _) {
@@ -2838,12 +2838,6 @@ public class UserServiceImpl implements UserService {
     private static final List<String> DISTRICT_SCOPED_ROLES = List.of(
             Constants.ROLE_DIVISIONAL_MANAGER,
             Constants.ROLE_HO);
-
-    /** Hierarchy roles that enforce level-based user list visibility (self + lower privilege only). */
-    private static final List<String> HIERARCHY_VISIBILITY_ROLES = List.of(
-            Constants.ROLE_HO,
-            Constants.ROLE_DIVISIONAL_MANAGER,
-            Constants.ROLE_AREA_MANAGER);
 
     /** Roles that see only explicitly assigned geo (upazila/district/branch) in report filter APIs. */
     private static final List<String> ASSIGNED_GEO_SCOPED_ROLES = List.of(

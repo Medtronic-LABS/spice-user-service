@@ -273,6 +273,10 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                     Role role = new Role(userRole.getId(), userRole.getName(), userRole.getLevel(),
                             userRole.getSuiteAccessName(), userRole.getAppTypes());
                     role.setGeoScopeLevel(userRole.getGeoScopeLevel());
+                    role.setChiefdomScoped(userRole.isChiefdomScoped());
+                    role.setNonCommunity(userRole.isNonCommunity());
+                    role.setTelecounselor(userRole.isTelecounselor());
+                    role.setHierarchyVisibilityScoped(userRole.isHierarchyVisibilityScoped());
                     roles.add(role);
                 }
             }

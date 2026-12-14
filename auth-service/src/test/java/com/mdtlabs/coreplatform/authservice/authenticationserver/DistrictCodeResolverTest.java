@@ -137,6 +137,7 @@ class DistrictCodeResolverTest {
         User user = TestDataProvider.getUser();
         Role telecounselorRole = TestDataProvider.getRole();
         telecounselorRole.setName(Constants.ROLE_TECHNICAL_TELECOUNSELOR);
+        telecounselorRole.setTelecounselor(true);
         user.setRoles(Set.of(telecounselorRole));
         user.setVillages(List.of(village(1L, 10L)));
 
@@ -153,6 +154,7 @@ class DistrictCodeResolverTest {
         User user = TestDataProvider.getUser();
         Role heRole = TestDataProvider.getRole();
         heRole.setName(Constants.ROLE_HE);
+        heRole.setChiefdomScoped(true);
         user.setRoles(Set.of(heRole));
         user.setVillages(new ArrayList<>());
         user.setOrganizations(Set.of());

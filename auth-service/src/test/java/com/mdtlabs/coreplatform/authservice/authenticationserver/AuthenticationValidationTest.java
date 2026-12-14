@@ -57,6 +57,9 @@ public class AuthenticationValidationTest {
     @Mock
     private InternalAssertionService internalAssertionService;
 
+    @Mock
+    private RoleFlagBackfill roleFlagBackfill;
+
     private static MockedStatic<EncryptedJWT> encryptedJwt;
 
     @Test

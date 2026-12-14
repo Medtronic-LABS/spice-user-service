@@ -7,6 +7,7 @@ import java.util.Base64;
 import java.util.Objects;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.crypto.RSADecrypter;
@@ -199,7 +200,10 @@ public class LogoutSuccess implements LogoutSuccessHandler {
         }
         UserContextDTO userDetail = null;
         Object rawJson = jwt.getJWTClaimsSet().getClaim(Constants.USER_DATA);
-        ObjectMapper objectMapper = new ObjectMapper();
+        // UHIS-3588 (review P2-2): ignore fields this build doesn't know, so a token or assertion
+        // issued by a newer build (e.g. one that added a role flag) still parses after a rollback
+        // or while two versions run side by side.
+        ObjectMapper objectMapper = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
         userDetail = objectMapper.convertValue(rawJson, UserContextDTO.class);
         return userDetail;
     }

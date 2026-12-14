@@ -9,8 +9,8 @@ import org.springframework.stereotype.Component;
 
 import com.mdtlabs.coreplatform.authservice.repository.DistrictRepository;
 import com.mdtlabs.coreplatform.authservice.repository.HealthFacilityRepository;
-import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.BaseEntity;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 
 /**
@@ -42,8 +42,7 @@ public class DistrictCodeResolver {
      * @return the resolved district code, or {@code null}
      */
     public String resolve(User user) {
-        boolean isTelecounselor = user.getRoles().stream()
-                .anyMatch(role -> Constants.TELECOUNSELOR_ROLES.contains(role.getName()));
+        boolean isTelecounselor = user.getRoles().stream().anyMatch(Role::isTelecounselor);
         if (isTelecounselor) {
             return null;
         }
@@ -61,8 +60,7 @@ public class DistrictCodeResolver {
         }
         // Chiefdom-scoped roles (e.g. HE) are allocated via user_chiefdom and have neither villages
         // nor organizations - without this they resolve to null and every FHIR read goes to _ALL.
-        boolean isChiefdomScoped = user.getRoles().stream()
-                .anyMatch(role -> Constants.CHIEFDOM_SCOPED_ROLES.contains(role.getName()));
+        boolean isChiefdomScoped = user.getRoles().stream().anyMatch(Role::isChiefdomScoped);
         if (isChiefdomScoped) {
             Set<String> districtCodes = districtRepository.findDistinctCodesByUserChiefdoms(user.getId());
             return districtCodes.size() == 1 ? districtCodes.iterator().next() : null;

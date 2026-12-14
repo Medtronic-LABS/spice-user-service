@@ -2201,6 +2201,7 @@ class UserServiceTest {
         hoRole.setName(Constants.ROLE_HO);
         hoRole.setLevel(HO_ROLE_LEVEL);
         hoRole.setSuiteAccessName(Constants.CLIENT_ADMIN);
+        hoRole.setHierarchyVisibilityScoped(true);
         when(roleService.getLoggedUserDefaultAdminRole()).thenReturn(hoRole);
 
         SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
@@ -6202,6 +6203,7 @@ class UserServiceTest {
         defaultRole.setName(roleName);
         defaultRole.setLevel(roleLevel);
         defaultRole.setSuiteAccessName(Constants.CLIENT_ADMIN);
+        defaultRole.setHierarchyVisibilityScoped(true);
         when(roleService.getLoggedUserDefaultAdminRole()).thenReturn(defaultRole);
 
         SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
