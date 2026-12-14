@@ -303,7 +303,8 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
      * @param appVersion    {@link String} The "appVersion" parameter is a String that represents the application version
      */
     private void responseHeaderUser(HttpServletRequest request, HttpServletResponse response, UserContextDTO user, String client, String appVersion) {
-        Map<String, Object> userInfo = new ObjectMapper().convertValue(user, Map.class);
+        // UHIS-3956: keep the token (and so the web AuthCookie) under the browser's 4096-byte cookie limit.
+        Map<String, Object> userInfo = TokenUserData.of(user);
         String authToken = null;
         try {
             authToken = authTokenCreation(user, userInfo);

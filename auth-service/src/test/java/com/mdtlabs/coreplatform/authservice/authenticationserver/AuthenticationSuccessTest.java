@@ -951,4 +951,35 @@ public class AuthenticationSuccessTest {
         assertTrue(resultRole.isTelecounselor());
         assertTrue(resultRole.isHierarchyVisibilityScoped());
     }
+
+    // ---- UHIS-3956: the web AuthCookie must stay under the browser's 4096-byte limit -------------
+
+    /** The AuthCookie value exactly as onAuthenticationSuccess writes it: Base64 of the bearer token. */
+    private String authCookieFor(Map<String, Object> userInfo) throws Exception {
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+        generator.initialize(2048);
+        KeyPair keyPair = generator.generateKeyPair();
+        ReflectionTestUtils.setField(authenticationSuccess, "publicRsaKey", keyPair.getPublic());
+        ReflectionTestUtils.setField(authenticationSuccess, "authTokenLimit", 241L);
+        String token = ReflectionTestUtils.invokeMethod(authenticationSuccess, "authTokenCreation",
+                TokenUserDataTest.multiRoleUser(), userInfo);
+        return java.util.Base64.getEncoder().encodeToString(token.getBytes());
+    }
+
+    @Test
+    void authCookieForMultiRoleUserStaysWellUnderBrowserLimit() throws Exception {
+        String cookie = authCookieFor(TokenUserData.of(TokenUserDataTest.multiRoleUser()));
+        int size = Constants.AUTH_COOKIE_NAME.length() + cookie.length();
+        // Browsers drop a cookie over 4096 bytes (name + value); keep headroom for more roles/fields.
+        assertTrue(size < 3800, "AuthCookie is " + size + " bytes for a 4-role user");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void trimmedTokenIsMuchSmallerThanTheUntrimmedOne() throws Exception {
+        Map<String, Object> untrimmed = new ObjectMapper().convertValue(TokenUserDataTest.multiRoleUser(), Map.class);
+        int before = authCookieFor(untrimmed).length();
+        int after = authCookieFor(TokenUserData.of(TokenUserDataTest.multiRoleUser())).length();
+        assertTrue(before - after > 800, "saved only " + (before - after) + " bytes (" + before + " -> " + after + ")");
+    }
 }
