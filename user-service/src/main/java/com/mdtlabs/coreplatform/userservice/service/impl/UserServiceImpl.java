@@ -961,6 +961,22 @@ public class UserServiceImpl implements UserService {
 
     /**
      * {@inheritDoc}
+     */
+    @Override
+    public List<User> getProgramOrganizersByVillageIds(List<Long> villageIds) {
+        if (Objects.isNull(villageIds) || villageIds.isEmpty()) {
+            return new ArrayList<>();
+        }
+        Set<Long> distinctVillageIds = villageIds.stream().filter(Objects::nonNull).collect(Collectors.toSet());
+        if (distinctVillageIds.isEmpty()) {
+            return new ArrayList<>();
+        }
+        return userTransactionExecutor.loadUsers(() -> userRepository.findActiveProgramOrganizerUsersByVillageIds(
+                distinctVillageIds, Constants.ROLE_PROGRAM_ORGANIZER), Association.VILLAGES);
+    }
+
+    /**
+     * {@inheritDoc}
      *
      * <p>
      * Linking status is resolved in one query over the whole candidate list rather than per SK.
@@ -1216,9 +1232,23 @@ public class UserServiceImpl implements UserService {
                 userResponse.setSupervisor(modelMapper.map(supervisor, UserResponseDTO.class));
             }
         }
-        // PO-centric: the response now carries a PO's Shasthya Kormis, not an SK's Program
-        // Organizer. Marker rows are excluded, so a PO with no team gets an empty list rather than
-        // a list containing a null.
+        // The mapping is shown on both forms, so both directions are filled from the open sk_po
+        // rows: an SK's Program Organizer (pre-fills the SK form) and a PO's Shasthya Kormis
+        // (pre-fills the PO form). A user holds one of those roles at most, so at most one side is
+        // ever non-empty.
+        List<SkProgramOrganizer> openProgramOrganizerMappings = skProgramOrganizerRepository
+                .findBySkIdAndEffectiveToIsNull(id);
+        if (!openProgramOrganizerMappings.isEmpty()) {
+            User programOrganizer = userTransactionExecutor.loadUser(
+                    () -> userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(
+                            openProgramOrganizerMappings.get(0).getPoId()),
+                    RESPONSE_ASSOCIATIONS);
+            if (!Objects.isNull(programOrganizer)) {
+                userResponse.setProgramOrganizer(modelMapper.map(programOrganizer, UserResponseDTO.class));
+            }
+        }
+        // Marker rows are excluded, so a PO with no team gets an empty list rather than a list
+        // containing a null.
         List<Long> mappedSkIds = skProgramOrganizerRepository
                 .findByPoIdAndSkIdIsNotNullAndEffectiveToIsNull(id).stream()
                 .map(SkProgramOrganizer::getSkId)
@@ -2193,7 +2223,7 @@ public class UserServiceImpl implements UserService {
      * the sibling {@code ss_sub_village} table in production: reconcile revived a stale row beside
      * an already-open one and the partial unique index rejected the update. The same shape exists
      * here - an SK whose mapping was closed may since have been tagged to another PO - so a
-     * reactivated PO starts with no team and the SKs are re-tagged from the PO form.
+     * reactivated PO starts with no team and the SKs are re-tagged from either form.
      * </p>
      *
      * <p>

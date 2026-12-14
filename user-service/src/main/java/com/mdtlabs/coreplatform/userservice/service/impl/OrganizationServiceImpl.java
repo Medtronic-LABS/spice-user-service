@@ -630,6 +630,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             }
         }
         syncShasthyaKormisForProgramOrganizer(request, user, roles, false);
+        syncProgramOrganizerForShasthyaKormi(request, user, roles);
         applySupersetInsightsIfEnabled(user, roles, true);
         syncUserGeoMappings(request, user.getId());
         return getEnrichedUserDetailsOrEmpty(user.getId(), includeShasthyaShebikas);
@@ -695,9 +696,6 @@ public class OrganizationServiceImpl implements OrganizationService {
         populateVillagesFromRequest(request);
         validateProgramOrganizerGeoAssignments(request, roles);
         User existingUser = userService.getUserByIdNotDeleted(request.getId());
-        // Replaces validateProgramOrganizerVillageRemoval on this call site. That method blocked the
-        // PO side; this one blocks the SK side. The asymmetry is deliberate - see the method.
-        validateShasthyaKormiVillageRemoval(existingUser, request, roles);
         User user = mapExistingUser(request, organization, roles, !existingUser.getOrganizations().isEmpty());
         // Handle username change with normalization and uniqueness guarantee
         if (Objects.nonNull(request.getUsername())) {
@@ -726,6 +724,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         user = userService.createUser(user, false);
         ensureProgramOrganizerOrganizations(user, request, roles);
         syncShasthyaKormisForProgramOrganizer(request, user, roles, true);
+        syncProgramOrganizerForShasthyaKormi(request, user, roles);
         syncUserGeoMappings(request, user.getId());
         return getEnrichedUserDetailsOrEmpty(user.getId(), includeShasthyaShebikas);
     }
@@ -858,82 +857,6 @@ public class OrganizationServiceImpl implements OrganizationService {
                 throw new BadRequestException(21011,
                         "Program Organizer must be assigned unions from exactly one upazila");
             }
-        }
-    }
-
-    /**
-     * <p>
-     * Blocks removing a union from a Shasthya Kormi (SK) while that union is one the SK's mapped
-     * Program Organizer (PO) also holds. Formally: for an open mapping {@code (sk, po)}, no member
-     * of {@code sk.unions} &cap; {@code po.unions} may be removed from the SK.
-     * </p>
-     *
-     * <p>
-     * Without this, an admin could edit an SK out of every union its PO holds and leave a mapping
-     * that neither the PO form's picker nor the PO-side validation would ever have permitted.
-     * Mapping consistency has to hold whichever form the unions are edited from.
-     * </p>
-     *
-     * <p>
-     * <strong>This is deliberately not a mirror of the PO side.</strong> Removing a shared union
-     * from the <em>PO</em> is allowed and simply narrows the team
-     * ({@code closeMappingsWithNoCommonUnion}); removing the same union from the <em>SK</em> is
-     * refused. The reading behind the asymmetry: the PO form is where team composition is managed,
-     * so a PO's geography narrowing its own team there is the expected outcome, while the SK form
-     * is not a team-management screen and the same effect reached from there is a side effect worth
-     * refusing. To take an SK out of a shared union, untag it on the PO form first.
-     * </p>
-     *
-     * @param existingShasthyaKormi The SK as currently persisted - its villages are the ones being
-     *                              edited away from.
-     * @param request               The incoming update; {@code getVillageIds()} is the new union
-     *                              selection.
-     * @param roles                 Resolved roles for the user being updated.
-     */
-    private void validateShasthyaKormiVillageRemoval(User existingShasthyaKormi, UserRequestDTO request,
-            Set<Role> roles) {
-        boolean isShasthyaKormi = roles.stream()
-                .anyMatch(role -> Objects.equals(Constants.ROLE_SHASTIYA_KORMI, role.getName()));
-        // A null villageIds means the request is not editing the union selection at all, which is
-        // not the same as clearing it.
-        if (!isShasthyaKormi || Objects.isNull(request.getVillageIds())) {
-            return;
-        }
-
-        Set<Long> newVillageIds = new HashSet<>(request.getVillageIds());
-        Set<Long> removedVillageIds = villageIdsOf(existingShasthyaKormi).stream()
-                .filter(villageId -> !newVillageIds.contains(villageId))
-                .collect(Collectors.toSet());
-        if (removedVillageIds.isEmpty()) {
-            return;
-        }
-
-        List<SkProgramOrganizer> openMappings = skProgramOrganizerRepository
-                .findBySkIdAndEffectiveToIsNull(existingShasthyaKormi.getId());
-        if (openMappings.isEmpty()) {
-            return;
-        }
-
-        User programOrganizer = userService.getUserById(openMappings.get(0).getPoId());
-        if (Objects.isNull(programOrganizer)) {
-            return;
-        }
-        boolean removesSharedUnion = villageIdsOf(programOrganizer).stream().anyMatch(removedVillageIds::contains);
-        if (removesSharedUnion) {
-            // This message was meant to be matched by spice_web (APPCONSTANTS.SK_UNION_MAPPED_ERROR_MARKER)
-            // to show it on the union field rather than as a toast, but that client-side match was
-            // reverted in spice_web (97e6030d) and has not been restored, so this currently surfaces
-            // as a generic toast. The wording is kept stable in case that match is restored - if you
-            // do restore it, treat the opening clause as a contract: the 21011 code is only a
-            // message-template lookup and never reaches the client (ExceptionResolverImpl puts the
-            // HTTP status in the response's errorCode), so the wording is the only handle the client
-            // has.
-            throw new BadRequestException(21011, String.format(
-                    "This union cannot be removed because this Shastiya Kormi is currently mapped to "
-                            + "Program Organizer %s through it. Please remove the Shastiya Kormi from the "
-                            + "Program Organizer before removing the union.",
-                    StringUtil.concatString(programOrganizer.getFirstName(), Constants.SPACE,
-                            programOrganizer.getLastName())));
         }
     }
 
@@ -1518,9 +1441,9 @@ public class OrganizationServiceImpl implements OrganizationService {
 
     /**
      * <p>
-     * Applies the PO form's Shasthya Kormi (SK) selection to {@code sk_po}. This is the entire
-     * PO-side write path and replaces {@code syncProgramOrganizerForSk} together with the three
-     * helpers that used to drive tagging from the SK form.
+     * Applies the PO form's Shasthya Kormi (SK) selection to {@code sk_po}. This is the PO-side
+     * write path; the SK form writes the same rows through
+     * {@link #syncProgramOrganizerForShasthyaKormi}.
      * </p>
      *
      * <p>
@@ -1857,6 +1780,122 @@ public class OrganizationServiceImpl implements OrganizationService {
             mapping.setEffectiveTo(closedAt);
         });
         skProgramOrganizerRepository.saveAll(mappings);
+    }
+
+    /**
+     * <p>
+     * Applies the SK form's Program Organizer field to {@code sk_po}. The SK-side counterpart to
+     * {@link #syncShasthyaKormisForProgramOrganizer}: both write the same rows with the same
+     * semantics, so a tag made on either form shows on the other.
+     * </p>
+     *
+     * <p>
+     * The SK's unions are the request's new selection, or the saved ones when the request does not
+     * edit them. A request without {@code programOrganizerId} at all (see
+     * {@link UserRequestDTO#isProgramOrganizerIdProvided()}) is read as "keep the current PO": it
+     * takes the open row's PO, so only the union check of step 2 can close it, and an older caller
+     * that does not know the field cannot untag the SK. Then, in order:
+     * </p>
+     * <ol>
+     *   <li>{@code programOrganizerId} is an explicit {@code null}: close the SK's open row, if
+     *   any. With no open row nothing is written.</li>
+     *   <li>The same PO as the open row: keep the row while the PO still shares a union with the
+     *   SK; otherwise close it. The save is <em>not</em> rejected - an SK whose own union change
+     *   left its PO ineligible simply loses the tag.</li>
+     *   <li>A different PO, or no open row: validate the PO, close the current row, then open the
+     *   new one. This is also how an SK is reassigned from one PO to another.</li>
+     * </ol>
+     *
+     * <p>
+     * Step 2 does not validate but step 3 does, mirroring the PO side: an existing mapping that
+     * the SK's geography moved away from falls away quietly, while choosing a PO who was never
+     * eligible is an error. The SK form's picker never offers such a PO.
+     * </p>
+     *
+     * <p>
+     * A close is the untag write from {@link #closeMappings} - {@code is_active=false},
+     * {@code is_deleted=true}, {@code deleted_at = effective_to = now} - and a closed row is never
+     * reopened. The close is flushed before the insert so the {@code uk_sk_po_unique_open_sk} slot
+     * is free by the time the new row reaches the database.
+     * </p>
+     *
+     * @param request       The incoming create/update request.
+     * @param shasthyaKormi The persisted SK user.
+     * @param roles         Resolved roles for the user being written; anything other than an SK is
+     *                      a no-op.
+     */
+    private void syncProgramOrganizerForShasthyaKormi(UserRequestDTO request, User shasthyaKormi,
+            Set<Role> roles) {
+        boolean isShasthyaKormi = roles.stream()
+                .anyMatch(role -> Objects.equals(Constants.ROLE_SHASTIYA_KORMI, role.getName()));
+        if (!isShasthyaKormi || Objects.isNull(shasthyaKormi) || Objects.isNull(shasthyaKormi.getId())) {
+            return;
+        }
+        Long shasthyaKormiId = shasthyaKormi.getId();
+        List<SkProgramOrganizer> openMappings = skProgramOrganizerRepository
+                .findBySkIdAndEffectiveToIsNull(shasthyaKormiId);
+        Long programOrganizerId = request.isProgramOrganizerIdProvided()
+                ? request.getProgramOrganizerId()
+                : openMappings.stream().map(SkProgramOrganizer::getPoId).findFirst().orElse(null);
+
+        if (Objects.isNull(programOrganizerId)) {
+            closeMappings(openMappings);
+            return;
+        }
+
+        Set<Long> shasthyaKormiVillageIds = Objects.isNull(request.getVillageIds())
+                ? villageIdsOf(shasthyaKormi)
+                : new HashSet<>(request.getVillageIds());
+
+        boolean alreadyMapped = openMappings.stream()
+                .anyMatch(mapping -> Objects.equals(programOrganizerId, mapping.getPoId()));
+        if (alreadyMapped) {
+            User programOrganizer = userRepository.findById(programOrganizerId).orElse(null);
+            boolean stillSharesUnion = Objects.nonNull(programOrganizer)
+                    && !Collections.disjoint(villageIdsOf(programOrganizer), shasthyaKormiVillageIds);
+            if (!stillSharesUnion) {
+                closeMappings(openMappings);
+            }
+            return;
+        }
+
+        validateProgramOrganizerAssignment(programOrganizerId, shasthyaKormiVillageIds);
+        closeMappings(openMappings);
+        skProgramOrganizerRepository.flush();
+        openMapping(shasthyaKormiId, programOrganizerId);
+    }
+
+    /**
+     * <p>
+     * Validates a Program Organizer newly chosen on the SK form: it must resolve to an active,
+     * undeleted user holding the {@code PO} role who shares at least one union with the SK.
+     * </p>
+     *
+     * <p>
+     * The active check matters: without it, an SK form left open while the PO was deactivated
+     * would open a fresh row against a PO whose rows the deactivation cascade had just closed.
+     * </p>
+     *
+     * @param programOrganizerId      The chosen PO.
+     * @param shasthyaKormiVillageIds The SK's union selection after this request.
+     */
+    private void validateProgramOrganizerAssignment(Long programOrganizerId, Set<Long> shasthyaKormiVillageIds) {
+        List<User> programOrganizers = userRepository.findByIdInAndIsDeletedAndIsActive(
+                List.of(programOrganizerId), false, true);
+        if (programOrganizers.isEmpty()) {
+            throw new BadRequestException(21011,
+                    "The selected Program Organizer no longer exists or is inactive");
+        }
+        User programOrganizer = programOrganizers.get(0);
+        boolean hasProgramOrganizerRole = Objects.nonNull(programOrganizer.getRoles())
+                && programOrganizer.getRoles().stream()
+                        .anyMatch(role -> Objects.equals(Constants.ROLE_PROGRAM_ORGANIZER, role.getName()));
+        if (!hasProgramOrganizerRole) {
+            throw new BadRequestException(21011, "Selected user does not have the Program Organizer role");
+        }
+        if (Collections.disjoint(villageIdsOf(programOrganizer), shasthyaKormiVillageIds)) {
+            throw new BadRequestException(21011, "Selected Program Organizer is not assigned to the SK's union");
+        }
     }
 
     /**

@@ -4593,9 +4593,32 @@ class UserServiceTest {
         TestDataProvider.cleanUp();
     }
 
-    // Replaced getProgramOrganizersByVillageIds_* : the SK form no longer carries a Program
-    // Organizer dropdown, so that endpoint and its service method are gone. The picker now runs the
-    // other way round, from the PO form, and is tested below.
+    @Test
+    @DisplayName("getProgramOrganizersByVillageIds returns empty list without querying when villageIds is null or empty")
+    void getProgramOrganizersByVillageIds_nullOrEmptyVillageIds_returnsEmptyListWithoutQuery() {
+        assertTrue(userService.getProgramOrganizersByVillageIds(null).isEmpty());
+        assertTrue(userService.getProgramOrganizersByVillageIds(List.of()).isEmpty());
+        verify(userRepository, never()).findActiveProgramOrganizerUsersByVillageIds(any(), any());
+    }
+
+    @Test
+    @DisplayName("getProgramOrganizersByVillageIds queries distinct non-null village ids with the PO role")
+    void getProgramOrganizersByVillageIds_success_returnsRepositoryResult() {
+        List<Long> villageIds = new ArrayList<>(Arrays.asList(62L, 62L, null, 63L));
+        User po = TestDataProvider.getUser();
+        po.setId(99L);
+        when(userRepository.findActiveProgramOrganizerUsersByVillageIds(anySet(), eq(Constants.ROLE_PROGRAM_ORGANIZER)))
+                .thenReturn(List.of(po));
+
+        List<User> result = userService.getProgramOrganizersByVillageIds(villageIds);
+
+        assertEquals(1, result.size());
+        assertEquals(Long.valueOf(99L), result.get(0).getId());
+        ArgumentCaptor<Set<Long>> captor = ArgumentCaptor.forClass(Set.class);
+        verify(userRepository).findActiveProgramOrganizerUsersByVillageIds(captor.capture(), eq(Constants.ROLE_PROGRAM_ORGANIZER));
+        assertEquals(Set.of(62L, 63L), captor.getValue());
+    }
+
 
     @Test
     @DisplayName("getShasthyaKormiLinkStatus returns empty list without querying when villageIds is null or empty")
@@ -5828,6 +5851,57 @@ class UserServiceTest {
         assertNotNull(result);
         assertNull(result.getShasthyaShebikas());
         verify(adminApiInterface, never()).getShasthyaShebikasByShasthyaKormiId(anyString(), anyLong(), anyList());
+    }
+
+    @Test
+    @DisplayName("getUserDetails fills an SK's Program Organizer from the open sk_po row, for the SK form")
+    void testGetUserDetails_WithOpenMapping_ShouldPopulateProgramOrganizer() {
+        Long skId = 1L;
+        Long poId = 58L;
+        User user = TestDataProvider.getUser();
+        user.setId(skId);
+        UserResponseDTO responseDTO = new UserResponseDTO();
+        responseDTO.setId(skId);
+        User programOrganizer = TestDataProvider.getUser();
+        programOrganizer.setId(poId);
+        UserResponseDTO programOrganizerResponse = new UserResponseDTO();
+        programOrganizerResponse.setId(poId);
+        SkProgramOrganizer mapping = new SkProgramOrganizer(skId, poId);
+        List<SkProgramOrganizer> openMappings = List.of(mapping);
+
+        doNothing().when(geoScopeService).assertUserAccessible(skId);
+        when(userRepository.findByIdAndIsDeletedFalse(skId)).thenReturn(user);
+        when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(responseDTO);
+        when(userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(skId)).thenReturn(null);
+        when(skProgramOrganizerRepository.findBySkIdAndEffectiveToIsNull(skId)).thenReturn(openMappings);
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(poId)).thenReturn(programOrganizer);
+        when(modelMapper.map(programOrganizer, UserResponseDTO.class)).thenReturn(programOrganizerResponse);
+
+        UserResponseDTO result = userService.getUserDetails(skId, false);
+
+        assertNotNull(result.getProgramOrganizer());
+        assertEquals(poId, result.getProgramOrganizer().getId());
+    }
+
+    @Test
+    @DisplayName("getUserDetails leaves the Program Organizer empty when the SK has no open sk_po row")
+    void testGetUserDetails_WithoutOpenMapping_ShouldLeaveProgramOrganizerNull() {
+        Long skId = 1L;
+        User user = TestDataProvider.getUser();
+        user.setId(skId);
+        UserResponseDTO responseDTO = new UserResponseDTO();
+        responseDTO.setId(skId);
+
+        doNothing().when(geoScopeService).assertUserAccessible(skId);
+        when(userRepository.findByIdAndIsDeletedFalse(skId)).thenReturn(user);
+        when(modelMapper.map(user, UserResponseDTO.class)).thenReturn(responseDTO);
+        when(userSupervisorRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(skId)).thenReturn(null);
+        when(skProgramOrganizerRepository.findBySkIdAndEffectiveToIsNull(skId)).thenReturn(List.of());
+
+        UserResponseDTO result = userService.getUserDetails(skId, false);
+
+        assertNull(result.getProgramOrganizer());
+        verify(userRepository, never()).findByIdAndIsDeletedFalseAndIsActiveTrue(anyLong());
     }
 
     @Test
