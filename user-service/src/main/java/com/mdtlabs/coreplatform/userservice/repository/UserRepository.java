@@ -994,6 +994,26 @@ public interface UserRepository extends JpaRepository<User, Long> {
             @Param("excludeUserId") Long excludeUserId);
 
     /**
+     * Active Program Organizer users assigned to any of the given villages (unions). Feeds the
+     * Program Organizer field on the Shasthya Kormi form.
+     */
+    String GET_PROGRAM_ORGANIZER_USERS_BY_VILLAGE_IDS =
+    "select distinct u.* from \"user\" u "
+            + "join user_village uv on uv.user_id = u.id "
+            + "join user_role ur on ur.user_id = u.id "
+            + "join role r on r.id = ur.role_id "
+            + "where uv.village_id in (:villageIds) "
+            + "and uv.is_active = true and uv.is_deleted = false "
+            + "and r.name = :poRoleName "
+            + "and u.is_deleted = false "
+            + "and u.is_active = true";
+
+    @Query(value = GET_PROGRAM_ORGANIZER_USERS_BY_VILLAGE_IDS, nativeQuery = true)
+    List<User> findActiveProgramOrganizerUsersByVillageIds(
+            @Param("villageIds") Set<Long> villageIds,
+            @Param("poRoleName") String poRoleName);
+
+    /**
      * <p>
      * Active Shasthya Kormi users assigned to any of the given unions, for the Program Organizer
      * form's picker.

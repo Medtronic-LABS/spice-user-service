@@ -10,6 +10,8 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
 import jakarta.annotation.PostConstruct;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.crypto.RSADecrypter;
@@ -44,13 +46,15 @@ public class AuthenticationValidation {
     private final RedisTemplate<String, String> redisTemplate;
     private final CustomDateSerializer customDateSerializer;
     private final InternalAssertionService internalAssertionService;
+    private final RoleFlagBackfill roleFlagBackfill;
 
     @Autowired
     public AuthenticationValidation(RedisTemplate<String, String> redisTemplate, CustomDateSerializer customDateSerializer,
-            InternalAssertionService internalAssertionService) {
+            InternalAssertionService internalAssertionService, RoleFlagBackfill roleFlagBackfill) {
         this.redisTemplate = redisTemplate;
         this.customDateSerializer = customDateSerializer;
         this.internalAssertionService = internalAssertionService;
+        this.roleFlagBackfill = roleFlagBackfill;
     }
 
     /**
@@ -91,8 +95,15 @@ public class AuthenticationValidation {
         Object tenants = jwt.getJWTClaimsSet().getClaim(Constants.TENANT_IDS_CLAIM);
         UserContextDTO userDetail = null;
         Object rawJson = jwt.getJWTClaimsSet().getClaim(Constants.USER_DATA);
-        ObjectMapper objectMapper = new ObjectMapper();
-        userDetail = objectMapper.convertValue(rawJson, UserContextDTO.class);
+        // UHIS-3588 (review P2-2): ignore fields this build doesn't know, so a token or assertion
+        // issued by a newer build (e.g. one that added a role flag) still parses after a rollback
+        // or while two versions run side by side.
+        ObjectMapper objectMapper = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        // UHIS-3588: a token issued before the role flags existed has none of them; fill them in
+        // from the role table so those sessions don't read every flag as false until re-login.
+        JsonNode userData = objectMapper.valueToTree(rawJson);
+        roleFlagBackfill.fillMissingFlags(userData);
+        userDetail = objectMapper.convertValue(userData, UserContextDTO.class);
         userDetail.setAuthorization(jwtToken);
         String key = Constants.SPICE + Constants.COLON +
                 Constants.LOGIN + Constants.COLON + userDetail.getUsername() +

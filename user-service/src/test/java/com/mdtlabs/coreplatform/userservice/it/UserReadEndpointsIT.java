@@ -219,13 +219,23 @@ class UserReadEndpointsIT extends AbstractUserServiceIT {
     }
 
     @Test
-    void shasthyaKormiByVillagesAndLinkStatus() throws Exception {
+    void shasthyaKormiAndProgramOrganizerByVillagesAndLinkStatus() throws Exception {
         JsonNode sk = post("/user/shasthya-kormi-by-village-ids", List.of(village1, village2));
         assertEquals(1, sk.size());
         assertEquals(2, sk.get(0).get("villages").size());
 
-        // Replaces /user/program-organizers-by-village-ids. The picker runs the other way round
-        // now: the PO form asks which SKs are available in its unions.
+        // The SK form's Program Organizer field: POs who share a union with the SK.
+        JsonNode po = post("/user/program-organizers-by-village-ids", List.of(village1));
+        assertEquals(1, po.size());
+        JsonNode option = po.get(0);
+        assertEquals(poId, option.get("id").asLong());
+        assertTrue(option.hasNonNull("firstName"), "firstName missing: " + option);
+        // The lean contract: id and name only, no contact details or unions.
+        for (String leaked : List.of("phoneNumber", "email", "username", "gender", "villages")) {
+            assertFalse(option.has(leaked), leaked + " leaked: " + option);
+        }
+
+        // The PO form's Shasthya Kormi picker: which SKs are available in its unions.
         JsonNode candidates = post("/user/shasthya-kormi/link-status", List.of(village1, village2));
         assertEquals(1, candidates.size());
         JsonNode candidate = candidates.get(0);

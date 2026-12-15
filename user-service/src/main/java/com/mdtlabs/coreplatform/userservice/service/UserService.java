@@ -190,6 +190,15 @@ public interface UserService {
     List<User> getShasthyaKormiUsersByVillageIds(List<Long> villageIds, Long excludeUserId);
 
     /**
+     * Active Program Organizer users whose profile villages (unions) overlap {@code villageIds}.
+     * Feeds the Program Organizer field on the Shasthya Kormi form.
+     *
+     * @param villageIds union (village) primary keys (empty returns empty list)
+     * @return matching users, never null
+     */
+    List<User> getProgramOrganizersByVillageIds(List<Long> villageIds);
+
+    /**
      * <p>
      * Every active Shasthya Kormi in the given unions, each with its current {@code sk_po} linking
      * status, for the Program Organizer form's picker.

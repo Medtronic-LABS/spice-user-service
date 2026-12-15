@@ -208,6 +208,8 @@ services:
     ports:
       - "8086:8086"
     restart: always
+    mem_limit: ${ADMIN_SERVICE_MEM_LIMIT:-2g}
+    mem_reservation: ${ADMIN_SERVICE_MEM_RESERVATION:-512m}
     volumes:
       - ${PROJECT_PATH}/log:/log
     depends_on:
@@ -222,6 +224,19 @@ services:
       - USER_SERVICE=${USER_SERVICE}
       - ADMIN_SERVICE=${ADMIN_SERVICE}
       - FHIR_SERVICE=${FHIR_SERVICE}
+      # SPICE patient and facility upload limits of one upload (matching reads FHIR through fhir-mapper, FHIR_SERVICE)
+      - SIMPLEAPP_SPICE_LINK_MAX_RECORDS=${SIMPLEAPP_SPICE_LINK_MAX_RECORDS}
+      - SIMPLEAPP_SPICE_LINK_MAX_REQUEST_BYTES=${SIMPLEAPP_SPICE_LINK_MAX_REQUEST_BYTES}
+      - SIMPLEAPP_SPICE_LINK_LOOKUP_BATCH_SIZE=${SIMPLEAPP_SPICE_LINK_LOOKUP_BATCH_SIZE:-1000}
+      - SIMPLEAPP_SPICE_LINK_ORGANIZATION_LOOKUP_REQUEST_SIZE=${SIMPLEAPP_SPICE_LINK_ORGANIZATION_LOOKUP_REQUEST_SIZE:-100}
+      # District backfill (POST /simpleapp-integration/backfills): resource types every backfill queues
+      - SIMPLEAPP_BACKFILL_RESOURCE_TYPES=${SIMPLEAPP_BACKFILL_RESOURCE_TYPES}
+      - SIMPLEAPP_FACILITY_REGISTRATION_RECORD_ON_CREATE=${SIMPLEAPP_FACILITY_REGISTRATION_RECORD_ON_CREATE:-false}
+      # Outbox operator API (/simpleapp-integration/outbox/...): simple-integration-service's URL and its operator key pair (opens only
+      # that API there). The actor is not sent: simple-integration-service verifies the forwarded X-Internal-Assertion itself.
+      - SIMPLE_APP_SERVICE=${SIMPLE_APP_SERVICE}
+      - SIMPLEAPP_OPERATOR_ACCESS_KEY_ID=${SIMPLEAPP_OPERATOR_ACCESS_KEY_ID}
+      - SIMPLEAPP_OPERATOR_SECRET_ACCESS_KEY=${SIMPLEAPP_OPERATOR_SECRET_ACCESS_KEY}
       - NOTIFICATION_SERVICE=${NOTIFICATION_SERVICE}
       - DB_MAX_POOL_SIZE=${DB_MAX_POOL_SIZE}
       - AUTH_SERVICE=${AUTH_SERVICE}
@@ -585,6 +600,11 @@ services:
       - FOLLOWUP_OPTIMIZED_QUERY_ENABLED=${FOLLOWUP_OPTIMIZED_QUERY_ENABLED:-true}
       - FOLLOWUP_COMPARE_OPTIMIZED_QUERY=${FOLLOWUP_COMPARE_OPTIMIZED_QUERY:-false}
       - INTERNAL_ASSERTION_PUBLIC_KEY=${INTERNAL_ASSERTION_PUBLIC_KEY}
+      # SimpleApp synchronisation (/simpleapp-sync, job user only): a Subscription must have no payload and point at
+      # SIMPLEAPP_HOOK_BASE_URL/<partition>/<Type> (the same value simple-integration-service uses); blank refuses every Subscription.
+      - SIMPLEAPP_HOOK_BASE_URL=${SIMPLEAPP_HOOK_BASE_URL:-}
+      - SIMPLEAPP_SYNC_RESOURCE_TYPES=${SIMPLEAPP_SYNC_RESOURCE_TYPES:-Patient,Observation,Condition,Appointment,MedicationRequest,Encounter,Medication}
+      - SIMPLEAPP_SUBSCRIPTION_RESOURCE_TYPES=${SIMPLEAPP_SUBSCRIPTION_RESOURCE_TYPES:-Patient,Observation,Condition,Appointment,MedicationRequest}
     networks:
       - spice-net
 
@@ -617,6 +637,8 @@ services:
       - HAPI_FHIR_TESTER_HOME_SERVER_ADDRESS=${HAPI_FHIR_TESTER_HOME_SERVER_ADDRESS}
       - FHIR_SUBSCRIPTION_RESTHOOK_ENABLED=${FHIR_SUBSCRIPTION_RESTHOOK_ENABLED}
       - HAPI_FHIR_SUBSCRIPTION_ENABLED=${HAPI_FHIR_SUBSCRIPTION_ENABLED}
+      # true for the UHIS -> SimpleApp integration: simple-integration-service keeps REST-hook Subscriptions here (fhir-server has no
+      # SimpleApp code; its only part is calling the hooks).
       - HAPI_FHIR_SUBSCRIPTION_RESTHOOK_ENABLED=${HAPI_FHIR_SUBSCRIPTION_RESTHOOK_ENABLED}
       - TOMCAT_THREADS_MAX=${TOMCAT_THREADS_MAX:-400}
       - TOMCAT_THREADS_MIN_SPARE=${TOMCAT_THREADS_MIN_SPARE:-40}
@@ -730,6 +752,124 @@ services:
       - DHIS_CHW_NAME_FIELD_ID=${DHIS_CHW_NAME_FIELD_ID}
       - DHIS_COMPLETED_DATE_FIELD_ID=${DHIS_COMPLETED_DATE_FIELD_ID}
       - INTERNAL_ASSERTION_PUBLIC_KEY=${INTERNAL_ASSERTION_PUBLIC_KEY}
+    networks:
+      - spice-net
+
+  # The existing simple-integration-service (SimpleApplicationController: /simple-app/ping, import-patient,
+  # import-assessment, import-medication-request, import-appointment), called by the fhirserver outbox worker.
+  # Internal only: no host port, no nginx route; fhirserver's Subscriptions reach its hooks on spice-net.
+  # Started with the rest of the stack. Every value comes from .env (SimpleApp section at the bottom of env.example);
+  # nothing reaches SimpleApp until the real SIMPLE_APP_* values are set there.
+  # Sandbox connection (URLs, org id, OAuth client, scope, timeouts): docs/UHIS-SIMPLEAPP-sandbox-connection.md.
+  simpleintegrationservice:
+    image: simple-integration-service
+    build:
+      # Defaults to the simple-integration-service repository next to user-service, so no .env entry is required.
+      context: ${SIMPLE_APP_PROJECT_PATH:-../simple-integration-service}
+      dockerfile: Dockerfile
+      args:
+        GIT_SHA: ${SIMPLE_APP_GIT_SHA:-unknown}
+    expose:
+      - "${SIMPLE_APP_PORT:-8095}"
+    restart: always
+    volumes:
+      - ${PROJECT_PATH:-.}/log:/log
+    environment:
+      - SIMPLE_APP_PORT=${SIMPLE_APP_PORT:-8095}
+      - SIMPLE_APP_CONTEXT_PATH=${SIMPLE_APP_CONTEXT_PATH:-/}
+      - SIMPLE_APPLICATION_NAME=${SIMPLE_APPLICATION_NAME:-simple-integration-service}
+      # SimpleApp (existing variables)
+      - SIMPLE_APP_IMPORT_URI=${SIMPLE_APP_IMPORT_URI}
+      # Namespace of every UHIS clinical record identifier sent to SimpleApp; never change it after records were sent.
+      - SIMPLE_APP_CLINICAL_IDENTIFIER_PREFIX=${SIMPLE_APP_CLINICAL_IDENTIFIER_PREFIX:-uhis-}
+      - SIMPLE_APP_ORGANIZATION_ID=${SIMPLE_APP_ORGANIZATION_ID}
+      - SIMPLE_APP_CLIENT_ID=${SIMPLE_APP_CLIENT_ID}
+      - SIMPLE_APP_CLIENT_SECRET_KEY=${SIMPLE_APP_CLIENT_SECRET_KEY}
+      - SIMPLE_APP_TOKEN_URI=${SIMPLE_APP_TOKEN_URI}
+      # OAuth scope requested at the token endpoint (empty = none); token refreshed this long before expiry
+      - SIMPLE_APP_OAUTH_SCOPE=${SIMPLE_APP_OAUTH_SCOPE:-write}
+      - SIMPLE_APP_TOKEN_REFRESH_SKEW_SECONDS=${SIMPLE_APP_TOKEN_REFRESH_SKEW_SECONDS:-60}
+      # Bounded SimpleApp/OAuth calls; the read timeout must stay below SIMPLEAPP_SERVICE_READ_TIMEOUT_SECONDS (the worker's)
+      - SIMPLE_APP_CONNECT_TIMEOUT_SECONDS=${SIMPLE_APP_CONNECT_TIMEOUT_SECONDS:-5}
+      - SIMPLE_APP_READ_TIMEOUT_SECONDS=${SIMPLE_APP_READ_TIMEOUT_SECONDS:-30}
+      # Credentials a caller of the import API must present (accessKeyId / secretAccessKey headers); the outbox worker in this
+      # service calls it with them. Empty = every request refused
+      - SIMPLEAPP_ACCESS_KEY_ID=${SIMPLEAPP_ACCESS_KEY_ID}
+      - SIMPLEAPP_SECRET_ACCESS_KEY=${SIMPLEAPP_SECRET_ACCESS_KEY}
+      # Outbox operator API (/integration/outbox/..., admin-service only): its own key pair, refused everywhere else, and
+      # auth-service's public key to verify the SUPER_ADMIN of the forwarded X-Internal-Assertion. Empty = API refuses all calls
+      - SIMPLEAPP_OPERATOR_ACCESS_KEY_ID=${SIMPLEAPP_OPERATOR_ACCESS_KEY_ID}
+      - SIMPLEAPP_OPERATOR_SECRET_ACCESS_KEY=${SIMPLEAPP_OPERATOR_SECRET_ACCESS_KEY}
+      - INTERNAL_ASSERTION_PUBLIC_KEY=${INTERNAL_ASSERTION_PUBLIC_KEY}
+      # UHIS -> SimpleApp integration (moved from fhir-server). Values come from .env (SimpleApp block at the bottom of
+      # env.example, all off). The integration tables live in the user-service database (DATABASE_*). Every FHIR
+      # read and the Subscription writes go through fhir-mapper (FHIR_SERVICE) as the job user; fhir-server and
+      # its database are never called directly.
+      - FHIR_SERVICE=${FHIR_SERVICE:-http://fhirmapper:8092}
+      # Capture: payload-less REST-hook Subscriptions on fhir-server (written through fhir-mapper) POST an empty notification to
+      # SIMPLEAPP_HOOK_BASE_URL/<partition>/<Type> with a per-pair token derived from SIMPLEAPP_HOOK_TOKEN; that only starts a
+      # sweep of the pair. The periodic sweep asks fhir-mapper every SIMPLEAPP_SWEEP_INTERVAL_SECONDS for missed changes.
+      - SIMPLEAPP_HOOK_BASE_URL=${SIMPLEAPP_HOOK_BASE_URL:-http://simpleintegrationservice:8095/fhir-hooks}
+      - SIMPLEAPP_HOOK_TOKEN=${SIMPLEAPP_HOOK_TOKEN}
+      - SIMPLEAPP_SUBSCRIPTION_MANAGER_ENABLED=${SIMPLEAPP_SUBSCRIPTION_MANAGER_ENABLED:-true}
+      - SIMPLEAPP_SUBSCRIPTION_CHECK_INTERVAL_SECONDS=${SIMPLEAPP_SUBSCRIPTION_CHECK_INTERVAL_SECONDS:-600}
+      - SIMPLEAPP_SWEEP_ENABLED=${SIMPLEAPP_SWEEP_ENABLED:-true}
+      - SIMPLEAPP_SWEEP_INTERVAL_SECONDS=${SIMPLEAPP_SWEEP_INTERVAL_SECONDS:-60}
+      - SIMPLEAPP_SWEEP_OVERLAP_SECONDS=${SIMPLEAPP_SWEEP_OVERLAP_SECONDS:-300}
+      - SIMPLEAPP_SWEEP_BATCH_SIZE=${SIMPLEAPP_SWEEP_BATCH_SIZE:-500}
+      - SIMPLEAPP_SWEEP_STARTUP_LOOKBACK_SECONDS=${SIMPLEAPP_SWEEP_STARTUP_LOOKBACK_SECONDS:-3600}
+      - SIMPLEAPP_HOOK_SWEEP_MIN_INTERVAL_SECONDS=${SIMPLEAPP_HOOK_SWEEP_MIN_INTERVAL_SECONDS:-5}
+      - AUTH_SERVICE=${AUTH_SERVICE:-http://authservice:8089}
+      - JOB_USER_NAME=${JOB_USER_NAME:-jobuser@test.com}
+      - JOB_USER_PASSWORD=${JOB_USER_PASSWORD}
+      # The worker hands each resource to this service's own import API (loopback) with the access-key pair above.
+      # SIMPLEAPP_SERVICE_URL is left unset on purpose: it defaults to http://localhost:<SIMPLE_APP_PORT> and follows the port.
+      - DATABASE_URL=${DATABASE_URL:-jdbc:postgresql://postgres:5432/spice_dev}
+      - DATABASE_USERNAME=${DATABASE_USERNAME:-postgres}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
+      - SIMPLEAPP_DB_MAX_POOL_SIZE=${SIMPLEAPP_DB_MAX_POOL_SIZE:-10}
+      - SIMPLEAPP_DB_MIN_IDLE=${SIMPLEAPP_DB_MIN_IDLE:-2}
+      - SIMPLEAPP_DB_CONNECTION_TIMEOUT=${SIMPLEAPP_DB_CONNECTION_TIMEOUT:-30000}
+      - SIMPLEAPP_OUTBOX_CAPTURE_ENABLED=${SIMPLEAPP_OUTBOX_CAPTURE_ENABLED:-false}
+      - SIMPLEAPP_OUTBOX_ELIGIBLE_RESOURCE_TYPES=${SIMPLEAPP_OUTBOX_ELIGIBLE_RESOURCE_TYPES:-Patient,Observation,Condition,Appointment,MedicationRequest}
+      - SIMPLEAPP_OUTBOX_WORKER_ENABLED=${SIMPLEAPP_OUTBOX_WORKER_ENABLED:-false}
+      - SIMPLEAPP_OUTBOX_WORKER_BATCH_SIZE=${SIMPLEAPP_OUTBOX_WORKER_BATCH_SIZE:-10}
+      - SIMPLEAPP_OUTBOX_WORKER_POLL_INTERVAL_SECONDS=${SIMPLEAPP_OUTBOX_WORKER_POLL_INTERVAL_SECONDS:-5}
+      - SIMPLEAPP_OUTBOX_WORKER_LEASE_SECONDS=${SIMPLEAPP_OUTBOX_WORKER_LEASE_SECONDS:-300}
+      - SIMPLEAPP_OUTBOX_WORKER_RETRY_DELAY_SECONDS=${SIMPLEAPP_OUTBOX_WORKER_RETRY_DELAY_SECONDS:-60}
+      - SIMPLEAPP_OUTBOX_WORKER_RETRY_MAX_ATTEMPTS=${SIMPLEAPP_OUTBOX_WORKER_RETRY_MAX_ATTEMPTS:-12}
+      - SIMPLEAPP_OUTBOX_WORKER_RETRY_MULTIPLIER=${SIMPLEAPP_OUTBOX_WORKER_RETRY_MULTIPLIER:-3}
+      - SIMPLEAPP_OUTBOX_WORKER_RETRY_MAX_DELAY_SECONDS=${SIMPLEAPP_OUTBOX_WORKER_RETRY_MAX_DELAY_SECONDS:-3600}
+      - SIMPLEAPP_OUTBOX_WORKER_RETRY_JITTER_FRACTION=${SIMPLEAPP_OUTBOX_WORKER_RETRY_JITTER_FRACTION:-0.1}
+      - SIMPLEAPP_OUTBOX_WORKER_RETRY_AFTER_MAX_SECONDS=${SIMPLEAPP_OUTBOX_WORKER_RETRY_AFTER_MAX_SECONDS:-3600}
+      - SIMPLEAPP_OUTBOX_WORKER_AMBIGUOUS_OUTCOME_POLICY=${SIMPLEAPP_OUTBOX_WORKER_AMBIGUOUS_OUTCOME_POLICY:-HOLD_FOR_RECONCILIATION}
+      - SIMPLEAPP_OUTBOX_WORKER_SHUTDOWN_TIMEOUT_SECONDS=${SIMPLEAPP_OUTBOX_WORKER_SHUTDOWN_TIMEOUT_SECONDS:-30}
+      - SIMPLEAPP_ENABLED=${SIMPLEAPP_ENABLED:-false}
+      - SIMPLEAPP_SERVICE_CONNECT_TIMEOUT_SECONDS=${SIMPLEAPP_SERVICE_CONNECT_TIMEOUT_SECONDS:-5}
+      - SIMPLEAPP_SERVICE_READ_TIMEOUT_SECONDS=${SIMPLEAPP_SERVICE_READ_TIMEOUT_SECONDS:-60}
+      - SIMPLEAPP_SUCCESS_STATUS_CODES=${SIMPLEAPP_SUCCESS_STATUS_CODES:-202}
+      - SIMPLEAPP_PATIENT_FACILITY_FROM_PROVENANCE=${SIMPLEAPP_PATIENT_FACILITY_FROM_PROVENANCE:-true}
+      - SIMPLEAPP_FHIR_MAPPER_LOOKUP_CACHE_MAX_ENTRIES=${SIMPLEAPP_FHIR_MAPPER_LOOKUP_CACHE_MAX_ENTRIES:-10000}
+      - SIMPLEAPP_FHIR_MAPPER_LOOKUP_CACHE_TTL_SECONDS=${SIMPLEAPP_FHIR_MAPPER_LOOKUP_CACHE_TTL_SECONDS:-600}
+      - SIMPLEAPP_NEW_PATIENT_ENABLED=${SIMPLEAPP_NEW_PATIENT_ENABLED:-false}
+      - SIMPLEAPP_NEW_PATIENT_IDENTIFIER_PREFIX=${SIMPLEAPP_NEW_PATIENT_IDENTIFIER_PREFIX:-uhis-}
+      - SIMPLEAPP_BASELINE_IDENTITY_RESOURCE_TYPES=${SIMPLEAPP_BASELINE_IDENTITY_RESOURCE_TYPES:-Patient,Organization}
+      - SIMPLEAPP_FACILITY_RELEASE_LIMIT=${SIMPLEAPP_FACILITY_RELEASE_LIMIT:-10000}
+      - SIMPLEAPP_SPICE_LINK_JOB_ENABLED=${SIMPLEAPP_SPICE_LINK_JOB_ENABLED:-true}
+      - SIMPLEAPP_SPICE_LINK_JOB_POLL_INTERVAL_SECONDS=${SIMPLEAPP_SPICE_LINK_JOB_POLL_INTERVAL_SECONDS:-15}
+      - SIMPLEAPP_MHEALTH_AS_NEW=${SIMPLEAPP_MHEALTH_AS_NEW:-true}
+      - SIMPLEAPP_DISTRICT_GATE_ENABLED=${SIMPLEAPP_DISTRICT_GATE_ENABLED:-true}
+      - SIMPLEAPP_DISTRICT_GATE_SHARED_RESOURCE_TYPES=${SIMPLEAPP_DISTRICT_GATE_SHARED_RESOURCE_TYPES:-Organization}
+      - SIMPLEAPP_BACKFILL_JOB_ENABLED=${SIMPLEAPP_BACKFILL_JOB_ENABLED:-true}
+      - SIMPLEAPP_BACKFILL_JOB_POLL_INTERVAL_SECONDS=${SIMPLEAPP_BACKFILL_JOB_POLL_INTERVAL_SECONDS:-15}
+      - SIMPLEAPP_BACKFILL_JOB_STALE_CLAIM_MINUTES=${SIMPLEAPP_BACKFILL_JOB_STALE_CLAIM_MINUTES:-30}
+      # Logging (the service's FHIR_LOG_* names read by logback), fed from its own SIMPLE_APP_LOG_* keys
+      - FHIR_LOG_FILENAME=${SIMPLE_APP_LOG_FILENAME:-/log/simple-integration-service.log}
+      - FHIR_LOG_FILENAME_PATTERN=${SIMPLE_APP_LOG_FILENAME_PATTERN:-/log/simple-integration-service-%d{yyyy-MM-dd}.log}
+      - FHIR_LOG_CONSOLE_PATTERN=${SIMPLE_APP_LOG_CONSOLE_PATTERN:-%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n}
+      - FHIR_LOG_FILE_PATTERN=${SIMPLE_APP_LOG_FILE_PATTERN:-%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n}
+      - FHIR_LOG_MAX_HISTORY=${SIMPLE_APP_LOG_MAX_HISTORY:-7}
+      - FHIR_LOG_TOTAL_SIZE_CAP=${SIMPLE_APP_LOG_TOTAL_SIZE_CAP:-500MB}
     networks:
       - spice-net
 

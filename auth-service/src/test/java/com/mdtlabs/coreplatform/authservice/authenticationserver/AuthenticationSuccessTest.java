@@ -67,6 +67,7 @@ import com.mdtlabs.coreplatform.commonservice.common.devicebinding.DeviceBinding
 import com.mdtlabs.coreplatform.commonservice.common.devicebinding.DeviceBindingService;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
 import com.mdtlabs.coreplatform.commonservice.common.security.InternalAssertionService;
 
@@ -908,5 +909,77 @@ public class AuthenticationSuccessTest {
         assertEquals(first.body().path("resyncDetails"), second.body().path("resyncDetails"));
         assertEquals(first.userData().getResyncDetails(), second.userData().getResyncDetails());
         assertFalse(second.userData().getResyncDetails().isFrozen());
+    }
+
+    /**
+     * UHIS-3588 regression: assignUserRoleByClient rebuilds each role via Role's 5-arg
+     * (id, name, level, suiteAccessName, appTypes) constructor, which predates the
+     * chiefdomScoped/nonCommunity/telecounselor/hierarchyVisibilityScoped flags and silently
+     * dropped them - every such role would log in with all four flags false, so every downstream
+     * flag-driven check would treat the user as not having that behavior at all regardless of the
+     * role's seeded flags. Same gap UHIS-3593 hit for geoScopeLevel in this exact method.
+     * Caught live via a real login before this was added. Calls the private method directly (no
+     * login/response plumbing needed to exercise it).
+     */
+    @Test
+    void assignUserRoleByClient_preservesNewRoleScopeFlags() {
+        //given
+        ListOperations operations = mock(ListOperations.class);
+        List<Map<String, List<String>>> roleListRedis = new ArrayList<>();
+        Map<String, List<String>> applicationRoles = new HashMap<>();
+        applicationRoles.put("mob", List.of("SUPER_USER"));
+        roleListRedis.add(applicationRoles);
+        when(redisTemplate.opsForList()).thenReturn(operations);
+        when(operations.range(Constants.ROLE_REDIS_KEY, Constants.ZERO, Constants.ONE)).thenReturn(roleListRedis);
+
+        Role role = new Role(TestConstants.ONE, Constants.ROLE_SUPER_USER, TestConstants.ONE);
+        role.setChiefdomScoped(true);
+        role.setNonCommunity(true);
+        role.setTelecounselor(true);
+        role.setHierarchyVisibilityScoped(true);
+        UserContextDTO userContextDTO = new UserContextDTO();
+        userContextDTO.setRoles(List.of(role));
+
+        //when
+        UserContextDTO result = ReflectionTestUtils.invokeMethod(authenticationSuccess,
+                "assignUserRoleByClient", Constants.CLIENT_SPICE_MOBILE, userContextDTO);
+
+        //then
+        RoleDTO resultRole = result.getRoles().get(0);
+        assertTrue(resultRole.isChiefdomScoped());
+        assertTrue(resultRole.isNonCommunity());
+        assertTrue(resultRole.isTelecounselor());
+        assertTrue(resultRole.isHierarchyVisibilityScoped());
+    }
+
+    // ---- UHIS-3956: the web AuthCookie must stay under the browser's 4096-byte limit -------------
+
+    /** The AuthCookie value exactly as onAuthenticationSuccess writes it: Base64 of the bearer token. */
+    private String authCookieFor(Map<String, Object> userInfo) throws Exception {
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+        generator.initialize(2048);
+        KeyPair keyPair = generator.generateKeyPair();
+        ReflectionTestUtils.setField(authenticationSuccess, "publicRsaKey", keyPair.getPublic());
+        ReflectionTestUtils.setField(authenticationSuccess, "authTokenLimit", 241L);
+        String token = ReflectionTestUtils.invokeMethod(authenticationSuccess, "authTokenCreation",
+                TokenUserDataTest.multiRoleUser(), userInfo);
+        return java.util.Base64.getEncoder().encodeToString(token.getBytes());
+    }
+
+    @Test
+    void authCookieForMultiRoleUserStaysWellUnderBrowserLimit() throws Exception {
+        String cookie = authCookieFor(TokenUserData.of(TokenUserDataTest.multiRoleUser()));
+        int size = Constants.AUTH_COOKIE_NAME.length() + cookie.length();
+        // Browsers drop a cookie over 4096 bytes (name + value); keep headroom for more roles/fields.
+        assertTrue(size < 3800, "AuthCookie is " + size + " bytes for a 4-role user");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void trimmedTokenIsMuchSmallerThanTheUntrimmedOne() throws Exception {
+        Map<String, Object> untrimmed = new ObjectMapper().convertValue(TokenUserDataTest.multiRoleUser(), Map.class);
+        int before = authCookieFor(untrimmed).length();
+        int after = authCookieFor(TokenUserData.of(TokenUserDataTest.multiRoleUser())).length();
+        assertTrue(before - after > 800, "saved only " + (before - after) + " bytes (" + before + " -> " + after + ")");
     }
 }

@@ -483,7 +483,8 @@ class GeoScopeServiceTest {
         if (Constants.ROLE_DIVISIONAL_MANAGER.equals(roleName) || Constants.ROLE_HO.equals(roleName)) {
             return GeoScopeResolver.LEVEL_DISTRICT;
         }
-        if (Constants.TELECOUNSELOR_ROLES.contains(roleName)) {
+        if (Constants.ROLE_TECHNICAL_TELECOUNSELOR.equals(roleName)
+                || Constants.ROLE_NON_TECHNICAL_TELECOUNSELOR.equals(roleName)) {
             return GeoScopeResolver.LEVEL_DIVISION;
         }
         return null;

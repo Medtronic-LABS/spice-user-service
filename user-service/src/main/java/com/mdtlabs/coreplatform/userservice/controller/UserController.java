@@ -40,6 +40,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.BranchDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserBranchDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserChiefdomDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserDistrictDTO;
+import com.mdtlabs.coreplatform.commonservice.common.model.dto.ProgramOrganizerUserSummaryDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaKormiLinkStatusDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaKormiUserSummaryDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserFhirSummaryDTO;
@@ -588,6 +589,28 @@ public class UserController {
         Long excludeUserId = UserContextHolder.getUserDto() != null ? UserContextHolder.getUserDto().getId() : null;
         List<User> users = userService.getShasthyaKormiUsersByVillageIds(villageIds, excludeUserId);
         return ResponseEntity.ok(mapUsersToVillageSummaries(users, ShasthyaKormiUserSummaryDTO.class));
+    }
+
+    /**
+     * Lists active Program Organizer (PO) users assigned to any of the given unions (villages).
+     * Used by the SK creation/edit form to populate the "Program Organizer" dropdown, filtered
+     * to POs eligible for the SK's selected union(s).
+     *
+     * Each PO is returned as id and name only (see {@link ProgramOrganizerUserSummaryDTO}).
+     *
+     * @param villageIds Union (village) IDs selected for the SK.
+     * @return Matching PO user summaries; empty list when no villageIds or no matches.
+     */
+    @PostMapping("/program-organizers-by-village-ids")
+    public ResponseEntity<List<ProgramOrganizerUserSummaryDTO>> getProgramOrganizersByVillageIds(
+            @RequestBody List<Long> villageIds) {
+        List<User> users = userService.getProgramOrganizersByVillageIds(villageIds);
+        if (Objects.isNull(users) || users.isEmpty()) {
+            return ResponseEntity.ok(List.of());
+        }
+        return ResponseEntity.ok(users.stream()
+                .map(user -> modelMapper.map(user, ProgramOrganizerUserSummaryDTO.class))
+                .toList());
     }
 
     /**
