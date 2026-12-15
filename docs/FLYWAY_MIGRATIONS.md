@@ -34,11 +34,11 @@ not a line-by-line audit. Files are never moved or renamed: Flyway checksums and
 
 ## Baseline for new installs
 
-A new, empty database starts from `user-service/src/main/resources/db/baseline/` instead of replaying the 238 migrations
+A new, empty database starts from `user-service/src/main/resources/db/baseline/` instead of replaying the 258 migrations
 (`BaselineMigrationStrategy`):
 
 1. If the schema has no tables, it applies the two baseline files in one transaction, then records the baseline in
-   Flyway's history at their version (`2026.12.08.001`). A failure rolls back and stops the service, so the database stays empty.
+   Flyway's history at their version (`2026.12.14.001`). A failure rolls back and stops the service, so the database stays empty.
 2. Flyway then runs as usual. Anything newer than the baseline version, such as a migration that arrives from UHIS, is applied.
 3. A database that already has tables is left to Flyway exactly as before: the baseline is never applied to it.
 
@@ -48,10 +48,30 @@ together on an empty database are serialised by an advisory lock. The files load
 
 | File | Content |
 |---|---|
+| `V2026_12_01_000__ADD_API_PERMISSIONS_FOR_RETIRED_BYPASS_ROLES.sql` | reference | data only: add api permissions for retired bypass roles |
+| `V2026_12_03_000__ADD_API_PERMISSIONS_FOR_BYPASS_ROLE_INTERNAL_CALLS.sql` | reference | data only: add api permissions for bypass role internal calls |
+| `V2026_12_03_001__ADD_API_PERMISSION_FOR_FHIR_MAPPER_FOLLOWUP_LIST.sql` | reference | data only: add api permission for fhir mapper followup list |
+| `V2026_12_07_000__ADD_MISSING_API_PERMISSIONS_FOR_FETCH_SYNCED_DATA_FANOUT.sql` | reference | data only: add missing api permissions for fetch synced data fanout |
+| `V2026_12_08_002__CREATE_SIMPLEAPP_INTEGRATION_TABLES.sql` | schema | create simpleapp integration tables |
+| `V2026_12_08_003__ADD_SIMPLEAPP_INTEGRATION_API_PERMISSIONS.sql` | reference | data only: add simpleapp integration api permissions |
+| `V2026_12_08_004__ADD_SIMPLEAPP_BACKFILL_ONE_ACTIVE_RUN_INDEX.sql` | schema | add simpleapp backfill one active run index |
+| `V2026_12_09_000__ADD_ROLE_SCOPE_FLAG_COLUMNS.sql` | schema | add role scope flag columns |
+| `V2026_12_10_000__ADD_API_PERMISSIONS_FOR_DATA_MIGRATION_AND_SIMPLEAPP_CALLS.sql` | reference | data only: add api permissions for data migration and simpleapp calls |
+| `V2026_12_10_001__ADD_API_PERMISSIONS_FOR_DATA_MIGRATION_HOUSEHOLD_CALLS.sql` | reference | data only: add api permissions for data migration household calls |
+| `V2026_12_10_002__TRIM_SHASTIYA_KORMI_API_ROLE_PERMISSIONS.sql` | reference | data only: trim shastiya kormi api role permissions |
+| `V2026_12_10_003__ADD_API_PERMISSIONS_FOR_NCD_FOLLOW_UP_MIGRATION.sql` | reference | data only: add api permissions for ncd follow up migration |
+| `V2026_12_10_004__SOFT_DELETE_STALE_API_ROLE_PERMISSIONS.sql` | reference | data only: soft delete stale api role permissions |
+| `V2026_12_11_000__INSERT_MULTI_DISTRICT_ADMIN_ROLE.sql` | reference | data only: insert multi district admin role |
+| `V2026_12_11_001__SYNC_BANGLADESH_MULTI_DISTRICT_ADMIN_TEMPLATE.sql` | reference | data only: sync bangladesh multi district admin template |
+| `V2026_12_11_002__ADD_MULTI_DISTRICT_ADMIN_MENU.sql` | reference | data only: add multi district admin menu |
+| `V2026_12_11_003__ADD_MULTI_DISTRICT_ADMIN_BASE_API_PERMISSIONS.sql` | reference | data only: add multi district admin base api permissions |
+| `V2026_12_11_004__ADD_API_PERMISSIONS_FOR_PO_SK_TAGGING_LOOKUPS.sql` | reference | data only: add api permissions for po sk tagging lookups |
+| `V2026_12_14_000__ADD_SIMPLEAPP_OUTBOX_SYNC_STATUS_API_PERMISSION.sql` | reference | data only: add simpleapp outbox sync status api permission |
+| `V2026_12_14_001__ADD_SIMPLEAPP_OUTBOX_PARTITION_INDEX.sql` | schema | add simpleapp outbox partition index |
 | `V<latest>__baseline_schema.sql` | The end-state schema (119 tables), no rows. Generated. |
 | `V<latest>__required_data.sql` | The only rows the backend needs: 2 roles and 34 open URIs. Generated from the migrations. |
 
-`<latest>` is the version of the latest migration (now `V2026_12_08_001`). Both files carry it, and the baseline is recorded at it.
+`<latest>` is the version of the latest migration (now `V2026_12_14_001`). Both files carry it, and the baseline is recorded at it.
 
 The required rows were found by starting auth-service and user-service on the empty schema and adding only what failed:
 
