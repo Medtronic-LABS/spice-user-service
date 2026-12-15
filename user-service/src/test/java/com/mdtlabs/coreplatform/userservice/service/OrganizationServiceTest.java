@@ -55,6 +55,7 @@ import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
 import com.mdtlabs.coreplatform.userservice.apiinterface.AdminServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.apiinterface.FhirServiceApiInterface;
 import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
+import com.mdtlabs.coreplatform.userservice.repository.BranchRepository;
 import com.mdtlabs.coreplatform.userservice.repository.OrganizationRepository;
 import com.mdtlabs.coreplatform.userservice.repository.ChiefdomRepository;
 import com.mdtlabs.coreplatform.userservice.repository.DistrictRepository;
@@ -142,6 +143,9 @@ class OrganizationServiceTest {
 
     @Mock
     HealthFacilityRepository healthFacilityRepository;
+
+    @Mock
+    BranchRepository branchRepository;
 
     @BeforeEach
     void setUp() {
@@ -4224,8 +4228,8 @@ class OrganizationServiceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"upazila", "union", "branch", "healthFacility"})
-    @DisplayName("addAdmin rejects upazila, union, branch or facility tagging for a DISTRICT-scoped role (UHIS-3794)")
+    @ValueSource(strings = {"upazila", "union", "healthFacility"})
+    @DisplayName("addAdmin rejects upazila, union or facility tagging for a DISTRICT-scoped role (UHIS-3794)")
     void addAdmin_districtScopedRole_finerTagging_rejectedBeforeAnyWrite(String tagging) {
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
@@ -4233,7 +4237,6 @@ class OrganizationServiceTest {
         switch (tagging) {
             case "upazila" -> request.setChiefdomIds(List.of(5L));
             case "union" -> request.setVillageIds(List.of(7L));
-            case "branch" -> request.setBranchIds(List.of(9L));
             default -> request.setHealthFacilityId(11L);
         }
         stubDistrictScopedRole(request, "DISTRICT");
@@ -4331,16 +4334,80 @@ class OrganizationServiceTest {
         TestDataProvider.cleanUp();
     }
 
+    private static Branch branch(Long id, Long districtId) {
+        Branch branch = new Branch();
+        branch.setId(id);
+        branch.setDistrictId(districtId);
+        return branch;
+    }
+
+    @Test
+    @DisplayName("addAdmin saves a Divisional Manager whose branches are inside the selected districts (UHIS-3955)")
+    void addAdmin_divisionalManager_branchesInsideDistricts_saved() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        ReflectionTestUtils.setField(organizationService, "supersetEnable", Boolean.FALSE);
+        UserRequestDTO request = districtScopedRequest(null);
+        request.setDivisionIds(null);
+        request.setDistrictIds(List.of(10L, 20L));
+        request.setBranchIds(List.of(9L, 8L));
+        Set<Role> roles = stubRole(request, "DIVISIONAL_MANAGER", "DISTRICT");
+        List<Branch> branches = List.of(branch(9L, 10L), branch(8L, 20L));
+        when(branchRepository.findByIdInAndIsDeletedFalseOrderByNameAsc(Set.of(9L, 8L))).thenReturn(branches);
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(2L);
+        when(organizationRepository.findByIdAndIsDeletedFalse(2L)).thenReturn(organization);
+        UserRequestDTO fhirResponse = new UserRequestDTO();
+        fhirResponse.setFhirId("fhir-dm-branches");
+        when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
+                CommonUtil.getClient(), request)).thenReturn(fhirResponse);
+        User savedUser = new User();
+        savedUser.setId(306L);
+        savedUser.setRoles(roles);
+        when(userService.createUser(any(User.class), eq(true))).thenReturn(savedUser);
+
+        organizationService.addAdmin(request);
+
+        verify(userService).createUser(any(User.class), eq(true));
+        verify(userService).setDistrictsForUser(306L, List.of(10L, 20L));
+        verify(userService).setBranchesForUser(306L, List.of(9L, 8L));
+        TestDataProvider.cleanUp();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"HO", "DIVISIONAL_MANAGER", "MULTI_DISTRICT_ADMIN"})
+    @DisplayName("addAdmin rejects a branch in another district for any DISTRICT-scoped role and creates nothing (UHIS-3955)")
+    void addAdmin_districtScopedRole_branchOutsideDistricts_rejectedBeforeAnyWrite(String roleName) {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        UserRequestDTO request = districtScopedRequest(null);
+        request.setDistrictIds(List.of(10L));
+        request.setBranchIds(List.of(9L, 8L));
+        stubRole(request, roleName, "DISTRICT");
+        List<Branch> branches = List.of(branch(9L, 10L), branch(8L, 99L));
+        when(branchRepository.findByIdInAndIsDeletedFalseOrderByNameAsc(Set.of(9L, 8L))).thenReturn(branches);
+
+        BadRequestException exception = assertThrows(BadRequestException.class,
+                () -> organizationService.addAdmin(request));
+
+        assertEquals(21011, exception.getCode());
+        verify(userService, never()).createUser(any(User.class), anyBoolean());
+        verify(userService, never()).setBranchesForUser(anyLong(), any());
+        TestDataProvider.cleanUp();
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"HO", "DIVISIONAL_MANAGER"})
-    @DisplayName("updateAdmin rejects an HO or Divisional Manager that still carries a branch tag (UHIS-3794)")
-    void updateAdmin_hoOrDivisionalManager_leftoverBranchTag_rejectedBeforeAnyWrite(String roleName) {
+    @DisplayName("updateAdmin rejects a branch that does not exist or is deleted, and writes nothing (UHIS-3955)")
+    void updateAdmin_districtScopedRole_unknownBranch_rejectedBeforeAnyWrite(String roleName) {
         TestDataProvider.init();
         TestDataProvider.getStaticMock();
         UserRequestDTO request = districtScopedRequest(303L);
         request.setDivisionIds(null);
         request.setBranchIds(List.of(9L));
         stubRole(request, roleName, "DISTRICT");
+        when(branchRepository.findByIdInAndIsDeletedFalseOrderByNameAsc(Set.of(9L))).thenReturn(List.of());
 
         BadRequestException exception = assertThrows(BadRequestException.class,
                 () -> organizationService.updateAdmin(request));

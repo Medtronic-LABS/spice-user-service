@@ -48,6 +48,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.BaseEntity;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Branch;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Chiefdom;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.District;
@@ -68,6 +69,7 @@ import com.mdtlabs.coreplatform.userservice.mapper.UserMapper;
 import com.mdtlabs.coreplatform.userservice.model.HealthFacilityAndUserRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.KormiWithShebikasRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserWithSSRequestDTO;
+import com.mdtlabs.coreplatform.userservice.repository.BranchRepository;
 import com.mdtlabs.coreplatform.userservice.repository.HealthFacilityRepository;
 import com.mdtlabs.coreplatform.userservice.repository.OrganizationRepository;
 import com.mdtlabs.coreplatform.userservice.repository.UserRepository;
@@ -112,6 +114,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     private final ModelMapper modelMapper = new ModelMapper();
     private final HealthFacilityRepository healthFacilityRepository;
     private final UserTransactionExecutor userTransactionExecutor;
+    private final BranchRepository branchRepository;
 
     /**
      * Roles permitted to delete a user. See {@link #assertCallerCanDeleteUsers()}.
@@ -137,7 +140,7 @@ public class OrganizationServiceImpl implements OrganizationService {
             SupersetUserURIInterface supersetUserURIInterface, GeoEnrichmentUtil geoEnrichmentUtil,
             GeoScopeService geoScopeService, HealthFacilityRepository healthFacilityRepository,
             SkProgramOrganizerRepository skProgramOrganizerRepository,
-            UserTransactionExecutor userTransactionExecutor) {
+            UserTransactionExecutor userTransactionExecutor, BranchRepository branchRepository) {
         this.organizationRepository = organizationRepository;
         this.userService = userService;
         this.adminServiceApiInterface = adminServiceApiInterface;
@@ -154,6 +157,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         this.healthFacilityRepository = healthFacilityRepository;
         this.skProgramOrganizerRepository = skProgramOrganizerRepository;
         this.userTransactionExecutor = userTransactionExecutor;
+        this.branchRepository = branchRepository;
     }
 
     @Value("${app.superset-login-username:}")
@@ -788,8 +792,11 @@ public class OrganizationServiceImpl implements OrganizationService {
      * <ul>
      *   <li>at least one district is required: the assigned districts are the user's whole access, so a
      *       user with none could reach nothing;</li>
-     *   <li>no upazila, union, branch or health facility tagging: these grant nothing to a DISTRICT-scoped
-     *       role and would only leave misleading mapping rows.</li>
+     *   <li>no upazila, union or health facility tagging: these grant nothing to a DISTRICT-scoped role and
+     *       would only leave misleading mapping rows;</li>
+     *   <li>branches are allowed, but each one must sit inside one of the selected districts
+     *       ({@code Branch.districtId}). The web form requires branches for a Divisional Manager and the
+     *       DM report filters read them; the DSO and HO forms send none. No role-name check (UHIS-3955).</li>
      * </ul>
      * Divisions are not required or checked: on the web form Division only narrows the District list and
      * grants no access (Product, 2026-12-10), and HO and Divisional Manager pick districts directly.
@@ -808,9 +815,29 @@ public class OrganizationServiceImpl implements OrganizationService {
             throw new BadRequestException(21011, "At least one district is required for the selected role");
         }
         if (hasAnyId(request.getChiefdomIds()) || hasAnyId(request.getVillageIds())
-                || hasAnyId(request.getBranchIds()) || Objects.nonNull(request.getHealthFacilityId())) {
+                || Objects.nonNull(request.getHealthFacilityId())) {
             throw new BadRequestException(21011,
-                    "The selected role can only be tagged to divisions and districts");
+                    "The selected role can only be tagged to divisions, districts and branches");
+        }
+        validateBranchesInsideDistricts(request.getBranchIds(), request.getDistrictIds());
+    }
+
+    /**
+     * Rejects the request unless every branch id names an existing branch whose district is one of
+     * {@code districtIds}. An unknown or deleted branch is rejected too, so no mapping row can point at it.
+     */
+    private void validateBranchesInsideDistricts(List<Long> branchIds, List<Long> districtIds) {
+        if (!hasAnyId(branchIds)) {
+            return;
+        }
+        Set<Long> requestedBranchIds = branchIds.stream().filter(Objects::nonNull).collect(Collectors.toSet());
+        Set<Long> allowedDistrictIds = districtIds.stream().filter(Objects::nonNull).collect(Collectors.toSet());
+        List<Branch> branches = branchRepository.findByIdInAndIsDeletedFalseOrderByNameAsc(requestedBranchIds);
+        boolean allFound = branches.stream().map(Branch::getId).collect(Collectors.toSet())
+                .containsAll(requestedBranchIds);
+        boolean allInside = branches.stream().allMatch(branch -> allowedDistrictIds.contains(branch.getDistrictId()));
+        if (!allFound || !allInside) {
+            throw new BadRequestException(21011, "Each branch must belong to one of the selected districts");
         }
     }
 
