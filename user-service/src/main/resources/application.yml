@@ -117,14 +117,6 @@ app:
    supportMail: ${SUPPORT_MAIL}
    app-version: ${APP_VERSION}
 
-spicelog:
-  fileName: './log/SpiceApplicationLog.log'
-  fileNamePattern: './log/SpiceApplicationLog.%d{yyyy-MM-dd}.log.gz'
-  consolePattern: '%white(%d{ISO8601}) %highlight(%-5level) [%yellow(%t)] :  %msg%n%throwable'
-  filePattern: ' %d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n'
-  maxHistory: 30
-  totalSizeCap: 3GB
-
 management:
   endpoints:
     web:
