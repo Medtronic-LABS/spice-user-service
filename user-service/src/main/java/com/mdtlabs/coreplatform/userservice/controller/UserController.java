@@ -10,9 +10,9 @@ import java.util.Date;
 import jakarta.validation.Valid;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -23,7 +23,16 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mdtlabs.coreplatform.commonservice.common.exception.SpiceValidation;
+import com.mdtlabs.coreplatform.userservice.model.SupportDataRequestDTO;
+import com.mdtlabs.coreplatform.userservice.model.SupportTicketDTO;
+import com.mdtlabs.coreplatform.userservice.service.SupportRequestService;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.FieldConstants;
@@ -84,16 +93,27 @@ import com.mdtlabs.coreplatform.userservice.util.GeoEnrichmentUtil;
 @RequestMapping("/user")
 public class UserController {
 
-    @Autowired
-    private UserService userService;
+    private final UserService userService;
 
-    @Autowired
-    private DeviceBindingAdminService deviceBindingAdminService;
+    private final DeviceBindingAdminService deviceBindingAdminService;
 
-    @Autowired
-    private GeoEnrichmentUtil geoEnrichmentUtil;
+    private final GeoEnrichmentUtil geoEnrichmentUtil;
+
+    private final SupportRequestService supportRequestService;
+
+    /** Lenient reader for the multipart {@code request} part: unknown fields (e.g. userId) are ignored. */
+    private final ObjectMapper supportRequestObjectMapper = new ObjectMapper()
+            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
     private ModelMapper modelMapper = new ModelMapper();
+
+    public UserController(UserService userService, DeviceBindingAdminService deviceBindingAdminService,
+                          GeoEnrichmentUtil geoEnrichmentUtil, SupportRequestService supportRequestService) {
+        this.userService = userService;
+        this.deviceBindingAdminService = deviceBindingAdminService;
+        this.geoEnrichmentUtil = geoEnrichmentUtil;
+        this.supportRequestService = supportRequestService;
+    }
 
     private static void validateUserId(Long userId) {
         if (userId == null) {
@@ -1113,13 +1133,52 @@ public class UserController {
 
     /**
      * Used to send support email.
-     * @param requestDTO
-     * @return
+     * <p>
+     * No {@code consumes} on purpose: a client that sends no or a different {@code Content-Type}
+     * must keep reaching this handler; only multipart requests go to {@link #uploadSupportData}.
+     * </p>
+     *
+     * @param requestDTO user id, health facility id and summary
+     * @return a success response
      */
     @PostMapping("/support")
     SuccessResponse<String> supportUsers(@RequestBody SearchRequestDTO requestDTO) {
         userService.supportUsers(requestDTO);
         return new SuccessResponse<>(SuccessCode.SUPPORT_RESPONSE_MESSAGE, HttpStatus.OK);
+    }
+
+    /**
+     * <p>
+     * Sends a health worker's request to the support team (UHIS-3757), with a copy of their app data
+     * when they chose to include it. Stores the file, if any, as uploaded in the support folder of the
+     * bucket and records a {@code support_request} row; no
+     * email is sent. A retry with the same {@code requestId} returns the first ticket.
+     * </p>
+     *
+     * @param request        JSON {@code { healthFacilityId, summary, requestId }}; read as text so a
+     *                       JSON part, a part without a content type or a plain form field all work
+     * @param file           the zipped, device-encrypted DB export (max 150 MB); the part is left out when
+     *                       the health worker does not include app data
+     * @param deviceId       the {@code X-Device-Id} header
+     * @param legacyDeviceId the {@code deviceId} header the app sends today, used when
+     *                       {@code X-Device-Id} is absent
+     * @return 201 with the ticket reference
+     */
+    @PostMapping(value = "/support", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public SuccessResponse<SupportTicketDTO> uploadSupportData(
+            @RequestPart("request") String request,
+            @RequestPart(value = "file", required = false) MultipartFile file,
+            @RequestHeader(value = Constants.HEADER_DEVICE_ID, required = false) String deviceId,
+            @RequestHeader(value = Constants.HEADER_DEVICE_ID_LEGACY, required = false) String legacyDeviceId) {
+        SupportDataRequestDTO requestDTO;
+        try {
+            requestDTO = supportRequestObjectMapper.readValue(request, SupportDataRequestDTO.class);
+        } catch (JsonProcessingException _) {
+            throw new SpiceValidation(SupportRequestService.ERROR_REQUEST_FIELDS);
+        }
+        String device = Objects.isNull(deviceId) || deviceId.isBlank() ? legacyDeviceId : deviceId;
+        SupportTicketDTO ticket = supportRequestService.uploadAppData(requestDTO, file, device);
+        return new SuccessResponse<>(SuccessCode.SUPPORT_DATA_UPLOADED, ticket, HttpStatus.CREATED);
     }
 
     /**
