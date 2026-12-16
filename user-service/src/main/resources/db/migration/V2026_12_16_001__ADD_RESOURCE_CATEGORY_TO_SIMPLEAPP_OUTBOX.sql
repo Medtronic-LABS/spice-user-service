@@ -1,0 +1,25 @@
+-- ============================================================================================================
+-- UHIS-2857: what each SimpleApp outbox row is about
+-- ------------------------------------------------------------------------------------------------------------
+-- resource_type says Condition or Observation, not which one. resource_category does, without reading the FHIR store:
+--   Condition          HYPERTENSION, DIABETES (both, comma separated, when one Condition names both)
+--   Observation        BLOOD_PRESSURE, BLOOD_GLUCOSE
+--   Patient            PATIENT
+--   Appointment        APPOINTMENT
+--   MedicationRequest  PRESCRIPTION
+--   OTHER              a Condition or Observation SimpleApp does not take (e.g. a stroke diagnosis)
+-- A category only: never a drug name, a reading or other clinical detail.
+-- Written by simple-integration-service's worker with parent_patient_id, when it loads the resource. Information only:
+-- what is sent to SimpleApp is always decided from the resource itself. No CHECK on the values, so a new category never
+-- needs a migration.
+-- NULL: not picked up by the worker since this column exists (existing rows are not filled), or the resource could not be
+-- loaded.
+--
+-- Deploy before the simple-integration-service version that writes it.
+--
+-- Rollback (after simple-integration-service is rolled back):
+--   ALTER TABLE simple_app_integration_outbox DROP COLUMN IF EXISTS resource_category;
+--   DELETE FROM flyway_schema_history WHERE version = '2026.12.16.001';
+-- ============================================================================================================
+ALTER TABLE simple_app_integration_outbox
+    ADD COLUMN IF NOT EXISTS resource_category character varying(50);
