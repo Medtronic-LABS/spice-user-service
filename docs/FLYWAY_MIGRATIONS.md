@@ -34,11 +34,11 @@ not a line-by-line audit. Files are never moved or renamed: Flyway checksums and
 
 ## Baseline for new installs
 
-A new, empty database starts from `user-service/src/main/resources/db/baseline/` instead of replaying the 258 migrations
+A new, empty database starts from `user-service/src/main/resources/db/baseline/` instead of replaying the 267 migrations
 (`BaselineMigrationStrategy`):
 
 1. If the schema has no tables, it applies the two baseline files in one transaction, then records the baseline in
-   Flyway's history at their version (`2026.12.14.001`). A failure rolls back and stops the service, so the database stays empty.
+   Flyway's history at their version (`2026.12.17.000`). A failure rolls back and stops the service, so the database stays empty.
 2. Flyway then runs as usual. Anything newer than the baseline version, such as a migration that arrives from UHIS, is applied.
 3. A database that already has tables is left to Flyway exactly as before: the baseline is never applied to it.
 
@@ -68,10 +68,19 @@ together on an empty database are serialised by an advisory lock. The files load
 | `V2026_12_11_004__ADD_API_PERMISSIONS_FOR_PO_SK_TAGGING_LOOKUPS.sql` | reference | data only: add api permissions for po sk tagging lookups |
 | `V2026_12_14_000__ADD_SIMPLEAPP_OUTBOX_SYNC_STATUS_API_PERMISSION.sql` | reference | data only: add simpleapp outbox sync status api permission |
 | `V2026_12_14_001__ADD_SIMPLEAPP_OUTBOX_PARTITION_INDEX.sql` | schema | add simpleapp outbox partition index |
-| `V<latest>__baseline_schema.sql` | The end-state schema (119 tables), no rows. Generated. |
+| `V2026_12_15_000__CREATE_SUPPORT_REQUEST.sql` | schema | support request table |
+| `V2026_12_16_000__ADD_PARENT_PATIENT_ID_TO_SIMPLEAPP_OUTBOX.sql` | schema | parent patient id column on the simpleapp outbox |
+| `V2026_12_16_001__ADD_RESOURCE_CATEGORY_TO_SIMPLEAPP_OUTBOX.sql` | schema | resource category column on the simpleapp outbox |
+| `V2026_12_16_002__ADD_CFR_FOLLOWUP_LIST_API_PERMISSION.sql` | reference | data only: add cfr follow up list api permission |
+| `V2026_12_16_003__GRANT_SHASTIYA_KORMI_PATIENT_SEARCH_PERMISSION.sql` | reference | data only: grant shastiya kormi patient search permission |
+| `V2026_12_16_004__GRANT_SUPER_ADMIN_HEALTH_FACILITY_BY_ID_PERMISSION.sql` | reference | data only: grant super admin health facility by id permission |
+| `V2026_12_16_005__GRANT_SUPER_ADMIN_HEALTH_FACILITY_AND_USER_FORM_PERMISSIONS.sql` | reference | data only: grant super admin health facility and user form permissions |
+| `V2026_12_16_006__GRANT_SUPER_ADMIN_USER_ACTIONS_LAB_TEST_AND_FAILED_SYNC_PERMISSIONS.sql` | reference | data only: grant super admin user actions, lab test and failed sync permissions |
+| `V2026_12_17_000__GRANT_AREA_AND_DIVISIONAL_MANAGER_USER_CREATE_AND_HEALTH_FACILITY_BY_ID.sql` | reference | data only: grant area and divisional manager user create and health facility by id |
+| `V<latest>__baseline_schema.sql` | The end-state schema (120 tables), no rows. Generated. |
 | `V<latest>__required_data.sql` | The only rows the backend needs: 2 roles and 34 open URIs. Generated from the migrations. |
 
-`<latest>` is the version of the latest migration (now `V2026_12_14_001`). Both files carry it, and the baseline is recorded at it.
+`<latest>` is the version of the latest migration (now `V2026_12_17_000`). Both files carry it, and the baseline is recorded at it.
 
 The required rows were found by starting auth-service and user-service on the empty schema and adding only what failed:
 
