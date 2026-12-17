@@ -29,6 +29,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserResponseDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserVillageDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.VillageDTO;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -95,6 +96,12 @@ public class UserControllerTest {
     private GeoEnrichmentUtil geoEnrichmentUtil;
 
     private List<User> users = TestDataProvider.getUsers();
+
+    @BeforeEach
+    void setUp() {
+        // Not a constructor argument of the controller, so @InjectMocks does not set it.
+        ReflectionTestUtils.setField(userController, "modelMapper", modelMapper);
+    }
 
     @Test
     void getUserProfileById() {

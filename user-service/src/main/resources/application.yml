@@ -12,6 +12,11 @@ server:
 spring:
    application:
       name: user-service
+   servlet:
+      multipart:
+         # UHIS-3757: support app-data uploads (zipped DB export) up to 150 MB; nginx allows 160M.
+         max-file-size: ${SUPPORT_DATA_MAX_FILE_SIZE:150MB}
+         max-request-size: ${SUPPORT_DATA_MAX_REQUEST_SIZE:155MB}
    main:
       allow-bean-definition-overriding: true
       allow-circular-references: true
@@ -135,6 +140,22 @@ app:
    superset-enable: ${SUPERSET_ENABLE}
    supportMail: ${SUPPORT_MAIL}
    app-version: ${APP_VERSION}
+
+cloud:
+   aws:
+      region:
+         static: ${SERVER_REGION:}
+      environment: ${AWS_ENVIRONMENT:}
+
+application:
+   storage:
+      # s3 or gcs; the same STORAGE_PROVIDER spice-service uses for in-app analytics.
+      provider: ${STORAGE_PROVIDER:s3}
+      support-data:
+         temp-dir: ${SUPPORT_DATA_TEMP_DIR:${user.home}/.user-service/support-data}
+   bucket:
+      name: ${BUCKET_NAME:}
+      support-data-folder: ${SUPPORT_DATA_BUCKET_FOLDER:support-data/}
 
 management:
   endpoints:
