@@ -4334,6 +4334,83 @@ class OrganizationServiceTest {
         TestDataProvider.cleanUp();
     }
 
+    // UHIS-3896: both telecounselor roles are DISTRICT-scoped (V2026_12_15_001), so the UHIS-3794 save rule
+    // applies to them. Division stays on the form only to narrow the District list.
+
+    @ParameterizedTest
+    @ValueSource(strings = {"TECHNICAL_TELECOUNSELOR", "NON_TECHNICAL_TELECOUNSELOR"})
+    @DisplayName("addAdmin rejects a telecounselor with a division but no district and creates nothing (UHIS-3896)")
+    void addAdmin_telecounselor_divisionWithoutDistrict_rejectedBeforeAnyWrite(String roleName) {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        UserRequestDTO request = districtScopedRequest(null);
+        request.setDivisionIds(List.of(1L));
+        request.setDistrictIds(List.of());
+        stubRole(request, roleName, "DISTRICT");
+
+        BadRequestException exception = assertThrows(BadRequestException.class,
+                () -> organizationService.addAdmin(request));
+
+        assertEquals(21011, exception.getCode());
+        verify(userService, never()).createUser(any(User.class), anyBoolean());
+        verify(userService, never()).setDivisionsForUser(anyLong(), any());
+        TestDataProvider.cleanUp();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"upazila", "union", "healthFacility"})
+    @DisplayName("updateAdmin rejects upazila, union or facility tagging for a telecounselor and writes nothing (UHIS-3896)")
+    void updateAdmin_telecounselor_finerTagging_rejectedBeforeAnyWrite(String tagging) {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        UserRequestDTO request = districtScopedRequest(303L);
+        switch (tagging) {
+            case "upazila" -> request.setChiefdomIds(List.of(5L));
+            case "union" -> request.setVillageIds(List.of(7L));
+            default -> request.setHealthFacilityId(11L);
+        }
+        stubRole(request, "TECHNICAL_TELECOUNSELOR", "DISTRICT");
+
+        BadRequestException exception = assertThrows(BadRequestException.class,
+                () -> organizationService.updateAdmin(request));
+
+        assertEquals(21011, exception.getCode());
+        verify(userService, never()).createUser(any(User.class), anyBoolean());
+        verify(userService, never()).setDistrictsForUser(anyLong(), any());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("addAdmin saves a telecounselor tagged to a division and one of its districts, as the web form sends it (UHIS-3896)")
+    void addAdmin_telecounselor_divisionAndDistrict_saved() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        ReflectionTestUtils.setField(organizationService, "supersetEnable", Boolean.FALSE);
+        UserRequestDTO request = districtScopedRequest(null);
+        request.setDivisionIds(List.of(1L));
+        request.setDistrictIds(List.of(10L));
+        Set<Role> roles = stubRole(request, "TECHNICAL_TELECOUNSELOR", "DISTRICT");
+
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(2L);
+        when(organizationRepository.findByIdAndIsDeletedFalse(2L)).thenReturn(organization);
+        UserRequestDTO fhirResponse = new UserRequestDTO();
+        fhirResponse.setFhirId("fhir-tc-1");
+        when(fhirServiceApiInterface.createUser(CommonUtil.getAuthToken(), CommonUtil.getAuthCookie(),
+                CommonUtil.getClient(), request)).thenReturn(fhirResponse);
+        User savedUser = new User();
+        savedUser.setId(307L);
+        savedUser.setRoles(roles);
+        when(userService.createUser(any(User.class), eq(true))).thenReturn(savedUser);
+
+        organizationService.addAdmin(request);
+
+        verify(userService).createUser(any(User.class), eq(true));
+        verify(userService).setDivisionsForUser(307L, List.of(1L));
+        verify(userService).setDistrictsForUser(307L, List.of(10L));
+        TestDataProvider.cleanUp();
+    }
+
     private static Branch branch(Long id, Long districtId) {
         Branch branch = new Branch();
         branch.setId(id);

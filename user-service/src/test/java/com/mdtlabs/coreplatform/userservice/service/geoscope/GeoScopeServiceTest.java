@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -149,9 +151,13 @@ class GeoScopeServiceTest {
         assertEquals(List.of(1L, 2L), scope.getDistrictIds());
     }
 
+    /**
+     * No seeded role uses DIVISION after UHIS-3896, but the level is kept for a future role that needs
+     * whole divisions, so its resolution is still covered here with a role that exists only in this test.
+     */
     @Test
     void resolveForCurrentUser_returnsDivisionScopeFromUserDivision() {
-        UserContextDTO user = userWithRole(Constants.ROLE_TECHNICAL_TELECOUNSELOR);
+        UserContextDTO user = userWithRoleAtLevel("FUTURE_DIVISION_ROLE", GeoScopeResolver.LEVEL_DIVISION);
         District assignedDistrict = new District();
         assignedDistrict.setId(1L);
         assignedDistrict.setDivisionId(7L);
@@ -166,6 +172,69 @@ class GeoScopeServiceTest {
         assertEquals(GeoScope.ScopeType.DIVISION, scope.getScopeType());
         assertEquals(List.of(7L), scope.getDivisionIds());
         assertEquals(List.of(1L), scope.getDistrictIds());
+    }
+
+    /**
+     * UHIS-3896 acceptance criteria: a telecounselor tagged to a division (e.g. Dhaka) and one of its
+     * districts (e.g. Gazipur) sees only that district, never every district in the division.
+     */
+    @Test
+    void resolveForCurrentUser_telecounselorIsScopedToAssignedDistrictsNotWholeDivision() {
+        UserContextDTO user = userWithRole(Constants.ROLE_TECHNICAL_TELECOUNSELOR);
+        List<District> dhakaDistricts = List.of(buildDistrict(1L, 7L), buildDistrict(2L, 7L), buildDistrict(3L, 7L));
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+        when(userDivisionRepository.findDivisionIdsByUserId(1L)).thenReturn(List.of(7L));
+        when(districtRepository.findActiveDistrictsByDivisionIdIn(List.of(7L))).thenReturn(dhakaDistricts);
+        when(userDistrictRepository.findDistrictIdsByUserId(1L)).thenReturn(List.of(2L));
+
+        GeoScope scope = geoScopeService.resolveForCurrentUser();
+
+        assertEquals(GeoScope.ScopeType.DISTRICT, scope.getScopeType());
+        assertEquals(List.of(2L), scope.getDistrictIds());
+        assertTrue(scope.getDivisionIds().isEmpty());
+        verify(userDivisionRepository, never()).findDivisionIdsByUserId(anyLong());
+    }
+
+    /**
+     * UHIS-3896 acceptance criteria: a non-technical telecounselor with a division but no district has
+     * no access, instead of the whole division it had under DIVISION scope.
+     */
+    @Test
+    void resolveForCurrentUser_telecounselorWithDivisionButNoDistrictHasNoAccess() {
+        UserContextDTO user = userWithRole(Constants.ROLE_NON_TECHNICAL_TELECOUNSELOR);
+        List<District> divisionDistricts = List.of(buildDistrict(1L, 7L));
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+        when(userDivisionRepository.findDivisionIdsByUserId(1L)).thenReturn(List.of(7L));
+        when(districtRepository.findActiveDistrictsByDivisionIdIn(List.of(7L))).thenReturn(divisionDistricts);
+        when(userDistrictRepository.findDistrictIdsByUserId(1L)).thenReturn(List.of());
+
+        assertTrue(geoScopeService.isGeoScopedWithNoAccess());
+
+        SearchRequestDTO request = new SearchRequestDTO();
+        geoScopeService.applyUserListScope(request);
+        assertEquals(List.of(-1L), request.getDistrictIds());
+    }
+
+    /**
+     * UHIS-3896: no re-login is needed. A session started before the migration still carries DIVISION
+     * for the telecounselor role in its token; the database now says DISTRICT, and DISTRICT wins.
+     */
+    @Test
+    void resolveForCurrentUser_staleDivisionInTokenIsOverriddenByDistrictInDatabase() {
+        UserContextDTO user = userWithRoleAtLevel(Constants.ROLE_TECHNICAL_TELECOUNSELOR,
+                GeoScopeResolver.LEVEL_DIVISION);
+        List<District> divisionDistricts = List.of(buildDistrict(1L, 7L), buildDistrict(2L, 7L));
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+        when(userRepository.findActiveGeoScopeLevelsByUserId(1L))
+                .thenReturn(List.of(GeoScopeResolver.LEVEL_DISTRICT));
+        when(userDivisionRepository.findDivisionIdsByUserId(1L)).thenReturn(List.of(7L));
+        when(districtRepository.findActiveDistrictsByDivisionIdIn(List.of(7L))).thenReturn(divisionDistricts);
+        when(userDistrictRepository.findDistrictIdsByUserId(1L)).thenReturn(List.of(2L));
+
+        GeoScope scope = geoScopeService.resolveForCurrentUser();
+
+        assertEquals(GeoScope.ScopeType.DISTRICT, scope.getScopeType());
+        assertEquals(List.of(2L), scope.getDistrictIds());
     }
 
     /**
@@ -467,25 +536,34 @@ class GeoScopeServiceTest {
      * GeoScopeResolver actually keys off now, instead of the role name.
      */
     private UserContextDTO userWithRole(String roleName) {
+        return userWithRoleAtLevel(roleName, geoScopeLevelFor(roleName));
+    }
+
+    private UserContextDTO userWithRoleAtLevel(String roleName, String geoScopeLevel) {
         UserContextDTO user = new UserContextDTO();
         user.setId(1L);
         Role role = new Role();
         role.setName(roleName);
-        role.setGeoScopeLevel(geoScopeLevelFor(roleName));
+        role.setGeoScopeLevel(geoScopeLevel);
         user.setRoles(List.of(role));
         return user;
+    }
+
+    private District buildDistrict(Long id, Long divisionId) {
+        District district = new District();
+        district.setId(id);
+        district.setDivisionId(divisionId);
+        return district;
     }
 
     private String geoScopeLevelFor(String roleName) {
         if (Constants.ROLE_AREA_MANAGER.equals(roleName)) {
             return GeoScopeResolver.LEVEL_CHIEFDOM;
         }
-        if (Constants.ROLE_DIVISIONAL_MANAGER.equals(roleName) || Constants.ROLE_HO.equals(roleName)) {
-            return GeoScopeResolver.LEVEL_DISTRICT;
-        }
-        if (Constants.ROLE_TECHNICAL_TELECOUNSELOR.equals(roleName)
+        if (Constants.ROLE_DIVISIONAL_MANAGER.equals(roleName) || Constants.ROLE_HO.equals(roleName)
+                || Constants.ROLE_TECHNICAL_TELECOUNSELOR.equals(roleName)
                 || Constants.ROLE_NON_TECHNICAL_TELECOUNSELOR.equals(roleName)) {
-            return GeoScopeResolver.LEVEL_DIVISION;
+            return GeoScopeResolver.LEVEL_DISTRICT;
         }
         return null;
     }
