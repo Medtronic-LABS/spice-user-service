@@ -1,6 +1,7 @@
 package com.mdtlabs.coreplatform.userservice.service.impl;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -176,5 +177,16 @@ public class RoleServiceImpl implements RoleService  {
      */
     public Set<Role> findAllByGroupNamesIn(List<String> groupNames) {
         return roleRepository.findAllByGroupNameInAndIsDeletedFalseAndIsActiveTrue(groupNames);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public List<String> getUiPermissionKeys(Collection<String> roleNames) {
+        if (Objects.isNull(roleNames) || roleNames.isEmpty()) {
+            return new ArrayList<>();
+        }
+        return roleRepository.findUiPermissionKeysByRoleNames(roleNames);
     }
 }

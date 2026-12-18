@@ -79,6 +79,16 @@ public interface UserGeoScopeRepository extends JpaRepository<User, Long> {
     @Query(value = USER_GEO_IDS, nativeQuery = true)
     List<Object[]> findUserGeoIds(@Param("userId") Long userId);
 
+    /** Like {@link #HEALTH_FACILITY_GEO} but also for an inactive facility (UHIS-3796: activating one). */
+    String HEALTH_FACILITY_GEO_ANY_STATE = """
+            SELECT hf.district_id, hf.chiefdom_id
+            FROM health_facility hf
+            WHERE hf.id = :healthFacilityId AND hf.is_deleted = false
+            """;
+
+    @Query(value = HEALTH_FACILITY_GEO_ANY_STATE, nativeQuery = true)
+    List<Object[]> findHealthFacilityGeoInAnyState(@Param("healthFacilityId") Long healthFacilityId);
+
     @Query(value = HEALTH_FACILITY_GEO, nativeQuery = true)
     List<Object[]> findHealthFacilityGeo(@Param("healthFacilityId") Long healthFacilityId);
 }

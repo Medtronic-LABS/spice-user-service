@@ -15,6 +15,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 
 /**
@@ -616,6 +617,15 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("select distinct r.geoScopeLevel from User u join u.roles r "
             + "where u.id = :id and r.isDeleted = false and r.isActive = true and r.geoScopeLevel is not null")
     List<String> findActiveGeoScopeLevelsByUserId(@Param("id") Long id);
+
+    /**
+     * Every role the user holds, active or not, with its group. Used to decide whether a
+     * {@code MULTI_DISTRICT_ADMIN} caller may see or change this user (UHIS-3796). Inactive and
+     * deleted roles are included on purpose: the user list filters on all of a user's role rows, so the
+     * per-user check must read the same rows to agree with it.
+     */
+    @Query("select r from User u join u.roles r where u.id = :id")
+    List<Role> findRolesByUserId(@Param("id") Long id);
 
     /**
      * Gets User by forgetpassword token

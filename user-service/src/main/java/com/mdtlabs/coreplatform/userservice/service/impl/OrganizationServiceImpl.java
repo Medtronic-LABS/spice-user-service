@@ -83,6 +83,7 @@ import com.mdtlabs.coreplatform.userservice.service.OrganizationService;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 import com.mdtlabs.coreplatform.userservice.service.geoscope.GeoScopeService;
+import com.mdtlabs.coreplatform.userservice.service.geoscope.MultiDistrictAdminUserPolicy;
 import com.mdtlabs.coreplatform.userservice.util.GeoEnrichmentUtil;
 import com.mdtlabs.coreplatform.userservice.util.LogSanitizer;
 
@@ -115,6 +116,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     private final HealthFacilityRepository healthFacilityRepository;
     private final UserTransactionExecutor userTransactionExecutor;
     private final BranchRepository branchRepository;
+    private final MultiDistrictAdminUserPolicy multiDistrictAdminUserPolicy;
 
     /**
      * Roles permitted to delete a user. See {@link #assertCallerCanDeleteUsers()}.
@@ -140,7 +142,8 @@ public class OrganizationServiceImpl implements OrganizationService {
             SupersetUserURIInterface supersetUserURIInterface, GeoEnrichmentUtil geoEnrichmentUtil,
             GeoScopeService geoScopeService, HealthFacilityRepository healthFacilityRepository,
             SkProgramOrganizerRepository skProgramOrganizerRepository,
-            UserTransactionExecutor userTransactionExecutor, BranchRepository branchRepository) {
+            UserTransactionExecutor userTransactionExecutor, BranchRepository branchRepository,
+            MultiDistrictAdminUserPolicy multiDistrictAdminUserPolicy) {
         this.organizationRepository = organizationRepository;
         this.userService = userService;
         this.adminServiceApiInterface = adminServiceApiInterface;
@@ -158,6 +161,7 @@ public class OrganizationServiceImpl implements OrganizationService {
         this.skProgramOrganizerRepository = skProgramOrganizerRepository;
         this.userTransactionExecutor = userTransactionExecutor;
         this.branchRepository = branchRepository;
+        this.multiDistrictAdminUserPolicy = multiDistrictAdminUserPolicy;
     }
 
     @Value("${app.superset-login-username:}")
@@ -588,6 +592,7 @@ public class OrganizationServiceImpl implements OrganizationService {
     private UserResponseDTO addAdminUser(UserRequestDTO request, boolean includeShasthyaShebikas) {
         geoScopeService.assertUserRequestInScope(request);
         Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
+        multiDistrictAdminUserPolicy.assertRolesAssignable(roles, request.getId());
         if (!isRoleAllowedForFacilityType(roles, request.getTenantId())) {
             throw new BadRequestException(21011, "Selected role is not permitted for the associated health facility type");
         }
@@ -687,6 +692,7 @@ public class OrganizationServiceImpl implements OrganizationService {
 //        }
         geoScopeService.assertUserRequestInScope(request);
         Set<Role> roles = roleService.getRolesByIds(request.getRoleIds());
+        multiDistrictAdminUserPolicy.assertRolesAssignable(roles, request.getId());
         if(!isRoleAllowedForFacilityType(roles, request.getTenantId())) {
             throw new BadRequestException(21011, "Selected role is not permitted for the associated health facility type");
         }
@@ -1125,6 +1131,11 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     public UserResponseDTO deactivateAdmin(SearchRequestDTO request) {
         if (Objects.isNull(request.getTenantIds()) || request.getTenantIds().isEmpty()) {
+            // This branch has no location check of its own. A DSO must not reach users outside its
+            // districts or roles through it (UHIS-3796); other roles keep today's behaviour.
+            if (multiDistrictAdminUserPolicy.appliesToCurrentUser()) {
+                geoScopeService.assertUserAccessible(request.getId());
+            }
             return deactivateSuperAdmin(request);
         }
         return userService.deactivateOrganizationUser(request);
@@ -1971,8 +1982,15 @@ public class OrganizationServiceImpl implements OrganizationService {
         if (Objects.isNull(request.getTenantId())) {
             throw new BadRequestException(20004);
         }
+        // UHIS-3796: a direct call must not rename or move a facility outside the caller's area (admin-service checks
+        // too, before it makes this call). Checked before anything is written; no-op for unscoped roles.
+        geoScopeService.assertTenantInScope(request.getTenantId());
         Organization organization = organizationRepository.findById(request.getTenantId())
                 .orElseThrow(() -> new DataNotFoundException(1001));
+        if (!Objects.isNull(request.getParentTenantId())
+                && !request.getParentTenantId().equals(organization.getParentOrganizationId())) {
+            geoScopeService.assertTenantInScope(request.getParentTenantId());
+        }
         boolean nameEffectivelyChanged = request.getName() != null && !request.getName().isBlank()
                 && (organization.getName() == null || !organization.getName().equalsIgnoreCase(request.getName()));
         if (nameEffectivelyChanged) {
@@ -2208,6 +2226,15 @@ public class OrganizationServiceImpl implements OrganizationService {
      */
     public Organization getOrganizationById(long organizationId) {
         return organizationRepository.getOrganizationById(organizationId);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Organization getOrganizationByIdForCaller(long organizationId) {
+        geoScopeService.assertOrganizationReadable(organizationId);
+        return getOrganizationById(organizationId);
     }
 
     /**

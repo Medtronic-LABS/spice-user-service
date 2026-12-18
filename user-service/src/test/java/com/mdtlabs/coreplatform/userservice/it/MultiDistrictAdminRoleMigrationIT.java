@@ -7,11 +7,14 @@ import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * <p>
- * UHIS-3794: checks, against the real Flyway-migrated Postgres, the rows seeded for the
- * {@code MULTI_DISTRICT_ADMIN} ("DSO") role by V2026_12_11_000, V2026_12_11_002 and V2026_12_11_003.
+ * UHIS-3794 / UHIS-3796: checks, against the real Flyway-migrated Postgres, the rows seeded for the
+ * {@code MULTI_DISTRICT_ADMIN} ("DSO") role by V2026_12_11_000, V2026_12_11_002, V2026_12_11_003 and
+ * V2026_12_13_000.
  * The Bangladesh {@code country_role} row (V2026_12_11_001) is not asserted: a fresh test database has no
  * country with {@code region_code = 'BD'}, so that migration correctly inserts nothing here.
  * </p>
@@ -55,16 +58,96 @@ class MultiDistrictAdminRoleMigrationIT extends AbstractUserServiceIT {
     }
 
     @Test
-    void baseApiPermissionsAreGrantedOnce() {
+    void baseAndModuleApiPermissionsAreGrantedOnce() {
+        // 8 base rows (V2026_12_11_003) + 99 module rows (V2026_12_13_000) - PUT /organization/update (V2026_12_18_000).
         Integer granted = jdbc.queryForObject(
                 "SELECT count(*) FROM api_role_permission WHERE ? = ANY(roles) AND is_deleted = false",
                 Integer.class, ROLE_NAME);
-        assertEquals(8, granted);
+        assertEquals(106, granted);
 
         Integer duplicated = jdbc.queryForObject(
                 "SELECT count(*) FROM api_role_permission a"
                         + " WHERE (SELECT count(*) FROM unnest(a.roles) r WHERE r = ?) > 1",
                 Integer.class, ROLE_NAME);
         assertEquals(0, duplicated);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "POST,   /branch/create,                   ADMIN_SERVICE",
+            "PUT,    /branch/update,                   ADMIN_SERVICE",
+            "GET,    /branch/{id},                     ADMIN_SERVICE",
+            "POST,   /medication/list,                 ADMIN_SERVICE",
+            "POST,   /lab-test-customization/list,     ADMIN_SERVICE",
+            "POST,   /region-details/upload-file,      ADMIN_SERVICE",
+            "POST,   /healthfacility/create,           ADMIN_SERVICE",
+            "PUT,    /healthfacility/user-update,      ADMIN_SERVICE",
+            "POST,   /organization/add-user,           USER_SERVICE",
+            "POST,   /organization/create,             FHIR_MAPPER_SERVICE",
+            // Internal hops made with the caller's token: without them the top-level call returns 401.
+            "POST,   /user/create,                     FHIR_MAPPER_SERVICE",
+            "POST,   /healthfacility-by-id/*,          ADMIN_SERVICE",
+            "POST,   /shasthya-kormi/link-status,      ADMIN_SERVICE",
+            "POST,   /user/shasthya-kormi/link-status, USER_SERVICE",
+            "POST,   /user/program-organizers-by-village-ids, USER_SERVICE",
+    })
+    void moduleEndpointsAreGranted(String method, String api, String serviceName) {
+        assertEquals(1, grantCount(List.of(ROLE_NAME), method, api, serviceName));
+    }
+
+    /**
+     * Neither MULTI_DISTRICT_ADMIN nor REPORT_ADMIN holds these rows, so a user with both roles is denied them:
+     * AuthenticationFilter allows a call only when one of the user's roles is listed on a matching row.
+     */
+    @ParameterizedTest
+    @CsvSource({
+            "POST,   /medication/create,               ADMIN_SERVICE",
+            "PUT,    /medication/update,               ADMIN_SERVICE",
+            "POST,   /medication/remove,               ADMIN_SERVICE",
+            "POST,   /lab-test-customization/create,   ADMIN_SERVICE",
+            "POST,   /lab-test-customization/update,   ADMIN_SERVICE",
+            "POST,   /lab-test-customization/delete,   ADMIN_SERVICE",
+            "DELETE, /branch/{id},                     ADMIN_SERVICE",
+            "PUT,    /chiefdom/update,                 ADMIN_SERVICE",
+            "POST,   /user/device-whitelist,           USER_SERVICE",
+            "GET,    /user/device-whitelist,           USER_SERVICE",
+            "GET,    /user/device-mapping/*,           USER_SERVICE",
+            "DELETE, /user/device-mapping/*,           USER_SERVICE",
+    })
+    void dsoWithReportAdminIsNotGrantedRestrictedEndpoints(String method, String api, String serviceName) {
+        assertEquals(0, grantCount(List.of(ROLE_NAME, "REPORT_ADMIN"), method, api, serviceName));
+    }
+
+    /**
+     * V2026_12_18_000: PUT /organization/update writes any organization by id with no location check and no DSO
+     * flow calls it, so the DSO loses it. HO keeps it, and the facility edit hop stays granted to the DSO.
+     */
+    @Test
+    void dsoIsNotGrantedUnscopedOrganizationUpdate() {
+        assertEquals(0, grantCount(List.of(ROLE_NAME), "PUT", "/organization/update", "USER_SERVICE"));
+        assertEquals(1, grantCount(List.of("HO"), "PUT", "/organization/update", "USER_SERVICE"));
+        assertEquals(1, grantCount(List.of(ROLE_NAME), "POST", "/organization/update-healthfacility", "USER_SERVICE"));
+    }
+
+    @Test
+    void dsoIsNotGrantedAnyMedicationOrLabTestWrite() {
+        List<String> writes = jdbc.queryForList(
+                "SELECT method || ' ' || api FROM api_role_permission"
+                        + " WHERE ? = ANY(roles) AND is_deleted = false AND service_name = 'ADMIN_SERVICE'"
+                        + " AND (api LIKE '/medication/%' OR api LIKE '/lab-test-customization/%')"
+                        + " AND api NOT IN ('/medication/list', '/medication/details', '/medication/classification-list',"
+                        + " '/medication/dosageform-list', '/medication/group-list', '/lab-test-customization/list',"
+                        + " '/lab-test-customization/get-by-unique-name')",
+                String.class, ROLE_NAME);
+        assertEquals(List.of(), writes);
+    }
+
+    private int grantCount(List<String> roles, String method, String api, String serviceName) {
+        Integer count = jdbc.queryForObject(
+                "SELECT count(*) FROM api_role_permission"
+                        + " WHERE method = ? AND api = ? AND service_name = ? AND is_deleted = false"
+                        + " AND roles && ?::varchar[]",
+                Integer.class, method, api, serviceName, "{" + String.join(",", roles) + "}");
+        return count == null ? 0 : count;
     }
 }

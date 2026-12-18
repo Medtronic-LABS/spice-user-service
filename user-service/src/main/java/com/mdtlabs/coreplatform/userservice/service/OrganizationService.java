@@ -222,6 +222,17 @@ public interface OrganizationService {
 
     /**
      * <p>
+     * {@link #getOrganizationById} for an API caller (UHIS-3796): a DSO may read only the country and the
+     * districts, upazilas and health facilities inside its districts; other roles are unchanged.
+     * </p>
+     *
+     * @param organizationId The id of the organization to be retrieved
+     * @return {@link Organization} The organization of the given id
+     */
+    Organization getOrganizationByIdForCaller(long organizationId);
+
+    /**
+     * <p>
      * This method is used to create an district for the provided district details.
      * </p>
      *

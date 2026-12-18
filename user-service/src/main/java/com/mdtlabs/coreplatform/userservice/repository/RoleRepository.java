@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.userservice.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 
@@ -120,5 +121,18 @@ public interface RoleRepository extends JpaRepository<Role, Long> {
      * @return A set of active, non-deleted roles associated with the given group names.
      */
     Set<Role> findAllByGroupNameInAndIsDeletedFalseAndIsActiveTrue(List<String> groupNames);
+
+    /**
+     * UHIS-3797: the active web permission keys of the given roles (table {@code role_ui_permission}),
+     * each key once, sorted. They decide only what the web app shows; API access is
+     * {@code api_role_permission}.
+     *
+     * @param roleNames role names of the user
+     * @return the keys, empty when none of the roles has any
+     */
+    @Query(value = "SELECT DISTINCT permission_key FROM role_ui_permission"
+            + " WHERE role_name IN (:roleNames) AND is_active = true AND is_deleted = false"
+            + " ORDER BY permission_key", nativeQuery = true)
+    List<String> findUiPermissionKeysByRoleNames(@Param("roleNames") Collection<String> roleNames);
 
 }

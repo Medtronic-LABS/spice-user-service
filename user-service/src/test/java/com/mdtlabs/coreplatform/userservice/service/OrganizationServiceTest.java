@@ -87,6 +87,9 @@ class OrganizationServiceTest {
     @InjectMocks
     OrganizationServiceImpl organizationService;
 
+    @Mock
+    com.mdtlabs.coreplatform.userservice.service.geoscope.MultiDistrictAdminUserPolicy multiDistrictAdminUserPolicy;
+
     @Spy
     private UserTransactionExecutor userTransactionExecutor = new UserTransactionExecutor();
 
@@ -3489,6 +3492,75 @@ class OrganizationServiceTest {
     }
 
     @Test
+    void updateHealthFacility_facilityOutsideScope_isForbiddenBeforeAnythingIsWritten() {
+        useNonAreaManagerCaller();
+        HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTO();
+        request.setTenantId(1L);
+        request.setName("Renamed");
+        doThrow(new ForbiddenException(1001)).when(geoScopeService).assertTenantInScope(1L);
+
+        assertThrows(ForbiddenException.class, () -> organizationService.updateHealthFacility(request));
+        verify(organizationRepository, never()).findById(any());
+        verify(organizationRepository, never()).save(any());
+    }
+
+    @Test
+    void updateHealthFacility_newParentOutsideScope_isForbiddenBeforeAnythingIsWritten() {
+        useNonAreaManagerCaller();
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+        organization.setFormName(Constants.FORM_NAME_HEALTH_FACILITY);
+        organization.setParentOrganizationId(20L);
+        when(organizationRepository.findById(1L)).thenReturn(Optional.of(organization));
+        HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTO();
+        request.setTenantId(1L);
+        request.setParentTenantId(30L);
+        doThrow(new ForbiddenException(1001)).when(geoScopeService).assertTenantInScope(30L);
+
+        assertThrows(ForbiddenException.class, () -> organizationService.updateHealthFacility(request));
+        verify(geoScopeService).assertTenantInScope(1L);
+        verify(organizationRepository, never()).save(any());
+    }
+
+    @Test
+    void updateHealthFacility_unchangedParent_isNotCheckedAgain() {
+        useNonAreaManagerCaller();
+        Organization organization = TestDataProvider.getOrganization();
+        organization.setId(1L);
+        organization.setFormName(Constants.FORM_NAME_HEALTH_FACILITY);
+        organization.setName("Clinic A");
+        organization.setParentOrganizationId(20L);
+        when(organizationRepository.findById(1L)).thenReturn(Optional.of(organization));
+        HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTO();
+        request.setTenantId(1L);
+        request.setName("Clinic A");
+        request.setParentTenantId(20L);
+
+        organizationService.updateHealthFacility(request);
+
+        verify(geoScopeService).assertTenantInScope(1L);
+        verify(geoScopeService, never()).assertTenantInScope(20L);
+        verify(organizationRepository).save(organization);
+    }
+
+    @Test
+    void getOrganizationByIdForCaller_checksTheOrganizationBeforeReturningIt() {
+        Organization organization = TestDataProvider.getOrganization();
+        when(organizationRepository.getOrganizationById(7L)).thenReturn(organization);
+
+        assertEquals(organization, organizationService.getOrganizationByIdForCaller(7L));
+        verify(geoScopeService).assertOrganizationReadable(7L);
+    }
+
+    @Test
+    void getOrganizationByIdForCaller_organizationOutsideScope_isForbidden() {
+        doThrow(new ForbiddenException(1001)).when(geoScopeService).assertOrganizationReadable(7L);
+
+        assertThrows(ForbiddenException.class, () -> organizationService.getOrganizationByIdForCaller(7L));
+        verify(organizationRepository, never()).getOrganizationById(7L);
+    }
+
+    @Test
     void updateHealthFacility_throwsWhenOrganizationNotFound() {
         useNonAreaManagerCaller();
         HealthFacilityRequestDTO request = TestDataProvider.getHealthFacilityRequestDTO();
@@ -4092,6 +4164,41 @@ class OrganizationServiceTest {
     }
 
     @Test
+    @DisplayName("deactivateAdmin without tenants: a DSO is checked against the target user first (UHIS-3796)")
+    void deactivateAdmin_withoutTenants_dsoTargetRefused_deactivatesNothing() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setTenantIds(null);
+        ForbiddenException refusal = new ForbiddenException(1001);
+        when(multiDistrictAdminUserPolicy.appliesToCurrentUser()).thenReturn(true);
+        doThrow(refusal).when(geoScopeService).assertUserAccessible(request.getId());
+
+        assertThrows(ForbiddenException.class, () -> organizationService.deactivateAdmin(request));
+
+        verify(userService, never()).deleteUserTokenByUserName(any(), any());
+        verify(userService, never()).saveUser(any(User.class));
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("deactivateAdmin without tenants: other callers keep today's behaviour (UHIS-3796)")
+    void deactivateAdmin_withoutTenants_otherCaller_noTargetCheck() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setTenantIds(null);
+        User user = TestDataProvider.getUser();
+        when(userService.getUserById(request.getId())).thenReturn(user);
+        when(userService.saveUser(user)).thenReturn(user);
+
+        organizationService.deactivateAdmin(request);
+
+        verify(geoScopeService, never()).assertUserAccessible(any());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
     void removeAdmin_withoutTenants_clearsTheInsightAndReportOrganizationsAndSavesTheDeletedUser() {
         TestDataProvider.init();
         mockSuperAdminCaller();
@@ -4163,6 +4270,40 @@ class OrganizationServiceTest {
         verify(userService).setDivisionsForUser(303L, List.of(1L));
         verify(userService).setDistrictsForUser(303L, List.of(10L, 20L));
         verifyNoInteractions(districtRepository);
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("addAdmin: a role the DSO may not assign is refused before anything is written (UHIS-3796)")
+    void addAdmin_roleNotAssignableByCaller_rejectedBeforeAnyWrite() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        UserRequestDTO request = districtScopedRequest(null);
+        Set<Role> roles = stubRole(request, Constants.ROLE_HO, "DISTRICT");
+        BadRequestException refusal = new BadRequestException(21011, "You are not allowed to assign the HO role");
+        doThrow(refusal).when(multiDistrictAdminUserPolicy).assertRolesAssignable(roles, null);
+
+        assertThrows(BadRequestException.class, () -> organizationService.addAdmin(request));
+
+        verify(userService, never()).createUser(any(User.class), anyBoolean());
+        verify(userService, never()).setDistrictsForUser(anyLong(), any());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("updateAdmin: the role check gets the user being updated and stops the update (UHIS-3796)")
+    void updateAdmin_roleNotAssignableByCaller_rejectedBeforeAnyWrite() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        UserRequestDTO request = districtScopedRequest(55L);
+        Set<Role> roles = stubRole(request, Constants.ROLE_SUPER_ADMIN, "NONE");
+        BadRequestException refusal = new BadRequestException(21011, "You are not allowed to assign the SUPER_ADMIN role");
+        doThrow(refusal).when(multiDistrictAdminUserPolicy).assertRolesAssignable(roles, 55L);
+
+        assertThrows(BadRequestException.class, () -> organizationService.updateAdmin(request));
+
+        verify(userService, never()).createUser(any(User.class), anyBoolean());
+        verify(userService, never()).getUserByIdNotDeleted(anyLong());
         TestDataProvider.cleanUp();
     }
 

@@ -56,6 +56,21 @@ class RoleServiceTest {
     }
 
     @Test
+    void getUiPermissionKeys_delegatesToTheRepository() {
+        List<String> keys = List.of("REGION_VIEW");
+        when(roleRepository.findUiPermissionKeysByRoleNames(List.of("MULTI_DISTRICT_ADMIN"))).thenReturn(keys);
+
+        org.junit.jupiter.api.Assertions.assertEquals(keys, roleService.getUiPermissionKeys(List.of("MULTI_DISTRICT_ADMIN")));
+    }
+
+    @Test
+    void getUiPermissionKeys_noRoles_returnsEmptyWithoutAQuery() {
+        org.junit.jupiter.api.Assertions.assertTrue(roleService.getUiPermissionKeys(List.of()).isEmpty());
+        org.junit.jupiter.api.Assertions.assertTrue(roleService.getUiPermissionKeys(null).isEmpty());
+        org.mockito.Mockito.verify(roleRepository, org.mockito.Mockito.never()).findUiPermissionKeysByRoleNames(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
     void getAllRoles() {
         List<Role> roles = List.of(TestDataProvider.getRole());
         when(roleRepository.getAllRoles(Boolean.TRUE)).thenReturn(roles);

@@ -1,12 +1,15 @@
 package com.mdtlabs.coreplatform.userservice.service.geoscope;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -55,6 +58,9 @@ class GeoScopeServiceTest {
 
     @InjectMocks
     private GeoScopeServiceImpl geoScopeService;
+
+    @Mock
+    com.mdtlabs.coreplatform.userservice.service.geoscope.MultiDistrictAdminUserPolicy multiDistrictAdminUserPolicy;
 
     @Mock
     private UserChiefdomRepository userChiefdomRepository;
@@ -470,6 +476,32 @@ class GeoScopeServiceTest {
     }
 
     @Test
+    void assertUserAccessible_inScopeUser_alsoAsksTheMultiDistrictAdminPolicy() {
+        UserContextDTO user = userWithRole(Constants.ROLE_AREA_MANAGER);
+        Chiefdom assignedChiefdom = buildChiefdom(4L, 1L);
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+        when(userChiefdomRepository.findChiefdomIdsByUserId(1L)).thenReturn(List.of(4L));
+        when(chiefdomRepository.findAllById(List.of(4L))).thenReturn(List.of(assignedChiefdom));
+        when(userGeoScopeRepository.findUserGeoIds(10L)).thenReturn(List.<Object[]>of(new Object[]{1L, 4L}));
+        doThrow(new ForbiddenException(1001)).when(multiDistrictAdminUserPolicy).assertUserManageable(10L);
+
+        assertThrows(ForbiddenException.class, () -> geoScopeService.assertUserAccessible(10L));
+    }
+
+    @Test
+    void assertUserAccessible_outOfScopeUser_isRefusedBeforeThePolicyIsAsked() {
+        UserContextDTO user = userWithRole(Constants.ROLE_AREA_MANAGER);
+        Chiefdom assignedChiefdom = buildChiefdom(4L, 1L);
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+        when(userChiefdomRepository.findChiefdomIdsByUserId(1L)).thenReturn(List.of(4L));
+        when(chiefdomRepository.findAllById(List.of(4L))).thenReturn(List.of(assignedChiefdom));
+        when(userGeoScopeRepository.findUserGeoIds(10L)).thenReturn(List.<Object[]>of(new Object[]{1L, 99L}));
+
+        assertThrows(ForbiddenException.class, () -> geoScopeService.assertUserAccessible(10L));
+        verifyNoInteractions(multiDistrictAdminUserPolicy);
+    }
+
+    @Test
     void assertUserRequestInScope_validatesVillageAssignments() {
         UserContextDTO user = userWithRole(Constants.ROLE_AREA_MANAGER);
         Chiefdom assignedChiefdom = buildChiefdom(4L, 1L);
@@ -573,5 +605,148 @@ class GeoScopeServiceTest {
         chiefdom.setId(id);
         chiefdom.setDistrictId(districtId);
         return chiefdom;
+    }
+
+    // ---- UHIS-3796: assertTenantInScope and filterUsersInScope ----
+
+    private void loginAsDivisionalManagerOfDistrict1() {
+        UserContextDTO user = userWithRole(Constants.ROLE_DIVISIONAL_MANAGER);
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+        when(userDistrictRepository.findDistrictIdsByUserId(1L)).thenReturn(List.of(1L));
+    }
+
+    private static Organization organization(Long id, String formName, Long formDataId) {
+        Organization organization = new Organization();
+        organization.setId(id);
+        organization.setFormName(formName);
+        organization.setFormDataId(formDataId);
+        return organization;
+    }
+
+    @Test
+    void assertTenantInScope_unscopedCallerAlwaysPasses() {
+        UserContextDTO user = userWithRole(Constants.ROLE_SUPER_ADMIN);
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+
+        assertDoesNotThrow(() -> geoScopeService.assertTenantInScope(null));
+        verifyNoInteractions(organizationRepository);
+    }
+
+    @Test
+    void assertTenantInScope_inactiveFacilityInScope_passes() {
+        loginAsDivisionalManagerOfDistrict1();
+        Organization facility = organization(50L, Constants.FORM_NAME_HEALTH_FACILITY, 7L);
+        when(organizationRepository.findByIdAndIsDeletedFalse(50L)).thenReturn(facility);
+        List<Object[]> geo = new java.util.ArrayList<>();
+        geo.add(new Object[] {1L, 4L});
+        when(userGeoScopeRepository.findHealthFacilityGeoInAnyState(7L)).thenReturn(geo);
+
+        assertDoesNotThrow(() -> geoScopeService.assertTenantInScope(50L));
+    }
+
+    @Test
+    void assertTenantInScope_facilityInAnotherDistrict_isForbidden() {
+        loginAsDivisionalManagerOfDistrict1();
+        Organization facility = organization(50L, Constants.FORM_NAME_HEALTH_FACILITY, 7L);
+        when(organizationRepository.findByIdAndIsDeletedFalse(50L)).thenReturn(facility);
+        List<Object[]> geo = new java.util.ArrayList<>();
+        geo.add(new Object[] {2L, 8L});
+        when(userGeoScopeRepository.findHealthFacilityGeoInAnyState(7L)).thenReturn(geo);
+
+        assertThrows(ForbiddenException.class, () -> geoScopeService.assertTenantInScope(50L));
+    }
+
+    @Test
+    void assertTenantInScope_missingUnknownOrCountryTenant_isForbiddenForAScopedCaller() {
+        loginAsDivisionalManagerOfDistrict1();
+        Organization country = organization(60L, "country", 1L);
+        when(organizationRepository.findByIdAndIsDeletedFalse(60L)).thenReturn(country);
+
+        assertThrows(ForbiddenException.class, () -> geoScopeService.assertTenantInScope(null));
+        assertThrows(ForbiddenException.class, () -> geoScopeService.assertTenantInScope(99L));
+        assertThrows(ForbiddenException.class, () -> geoScopeService.assertTenantInScope(60L));
+    }
+
+    @Test
+    void filterUsersInScope_unscopedCallerSeesEveryone() {
+        UserContextDTO user = userWithRole(Constants.ROLE_SUPER_ADMIN);
+        userContextHolderMock.when(UserContextHolder::getUserDto).thenReturn(user);
+
+        assertEquals(java.util.Set.of(5L, 6L), geoScopeService.filterUsersInScope(List.of(5L, 6L)));
+    }
+
+    @Test
+    void filterUsersInScope_keepsUsersInTheCallersDistrictsOnly_andForADsoOnlyManageableOnes() {
+        loginAsDivisionalManagerOfDistrict1();
+        List<Object[]> inDistrict1 = new java.util.ArrayList<>();
+        inDistrict1.add(new Object[] {1L, null});
+        List<Object[]> inDistrict2 = new java.util.ArrayList<>();
+        inDistrict2.add(new Object[] {2L, null});
+        when(userGeoScopeRepository.findUserGeoIds(5L)).thenReturn(inDistrict1);
+        when(userGeoScopeRepository.findUserGeoIds(6L)).thenReturn(inDistrict2);
+        when(userGeoScopeRepository.findUserGeoIds(7L)).thenReturn(inDistrict1);
+
+        assertEquals(java.util.Set.of(5L, 7L), geoScopeService.filterUsersInScope(List.of(5L, 6L, 7L)));
+
+        when(multiDistrictAdminUserPolicy.appliesToCurrentUser()).thenReturn(true);
+        when(multiDistrictAdminUserPolicy.isUserManageable(5L)).thenReturn(true);
+        when(multiDistrictAdminUserPolicy.isUserManageable(7L)).thenReturn(false);
+
+        assertEquals(java.util.Set.of(5L), geoScopeService.filterUsersInScope(List.of(5L, 6L, 7L)));
+    }
+
+    @Test
+    void filterUsersInArea_checksLocationOnly_evenForADso() {
+        loginAsDivisionalManagerOfDistrict1();
+        List<Object[]> inDistrict1 = new java.util.ArrayList<>();
+        inDistrict1.add(new Object[] {1L, null});
+        List<Object[]> inDistrict2 = new java.util.ArrayList<>();
+        inDistrict2.add(new Object[] {2L, null});
+        when(userGeoScopeRepository.findUserGeoIds(5L)).thenReturn(inDistrict1);
+        when(userGeoScopeRepository.findUserGeoIds(6L)).thenReturn(inDistrict2);
+        when(userGeoScopeRepository.findUserGeoIds(7L)).thenReturn(inDistrict1);
+
+        assertEquals(java.util.Set.of(5L, 7L), geoScopeService.filterUsersInArea(List.of(5L, 6L, 7L)));
+        verify(multiDistrictAdminUserPolicy, never()).appliesToCurrentUser();
+        verify(multiDistrictAdminUserPolicy, never()).isUserManageable(anyLong());
+    }
+
+    @Test
+    void assertOrganizationReadable_notADso_isANoOp() {
+        loginAsDivisionalManagerOfDistrict1();
+        when(multiDistrictAdminUserPolicy.appliesToCurrentUser()).thenReturn(false);
+
+        assertDoesNotThrow(() -> geoScopeService.assertOrganizationReadable(50L));
+        verifyNoInteractions(organizationRepository);
+    }
+
+    @Test
+    void assertOrganizationReadable_dsoMayReadTheCountryAndAnUnknownId() {
+        loginAsDivisionalManagerOfDistrict1();
+        when(multiDistrictAdminUserPolicy.appliesToCurrentUser()).thenReturn(true);
+        Organization country = organization(60L, Constants.FORM_NAME_COUNTRY, 1L);
+        when(organizationRepository.findByIdAndIsDeletedFalse(60L)).thenReturn(country);
+
+        assertDoesNotThrow(() -> geoScopeService.assertOrganizationReadable(60L));
+        assertDoesNotThrow(() -> geoScopeService.assertOrganizationReadable(99L));
+    }
+
+    @Test
+    void assertOrganizationReadable_dsoAndFacilityElsewhere_isForbidden_butItsOwnIsReadable() {
+        loginAsDivisionalManagerOfDistrict1();
+        when(multiDistrictAdminUserPolicy.appliesToCurrentUser()).thenReturn(true);
+        Organization facilityElsewhere = organization(50L, Constants.FORM_NAME_HEALTH_FACILITY, 7L);
+        Organization ownFacility = organization(51L, Constants.FORM_NAME_HEALTH_FACILITY, 8L);
+        when(organizationRepository.findByIdAndIsDeletedFalse(50L)).thenReturn(facilityElsewhere);
+        when(organizationRepository.findByIdAndIsDeletedFalse(51L)).thenReturn(ownFacility);
+        List<Object[]> elsewhere = new java.util.ArrayList<>();
+        elsewhere.add(new Object[] {2L, 9L});
+        List<Object[]> own = new java.util.ArrayList<>();
+        own.add(new Object[] {1L, 4L});
+        when(userGeoScopeRepository.findHealthFacilityGeoInAnyState(7L)).thenReturn(elsewhere);
+        when(userGeoScopeRepository.findHealthFacilityGeoInAnyState(8L)).thenReturn(own);
+
+        assertThrows(ForbiddenException.class, () -> geoScopeService.assertOrganizationReadable(50L));
+        assertDoesNotThrow(() -> geoScopeService.assertOrganizationReadable(51L));
     }
 }
