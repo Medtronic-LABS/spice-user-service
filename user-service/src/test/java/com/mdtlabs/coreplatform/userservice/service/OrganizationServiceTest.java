@@ -4012,7 +4012,7 @@ class OrganizationServiceTest {
         UpdateDisplayValuesRequestDTO request = new UpdateDisplayValuesRequestDTO();
         request.setId(1L);
         request.setDisplayValues(Map.of("key", "value"));
-        ResponseEntity<SuccessMessage<Country>> responseEntity = new ResponseEntity<>(null, HttpStatus.OK);
+        ResponseEntity<SuccessMessage<Country>> responseEntity = ResponseEntity.ok().build();
 
         TestDataProvider.init();
         TestDataProvider.getStaticMock();

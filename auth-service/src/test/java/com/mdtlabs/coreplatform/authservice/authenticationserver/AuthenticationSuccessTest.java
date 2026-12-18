@@ -1,7 +1,7 @@
 package com.mdtlabs.coreplatform.authservice.authenticationserver;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.mdtlabs.coreplatform.authservice.repository.UserResyncRequestRepository;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ResyncDetailsDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.UserResyncRequest;

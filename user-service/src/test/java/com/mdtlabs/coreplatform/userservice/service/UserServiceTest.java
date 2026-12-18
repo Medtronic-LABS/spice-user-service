@@ -1,7 +1,7 @@
 package com.mdtlabs.coreplatform.userservice.service;
 
 import com.mdtlabs.coreplatform.userservice.util.UserTransactionExecutor;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import feign.Request;
 import feign.RetryableException;
 import java.net.SocketTimeoutException;

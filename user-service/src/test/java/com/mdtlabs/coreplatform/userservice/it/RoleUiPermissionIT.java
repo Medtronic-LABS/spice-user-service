@@ -10,7 +10,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 
@@ -78,7 +78,7 @@ class RoleUiPermissionIT extends AbstractUserServiceIT {
         UserContextHolder.getUserDto().setId(userId);
         JsonNode permissions = post("/user/profile", Map.of()).get("entity").get("permissions");
         List<String> keys = new ArrayList<>();
-        permissions.forEach(key -> keys.add(key.asText()));
+        permissions.forEach(key -> keys.add(key.asString()));
         return keys;
     }
 }

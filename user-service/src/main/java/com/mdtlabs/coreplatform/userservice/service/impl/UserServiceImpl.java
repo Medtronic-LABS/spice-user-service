@@ -26,8 +26,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
@@ -2664,8 +2664,9 @@ public class UserServiceImpl implements UserService {
      * Hashes (or stores, while hashing is disabled) a password supplied on a create path.
      */
     private void storeSuppliedPassword(User user) {
-        if (user.getPassword() != null && !user.getPassword().isBlank()) {
-            storePassword(user, user.getPassword());
+        String password = user.getPassword();
+        if (password != null && !password.isBlank()) {
+            storePassword(user, password);
         }
     }
 

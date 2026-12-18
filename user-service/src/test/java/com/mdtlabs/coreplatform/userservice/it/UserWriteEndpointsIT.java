@@ -20,7 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
@@ -36,7 +36,6 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.HealthFacility
  */
 class UserWriteEndpointsIT extends AbstractUserServiceIT {
 
-    private static final long ROLE_CHP = 7L;
 
     private long orgA;
     private long orgB;
@@ -86,9 +85,9 @@ class UserWriteEndpointsIT extends AbstractUserServiceIT {
 
     private static void assertSkRoleWithPrivileges(JsonNode roles) {
         assertEquals(1, roles.size(), "roles: " + roles);
-        assertEquals(Constants.ROLE_SHASTIYA_KORMI, roles.get(0).get("name").asText());
+        assertEquals(Constants.ROLE_SHASTIYA_KORMI, roles.get(0).get("name").asString());
         assertEquals(Set.of(UserItData.REPORT_PRIVILEGE_A, UserItData.REPORT_PRIVILEGE_B),
-                Set.of(roles.get(0).get("reportPrivileges").get(0).asText(), roles.get(0).get("reportPrivileges").get(1).asText()));
+                Set.of(roles.get(0).get("reportPrivileges").get(0).asString(), roles.get(0).get("reportPrivileges").get(1).asString()));
     }
 
     @Test

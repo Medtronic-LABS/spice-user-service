@@ -9,10 +9,11 @@ import java.util.concurrent.TimeUnit;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
 import jakarta.annotation.PostConstruct;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.crypto.RSADecrypter;
 import com.nimbusds.jwt.EncryptedJWT;
@@ -65,10 +66,10 @@ public class AuthenticationValidation {
      * @param jwtToken - jwt token of the logged in user
      * @return UserDTO - user information
      * @throws ParseException
-     * @throws JsonProcessingException
+     * @throws JacksonException
      */
     public ContextsDTO validateAspect(String jwtToken, String client, String cookie)
-            throws ParseException, JsonProcessingException {
+            throws ParseException, JacksonException {
         if (StringUtils.isBlank(jwtToken)) {
             jwtToken = Constants.SPACE;
         } else {
@@ -98,7 +99,7 @@ public class AuthenticationValidation {
         // UHIS-3588 (review P2-2): ignore fields this build doesn't know, so a token or assertion
         // issued by a newer build (e.g. one that added a role flag) still parses after a rollback
         // or while two versions run side by side.
-        ObjectMapper objectMapper = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        ObjectMapper objectMapper = JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
         // UHIS-3588: a token issued before the role flags existed has none of them; fill them in
         // from the role table so those sessions don't read every flag as false until re-login.
         JsonNode userData = objectMapper.valueToTree(rawJson);

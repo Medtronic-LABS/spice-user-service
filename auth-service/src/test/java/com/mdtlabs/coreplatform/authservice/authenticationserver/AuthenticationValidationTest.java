@@ -4,7 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.Mockito.*;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 import com.mdtlabs.coreplatform.authservice.common.TestDataProvider;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
@@ -78,7 +78,7 @@ public class AuthenticationValidationTest {
     }
 
     //@Test
-    void validateAspect_jwt() throws ParseException, JsonProcessingException, NoSuchAlgorithmException, JOSEException {
+    void validateAspect_jwt() throws ParseException, JacksonException, NoSuchAlgorithmException, JOSEException {
         KeyPairGenerator keyGen = KeyPairGenerator.getInstance("RSA");
         keyGen.initialize(2048);
         java.security.KeyPair keyPair = keyGen.generateKeyPair();
@@ -134,7 +134,7 @@ public class AuthenticationValidationTest {
     }
 
    // @Test
-    void validateAspectThrowsException() throws ParseException, JsonProcessingException, NoSuchAlgorithmException, JOSEException {
+    void validateAspectThrowsException() throws ParseException, JacksonException, NoSuchAlgorithmException, JOSEException {
         KeyPairGenerator keyGen = KeyPairGenerator.getInstance("RSA");
         keyGen.initialize(2048);
         java.security.KeyPair keyPair = keyGen.generateKeyPair();

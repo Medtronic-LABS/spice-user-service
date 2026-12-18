@@ -13,7 +13,7 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 
@@ -33,7 +33,6 @@ class UserReadEndpointsIT extends AbstractUserServiceIT {
     private long skId;
     private long poId;
     private long chaId;
-    private long skUsername;
     private String skName;
     private String poName;
     private String chaName;
@@ -77,7 +76,7 @@ class UserReadEndpointsIT extends AbstractUserServiceIT {
 
     private static List<String> names(JsonNode array, String field) {
         List<String> values = new ArrayList<>();
-        array.forEach(node -> values.add(node.get(field).asText()));
+        array.forEach(node -> values.add(node.get(field).asString()));
         return values;
     }
 
@@ -92,13 +91,13 @@ class UserReadEndpointsIT extends AbstractUserServiceIT {
     private static void assertReportPrivileges(JsonNode roles) {
         JsonNode skRole = null;
         for (JsonNode role : roles) {
-            if (Constants.ROLE_SHASTIYA_KORMI.equals(role.get("name").asText())) {
+            if (Constants.ROLE_SHASTIYA_KORMI.equals(role.get("name").asString())) {
                 skRole = role;
             }
         }
         assertTrue(skRole != null, "SK role missing from " + roles);
         assertEquals(Set.of(UserItData.REPORT_PRIVILEGE_A, UserItData.REPORT_PRIVILEGE_B),
-                Set.of(skRole.get("reportPrivileges").get(0).asText(), skRole.get("reportPrivileges").get(1).asText()));
+                Set.of(skRole.get("reportPrivileges").get(0).asString(), skRole.get("reportPrivileges").get(1).asString()));
     }
 
     private SearchRequestDTO tenantRequest() {
@@ -116,7 +115,7 @@ class UserReadEndpointsIT extends AbstractUserServiceIT {
         assertUserResponse(entity);
         assertReportPrivileges(entity.get("roles"));
         assertEquals(Set.of(UserItData.REPORT_PRIVILEGE_A, UserItData.REPORT_PRIVILEGE_B),
-                Set.of(entity.get("reportPrivileges").get(0).asText(), entity.get("reportPrivileges").get(1).asText()));
+                Set.of(entity.get("reportPrivileges").get(0).asString(), entity.get("reportPrivileges").get(1).asString()));
     }
 
     @Test
@@ -309,12 +308,12 @@ class UserReadEndpointsIT extends AbstractUserServiceIT {
         assertFalse(spice.isEmpty());
         JsonNode sk = null;
         for (JsonNode role : spice) {
-            if (Constants.ROLE_SHASTIYA_KORMI.equals(role.get("name").asText())) {
+            if (Constants.ROLE_SHASTIYA_KORMI.equals(role.get("name").asString())) {
                 sk = role;
             }
         }
         assertTrue(sk != null, "SK role missing from " + spice);
-        assertEquals("Shastiya Kormi", sk.get("displayName").asText());
+        assertEquals("Shastiya Kormi", sk.get("displayName").asString());
         assertEquals(2, sk.get("reportPrivileges").size());
     }
 
