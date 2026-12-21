@@ -1395,8 +1395,14 @@ public class UserServiceImpl implements UserService {
             allowedRoleNames.add(Constants.ROLE_AREA_MANAGER);
             // HO sees DMs; so does a DSO, which may create them (UHIS-3796). Not via isHeadOffice: the DSO is
             // not HO anywhere else.
-            if (multiDistrictAdminCaller || isHeadOffice(userContext)) {
+            boolean headOfficeCaller = !multiDistrictAdminCaller && isHeadOffice(userContext);
+            if (multiDistrictAdminCaller || headOfficeCaller) {
                 allowedRoleNames.add(Constants.ROLE_DIVISIONAL_MANAGER);
+            }
+            // HO creates DSOs, so it must find them without picking the DSO role filter (UHIS-4047).
+            // A DSO does not see its peers, and AM/DM sit below a DSO.
+            if (headOfficeCaller) {
+                allowedRoleNames.add(MultiDistrictAdminUserPolicy.ROLE_MULTI_DISTRICT_ADMIN);
             }
             roleNames = new ArrayList<>(allowedRoleNames);
             notInRoleNames = new ArrayList<>(Constants.SPICE_ADMIN_ROLE_FILTER);
@@ -1530,12 +1536,15 @@ public class UserServiceImpl implements UserService {
         // Clients that omit the flag (e.g. the district/chiefdom admin search) must not NPE on unboxing (UHIS-3915).
         boolean facilityUsersOnly = Boolean.TRUE.equals(request.getIsFacilityUsersOnly());
         RoleLevelVisibility roleLevelVisibility = resolveRoleLevelVisibility(userContext);
+        // The caller's own row is listed only while no role filter is picked; with one, it shows only if
+        // it matches the picked roles like any other row (UHIS-4047).
+        boolean includeLoggedInUser = Objects.isNull(requestRoleNames) || requestRoleNames.isEmpty();
         Page<Map<String, Object>> users;
         if (superAdminUsers) {
             UsersWithSuperAdminsNativeQueryParams superAdminsParams = new UsersWithSuperAdminsNativeQueryParams(
                     tenantIdArray, searchTerm, roleNameArray, notInRoleNameArray, Constants.SUPER_USER_USERNAME,
                     includesDisabled, roleLevelVisibility.loggedInUserId(), roleLevelVisibility.applyFilter(),
-                    roleLevelVisibility.viewerRoleLevel());
+                    roleLevelVisibility.viewerRoleLevel(), includeLoggedInUser);
             // Apply the same chiefdom/district scope the other branches use below — otherwise a
             // geo-scoped (AM/DM/HO) caller who also satisfies the superAdminUsers conditions, or an
             // unrestricted caller filtering by district, would see every super admin unfiltered.
@@ -1554,12 +1563,12 @@ public class UserServiceImpl implements UserService {
                         roleNameArray, notInRoleNameArray, insightsReportRoles, facilityUsersOnly,
                         includesDisabled, scopedChiefdomIds, scopedFacilityTenantIds,
                         roleLevelVisibility.loggedInUserId(), roleLevelVisibility.applyFilter(),
-                        roleLevelVisibility.viewerRoleLevel(), pageable);
+                        roleLevelVisibility.viewerRoleLevel(), includeLoggedInUser, pageable);
             } else {
                 users = userRepository.getUsersnativeWithChiefdomScope(tenantIdArray, searchTerm, countryId,
                         roleNameArray, notInRoleNameArray, insightsReportRoles, facilityUsersOnly,
                         includesDisabled, scopedChiefdomIds, roleLevelVisibility.loggedInUserId(),
-                        roleLevelVisibility.applyFilter(), roleLevelVisibility.viewerRoleLevel(), pageable);
+                        roleLevelVisibility.applyFilter(), roleLevelVisibility.viewerRoleLevel(), includeLoggedInUser, pageable);
             }
         } else if (scopedDistrictIds != null) {
             if (scopedFacilityTenantIds != null) {
@@ -1567,18 +1576,18 @@ public class UserServiceImpl implements UserService {
                         roleNameArray, notInRoleNameArray, insightsReportRoles, facilityUsersOnly,
                         includesDisabled, scopedDistrictIds, scopedFacilityTenantIds,
                         roleLevelVisibility.loggedInUserId(), roleLevelVisibility.applyFilter(),
-                        roleLevelVisibility.viewerRoleLevel(), pageable);
+                        roleLevelVisibility.viewerRoleLevel(), includeLoggedInUser, pageable);
             } else {
                 users = userRepository.getUsersnativeWithDistrictScope(tenantIdArray, searchTerm, countryId,
                         roleNameArray, notInRoleNameArray, insightsReportRoles, facilityUsersOnly,
                         includesDisabled, scopedDistrictIds, roleLevelVisibility.loggedInUserId(),
-                        roleLevelVisibility.applyFilter(), roleLevelVisibility.viewerRoleLevel(), pageable);
+                        roleLevelVisibility.applyFilter(), roleLevelVisibility.viewerRoleLevel(), includeLoggedInUser, pageable);
             }
         } else {
             users = userRepository.getUsersnative(tenantIdArray, searchTerm, countryId, roleNameArray,
                     notInRoleNameArray, insightsReportRoles, facilityUsersOnly, includesDisabled,
                     roleLevelVisibility.loggedInUserId(), roleLevelVisibility.applyFilter(),
-                    roleLevelVisibility.viewerRoleLevel(), pageable);
+                    roleLevelVisibility.viewerRoleLevel(), includeLoggedInUser, pageable);
         }
         List<Map<String, Object>> mappedResult = users.getContent().stream().toList();
         List<User> usersList = loadUsersForListResponse(extractOrderedUserIds(mappedResult));

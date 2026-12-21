@@ -253,9 +253,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
             " AND (:#{#query.applyRoleLevelFilter} = false OR result.id = :#{#query.loggedInUserId}"
             + " OR " + USER_MIN_ROLE_LEVEL_SUBQUERY + " > :#{#query.viewerRoleLevel})";
 
+    // The caller's own row is added past the role filter only for an unfiltered list (includeLoggedInUser);
+    // once the request names roles, it is listed only if it matches them like any other row (UHIS-4047).
     public static final String GET_USERS_WITH_SUPER_ADMINS_NATIVE = GET_USERS_BASE +
             " WHERE " +
-            " ((:#{#query.applyRoleLevelFilter} = true AND result.id = :#{#query.loggedInUserId})" +
+            " ((:#{#query.applyRoleLevelFilter} = true AND :#{#query.includeLoggedInUser} = true" +
+            " AND result.id = :#{#query.loggedInUserId})" +
             " OR (CAST(:#{#query.roles} AS VARCHAR[]) is null OR result.roleNames && CAST(:#{#query.roles} as varchar[]))) " +
             " AND  (CAST(:#{#query.notInRoles} AS VARCHAR[]) is null OR NOT (result.roleNames && CAST(:#{#query.notInRoles} as varchar[]))) " +
             " AND ((result.tenantId is null and result.username not in (:#{#query.userName})) or ((COALESCE(:#{#query.tenantIds}) is null) OR (result.organizationId && CAST(:#{#query.tenantIds} AS bigint[])))) " +
@@ -376,9 +379,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + " ) scoped_geo"
             + " WHERE scoped_geo.district_id IN (:districtIds)";
 
+    // The caller's own row is added past the role filter only for an unfiltered list (includeLoggedInUser);
+    // once the request names roles, it is listed only if it matches them like any other row (UHIS-4047).
+    // USER_ROLE_LEVEL_VISIBILITY_FILTER's own loggedInUserId exception is separate and stays: it only keeps
+    // the caller's row from being dropped by the level check, it never adds a row.
     public static final String GET_USERS_NATIVE_WHERE =
             " WHERE " +
-            " ((:applyRoleLevelFilter = true AND result.id = :loggedInUserId)" +
+            " ((:applyRoleLevelFilter = true AND :includeLoggedInUser = true AND result.id = :loggedInUserId)" +
             " OR (CAST(:roles AS VARCHAR[]) is null OR result.roleNames && CAST(:roles as varchar[]))) " +
             " AND (CAST(:notInRoles AS VARCHAR[]) is null OR NOT (result.roleNames && CAST(:notInRoles as varchar[]))) " +
             " AND (:countryId is null OR result.countryId = :countryId) " +
@@ -785,6 +792,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
                                              @Param("loggedInUserId") Long loggedInUserId,
                                              @Param("applyRoleLevelFilter") boolean applyRoleLevelFilter,
                                              @Param("viewerRoleLevel") Long viewerRoleLevel,
+                                             @Param("includeLoggedInUser") boolean includeLoggedInUser,
                                              Pageable pageable);
 
     @Query(value = GET_USERS_NATIVE_WITH_CHIEFDOM_SCOPE, countQuery = GET_USERS_NATIVE_WITH_CHIEFDOM_SCOPE_COUNT, nativeQuery = true)
@@ -797,6 +805,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
                                                               @Param("loggedInUserId") Long loggedInUserId,
                                                               @Param("applyRoleLevelFilter") boolean applyRoleLevelFilter,
                                                               @Param("viewerRoleLevel") Long viewerRoleLevel,
+                                                              @Param("includeLoggedInUser") boolean includeLoggedInUser,
                                                               Pageable pageable);
 
     @Query(value = GET_USERS_NATIVE_WITH_DISTRICT_SCOPE, countQuery = GET_USERS_NATIVE_WITH_DISTRICT_SCOPE_COUNT, nativeQuery = true)
@@ -809,6 +818,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
                                                               @Param("loggedInUserId") Long loggedInUserId,
                                                               @Param("applyRoleLevelFilter") boolean applyRoleLevelFilter,
                                                               @Param("viewerRoleLevel") Long viewerRoleLevel,
+                                                              @Param("includeLoggedInUser") boolean includeLoggedInUser,
                                                               Pageable pageable);
 
     /**
@@ -832,6 +842,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
                                                                         @Param("loggedInUserId") Long loggedInUserId,
                                                                         @Param("applyRoleLevelFilter") boolean applyRoleLevelFilter,
                                                                         @Param("viewerRoleLevel") Long viewerRoleLevel,
+                                                                        @Param("includeLoggedInUser") boolean includeLoggedInUser,
                                                                         Pageable pageable);
 
     /**
@@ -854,6 +865,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
                                                                         @Param("loggedInUserId") Long loggedInUserId,
                                                                         @Param("applyRoleLevelFilter") boolean applyRoleLevelFilter,
                                                                         @Param("viewerRoleLevel") Long viewerRoleLevel,
+                                                                        @Param("includeLoggedInUser") boolean includeLoggedInUser,
                                                                         Pageable pageable);
 
     /**
