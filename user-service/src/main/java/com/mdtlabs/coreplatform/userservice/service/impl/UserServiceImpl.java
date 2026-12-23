@@ -26,8 +26,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 import org.modelmapper.Conditions;
 import org.modelmapper.ModelMapper;
@@ -163,7 +163,9 @@ import com.mdtlabs.coreplatform.userservice.util.PersistentSessionRevoker;
 import com.mdtlabs.coreplatform.userservice.service.RoleService;
 import com.mdtlabs.coreplatform.userservice.service.UserService;
 import com.mdtlabs.coreplatform.userservice.service.geoscope.GeoScopeService;
+import com.mdtlabs.coreplatform.userservice.service.geoscope.MultiDistrictAdminUserPolicy;
 import com.mdtlabs.coreplatform.commonservice.common.geoscope.GeoScope;
+import com.mdtlabs.coreplatform.commonservice.common.geoscope.GeoScopeResolver;
 
 /**
  * <p>
@@ -250,6 +252,7 @@ public class UserServiceImpl implements UserService {
     private final UserTransactionExecutor userTransactionExecutor;
     private final PersistentSessionRevoker persistentSessionRevoker;
     private final UserResyncRequestRepository userResyncRequestRepository;
+    private final MultiDistrictAdminUserPolicy multiDistrictAdminUserPolicy;
 
     private final int urlLength = 10;
 
@@ -293,7 +296,8 @@ public class UserServiceImpl implements UserService {
                            SkProgramOrganizerRepository skProgramOrganizerRepository,
                            UserTransactionExecutor userTransactionExecutor,
                            PersistentSessionRevoker persistentSessionRevoker,
-                           UserResyncRequestRepository userResyncRequestRepository) {
+                           UserResyncRequestRepository userResyncRequestRepository,
+                           MultiDistrictAdminUserPolicy multiDistrictAdminUserPolicy) {
         this.adminApiInterface = adminApiInterface;
         this.userRepository = userRepository;
         this.notificationInterface = notificationInterface;
@@ -324,6 +328,7 @@ public class UserServiceImpl implements UserService {
         this.userTransactionExecutor = userTransactionExecutor;
         this.persistentSessionRevoker = persistentSessionRevoker;
         this.userResyncRequestRepository = userResyncRequestRepository;
+        this.multiDistrictAdminUserPolicy = multiDistrictAdminUserPolicy;
     }
 
     @Value("${superset-enable}")
@@ -672,6 +677,7 @@ public class UserServiceImpl implements UserService {
                 || request.getNewPassword().isBlank()) {
             throw new DataNotAcceptableException(2011);
         }
+        assertAccessibleToMultiDistrictAdmin(request.getUserId());
 
         boolean isSuperUser =
             userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
@@ -1368,6 +1374,7 @@ public class UserServiceImpl implements UserService {
         sorts.add(new Sort.Order(Sort.Direction.DESC, Constants.ID));
         Pageable pageable = Pagination.setPagination(request.getSkip(), request.getLimit(),
                 sorts);
+        boolean multiDistrictAdminCaller = multiDistrictAdminUserPolicy.appliesToCurrentUser();
         List<String> roleNames = null;
         List<String> notInRoleNames = null;
         Map<String, List<RoleResponseDTO>> roleMap = roleService.getRoleGroups(request);
@@ -1386,7 +1393,9 @@ public class UserServiceImpl implements UserService {
             // Same-role peers are excluded via role-level visibility filtering in SQL.
             Set<String> allowedRoleNames = new LinkedHashSet<>(Constants.MOBILE_APP_ROLES);
             allowedRoleNames.add(Constants.ROLE_AREA_MANAGER);
-            if (isHeadOffice(userContext)) {
+            // HO sees DMs; so does a DSO, which may create them (UHIS-3796). Not via isHeadOffice: the DSO is
+            // not HO anywhere else.
+            if (multiDistrictAdminCaller || isHeadOffice(userContext)) {
                 allowedRoleNames.add(Constants.ROLE_DIVISIONAL_MANAGER);
             }
             roleNames = new ArrayList<>(allowedRoleNames);
@@ -1436,6 +1445,17 @@ public class UserServiceImpl implements UserService {
         Set<Long> tenantIds = new HashSet<>();
         if (requestRoleNames != null && !requestRoleNames.isEmpty()) {
             roleNames = requestRoleNames;
+        }
+        if (multiDistrictAdminCaller) {
+            // A DSO sees only users it may manage: an assignable role, and no role other than assignable
+            // or REPORTS-group ones (UHIS-3796). Location is narrowed below like for any DISTRICT user.
+            roleNames = multiDistrictAdminUserPolicy.visibleRoleNames(roleNames);
+            if (roleNames.isEmpty()) {
+                return emptyResponse(response);
+            }
+            List<String> hiddenRoleNames = new ArrayList<>(Objects.isNull(notInRoleNames) ? List.of() : notInRoleNames);
+            hiddenRoleNames.addAll(multiDistrictAdminUserPolicy.hiddenRoleNames());
+            notInRoleNames = hiddenRoleNames.stream().distinct().toList();
         }
 
         if (Objects.nonNull(request.getTenantIds()) && !request.getTenantIds().isEmpty()) {
@@ -1975,6 +1995,7 @@ public class UserServiceImpl implements UserService {
         if (Objects.isNull(request.getId())) {
             throw new DataNotAcceptableException(2013);
         }
+        assertAccessibleToMultiDistrictAdmin(request.getId());
         User user = getUserById(request.getId());
         if (!Boolean.TRUE.equals(user.getIsBlocked())) {
             throw new BadRequestException(2014);
@@ -2440,6 +2461,12 @@ public class UserServiceImpl implements UserService {
         if (Objects.isNull(user)) {
             return userDTO;
         }
+        // UHIS-3796: a DSO learns only that the email or username is taken, not the details of a user outside its
+        // districts or with a role it may not manage.
+        if (multiDistrictAdminUserPolicy.appliesToCurrentUser()
+                && geoScopeService.filterUsersInScope(List.of(user.getId())).isEmpty()) {
+            throw new DataConflictException(2002);
+        }
 
         if (CommonUtil.isCommunityApp(requestData.getAppTypes())) {
             if (!user.isActive()) {
@@ -2637,8 +2664,9 @@ public class UserServiceImpl implements UserService {
      * Hashes (or stores, while hashing is disabled) a password supplied on a create path.
      */
     private void storeSuppliedPassword(User user) {
-        if (user.getPassword() != null && !user.getPassword().isBlank()) {
-            storePassword(user, user.getPassword());
+        String password = user.getPassword();
+        if (password != null && !password.isBlank()) {
+            storePassword(user, password);
         }
     }
 
@@ -2834,11 +2862,6 @@ public class UserServiceImpl implements UserService {
         return result;
     }
 
-    /** Roles tagged to districts only (Divisional Manager, Head Office). */
-    private static final List<String> DISTRICT_SCOPED_ROLES = List.of(
-            Constants.ROLE_DIVISIONAL_MANAGER,
-            Constants.ROLE_HO);
-
     /** Roles that see only explicitly assigned geo (upazila/district/branch) in report filter APIs. */
     private static final List<String> ASSIGNED_GEO_SCOPED_ROLES = List.of(
             Constants.ROLE_AREA_MANAGER,
@@ -2863,9 +2886,7 @@ public class UserServiceImpl implements UserService {
 
         boolean areaManager = userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
                 userId, List.of(Constants.ROLE_AREA_MANAGER));
-        boolean districtScopedRole = !areaManager
-                && userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                        userId, DISTRICT_SCOPED_ROLES);
+        boolean districtScopedRole = !areaManager && hasDistrictScopedRole(userId);
 
         List<Chiefdom> chiefdoms;
         if (areaManager) {
@@ -2881,12 +2902,7 @@ public class UserServiceImpl implements UserService {
             chiefdoms = chiefdomRepository.findActiveChiefdomsByDistrictIdInAndIdIn(
                     distinctDistrictIds, assignedChiefdomIds);
         } else if (districtScopedRole) {
-            List<Long> assignedDistrictIds = userDistrictRepository
-                    .findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId).stream()
-                    .map(UserDistrict::getDistrictId)
-                    .filter(Objects::nonNull)
-                    .distinct()
-                    .toList();
+            List<Long> assignedDistrictIds = getAssignedDistrictIds(userId);
             List<Long> allowedDistrictIds = distinctDistrictIds.stream()
                     .filter(assignedDistrictIds::contains)
                     .toList();
@@ -2902,6 +2918,24 @@ public class UserServiceImpl implements UserService {
             return List.of();
         }
         return chiefdoms.stream().map(this::toUpazilaDto).toList();
+    }
+
+    /**
+     * True when the user holds an active role whose {@code geo_scope_level} is {@code DISTRICT}: today
+     * {@code MULTI_DISTRICT_ADMIN} (DSO), {@code HO} and {@code DIVISIONAL_MANAGER}. Read from the database,
+     * not role names, so a role moved to DISTRICT later is covered (UHIS-3796).
+     */
+    private boolean hasDistrictScopedRole(Long userId) {
+        List<String> levels = userRepository.findActiveGeoScopeLevelsByUserId(userId);
+        return levels != null && levels.contains(GeoScopeResolver.LEVEL_DISTRICT);
+    }
+
+    private List<Long> getAssignedDistrictIds(Long userId) {
+        return userDistrictRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId).stream()
+                .map(UserDistrict::getDistrictId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
     }
 
     private UpazilaDTO toUpazilaDto(Chiefdom chiefdom) {
@@ -2933,9 +2967,7 @@ public class UserServiceImpl implements UserService {
 
         boolean areaManager = userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
                 userId, List.of(Constants.ROLE_AREA_MANAGER));
-        boolean districtScopedRole = !areaManager
-                && userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                        userId, DISTRICT_SCOPED_ROLES);
+        boolean districtScopedRole = !areaManager && hasDistrictScopedRole(userId);
 
         List<District> districts;
         if (areaManager) {
@@ -2961,12 +2993,7 @@ public class UserServiceImpl implements UserService {
                     ? districtRepository.findActiveDistrictsByIdIn(derivedDistrictIds)
                     : districtRepository.findActiveDistrictsByDivisionIdInAndIdIn(distinctDivisionIds, derivedDistrictIds);
         } else if (districtScopedRole) {
-            List<Long> assignedDistrictIds = userDistrictRepository
-                    .findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId).stream()
-                    .map(UserDistrict::getDistrictId)
-                    .filter(Objects::nonNull)
-                    .distinct()
-                    .toList();
+            List<Long> assignedDistrictIds = getAssignedDistrictIds(userId);
             if (assignedDistrictIds.isEmpty()) {
                 return List.of();
             }
@@ -2986,6 +3013,16 @@ public class UserServiceImpl implements UserService {
             return List.of();
         }
         return districts.stream().map(this::toDistrictDto).toList();
+    }
+
+    /**
+     * Applies the DSO user checks (location and roles, see {@link GeoScopeService#assertUserAccessible}) to
+     * an endpoint that has no location check of its own. Other roles keep today's behaviour (UHIS-3796).
+     */
+    private void assertAccessibleToMultiDistrictAdmin(Long userId) {
+        if (multiDistrictAdminUserPolicy.appliesToCurrentUser()) {
+            geoScopeService.assertUserAccessible(userId);
+        }
     }
 
     /**
@@ -3054,6 +3091,13 @@ public class UserServiceImpl implements UserService {
                 return List.of();
             }
             scopedBranchIds = assignedBranchIds;
+        } else if (hasDistrictScopedRole(userId)) {
+            // DSO and HO have no branch tags: they see the branches in their assigned districts (UHIS-3796).
+            List<Long> assignedDistrictIds = getAssignedDistrictIds(userId);
+            if (assignedDistrictIds.isEmpty()
+                    || filterChiefdomIdsByDistricts(List.of(chiefdomId), assignedDistrictIds).isEmpty()) {
+                return List.of();
+            }
         }
 
         BranchReportFilterCriteria criteria = BranchReportFilterCriteria.builder()
@@ -3115,6 +3159,20 @@ public class UserServiceImpl implements UserService {
             effectiveBranchIds = sanitizedRequestedBranchIds.stream()
                     .filter(allowedBranchIdSet::contains)
                     .distinct()
+                    .toList();
+            if (effectiveBranchIds.isEmpty()) {
+                return Collections.emptyList();
+            }
+        } else if (hasDistrictScopedRole(userId)) {
+            // DSO and HO: keep only the requested branches inside their assigned districts (UHIS-3796).
+            Set<Long> assignedDistrictIds = new HashSet<>(getAssignedDistrictIds(userId));
+            if (assignedDistrictIds.isEmpty()) {
+                return Collections.emptyList();
+            }
+            effectiveBranchIds = branchRepository
+                    .findByIdInAndIsDeletedFalseOrderByNameAsc(new HashSet<>(sanitizedRequestedBranchIds)).stream()
+                    .filter(branch -> assignedDistrictIds.contains(branch.getDistrictId()))
+                    .map(Branch::getId)
                     .toList();
             if (effectiveBranchIds.isEmpty()) {
                 return Collections.emptyList();
@@ -3318,6 +3376,12 @@ public class UserServiceImpl implements UserService {
                 : Constants.ROLE_COMMUNITY_HEALTH_ASSISTANT;
         peerSupervisors.addAll(userTransactionExecutor.loadUsers(
                 () -> userRepository.getUsersByRoleName(roleName, tenantIds), RESPONSE_ASSOCIATIONS));
+        // UHIS-3796: the tenant ids come from the request, so a DSO gets only the supervisors inside its districts.
+        // By location only: the facility form shows them, and a DSO may not manage these roles.
+        if (multiDistrictAdminUserPolicy.appliesToCurrentUser()) {
+            Set<Long> inArea = geoScopeService.filterUsersInArea(peerSupervisors.stream().map(User::getId).toList());
+            peerSupervisors.removeIf(supervisor -> !inArea.contains(supervisor.getId()));
+        }
         return modelMapper.map(peerSupervisors, new TypeToken<List<UserResponseDTO>>() {
         }.getType());
     }
@@ -3338,8 +3402,12 @@ public class UserServiceImpl implements UserService {
         if (Objects.isNull(request.getTenantId())) {
             throw new DataNotFoundException(1108);
         }
-        return mapUsersToUserResponseDTO(userTransactionExecutor.loadUsers(
-                () -> userRepository.findAllByTenantId(List.of(request.getTenantId())), LIST_RESPONSE_ASSOCIATIONS));
+        List<User> users = userTransactionExecutor.loadUsers(
+                () -> userRepository.findAllByTenantId(List.of(request.getTenantId())), LIST_RESPONSE_ASSOCIATIONS);
+        // UHIS-3796: a geo-scoped caller (DSO, HO, DM, AM) sees only the users it may see. Filtered rather than
+        // refused, so the district and upazila details pages that call this still open; no-op when unscoped.
+        Set<Long> visibleIds = geoScopeService.filterUsersInScope(users.stream().map(User::getId).toList());
+        return mapUsersToUserResponseDTO(users.stream().filter(user -> visibleIds.contains(user.getId())).toList());
     }
 
     /**
@@ -3597,8 +3665,24 @@ public class UserServiceImpl implements UserService {
             }
         }
         userResponse.setRoles(roles);
+        userResponse.setPermissions(getUiPermissionKeys(userRoles));
         populateShasthyaShebikasForUser(userResponse, user);
         return userResponse;
+    }
+
+    /**
+     * UHIS-3797: the web permission keys of all the user's active roles, not only the roles shown for this
+     * client, because a key belongs to the user. Empty for a role with no keys, which is every role except
+     * MULTI_DISTRICT_ADMIN today, so those users see no change.
+     */
+    private List<String> getUiPermissionKeys(List<Role> userRoles) {
+        List<String> roleNames = userRoles.stream()
+                .filter(role -> role.isActive() && !role.isDeleted())
+                .map(Role::getName)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        return new ArrayList<>(roleService.getUiPermissionKeys(roleNames));
     }
 
     /**
@@ -3749,8 +3833,14 @@ public class UserServiceImpl implements UserService {
         if (!CommonUtil.isValidSearchData(searchTerm, Constants.USER_SEARCH_TERM)) {
             return Map.of(Constants.COUNT, Constants.ZERO, Constants.DATA, lockedUsersDtos);
         }
-        Pageable pageable = Pagination.setPagination(requestObject.getSkip(), requestObject.getLimit(),
-                Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
+        // UHIS-3796: a geo-scoped caller (DSO, HO, DM, AM) sees only locked users it may see. Its query is read
+        // unpaged and filtered, then paged here, so the count stays right; locked users are few.
+        GeoScope callerScope = geoScopeService.resolveForCurrentUser();
+        boolean isGeoScoped = Objects.nonNull(callerScope) && callerScope.isGeoScoped();
+        Pageable pageable = isGeoScoped
+                ? Pagination.setPagination(0, Integer.MAX_VALUE, Constants.UPDATED_AT, Constants.BOOLEAN_FALSE)
+                : Pagination.setPagination(requestObject.getSkip(), requestObject.getLimit(),
+                        Constants.UPDATED_AT, Constants.BOOLEAN_FALSE);
         Page<User> lockedUsers = null;
         long totalCount = 0;
         if (Objects.nonNull(requestObject.getRoleType()) && requestObject.getRoleType().equals(Constants.ROLE_HEALTH_FACILITY_ADMIN)) {
@@ -3772,7 +3862,17 @@ public class UserServiceImpl implements UserService {
                 lockedUsers = userRepository.getLockedUsers(searchTerm, tenantIdList, pageable);
             }
         }
-        if(!Objects.isNull(lockedUsers)){
+        if (!Objects.isNull(lockedUsers) && isGeoScoped) {
+            List<User> found = lockedUsers.getContent();
+            Set<Long> visibleIds = geoScopeService.filterUsersInScope(found.stream().map(User::getId).toList());
+            List<User> visible = found.stream().filter(user -> visibleIds.contains(user.getId())).toList();
+            int limit = requestObject.getLimit() != 0 ? requestObject.getLimit() : 10; // as Pagination.setPagination
+            int from = Math.min(Math.max(requestObject.getSkip(), 0), visible.size());
+            int to = Math.min(from + limit, visible.size());
+            lockedUsersDtos = modelMapper.map(visible.subList(from, to), new TypeToken<List<UserOrganizationDTO>>() {
+            }.getType());
+            totalCount = visible.size();
+        } else if (!Objects.isNull(lockedUsers)) {
             lockedUsersDtos = modelMapper.map(lockedUsers.stream().toList(), new TypeToken<List<UserOrganizationDTO>>() {
             }.getType());
             totalCount = lockedUsers.getTotalElements();
@@ -3960,6 +4060,7 @@ public class UserServiceImpl implements UserService {
      * {@inheritDoc}
      */
     public void reassignUser(UserRequestDTO requestDTO) {
+        assertReassignUsersInScope(requestDTO);
         UserResponseDTO userResponseDTO = null;
         if (!Objects.isNull(requestDTO.getUsername())) {
             userResponseDTO = organizationService.addAdmin(requestDTO);
@@ -4004,11 +4105,29 @@ public class UserServiceImpl implements UserService {
     }
 
     /**
+     * UHIS-3796: every user a reassignment touches must be one the caller may act on (its area and, for a DSO, its
+     * manageable roles): the user being deactivated and each CHW and peer supervisor in the list. Checked before
+     * anything is created or changed. No-op for unscoped callers.
+     */
+    private void assertReassignUsersInScope(UserRequestDTO requestDTO) {
+        geoScopeService.assertUserAccessible(requestDTO.getDeactivateUserId());
+        if (Objects.isNull(requestDTO.getReassignUserList())) {
+            return;
+        }
+        requestDTO.getReassignUserList().forEach(user -> {
+            geoScopeService.assertUserAccessible(user.get(Constants.CHW_ID));
+            geoScopeService.assertUserAccessible(user.get(Constants.PEER_SUPERVISOR_ID));
+        });
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Transactional
     public void deactivateHealthFacilityUser(SearchRequestDTO requestDTO) {
-        List<User> users = userRepository.findAllUsersInHealthFacility(requestDTO.getTenantId(), Constants.BOOLEAN_TRUE);
+        // UHIS-3796: a direct call must not reach a facility outside the caller's area (admin-service checks too)
+        geoScopeService.assertTenantInScope(requestDTO.getTenantId());
+        List<User> users =userRepository.findAllUsersInHealthFacility(requestDTO.getTenantId(), Constants.BOOLEAN_TRUE);
         HealthFacility healthFacility = adminApiInterface.getHealthFacilityById(CommonUtil.getAuthToken(), CommonUtil.getClient(), requestDTO.getId());
         Set<Long> villageIds = healthFacility.getLinkedVillages().stream().map(Village::getId).collect(Collectors.toSet());
         Map<String, Set<Long>> removedUsers = new HashMap<>();
@@ -4225,6 +4344,11 @@ public class UserServiceImpl implements UserService {
         if (Objects.isNull(requestDTO.getUserId())) {
             throw new SpiceValidation(2013);
         }
+        // UHIS-3796: a DSO may list the CHWs only of a supervisor inside its districts.
+        if (multiDistrictAdminUserPolicy.appliesToCurrentUser()
+                && geoScopeService.filterUsersInArea(List.of(requestDTO.getUserId())).isEmpty()) {
+            throw new ForbiddenException(1001);
+        }
         Pageable pageable = Pagination.setPagination(requestDTO.getSkip(), requestDTO.getLimit());
         Page<Map<String, Object>> users = userRepository.getChwsByPeerSupervisors(requestDTO.getUserId(), pageable);
         return Objects.nonNull(users) ? users.stream().map(user ->
@@ -4290,6 +4414,11 @@ public class UserServiceImpl implements UserService {
      */
     @Transactional
     public void activateHealthFacilityUser(SearchRequestDTO requestDTO) {
+        // UHIS-3796: a direct call must not reach a facility outside the caller's area (admin-service checks too)
+        geoScopeService.assertTenantInScope(requestDTO.getTenantId());
+        // The users to restore are looked up by id, so id must be the facility of the checked tenant; otherwise an
+        // in-scope tenant could carry another facility's id. admin-service always sends a matching pair.
+        assertTenantIsHealthFacility(requestDTO.getTenantId(), requestDTO.getId());
         DeactivatedHealthFacilityUser deactivatedFacility = deactivatedHealthfacilityUserRepository.findByHealthFacilityId(requestDTO.getId());
         List<User> userList = userRepository.findAllUsersInHealthFacility(requestDTO.getTenantId(), Constants.BOOLEAN_FALSE);
         Set<Long> userIds = new HashSet<>();
@@ -4305,6 +4434,19 @@ public class UserServiceImpl implements UserService {
             activateUsers(userIds, deactivatedFacility, removedUsers, requestDTO.getTenantId());
 
         deactivatedHealthfacilityUserRepository.save(deactivatedFacility);
+        }
+    }
+
+    /**
+     * UHIS-3796: refuses a request whose {@code healthFacilityId} is not the facility behind organization
+     * {@code tenantId}. A facility organization stores the facility's id as its {@code formDataId}.
+     */
+    private void assertTenantIsHealthFacility(Long tenantId, Long healthFacilityId) {
+        Organization organization = Objects.isNull(tenantId) ? null : organizationService.getOrganizationById(tenantId);
+        if (Objects.isNull(organization) || Objects.isNull(healthFacilityId)
+                || !Constants.FORM_NAME_HEALTH_FACILITY.equals(organization.getFormName())
+                || !healthFacilityId.equals(organization.getFormDataId())) {
+            throw new BadRequestException(21011, "The health facility does not match the tenant id");
         }
     }
 

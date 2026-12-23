@@ -19,6 +19,7 @@ import com.mdtlabs.coreplatform.commonservice.common.contexts.UserContextHolder;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.RoleResponseDTO;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
 import org.junit.jupiter.api.Test;
@@ -46,6 +47,18 @@ class RoleServiceTest {
     @Mock
     RoleRepository roleRepository;
 
+    /**
+     * Some tests put a Mockito mock {@link com.mdtlabs.coreplatform.commonservice.common.model.dto.UserContextDTO}
+     * into the thread-local {@link UserContextHolder}. Left there, every later test class in the same JVM that
+     * builds an entity inside {@code when(...).thenReturn(...)} calls that mock from the {@code BaseEntity}
+     * constructor and fails with {@code UnfinishedStubbingException} (seen in {@code UserServiceTest} whenever
+     * the class order runs this class first).
+     */
+    @AfterEach
+    void clearUserContext() {
+        UserContextHolder.clear();
+    }
+
     @Test
     void addRole() {
         Role role = TestDataProvider.getRole();
@@ -53,6 +66,21 @@ class RoleServiceTest {
 
         Role response = roleService.addRole(role);
         assertNotNull(response);
+    }
+
+    @Test
+    void getUiPermissionKeys_delegatesToTheRepository() {
+        List<String> keys = List.of("REGION_VIEW");
+        when(roleRepository.findUiPermissionKeysByRoleNames(List.of("MULTI_DISTRICT_ADMIN"))).thenReturn(keys);
+
+        org.junit.jupiter.api.Assertions.assertEquals(keys, roleService.getUiPermissionKeys(List.of("MULTI_DISTRICT_ADMIN")));
+    }
+
+    @Test
+    void getUiPermissionKeys_noRoles_returnsEmptyWithoutAQuery() {
+        org.junit.jupiter.api.Assertions.assertTrue(roleService.getUiPermissionKeys(List.of()).isEmpty());
+        org.junit.jupiter.api.Assertions.assertTrue(roleService.getUiPermissionKeys(null).isEmpty());
+        org.mockito.Mockito.verify(roleRepository, org.mockito.Mockito.never()).findUiPermissionKeysByRoleNames(org.mockito.ArgumentMatchers.any());
     }
 
     @Test

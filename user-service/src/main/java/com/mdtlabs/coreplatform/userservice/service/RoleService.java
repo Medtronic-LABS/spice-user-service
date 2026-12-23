@@ -1,5 +1,6 @@
 package com.mdtlabs.coreplatform.userservice.service;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -136,5 +137,14 @@ public interface RoleService {
      * @return A set of roles associated with the given group names.
      */
     Set<Role> findAllByGroupNamesIn(List<String> groupNames);
+
+    /**
+     * UHIS-3797: the active web permission keys of the given roles, each once, sorted. They decide only
+     * what the web app shows; API access stays with {@code api_role_permission}.
+     *
+     * @param roleNames role names of the user
+     * @return the keys, empty when none of the roles has any
+     */
+    List<String> getUiPermissionKeys(Collection<String> roleNames);
 
 }

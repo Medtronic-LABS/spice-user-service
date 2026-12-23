@@ -13,8 +13,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 /**
  * <p>
  * UHIS-3774: checks, against the real Flyway-migrated Postgres, the rows V2026_12_11_004 grants on both hops
- * of the Program Organizer and Shasthya Kormi tagging lookups. MULTI_DISTRICT_ADMIN is deliberately not granted
- * here: it belongs to UHIS-3796.
+ * of the Program Organizer and Shasthya Kormi tagging lookups. MULTI_DISTRICT_ADMIN is not granted by
+ * V2026_12_11_004 but by V2026_12_13_000 (UHIS-3796), so the final rows hold it too.
  * </p>
  */
 class ProgramOrganizerTaggingPermissionMigrationIT extends AbstractUserServiceIT {
@@ -42,6 +42,6 @@ class ProgramOrganizerTaggingPermissionMigrationIT extends AbstractUserServiceIT
                         + " WHERE method = 'POST' AND api = ? AND service_name = ?", String.class, api, serviceName);
         assertTrue(roles.containsAll(ROLES), () -> api + " is missing roles: " + roles);
         assertEquals(roles.size(), roles.stream().distinct().count(), () -> api + " has duplicate roles: " + roles);
-        assertFalse(roles.contains("MULTI_DISTRICT_ADMIN"), () -> api + " grants DSO, which belongs to UHIS-3796");
+        assertTrue(roles.contains("MULTI_DISTRICT_ADMIN"), () -> api + " is missing MULTI_DISTRICT_ADMIN: " + roles);
     }
 }

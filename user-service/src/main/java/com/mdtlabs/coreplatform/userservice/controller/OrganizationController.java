@@ -251,7 +251,7 @@ public class OrganizationController {
     @GetMapping("/details/{id}")
     public ResponseEntity<Organization> getOrganizationById(
             @PathVariable(value = Constants.ID) long organizationId) {
-        return ResponseEntity.ok().body(organizationService.getOrganizationById(organizationId));
+        return ResponseEntity.ok().body(organizationService.getOrganizationByIdForCaller(organizationId));
     }
 
     /**

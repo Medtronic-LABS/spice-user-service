@@ -19,7 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 import com.mdtlabs.coreplatform.authservice.authenticationserver.AuthenticationSuccess;
 import com.mdtlabs.coreplatform.authservice.authenticationserver.AuthenticationValidation;
 import com.mdtlabs.coreplatform.authservice.authenticationserver.PersistentSessionCookies;
@@ -86,7 +86,7 @@ public class AuthenticationControllerTest {
     String client = "client";
     
     @Test
-    void authenticateToken() throws JsonProcessingException, ParseException {
+    void authenticateToken() throws JacksonException, ParseException {
         ContextsDTO context = new ContextsDTO(null, null);
         
         when(authenticationValidation.validateAspect(token, client, null)).thenReturn(context);
@@ -97,7 +97,7 @@ public class AuthenticationControllerTest {
     }
     
     @Test
-    void deleteToken() throws JsonProcessingException, ParseException {
+    void deleteToken() throws JacksonException, ParseException {
         doReturn(null).when(authenticationValidation).validateAspect(token, client, null);
         doNothing().when(userTokenService).deleteUserTokenByUserName(TestConstants.USER_NAME, 1L);
         
@@ -105,7 +105,7 @@ public class AuthenticationControllerTest {
     }
     
     @Test
-    void deleteUsersToken() throws JsonProcessingException, ParseException {
+    void deleteUsersToken() throws JacksonException, ParseException {
         Map<Long, String> usernameIdMap = Map.of(1L, TestConstants.USER_NAME);
         doReturn(null).when(authenticationValidation).validateAspect(token, client, null);
         doNothing().when(userTokenService).deleteUsersToken(usernameIdMap);
@@ -114,7 +114,7 @@ public class AuthenticationControllerTest {
     }
 
     @Test
-    void mintMigrationAssertion() throws JsonProcessingException, ParseException {
+    void mintMigrationAssertion() throws JacksonException, ParseException {
         UserContextDTO callerDetail = new UserContextDTO();
         ContextsDTO callerContext = new ContextsDTO(callerDetail, null);
         ContextsDTO mintedContext = new ContextsDTO(new UserContextDTO(), null);

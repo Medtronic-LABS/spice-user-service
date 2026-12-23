@@ -1,7 +1,9 @@
 package com.mdtlabs.coreplatform.userservice.service.geoscope;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -52,6 +54,7 @@ public class GeoScopeServiceImpl implements GeoScopeService {
     private final VillageRepository villageRepository;
     private final BranchRepository branchRepository;
     private final OrganizationRepository organizationRepository;
+    private final MultiDistrictAdminUserPolicy multiDistrictAdminUserPolicy;
 
     public GeoScopeServiceImpl(UserChiefdomRepository userChiefdomRepository,
                                UserDistrictRepository userDistrictRepository,
@@ -62,7 +65,8 @@ public class GeoScopeServiceImpl implements GeoScopeService {
                                UserRepository userRepository,
                                VillageRepository villageRepository,
                                BranchRepository branchRepository,
-                               OrganizationRepository organizationRepository) {
+                               OrganizationRepository organizationRepository,
+                               MultiDistrictAdminUserPolicy multiDistrictAdminUserPolicy) {
         this.userChiefdomRepository = userChiefdomRepository;
         this.userDistrictRepository = userDistrictRepository;
         this.userDivisionRepository = userDivisionRepository;
@@ -73,6 +77,7 @@ public class GeoScopeServiceImpl implements GeoScopeService {
         this.villageRepository = villageRepository;
         this.branchRepository = branchRepository;
         this.organizationRepository = organizationRepository;
+        this.multiDistrictAdminUserPolicy = multiDistrictAdminUserPolicy;
     }
 
     @Override
@@ -154,6 +159,8 @@ public class GeoScopeServiceImpl implements GeoScopeService {
         if (!isUserInScope(userId, scope)) {
             throw new ForbiddenException(FORBIDDEN_ERROR_CODE);
         }
+        // A DSO also needs the user's roles to be ones it may manage (UHIS-3796); no-op for other roles.
+        multiDistrictAdminUserPolicy.assertUserManageable(userId);
     }
 
     @Override
@@ -316,6 +323,90 @@ public class GeoScopeServiceImpl implements GeoScopeService {
         for (Branch branch : branches) {
             assertDistrictAndChiefdomAccessible(branch.getDistrictId(), branch.getChiefdomId(), scope);
         }
+    }
+
+    @Override
+    public void assertTenantInScope(Long tenantId) {
+        GeoScope scope = resolveForCurrentUser();
+        if (!scope.isGeoScoped()) {
+            return;
+        }
+        if (scope.hasNoAccess() || tenantId == null) {
+            throw new ForbiddenException(FORBIDDEN_ERROR_CODE);
+        }
+        Organization organization = organizationRepository.findByIdAndIsDeletedFalse(tenantId);
+        if (organization == null) {
+            throw new ForbiddenException(FORBIDDEN_ERROR_CODE);
+        }
+        Long districtId = null;
+        Long chiefdomId = null;
+        if (Constants.FORM_NAME_DISTRICT.equals(organization.getFormName())) {
+            districtId = organization.getFormDataId();
+        } else if (Constants.FORM_NAME_CHIEFDOM.equals(organization.getFormName())) {
+            chiefdomId = organization.getFormDataId();
+            districtId = resolveDistrictIdForChiefdom(chiefdomId);
+        } else if (Constants.FORM_NAME_HEALTH_FACILITY.equals(organization.getFormName())) {
+            List<Object[]> hfGeo = userGeoScopeRepository.findHealthFacilityGeoInAnyState(organization.getFormDataId());
+            if (hfGeo != null && !hfGeo.isEmpty() && hfGeo.get(0) != null) {
+                Object[] row = hfGeo.get(0);
+                districtId = row[0] != null ? ((Number) row[0]).longValue() : null;
+                chiefdomId = row[1] != null ? ((Number) row[1]).longValue() : null;
+            }
+        }
+        // a country or other organization above the caller's area, or one with no resolvable location
+        if (districtId == null && chiefdomId == null) {
+            throw new ForbiddenException(FORBIDDEN_ERROR_CODE);
+        }
+        assertDistrictAndChiefdomAccessible(districtId, chiefdomId, scope);
+    }
+
+    @Override
+    public Set<Long> filterUsersInScope(Collection<Long> userIds) {
+        return filterUsers(userIds, true);
+    }
+
+    @Override
+    public Set<Long> filterUsersInArea(Collection<Long> userIds) {
+        return filterUsers(userIds, false);
+    }
+
+    @Override
+    public void assertOrganizationReadable(Long organizationId) {
+        if (organizationId == null || !multiDistrictAdminUserPolicy.appliesToCurrentUser()) {
+            return;
+        }
+        Organization organization = organizationRepository.findByIdAndIsDeletedFalse(organizationId);
+        if (organization == null || Constants.FORM_NAME_COUNTRY.equals(organization.getFormName())) {
+            return;
+        }
+        assertTenantInScope(organizationId);
+    }
+
+    /**
+     * The ids of {@code userIds} the current user may see; {@code checkManageableRoles} adds the DSO's role rule
+     * to the location check.
+     */
+    private Set<Long> filterUsers(Collection<Long> userIds, boolean checkManageableRoles) {
+        Set<Long> visible = new LinkedHashSet<>();
+        if (userIds == null || userIds.isEmpty()) {
+            return visible;
+        }
+        GeoScope scope = resolveForCurrentUser();
+        if (!scope.isGeoScoped()) {
+            userIds.stream().filter(Objects::nonNull).forEach(visible::add);
+            return visible;
+        }
+        if (scope.hasNoAccess()) {
+            return visible;
+        }
+        boolean isMultiDistrictAdmin = checkManageableRoles && multiDistrictAdminUserPolicy.appliesToCurrentUser();
+        for (Long userId : userIds) {
+            if (userId != null && isUserInScope(userId, scope)
+                    && (!isMultiDistrictAdmin || multiDistrictAdminUserPolicy.isUserManageable(userId))) {
+                visible.add(userId);
+            }
+        }
+        return visible;
     }
 
     private void assertTenantAccessible(Long tenantId, GeoScope scope) {

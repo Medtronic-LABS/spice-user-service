@@ -29,6 +29,10 @@ spring:
         validation-timeout: ${DB_VALIDATION_TIMEOUT:5000}
         pool-name: AuthHikariCP
 
+   # Jackson 3 rejects JSON null into primitive fields by default; Boot 3 accepted it (UHIS-3924).
+   jackson:
+      deserialization:
+         FAIL_ON_NULL_FOR_PRIMITIVES: false
    data:
       redis:
          host: ${REDIS_HOST}

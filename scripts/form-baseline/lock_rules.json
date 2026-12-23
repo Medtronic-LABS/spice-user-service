@@ -1,0 +1,111 @@
+{
+  "_comment": "serverNeeded is a one-off snapshot of which fields the existing server form_meta rows (local uhis_db, 2026-11-10) already marked isNeededDefault, so earlier locking choices carry over. extraNeeded / notNeeded are hand-maintained per bundled file: ids to lock or unlock on top of the automatic rule (fields that control other fields).",
+  "serverNeeded": {
+    "household_registration.json": [
+      "disability_persons_count",
+      "householdHeadOccupation",
+      "household_number",
+      "household_type",
+      "otherOccupation",
+      "shasthya_shebika_id",
+      "sub_village_id",
+      "total_members",
+      "village_id"
+    ],
+    "member_registration.json": [
+      "date_of_birth",
+      "disability",
+      "gender",
+      "id_type",
+      "is_house_hold_head",
+      "maritalStatus",
+      "name",
+      "national_id",
+      "phone_number"
+    ],
+    "rmnch_childhood_visit.json": [
+      "additionalFood24Hrs",
+      "anyIllness",
+      "childBreastFeeding",
+      "childFeedLast24Hrs",
+      "childIllnessType",
+      "childReferral",
+      "childReferralFacilityType",
+      "congenitalDefect",
+      "dewormingMedicine",
+      "hrsBreastFed",
+      "monthAdditionalFeedGiven",
+      "receivedVaccine",
+      "weight"
+    ],
+    "rmnch_anc_visit.json": [],
+    "rmnch_pnc_visit.json": [],
+    "ncd.json": [
+      "bpLogDetails",
+      "hasSymptoms",
+      "height",
+      "isRegularSmoker",
+      "ncdSymptoms",
+      "newWorseningSymptoms",
+      "weight"
+    ],
+    "eye_care.json": [
+      "eyeTestOutcome",
+      "firstTimeUser",
+      "glassPower",
+      "haveTheGlassesBeenSold",
+      "referPlace",
+      "typeOfFrame",
+      "typeOfGlass"
+    ],
+    "cataract.json": [
+      "bpLogDetails",
+      "eyeDisease",
+      "firstTimeUser",
+      "glassPower",
+      "haveTheGlassesBeenSold",
+      "historyOfOtherDiseases",
+      "isBeforeDiabetesDiagnosis",
+      "isBeforeHtnDiagnosis",
+      "isRegularSmoker",
+      "medicationFrequencyBg",
+      "medicationFrequencyBp",
+      "ncdServiceProvided",
+      "operationName",
+      "patientReferredForOperation",
+      "pseudophakiaPostCataractSurgery",
+      "reason",
+      "referPlace",
+      "typeOfFrame",
+      "typeOfGlass",
+      "whoReferredThisPerson"
+    ],
+    "family_planning_form.json": [
+      "ageOfLastChild",
+      "desireForChildrenInFuture",
+      "familyPlanningMethods",
+      "numberOfLivingChildren"
+    ],
+    "pregnancy_woman_profile.json": [],
+    "pregnancy_outcome_workflow_form.json": [],
+    "registration.json": [
+      "copd",
+      "dateOfBirth",
+      "gender",
+      "heartAttack",
+      "identityType",
+      "identityValue",
+      "isPregnant",
+      "isRegularSmoker",
+      "kidneyDisease",
+      "phoneNumber",
+      "phoneNumberCategory",
+      "stroke",
+      "subVillage",
+      "village"
+    ],
+    "other_services_workflow_form.json": []
+  },
+  "extraNeeded": {},
+  "notNeeded": {}
+}

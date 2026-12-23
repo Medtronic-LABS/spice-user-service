@@ -19,6 +19,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.dto.SearchRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ChiefdomRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.AdminServiceApiResponse;
 import com.mdtlabs.coreplatform.commonservice.common.model.dto.ShasthyaShebikaDTO;
+import com.mdtlabs.coreplatform.userservice.model.HealthFacilityWithItemsRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.KormiWithShebikasRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.District;
@@ -57,7 +58,7 @@ public interface AdminServiceApiInterface {
     ResponseEntity<HealthFacility> createHealthFacility(@RequestHeader(Constants.AUTHORIZATION) String authorization,
                                                         @RequestHeader(value = Constants.COOKIE_HEADER, required = false) String cookie,
                                                         @RequestHeader(Constants.CLIENT) String client,
-                                                        @RequestBody HealthFacilityRequestDTO request);
+                                                        @RequestBody HealthFacilityWithItemsRequestDTO request);
 
     /**
      * <p>
@@ -76,7 +77,7 @@ public interface AdminServiceApiInterface {
     ResponseEntity<HealthFacility> verifyHealthFacility(@RequestHeader(Constants.AUTHORIZATION) String authorization,
                                                           @RequestHeader(value = Constants.COOKIE_HEADER, required = false) String cookie,
                                                           @RequestHeader(Constants.CLIENT) String client,
-                                                          @RequestBody HealthFacilityRequestDTO request);
+                                                          @RequestBody HealthFacilityWithItemsRequestDTO request);
 
     /**
      * <p>

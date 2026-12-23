@@ -3,7 +3,6 @@ package com.mdtlabs.coreplatform.userservice.model;
 import java.util.List;
 import java.util.Objects;
 
-import com.mdtlabs.coreplatform.commonservice.common.model.dto.HealthFacilityRequestDTO;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Chiefdom;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Country;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.Culture;
@@ -68,8 +67,14 @@ public class HealthFacilityAndUserRequestDTO {
 
     private List<String> appTypes;
 
-    public HealthFacilityRequestDTO getHealthFacility() {
-        HealthFacilityRequestDTO healthFacility = new HealthFacilityRequestDTO();
+    /**
+     * Keys of the dashboard KPIs, service recipients and tele support items unchecked on Create Health Facility
+     * (UHIS-4058); passed on to admin-service only. Null (an older page) keeps every item on.
+     */
+    private List<String> unselectedItems;
+
+    public HealthFacilityWithItemsRequestDTO getHealthFacility() {
+        HealthFacilityWithItemsRequestDTO healthFacility = new HealthFacilityWithItemsRequestDTO();
         healthFacility.setId(this.id);
         healthFacility.setName(this.name);
         healthFacility.setType(this.type);
@@ -95,6 +100,7 @@ public class HealthFacilityAndUserRequestDTO {
         healthFacility.setCommunityId(this.communityId);
         healthFacility.setCultureId(this.cultureId);
         healthFacility.setAppTypes(this.appTypes);
+        healthFacility.setUnselectedItems(this.unselectedItems);
         if (this.users != null) {
             healthFacility.setUsers(this.users.stream()
                     .map(UserWithSSRequestDTO::getUser)

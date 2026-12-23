@@ -256,10 +256,10 @@ public class OrganizationControllerTest {
     void getOrganizationById() {
         Organization organization = TestDataProvider.getOrganization();
         long organizationId = 2L;
-        when(organizationService.getOrganizationById(organizationId)).thenReturn(organization);
+        when(organizationService.getOrganizationByIdForCaller(organizationId)).thenReturn(organization);
         ResponseEntity<Organization> response = organizationController.getOrganizationById(organizationId);
         assertNotNull(response);
-        assertEquals(200, response.getStatusCodeValue());
+        assertEquals(200, response.getStatusCode().value());
         assertEquals(organization, response.getBody());
     }
 

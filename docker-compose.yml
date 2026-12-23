@@ -226,6 +226,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      - CONFIG_VERSION_ENABLED=${CONFIG_VERSION_ENABLED:-false}
       - DATABASE_URL=${DATABASE_URL}
       - DATABASE_USERNAME=${DATABASE_USERNAME}
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
@@ -292,6 +293,7 @@ services:
       fhirserver:
         condition: service_started
     environment:
+      - CONFIG_VERSION_ENABLED=${CONFIG_VERSION_ENABLED:-false}
       - DATABASE_URL=${DATABASE_URL}
       - DATABASE_USERNAME=${DATABASE_USERNAME}
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
@@ -309,6 +311,7 @@ services:
       - FHIR_SERVICE=${FHIR_SERVICE}
       - NOTIFICATION_SERVICE=${NOTIFICATION_SERVICE}
       - OFFLINE_SERVICE=${OFFLINE_SERVICE}
+      - CFR_SERVICE=${CFR_SERVICE}
       - DB_MAX_POOL_SIZE=${DB_MAX_POOL_SIZE}
       - AUTH_SERVICE=${AUTH_SERVICE}
       - REDIS_HOST=${REDIS_HOST}
@@ -577,6 +580,7 @@ services:
       fhirserver:
         condition: service_started
     environment:
+      - CONFIG_VERSION_ENABLED=${CONFIG_VERSION_ENABLED:-false}
       - HAPI_SERVER_URL=${HAPI_SERVER_URL}
       - HAPI_IDENTIFIER_URL=${HAPI_IDENTIFIER_URL}
       - ADMIN_SERVICE=${ADMIN_SERVICE}

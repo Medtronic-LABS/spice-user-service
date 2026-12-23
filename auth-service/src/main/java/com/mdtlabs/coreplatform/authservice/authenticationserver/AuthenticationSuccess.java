@@ -36,8 +36,8 @@ import jakarta.servlet.ServletException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.ObjectWriter;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectWriter;
 
 import com.mdtlabs.coreplatform.authservice.AuthServiceConstants;
 import com.mdtlabs.coreplatform.authservice.ErrorConstants;

@@ -76,6 +76,9 @@ class UserServiceResyncTest {
     private UserServiceImpl userService;
 
     @Mock
+    com.mdtlabs.coreplatform.userservice.service.geoscope.MultiDistrictAdminUserPolicy multiDistrictAdminUserPolicy;
+
+    @Mock
     private UserRepository userRepository;
 
     @Mock

@@ -6,9 +6,10 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.Objects;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.crypto.RSADecrypter;
 import com.nimbusds.jwt.EncryptedJWT;
@@ -126,7 +127,7 @@ public class LogoutSuccess implements LogoutSuccessHandler {
                 }
                 response.addHeader(HttpHeaders.SET_COOKIE, responseCookie.toString());
                 }
-        } catch (JsonProcessingException | ParseException e) {
+        } catch (JacksonException | ParseException e) {
             Logger.logError(e);
         }
     }
@@ -176,7 +177,7 @@ public class LogoutSuccess implements LogoutSuccessHandler {
      * @return {@link UserContextDTO} object, which contains the details of a user obtained
      * from a JWT token is given
      */
-    private UserContextDTO getUserDetails(String jwtToken) throws JsonProcessingException, ParseException {
+    private UserContextDTO getUserDetails(String jwtToken) throws JacksonException, ParseException {
         if (StringUtils.isBlank(jwtToken)) {
             jwtToken = Constants.SPACE;
         }
@@ -203,7 +204,7 @@ public class LogoutSuccess implements LogoutSuccessHandler {
         // UHIS-3588 (review P2-2): ignore fields this build doesn't know, so a token or assertion
         // issued by a newer build (e.g. one that added a role flag) still parses after a rollback
         // or while two versions run side by side.
-        ObjectMapper objectMapper = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        ObjectMapper objectMapper = JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
         userDetail = objectMapper.convertValue(rawJson, UserContextDTO.class);
         return userDetail;
     }

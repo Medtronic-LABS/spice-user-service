@@ -1,7 +1,7 @@
 package com.mdtlabs.coreplatform.userservice.service;
 
 import com.mdtlabs.coreplatform.userservice.util.UserTransactionExecutor;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import feign.Request;
 import feign.RetryableException;
 import java.net.SocketTimeoutException;
@@ -42,6 +42,7 @@ import com.mdtlabs.coreplatform.userservice.model.BranchUsersReportRequestDTO;
 import com.mdtlabs.coreplatform.userservice.model.UserRoleSummaryDTO;
 import com.mdtlabs.coreplatform.userservice.util.GeoEnrichmentUtil;
 import com.mdtlabs.coreplatform.userservice.service.geoscope.GeoScopeService;
+import com.mdtlabs.coreplatform.userservice.service.geoscope.MultiDistrictAdminUserPolicy;
 import com.mdtlabs.coreplatform.commonservice.common.geoscope.GeoScope;
 import com.mdtlabs.coreplatform.userservice.util.TestConstants;
 import com.mdtlabs.coreplatform.userservice.util.TestDataProvider;
@@ -89,14 +90,14 @@ import static org.mockito.Mockito.*;
 @MockitoSettings(strictness = Strictness.LENIENT)
 class UserServiceTest {
 
-    private static final List<String> DISTRICT_SCOPED_ROLES = List.of(
-            Constants.ROLE_DIVISIONAL_MANAGER, Constants.ROLE_HO);
-
     @org.mockito.Mock
     private com.mdtlabs.coreplatform.userservice.util.PersistentSessionRevoker persistentSessionRevoker;
 
     @InjectMocks
     UserServiceImpl userService;
+
+    @Mock
+    MultiDistrictAdminUserPolicy multiDistrictAdminUserPolicy;
 
     @Spy
     private UserTransactionExecutor userTransactionExecutor = new UserTransactionExecutor();
@@ -2011,6 +2012,118 @@ class UserServiceTest {
         TestDataProvider.cleanUp();
     }
 
+    private SearchRequestDTO multiDistrictAdminSiteListRequest(List<String> roleNames) {
+        TestDataProvider.mockValidSearchData(true);
+        GeoScope dsoScope = GeoScope.districtScoped(List.of(10L));
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(dsoScope);
+        when(multiDistrictAdminUserPolicy.appliesToCurrentUser()).thenReturn(true);
+        MultiDistrictAdminUserPolicy realPolicy = new MultiDistrictAdminUserPolicy(null, null);
+        when(multiDistrictAdminUserPolicy.visibleRoleNames(any()))
+                .thenAnswer(invocation -> realPolicy.visibleRoleNames(invocation.getArgument(0)));
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setCountryId(1L);
+        request.setSearchTerm("user");
+        request.setSkip(0);
+        request.setLimit(10);
+        request.setIsSiteUsers(Constants.BOOLEAN_TRUE);
+        request.setIsFacilityUsersOnly(Constants.BOOLEAN_FALSE);
+        request.setTenantIds(List.of(TestConstants.ONE));
+        request.setRoleNames(roleNames);
+        when(roleService.getRoleGroups(request)).thenReturn(Map.of(Constants.GROUP_NAME_SPICE, List.of()));
+        return request;
+    }
+
+    @Test
+    @DisplayName("getUsersByTenants for a DSO: only assignable roles, DMs included, HO and other DSOs excluded (UHIS-3796)")
+    void getUsersByTenants_multiDistrictAdmin_siteList_showsOnlyRolesItMayManage() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        SearchRequestDTO request = multiDistrictAdminSiteListRequest(Collections.emptyList());
+        when(multiDistrictAdminUserPolicy.hiddenRoleNames())
+                .thenReturn(List.of(Constants.ROLE_HO, MultiDistrictAdminUserPolicy.ROLE_MULTI_DISTRICT_ADMIN));
+        when(organizationUtil.getParentChildTenantMap()).thenReturn(Map.of(TestConstants.ONE, List.of(2L)));
+        when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
+        ArgumentCaptor<String[]> rolesCaptor = ArgumentCaptor.forClass(String[].class);
+        ArgumentCaptor<String[]> notInRolesCaptor = ArgumentCaptor.forClass(String[].class);
+        when(userRepository.getUsersnativeWithDistrictAndFacilityScope(any(), any(), any(), rolesCaptor.capture(),
+                notInRolesCaptor.capture(), any(), anyBoolean(), anyBoolean(), eq(List.of(10L)), any(), any(),
+                anyBoolean(), any(), any()))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        userService.getUsersByTenants(request);
+
+        List<String> roles = Arrays.asList(rolesCaptor.getValue());
+        assertTrue(roles.contains(Constants.ROLE_DIVISIONAL_MANAGER));
+        assertTrue(roles.contains(Constants.ROLE_AREA_MANAGER));
+        assertTrue(roles.contains(Constants.ROLE_SHASTIYA_KORMI));
+        assertTrue(MultiDistrictAdminUserPolicy.ASSIGNABLE_ROLE_NAMES.containsAll(roles));
+        List<String> notInRoles = Arrays.asList(notInRolesCaptor.getValue());
+        assertTrue(notInRoles.contains(Constants.ROLE_HO));
+        assertTrue(notInRoles.contains(MultiDistrictAdminUserPolicy.ROLE_MULTI_DISTRICT_ADMIN));
+        assertTrue(notInRoles.contains(Constants.ROLE_REGION_ADMIN));
+        verify(userRepository, never()).existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                TestConstants.ONE, Constants.ROLE_HO);
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("getUsersByTenants for a DSO filtering only by roles it may not manage returns nothing (UHIS-3796)")
+    void getUsersByTenants_multiDistrictAdmin_filterOnlyByHiddenRoles_returnsEmpty() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        SearchRequestDTO request = multiDistrictAdminSiteListRequest(List.of(Constants.ROLE_HO));
+
+        ResponseListDTO<UserResponseDTO> response = userService.getUsersByTenants(request);
+
+        assertEquals(Long.valueOf(0L), response.getTotalCount());
+        assertTrue(response.getData().isEmpty());
+        verify(userRepository, never()).getUsersnativeWithDistrictAndFacilityScope(any(), any(), any(), any(), any(),
+                any(), anyBoolean(), anyBoolean(), any(), any(), any(), anyBoolean(), any(), any());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("changeSiteUserPassword: a DSO cannot change the password of a user it may not manage (UHIS-3796)")
+    void changeSiteUserPassword_multiDistrictAdmin_targetRefused_passwordUnchanged() {
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setUserId(7L);
+        request.setNewPassword("TestPassword");
+        ForbiddenException refusal = new ForbiddenException(1001);
+        when(multiDistrictAdminUserPolicy.appliesToCurrentUser()).thenReturn(true);
+        doThrow(refusal).when(geoScopeService).assertUserAccessible(7L);
+
+        assertThrows(ForbiddenException.class, () -> userService.changeSiteUserPassword(request));
+
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    @DisplayName("changeSiteUserPassword: other callers get no new target check (UHIS-3796)")
+    void changeSiteUserPassword_otherCaller_noTargetCheck() {
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setUserId(7L);
+        request.setNewPassword("TestPassword");
+
+        assertThrows(DataNotFoundException.class, () -> userService.changeSiteUserPassword(request));
+
+        verify(geoScopeService, never()).assertUserAccessible(any());
+    }
+
+    @Test
+    @DisplayName("unlockUser: a DSO cannot unlock a user it may not manage (UHIS-3796)")
+    void unlockUser_multiDistrictAdmin_targetRefused_userUnchanged() {
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setId(7L);
+        ForbiddenException refusal = new ForbiddenException(1001);
+        when(multiDistrictAdminUserPolicy.appliesToCurrentUser()).thenReturn(true);
+        doThrow(refusal).when(geoScopeService).assertUserAccessible(7L);
+
+        assertThrows(ForbiddenException.class, () -> userService.unlockUser(request));
+
+        verify(userRepository, never()).findByIdAndIsDeletedFalseAndIsActiveTrue(7L);
+        verify(userRepository, never()).save(any(User.class));
+    }
+
     @Test
     @DisplayName("getUsersByTenants geo-scoped HO admin list forwards email searchTerm to district-scoped native query")
     void getUsersByTenants_geoScopedHeadOffice_forwardsEmailSearchTerm() {
@@ -3064,8 +3177,7 @@ class UserServiceTest {
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
                 userId, List.of(Constants.ROLE_AREA_MANAGER))).thenReturn(false);
-        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, DISTRICT_SCOPED_ROLES)).thenReturn(true);
+        when(userRepository.findActiveGeoScopeLevelsByUserId(userId)).thenReturn(List.of("DISTRICT"));
         when(userDistrictRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
                 .thenReturn(Collections.emptyList());
 
@@ -3093,8 +3205,7 @@ class UserServiceTest {
         district.setDeleted(false);
 
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
-        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, DISTRICT_SCOPED_ROLES)).thenReturn(true);
+        when(userRepository.findActiveGeoScopeLevelsByUserId(userId)).thenReturn(List.of("DISTRICT"));
         when(userDistrictRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
                 .thenReturn(List.of(assignment));
         when(districtRepository.findActiveDistrictsByIdIn(List.of(100L))).thenReturn(List.of(district));
@@ -3125,8 +3236,7 @@ class UserServiceTest {
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
                 userId, List.of(Constants.ROLE_AREA_MANAGER))).thenReturn(false);
-        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, DISTRICT_SCOPED_ROLES)).thenReturn(false);
+        when(userRepository.findActiveGeoScopeLevelsByUserId(userId)).thenReturn(List.of());
         when(chiefdomRepository.findActiveChiefdomsByDistrictIdIn(List.of(districtId))).thenReturn(List.of(chiefdom));
 
         try (MockedStatic<UserContextHolder> mockedHolder = mockStatic(UserContextHolder.class)) {
@@ -3159,8 +3269,7 @@ class UserServiceTest {
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
                 userId, List.of(Constants.ROLE_AREA_MANAGER))).thenReturn(true);
-        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, DISTRICT_SCOPED_ROLES)).thenReturn(false);
+        when(userRepository.findActiveGeoScopeLevelsByUserId(userId)).thenReturn(List.of());
         when(userChiefdomRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
                 .thenReturn(List.of(assignment));
         when(chiefdomRepository.findActiveChiefdomsByDistrictIdInAndIdIn(List.of(districtId), List.of(200L)))
@@ -3187,8 +3296,7 @@ class UserServiceTest {
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
                 userId, List.of(Constants.ROLE_AREA_MANAGER))).thenReturn(true);
-        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, DISTRICT_SCOPED_ROLES)).thenReturn(false);
+        when(userRepository.findActiveGeoScopeLevelsByUserId(userId)).thenReturn(List.of());
         when(userChiefdomRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
                 .thenReturn(Collections.emptyList());
 
@@ -3223,8 +3331,7 @@ class UserServiceTest {
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
                 userId, List.of(Constants.ROLE_AREA_MANAGER))).thenReturn(false);
-        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, DISTRICT_SCOPED_ROLES)).thenReturn(true);
+        when(userRepository.findActiveGeoScopeLevelsByUserId(userId)).thenReturn(List.of("DISTRICT"));
         when(userDistrictRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
                 .thenReturn(List.of(districtAssignment));
         when(chiefdomRepository.findActiveChiefdomsByDistrictIdIn(List.of(districtId)))
@@ -3254,8 +3361,7 @@ class UserServiceTest {
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
                 userId, List.of(Constants.ROLE_AREA_MANAGER))).thenReturn(false);
-        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, DISTRICT_SCOPED_ROLES)).thenReturn(true);
+        when(userRepository.findActiveGeoScopeLevelsByUserId(userId)).thenReturn(List.of("DISTRICT"));
         when(userDistrictRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
                 .thenReturn(List.of(districtAssignment));
 
@@ -3288,8 +3394,7 @@ class UserServiceTest {
         when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(testUser);
         when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
                 userId, List.of(Constants.ROLE_AREA_MANAGER))).thenReturn(false);
-        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
-                userId, DISTRICT_SCOPED_ROLES)).thenReturn(false);
+        when(userRepository.findActiveGeoScopeLevelsByUserId(userId)).thenReturn(List.of());
         when(chiefdomRepository.findActiveChiefdomsByDistrictIdIn(List.of(districtId1, districtId2)))
                 .thenReturn(List.of(chiefdom1, chiefdom2));
 
@@ -3536,6 +3641,136 @@ class UserServiceTest {
                 .thenReturn(true);
         when(userBranchRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId))
                 .thenReturn(Collections.emptyList());
+
+        List<UserRoleSummaryDTO> result = userService.getUsersByBranchesAndRoles(request);
+
+        assertTrue(result.isEmpty());
+        verify(roleService, never()).getRolesByName(any());
+        verify(userRepository, never()).findUsersByRoleIdsAndBranchIds(anyList(), anyList());
+    }
+
+    // UHIS-3796: a DISTRICT-scoped user with no branch tags (DSO, HO) sees branches only in its assigned districts.
+
+    private void stubDistrictScopedUserWithoutBranchTags(Long userId, List<Long> assignedDistrictIds) {
+        List<UserDistrict> assignments = assignedDistrictIds.stream().map(districtId -> {
+            UserDistrict assignment = new UserDistrict();
+            assignment.setUserId(userId);
+            assignment.setDistrictId(districtId);
+            return assignment;
+        }).toList();
+        User sessionUser = TestDataProvider.getUser();
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(sessionUser);
+        when(userRepository.existsByIdAndRoles_NameInAndIsDeletedFalseAndIsActiveTrue(
+                userId, List.of(Constants.ROLE_AREA_MANAGER, Constants.ROLE_DIVISIONAL_MANAGER))).thenReturn(false);
+        when(userRepository.findActiveGeoScopeLevelsByUserId(userId)).thenReturn(List.of("DISTRICT"));
+        when(userDistrictRepository.findByUserIdAndIsDeletedFalseAndIsActiveTrue(userId)).thenReturn(assignments);
+    }
+
+    @Test
+    void getReportBranchesForUser_districtScopedUser_returnsBranchesForUpazilaInAssignedDistrict() {
+        Long userId = 1L;
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        Branch branch = new Branch();
+        branch.setId(500L);
+        branch.setName("Branch A");
+        branch.setDistrictId(30L);
+        branch.setChiefdomId(40L);
+        Chiefdom chiefdom = new Chiefdom("U1", "C1", 10L, 30L, 1L);
+        chiefdom.setId(40L);
+        stubDistrictScopedUserWithoutBranchTags(userId, List.of(30L));
+        when(chiefdomRepository.findByIdInAndIsDeletedFalse(List.of(40L))).thenReturn(List.of(chiefdom));
+        when(branchRepository.findAll(any(org.springframework.data.jpa.domain.Specification.class)))
+                .thenReturn(List.of(branch));
+
+        List<BranchDTO> result = userService.getReportBranchesForUser(40L);
+
+        Assertions.assertEquals(1, result.size());
+        Assertions.assertEquals(500L, result.get(0).getId());
+        verify(userBranchRepository, never()).findByUserIdAndIsDeletedFalseAndIsActiveTrue(any());
+    }
+
+    @Test
+    void getReportBranchesForUser_districtScopedUser_returnsEmptyForUpazilaOutsideAssignedDistricts() {
+        Long userId = 1L;
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        Chiefdom chiefdom = new Chiefdom("U9", "C9", 10L, 99L, 1L);
+        chiefdom.setId(40L);
+        stubDistrictScopedUserWithoutBranchTags(userId, List.of(30L));
+        when(chiefdomRepository.findByIdInAndIsDeletedFalse(List.of(40L))).thenReturn(List.of(chiefdom));
+
+        List<BranchDTO> result = userService.getReportBranchesForUser(40L);
+
+        assertTrue(result.isEmpty());
+        verify(branchRepository, never()).findAll(any(org.springframework.data.jpa.domain.Specification.class));
+    }
+
+    @Test
+    void getReportBranchesForUser_districtScopedUser_returnsEmptyWithNoAssignedDistricts() {
+        Long userId = 1L;
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        stubDistrictScopedUserWithoutBranchTags(userId, List.of());
+
+        List<BranchDTO> result = userService.getReportBranchesForUser(40L);
+
+        assertTrue(result.isEmpty());
+        verify(branchRepository, never()).findAll(any(org.springframework.data.jpa.domain.Specification.class));
+    }
+
+    @Test
+    void getUsersByBranchesAndRoles_districtScopedUser_keepsOnlyBranchesInAssignedDistricts() {
+        Long userId = TestConstants.ONE;
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        Role poRole = new Role();
+        poRole.setId(101L);
+        poRole.setName("PO");
+        User user = new User();
+        user.setId(200L);
+        user.setFirstName("John");
+        user.setLastName("Doe");
+        user.setUsername("john.doe");
+        user.setRoles(Set.of(poRole));
+        Branch inside = new Branch();
+        inside.setId(10L);
+        inside.setDistrictId(30L);
+        Branch outside = new Branch();
+        outside.setId(20L);
+        outside.setDistrictId(99L);
+        List<Branch> found = List.of(inside, outside);
+
+        BranchUsersReportRequestDTO request = new BranchUsersReportRequestDTO();
+        request.setBranchIds(List.of(10L, 20L));
+        request.setUserRoles(List.of("PO"));
+        stubDistrictScopedUserWithoutBranchTags(userId, List.of(30L));
+        when(branchRepository.findByIdInAndIsDeletedFalseOrderByNameAsc(Set.of(10L, 20L))).thenReturn(found);
+        when(roleService.getRolesByName(request.getUserRoles())).thenReturn(Set.of(poRole));
+        when(userRepository.findUsersByRoleIdsAndBranchIds(List.of(101L), List.of(10L))).thenReturn(List.of(user));
+
+        List<UserRoleSummaryDTO> result = userService.getUsersByBranchesAndRoles(request);
+
+        Assertions.assertEquals(1, result.size());
+        verify(userRepository).findUsersByRoleIdsAndBranchIds(List.of(101L), List.of(10L));
+        verify(userRepository, never()).findUsersByRoleIdsAndBranchIds(List.of(101L), List.of(10L, 20L));
+    }
+
+    @Test
+    void getUsersByBranchesAndRoles_districtScopedUser_returnsEmptyWhenNoRequestedBranchIsInside() {
+        Long userId = TestConstants.ONE;
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        Branch outside = new Branch();
+        outside.setId(20L);
+        outside.setDistrictId(99L);
+        List<Branch> found = List.of(outside);
+
+        BranchUsersReportRequestDTO request = new BranchUsersReportRequestDTO();
+        request.setBranchIds(List.of(20L));
+        request.setUserRoles(List.of("PO"));
+        stubDistrictScopedUserWithoutBranchTags(userId, List.of(30L));
+        when(branchRepository.findByIdInAndIsDeletedFalseOrderByNameAsc(Set.of(20L))).thenReturn(found);
 
         List<UserRoleSummaryDTO> result = userService.getUsersByBranchesAndRoles(request);
 
@@ -4913,6 +5148,47 @@ class UserServiceTest {
 
         UserResponseDTO response = userService.getUserProfile();
         assertNotNull(response);
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("getUserProfile returns the web permission keys of the user's active roles (UHIS-3797)")
+    void getUserProfile_returnsPermissionKeysOfActiveRoles() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        User user = TestDataProvider.getUser();
+        Role dso = new Role();
+        dso.setId(46L);
+        dso.setName("MULTI_DISTRICT_ADMIN");
+        dso.setSuiteAccessName("admin");
+        Role inactive = new Role();
+        inactive.setId(47L);
+        inactive.setName("RETIRED_ROLE");
+        inactive.setSuiteAccessName("admin");
+        inactive.setActive(false);
+        user.setRoles(new HashSet<>(List.of(dso, inactive)));
+        List<String> keys = List.of("BRANCH_VIEW", "REGION_VIEW");
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(user.getId())).thenReturn(user);
+        when(roleService.getUiPermissionKeys(List.of("MULTI_DISTRICT_ADMIN"))).thenReturn(keys);
+
+        UserResponseDTO response = userService.getUserProfile();
+
+        assertEquals(keys, response.getPermissions());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("getUserProfile returns an empty key list for a role with no keys (UHIS-3797)")
+    void getUserProfile_roleWithoutKeys_returnsEmptyPermissions() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        User user = TestDataProvider.getUser();
+        when(userRepository.findByIdAndIsDeletedFalseAndIsActiveTrue(user.getId())).thenReturn(user);
+
+        UserResponseDTO response = userService.getUserProfile();
+
+        assertNotNull(response.getPermissions());
+        assertTrue(response.getPermissions().isEmpty());
         TestDataProvider.cleanUp();
     }
 
@@ -6458,4 +6734,218 @@ class UserServiceTest {
         Mockito.verify(persistentSessionRevoker).revokeForUsers(List.of(5L));
     }
 
+    // ---- UHIS-3796: DSO/HO/DM/AM may act only on facilities and users in their own area ----
+
+    private static User userWithId(Long id) {
+        User user = new User();
+        user.setId(id);
+        user.setRoles(new HashSet<>());
+        return user;
+    }
+
+    @Test
+    void deactivateHealthFacilityUser_facilityOutsideScope_isForbiddenBeforeAnythingChanges() {
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setId(9L);
+        request.setTenantId(5L);
+        doThrow(new com.mdtlabs.coreplatform.commonservice.common.exception.ForbiddenException(1001))
+                .when(geoScopeService).assertTenantInScope(5L);
+
+        assertThrows(com.mdtlabs.coreplatform.commonservice.common.exception.ForbiddenException.class,
+                () -> userService.deactivateHealthFacilityUser(request));
+        verify(userRepository, never()).findAllUsersInHealthFacility(any(), any());
+        verify(adminApiInterface, never()).getHealthFacilityById(any(), any(), any());
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void activateHealthFacilityUser_facilityOutsideScope_isForbiddenBeforeAnythingChanges() {
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setId(9L);
+        request.setTenantId(5L);
+        doThrow(new com.mdtlabs.coreplatform.commonservice.common.exception.ForbiddenException(1001))
+                .when(geoScopeService).assertTenantInScope(5L);
+
+        assertThrows(com.mdtlabs.coreplatform.commonservice.common.exception.ForbiddenException.class,
+                () -> userService.activateHealthFacilityUser(request));
+        verify(deactivatedHealthfacilityUserRepository, never()).findByHealthFacilityId(any());
+        verify(userRepository, never()).findAllUsersInHealthFacility(any(), any());
+    }
+
+    @Test
+    void reassignUser_chwOutsideScope_isForbiddenBeforeAnythingChanges() {
+        UserRequestDTO request = new UserRequestDTO();
+        request.setDeactivateUserId(1L);
+        Map<String, Long> pair = new HashMap<>();
+        pair.put(Constants.CHW_ID, 2L);
+        pair.put(Constants.PEER_SUPERVISOR_ID, 3L);
+        request.setReassignUserList(List.of(pair));
+        doThrow(new com.mdtlabs.coreplatform.commonservice.common.exception.ForbiddenException(1001))
+                .when(geoScopeService).assertUserAccessible(2L);
+
+        assertThrows(com.mdtlabs.coreplatform.commonservice.common.exception.ForbiddenException.class,
+                () -> userService.reassignUser(request));
+        verify(geoScopeService).assertUserAccessible(1L);
+        verify(organizationService, never()).addAdmin(any());
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void getAllUsersByTenantId_returnsOnlyUsersInTheCallersScope() {
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setTenantId(1L);
+        when(userRepository.findAllByTenantId(List.of(1L))).thenReturn(List.of(userWithId(1L), userWithId(2L)));
+        when(geoScopeService.filterUsersInScope(List.of(1L, 2L))).thenReturn(new LinkedHashSet<>(List.of(2L)));
+
+        List<UserResponseDTO> response = userService.getAllUsersByTenantId(request);
+
+        assertEquals(1, response.size());
+        assertEquals(Long.valueOf(2L), response.get(0).getId());
+    }
+
+    @Test
+    void getLockedUsers_geoScopedCaller_filtersThenPagesAndCountsOnlyVisibleUsers() {
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setTenantId(null);
+        request.setRoleType(null);
+        request.setSkip(1);
+        request.setLimit(1);
+        User first = userWithId(1L);
+        User third = userWithId(3L);
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.districtScoped(List.of(10L)));
+        when(userRepository.getBlockedUsers(any(), any())).thenReturn(new PageImpl<>(List.of(first, userWithId(2L), third)));
+        when(geoScopeService.filterUsersInScope(List.of(1L, 2L, 3L))).thenReturn(new LinkedHashSet<>(List.of(1L, 3L)));
+
+        Map<String, Object> result = userService.getLockedUsers(request);
+
+        assertEquals(2, ((Number) result.get(Constants.COUNT)).intValue());
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        verify(userRepository).getBlockedUsers(any(), pageable.capture());
+        assertEquals(Integer.MAX_VALUE, pageable.getValue().getPageSize());
+        // skip 1, limit 1 over the visible users [1, 3] leaves user 3
+        List<?> page = (List<?>) result.get(Constants.DATA);
+        assertEquals(1, page.size());
+        assertEquals(3L, ((com.mdtlabs.coreplatform.commonservice.common.model.dto.UserOrganizationDTO) page.get(0)).getId());
+    }
+
+    private static Organization facilityOrganization(Long tenantId, Long healthFacilityId) {
+        Organization organization = new Organization();
+        organization.setId(tenantId);
+        organization.setFormName(Constants.FORM_NAME_HEALTH_FACILITY);
+        organization.setFormDataId(healthFacilityId);
+        return organization;
+    }
+
+    @Test
+    void activateHealthFacilityUser_idIsNotTheTenantsFacility_isRefusedBeforeAnythingChanges() {
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setId(9L);
+        request.setTenantId(5L);
+        when(organizationService.getOrganizationById(5L)).thenReturn(facilityOrganization(5L, 8L));
+
+        assertThrows(BadRequestException.class, () -> userService.activateHealthFacilityUser(request));
+        verify(geoScopeService).assertTenantInScope(5L);
+        verify(deactivatedHealthfacilityUserRepository, never()).findByHealthFacilityId(any());
+        verify(userRepository, never()).findAllUsersInHealthFacility(any(), any());
+    }
+
+    @Test
+    void activateHealthFacilityUser_tenantIsNotAFacility_isRefusedBeforeAnythingChanges() {
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setId(9L);
+        request.setTenantId(5L);
+        Organization district = facilityOrganization(5L, 9L);
+        district.setFormName(Constants.FORM_NAME_DISTRICT);
+        when(organizationService.getOrganizationById(5L)).thenReturn(district);
+
+        assertThrows(BadRequestException.class, () -> userService.activateHealthFacilityUser(request));
+        verify(deactivatedHealthfacilityUserRepository, never()).findByHealthFacilityId(any());
+    }
+
+    @Test
+    void activateHealthFacilityUser_matchingFacilityAndTenant_goesAhead() {
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setId(9L);
+        request.setTenantId(5L);
+        when(organizationService.getOrganizationById(5L)).thenReturn(facilityOrganization(5L, 9L));
+        when(userRepository.findAllUsersInHealthFacility(5L, Constants.BOOLEAN_FALSE)).thenReturn(List.of());
+
+        assertDoesNotThrow(() -> userService.activateHealthFacilityUser(request));
+        verify(deactivatedHealthfacilityUserRepository).findByHealthFacilityId(9L);
+    }
+
+    @Test
+    void validateUser_dsoAndUserOutOfReach_saysTakenWithoutDetails() {
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setEmail("someone@example.com");
+        when(userRepository.findByEmailIgnoreCaseAndIsDeletedFalse("someone@example.com")).thenReturn(userWithId(4L));
+        when(multiDistrictAdminUserPolicy.appliesToCurrentUser()).thenReturn(true);
+        when(geoScopeService.filterUsersInScope(List.of(4L))).thenReturn(new LinkedHashSet<>());
+
+        DataConflictException thrown = assertThrows(DataConflictException.class,
+                () -> userService.validateUser(request));
+        assertEquals(Integer.valueOf(2002), thrown.getCode());
+    }
+
+    @Test
+    void validateUser_notADso_isNotFiltered() {
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setEmail("someone@example.com");
+        when(userRepository.findByEmailIgnoreCaseAndIsDeletedFalse("someone@example.com")).thenReturn(userWithId(4L));
+        when(multiDistrictAdminUserPolicy.appliesToCurrentUser()).thenReturn(false);
+
+        UserResponseDTO response = userService.validateUser(request);
+
+        assertEquals(Long.valueOf(4L), response.getId());
+        verify(geoScopeService, never()).filterUsersInScope(any());
+    }
+
+    @Test
+    void getPeerSupervisorByTenants_dso_keepsOnlySupervisorsInItsArea() {
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setTenantIds(List.of(1L));
+        when(userRepository.getUsersByRoleName(any(), any())).thenReturn(List.of(userWithId(1L), userWithId(2L)));
+        when(multiDistrictAdminUserPolicy.appliesToCurrentUser()).thenReturn(true);
+        when(geoScopeService.filterUsersInArea(List.of(1L, 2L))).thenReturn(new LinkedHashSet<>(List.of(2L)));
+
+        List<UserResponseDTO> response = userService.getPeerSupervisorByTenants(request);
+
+        assertEquals(1, response.size());
+        assertEquals(Long.valueOf(2L), response.get(0).getId());
+        verify(geoScopeService, never()).filterUsersInScope(any());
+    }
+
+    @Test
+    void getPeerSupervisorByTenants_notADso_isNotFiltered() {
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setTenantIds(List.of(1L));
+        when(userRepository.getUsersByRoleName(any(), any())).thenReturn(List.of(userWithId(1L), userWithId(2L)));
+        when(multiDistrictAdminUserPolicy.appliesToCurrentUser()).thenReturn(false);
+
+        assertEquals(2, userService.getPeerSupervisorByTenants(request).size());
+        verify(geoScopeService, never()).filterUsersInArea(any());
+    }
+
+    @Test
+    void getChwsByPeerSupervisors_dsoAndSupervisorOutsideItsArea_isForbidden() {
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setUserId(3L);
+        when(multiDistrictAdminUserPolicy.appliesToCurrentUser()).thenReturn(true);
+        when(geoScopeService.filterUsersInArea(List.of(3L))).thenReturn(new LinkedHashSet<>());
+
+        assertThrows(ForbiddenException.class, () -> userService.getChwsByPeerSupervisors(request));
+        verify(userRepository, never()).getChwsByPeerSupervisors(any(), any());
+    }
+
+    @Test
+    void getChwsByPeerSupervisors_dsoAndSupervisorInItsArea_listsTheChws() {
+        SearchRequestDTO request = new SearchRequestDTO();
+        request.setUserId(3L);
+        when(multiDistrictAdminUserPolicy.appliesToCurrentUser()).thenReturn(true);
+        when(geoScopeService.filterUsersInArea(List.of(3L))).thenReturn(new LinkedHashSet<>(List.of(3L)));
+        when(userRepository.getChwsByPeerSupervisors(any(), any())).thenReturn(new PageImpl<>(List.of()));
+
+        assertEquals(List.of(), userService.getChwsByPeerSupervisors(request));
+        verify(userRepository).getChwsByPeerSupervisors(any(), any());
+    }
 }

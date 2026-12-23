@@ -15,6 +15,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import com.mdtlabs.coreplatform.commonservice.common.Constants;
+import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 import com.mdtlabs.coreplatform.commonservice.common.model.entity.User;
 
 /**
@@ -57,16 +58,16 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     String SEARCH_TERM = " AND ( " +
         " COALESCE(:searchTerm) IS NULL OR ( " +
-        " lower(user.firstName) LIKE lower(CONCAT('%', :searchTerm, '%')) " +
-        " OR lower(user.lastName) LIKE lower(CONCAT('%', :searchTerm, '%')) " +
-        " OR lower(user.username) LIKE lower(CONCAT('%', :searchTerm, '%')) " +
+        " lower(user.firstName) LIKE lower(CONCAT('%', CAST(:searchTerm AS text), '%')) " +
+        " OR lower(user.lastName) LIKE lower(CONCAT('%', CAST(:searchTerm AS text), '%')) " +
+        " OR lower(user.username) LIKE lower(CONCAT('%', CAST(:searchTerm AS text), '%')) " +
         " OR lower(CONCAT(user.firstName, ' ', user.lastName)) " +
-        "    LIKE lower(CONCAT('%', :searchTerm, '%')) " +
-        " OR lower(user.email) LIKE lower(CONCAT('%', :searchTerm, '%')) " +
-        " OR (COALESCE(:phoneNumber) is not null AND user.phoneNumber LIKE CONCAT('%', :phoneNumber,'%')) " +
+        "    LIKE lower(CONCAT('%', CAST(:searchTerm AS text), '%')) " +
+        " OR lower(user.email) LIKE lower(CONCAT('%', CAST(:searchTerm AS text), '%')) " +
+        " OR (COALESCE(:phoneNumber) is not null AND user.phoneNumber LIKE CONCAT('%', CAST(:phoneNumber AS text), '%')) " +
         " ) )";
 
-    String PHONE_NUMBER_SEARCH = " AND (COALESCE(:phoneNumber) is null OR COALESCE(:searchTerm) IS NOT NULL OR user.phoneNumber LIKE CONCAT('%', :phoneNumber,'%'))";
+    String PHONE_NUMBER_SEARCH = " AND (COALESCE(:phoneNumber) is null OR COALESCE(:searchTerm) IS NOT NULL OR user.phoneNumber LIKE CONCAT('%', CAST(:phoneNumber AS text), '%'))";
 
     String GET_USERS = "select distinct user from User as user join user.roles as role left join user.organizations as uo "
             + " WHERE (coalesce (:roles) is null or role.name in (:roles)) "
@@ -112,9 +113,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     String SUPER_ADMIN_USERS = "select user from User as user join user.roles as role"
             + " WHERE role.name=:roleName AND user.isActive=true AND user.isDeleted=false "
             + " AND (COALESCE(:searchTerm) is null OR (lower(user.firstName) LIKE"
-            + " lower(CONCAT('%', :searchTerm, '%')) OR lower(user.lastName) LIKE"
-            + " lower(CONCAT('%', :searchTerm, '%')) OR lower(user.username) LIKE"
-            + " lower(CONCAT('%', :searchTerm, '%')))) ";
+            + " lower(CONCAT('%', CAST(:searchTerm AS text), '%')) OR lower(user.lastName) LIKE"
+            + " lower(CONCAT('%', CAST(:searchTerm AS text), '%')) OR lower(user.username) LIKE"
+            + " lower(CONCAT('%', CAST(:searchTerm AS text), '%')))) ";
 
     String GET_PEER_SUPERVISOR_BY_USERID = "select u.* from \"user\" as u join user_supervisor as us ON u.id =us.supervisor_id " +
             "where us.user_id = :userId AND u.is_active = true AND u.is_deleted = false AND us.is_active = true AND us.is_deleted = false";
@@ -140,7 +141,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             + " and user.isActive=:isActive";
 
     public static final String SEARCH_TERM_CHECK = "AND (:searchTerm is null or lower(user.username) "
-            + "LIKE CONCAT('%',lower(:searchTerm),'%')) ";
+            + "LIKE CONCAT('%',lower(cast(:searchTerm as string)),'%')) ";
 
     public static final String GET_LOCKED_USERS = "select distinct user from User user join user.organizations "
             + "as org where org.id in (:tenantIds)  AND user.isBlocked = true AND user.isDeleted = false "
@@ -155,7 +156,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     public static final String GET_USERS_BY_ROLE_IDS = "Select user from User user join user.roles as role "
             + "join user.organizations as org where org.id=:tenantId AND (COALESCE(:searchTerm) is null or lower(user.username) "
-            + "LIKE lower(CONCAT('%', :searchTerm, '%'))) AND role.id in :roleIds AND user.isDeleted=false";
+            + "LIKE lower(CONCAT('%', CAST(:searchTerm AS text), '%'))) AND role.id in :roleIds AND user.isDeleted=false";
 
     public static final String GET_USERS_BY_ROLE_IDS_ONLY = "select distinct user from User user join fetch user.roles as role "
             + "where role.id in :roleIds and user.isDeleted=false and user.isActive=true";
@@ -221,11 +222,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
     public static final String SEARCH_TERM_BASE = " AND result.isDeleted = false " +
             " AND (:includesDisabled = true OR result.isActive = true) " +
             " AND (COALESCE(:searchTerm) is null OR " +
-            " (lower(result.firstName) LIKE lower(CONCAT('%', :searchTerm, '%')) " +
-            " OR lower(result.lastName) LIKE lower(CONCAT('%', :searchTerm, '%')) " +
-            " OR lower(result.username) LIKE lower(CONCAT('%', :searchTerm, '%')) " +
-            " OR lower(CONCAT(result.firstName, ' ', result.lastName)) LIKE lower(CONCAT('%', :searchTerm, '%')) " +
-            " OR lower(result.email) LIKE lower(CONCAT('%', :searchTerm, '%')) " +
+            " (lower(result.firstName) LIKE lower(CONCAT('%', CAST(:searchTerm AS text), '%')) " +
+            " OR lower(result.lastName) LIKE lower(CONCAT('%', CAST(:searchTerm AS text), '%')) " +
+            " OR lower(result.username) LIKE lower(CONCAT('%', CAST(:searchTerm AS text), '%')) " +
+            " OR lower(CONCAT(result.firstName, ' ', result.lastName)) LIKE lower(CONCAT('%', CAST(:searchTerm AS text), '%')) " +
+            " OR lower(result.email) LIKE lower(CONCAT('%', CAST(:searchTerm AS text), '%')) " +
             " OR CAST(result.phoneNumber AS text) LIKE CONCAT('%', CAST(:searchTerm AS text), '%'))) ";
 
     public static final String USER_MIN_ROLE_LEVEL_SUBQUERY =
@@ -616,6 +617,15 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("select distinct r.geoScopeLevel from User u join u.roles r "
             + "where u.id = :id and r.isDeleted = false and r.isActive = true and r.geoScopeLevel is not null")
     List<String> findActiveGeoScopeLevelsByUserId(@Param("id") Long id);
+
+    /**
+     * Every role the user holds, active or not, with its group. Used to decide whether a
+     * {@code MULTI_DISTRICT_ADMIN} caller may see or change this user (UHIS-3796). Inactive and
+     * deleted roles are included on purpose: the user list filters on all of a user's role rows, so the
+     * per-user check must read the same rows to agree with it.
+     */
+    @Query("select r from User u join u.roles r where u.id = :id")
+    List<Role> findRolesByUserId(@Param("id") Long id);
 
     /**
      * Gets User by forgetpassword token
