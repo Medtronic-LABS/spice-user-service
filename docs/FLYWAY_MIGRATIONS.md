@@ -34,11 +34,11 @@ not a line-by-line audit. Files are never moved or renamed: Flyway checksums and
 
 ## Baseline for new installs
 
-A new, empty database starts from `user-service/src/main/resources/db/baseline/` instead of replaying the 267 migrations
+A new, empty database starts from `user-service/src/main/resources/db/baseline/` instead of replaying the 307 migrations
 (`BaselineMigrationStrategy`):
 
 1. If the schema has no tables, it applies the two baseline files in one transaction, then records the baseline in
-   Flyway's history at their version (`2026.12.17.000`). A failure rolls back and stops the service, so the database stays empty.
+   Flyway's history at their version (`2026.12.22.003`). A failure rolls back and stops the service, so the database stays empty.
 2. Flyway then runs as usual. Anything newer than the baseline version, such as a migration that arrives from UHIS, is applied.
 3. A database that already has tables is left to Flyway exactly as before: the baseline is never applied to it.
 
@@ -80,7 +80,7 @@ together on an empty database are serialised by an advisory lock. The files load
 | `V<latest>__baseline_schema.sql` | The end-state schema (120 tables), no rows. Generated. |
 | `V<latest>__required_data.sql` | The only rows the backend needs: 2 roles and 34 open URIs. Generated from the migrations. |
 
-`<latest>` is the version of the latest migration (now `V2026_12_17_000`). Both files carry it, and the baseline is recorded at it.
+`<latest>` is the version of the latest migration (now `V2026_12_22_003`). Both files carry it, and the baseline is recorded at it.
 
 The required rows were found by starting auth-service and user-service on the empty schema and adding only what failed:
 
@@ -347,3 +347,43 @@ required data by itself if it is a role or an open URI) or whether it belongs to
 | `V2026_12_04_000__ADD_ROLE_GEO_SCOPE_LEVEL_FOR_TELECOUNSELOR_AND_HE.sql` | reference | data only: geo scope level for the telecounsellor and HE roles |
 | `V2026_12_08_000__ADD_FORGET_PASSWORD_TOKEN_EXPIRES_AT.sql` | schema | expiry column for the opaque password-reset token; clears outstanding reset links |
 | `V2026_12_08_001__ADD_ROLE_GEO_SCOPE_LEVEL_CHECK_CONSTRAINT.sql` | schema | check constraint limiting `role.geo_scope_level` to the four allowed values |
+| `V2026_10_27_002__CREATE_CLINICAL_WORKFLOW_MANIFEST.sql` | reference | schema change and data: create clinical workflow manifest |
+| `V2026_10_27_003__MENU_UNIQUE_ROLE_COUNTRY_APP_TYPES.sql` | schema | menu unique role country app types |
+| `V2026_10_27_004__ADD_MENU_ADMIN_API_PERMISSION.sql` | reference | data only: add menu admin api permission |
+| `V2026_10_28_000__CREATE_FORM_DEFINITION.sql` | reference | schema change and data: create form definition |
+| `V2026_10_29_000__ADD_META_VALUES_API_PERMISSION.sql` | reference | data only: add meta values api permission |
+| `V2026_10_29_001__ADD_SYMPTOM_VALUES_API_PERMISSION.sql` | reference | data only: add symptom values api permission |
+| `V2026_11_10_000__REFRESH_FORM_META_FROM_BASELINE.sql` | reference | schema change and data: refresh form meta from baseline |
+| `V2026_11_10_001__ADD_MISSING_FORM_META_FROM_BASELINE.sql` | reference | data only: add missing form meta from baseline |
+| `V2026_11_10_002__ADD_CLINICAL_FORMS_API_PERMISSION.sql` | reference | data only: add clinical forms api permission |
+| `V2026_11_10_003__ATTACH_SUMMARY_FORMS_TO_WORKFLOWS.sql` | reference | data only: attach summary forms to workflows |
+| `V2026_11_10_004__ADD_WORKFLOW_RULES_API_PERMISSION.sql` | reference | data only: add workflow rules api permission |
+| `V2026_11_10_005__ADD_ANC_GESTATIONAL_CONTEXT_RULES.sql` | reference | data only: add anc gestational context rules |
+| `V2026_11_10_006__ADD_CHILD_AGE_CONTEXT_RULES.sql` | reference | data only: add child age context rules |
+| `V2026_11_10_007__CREATE_RISK_BAND_SET.sql` | reference | schema change and data: create risk band set |
+| `V2026_11_10_008__ADD_RISK_BANDS_API_PERMISSION.sql` | reference | data only: add risk bands api permission |
+| `V2026_11_10_009__ADD_CVD_CHART_API_PERMISSION.sql` | reference | data only: add cvd chart api permission |
+| `V2026_11_11_000__ADD_WORKFLOWS_SIDE_MENU_FOR_SUPER_USER_SUPER_ADMIN.sql` | reference | data only: add workflows side menu for super user super admin |
+| `V2026_12_13_000__ADD_MULTI_DISTRICT_ADMIN_MODULE_API_PERMISSIONS.sql` | reference | data only: add multi district admin module api permissions |
+| `V2026_12_14_002__CREATE_ROLE_UI_PERMISSION.sql` | reference | schema change and data: create role ui permission |
+| `V2026_12_15_001__SET_TELECOUNSELOR_GEO_SCOPE_DISTRICT.sql` | reference | data only: set telecounselor geo scope district |
+| `V2026_12_15_004__MARK_VISIT_QUESTIONS_FOR_WORKFLOW_BUILDER.sql` | reference | data only: mark visit questions for workflow builder |
+| `V2026_12_15_005__ADD_TELE_SUPPORT_WORKFLOW_ITEM.sql` | reference | data only: add tele support workflow item |
+| `V2026_12_15_007__ADD_PROGRAM_ADMIN_ROLE.sql` | reference | data only: add program admin role |
+| `V2026_12_15_008__SEED_WORKFLOW_TILE_LABELS.sql` | reference | data only: seed workflow tile labels |
+| `V2026_12_16_007__ADD_DSO_HO_API_PERMISSIONS_FOR_HF_USER_ADD_AND_DEACTIVATE.sql` | reference | data only: add dso ho api permissions for hf user add and deactivate |
+| `V2026_12_16_100__TELE_SUPPORT_NEEDS_NCD_SERVICE.sql` | reference | data only: tele support needs ncd service |
+| `V2026_12_16_101__CHILD_LIST_FOLLOWS_PREGNANCY_OUTCOME.sql` | reference | data only: child list follows pregnancy outcome |
+| `V2026_12_16_102__WORKFLOW_BUILDER_API_PERMISSIONS.sql` | reference | data only: workflow builder api permissions |
+| `V2026_12_16_103__CREATE_WORKFLOW_CATALOG.sql` | reference | schema change and data: create workflow catalog |
+| `V2026_12_17_001__GRANT_CHCP_PATIENT_DETAILS_AND_PO_FO_INTERNAL_CALL_PERMISSIONS.sql` | reference | data only: grant chcp patient details and po fo internal call permissions |
+| `V2026_12_18_000__REVOKE_DSO_PUT_ORGANIZATION_UPDATE.sql` | reference | data only: revoke dso put organization update |
+| `V2026_12_18_001__ADD_TELE_SUPPORT_DASHBOARD_COUNT_API_PERMISSION.sql` | reference | data only: add tele support dashboard count api permission |
+| `V2026_12_18_002__GRANT_TELE_SUPPORT_ROLES_SCREENING_DASHBOARD_COUNT.sql` | reference | data only: grant tele support roles screening dashboard count |
+| `V2026_12_21_000__ADD_FORM_DEFINITION_LOCK_VERSION.sql` | schema | add form definition lock version |
+| `V2026_12_21_001__CHILD_LIST_MOVE_ONLY_WHEN_BUILDER_ON.sql` | reference | data only: child list move only when builder on |
+| `V2026_12_21_002__ADD_DASHBOARD_MENU_FOR_HE_AND_TELECOUNSELOR.sql` | reference | data only: add dashboard menu for he and telecounselor |
+| `V2026_12_22_000__HEALTH_FACILITY_WORKFLOW_ITEMS_API_PERMISSION.sql` | reference | data only: health facility workflow items api permission |
+| `V2026_12_22_001__GRANT_SHASTIYA_KORMI_IMMUNISATION_PERMISSIONS.sql` | reference | data only: grant shastiya kormi immunisation permissions |
+| `V2026_12_22_002__NCD_TELE_SUPPORT_KPI_ITEMS.sql` | reference | data only: ncd tele support kpi items |
+| `V2026_12_22_003__REVOKE_SK_CHCP_DASHBOARD_COUNT_API_PERMISSIONS.sql` | reference | data only: revoke sk chcp dashboard count api permissions |
