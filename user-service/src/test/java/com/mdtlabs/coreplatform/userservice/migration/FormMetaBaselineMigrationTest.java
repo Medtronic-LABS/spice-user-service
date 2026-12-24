@@ -75,4 +75,23 @@ class FormMetaBaselineMigrationTest {
         assertFalse(sql.contains("updated_at ="));
         assertFalse(sql.contains("'enrollment'"));
     }
+
+    /** UHIS-4108: only the three forms that changed in the app bundle are refreshed, with a backup and safe to re-run. */
+    @Test
+    void bundleRefreshReplacesOnlyTheThreeChangedFormsAndKeepsABackup() throws Exception {
+        String sql = Files.readString(Path.of(
+                "src/main/resources/db/migration/V2026_12_23_000__REFRESH_FORM_META_FROM_BUNDLE.sql"));
+        assertFalse(sql.contains("${"));
+        assertEquals(3, sql.split("SET form_input = v,", -1).length - 1);
+        assertEquals(3, sql.split("AND form_input IS DISTINCT FROM v;", -1).length - 1);
+        assertEquals(3, sql.split("INSERT INTO public.form_meta_backup_bundle_20261223 ", -1).length - 1);
+        assertTrue(sql.contains("CREATE TABLE IF NOT EXISTS public.form_meta_backup_bundle_20261223"));
+        assertTrue(sql.contains("WHERE form_type = 'other_services'\n"));
+        assertTrue(sql.contains("WHERE form_type = 'rmnch_anc_summary'\n"));
+        assertTrue(sql.contains("WHERE form_type = 'enrollment'\n"));
+        // the forms carrying the builder's visit marks and contextRule are never touched
+        for (String kept : new String[] {"'anc'", "'ncd'", "'pncChild'", "'pncMother'"}) {
+            assertFalse(sql.contains("form_type = " + kept), kept);
+        }
+    }
 }

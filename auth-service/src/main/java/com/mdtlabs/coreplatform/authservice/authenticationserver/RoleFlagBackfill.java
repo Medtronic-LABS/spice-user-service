@@ -18,7 +18,7 @@ import com.mdtlabs.coreplatform.commonservice.common.model.entity.Role;
 /**
  * <p>
  * UHIS-3588: fills the role behaviour flags ({@code chiefdomScoped}, {@code nonCommunity},
- * {@code telecounselor}, {@code hierarchyVisibilityScoped}) into the {@code USER_DATA} of a login
+ * {@code telecounselor}, {@code hierarchyVisibilityScoped}, {@code teleSupport}) into the {@code USER_DATA} of a login
  * token that was issued before those flags existed.
  * </p>
  * <p>
@@ -34,7 +34,7 @@ public class RoleFlagBackfill {
     static final String ROLES = "roles";
     static final String ID = "id";
     static final List<String> FLAG_FIELDS = List.of("chiefdomScoped", "nonCommunity", "telecounselor",
-            "hierarchyVisibilityScoped");
+            "hierarchyVisibilityScoped", "teleSupport");
     static final long CACHE_TTL_MILLIS = 10 * 60 * 1000L;
 
     private final RoleRepository roleRepository;
@@ -85,6 +85,7 @@ public class RoleFlagBackfill {
         putIfMissing(role, FLAG_FIELDS.get(1), null != source && source.isNonCommunity());
         putIfMissing(role, FLAG_FIELDS.get(2), null != source && source.isTelecounselor());
         putIfMissing(role, FLAG_FIELDS.get(3), null != source && source.isHierarchyVisibilityScoped());
+        putIfMissing(role, FLAG_FIELDS.get(4), null != source && source.isTeleSupport());
     }
 
     private static void putIfMissing(ObjectNode role, String flag, boolean value) {

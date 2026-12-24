@@ -12,5 +12,6 @@ public record UsersWithSuperAdminsNativeQueryParams(
         boolean includesDisabled,
         Long loggedInUserId,
         boolean applyRoleLevelFilter,
-        Long viewerRoleLevel) {
+        Long viewerRoleLevel,
+        boolean includeLoggedInUser) {
 }

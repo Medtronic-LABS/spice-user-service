@@ -120,7 +120,7 @@
       "errorMessage": "Please select a valid option",
       "cultureErrorMessage": "অনুগ্রহ করে বৈধ নির্বাচন করুন",
       "title": "Are there any fluid-filled blisters or red rashes on the body?",
-      "titleCulture": "শরীরের উপরে মেঘতা ফোসকাড়ি বা লাল লাল দাগ/গাঁটা আছে কিনা।",
+      "titleCulture": "শরীরের উপরে মেসতা ফুসকুড়ি বা লাল লাল দাগ/গাঁটা আছে কিনা।",
       "viewType": "SingleSelectionView",
       "visibility": "visible",
       "condition": [],
@@ -395,61 +395,6 @@
       "visibility": "visible",
       "condition": [],
       "fieldName": "osQ13EyeProblem",
-      "isNeededDefault": false
-    },
-    {
-      "family": "screeningQuestions",
-      "id": "osQ14Others",
-      "orderId": 14,
-      "isEnabled": true,
-      "isMandatory": true,
-      "isSummary": true,
-      "optionsList": [
-        {
-          "cultureValue": "হ্যাঁ",
-          "id": "yes",
-          "name": "Yes"
-        },
-        {
-          "cultureValue": "না",
-          "id": "no",
-          "name": "No"
-        }
-      ],
-      "optionType": "boolean",
-      "errorMessage": "Please select a valid option",
-      "cultureErrorMessage": "অনুগ্রহ করে বৈধ নির্বাচন করুন",
-      "title": "Others",
-      "titleCulture": "অন্যান্য",
-      "viewType": "SingleSelectionView",
-      "visibility": "visible",
-      "condition": [
-        {
-          "eq": "yes",
-          "targetId": "osQ14OthersDescription",
-          "visibility": "visible"
-        }
-      ],
-      "fieldName": "osQ14Others",
-      "isNeededDefault": true
-    },
-    {
-      "family": "screeningQuestions",
-      "fieldName": "Others description",
-      "hint": "Describe the observation (max 250 characters)",
-      "hintCulture": "পর্যবেক্ষণ বর্ণনা করুন (সর্বোচ্চ ২৫০ অক্ষর)",
-      "id": "osQ14OthersDescription",
-      "inputType": 1,
-      "isEnabled": true,
-      "isMandatory": true,
-      "isSummary": true,
-      "maxLength": 250,
-      "orderId": 15,
-      "title": "Others - description",
-      "titleCulture": "অন্যান্য - বর্ণনা",
-      "viewType": "EditText",
-      "visibility": "gone",
-      "condition": [],
       "isNeededDefault": false
     }
   ]

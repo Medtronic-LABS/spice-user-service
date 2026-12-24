@@ -60,8 +60,8 @@ class BundledFormsTest(unittest.TestCase):
     def setUpClass(cls):
         cls.files = g.generate(ASSETS, RULES)
 
-    def test_all_17_forms_are_generated(self):
-        self.assertEqual(len(self.files), 17)
+    def test_all_18_forms_are_generated(self):
+        self.assertEqual(len(self.files), 18)
 
     def test_only_fieldName_and_isNeededDefault_are_added(self):
         for name, text in self.files.items():
@@ -100,8 +100,14 @@ class MigrationTest(unittest.TestCase):
     def setUp(self):
         self.sql = gm.MIGRATION.read_text(encoding="utf-8")
 
-    def test_committed_migration_is_up_to_date(self):
-        self.assertEqual(self.sql, gm.render(), "stale; run generate_migration.py")
+    # V2026_11_10_000 / _001 are applied migrations and are never rewritten, so they are no longer compared with
+    # the (newer) baseline; the newest migration is (test_bundle_migration_is_up_to_date).
+    def test_bundle_migration_is_up_to_date(self):
+        sql = gm.MIGRATION_BUNDLE.read_text(encoding="utf-8")
+        self.assertEqual(sql, gm.render_bundle(), "stale; run generate_migration.py")
+        self.assertNotIn("${", sql)
+        self.assertEqual(sql.count("SET form_input = v,"), len(gm.BUNDLE_ROWS))
+        self.assertLessEqual(set(gm.BUNDLE_ROWS.values()) - {"enrollment"}, set(gm.UPDATE_ROWS.values()) | set(gm.INSERT_ROWS.values()))
 
     def test_no_flyway_placeholder(self):
         self.assertNotIn("${", self.sql)
@@ -112,16 +118,15 @@ class MigrationTest(unittest.TestCase):
         self.assertNotIn("form_type = 'enrollment'", self.sql)
         self.assertEqual(len(set(gm.UPDATE_ROWS.values())), 12)
 
-    def test_insert_migration_is_up_to_date_and_placeholder_free(self):
+    def test_insert_migration_is_placeholder_free(self):
         sql = gm.MIGRATION_INSERT.read_text(encoding="utf-8")
-        self.assertEqual(sql, gm.render_insert(), "stale; run generate_migration.py")
         self.assertNotIn("${", sql)
         self.assertEqual(sql.count("INSERT INTO public.form_meta ("), 5)
         self.assertEqual(sql.count("WHERE NOT EXISTS ("), 5)
 
     def test_every_bundled_form_maps_to_exactly_one_row(self):
         files = {p.name for p in (g.HERE / "baseline").glob("*.json")}
-        self.assertEqual(files, set(gm.UPDATE_ROWS) | set(gm.INSERT_ROWS))
+        self.assertEqual(files, set(gm.UPDATE_ROWS) | set(gm.INSERT_ROWS) | set(gm.BUNDLE_ROWS))
         self.assertFalse(set(gm.UPDATE_ROWS) & set(gm.INSERT_ROWS))
         types = list(gm.UPDATE_ROWS.values()) + list(gm.INSERT_ROWS.values())
         self.assertEqual(len(types), 17)

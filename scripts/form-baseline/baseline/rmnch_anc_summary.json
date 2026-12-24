@@ -377,7 +377,7 @@
       "visibility": "gone"
     },
     {
-      "id": "nutritionWeightUnder",
+      "id": "nutritionNoAnemia",
       "family": "nutritionCounselling",
       "viewType": "ExpandableInstruction",
       "isSummary": true,
@@ -386,186 +386,18 @@
       "title": "",
       "titleCulture": "",
       "instructions": [
-        "Your current weight is well below normal. According to your BMI, you should gain 12.5–18 kg throughout pregnancy. Weight usually starts increasing regularly from the 4th month. Therefore, maintaining a balanced diet, adequate rest, and regular weight monitoring from this stage is essential. Gaining too much or too little weight can be risky for both mother and baby."
+        "Along with the usual three meals, have two extra meals every day. Whenever the mother feels hungry, give her something to eat.<br>Every day, include at least one food from each of these four groups:<br>1. Fish, eggs, liver, meat, milk, beans, or lentils such as red lentils, mung beans, peas, or black gram.<br>2. Rice, potatoes, or bread.<br>3. Green and colorful vegetables such as pumpkin, tomato, taro leaves, bottle gourd, spinach, red amaranth, beans, cauliflower, cabbage, and pointed gourd.<br>4. Seasonal fruits such as ripe papaya, mango, jackfruit, banana, guava, melon, watermelon, and pomegranate."
       ],
       "instructionsCulture": [
-        "আপনার বর্তমান ওজন স্বাভাবিকের তুলনায় অনেক কম। BMI অনুযায়ী পুরো গর্ভকালীন সময়ে ১২.৫–১৮ কেজি ওজন বৃদ্ধি প্রয়োজন। সাধারণত ৪র্থ মাস থেকে নিয়মিত ওজন বাড়া শুরু হয়। তাই এই সময় থেকে সুষম খাবার, পর্যাপ্ত বিশ্রাম এবং নিয়মিত ওজন পর্যবেক্ষণ জরুরি। খুব বেশি বা খুব কম ওজন বৃদ্ধি উভয়ই মা ও শিশুর জন্য ঝুঁকিপূর্ণ।"
-      ],
-      "condition": [
-        {
-          "targetId": "bmi",
-          "greaterThanOrEqual": 0.1
-        },
-        {
-          "targetId": "bmi",
-          "lessThanOrEqual": 18.49
-        }
-      ],
-      "fieldName": "nutritionWeightUnder",
-      "isNeededDefault": true
-    },
-    {
-      "id": "nutritionWeightNormal",
-      "family": "nutritionCounselling",
-      "viewType": "ExpandableInstruction",
-      "isSummary": true,
-      "orderId": 1,
-      "visibility": "gone",
-      "title": "",
-      "titleCulture": "",
-      "instructions": [
-        "Your weight is within the normal range. According to your BMI, you should gain 11.5–16 kg throughout pregnancy. Weight usually starts increasing regularly from the 4th month. Maintaining a balanced diet and monitoring your weight regularly is essential. Gaining too much or too little weight can be risky for both mother and baby."
-      ],
-      "instructionsCulture": [
-        "আপনার ওজন স্বাভাবিক সীমার মধ্যে আছে। BMI অনুযায়ী পুরো গর্ভকালীন সময়ে ১১.৫–১৬ কেজি ওজন বৃদ্ধি প্রয়োজন। সাধারণত ৪র্থ মাস থেকে নিয়মিত ওজন বাড়তে শুরু করে। তাই সুষম খাবার গ্রহণ ও নিয়মিত ওজন পর্যালোচনা জরুরি। খুব বেশি বা খুব কম ওজন বৃদ্ধি উভয়ই মা ও শিশুর জন্য ঝুঁকিপূর্ণ।"
-      ],
-      "condition": [
-        {
-          "targetId": "bmi",
-          "greaterThanOrEqual": 18.5
-        },
-        {
-          "targetId": "bmi",
-          "lessThanOrEqual": 24.9
-        }
-      ],
-      "fieldName": "nutritionWeightNormal",
-      "isNeededDefault": true
-    },
-    {
-      "id": "nutritionWeightOver",
-      "family": "nutritionCounselling",
-      "viewType": "ExpandableInstruction",
-      "isSummary": true,
-      "orderId": 1,
-      "visibility": "gone",
-      "title": "",
-      "titleCulture": "",
-      "instructions": [
-        "Your current weight is above the normal range. According to your BMI, you should aim to gain a total of 7–11.5 kg throughout your pregnancy. Gaining more than the recommended range can pose risks for both the mother and the baby, so it is important to monitor your weight regularly."
-      ],
-      "instructionsCulture": [
-        "আপনার বর্তমান ওজন স্বাভাবিকের তুলনায় বেশি। BMI অনুযায়ী পুরো গর্ভকালীন সময়ে আপনার মোট ৭–১১.৫ কেজি ওজন বৃদ্ধি হওয়া উচিত। নির্ধারিত সীমার চেয়ে বেশি ওজন বৃদ্ধি মা ও শিশুর জন্য ঝুঁকির কারণ হতে পারে, তাই নিয়মিত ওজন পর্যবেক্ষণ করা গুরুত্বপূর্ণ।"
-      ],
-      "condition": [
-        {
-          "targetId": "bmi",
-          "greaterThanOrEqual": 25
-        },
-        {
-          "targetId": "bmi",
-          "lessThanOrEqual": 29.9
-        }
-      ],
-      "fieldName": "nutritionWeightOver",
-      "isNeededDefault": true
-    },
-    {
-      "id": "nutritionWeightObese",
-      "family": "nutritionCounselling",
-      "viewType": "ExpandableInstruction",
-      "isSummary": true,
-      "orderId": 1,
-      "visibility": "gone",
-      "title": "",
-      "titleCulture": "",
-      "instructions": [
-        "Your current weight is significantly above the normal range. According to your BMI, you should aim to gain a total of 5–9 kg throughout your pregnancy. Gaining more than the recommended range can be risky for both you and your baby. Therefore, it is very important to monitor your weight regularly during pregnancy."
-      ],
-      "instructionsCulture": [
-        "আপনার বর্তমান ওজন স্বাভাবিকের তুলনায় অনেক বেশি। BMI অনুযায়ী পুরো গর্ভকালীন সময়ে আপনার মোট ৫–৯ কেজি ওজন বৃদ্ধি হওয়া উচিত। নির্ধারিত সীমার চেয়ে বেশি ওজন বৃদ্ধি মা ও শিশুর জন্য ঝুঁকিপূর্ণ হতে পারে। তাই গর্ভকালীন সময়ে নিয়মিতভাবে ওজন পর্যবেক্ষণ করা খুবই গুরুত্বপূর্ণ।"
-      ],
-      "condition": [
-        {
-          "targetId": "bmi",
-          "greaterThanOrEqual": 30
-        }
-      ],
-      "fieldName": "nutritionWeightObese",
-      "isNeededDefault": true
-    },
-    {
-      "id": "nutritionAnemiaMild",
-      "family": "nutritionCounselling",
-      "viewType": "ExpandableInstruction",
-      "isSummary": true,
-      "orderId": 2,
-      "visibility": "gone",
-      "title": "",
-      "titleCulture": "",
-      "instructions": [
-        "You have mild anemia, which is common during pregnancy. Continue eating nutritious, iron-rich foods. Keep taking your iron tablets daily as advised."
-      ],
-      "instructionsCulture": [
-        "আপনার হালকা রক্তস্বল্পতা আছে, যা গর্ভাবস্থায় খুবই সাধারণ। পুষ্টিকর ও আয়রনসমৃদ্ধ খাবার খেতে থাকুন। লেবু বা আমলকির মতো ভিটামিন C যুক্ত খাবার খান, এতে আয়রন ভালো কাজ করে। প্রতিদিন নিয়মিত আয়রন ট্যাবলেট গ্রহণ করুন।"
+        "স্বাভাবিক ৩ বেলা খাবারের সাথে দিনে আরও ২ বার বাড়তি খাবার খেতে হবে। মায়ের যখনই ক্ষুধা লাগবে, তখনই খেতে দিন।<br>প্রতিদিন এই চার ভাগ থেকে অন্তত ১টি করে খাবার রাখুন:<br>১. মাছ, ডিম, কলিজা, মাংস, দুধ, শিমের বিচি, যেকোনো ডাল (মসুর, মুগ, মটর, মাষকলাই)।<br>২. ভাত, আলু, রুটি।<br>৩. রঙিন ও সবুজ শাকসবজি (কুমড়া, টমেটো, কচুশাক, লাউ, পালং, লালশাক, শিম, ফুলকপি, বাঁধাকপি, পটল ইত্যাদি)।<br>৪. মৌসুমি ফল (পাকা পেঁপে, আম, কাঁঠাল, কলা, পেয়ারা, বাঙ্গী, তরমুজ, ডালিম ইত্যাদি)।"
       ],
       "condition": [
         {
           "targetId": "hemoglobin",
-          "greaterThanOrEqual": 10
-        },
-        {
-          "targetId": "hemoglobin",
-          "lessThanOrEqual": 10.99
+          "greaterThanOrEqual": 10.91
         }
       ],
-      "fieldName": "nutritionAnemiaMild",
-      "isNeededDefault": true
-    },
-    {
-      "id": "nutritionAnemiaModerate",
-      "family": "nutritionCounselling",
-      "viewType": "ExpandableInstruction",
-      "isSummary": true,
-      "orderId": 2,
-      "visibility": "gone",
-      "title": "",
-      "titleCulture": "",
-      "instructions": [
-        "In moderate anemia, eat more iron-rich foods such as meat, liver, eggs, green leafy vegetables, lentils, green plantain, and jaggery. Do not discard the water used for cooking rice or vegetables. Take vitamin C–rich foods (like lemon or amla) to improve iron absorption. Consult a doctor to adjust your iron tablet dose."
-      ],
-      "instructionsCulture": [
-        "আপনার মাঝারি রক্তস্বল্পতা রয়েছে মাংস, কলিজা, ডিম, সবুজ শাকসবজি, ডাল, কাঁচাকলা জাতীয় খাবার বেশি করে খাবেন।  ভাত বা সবজি রান্নার পানি ফেলে দেবেন না। লেবু বা আমলকির মতো ভিটামিন C যুক্ত খাবার খান, এতে আয়রন ভালো কাজ করে। আয়রন ট্যাবলেটের মাত্রা ঠিক করতে ডাক্তারের পরামর্শ নিন।"
-      ],
-      "condition": [
-        {
-          "targetId": "hemoglobin",
-          "greaterThanOrEqual": 8
-        },
-        {
-          "targetId": "hemoglobin",
-          "lessThanOrEqual": 9.99
-        }
-      ],
-      "fieldName": "nutritionAnemiaModerate",
-      "isNeededDefault": true
-    },
-    {
-      "id": "nutritionAnemiaSevere",
-      "family": "nutritionCounselling",
-      "viewType": "ExpandableInstruction",
-      "isSummary": true,
-      "orderId": 2,
-      "visibility": "gone",
-      "title": "",
-      "titleCulture": "",
-      "instructions": [
-        "You have severe anemia. Kindly visit a hospital or doctor as soon as possible for further management. Only Iron-rich diet and iron tablets won’t be sufficient for you."
-      ],
-      "instructionsCulture": [
-        "আপনার মারাত্মক রক্তস্বল্পতা রয়েছে। দ্রুত হাসপাতালে বা চিকিৎসকের কাছে যান। এবং ডাক্তারের পরামর্শ অনুযায়ী চিকিৎসা গ্রহণ করুন। শুধুমাত্র আয়রনসমৃদ্ধ খাবার ও ট্যাবলেট আপনার জন্য যথেষ্ট নয়।"
-      ],
-      "condition": [
-        {
-          "targetId": "hemoglobin",
-          "greaterThanOrEqual": 0.1
-        },
-        {
-          "targetId": "hemoglobin",
-          "lessThanOrEqual": 7.99
-        }
-      ],
-      "fieldName": "nutritionAnemiaSevere",
+      "fieldName": "nutritionNoAnemia",
       "isNeededDefault": true
     },
     {
@@ -573,7 +405,7 @@
       "family": "nutritionCounselling",
       "viewType": "ExpandableInstruction",
       "isSummary": true,
-      "orderId": 3,
+      "orderId": 2,
       "visibility": "gone",
       "title": "",
       "titleCulture": "",
@@ -584,6 +416,10 @@
         "আপনার রক্তে চিনির পরিমান কমে গেছে। সঙ্গে সঙ্গে মিষ্টি পানীয় বা কোনো মিষ্টি খাবার যেমন চিনি বা চিনি দিয়ে সরবত খান এবং ডাক্তারের পরামর্শ নিন।"
       ],
       "condition": [
+        {
+          "targetId": "hemoglobin",
+          "greaterThanOrEqual": 10.91
+        },
         {
           "targetId": "bloodSugarFasting",
           "greaterThanOrEqual": 0.1
@@ -601,7 +437,7 @@
       "family": "nutritionCounselling",
       "viewType": "ExpandableInstruction",
       "isSummary": true,
-      "orderId": 3,
+      "orderId": 2,
       "visibility": "gone",
       "title": "",
       "titleCulture": "",
@@ -612,6 +448,10 @@
         "আপনার রক্তে চিনির পরিমান কমে গেছে। সঙ্গে সঙ্গে মিষ্টি পানীয় বা কোনো মিষ্টি খাবার যেমন চিনি বা চিনি দিয়ে সরবত খান এবং ডাক্তারের পরামর্শ নিন।"
       ],
       "condition": [
+        {
+          "targetId": "hemoglobin",
+          "greaterThanOrEqual": 10.91
+        },
         {
           "targetId": "bloodSugarRandom",
           "greaterThanOrEqual": 0.1

@@ -149,7 +149,7 @@ class AuthenticationValidationRoleFlagsTest {
     @Test
     void tokenWithFlags_usesTokenValuesWithoutQueryingRoleTable() throws Exception {
         String token = token(Map.of("id", 5, "name", "HE", "chiefdomScoped", true, "nonCommunity", false,
-                "telecounselor", false, "hierarchyVisibilityScoped", false));
+                "telecounselor", false, "hierarchyVisibilityScoped", false, "teleSupport", false));
 
         ContextsDTO contexts = authenticationValidation.validateAspect(Constants.BEARER + token, Constants.CLIENT_WEB, null);
 
@@ -163,7 +163,7 @@ class AuthenticationValidationRoleFlagsTest {
     @Test
     void validateAspect_ignoresFieldsAddedByANewerBuild() throws Exception {
         String token = token(Map.of("id", 5, "name", "HE", "chiefdomScoped", true, "nonCommunity", false,
-                "telecounselor", false, "hierarchyVisibilityScoped", false, "someFutureRoleFlag", true),
+                "telecounselor", false, "hierarchyVisibilityScoped", false, "teleSupport", false, "someFutureRoleFlag", true),
                 Map.of("someFutureField", "x"));
 
         ContextsDTO contexts = authenticationValidation.validateAspect(Constants.BEARER + token, Constants.CLIENT_WEB, null);

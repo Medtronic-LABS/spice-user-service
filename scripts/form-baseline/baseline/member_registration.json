@@ -73,7 +73,8 @@
       "hint": "Enter National ID",
       "hintCulture": "জাতীয় পরিচয়পত্র নম্বর লিখুন",
       "id": "national_id",
-      "inputType": 96,
+      "inputType": 3,
+      "maxLength": 17,
       "isEnabled": true,
       "isMandatory": true,
       "orderId": 2,
@@ -192,7 +193,7 @@
         },
         {
           "name": "Female",
-          "cultureValue": "মহিলা",
+          "cultureValue": "নারী",
           "id": "female"
         },
         {
