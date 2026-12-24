@@ -34,7 +34,7 @@ not a line-by-line audit. Files are never moved or renamed: Flyway checksums and
 
 ## Baseline for new installs
 
-A new, empty database starts from `user-service/src/main/resources/db/baseline/` instead of replaying the 307 migrations
+A new, empty database starts from `user-service/src/main/resources/db/baseline/` instead of replaying the 309 migrations
 (`BaselineMigrationStrategy`):
 
 1. If the schema has no tables, it applies the two baseline files in one transaction, then records the baseline in
@@ -80,7 +80,7 @@ together on an empty database are serialised by an advisory lock. The files load
 | `V<latest>__baseline_schema.sql` | The end-state schema (120 tables), no rows. Generated. |
 | `V<latest>__required_data.sql` | The only rows the backend needs: 2 roles and 34 open URIs. Generated from the migrations. |
 
-`<latest>` is the version of the latest migration (now `V2026_12_22_003`). Both files carry it, and the baseline is recorded at it.
+`<latest>` is the version of the latest migration (now `V2026_12_23_000`). Both files carry it, and the baseline is recorded at it.
 
 The required rows were found by starting auth-service and user-service on the empty schema and adding only what failed:
 
@@ -383,7 +383,9 @@ required data by itself if it is a role or an open URI) or whether it belongs to
 | `V2026_12_21_000__ADD_FORM_DEFINITION_LOCK_VERSION.sql` | schema | add form definition lock version |
 | `V2026_12_21_001__CHILD_LIST_MOVE_ONLY_WHEN_BUILDER_ON.sql` | reference | data only: child list move only when builder on |
 | `V2026_12_21_002__ADD_DASHBOARD_MENU_FOR_HE_AND_TELECOUNSELOR.sql` | reference | data only: add dashboard menu for he and telecounselor |
+| `V2026_12_21_003__ADD_ROLE_TELE_SUPPORT_FLAG.sql` | schema + reference | role flag for the Tele Support dashboard KPIs, set on six roles |
 | `V2026_12_22_000__HEALTH_FACILITY_WORKFLOW_ITEMS_API_PERMISSION.sql` | reference | data only: health facility workflow items api permission |
 | `V2026_12_22_001__GRANT_SHASTIYA_KORMI_IMMUNISATION_PERMISSIONS.sql` | reference | data only: grant shastiya kormi immunisation permissions |
 | `V2026_12_22_002__NCD_TELE_SUPPORT_KPI_ITEMS.sql` | reference | data only: ncd tele support kpi items |
 | `V2026_12_22_003__REVOKE_SK_CHCP_DASHBOARD_COUNT_API_PERMISSIONS.sql` | reference | data only: revoke sk chcp dashboard count api permissions |
+| `V2026_12_23_000__REFRESH_FORM_META_FROM_BUNDLE.sql` | reference | data only: refresh form metadata from the app bundle |
