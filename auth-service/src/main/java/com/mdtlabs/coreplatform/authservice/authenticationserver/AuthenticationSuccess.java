@@ -276,6 +276,7 @@ public class AuthenticationSuccess extends SimpleUrlAuthenticationSuccessHandler
                     role.setChiefdomScoped(userRole.isChiefdomScoped());
                     role.setNonCommunity(userRole.isNonCommunity());
                     role.setTelecounselor(userRole.isTelecounselor());
+                    role.setTeleSupport(userRole.isTeleSupport());
                     role.setHierarchyVisibilityScoped(userRole.isHierarchyVisibilityScoped());
                     roles.add(role);
                 }

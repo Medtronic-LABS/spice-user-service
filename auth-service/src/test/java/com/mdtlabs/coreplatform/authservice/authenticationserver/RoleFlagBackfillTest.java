@@ -84,6 +84,7 @@ class RoleFlagBackfillTest {
         Role newRole = role(42L, "SOME_NEW_ROLE");
         newRole.setNonCommunity(true);
         newRole.setHierarchyVisibilityScoped(true);
+        newRole.setTeleSupport(true);
         when(roleRepository.getActiveRoles()).thenReturn(List.of(newRole));
         JsonNode data = userData(Map.of("id", 42, "name", "SOME_NEW_ROLE"));
 
@@ -91,12 +92,13 @@ class RoleFlagBackfillTest {
 
         assertTrue(firstRole(data).path("nonCommunity").asBoolean());
         assertTrue(firstRole(data).path("hierarchyVisibilityScoped").asBoolean());
+        assertTrue(firstRole(data).path("teleSupport").asBoolean());
     }
 
     @Test
     void fillMissingFlags_tokenWithFlags_isLeftAsIsAndDoesNotQuery() {
         JsonNode data = userData(Map.of("id", 5, "name", "HE", "chiefdomScoped", false, "nonCommunity", false,
-                "telecounselor", false, "hierarchyVisibilityScoped", false));
+                "telecounselor", false, "hierarchyVisibilityScoped", false, "teleSupport", false));
 
         backfill.fillMissingFlags(data);
 
