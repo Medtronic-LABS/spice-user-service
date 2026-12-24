@@ -1,0 +1,906 @@
+{
+  "formLayout": [
+    {
+      "displayAsterisk": false,
+      "familyOrder": 0,
+      "id": "bioData",
+      "isEditable": false,
+      "isMandatory": false,
+      "isNeedAction": false,
+      "menstrualPeriod": false,
+      "spinnerAsObject": false,
+      "title": "Bio Data",
+      "titleCulture": "বায়োডাটা",
+      "viewType": "CardView"
+    },
+    {
+      "condition": [
+        {
+          "eqList": [
+            "nid",
+            "brn"
+          ],
+          "targetId": "identityValue",
+          "visibility": "visible"
+        }
+      ],
+      "cultureErrorMessage": "অনুগ্রহ করে আইডির ধরন নির্বাচন করুন",
+      "displayAsterisk": false,
+      "errorMessage": "Please select ID Type",
+      "family": "bioData",
+      "id": "identityType",
+      "isEditable": true,
+      "isEnabled": true,
+      "isMandatory": true,
+      "isNeedAction": false,
+      "menstrualPeriod": false,
+      "optionsList": [
+        {
+          "id": "nid",
+          "name": "National ID",
+          "cultureValue": "জাতীয় পরিচয় পত্র (NID)"
+        },
+        {
+          "id": "brn",
+          "name": "BRN",
+          "cultureValue": "জন্ম নিবন্ধন নম্বর (BRN)"
+        },
+        {
+          "id": "na",
+          "name": "Not Available",
+          "cultureValue": "সাথে নেই"
+        }
+      ],
+      "orderId": 0,
+      "spinnerAsObject": false,
+      "title": "ID Type",
+      "titleCulture": "আইডির ধরন",
+      "viewType": "Spinner",
+      "visibility": "visible",
+      "fieldName": "identityType",
+      "isNeededDefault": true
+    },
+    {
+      "displayAsterisk": false,
+      "family": "bioData",
+      "hint": "Enter National ID",
+      "hintCulture": "জাতীয় পরিচয়পত্র নম্বর লিখুন",
+      "id": "identityValue",
+      "inputType": 3,
+      "isEditable": false,
+      "isEnabled": true,
+      "isMandatory": true,
+      "isNeedAction": false,
+      "menstrualPeriod": false,
+      "orderId": 1,
+      "spinnerAsObject": false,
+      "title": "National ID",
+      "titleCulture": "জাতীয় পরিচয়পত্র (NID) (≥১৮ বছর)",
+      "viewType": "EditText",
+      "visibility": "gone",
+      "maxLength": 17,
+      "fieldName": "identityValue",
+      "isNeededDefault": false
+    },
+    {
+      "condition": [],
+      "cultureErrorMessage": "পুরো নাম আবশ্যক এবং এর দৈর্ঘ্য ২ থেকে ১০০ এর মধ্যে হতে হবে।",
+      "displayAsterisk": false,
+      "errorMessage": "Full name is required and must be length of 2 to 100",
+      "family": "bioData",
+      "hint": "Enter Full Name",
+      "hintCulture": "নাম লিখুন",
+      "id": "fullName",
+      "inputType": 96,
+      "isEditable": true,
+      "isEnabled": true,
+      "isMandatory": true,
+      "isNeedAction": false,
+      "isSummary": true,
+      "maxLength": 100,
+      "menstrualPeriod": false,
+      "minLength": 2,
+      "onlyAlphabets": true,
+      "spinnerAsObject": false,
+      "title": "Full Name",
+      "titleCulture": "নাম",
+      "viewType": "EditText",
+      "visibility": "visible",
+      "fieldName": "fullName",
+      "isNeededDefault": false
+    },
+    {
+      "condition": [
+        {
+          "eq": "0",
+          "targetId": "phoneNumberCategory",
+          "visibility": "gone"
+        }
+      ],
+      "displayAsterisk": false,
+      "family": "bioData",
+      "hint": "Enter Mobile Number",
+      "hintCulture": "মোবাইল নম্বর লিখুন",
+      "id": "phoneNumber",
+      "inputType": 3,
+      "isEditable": false,
+      "isEnabled": true,
+      "isMandatory": true,
+      "isNeedAction": false,
+      "maxLength": 11,
+      "menstrualPeriod": false,
+      "minLength": 1,
+      "naValue": 0.0,
+      "optionType": "phoneNumberWithoutCountryCode",
+      "orderId": 3,
+      "spinnerAsObject": false,
+      "startsWith": [
+        "01"
+      ],
+      "title": "Mobile Number",
+      "titleCulture": "মোবাইল নম্বর",
+      "viewType": "EditText",
+      "visibility": "visible",
+      "fieldName": "phoneNumber",
+      "isNeededDefault": true
+    },
+    {
+      "cultureErrorMessage": "অনুগ্রহ করে মোবাইল নম্বরের ধরন নির্বাচন করুন",
+      "displayAsterisk": false,
+      "errorMessage": "Please select mobile number category",
+      "family": "bioData",
+      "id": "phoneNumberCategory",
+      "isEditable": true,
+      "isEnabled": true,
+      "isMandatory": true,
+      "isNeedAction": false,
+      "menstrualPeriod": false,
+      "optionsList": [
+        {
+          "id": "Personal",
+          "name": "Personal (Self)",
+          "cultureValue": "ব্যাক্তিগত (নিজস্ব)"
+        },
+        {
+          "id": "Family Member",
+          "name": "Family Member",
+          "cultureValue": "পরিবারের সদস্য"
+        },
+        {
+          "id": "Friend",
+          "name": "Friend",
+          "cultureValue": "প্রতিবেশী/বন্ধু"
+        }
+      ],
+      "orderId": 4,
+      "spinnerAsObject": false,
+      "title": "Mobile number category",
+      "titleCulture": "মোবাইল নম্বরের ধরন",
+      "viewType": "Spinner",
+      "visibility": "visible",
+      "fieldName": "phoneNumberCategory",
+      "isNeededDefault": false
+    },
+    {
+      "condition": [],
+      "cultureErrorMessage": "",
+      "dependentID": "village",
+      "displayAsterisk": false,
+      "errorMessage": "",
+      "family": "bioData",
+      "id": "chiefdom",
+      "isEditable": false,
+      "isEnabled": true,
+      "isMandatory": true,
+      "isNeedAction": false,
+      "isSummary": true,
+      "localDataCache": "chiefdom",
+      "menstrualPeriod": false,
+      "spinnerAsObject": false,
+      "title": "Upazila",
+      "titleCulture": "উপজেলা",
+      "viewType": "Spinner",
+      "visibility": "visible",
+      "fieldName": "chiefdom",
+      "isNeededDefault": false
+    },
+    {
+      "condition": [],
+      "cultureErrorMessage": "অনুগ্রহ করে একটি ইউনিয়ন/ওয়ার্ড নির্বাচন করুন",
+      "dependentID": "subVillage",
+      "displayAsterisk": false,
+      "errorMessage": "Please select the union",
+      "family": "bioData",
+      "id": "village",
+      "isEditable": false,
+      "isEnabled": true,
+      "isMandatory": true,
+      "isNeedAction": false,
+      "menstrualPeriod": false,
+      "orderId": 6,
+      "spinnerAsObject": false,
+      "title": "Union",
+      "titleCulture": "ইউনিয়ন/ওয়ার্ড",
+      "viewType": "Spinner",
+      "visibility": "visible",
+      "fieldName": "village",
+      "isNeededDefault": true
+    },
+    {
+      "condition": [
+        {
+          "eq": "Other",
+          "targetId": "otherVillage",
+          "visibility": "visible"
+        }
+      ],
+      "cultureErrorMessage": "অনুগ্রহ করে একটি গ্রাম/এলাকা নির্বাচন করুন",
+      "displayAsterisk": false,
+      "errorMessage": "Please select the village/area",
+      "family": "bioData",
+      "id": "subVillage",
+      "isEditable": false,
+      "isEnabled": true,
+      "isMandatory": true,
+      "isNeedAction": false,
+      "menstrualPeriod": false,
+      "orderId": 7,
+      "spinnerAsObject": false,
+      "title": "Village/Area",
+      "titleCulture": "গ্রাম/এলাকা",
+      "viewType": "Spinner",
+      "visibility": "visible",
+      "fieldName": "subVillage",
+      "isNeededDefault": true
+    },
+    {
+      "condition": [],
+      "cultureErrorMessage": "অনুগ্রহ করে একটি সঠিক গ্রামের নাম লিখুন",
+      "displayAsterisk": false,
+      "errorMessage": "Please enter a valid village name",
+      "family": "bioData",
+      "hint": "Enter Village Name",
+      "hintCulture": "গ্রামের নাম লিখুন",
+      "id": "otherVillage",
+      "inputType": -1,
+      "isEditable": false,
+      "isEnabled": true,
+      "isMandatory": true,
+      "isNeedAction": false,
+      "isSummary": true,
+      "maxLength": 100,
+      "menstrualPeriod": false,
+      "spinnerAsObject": false,
+      "title": "Village Name",
+      "titleCulture": "গ্রামের নাম",
+      "viewType": "EditText",
+      "visibility": "gone",
+      "fieldName": "otherVillage",
+      "isNeededDefault": false
+    },
+    {
+      "condition": [],
+      "cultureErrorMessage": "",
+      "displayAsterisk": false,
+      "errorMessage": "",
+      "family": "bioData",
+      "hint": "Enter house and road number",
+      "hintCulture": "বাড়ি এবং রাস্তার নম্বর লিখুন",
+      "id": "houseNumber",
+      "inputType": -1,
+      "isEditable": true,
+      "isEnabled": true,
+      "isMandatory": false,
+      "isNeedAction": false,
+      "isSummary": true,
+      "maxLength": 100,
+      "menstrualPeriod": false,
+      "minLength": 1,
+      "spinnerAsObject": false,
+      "title": "House and Road Number",
+      "titleCulture": "বাড়ি এবং রাস্তা নম্বর",
+      "viewType": "EditText",
+      "visibility": "visible",
+      "fieldName": "houseNumber",
+      "isNeededDefault": false
+    },
+    {
+      "displayAsterisk": false,
+      "familyOrder": 3,
+      "id": "bioMetrics",
+      "isEditable": false,
+      "isMandatory": false,
+      "isNeedAction": false,
+      "menstrualPeriod": false,
+      "spinnerAsObject": false,
+      "title": "Bio metrics",
+      "titleCulture": "বায়োমেট্রিক্স",
+      "viewType": "CardView"
+    },
+    {
+      "condition": [
+        {
+          "eq": "Female",
+          "targetId": "isPregnant",
+          "visibility": "visible"
+        },
+        {
+          "eq": "Female",
+          "targetId": "diabetesDiagnosis",
+          "targetOption": "Gestational Diabetes(GDM)",
+          "visibility": "visible"
+        }
+      ],
+      "cultureErrorMessage": "অনুগ্রহ করে লিঙ্গ নির্বাচন করুন",
+      "displayAsterisk": false,
+      "errorMessage": "Please select a gender",
+      "family": "bioMetrics",
+      "id": "gender",
+      "isEditable": true,
+      "isEnabled": true,
+      "isMandatory": true,
+      "isNeedAction": false,
+      "isSummary": true,
+      "menstrualPeriod": false,
+      "optionType": "string",
+      "optionsList": [
+        {
+          "name": "Male",
+          "cultureValue": "পুরুষ",
+          "id": "Male"
+        },
+        {
+          "name": "Female",
+          "cultureValue": "নারী",
+          "id": "Female"
+        },
+        {
+          "name": "Other",
+          "cultureValue": "অন্যান্য",
+          "id": "Other"
+        }
+      ],
+      "orientation": 0,
+      "spinnerAsObject": false,
+      "title": "Gender",
+      "titleCulture": "লিঙ্গ",
+      "viewType": "SingleSelectionView",
+      "visibility": "visible",
+      "fieldName": "gender",
+      "isNeededDefault": true
+    },
+    {
+      "condition": [],
+      "cultureErrorMessage": "একটি বৈধ অপসন নির্বাচন করুন",
+      "displayAsterisk": false,
+      "errorMessage": "Please select a valid option",
+      "family": "bioMetrics",
+      "id": "isPregnant",
+      "isEditable": true,
+      "isEnabled": true,
+      "isMandatory": true,
+      "isNeedAction": false,
+      "menstrualPeriod": false,
+      "optionType": "boolean",
+      "optionsList": [
+        {
+          "name": "Yes",
+          "cultureValue": "হ্যাঁ",
+          "id": "true"
+        },
+        {
+          "name": "No",
+          "cultureValue": "না",
+          "id": "false"
+        }
+      ],
+      "orientation": 0,
+      "spinnerAsObject": false,
+      "title": "Is patient pregnant?",
+      "titleCulture": "রোগী কি গর্ভবতী?",
+      "viewType": "SingleSelectionView",
+      "visibility": "gone",
+      "fieldName": "isPregnant",
+      "isNeededDefault": false
+    },
+    {
+      "disableFutureDate": true,
+      "displayAsterisk": false,
+      "family": "bioMetrics",
+      "hint": "DD/MM/YYYY",
+      "hintCulture": "দিন/মাস/বছর",
+      "id": "dateOfBirth",
+      "isEditable": false,
+      "isEnabled": true,
+      "isMandatory": true,
+      "isNeedAction": false,
+      "isSummary": true,
+      "maxAge": 130,
+      "menstrualPeriod": false,
+      "orderId": 5,
+      "spinnerAsObject": false,
+      "title": "Date of Birth",
+      "titleCulture": "জন্ম তারিখ",
+      "viewType": "AgeOrDob",
+      "visibility": "visible",
+      "fieldName": "dateOfBirth",
+      "isNeededDefault": false
+    },
+    {
+      "condition": [],
+      "displayAsterisk": false,
+      "errorMessage": "Height is required and must be in a range from 50 to 300",
+      "family": "bioMetrics",
+      "hint": "Enter Height",
+      "hintCulture": "উচ্চতা লিখুন",
+      "id": "height",
+      "inputType": 8192,
+      "isEditable": true,
+      "isEnabled": true,
+      "isMandatory": false,
+      "isNeedAction": false,
+      "isSummary": false,
+      "maxValue": 300.0,
+      "menstrualPeriod": false,
+      "minValue": 50.0,
+      "orderId": 3,
+      "spinnerAsObject": false,
+      "title": "Height (in cm)",
+      "titleCulture": "উচ্চতা (সেন্টিমিটারে)",
+      "viewType": "EditText",
+      "visibility": "visible",
+      "fieldName": "height",
+      "isNeededDefault": false
+    },
+    {
+      "condition": [],
+      "displayAsterisk": false,
+      "errorMessage": "Weight is required and must be in a range from 10 to 400",
+      "family": "bioMetrics",
+      "hint": "Enter Weight",
+      "hintCulture": "ওজন লিখুন",
+      "id": "weight",
+      "inputType": 8192,
+      "isEditable": true,
+      "isEnabled": true,
+      "isMandatory": false,
+      "isNeedAction": false,
+      "isSummary": false,
+      "maxValue": 400.0,
+      "menstrualPeriod": false,
+      "minValue": 10.0,
+      "orderId": 4,
+      "spinnerAsObject": false,
+      "title": "Weight (in kg)",
+      "titleCulture": "ওজন (কিলোগ্রামে)",
+      "viewType": "EditText",
+      "visibility": "visible",
+      "fieldName": "weight",
+      "isNeededDefault": false
+    },
+    {
+      "displayAsterisk": false,
+      "family": "bioMetrics",
+      "id": "bmi",
+      "isEditable": true,
+      "isMandatory": false,
+      "isNeedAction": false,
+      "menstrualPeriod": false,
+      "spinnerAsObject": false,
+      "title": "BMI",
+      "titleCulture": "বিএমআই",
+      "viewType": "InformationLabel",
+      "fieldName": "bmi",
+      "isNeededDefault": false
+    },
+    {
+      "condition": [
+        {
+          "eq": "Yes",
+          "targetId": "smokerTypes",
+          "visibility": "visible"
+        }
+      ],
+      "cultureErrorMessage": "একটি বৈধ অপসন নির্বাচন করুন",
+      "displayAsterisk": false,
+      "errorMessage": "Please select a valid option",
+      "family": "bioMetrics",
+      "id": "isRegularSmoker",
+      "isEditable": true,
+      "isEnabled": true,
+      "isMandatory": true,
+      "isNeedAction": false,
+      "isSummary": false,
+      "menstrualPeriod": false,
+      "optionType": "boolean",
+      "optionsList": [
+        {
+          "name": "Yes",
+          "cultureValue": "হ্যাঁ",
+          "id": "Yes"
+        },
+        {
+          "name": "No",
+          "cultureValue": "না",
+          "id": "No"
+        }
+      ],
+      "orderId": 6,
+      "orientation": 0,
+      "spinnerAsObject": false,
+      "title": "Are you smoking or consuming tobacco in the past 12 months?",
+      "titleCulture": "আপনি কি নিয়মিত ধূমপায়ী অথবা গত ১২ মাসে ধূমপান বা তামাক জাতীয় দ্রব্য সেবন করেছেন?",
+      "viewType": "SingleSelectionView",
+      "visibility": "visible",
+      "fieldName": "isRegularSmoker",
+      "isNeededDefault": true
+    },
+    {
+      "displayAsterisk": false,
+      "familyOrder": 4,
+      "id": "patientDiagnosisStatus",
+      "isEditable": false,
+      "isMandatory": false,
+      "isNeedAction": false,
+      "menstrualPeriod": false,
+      "spinnerAsObject": false,
+      "title": "Patient Status",
+      "titleCulture": "রোগীর অবস্থা",
+      "viewType": "CardView"
+    },
+    {
+      "condition": [
+        {
+          "eq": "Yes",
+          "targetId": "hypertensionStatus",
+          "visibility": "visible"
+        }
+      ],
+      "cultureErrorMessage": "অনুগ্রহ করে একটি বৈধ অপশন নির্বাচন করুন",
+      "displayAsterisk": false,
+      "errorMessage": "Please select a valid option",
+      "family": "patientDiagnosisStatus",
+      "id": "isHtnDiagnosis",
+      "isEditable": false,
+      "isEnabled": true,
+      "isMandatory": true,
+      "isNeedAction": false,
+      "menstrualPeriod": false,
+      "optionType": "string",
+      "optionsList": [
+        {
+          "name": "Yes",
+          "cultureValue": "হ্যাঁ",
+          "id": "Yes"
+        },
+        {
+          "name": "No",
+          "cultureValue": "না",
+          "id": "No"
+        }
+      ],
+      "orientation": 1,
+      "spinnerAsObject": false,
+      "title": "Hypertension Diagnosis",
+      "titleCulture": "উচ্চ রক্তচাপ নির্ণয়",
+      "viewType": "SingleSelectionView",
+      "visibility": "visible",
+      "fieldName": "isHtnDiagnosis",
+      "isNeededDefault": true
+    },
+    {
+      "condition": [],
+      "cultureErrorMessage": "অনুগ্রহ করে একটি বৈধ অপশন নির্বাচন করুন",
+      "displayAsterisk": false,
+      "errorMessage": "Please select a valid option",
+      "family": "patientDiagnosisStatus",
+      "id": "hypertensionStatus",
+      "isEditable": false,
+      "isEnabled": true,
+      "isMandatory": true,
+      "isNeedAction": false,
+      "menstrualPeriod": false,
+      "optionsList": [
+        {
+          "name": "Newly Diagnosed",
+          "cultureValue": "নতুনভাবে ডায়াগনোসড",
+          "id": "newlyDiagnosedHypertension"
+        },
+        {
+          "name": "Known Patient",
+          "cultureValue": "পুরাতন রোগী",
+          "id": "knownPatientHypertension"
+        }
+      ],
+      "orientation": 1,
+      "spinnerAsObject": false,
+      "title": "Patient Type",
+      "titleCulture": "রোগীর ধরণ",
+      "viewType": "SingleSelectionView",
+      "visibility": "gone",
+      "fieldName": "hypertensionStatus",
+      "isNeededDefault": false
+    },
+    {
+      "condition": [
+        {
+          "eq": "Yes",
+          "targetId": "diabetesStatus",
+          "visibility": "visible"
+        },
+        {
+          "eq": "Yes",
+          "targetId": "diabetesDiagnosis",
+          "visibility": "visible"
+        }
+      ],
+      "cultureErrorMessage": "অনুগ্রহ করে একটি বৈধ অপশন নির্বাচন করুন",
+      "displayAsterisk": false,
+      "errorMessage": "Please select a valid option",
+      "family": "patientDiagnosisStatus",
+      "id": "isDiabetesDiagnosis",
+      "isEditable": false,
+      "isEnabled": true,
+      "isMandatory": true,
+      "isNeedAction": false,
+      "menstrualPeriod": false,
+      "optionType": "string",
+      "optionsList": [
+        {
+          "name": "Yes",
+          "cultureValue": "হ্যাঁ",
+          "id": "Yes"
+        },
+        {
+          "name": "No",
+          "cultureValue": "না",
+          "id": "No"
+        }
+      ],
+      "orientation": 1,
+      "spinnerAsObject": false,
+      "title": "Diabetes Diagnosis",
+      "titleCulture": "ডায়াবেটিস নির্ণয়",
+      "viewType": "SingleSelectionView",
+      "visibility": "visible",
+      "fieldName": "isDiabetesDiagnosis",
+      "isNeededDefault": true
+    },
+    {
+      "condition": [],
+      "cultureErrorMessage": "অনুগ্রহ করে একটি বৈধ অপশন নির্বাচন করুন",
+      "displayAsterisk": false,
+      "errorMessage": "Please select a valid option",
+      "family": "patientDiagnosisStatus",
+      "id": "diabetesStatus",
+      "isEditable": false,
+      "isEnabled": true,
+      "isMandatory": true,
+      "isNeedAction": false,
+      "menstrualPeriod": false,
+      "optionsList": [
+        {
+          "name": "Newly Diagnosed",
+          "cultureValue": "নতুনভাবে ডায়াগনোসড",
+          "id": "newlyDiagnosedDiabetes"
+        },
+        {
+          "name": "Known Patient",
+          "cultureValue": "পুরাতন রোগী",
+          "id": "knownPatientDiabetes"
+        }
+      ],
+      "orientation": 1,
+      "spinnerAsObject": false,
+      "title": "Patient Type",
+      "titleCulture": "রোগীর ধরণ",
+      "viewType": "SingleSelectionView",
+      "visibility": "gone",
+      "fieldName": "diabetesStatus",
+      "isNeededDefault": false
+    },
+    {
+      "condition": [],
+      "cultureErrorMessage": "অনুগ্রহ করে একটি বৈধ অপশন নির্বাচন করুন",
+      "displayAsterisk": false,
+      "errorMessage": "Please select a valid option",
+      "family": "patientDiagnosisStatus",
+      "id": "diabetesDiagnosis",
+      "isEditable": false,
+      "isEnabled": true,
+      "isMandatory": true,
+      "isNeedAction": false,
+      "menstrualPeriod": false,
+      "optionsList": [
+        {
+          "name": "Diabetes Mellitus Type 2",
+          "cultureValue": "ডায়াবেটিস টাইপ ২",
+          "id": "dmType2"
+        },
+        {
+          "name": "Diabetes Mellitus Type 1",
+          "cultureValue": "ডায়াবেটিস টাইপ ১",
+          "id": "dmType1"
+        }
+      ],
+      "orientation": 1,
+      "spinnerAsObject": false,
+      "title": "Diagnosis",
+      "titleCulture": "রোগ নির্ণয়",
+      "viewType": "Spinner",
+      "visibility": "gone",
+      "fieldName": "diabetesDiagnosis",
+      "isNeededDefault": false
+    },
+    {
+      "displayAsterisk": false,
+      "familyOrder": 5,
+      "id": "patientHealthHistory",
+      "isEditable": false,
+      "isMandatory": false,
+      "isNeedAction": false,
+      "menstrualPeriod": false,
+      "spinnerAsObject": false,
+      "title": "Health History",
+      "titleCulture": "স্বাস্থ্য তথ্য",
+      "viewType": "CardView"
+    },
+    {
+      "condition": [],
+      "displayAsterisk": false,
+      "errorMessage": "",
+      "family": "patientHealthHistory",
+      "id": "heartAttack",
+      "isEditable": true,
+      "isEnabled": true,
+      "isMandatory": true,
+      "isNeedAction": false,
+      "isSummary": false,
+      "menstrualPeriod": false,
+      "optionsList": [
+        {
+          "name": "Yes",
+          "cultureValue": "হ্যাঁ",
+          "id": "Yes"
+        },
+        {
+          "name": "No",
+          "cultureValue": "না",
+          "id": "No"
+        }
+      ],
+      "spinnerAsObject": false,
+      "title": "Heart Attack",
+      "titleCulture": "হার্ট অ্যাটাক",
+      "viewType": "SingleSelectionView",
+      "visibility": "visible",
+      "fieldName": "heartAttack",
+      "isNeededDefault": false
+    },
+    {
+      "condition": [],
+      "displayAsterisk": false,
+      "errorMessage": "",
+      "family": "patientHealthHistory",
+      "id": "stroke",
+      "isEditable": true,
+      "isEnabled": true,
+      "isMandatory": true,
+      "isNeedAction": false,
+      "isSummary": false,
+      "menstrualPeriod": false,
+      "optionsList": [
+        {
+          "name": "Yes",
+          "cultureValue": "হ্যাঁ",
+          "id": "Yes"
+        },
+        {
+          "name": "No",
+          "cultureValue": "না",
+          "id": "No"
+        }
+      ],
+      "spinnerAsObject": false,
+      "title": "Stroke",
+      "titleCulture": "স্ট্রোক",
+      "viewType": "SingleSelectionView",
+      "visibility": "visible",
+      "fieldName": "stroke",
+      "isNeededDefault": false
+    },
+    {
+      "condition": [],
+      "displayAsterisk": false,
+      "errorMessage": "",
+      "family": "patientHealthHistory",
+      "id": "kidneyDisease",
+      "isEditable": true,
+      "isEnabled": true,
+      "isMandatory": true,
+      "isNeedAction": false,
+      "isSummary": false,
+      "menstrualPeriod": false,
+      "optionsList": [
+        {
+          "name": "Yes",
+          "cultureValue": "হ্যাঁ",
+          "id": "Yes"
+        },
+        {
+          "name": "No",
+          "cultureValue": "না",
+          "id": "No"
+        }
+      ],
+      "spinnerAsObject": false,
+      "title": "Kidney Disease",
+      "titleCulture": "কিডনি রোগ",
+      "viewType": "SingleSelectionView",
+      "visibility": "visible",
+      "fieldName": "kidneyDisease",
+      "isNeededDefault": false
+    },
+    {
+      "condition": [],
+      "displayAsterisk": false,
+      "errorMessage": "",
+      "family": "patientHealthHistory",
+      "id": "copd",
+      "isEditable": true,
+      "isEnabled": true,
+      "isMandatory": true,
+      "isNeedAction": false,
+      "isSummary": false,
+      "menstrualPeriod": false,
+      "optionsList": [
+        {
+          "name": "Yes",
+          "cultureValue": "হ্যাঁ",
+          "id": "Yes"
+        },
+        {
+          "name": "No",
+          "cultureValue": "না",
+          "id": "No"
+        }
+      ],
+      "spinnerAsObject": false,
+      "title": "COPD",
+      "titleCulture": "সিওপিডি",
+      "viewType": "SingleSelectionView",
+      "visibility": "visible",
+      "fieldName": "copd",
+      "isNeededDefault": false
+    },
+    {
+      "displayAsterisk": false,
+      "familyOrder": 5,
+      "id": "qrCard",
+      "isEditable": false,
+      "isMandatory": false,
+      "isNeedAction": false,
+      "menstrualPeriod": false,
+      "spinnerAsObject": false,
+      "title": "Scan QR Code",
+      "titleCulture": "QR কোড স্ক্যান করুন",
+      "viewType": "CardView"
+    },
+    {
+      "displayAsterisk": false,
+      "family": "qrCard",
+      "id": "qrCode",
+      "isEditable": true,
+      "isMandatory": true,
+      "isNeedAction": false,
+      "menstrualPeriod": false,
+      "spinnerAsObject": false,
+      "title": "Scan QR Code",
+      "titleCulture": "QR কোড স্ক্যান করুন",
+      "viewType": "QRView",
+      "fieldName": "qrCode",
+      "isNeededDefault": false
+    }
+  ],
+  "time": 0
+}

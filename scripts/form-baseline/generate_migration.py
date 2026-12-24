@@ -3,6 +3,11 @@
 
 UHIS-3396 (V2026_11_10_000): refresh the 12 forms that already have a server row.
 UHIS-3397 (V2026_11_10_001): add the 5 forms that have none.
+Bundle refresh (V2026_12_23_000): the forms whose baseline changed after the app update of December 2026.
+
+V2026_11_10_000 and V2026_11_10_001 are applied migrations: Flyway refuses an edited one, so they are never
+rewritten. When the baseline changes, list the forms whose server copy differs in a NEW migration (as
+BUNDLE_ROWS below) instead.
 
 UHIS-3396 details:
 
@@ -31,6 +36,7 @@ HERE = Path(__file__).resolve().parent
 MIGRATION_DIR = HERE.parent.parent / "user-service/src/main/resources/db/migration"
 MIGRATION = MIGRATION_DIR / "V2026_11_10_000__REFRESH_FORM_META_FROM_BASELINE.sql"
 MIGRATION_INSERT = MIGRATION_DIR / "V2026_11_10_001__ADD_MISSING_FORM_META_FROM_BASELINE.sql"
+MIGRATION_BUNDLE = MIGRATION_DIR / "V2026_12_23_000__REFRESH_FORM_META_FROM_BUNDLE.sql"
 TAG = "$form_baseline$"
 
 # bundled file -> form_meta.form_type of the row that holds its server copy
@@ -147,6 +153,57 @@ END
 """
 
 
+# Bundle refresh of 23 Dec 2026: the forms whose server copy still differed from the new baseline (the other
+# changed baseline files already matched the server). bundled file -> form_meta.form_type
+# enrollment: since spice_mobile PR #3129 (13 Nov 2026) the app reads the Nurse enrollment form from its bundled
+# enrollment.json, so the server row is brought in line with it here (V2026_11_10_000 left that row alone).
+BUNDLE_ROWS = {
+    "other_services_workflow_form.json": "other_services",
+    "rmnch_anc_summary.json": "rmnch_anc_summary",
+    "enrollment.json": "enrollment",
+}
+BUNDLE_BACKUP = "form_meta_backup_bundle_20261223"
+
+BUNDLE_HEADER = f"""-- Refresh three server forms from the latest forms bundled in the app (spice_mobile uhis-dev assets, sent by
+-- the mobile team on 23 Dec 2026), same approach as UHIS-3396 (V2026_11_10_000).
+--
+-- scripts/form-baseline/baseline/ was regenerated from those assets with generate_baseline.py. Of the forms
+-- it changed, only these three still differ from the server copy, so only they are replaced here:
+--   other_services     "Others" and "Others - description" removed (app UHIS-3868)
+--   rmnch_anc_summary  nutrition counselling messages (app UHIS-3873)
+--   enrollment         National ID max length 17, Bangla for Female; drops parentFamily, disableOnPrefill,
+--                      isDefaultVisible and isNotDefault, which no code reads. The app reads this form from its
+--                      bundled copy since spice_mobile PR #3129, so nurses see no change.
+-- Rows are found by form_type; a database without the row is left alone. Every other form is not touched
+-- (anc, ncd and pncChild keep their server-only visit marks and contextRule).
+-- While the Workflow Builder is on, the builder records this change as a new version of the form.
+--
+-- Safe to re-run. Old values are kept in {BUNDLE_BACKUP} (one row per form_meta id); to restore:
+--   UPDATE public.form_meta m SET form_input = b.form_input FROM public.{BUNDLE_BACKUP} b WHERE b.id = m.id;
+-- Do not edit by hand: regenerate with scripts/form-baseline/generate_migration.py.
+
+CREATE TABLE IF NOT EXISTS public.{BUNDLE_BACKUP} (
+    id           integer PRIMARY KEY,
+    form_type    varchar,
+    form_input   varchar,
+    backed_up_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+"""
+BUNDLE_TAG = "$form_bundle$"
+
+
+def render_bundle():
+    parts = [BUNDLE_HEADER]
+    block = BLOCK.replace("form_meta_backup_uhis3396", BUNDLE_BACKUP)
+    for name, form_type in BUNDLE_ROWS.items():
+        js = _minified(name)
+        assert BUNDLE_TAG not in js, name
+        parts.append(block.format(file=name, form_type=form_type, tag=BUNDLE_TAG, json=js))
+    sql = "".join(parts)
+    assert "${" not in sql, "Flyway would treat ${...} as a placeholder"
+    return sql
+
+
 def _minified(name):
     doc = json.loads((HERE / "baseline" / name).read_text(encoding="utf-8"))
     js = json.dumps(doc, ensure_ascii=False, separators=(",", ":"))
@@ -179,7 +236,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args(argv)
-    targets = [(MIGRATION, render(), len(UPDATE_ROWS)), (MIGRATION_INSERT, render_insert(), len(INSERT_ROWS))]
+    # only the newest migration is (re)generated; the applied ones are never rewritten (see the docstring)
+    targets = [(MIGRATION_BUNDLE, render_bundle(), len(BUNDLE_ROWS))]
     if args.check:
         ok = all(p.exists() and p.read_text(encoding="utf-8") == t for p, t, _ in targets)
         print("migrations are up to date" if ok else "migration is stale: run generate_migration.py")
