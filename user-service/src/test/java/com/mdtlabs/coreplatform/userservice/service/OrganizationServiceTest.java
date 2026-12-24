@@ -292,6 +292,44 @@ class OrganizationServiceTest {
     }
 
     @Test
+    @DisplayName("UHIS-4058: the unchecked items reach admin-service's verify and create, before the organization is made")
+    void createHealthFacility_passesTheUncheckedItemsToAdminService() {
+        HealthFacilityAndUserRequestDTO request = TestDataProvider.getHealthFacilityAndUserRequestDTOWithInsightID();
+        request.setUsers(Collections.emptyList());
+        request.setName("ItemsFacility");
+        request.setUnselectedItems(List.of("rmnch.kpi.pnc"));
+
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        try {
+            when(organizationRepository.findByNameIgnoreCaseAndFormNameAndIsDeletedAndIsActive(anyString(), eq(Constants.FORM_NAME_HEALTH_FACILITY), eq(false), eq(true))).thenReturn(null);
+            when(adminServiceApiInterface.verifyHealthFacility(any(), any(), any(), any())).thenReturn(new ResponseEntity<>(mock(HealthFacility.class), HttpStatus.OK));
+            when(organizationRepository.save(any(Organization.class))).thenAnswer(inv -> {
+                Organization o = inv.getArgument(0);
+                if (o.getId() == null) o.setId(1L);
+                return o;
+            });
+            HealthFacilityRequestDTO fhirResponse = new HealthFacilityRequestDTO();
+            fhirResponse.setFhirId("fhir1");
+            when(fhirServiceApiInterface.createOrganization(any(), any(), any(), any())).thenReturn(fhirResponse);
+            HealthFacility hf = TestDataProvider.getHealthFacility();
+            hf.setId(1L);
+            when(adminServiceApiInterface.createHealthFacility(any(), any(), any(), any())).thenReturn(new ResponseEntity<>(hf, HttpStatus.CREATED));
+
+            organizationService.createHealthFacility(request);
+
+            org.mockito.InOrder order = org.mockito.Mockito.inOrder(adminServiceApiInterface, organizationRepository);
+            order.verify(adminServiceApiInterface).verifyHealthFacility(any(), any(), any(),
+                    org.mockito.ArgumentMatchers.argThat(f -> List.of("rmnch.kpi.pnc").equals(f.getUnselectedItems())));
+            order.verify(organizationRepository).save(any(Organization.class));
+            order.verify(adminServiceApiInterface).createHealthFacility(any(), any(), any(),
+                    org.mockito.ArgumentMatchers.argThat(f -> List.of("rmnch.kpi.pnc").equals(f.getUnselectedItems())));
+        } finally {
+            TestDataProvider.cleanUp();
+        }
+    }
+
+    @Test
     @DisplayName("When Shasthya Shebika creation fails after HF and users created, throws PartiallyCompletedException with code 21011")
     void createHealthFacility_whenShasthyaShebikaCreationFails_throwsPartiallyCompletedException() {
         HealthFacilityAndUserRequestDTO request = TestDataProvider.getHealthFacilityAndUserRequestDTOWithShasthyaShebikas();
