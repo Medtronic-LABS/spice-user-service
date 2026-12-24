@@ -1587,7 +1587,7 @@ class UserServiceTest {
         when(geoScopeService.isGeoScopedWithNoAccess()).thenReturn(false);
         when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.unrestricted());
         doNothing().when(geoScopeService).applyUserListScope(any());
-        when(userRepository.getUsersnative(any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(), any(), anyBoolean(), any(), any()))
+        when(userRepository.getUsersnative(any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(), any(), anyBoolean(), any(), anyBoolean(), any()))
                 .thenReturn(users);
         User listUser = TestDataProvider.getUser();
         when(userRepository.findWithListResponseAssociationsByIdIn(any())).thenReturn(List.of(listUser));
@@ -1632,7 +1632,7 @@ class UserServiceTest {
         when(geoScopeService.isGeoScopedWithNoAccess()).thenReturn(false);
         when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.unrestricted());
         doNothing().when(geoScopeService).applyUserListScope(any());
-        when(userRepository.getUsersnative(any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(), any(), anyBoolean(), any(), any()))
+        when(userRepository.getUsersnative(any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(), any(), anyBoolean(), any(), anyBoolean(), any()))
                 .thenReturn(users);
         User listUser = TestDataProvider.getUser();
         when(userRepository.findWithListResponseAssociationsByIdIn(any())).thenReturn(List.of(listUser));
@@ -1641,7 +1641,7 @@ class UserServiceTest {
 
         assertNotNull(response);
         verify(userRepository).getUsersnative(any(), any(), any(), any(), any(), any(), eq(false), anyBoolean(), any(),
-                anyBoolean(), any(), any());
+                anyBoolean(), any(), anyBoolean(), any());
         TestDataProvider.cleanUp();
     }
 
@@ -1682,7 +1682,7 @@ class UserServiceTest {
         when(geoScopeService.isGeoScopedWithNoAccess()).thenReturn(false);
         when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.unrestricted());
         doNothing().when(geoScopeService).applyUserListScope(any());
-        when(userRepository.getUsersnative(any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(), any(), anyBoolean(), any(), any()))
+        when(userRepository.getUsersnative(any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(), any(), anyBoolean(), any(), anyBoolean(), any()))
                 .thenReturn(users);
 
         User skUser = TestDataProvider.getUser();
@@ -1736,7 +1736,7 @@ class UserServiceTest {
         Page<Map<String, Object>> users = new PageImpl<>(List.of());
         when(userRepository.getUsersnativeWithChiefdomAndFacilityScope(tenantCaptor.capture(), any(), any(), any(),
                 any(), any(), anyBoolean(), anyBoolean(), eq(List.of(99L)), eq(List.of(TestConstants.ONE)), any(),
-                anyBoolean(), any(), any())).thenReturn(users);
+                anyBoolean(), any(), anyBoolean(), any())).thenReturn(users);
 
         userService.getUsersByTenants(request);
 
@@ -1744,7 +1744,7 @@ class UserServiceTest {
         verify(userRepository, never()).getAllUsersNativeWithDistrictScope(any(), any(), any(), any(), any(), anyBoolean(), any(), anyBoolean(), any(), any());
         verify(userRepository).getUsersnativeWithChiefdomAndFacilityScope(any(), any(), any(), any(), any(), any(),
                 anyBoolean(), anyBoolean(), eq(List.of(99L)), eq(List.of(TestConstants.ONE)), any(), anyBoolean(),
-                any(), any());
+                any(), anyBoolean(), any());
         // the org tenant filter is still dropped - the facility selection now rides the facility filter
         assertNull(tenantCaptor.getValue());
         TestDataProvider.cleanUp();
@@ -1804,7 +1804,7 @@ class UserServiceTest {
         loadedUser.setRoles(Set.of(skRole));
 
         when(userRepository.getUsersnativeWithChiefdomScope(any(), any(), any(), any(), any(), any(),
-                anyBoolean(), anyBoolean(), eq(List.of(99L)), any(), anyBoolean(), any(), any()))
+                anyBoolean(), anyBoolean(), eq(List.of(99L)), any(), anyBoolean(), any(), anyBoolean(), any()))
                 .thenReturn(new PageImpl<>(List.of(userRow)));
         when(userRepository.findWithListResponseAssociationsByIdIn(List.of(87L))).thenReturn(List.of(loadedUser));
 
@@ -1862,7 +1862,7 @@ class UserServiceTest {
 
         Map<String, Object> userRow = Map.of(Constants.ID, 42L);
         when(userRepository.getUsersnativeWithChiefdomScope(any(), any(), any(), any(), any(), any(),
-                anyBoolean(), anyBoolean(), eq(List.of(99L)), any(), anyBoolean(), any(), any()))
+                anyBoolean(), anyBoolean(), eq(List.of(99L)), any(), anyBoolean(), any(), anyBoolean(), any()))
                 .thenReturn(new PageImpl<>(List.of(userRow)));
 
         Country country = new Country("Bangladesh");
@@ -1953,7 +1953,7 @@ class UserServiceTest {
         ArgumentCaptor<String[]> notInRolesCaptor = ArgumentCaptor.forClass(String[].class);
         when(userRepository.getUsersnativeWithChiefdomAndFacilityScope(any(), any(), any(), rolesCaptor.capture(),
                 notInRolesCaptor.capture(), any(), anyBoolean(), anyBoolean(), eq(List.of(99L)), any(), any(),
-                anyBoolean(), any(), any())).thenReturn(new PageImpl<>(List.of()));
+                anyBoolean(), any(), anyBoolean(), any())).thenReturn(new PageImpl<>(List.of()));
 
         userService.getUsersByTenants(request);
 
@@ -1961,6 +1961,7 @@ class UserServiceTest {
         assertTrue(Arrays.asList(rolesCaptor.getValue()).contains(Constants.ROLE_SHASTIYA_KORMI));
         assertTrue(Arrays.asList(rolesCaptor.getValue()).contains(Constants.ROLE_HE));
         assertFalse(Arrays.asList(rolesCaptor.getValue()).contains(Constants.ROLE_DIVISIONAL_MANAGER));
+        assertFalse(Arrays.asList(rolesCaptor.getValue()).contains(MultiDistrictAdminUserPolicy.ROLE_MULTI_DISTRICT_ADMIN));
         assertTrue(Arrays.asList(notInRolesCaptor.getValue()).contains(Constants.ROLE_REGION_ADMIN));
         assertTrue(Arrays.asList(notInRolesCaptor.getValue()).contains(Constants.ROLE_DIVISIONAL_MANAGER));
         assertFalse(Arrays.asList(notInRolesCaptor.getValue()).contains(Constants.ROLE_AREA_MANAGER));
@@ -2001,14 +2002,63 @@ class UserServiceTest {
         when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
 
         ArgumentCaptor<String[]> rolesCaptor = ArgumentCaptor.forClass(String[].class);
+        ArgumentCaptor<Boolean> includeLoggedInUserCaptor = ArgumentCaptor.forClass(Boolean.class);
         when(userRepository.getUsersnativeWithDistrictAndFacilityScope(any(), any(), any(), rolesCaptor.capture(),
-                any(), any(), anyBoolean(), anyBoolean(), eq(List.of(10L)), any(), any(), anyBoolean(), any(), any()))
+                any(), any(), anyBoolean(), anyBoolean(), eq(List.of(10L)), any(), any(), anyBoolean(), any(),
+                includeLoggedInUserCaptor.capture(), any()))
                 .thenReturn(new PageImpl<>(List.of()));
 
         userService.getUsersByTenants(request);
 
         assertTrue(Arrays.asList(rolesCaptor.getValue()).contains(Constants.ROLE_DIVISIONAL_MANAGER));
         assertTrue(Arrays.asList(rolesCaptor.getValue()).contains(Constants.ROLE_AREA_MANAGER));
+        // UHIS-4047: HO creates DSOs, so the unfiltered list must find them too.
+        assertTrue(Arrays.asList(rolesCaptor.getValue()).contains(MultiDistrictAdminUserPolicy.ROLE_MULTI_DISTRICT_ADMIN));
+        // No role filter picked: the caller's own row is still listed.
+        assertTrue(includeLoggedInUserCaptor.getValue());
+        TestDataProvider.cleanUp();
+    }
+
+    @Test
+    @DisplayName("getUsersByTenants HO with a role filter lists only that role and not the caller's own row (UHIS-4047)")
+    void getUsersByTenants_geoScopedHeadOffice_roleFilter_excludesLoggedInUser() {
+        TestDataProvider.init();
+        TestDataProvider.getStaticMock();
+        TestDataProvider.mockValidSearchData(true);
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                eq(TestConstants.ONE), eq(Constants.ROLE_SUPER_USER))).thenReturn(false);
+        when(userRepository.existsByIdAndRoles_NameAndIsDeletedFalseAndIsActiveTrue(
+                eq(TestConstants.ONE), eq(Constants.ROLE_HO))).thenReturn(true);
+
+        when(geoScopeService.resolveForCurrentUser()).thenReturn(GeoScope.districtScoped(List.of(10L)));
+        doNothing().when(geoScopeService).applyUserListScope(any());
+
+        SearchRequestDTO request = TestDataProvider.getSearchRequestDTO();
+        request.setCountryId(1L);
+        request.setSearchTerm("");
+        request.setSkip(0);
+        request.setLimit(10);
+        request.setIsSiteUsers(Constants.BOOLEAN_TRUE);
+        request.setIsFacilityUsersOnly(Constants.BOOLEAN_FALSE);
+        request.setTenantIds(Collections.emptyList());
+        request.setRoleNames(List.of(MultiDistrictAdminUserPolicy.ROLE_MULTI_DISTRICT_ADMIN));
+
+        when(roleService.getRoleGroups(request)).thenReturn(Map.of(Constants.GROUP_NAME_SPICE, List.of()));
+        when(organizationUtil.getParentChildTenantMap()).thenReturn(Map.of(TestConstants.ONE, List.of(2L)));
+        when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
+
+        ArgumentCaptor<String[]> rolesCaptor = ArgumentCaptor.forClass(String[].class);
+        ArgumentCaptor<Boolean> includeLoggedInUserCaptor = ArgumentCaptor.forClass(Boolean.class);
+        when(userRepository.getUsersnativeWithDistrictScope(any(), any(), any(), rolesCaptor.capture(),
+                any(), any(), anyBoolean(), anyBoolean(), eq(List.of(10L)), any(), anyBoolean(), any(),
+                includeLoggedInUserCaptor.capture(), any()))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        userService.getUsersByTenants(request);
+
+        assertEquals(List.of(MultiDistrictAdminUserPolicy.ROLE_MULTI_DISTRICT_ADMIN),
+                Arrays.asList(rolesCaptor.getValue()));
+        assertFalse(includeLoggedInUserCaptor.getValue());
         TestDataProvider.cleanUp();
     }
 
@@ -2047,7 +2097,7 @@ class UserServiceTest {
         ArgumentCaptor<String[]> notInRolesCaptor = ArgumentCaptor.forClass(String[].class);
         when(userRepository.getUsersnativeWithDistrictAndFacilityScope(any(), any(), any(), rolesCaptor.capture(),
                 notInRolesCaptor.capture(), any(), anyBoolean(), anyBoolean(), eq(List.of(10L)), any(), any(),
-                anyBoolean(), any(), any()))
+                anyBoolean(), any(), anyBoolean(), any()))
                 .thenReturn(new PageImpl<>(List.of()));
 
         userService.getUsersByTenants(request);
@@ -2078,7 +2128,7 @@ class UserServiceTest {
         assertEquals(Long.valueOf(0L), response.getTotalCount());
         assertTrue(response.getData().isEmpty());
         verify(userRepository, never()).getUsersnativeWithDistrictAndFacilityScope(any(), any(), any(), any(), any(),
-                any(), anyBoolean(), anyBoolean(), any(), any(), any(), anyBoolean(), any(), any());
+                any(), anyBoolean(), anyBoolean(), any(), any(), any(), anyBoolean(), any(), anyBoolean(), any());
         TestDataProvider.cleanUp();
     }
 
@@ -2160,7 +2210,7 @@ class UserServiceTest {
         ArgumentCaptor<String> searchTermCaptor = ArgumentCaptor.forClass(String.class);
         when(userRepository.getUsersnativeWithDistrictAndFacilityScope(any(), searchTermCaptor.capture(), any(),
                 any(), any(), any(), anyBoolean(), anyBoolean(), eq(List.of(10L)), any(), any(), anyBoolean(), any(),
-                any())).thenReturn(new PageImpl<>(List.of()));
+                anyBoolean(), any())).thenReturn(new PageImpl<>(List.of()));
 
         userService.getUsersByTenants(request);
 
@@ -2201,7 +2251,7 @@ class UserServiceTest {
         ArgumentCaptor<String[]> notInRolesCaptor = ArgumentCaptor.forClass(String[].class);
         when(userRepository.getUsersnativeWithDistrictAndFacilityScope(any(), any(), any(), rolesCaptor.capture(),
                 notInRolesCaptor.capture(), any(), anyBoolean(), anyBoolean(), eq(List.of(10L)), any(), any(),
-                anyBoolean(), any(), any())).thenReturn(new PageImpl<>(List.of()));
+                anyBoolean(), any(), anyBoolean(), any())).thenReturn(new PageImpl<>(List.of()));
 
         userService.getUsersByTenants(request);
 
@@ -2283,7 +2333,7 @@ class UserServiceTest {
         ArgumentCaptor<Boolean> applyFilterCaptor = ArgumentCaptor.forClass(Boolean.class);
         ArgumentCaptor<Long> viewerLevelCaptor = ArgumentCaptor.forClass(Long.class);
         when(userRepository.getUsersnative(any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(),
-                loggedInUserIdCaptor.capture(), applyFilterCaptor.capture(), viewerLevelCaptor.capture(), any()))
+                loggedInUserIdCaptor.capture(), applyFilterCaptor.capture(), viewerLevelCaptor.capture(), anyBoolean(), any()))
                 .thenReturn(new PageImpl<>(List.of()));
 
         userService.getUsersByTenants(request);
@@ -2292,7 +2342,7 @@ class UserServiceTest {
         assertFalse(applyFilterCaptor.getValue());
         assertNull(viewerLevelCaptor.getValue());
         verify(userRepository).getUsersnative(any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(),
-                eq(TestConstants.ONE), eq(false), isNull(), any());
+                eq(TestConstants.ONE), eq(false), isNull(), anyBoolean(), any());
         TestDataProvider.cleanUp();
     }
 
@@ -2343,6 +2393,7 @@ class UserServiceTest {
         assertEquals(TestConstants.ONE, captured.loggedInUserId());
         assertTrue(captured.applyRoleLevelFilter());
         assertEquals(Long.valueOf(HO_ROLE_LEVEL), captured.viewerRoleLevel());
+        assertTrue(captured.includeLoggedInUser());
         verify(userRepository).getUsersWithSuperAdminsNative(any(), any());
         TestDataProvider.cleanUp();
     }
@@ -2415,7 +2466,7 @@ class UserServiceTest {
         ArgumentCaptor<Boolean> applyFilterCaptor = ArgumentCaptor.forClass(Boolean.class);
         ArgumentCaptor<Long> viewerLevelCaptor = ArgumentCaptor.forClass(Long.class);
         when(userRepository.getUsersnative(any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(),
-                loggedInUserIdCaptor.capture(), applyFilterCaptor.capture(), viewerLevelCaptor.capture(), any()))
+                loggedInUserIdCaptor.capture(), applyFilterCaptor.capture(), viewerLevelCaptor.capture(), anyBoolean(), any()))
                 .thenReturn(new PageImpl<>(List.of()));
 
         userService.getUsersByTenants(request);
@@ -2666,7 +2717,7 @@ class UserServiceTest {
         when(roleService.getRoleGroups(any())).thenReturn(Map.of());
         when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
         when(userRepository.getUsersnativeWithDistrictScope(any(), any(), any(), any(), any(), any(), anyBoolean(),
-                anyBoolean(), any(), any(), anyBoolean(), any(), any())).thenReturn(new PageImpl<>(List.of()));
+                anyBoolean(), any(), any(), anyBoolean(), any(), anyBoolean(), any())).thenReturn(new PageImpl<>(List.of()));
         ArgumentCaptor<SearchRequestDTO> requestCaptor = ArgumentCaptor.forClass(SearchRequestDTO.class);
         List<Long> districtIdsWithNull = new ArrayList<>();
         districtIdsWithNull.add(null);
@@ -2685,14 +2736,14 @@ class UserServiceTest {
         when(roleService.getRoleGroups(any())).thenReturn(Map.of());
         when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
         when(userRepository.getUsersnativeWithDistrictScope(any(), any(), any(), any(), any(), any(), anyBoolean(),
-                anyBoolean(), any(), any(), anyBoolean(), any(), any())).thenReturn(new PageImpl<>(List.of()));
+                anyBoolean(), any(), any(), anyBoolean(), any(), anyBoolean(), any())).thenReturn(new PageImpl<>(List.of()));
 
         userService.getUsersByTenants(districtFilterRequest(List.of(5L)));
 
         verify(userRepository).getUsersnativeWithDistrictScope(isNull(), any(), any(), any(), any(), any(), anyBoolean(),
-                anyBoolean(), eq(List.of(5L)), any(), anyBoolean(), any(), any());
+                anyBoolean(), eq(List.of(5L)), any(), anyBoolean(), any(), anyBoolean(), any());
         verify(userRepository, never()).getUsersnative(any(), any(), any(), any(), any(), any(), anyBoolean(),
-                anyBoolean(), any(), anyBoolean(), any(), any());
+                anyBoolean(), any(), anyBoolean(), any(), anyBoolean(), any());
     }
 
     @Test
@@ -2704,12 +2755,12 @@ class UserServiceTest {
         when(roleService.getRoleGroups(any())).thenReturn(Map.of());
         when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
         when(userRepository.getUsersnativeWithDistrictScope(any(), any(), any(), any(), any(), any(), anyBoolean(),
-                anyBoolean(), any(), any(), anyBoolean(), any(), any())).thenReturn(new PageImpl<>(List.of()));
+                anyBoolean(), any(), any(), anyBoolean(), any(), anyBoolean(), any())).thenReturn(new PageImpl<>(List.of()));
 
         userService.getUsersByTenants(districtFilterRequest(List.of(10L)));
 
         verify(userRepository).getUsersnativeWithDistrictScope(any(), any(), any(), any(), any(), any(), anyBoolean(),
-                anyBoolean(), eq(List.of(10L)), any(), anyBoolean(), any(), any());
+                anyBoolean(), eq(List.of(10L)), any(), anyBoolean(), any(), anyBoolean(), any());
     }
 
     @Test
@@ -2722,7 +2773,7 @@ class UserServiceTest {
         when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
         when(organizationUtil.getParentChildTenantMap()).thenReturn(Map.of());
         when(userRepository.getUsersnativeWithDistrictAndFacilityScope(any(), any(), any(), any(), any(), any(),
-                anyBoolean(), anyBoolean(), any(), any(), any(), anyBoolean(), any(), any()))
+                anyBoolean(), anyBoolean(), any(), any(), any(), anyBoolean(), any(), anyBoolean(), any()))
                 .thenReturn(new PageImpl<>(List.of()));
 
         userService.getUsersByTenants(districtAndFacilityFilterRequest(List.of(10L), List.of(500L)));
@@ -2730,9 +2781,9 @@ class UserServiceTest {
         // the org tenant filter stays dropped (it would lose users with no user_organization row);
         // the facility selection is applied through the facility scope filter instead
         verify(userRepository).getUsersnativeWithDistrictAndFacilityScope(isNull(), any(), any(), any(), any(), any(),
-                anyBoolean(), anyBoolean(), eq(List.of(10L)), eq(List.of(500L)), any(), anyBoolean(), any(), any());
+                anyBoolean(), anyBoolean(), eq(List.of(10L)), eq(List.of(500L)), any(), anyBoolean(), any(), anyBoolean(), any());
         verify(userRepository, never()).getUsersnativeWithDistrictScope(any(), any(), any(), any(), any(), any(),
-                anyBoolean(), anyBoolean(), any(), any(), anyBoolean(), any(), any());
+                anyBoolean(), anyBoolean(), any(), any(), anyBoolean(), any(), anyBoolean(), any());
     }
 
     @Test
@@ -2754,15 +2805,15 @@ class UserServiceTest {
         when(chiefdomRepository.findByIdInAndIsDeletedFalse(List.of(98L, 99L)))
                 .thenReturn(List.of(otherDistrict, inDistrict));
         when(userRepository.getUsersnativeWithChiefdomAndFacilityScope(any(), any(), any(), any(), any(), any(),
-                anyBoolean(), anyBoolean(), any(), any(), any(), anyBoolean(), any(), any()))
+                anyBoolean(), anyBoolean(), any(), any(), any(), anyBoolean(), any(), anyBoolean(), any()))
                 .thenReturn(new PageImpl<>(List.of()));
 
         userService.getUsersByTenants(districtAndFacilityFilterRequest(List.of(10L), List.of(500L)));
 
         verify(userRepository).getUsersnativeWithChiefdomAndFacilityScope(isNull(), any(), any(), any(), any(), any(),
-                anyBoolean(), anyBoolean(), eq(List.of(99L)), eq(List.of(500L)), any(), anyBoolean(), any(), any());
+                anyBoolean(), anyBoolean(), eq(List.of(99L)), eq(List.of(500L)), any(), anyBoolean(), any(), anyBoolean(), any());
         verify(userRepository, never()).getUsersnativeWithChiefdomScope(any(), any(), any(), any(), any(), any(),
-                anyBoolean(), anyBoolean(), any(), any(), anyBoolean(), any(), any());
+                anyBoolean(), anyBoolean(), any(), any(), anyBoolean(), any(), anyBoolean(), any());
     }
 
     @Test
@@ -2774,14 +2825,14 @@ class UserServiceTest {
         when(roleService.getRoleGroups(any())).thenReturn(Map.of());
         when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
         when(userRepository.getUsersnativeWithDistrictScope(any(), any(), any(), any(), any(), any(), anyBoolean(),
-                anyBoolean(), any(), any(), anyBoolean(), any(), any())).thenReturn(new PageImpl<>(List.of()));
+                anyBoolean(), any(), any(), anyBoolean(), any(), anyBoolean(), any())).thenReturn(new PageImpl<>(List.of()));
 
         userService.getUsersByTenants(districtAndFacilityFilterRequest(List.of(10L), List.of()));
 
         verify(userRepository).getUsersnativeWithDistrictScope(isNull(), any(), any(), any(), any(), any(),
-                anyBoolean(), anyBoolean(), eq(List.of(10L)), any(), anyBoolean(), any(), any());
+                anyBoolean(), anyBoolean(), eq(List.of(10L)), any(), anyBoolean(), any(), anyBoolean(), any());
         verify(userRepository, never()).getUsersnativeWithDistrictAndFacilityScope(any(), any(), any(), any(), any(),
-                any(), anyBoolean(), anyBoolean(), any(), any(), any(), anyBoolean(), any(), any());
+                any(), anyBoolean(), anyBoolean(), any(), any(), any(), anyBoolean(), any(), anyBoolean(), any());
     }
 
     @Test
@@ -2794,16 +2845,16 @@ class UserServiceTest {
         when(roleService.findAllByGroupNamesIn(any())).thenReturn(Collections.emptySet());
         when(organizationUtil.getParentChildTenantMap()).thenReturn(Map.of());
         when(userRepository.getUsersnativeWithDistrictScope(any(), any(), any(), any(), any(), any(), anyBoolean(),
-                anyBoolean(), any(), any(), anyBoolean(), any(), any())).thenReturn(new PageImpl<>(List.of()));
+                anyBoolean(), any(), any(), anyBoolean(), any(), anyBoolean(), any())).thenReturn(new PageImpl<>(List.of()));
         List<Long> facilityIdsWithNull = new ArrayList<>();
         facilityIdsWithNull.add(null);
 
         userService.getUsersByTenants(districtAndFacilityFilterRequest(List.of(10L), facilityIdsWithNull));
 
         verify(userRepository).getUsersnativeWithDistrictScope(isNull(), any(), any(), any(), any(), any(),
-                anyBoolean(), anyBoolean(), eq(List.of(10L)), any(), anyBoolean(), any(), any());
+                anyBoolean(), anyBoolean(), eq(List.of(10L)), any(), anyBoolean(), any(), anyBoolean(), any());
         verify(userRepository, never()).getUsersnativeWithDistrictAndFacilityScope(any(), any(), any(), any(), any(),
-                any(), anyBoolean(), anyBoolean(), any(), any(), any(), anyBoolean(), any(), any());
+                any(), anyBoolean(), anyBoolean(), any(), any(), any(), anyBoolean(), any(), anyBoolean(), any());
     }
 
     @Test
@@ -2816,14 +2867,14 @@ class UserServiceTest {
         when(organizationUtil.getParentChildTenantMap()).thenReturn(Map.of(500L, List.of(500L)));
         ArgumentCaptor<Long[]> tenantCaptor = ArgumentCaptor.forClass(Long[].class);
         when(userRepository.getUsersnativeWithDistrictScope(tenantCaptor.capture(), any(), any(), any(), any(), any(),
-                anyBoolean(), anyBoolean(), any(), any(), anyBoolean(), any(), any()))
+                anyBoolean(), anyBoolean(), any(), any(), anyBoolean(), any(), anyBoolean(), any()))
                 .thenReturn(new PageImpl<>(List.of()));
 
         userService.getUsersByTenants(districtAndFacilityFilterRequest(List.of(5L), List.of(500L)));
 
         assertEquals(List.of(500L), Arrays.asList(tenantCaptor.getValue()));
         verify(userRepository, never()).getUsersnativeWithDistrictAndFacilityScope(any(), any(), any(), any(), any(),
-                any(), anyBoolean(), anyBoolean(), any(), any(), any(), anyBoolean(), any(), any());
+                any(), anyBoolean(), anyBoolean(), any(), any(), any(), anyBoolean(), any(), anyBoolean(), any());
     }
 
     @Test
@@ -2838,7 +2889,7 @@ class UserServiceTest {
         assertThrows(ForbiddenException.class,
                 () -> userService.getUsersByTenants(districtFilterRequest(List.of(99L))));
         verify(userRepository, never()).getUsersnativeWithDistrictScope(any(), any(), any(), any(), any(), any(),
-                anyBoolean(), anyBoolean(), any(), any(), anyBoolean(), any(), any());
+                anyBoolean(), anyBoolean(), any(), any(), anyBoolean(), any(), anyBoolean(), any());
     }
 
     @Test
@@ -2858,12 +2909,12 @@ class UserServiceTest {
         otherDistrict.setDistrictId(11L);
         when(chiefdomRepository.findByIdInAndIsDeletedFalse(List.of(98L, 99L))).thenReturn(List.of(otherDistrict, inDistrict));
         when(userRepository.getUsersnativeWithChiefdomScope(any(), any(), any(), any(), any(), any(), anyBoolean(),
-                anyBoolean(), any(), any(), anyBoolean(), any(), any())).thenReturn(new PageImpl<>(List.of()));
+                anyBoolean(), any(), any(), anyBoolean(), any(), anyBoolean(), any())).thenReturn(new PageImpl<>(List.of()));
 
         userService.getUsersByTenants(districtFilterRequest(List.of(10L)));
 
         verify(userRepository).getUsersnativeWithChiefdomScope(any(), any(), any(), any(), any(), any(), anyBoolean(),
-                anyBoolean(), eq(List.of(99L)), any(), anyBoolean(), any(), any());
+                anyBoolean(), eq(List.of(99L)), any(), anyBoolean(), any(), anyBoolean(), any());
     }
 
     @Test
@@ -2886,7 +2937,7 @@ class UserServiceTest {
         assertEquals(Long.valueOf(0L), response.getTotalCount());
         assertTrue(response.getData().isEmpty());
         verify(userRepository, never()).getUsersnativeWithChiefdomScope(any(), any(), any(), any(), any(), any(),
-                anyBoolean(), anyBoolean(), any(), any(), anyBoolean(), any(), any());
+                anyBoolean(), anyBoolean(), any(), any(), anyBoolean(), any(), anyBoolean(), any());
     }
 
     @Test
@@ -6508,7 +6559,7 @@ class UserServiceTest {
                     loggedInUserIdCaptor.capture(),
                     applyFilterCaptor.capture(),
                     viewerLevelCaptor.capture(),
-                    any())).thenReturn(new PageImpl<>(List.of()));
+                    anyBoolean(), any())).thenReturn(new PageImpl<>(List.of()));
         } else {
             when(userRepository.getUsersnativeWithDistrictScope(
                     any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(),
@@ -6516,7 +6567,7 @@ class UserServiceTest {
                     loggedInUserIdCaptor.capture(),
                     applyFilterCaptor.capture(),
                     viewerLevelCaptor.capture(),
-                    any())).thenReturn(new PageImpl<>(List.of()));
+                    anyBoolean(), any())).thenReturn(new PageImpl<>(List.of()));
         }
 
         userService.getUsersByTenants(request);
@@ -6529,12 +6580,12 @@ class UserServiceTest {
             verify(userRepository).getUsersnativeWithChiefdomScope(
                     any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(),
                     eq(geoScope.getChiefdomIds()),
-                    eq(TestConstants.ONE), eq(true), eq(roleLevel), any());
+                    eq(TestConstants.ONE), eq(true), eq(roleLevel), anyBoolean(), any());
         } else {
             verify(userRepository).getUsersnativeWithDistrictScope(
                     any(), any(), any(), any(), any(), any(), anyBoolean(), anyBoolean(),
                     eq(geoScope.getDistrictIds()),
-                    eq(TestConstants.ONE), eq(true), eq(roleLevel), any());
+                    eq(TestConstants.ONE), eq(true), eq(roleLevel), anyBoolean(), any());
         }
 
         TestDataProvider.cleanUp();
