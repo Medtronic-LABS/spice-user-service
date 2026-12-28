@@ -14,7 +14,7 @@ SET form_input = $ENROLLMENT_CONSENT_EN$
 <h3>Patient Consent form for Collection and Use of Personal and Health Related Information</h3>
 
 <p>
-Through the joint initiative of the Non-Communicable Disease (NCD) Control Program of the Directorate General of Health Services (DGHS), Bangladesh, and BRAC Health Programme’s ‘360 Degree NCD Care Project’, this NCD Corner provides screening, medical consultation, and necessary referral services for non-communicable diseases such as hypertension, diabetes, respiratory diseases, heart diseases, and other chronic conditions. The primary objective of this initiative is to facilitate the early detection of non-communicable diseases, provide appropriate treatment and counselling, and support long-term disease management to help ensure and improve your health and well-being.
+Through the joint initiative of the Non-Communicable Disease (NCD) Control Program of the Directorate General of Health Services (DGHS), Bangladesh, and the Health Programme’s ‘360 Degree NCD Care Project’, this NCD Corner provides screening, medical consultation, and necessary referral services for non-communicable diseases such as hypertension, diabetes, respiratory diseases, heart diseases, and other chronic conditions. The primary objective of this initiative is to facilitate the early detection of non-communicable diseases, provide appropriate treatment and counselling, and support long-term disease management to help ensure and improve your health and well-being.
 </p>
 
 <p>
@@ -61,7 +61,7 @@ SELECT
   <h3>ব্যক্তিগত ও স্বাস্থ্য বিষয়ক তথ্য সংগ্রহ ও ব্যবহারের সম্মতি</h3>
 
   <p>
-    বাংলাদেশ স্বাস্থ্য অধিদপ্তরের অসংক্রামক রোগ নিয়ন্ত্রণ কর্মসূচি এবং ব্র্যাক স্বাস্থ্য কর্মসূচির
+    বাংলাদেশ স্বাস্থ্য অধিদপ্তরের অসংক্রামক রোগ নিয়ন্ত্রণ কর্মসূচি এবং স্বাস্থ্য কর্মসূচির
     ‘৩৬০ ডিগ্রি এনসিডি কেয়ার প্রকল্প’-এর সম্মিলিত প্রচেষ্টায় এই এনসিডি কর্নারে উচ্চ রক্তচাপ,
     ডায়াবেটিস, শ্বাসকষ্ট, হৃদরোগসহ অন্যান্য অসংক্রামক রোগের স্ক্রিনিং, চিকিৎসা পরামর্শ এবং
     প্রয়োজনীয় রেফারেল সেবা প্রদান করা হয়। এই কার্যক্রমের মূল উদ্দেশ্য হলো, অসংক্রামক রোগ

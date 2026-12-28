@@ -79,12 +79,12 @@ SET form_input = $json$
             "isNeededDefault": true,
             "optionsList": [
                 {
-                    "id": "BRACVO",
-                    "name": "BRAC VO",
-                    "cultureValue": "BRAC VO"
+                    "id": "VO",
+                    "name": "VO",
+                    "cultureValue": "VO"
                 },
                 {
-                    "id": "BRACNVO",
+                    "id": "NVO",
                     "name": "NVO",
                     "cultureValue": "NVO"
                 }

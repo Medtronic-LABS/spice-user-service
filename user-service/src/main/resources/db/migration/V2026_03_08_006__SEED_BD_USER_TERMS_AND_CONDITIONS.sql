@@ -22,14 +22,14 @@ source_terms AS (
 fallback_terms AS (
     SELECT $$<section class="consent-text">
   <p>
-    I, <strong>(Name of the Community Health Worker)</strong>, am a health worker of the BRAC Health Programme.
+    I, <strong>(Name of the Community Health Worker)</strong>, am a health worker of the Health Programme.
     Through this programme, primary healthcare services are provided for mothers and children, along with basic
     services for non-communicable diseases. As part of this service activity, we would like to collect some personal
     and health-related information about you and your family.
   </p>
 
   <p>
-    The collected information may be used in the future by BRAC and other social development organizations for
+    The collected information may be used in the future by the programme and other social development organizations for
     primary healthcare service delivery, social development, analysis, reporting, and research purposes. However,
     this information will never be used for any purpose that could harm you or your family, and your identity will be
     kept completely confidential.
