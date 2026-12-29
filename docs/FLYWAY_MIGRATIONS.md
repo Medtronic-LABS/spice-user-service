@@ -34,7 +34,7 @@ not a line-by-line audit. Files are never moved or renamed: Flyway checksums and
 
 ## Baseline for new installs
 
-A new, empty database starts from `user-service/src/main/resources/db/baseline/` instead of replaying the 309 migrations
+A new, empty database starts from `user-service/src/main/resources/db/baseline/` instead of replaying the 311 migrations
 (`BaselineMigrationStrategy`):
 
 1. If the schema has no tables, it applies the two baseline files in one transaction, then records the baseline in
@@ -80,7 +80,7 @@ together on an empty database are serialised by an advisory lock. The files load
 | `V<latest>__baseline_schema.sql` | The end-state schema (120 tables), no rows. Generated. |
 | `V<latest>__required_data.sql` | The only rows the backend needs: 2 roles and 34 open URIs. Generated from the migrations. |
 
-`<latest>` is the version of the latest migration (now `V2026_12_23_000`). Both files carry it, and the baseline is recorded at it.
+`<latest>` is the version of the latest migration (now `V2026_12_28_000`). Both files carry it, and the baseline is recorded at it.
 
 The required rows were found by starting auth-service and user-service on the empty schema and adding only what failed:
 
@@ -389,3 +389,5 @@ required data by itself if it is a role or an open URI) or whether it belongs to
 | `V2026_12_22_002__NCD_TELE_SUPPORT_KPI_ITEMS.sql` | reference | data only: ncd tele support kpi items |
 | `V2026_12_22_003__REVOKE_SK_CHCP_DASHBOARD_COUNT_API_PERMISSIONS.sql` | reference | data only: revoke sk chcp dashboard count api permissions |
 | `V2026_12_23_000__REFRESH_FORM_META_FROM_BUNDLE.sql` | reference | data only: refresh form metadata from the app bundle |
+| `V2026_12_24_000__GRANT_TELE_SUPPORT_PATIENT_RECORD_INTERNAL_CALL_PERMISSIONS.sql` | reference | data only: grant tele support patient record internal call permissions |
+| `V2026_12_28_000__REMOVE_UNUSED_MEDICATION_META_CODES.sql` | reference | data only: remove unused medication meta codes |
