@@ -5,7 +5,7 @@
 **Version**: 1.0  
 **Date**: March 3, 2026  
 **Status**: Draft  
-**Related PRD**: BRAC UHIS implementation on SPICE 3.0 PRD.md  
+**Related PRD**: UHIS implementation on SPICE 3.0 PRD.md  
 **Use Cases**: UC-11 Manage Branches, UC-12 Manage Area Manager and Divisional Manager
 
 ---

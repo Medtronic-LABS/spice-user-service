@@ -8,7 +8,7 @@ not a line-by-line audit. Files are never moved or renamed: Flyway checksums and
 |---|---|---|
 | schema | DDL only (tables, columns, indexes, sequences), or a repair with no seed data | 71 |
 | reference | Country-neutral seed data the product needs: roles, API permissions, menus, symptoms, workflows, forms, medical lookups. Includes files that change schema and seed data together | 112 |
-| country | Seed data tied to one country or programme: Bangladesh / BRAC, plus the Sierra Leone HIV consent form | 43 |
+| country | Seed data tied to one country or programme: Bangladesh, plus the Sierra Leone HIV consent form | 43 |
 | sample | Test or bootstrap accounts, not for production | 3 |
 
 ## What to know before open-sourcing
@@ -17,7 +17,7 @@ not a line-by-line audit. Files are never moved or renamed: Flyway checksums and
   `V2026_03_05_003` creates `region_admin@bangladesh.local` and `jobuser@test.com`, and `V2026_06_11_001` creates
   `datamigration@test.com`. The derived accounts copy whatever password the super user has at that point.
   A production install should not rely on these accounts, and should set or remove them on first run.
-- **Country data is mixed into the main history.** 43 migrations seed Bangladesh/BRAC data
+- **Country data is mixed into the main history.** 43 migrations seed Bangladesh data
   (country, roles, designations, consent forms, terms, medication lookups). A deployment for another
   country gets all of it.
 - **Many "reference" role and menu migrations use Bangladesh-programme role names** (AM, DM, PO, FO, SS/SK, CHCP, HE).
@@ -196,8 +196,8 @@ required data by itself if it is a role or an open URI) or whether it belongs to
 | `V2026_03_08_003__SEED_BANGLADESH_DESIGNATIONS_TEMPLATE.sql` | country | mentions bangladesh |
 | `V2026_03_08_004__INSERT_BANGLADESH_TIMEZONE.sql` | country | mentions bangladesh |
 | `V2026_03_08_005__SEED_BD_COUNTRY_CUSTOMIZATION_INPUT_FORM_DEFAULTS.sql` | country | mentions bangladesh |
-| `V2026_03_08_006__SEED_BD_USER_TERMS_AND_CONDITIONS.sql` | country | mentions bangladesh, brac |
-| `V2026_03_08_007__SEED_BD_HOUSEHOLD_FORM_AND_CONSENT.sql` | country | mentions bangladesh, brac |
+| `V2026_03_08_006__SEED_BD_USER_TERMS_AND_CONDITIONS.sql` | country | mentions bangladesh |
+| `V2026_03_08_007__SEED_BD_HOUSEHOLD_FORM_AND_CONSENT.sql` | country | mentions bangladesh |
 | `V2026_03_08_009__SEED_BD_ALL_ACTIVE_SYMPTOMS.sql` | country | mentions bangladesh |
 | `V2026_03_10_001__ADD_BRANCH_MENU_FOR_ADMIN_ROLES.sql` | reference |  |
 | `V2026_03_11_999__REPAIR_FLYWAY_HISTORY_RENAMED_MIGRATIONS.sql` | schema | repairs flyway_schema_history rows after migrations were renamed; no-op on a clean install |
@@ -211,13 +211,13 @@ required data by itself if it is a role or an open URI) or whether it belongs to
 | `V2026_03_16_003__SYNC_UHIS_MENU.sql` | country | mentions bangladesh |
 | `V2026_03_16_004__SYNC_UHIS_SYMPTOMS.sql` | country | mentions bangladesh |
 | `V2026_03_17_000__SYNC_UHIS_CLINICAL_WORKFLOW_FOR_FORM_META_FK.sql` | country | mentions uhis, bangladesh |
-| `V2026_03_17_001__SYNC_UHIS_FORM_META_UPDATES.sql` | country | mentions brac |
-| `V2026_03_17_003__SYNC_UHIS_FORM_META_20260317.sql` | country | mentions brac, uhis |
+| `V2026_03_17_001__SYNC_UHIS_FORM_META_UPDATES.sql` | country | |
+| `V2026_03_17_003__SYNC_UHIS_FORM_META_20260317.sql` | country | mentions uhis |
 | `V2026_03_17_004__SYNC_UHIS_CLINICAL_WORKFLOW_MENU_SYMPTOM_20260317.sql` | country | mentions uhis, bangladesh |
 | `V2026_03_17_005__DEDUPE_HOUSEHOLD_REGISTRATION_FORM_META.sql` | reference |  |
 | `V2026_03_17_006__DEDUPE_HOUSEHOLD_MEMBER_REGISTRATION_FORM_META.sql` | reference |  |
 | `V2026_03_17_007__DEDUPE_SHASTIYA_KORMI_MENU.sql` | country | mentions bangladesh |
-| `V2026_03_18_001__FORM_UPDATE.sql` | country | mentions brac |
+| `V2026_03_18_001__FORM_UPDATE.sql` | country | |
 | `V2026_03_24_000__META_CODE_DETAILS_EYE_CARE.sql` | reference |  |
 | `V2026_03_24_001__UPDATE_SHASTIYA_KORMI_MENU.sql` | country | country tables/name |
 | `V2026_03_25_001__SHASTHYA_SHEBIKA_SS_ID_UNIQUE_ACTIVE_ONLY.sql` | schema |  |
@@ -235,9 +235,9 @@ required data by itself if it is a role or an open URI) or whether it belongs to
 | `V2026_04_10_001__REVERT_NURSE_API_PERMISSION_TO_ROOT.sql` | reference |  |
 | `V2026_04_14_001__ADD_FO_PO_MENU_COMMUNITY.sql` | country | mentions bangladesh |
 | `V2026_04_15_001__SYNC_CHILD_ILLNESS_TYPE_SYMPTOM.sql` | reference | schema change and data; Bangladesh-program role names, review |
-| `V2026_04_15_002__SEED_HOUSEHOLD_CONSENT_FORMS.sql` | country | mentions bangladesh, brac |
+| `V2026_04_15_002__SEED_HOUSEHOLD_CONSENT_FORMS.sql` | country | mentions bangladesh |
 | `V2026_04_16_001__SYNC_CHILD_ILLNESS_TYPE_OTHER_SYMPTOM.sql` | reference | schema change and data; Bangladesh-program role names, review |
-| `V2026_04_17_001__UPDATE_HOUSEHOLD_CONSENT_FORMS.sql` | country | mentions bangladesh, brac |
+| `V2026_04_17_001__UPDATE_HOUSEHOLD_CONSENT_FORMS.sql` | country | mentions bangladesh |
 | `V2026_04_17_002__UPDATE_REPORT_ADMIN_GROUP_NAME.sql` | reference |  |
 | `V2026_04_21_001__ADD_GET_ROOT_API_PERMISSION_FOR_OFFLINE_SERVICE.sql` | reference |  |
 | `V2026_04_22_001__ASSIGN_REPORT_ADMIN_TO_SUPER_USER.sql` | reference |  |
@@ -278,7 +278,7 @@ required data by itself if it is a role or an open URI) or whether it belongs to
 | `V2026_07_03_000__UPDATE_DIAGNOSIS_MASTER_DATA.sql` | reference |  |
 | `V2026_07_06_001__CREATE_SK_PO_TABLE.sql` | country | country tables/name |
 | `V2026_07_07_001__DISABLE_TELE_SUPPORT_AND_SK_MY_PATIENTS.sql` | country | country tables/name |
-| `V2026_07_09_000__SEED_ENROLLMENT_CULTURE_CONSENT_FORM.sql` | country | mentions bangladesh, brac |
+| `V2026_07_09_000__SEED_ENROLLMENT_CULTURE_CONSENT_FORM.sql` | country | mentions bangladesh |
 | `V2026_07_10_000__Fix_Enrollment_Gender_Other_Option_Label.sql` | reference |  |
 | `V2026_07_10_001__UPDATE_MENU_FOR_NURSE_ADD_REGISTRATION.sql` | reference |  |
 | `V2026_07_17_001__ENABLE_TELE_SUPPORT_AND_SK_MY_PATIENTS.sql` | country | country tables/name |

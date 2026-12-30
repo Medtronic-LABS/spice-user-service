@@ -5,7 +5,7 @@
 **Version**: 1.0  
 **Date**: February 2026  
 **Status**: Draft  
-**Related Document**: BRAC UHIS implementation on SPICE 3.0 PRD.docx - Use Case 9: Manage User and SS Assignment
+**Related Document**: UHIS implementation on SPICE 3.0 PRD.docx - Use Case 9: Manage User and SS Assignment
 
 ---
 

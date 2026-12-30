@@ -44,7 +44,7 @@ Upload duplicate-code skips remain **log-only** (no structured skip report) — 
 | 6 | Promote **spice-service** `feature/uhis-1892` (same window or immediately after) | **Release engineer** |
 | 7 | Smoke: admin district create with bad code → 2103; duplicate → 2104; upload with bad/dup code → skipped + log | **QA / release engineer** |
 
-Fill concrete names/teams in the release ticket for each env (e.g. BRAC/prod may differ from staging).
+Fill concrete names/teams in the release ticket for each env (e.g. prod may differ from staging).
 
 ## Inventory script (read-only)
 
