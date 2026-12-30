@@ -1,12 +1,12 @@
 INSERT INTO meta_code_details (name, codes, text) VALUES ('eyeTestOutcome', '[{"code": "29271-4", "system": "http://loinc.org", "display": "Eye Test Outcome"}]'::jsonb, 'Eye Test Outcome');
-INSERT INTO meta_code_details (name, codes, text) VALUES ('noProblem', '[{"code": "860970003", "system": "http://snomed.info/sct", "display": "No Problem"}]'::jsonb, 'No Problem');
-INSERT INTO meta_code_details (name, codes, text) VALUES ('myopia', '[{"code": "57190000", "system": "http://snomed.info/sct", "display": "Myopia"}]'::jsonb, 'Myopia');
-INSERT INTO meta_code_details (name, codes, text) VALUES ('presbyopia', '[{"code": "41256004", "system": "http://snomed.info/sct", "display": "Presbyopia"}]'::jsonb, 'Presbyopia');
-INSERT INTO meta_code_details (name, codes, text) VALUES ('cataract', '[{"code": "193570009", "system": "http://snomed.info/sct", "display": "Cataract"}]'::jsonb, 'Cataract');
-INSERT INTO meta_code_details (name, codes, text) VALUES ('otherProblem', '[{"code": "371405004", "system": "http://snomed.info/sct", "display": "Other Problem"}]'::jsonb, 'Other Problem');
+INSERT INTO meta_code_details (name, codes, text) VALUES ('noProblem', '[]'::jsonb, 'No Problem');
+INSERT INTO meta_code_details (name, codes, text) VALUES ('myopia', '[]'::jsonb, 'Myopia');
+INSERT INTO meta_code_details (name, codes, text) VALUES ('presbyopia', '[]'::jsonb, 'Presbyopia');
+INSERT INTO meta_code_details (name, codes, text) VALUES ('cataract', '[]'::jsonb, 'Cataract');
+INSERT INTO meta_code_details (name, codes, text) VALUES ('otherProblem', '[]'::jsonb, 'Other Problem');
 INSERT INTO meta_code_details (name, codes, text) VALUES ('glassPower', '[{"code": "28771-4", "system": "http://loinc.org", "display": "Glass Power"}]'::jsonb, 'Glass Power');
-INSERT INTO meta_code_details (name, codes, text) VALUES ('singleVision', '[{"code": "397287009", "system": "http://snomed.info/sct", "display": "Single Vision"}]'::jsonb, 'Single Vision');
-INSERT INTO meta_code_details (name, codes, text) VALUES ('biFocal', '[{"code": "397285001", "system": "http://snomed.info/sct", "display": "Bi Focal"}]'::jsonb, 'Bi Focal');
+INSERT INTO meta_code_details (name, codes, text) VALUES ('singleVision', '[]'::jsonb, 'Single Vision');
+INSERT INTO meta_code_details (name, codes, text) VALUES ('biFocal', '[]'::jsonb, 'Bi Focal');
 
 UPDATE public.clinical_workflow
 SET conditions = $$ 
