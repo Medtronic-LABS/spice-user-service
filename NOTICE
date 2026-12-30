@@ -15,5 +15,12 @@ PHQ and GAD-7 screeners were developed by Drs. Robert L. Spitzer, Janet B.W. Wil
 colleagues, with an educational grant from Pfizer Inc. No permission is required to reproduce, translate, display
 or distribute them (https://www.phqscreeners.com).
 
+The cardiovascular risk table is the WHO non-laboratory risk chart for the South Asia region (Bangladesh, Bhutan,
+India, Nepal and Pakistan), from the WHO CVD Risk Chart Working Group, "World Health Organization cardiovascular
+disease risk charts: revised models to estimate risk in 21 global regions", Lancet Global Health 2019;7:e1332-45,
+appendix 2 (https://doi.org/10.1016/S2214-109X(19)30318-3), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). The values are reproduced as data and grouped into four risk labels.
+Outside that region, replace it with the chart for your own region before use.
+
 This software does not replace clinical judgement. Validate all clinical content locally before use.
 
