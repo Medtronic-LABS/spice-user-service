@@ -1,7 +1,7 @@
 # User Service
 
 ## Overview
-The User Service is a microservice responsible for managing user and organization-related operations in the MDT Labs Core Platform. It provides CRUD (Create, Read, Update, Delete) operations for users and organizations, handling user management, authentication, and organization-related functionalities.
+The User Service is a microservice responsible for managing user and organization-related operations in the SPICE platform. It provides CRUD (Create, Read, Update, Delete) operations for users and organizations, handling user management, authentication, and organization-related functionalities.
 
 ## Technologies Used
 - Java 21
