@@ -52,7 +52,7 @@ export CFR_GIT_SHA=$(sha_for "${CFR_PROJECT_PATH:?CFR_PROJECT_PATH not set}cfr-s
 echo "Git SHAs resolved:"
 echo "  user-service / auth-service : ${USER_SERVICE_GIT_SHA}"
 echo "  notification-service        : ${NOTIFICATION_GIT_SHA}"
-echo "  spice / admin / cql         : ${SPICE_GIT_SHA}"
+echo "  spice / admin               : ${SPICE_GIT_SHA}"
 echo "  offline-service             : ${OFFLINE_GIT_SHA}"
 echo "  fhir-mapper                 : ${FHIR_MAPPER_GIT_SHA}"
 echo "  fhir-server                 : ${FHIR_SERVER_GIT_SHA}"
