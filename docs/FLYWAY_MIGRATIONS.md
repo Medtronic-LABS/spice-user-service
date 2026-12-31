@@ -34,7 +34,7 @@ not a line-by-line audit. Files are never moved or renamed: Flyway checksums and
 
 ## Baseline for new installs
 
-A new, empty database starts from `user-service/src/main/resources/db/baseline/` instead of replaying the 311 migrations
+A new, empty database starts from `user-service/src/main/resources/db/baseline/` instead of replaying the 313 migrations
 (`BaselineMigrationStrategy`):
 
 1. If the schema has no tables, it applies the two baseline files in one transaction, then records the baseline in
@@ -390,4 +390,6 @@ required data by itself if it is a role or an open URI) or whether it belongs to
 | `V2026_12_22_003__REVOKE_SK_CHCP_DASHBOARD_COUNT_API_PERMISSIONS.sql` | reference | data only: revoke sk chcp dashboard count api permissions |
 | `V2026_12_23_000__REFRESH_FORM_META_FROM_BUNDLE.sql` | reference | data only: refresh form metadata from the app bundle |
 | `V2026_12_24_000__GRANT_TELE_SUPPORT_PATIENT_RECORD_INTERNAL_CALL_PERMISSIONS.sql` | reference | data only: grant tele support patient record internal call permissions |
+| `V2026_12_24_001__ADD_SPICE_LINK_MEMBERS_BY_ID_API_PERMISSION.sql` | reference | data only: add spice link members by id api permission |
+| `V2026_12_24_002__GRANT_TELE_SUPPORT_PRESCRIPTION_AND_CALLER_INTERNAL_CALL_PERMISSIONS.sql` | reference | data only: grant tele support prescription and caller internal call permissions |
 | `V2026_12_28_000__REMOVE_UNUSED_MEDICATION_META_CODES.sql` | reference | data only: remove unused medication meta codes |

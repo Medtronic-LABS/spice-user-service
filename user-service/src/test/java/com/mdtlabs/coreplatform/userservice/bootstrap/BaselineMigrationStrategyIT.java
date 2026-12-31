@@ -93,7 +93,7 @@ class BaselineMigrationStrategyIT {
         assertEquals(0, count("country"));
         assertEquals(0, count("menu"));
         assertEquals(List.of("OPEN_URI"), column("SELECT DISTINCT type FROM api_role_permission"));
-        // One history row: the baseline, at the version of the latest migration. None of the 311 migrations ran.
+        // One history row: the baseline, at the version of the latest migration. None of the 313 migrations ran.
         assertEquals(List.of("BASELINE|2026.12.28.000"),
                 column("SELECT type || '|' || version FROM flyway_schema_history ORDER BY installed_rank"));
     }
