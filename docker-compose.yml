@@ -340,7 +340,6 @@ services:
       - FOLLOWUP_PNC_VISIT_IN_DAYS=${FOLLOWUP_PNC_VISIT_IN_DAYS}
       - FOLLOWUP_CHILD_VISIT_IN_DAYS=${FOLLOWUP_CHILD_VISIT_IN_DAYS}
       - FOLLOWUP_IMMUNISATION_IN_DAYS=${FOLLOWUP_IMMUNISATION_IN_DAYS}
-      - SMART_ANC_ENABLED=${SMART_ANC_ENABLED}
       - JOB_USER_NAME=${JOB_USER_NAME}
       - AWS_ENVIRONMENT=${AWS_ENVIRONMENT}
       - STORAGE_PROVIDER=${STORAGE_PROVIDER:-s3}
@@ -413,12 +412,10 @@ services:
       - SPRING_REDIS_POOL_MAX_IDLE=${SPRING_REDIS_POOL_MAX_IDLE:-10}
       - SPRING_REDIS_POOL_MIN_IDLE=${SPRING_REDIS_POOL_MIN_IDLE:-5}
       - SPICE_SERVICE=${SPICE_SERVICE}
-      - CQL_SERVICE=${CQL_SERVICE}
       - ADMIN_SERVICE=${ADMIN_SERVICE}
       - JOB_USER_PASSWORD=${JOB_USER_PASSWORD}
       - JOB_USER_NAME=${JOB_USER_NAME}
       - SWAGGER_ENABLED=${SWAGGER_ENABLED}
-      - SMART_ANC_ENABLED=${SMART_ANC_ENABLED}
       - AWS_ENVIRONMENT=${AWS_ENVIRONMENT}
       - IS_AWS_SQS_ENABLED=${IS_AWS_SQS_ENABLED}
       - IS_RABBITMQ_SQS_ENABLED=${IS_RABBITMQ_SQS_ENABLED}
@@ -552,7 +549,6 @@ services:
       - notificationservice
       - fhirmapper
       - fhirserver
-      - cqlservice
       - cfrservice
     volumes:
       - ${PROJECT_PATH}/nginx.conf:/etc/nginx/conf.d/default.conf
@@ -586,7 +582,6 @@ services:
       - HAPI_IDENTIFIER_URL=${HAPI_IDENTIFIER_URL}
       - ADMIN_SERVICE=${ADMIN_SERVICE}
       - AUTH_SERVICE=${AUTH_SERVICE}
-      - CQL_SERVICE=${CQL_SERVICE}
       - USER_SERVICE=${USER_SERVICE}
       - NOTIFICATION_SERVICE=${NOTIFICATION_SERVICE}
       - SPICE_SERVICE=${SPICE_SERVICE}
@@ -601,7 +596,6 @@ services:
       - SPRING_REDIS_POOL_MAX_IDLE=${SPRING_REDIS_POOL_MAX_IDLE:-10}
       - SPRING_REDIS_POOL_MIN_IDLE=${SPRING_REDIS_POOL_MIN_IDLE:-5}
       - SWAGGER_ENABLED=${SWAGGER_ENABLED}
-      - SMART_ANC_ENABLED=${SMART_ANC_ENABLED}
       - LAB_TEST_INTENSIFICATION_LIST=${LAB_TEST_INTENSIFICATION_LIST}
       - PRESCRIPTION_PREDICTION_DAYS=${PRESCRIPTION_PREDICTION_DAYS}
       - AUTH_TOKEN_TIME_LIMIT_IN_MINUTES=${AUTH_TOKEN_TIME_LIMIT_IN_MINUTES}
@@ -662,50 +656,6 @@ services:
       - TOMCAT_MAX_CONNECTIONS=${TOMCAT_MAX_CONNECTIONS:-4000}
       - FHIR_DB_MAX_POOL_SIZE=${FHIR_DB_MAX_POOL_SIZE:-200}
       - FHIR_DB_MIN_IDLE=${FHIR_DB_MIN_IDLE:-20}
-      - INTERNAL_ASSERTION_PUBLIC_KEY=${INTERNAL_ASSERTION_PUBLIC_KEY}
-    networks:
-      - spice-net
-
-  cqlservice:
-    image: cql-service
-    build:
-      context: ${SPICE_PROJECT_PATH}/cql-service
-      dockerfile: ${SPICE_PROJECT_PATH}/cql-service/Dockerfile
-      args:
-        GIT_SHA: ${SPICE_GIT_SHA:-unknown}
-    ports:
-      - "8094:8094"
-    restart: always
-    volumes:
-      - ${PROJECT_PATH}/log:/log
-      - cql:/cql
-      - valueset:/valueset
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_started
-      fhirserver:
-        condition: service_started
-    environment:
-      - HAPI_SERVER_URL=${HAPI_SERVER_URL}
-      - AUTH_SERVICE=${AUTH_SERVICE}
-      - AUTH_TOKEN_TIME_LIMIT_IN_MINUTES=${AUTH_TOKEN_TIME_LIMIT_IN_MINUTES}
-      - DATABASE_URL=${DATABASE_URL}
-      - DATABASE_USERNAME=${DATABASE_USERNAME}
-      - DATABASE_PASSWORD=${DATABASE_PASSWORD}
-      - DB_MAX_POOL_SIZE=${DB_MAX_POOL_SIZE}
-      - REDIS_HOST=${REDIS_HOST}
-      - AUDIT_LEGACY_WRITER_ENABLED=${AUDIT_LEGACY_WRITER_ENABLED:-false}
-      - REDIS_PORT=${REDIS_PORT}
-      - SPRING_REDIS_POOL_MAX_TOTAL=${SPRING_REDIS_POOL_MAX_TOTAL:-50}
-      - SPRING_REDIS_POOL_MAX_IDLE=${SPRING_REDIS_POOL_MAX_IDLE:-10}
-      - SPRING_REDIS_POOL_MIN_IDLE=${SPRING_REDIS_POOL_MIN_IDLE:-5}
-      - SWAGGER_ENABLED=${SWAGGER_ENABLED}
-      - CQL_PATH=/cql
-      - VALUESET_PATH=/valueset
-      - AUTH_TOKEN_TIME_LIMIT_IN_MINUTES=${AUTH_TOKEN_TIME_LIMIT_IN_MINUTES}
-      - FHIR_PARTITION_MODE_ENABLED=${FHIR_PARTITION_MODE_ENABLED:-false}
       - INTERNAL_ASSERTION_PUBLIC_KEY=${INTERNAL_ASSERTION_PUBLIC_KEY}
     networks:
       - spice-net
@@ -929,16 +879,4 @@ volumes:
     driver: local
   postgres_data:
     driver: local
-  cql:
-    driver: local
-    driver_opts:
-      type: none
-      device: ${SPICE_PROJECT_PATH}/cql-service/src/main/resources/anc/cql
-      o: bind
-  valueset:
-    driver: local
-    driver_opts:
-      type: none
-      device: ${SPICE_PROJECT_PATH}/cql-service/src/main/resources/anc/valueset
-      o: bind
   rabbitmq_data:
