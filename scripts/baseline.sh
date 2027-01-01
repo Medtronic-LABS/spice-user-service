@@ -24,9 +24,11 @@ psql_() { docker exec -i "${pg}" psql -U postgres -v ON_ERROR_STOP=1 -q -At "$@"
 newdb() { psql_ -c "DROP DATABASE IF EXISTS $1" -c "CREATE DATABASE $1" >/dev/null; }
 # Schema without Flyway's own table, psql-only \restrict lines, the search_path reset (it would leak into the session)
 # and settings that only newer servers know (transaction_timeout is Postgres 17+).
+# Monthly partitions are left out: their names follow the date, and the archive job creates the ones it needs.
 dump() {
   docker exec "${pg}" pg_dump -U postgres -d "$1" --schema-only --no-owner --no-privileges --no-comments \
     --exclude-table=flyway_schema_history \
+    --exclude-table='*_y[0-9][0-9][0-9][0-9]m[0-9][0-9]' \
     | grep -v -E '^\\(un)?restrict ' | grep -v -E "^SELECT pg_catalog.set_config\('search_path'" \
     | grep -v -E '^-- Dumped (from|by)' | grep -v -E '^SET transaction_timeout'
 }
