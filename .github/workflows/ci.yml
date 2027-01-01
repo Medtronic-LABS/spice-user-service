@@ -1,8 +1,7 @@
 name: CI
 
 on:
-  pull_request:
-    paths-ignore: ["**.md"]
+  pull_request: # no paths-ignore: build is a required check, so it must report on every PR
   push:
     branches: [main]
     paths-ignore: ["**.md"]
@@ -17,8 +16,13 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # Sonar needs history to tell new code from old
       # shortcut: tracks spice-common-service main; pin a released version once common-service publishes releases.
       - uses: actions/checkout@v7
         with:
@@ -36,6 +40,17 @@ jobs:
       # Needs Docker; runs the baseline path against a real Postgres 16.
       - name: Baseline integration test
         run: mvn -B -ntp -Pintegration-tests -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=BaselineMigrationStrategyIT verify
+      # Fork and Dependabot PRs cannot get an OIDC token, so they are built and tested but not scanned.
+      - uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1, short-lived SONAR_TOKEN via GitHub OIDC
+        if: github.actor != 'dependabot[bot]' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+      - name: SonarCloud scan
+        if: github.actor != 'dependabot[bot]' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+        run: >
+          mvn -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
+          -Dsonar.host.url=https://sonarcloud.io
+          -Dsonar.organization=medtronic-labs
+          -Dsonar.projectKey=Medtronic-LABS_spice-user-service
+          -Dsonar.qualitygate.wait=true
 
   # A new migration changes the end-state schema; this fails until the baseline is regenerated (scripts/baseline.sh generate).
   baseline:
@@ -54,7 +69,7 @@ jobs:
       # Scans new commits only: the imported history already holds secrets that are rotated, not rewritten.
       - name: gitleaks
         run: |
-          curl -sSfL -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          curl -sSfL --proto '=https' -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c -
           tar -xzf gitleaks.tar.gz gitleaks
           if [ "${{ github.event_name }}" = "pull_request" ]; then
